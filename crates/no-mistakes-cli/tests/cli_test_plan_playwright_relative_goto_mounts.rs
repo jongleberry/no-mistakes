@@ -392,3 +392,61 @@ fn escaping_to_the_origin_root_cannot_prove_coverage_under_an_unknown_mount() {
     assert_eq!(warnings[0]["type"], "playwright-navigation-unresolved");
     assert_eq!(warnings[0]["file"], "specs/visit.spec.ts");
 }
+
+#[test]
+fn opaque_suite_reports_uncertainty_without_losing_the_visit() {
+    let root = fixture("playwright-opaque-suite");
+    let output = run(&[
+        "playwright",
+        "check",
+        "--root",
+        root.to_str().unwrap(),
+        "--json",
+    ]);
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    let coverage: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert_eq!(coverage["summary"]["coveredRoutes"], 1, "{coverage}");
+    for spec in ["specs/tools.spec.ts", "specs/suite-helper.spec.ts"] {
+        assert!(
+            coverage["warnings"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|warning| {
+                    warning.to_string().contains(spec) && warning.to_string().contains("suite.use")
+                }),
+            "{coverage}"
+        );
+    }
+    let plan = report_for(
+        "playwright-opaque-suite",
+        &[
+            "tests",
+            "plan",
+            "playwright",
+            "--changed-file",
+            "app/photo/tools/page.tsx",
+            "--format",
+            "json",
+        ],
+    );
+    for (spec, line) in [
+        ("specs/tools.spec.ts", 5),
+        ("specs/suite-helper.spec.ts", 7),
+    ] {
+        assert!(
+            plan["selected_tests"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|entry| entry["test_file"] == spec),
+            "{plan}"
+        );
+        assert!(
+            navigation_warnings(&plan)
+                .iter()
+                .any(|w| w["file"] == spec && w["line"] == line),
+            "{plan}"
+        );
+    }
+}

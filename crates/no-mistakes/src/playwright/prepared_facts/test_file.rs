@@ -35,6 +35,7 @@ pub(crate) fn collect_playwright_facts(
                 program, source,
             ),
     });
+    let mut uses = Vec::new();
     let mut pending = BTreeMap::new();
     let variants = plan
         .variants()
@@ -58,6 +59,7 @@ pub(crate) fn collect_playwright_facts(
                     &key.navigation_helpers,
                     &static_templates,
                     semantic.scoping(),
+                    &mut uses,
                 ),
                 selectors,
                 helper_references: crate::playwright::selectors::extract_playwright_helper_reference_occurrences_from_program(
@@ -71,5 +73,6 @@ pub(crate) fn collect_playwright_facts(
         .collect::<BTreeMap<_, _>>();
     let mut facts = PlaywrightTestFacts::new(common, variants);
     facts.pending_ids = pending;
+    facts.suite_uses = uses;
     Some(facts)
 }

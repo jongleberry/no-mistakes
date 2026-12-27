@@ -84,6 +84,7 @@ pub fn reached_route_edges(
     let urls: Vec<_> = urls
         .into_iter()
         .map(|value| TestOccurrence {
+            suite_path: Vec::new(),
             value,
             status: TestStatus::Active,
             scope: TestOccurrenceScope::Test,
@@ -94,7 +95,6 @@ pub fn reached_route_edges(
         .collect();
     route_edges(test_file, context, &rel_test_file, &urls, |_| ()).0
 }
-
 /// Absolute visits lost to an unreadable base URL.
 pub fn reached_setting_uses(
     test_file: &DiscoveredTestFile,

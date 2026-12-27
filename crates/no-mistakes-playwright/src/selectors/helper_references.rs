@@ -134,6 +134,7 @@ impl<'a> oxc_ast_visit::Visit<'a> for PlaywrightHelperReferenceVisitor<'a> {
 impl PlaywrightHelperReferenceVisitor<'_> {
     fn insert(&mut self, value: String, call: String, byte_offset: u32) {
         self.references.push(playwright_tests::TestOccurrence {
+            suite_path: Vec::new(),
             value: super::types::PlaywrightHelperReference { value, call },
             status: self.status.merge(self.annotation_status),
             scope: self.current_scope,

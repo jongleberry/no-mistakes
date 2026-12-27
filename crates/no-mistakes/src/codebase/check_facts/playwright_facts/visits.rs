@@ -11,23 +11,10 @@ use std::sync::Arc;
 pub(crate) struct Visits {
     calls: Vec<TestOccurrence<Visit>>,
     targets: Vec<Target>,
+    pub(super) bindings: super::suites::Bindings,
 }
 
 impl Visits {
-    pub(in crate::codebase::check_facts) fn has_reexports(
-        program: &oxc_ast::ast::Program<'_>,
-    ) -> bool {
-        use oxc_ast::ast::Statement::{
-            ExportAllDeclaration, ExportFromDeclaration, ExportNamedDeclaration,
-        };
-        program.body.iter().any(|s| {
-            matches!(
-                s,
-                ExportAllDeclaration(_) | ExportFromDeclaration(_) | ExportNamedDeclaration(_)
-            )
-        })
-    }
-
     pub(in crate::codebase::check_facts) fn collect(
         plan: Option<&PlaywrightFactPlan>,
         path: &Path,
@@ -40,7 +27,15 @@ impl Visits {
     ) -> Option<Box<Self>> {
         let plan = plan?;
         let (semantic, candidates) = prepared;
-        let built = &semantic?.semantic;
+        let bindings = super::suites::bindings(program);
+        let Some(built) = semantic.map(|s| &s.semantic) else {
+            return (!bindings.is_empty()).then(|| {
+                Box::new(Self {
+                    bindings,
+                    ..Self::default()
+                })
+            });
+        };
         let mut targets = Vec::with_capacity(candidates.len());
         let scope = built.scoping();
         for candidate in candidates {
@@ -62,7 +57,13 @@ impl Visits {
             .filter(|_| plan.file(path).is_some())
             .map(|built| calls(program, source, &built.semantic))
             .unwrap_or_default();
-        (!calls.is_empty() || !targets.is_empty()).then(|| Box::new(Self { calls, targets }))
+        (!calls.is_empty() || !targets.is_empty() || !bindings.is_empty()).then(|| {
+            Box::new(Self {
+                calls,
+                targets,
+                bindings,
+            })
+        })
     }
 
     pub(in crate::codebase::check_facts) fn link(
@@ -86,6 +87,7 @@ impl Visits {
                 let certain = unique && visit.certain;
                 for url in target.urls.iter().filter(|_| certain) {
                     urls.push(TestOccurrence {
+                        suite_path: call.suite_path.clone(),
                         value: url.clone(),
                         line: call.line,
                         status: call.status,
@@ -101,7 +103,7 @@ impl Visits {
                 }
             }
             if let Some(test) = files.get_mut(spec).and_then(|f| f.playwright.as_mut()) {
-                test.uncertain_visits = uncertain;
+                test.uncertain_visits.extend(uncertain);
                 if urls.is_empty() {
                     continue;
                 }
@@ -111,6 +113,10 @@ impl Visits {
                     no_mistakes_playwright::test_calls::dedup_occurrences_by_identity(values);
                 }
             }
+        }
+        // Classify even specs with no helper calls, after all linked URLs exist.
+        for spec in plan.paths() {
+            super::suites::link(files, resolver, spec);
         }
     }
 }

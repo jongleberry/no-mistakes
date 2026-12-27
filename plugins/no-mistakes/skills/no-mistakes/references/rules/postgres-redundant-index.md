@@ -145,10 +145,13 @@ or support a foreign key.
 
 In SQL-file mode the equal-key check tracks each creation statement through
 transactions and savepoints, including implicit indexes created by constraints.
-The replayed schema resolves the table after a search path change, including
-qualified tables in a `pg_dump` file. It also checks for name collisions and
-automatic partition attachments. It only suggests a drop when replay confirms the table, the
-surviving indexes and whether the proposed drop is independent of its parent.
+Schema replay resolves the table after a search path change, including
+qualified tables in a `pg_dump` file. The equal-key check uses the schema
+where each creation ran, even when `postgresCatalog.schema` differs.
+It keeps indexes on same-named tables in different schemas separate.
+It checks for name collisions and automatic partition attachments and only
+suggests a drop when replay confirms the table, the surviving indexes and
+whether the proposed drop is independent of its parent.
 A skipped `CREATE INDEX IF NOT EXISTS` cannot supply replacement keys, even
 on the same line. The check skips uncertain definitions after opaque SQL,
 renames affecting the original keys, and constraint drops that could have

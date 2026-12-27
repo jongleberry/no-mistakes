@@ -37,3 +37,31 @@ fn identical_indexes_follow_constraint_origins_and_search_paths() {
         );
     }
 }
+
+#[test]
+fn identical_indexes_match_only_their_replayed_schema() {
+    let (root, facts) = load_scenario_dir("identical-schemas");
+    let refs: Vec<_> = facts.iter().collect();
+    for default_schema in ["public", "app"] {
+        let opts = Options {
+            default_schema: default_schema.into(),
+            ..Options::default()
+        };
+        let findings = redundant_index::evaluate(&root, &refs, &FsSources, &opts, false);
+        let targets: BTreeSet<_> = findings
+            .iter()
+            .filter_map(|f| f.target.as_deref())
+            .collect();
+        assert_eq!(
+            targets,
+            BTreeSet::from([
+                "ordinary.ordinary_id",
+                "ordinary.ordinary_b",
+                "t.t_id",
+                "t.t_b",
+                "recovered.recovered_id",
+            ]),
+            "{default_schema}: {findings:#?}"
+        );
+    }
+}

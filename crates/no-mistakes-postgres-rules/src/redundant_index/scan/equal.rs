@@ -1,14 +1,17 @@
 use super::super::redundancy::{coverage, table_identity, Coverage, LiveIndex};
 use no_mistakes_postgres_sql::{
     idents::{relation_suffix_key, relation_suffix_name, truncate_identifier},
-    schema_state::{SchemaIndex, SchemaState},
+    schema_state::{SchemaIndex, SchemaRelation, SchemaState},
     SqlSchemaFileFacts,
 };
 use no_mistakes_rule_kernel::paths::relative_slash_path;
-use std::{collections::BTreeSet, path::Path};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    path::Path,
+};
 
 pub(super) struct Projection {
-    state: SchemaState,
+    relations: BTreeMap<String, Vec<SchemaRelation>>,
     // A column constraint is replayed at its own line. Index metadata
     // identifies the containing statement by file and source order.
     constraint_lines: BTreeSet<(String, usize, usize)>,
@@ -33,23 +36,28 @@ pub(super) fn project(root: &Path, facts: &[&SqlSchemaFileFacts]) -> Projection 
             }
         }
     }
+    let mut relations = BTreeMap::<String, Vec<SchemaRelation>>::new();
+    for ((_, name), relation) in SchemaState::from_named_files(&refs).relations {
+        relations.entry(name).or_default().push(relation);
+    }
     Projection {
-        state: SchemaState::from_named_files(&refs),
+        relations,
         constraint_lines,
     }
 }
 
 // The session determines which statement ran. The schema projection also
 // knows about relation-name collisions and automatic partition attachment.
-pub(super) fn compare<'a>(
+pub(super) fn compare<'a, 's>(
     index: &LiveIndex<'_>,
     other: &'a LiveIndex<'_>,
-    protected: &impl Fn(&LiveIndex<'_>) -> Option<bool>,
+    resolve: &impl Fn(&LiveIndex<'_>) -> Option<Resolved<'s>>,
 ) -> Option<Coverage<'a>> {
     // Avoid replay for unrelated keys. A protected index can cover a copy
     // even when its name sorts after that copy.
     coverage(index.index, other.index, true)?;
-    if protected(index)? {
+    let short = resolve(index)?;
+    if short.protected {
         return None;
     }
     if let (Some(a), Some(b)) = (&index.index.name, &other.index.name) {
@@ -59,22 +67,50 @@ pub(super) fn compare<'a>(
             return None;
         }
     }
-    coverage(index.index, other.index, protected(other)?)
+    let long = resolve(other)?;
+    if short.schema != long.schema {
+        return None;
+    }
+    coverage(index.index, other.index, long.protected)
 }
 
-pub(super) fn protected(
-    projection: &Projection,
+pub(super) struct Resolved<'a> {
+    schema: &'a str,
+    protected: bool,
+}
+
+// SQL replay binds an unqualified statement to its active search path.
+// The configured catalog schema cannot tell us where the index was created.
+pub(super) fn resolve<'a>(
+    projection: &'a Projection,
     candidate: &LiveIndex<'_>,
-    default_schema: &str,
-) -> Option<bool> {
-    let index = candidate.index;
-    let table = table_identity(index);
+) -> Option<Resolved<'a>> {
+    let table = table_identity(candidate.index);
     let schema = table
         .strip_suffix(relation_suffix_key(table))
         .and_then(|prefix| prefix.strip_suffix('.'))
-        .map_or_else(|| default_schema.to_owned(), relation_suffix_name);
-    let key = (schema, relation_suffix_name(table));
-    let relation = projection.state.relations.get(&key)?;
+        .map(relation_suffix_name);
+    let relations = projection.relations.get(&relation_suffix_name(table))?;
+    let mut matches = relations
+        .iter()
+        .filter(|relation| schema.as_ref().is_none_or(|name| name == &relation.schema))
+        .filter_map(|relation| {
+            Some(Resolved {
+                schema: &relation.schema,
+                protected: protected(projection, candidate, relation)?,
+            })
+        });
+    let resolved = matches.next()?;
+    // Same-line declarations in multiple schemas can look identical.
+    matches.next().is_none().then_some(resolved)
+}
+
+fn protected(
+    projection: &Projection,
+    candidate: &LiveIndex<'_>,
+    relation: &SchemaRelation,
+) -> Option<bool> {
+    let index = candidate.index;
     let survives = |stored: &SchemaIndex| {
         stored.proven
             && stored.provenance.file == candidate.rel

@@ -144,6 +144,8 @@ fn change_search_path(
     // Equal-key checks resolve each creation against schema replay.
     // Changing the namespace does not drop an existing index.
     if matches!(analysis, FileAnalysis::Projected) {
+        // Resume tracking after an opaque statement in an earlier file.
+        session.search_path.set(true, false);
         return;
     }
     session.clear_definitions();

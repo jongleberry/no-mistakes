@@ -36,12 +36,12 @@ pub fn evaluate(
     let analysis =
         || replay.get_or_init(|| super::migration_definitions::scan(root, &facts, opts, true));
     let state = OnceCell::new();
-    let protected = |candidate: &LiveIndex<'_>| {
+    let resolve = |candidate: &LiveIndex<'_>| {
         if !analysis().is_live(candidate) {
             return None;
         }
         let state = state.get_or_init(|| equal::project(root, &facts));
-        equal::protected(state, candidate, &opts.default_schema)
+        equal::resolve(state, candidate)
     };
     let mut redundant = Vec::new();
     for table_indexes in indexes.values() {
@@ -51,7 +51,7 @@ pub fn evaluate(
             opts,
             sources,
             &mut used,
-            &protected,
+            &resolve,
         ));
     }
     let mut findings = if opts.detect_repeated_definitions {
@@ -66,13 +66,13 @@ pub fn evaluate(
     findings
 }
 
-fn scan_table(
+fn scan_table<'s>(
     root: &Path,
     table_indexes: &[LiveIndex<'_>],
     opts: &Options,
     sources: &impl RuleSources,
     used: &mut BTreeSet<String>,
-    protected: &impl Fn(&LiveIndex<'_>) -> Option<bool>,
+    resolve: &impl Fn(&LiveIndex<'_>) -> Option<equal::Resolved<'s>>,
 ) -> Vec<RuleFinding> {
     let mut findings = Vec::new();
     for shorter in table_indexes {
@@ -86,7 +86,7 @@ fn scan_table(
                     return is_redundant_prefix(shorter, candidate)
                         .then_some((Coverage::Prefix, candidate));
                 }
-                equal::compare(shorter, candidate, protected).map(|relation| (relation, candidate))
+                equal::compare(shorter, candidate, resolve).map(|relation| (relation, candidate))
             })
             .min_by_key(|(relation, _)| *relation)
         else {

@@ -56,7 +56,8 @@ pub(super) fn returned(
     match statements {
         [Statement::ReturnStatement(ret)] => {
             let argument = ret.argument.as_ref()?;
-            let value = expr::lower(scope, argument);
+            let value = super::template::returned_text(scope, argument)
+                .unwrap_or_else(|| expr::lower(scope, argument));
             completes(&value).then_some((value, argument.span()))
         }
         [Statement::IfStatement(ifs)] => {

@@ -64,6 +64,7 @@ fn is_plain_literal(init: &Expression<'_>) -> bool {
 
 #[derive(Default)]
 pub(in crate::embedded::tags) struct FragmentBindings {
+    pub(super) shared: super::shared::Shared,
     pub(super) offsets: FxHashMap<u32, u32>,
     pub(super) keys: FxHashSet<Key>,
     /// `const` names of a number, text or boolean, which is never a fragment.

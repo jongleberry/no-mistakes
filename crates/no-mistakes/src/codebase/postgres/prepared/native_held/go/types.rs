@@ -44,16 +44,16 @@ pub(super) fn is_driver(path: &str) -> bool {
 }
 
 fn is_pg_pool_import(raw: &str) -> bool {
-    if raw == "database/sql" || raw == "github.com/jackc/pgx/pgxpool" {
-        return true;
-    }
-    let Some(rest) = raw.strip_prefix("github.com/jackc/pgx/v") else {
-        return false;
-    };
-    let Some(ver) = rest.strip_suffix("/pgxpool") else {
-        return false;
-    };
-    !ver.is_empty() && ver.bytes().all(|b| b.is_ascii_digit())
+    raw == "database/sql" || raw.strip_suffix("/pgxpool").is_some_and(is_pgx)
+}
+
+fn is_pgx(path: &str) -> bool {
+    path == "github.com/jackc/pgx"
+        || path
+            .strip_prefix("github.com/jackc/pgx/v")
+            .is_some_and(|version| {
+                !version.is_empty() && version.bytes().all(|b| b.is_ascii_digit())
+            })
 }
 
 pub(super) fn is_acquire_method(method: &str) -> bool {
@@ -116,7 +116,13 @@ pub(super) fn classify_type(ty: &str, ctx: &GoCtx<'_>) -> BindingKind {
                 BindingKind::NonPool
             };
         }
-        if ctx.imports.get(pkg).is_some_and(|p| is_go_non_pool_pkg(p)) {
+        // A transaction already owns its connection. Conn returns it and Begin
+        // creates a savepoint, so neither call acquires from a pool.
+        if ctx
+            .imports
+            .get(pkg)
+            .is_some_and(|path| is_go_non_pool_pkg(path) || (name == "Tx" && is_pgx(path)))
+        {
             return BindingKind::NonPool;
         }
         return BindingKind::Unknown;

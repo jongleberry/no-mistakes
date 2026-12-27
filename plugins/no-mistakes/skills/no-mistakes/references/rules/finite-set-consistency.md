@@ -304,7 +304,11 @@ rules. An operand may also reference `type A = (typeof channels)[number]`
 when the same module declares `const channels = ["api", "mcp", "web"] as const`.
 For example, `Exclude<A, "web">` yields `api` and `mcp`. A broad `string`,
 an imported operand or a locally declared utility with the same name makes
-the set unanalyzable.
+the set unanalyzable. This includes a default-exported class or interface
+named `Extract` or `Exclude`. A tuple operand such as `(typeof channels)[number]`
+also works with `const channels = ['api', 'web'] as const satisfies readonly string[]`.
+Keep the const assertion and omit explicit annotations and other casts that
+could widen the tuple.
 
 For `const X = { a: ['oak', 'ash'] }`, neither property extractor flattens
 the array. Both report `target: X` with `property: a` as unanalyzable. Move

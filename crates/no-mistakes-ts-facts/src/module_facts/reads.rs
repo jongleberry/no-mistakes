@@ -37,7 +37,7 @@ pub fn module_reads(
 
 /// Skips the semantic pass for a file that cannot load a whole module. It errs
 /// towards the pass: a match in a comment or a string counts too.
-fn may_load_module(program: &Program<'_>) -> bool {
+pub fn may_load_module(program: &Program<'_>) -> bool {
     let source = program.source_text;
     let namespace = |statement: &Statement<'_>| {
         let Statement::ImportDeclaration(import) = statement else {
@@ -48,6 +48,7 @@ fn may_load_module(program: &Program<'_>) -> bool {
     };
     // `require` and `createRequire`; an identifier can hide either in an escape.
     source.contains("equire")
+        || source.contains("importActual")
         || source.contains("\\u")
         || source.split("import").skip(1).any(|rest| {
             // `import(` with any space or comment between, or `import.defer(`.

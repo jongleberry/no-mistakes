@@ -5,6 +5,14 @@
 CRAP (Change Risk Anti-Patterns) highlights functions with branching that tests
 leave uncovered. The opt-in rule works for JavaScript, TypeScript, Rust, C# and Swift.
 
+Run coverage before `check`. When no report supplies usable executable lines,
+the rule names the attempted `lcovFiles` paths once per rule application.
+With no paths configured, it says so. The explicit `unknownCoverage: complexity`
+fallback still works without configured paths or with a readable empty report.
+It scores files without records by complexity and does not report a missing input.
+If a shard is unreadable and
+another is usable, each selected function still follows the unanalyzable policy.
+
 ## What it catches
 
 The rule combines McCabe cyclomatic complexity (`CC`) with the fraction of

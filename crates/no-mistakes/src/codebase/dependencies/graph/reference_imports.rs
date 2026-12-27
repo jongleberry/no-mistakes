@@ -53,7 +53,15 @@ impl<'a> ReferenceImports<'a> {
         if kind == EdgeKind::GoReference {
             Self::go(file, facts)
         } else {
-            Self::new(file)
+            let mut imports = Self::new(file);
+            if kind == EdgeKind::ElixirReference {
+                // A fully written module names its declaration directly. Do not
+                // open its prefix or make other modules with the same tail visible.
+                imports.exact.extend(
+                    file.references.iter().map(String::as_str).filter(|name| name.contains('.')),
+                );
+            }
+            imports
         }
     }
 

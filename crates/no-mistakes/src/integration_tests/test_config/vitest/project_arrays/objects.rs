@@ -1,6 +1,6 @@
 use super::{shared, Ctx, ExprMap, Options};
 use crate::integration_tests::test_config::deadlines;
-use crate::integration_tests::test_config::vitest::Extends;
+use crate::integration_tests::test_config::vitest::{modules, Extends};
 use crate::integration_tests::types::DeadlineUnknownReason;
 use crate::integration_tests::types::VitestSetupField;
 use anyhow::Result;
@@ -177,5 +177,15 @@ fn obscure_aliases(options: &mut Options, ctx: &Ctx<'_, '_>, spread: Option<&Exp
         "test"
     }) {
         options.test_aliases = RuntimeAliases::Unknown;
+    }
+}
+
+fn unread_module(options: &mut Options, name: Option<&str>, start: u32, ctx: &Ctx<'_, '_>) {
+    if let Some(field) = modules::field(name) {
+        let line = crate::codebase::ts_source::line_number(ctx.source, start) as u32;
+        options.modules.insert(
+            field,
+            vec![modules::declaration(field, ctx.path, line, None)],
+        );
     }
 }

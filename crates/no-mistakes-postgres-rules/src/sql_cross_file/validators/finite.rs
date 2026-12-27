@@ -1,5 +1,5 @@
 use super::{CallableId, FxHashMap, ResultKind, ValueExpression};
-use no_mistakes_ts_facts::extract::{unique_closed_collection, RegistryKind, ValueFlowFacts};
+use no_mistakes_ts_facts::extract::{RegistryKind, ValueFlowFacts};
 use no_mistakes_ts_facts::fx::FxHashSet;
 
 /// Index declaration facts once per producer, after all mutations are known.
@@ -34,17 +34,7 @@ impl<'a> Values<'a> {
                 }
             }
         }
-        let mut records = FxHashSet::default();
-        for (scope, name) in flow.identifiers.record_returns.values() {
-            if unique_closed_collection(flow, name, RegistryKind::Object)
-                && flow
-                    .closed_string_registries
-                    .iter()
-                    .any(|r| r.scope == *scope && r.name == *name)
-            {
-                records.insert((*scope, name.as_str()));
-            }
-        }
+        let records = closed_records(flow, || {});
         Self {
             flow,
             parameters,
@@ -93,4 +83,42 @@ impl<'a> Values<'a> {
             _ => ResultKind::Opaque,
         }
     }
+}
+
+// Bulk equivalent of unique_closed_collection for computed return sites.
+// Index the producer once, including names excluded by shadowing or mutation.
+pub(super) fn closed_records(
+    flow: &ValueFlowFacts,
+    mut visit: impl FnMut(),
+) -> FxHashSet<(usize, &str)> {
+    let mut records = FxHashSet::default();
+    if flow.identifiers.record_returns.is_empty() {
+        return records;
+    }
+    let mut declarations = FxHashMap::default();
+    for param in &flow.parameters {
+        visit();
+        declarations.insert(param.name.as_str(), None);
+    }
+    for binding in &flow.bindings {
+        visit();
+        declarations
+            .entry(binding.name.as_str())
+            .and_modify(|slot| *slot = None)
+            .or_insert(Some((binding.scope, binding.declared_at)));
+    }
+    for registry in &flow.closed_string_registries {
+        visit();
+        let name = registry.name.as_str();
+        if registry.kind == RegistryKind::Object
+            && declarations.get(name) == Some(&Some((registry.scope, registry.declared_at)))
+        {
+            records.insert((registry.scope, name));
+        }
+    }
+    for mutation in &flow.registry_mutations {
+        visit();
+        records.remove(&(mutation.scope, mutation.name.as_str()));
+    }
+    records
 }

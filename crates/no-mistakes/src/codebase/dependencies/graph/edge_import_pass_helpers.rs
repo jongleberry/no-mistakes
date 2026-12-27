@@ -137,6 +137,7 @@ fn import_edge(
 struct FileImportPass {
     importer: PathBuf,
     edges: Vec<Edge>,
+    possible_edges: Vec<Edge>,
     targets: Vec<RecordedImportTarget>,
     template_prefixes: Vec<(String, TemplatePrefixTarget)>,
 }

@@ -1,0 +1,96 @@
+use super::super::super::Resolution;
+use super::{ConfiguredSetups, FxHashSet, Path, PathBuf};
+use crate::codebase::dependencies::graph::DepGraph;
+use crate::codebase::dependencies::graph::NodeId;
+use crate::codebase::rules::runtime_aliases;
+use crate::codebase::ts_resolver::ScopedImportResolver;
+use std::collections::BTreeMap;
+
+impl ConfiguredSetups {
+    /// Tests from disjoint projects must never borrow one another's aliases or setups.
+    pub(in crate::codebase::rules::test_no_live_repository_scan) fn groups(
+        self,
+        graph: &DepGraph,
+        resolution: &Resolution<'_>,
+        graph_files: &[PathBuf],
+        roots: Vec<NodeId>,
+        files: Vec<PathBuf>,
+    ) -> Vec<(Self, Vec<NodeId>, Vec<PathBuf>)> {
+        if !self
+            .projects
+            .iter()
+            .any(|project| project.aliases.configured())
+        {
+            let mut setups = self;
+            if !setups.known {
+                setups.runtime = Some(std::sync::Arc::new(
+                    graph.project_test_runtime(|_, _, _| None),
+                ));
+            }
+            return vec![(setups, roots, files)];
+        }
+        let resolver = resolution.catalog.map(|catalog| {
+            let visible = graph_files.iter().cloned().collect::<crate::fx::PathSet>();
+            match resolution.session {
+                Some(session) => ScopedImportResolver::new_in_session(catalog, &visible, session),
+                None => ScopedImportResolver::from_visible(catalog, &visible),
+            }
+        });
+        let mut groups = BTreeMap::<Vec<usize>, Vec<PathBuf>>::new();
+        for file in files {
+            let relative = crate::codebase::ts_source::relative_slash_path(&self.root, &file);
+            let selected = self
+                .projects
+                .iter()
+                .enumerate()
+                .filter_map(|(i, project)| project.filter.is_match(&relative).then_some(i))
+                .collect();
+            groups.entry(selected).or_default().push(file);
+        }
+        groups
+            .into_iter()
+            .map(|(selected, files)| {
+                let mut setups = self.clone();
+                setups.projects = selected.iter().map(|&i| self.projects[i].clone()).collect();
+                let policies = setups
+                    .projects
+                    .iter()
+                    .map(|p| p.aliases.clone())
+                    .collect::<Vec<_>>();
+                setups.runtime = runtime_aliases::project(graph, &policies, resolver.as_ref());
+                let membership: FxHashSet<_> = files.iter().map(PathBuf::as_path).collect();
+                let nodes = roots
+                    .iter()
+                    .filter(|node| node.as_file().is_some_and(|file| membership.contains(file)))
+                    .cloned()
+                    .collect();
+                (setups, nodes, files)
+            })
+            .collect()
+    }
+
+    pub(in crate::codebase::rules::test_no_live_repository_scan) fn report_gaps(
+        &self,
+        files: &FxHashSet<PathBuf>,
+        diagnostics: &mut no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics,
+        policy: crate::config::v2::Unanalyzable,
+    ) {
+        if let Some(runtime) = &self.runtime {
+            for file in runtime.uncertain.intersection(files) {
+                diagnostics.unanalyzable(
+                    policy,
+                    runtime_aliases::finding(&self.root, super::super::super::RULE_ID, file),
+                );
+            }
+        }
+    }
+
+    pub(in super::super) fn setup_files_for(&self, file: &Path) -> Vec<PathBuf> {
+        let relative = crate::codebase::ts_source::relative_slash_path(&self.root, file);
+        self.projects
+            .iter()
+            .filter(|project| project.filter.is_match(&relative))
+            .flat_map(|project| project.setups.clone())
+            .collect()
+    }
+}

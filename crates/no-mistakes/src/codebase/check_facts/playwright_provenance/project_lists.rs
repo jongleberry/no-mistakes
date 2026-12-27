@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 mod lookup;
 mod targets;
-use targets::{imported_list_target, nested_target, resolve_repo_key};
+use targets::{imported_target, nested_target, resolve_repo_key, Kind};
 
 pub(super) type ExportKey = (PathBuf, Arc<str>);
 
@@ -73,7 +73,7 @@ pub(super) fn resolve(
             if !visited.insert(item.clone()) {
                 continue;
             }
-            let (file, name, vitest) = item;
+            let (file, name, kind) = item;
             let Some(file_facts) = support
                 .get(&file)
                 .or_else(|| facts.get(&file))
@@ -86,7 +86,7 @@ pub(super) fn resolve(
                 ctx.visible,
                 &file,
                 &name,
-                vitest,
+                kind,
                 file_facts,
                 &mut next,
             );
@@ -100,14 +100,14 @@ fn initial_wave(
     configs: &[PathBuf],
     facts: &FileIdMap<CheckFileFacts>,
     visible: &PathSet,
-) -> Vec<(PathBuf, Arc<str>, bool)> {
+) -> Vec<(PathBuf, Arc<str>, Kind)> {
     let mut wave = Vec::new();
     for path in configs {
         let Some(file) = facts.get(path) else {
             continue;
         };
         for location in &file.test_reliability {
-            if let Some(target) = imported_list_target(location, visible) {
+            if let Some(target) = imported_target(location, visible) {
                 wave.push(target);
             }
         }
@@ -128,19 +128,29 @@ fn apply_updates(
             continue;
         };
         for (index, location) in file.test_reliability.iter().enumerate() {
-            let Some((target, name, vitest)) = imported_list_target(location, visible) else {
+            let Some((target, name, kind)) = imported_target(location, visible) else {
                 continue;
             };
             let mut visiting = FxHashSet::default();
-            if let lookup::Lookup::Found(entries) = lookup::resolve_export(
+            if let lookup::Lookup::Found(mut entries) = lookup::resolve_export(
                 resolver,
                 visible,
                 facts,
                 support,
                 &(target, name),
-                vitest,
+                kind,
                 &mut visiting,
             ) {
+                if let Some(argument) = location
+                    .settings_import
+                    .as_ref()
+                    .and_then(|s| s.argument.as_ref())
+                {
+                    entries.extend(argument.iter().cloned().map(|location| ImportedLocation {
+                        file: path.clone(),
+                        location,
+                    }));
+                }
                 updates.push((path.clone(), index, entries));
             }
         }

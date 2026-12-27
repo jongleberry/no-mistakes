@@ -4,17 +4,35 @@ use std::path::Path;
 
 impl DepGraph {
     /// A symbol-only walk cannot reach uncertain file-level imports. Widen
-    /// only if the requested file is a possible declaration for a reader.
+    /// only if the requested file is a candidate for a reader.
     pub fn test_symbol_starts(&self, file: &Path, symbol: &str) -> Vec<NodeId> {
         let mut starts = vec![NodeId::symbol(file, symbol.to_owned())];
-        if self
-            .version_gaps()
-            .iter()
-            .any(|gap| gap.candidates.iter().any(|p| p == file))
+        let owner = NodeId::file(file);
+        let possible = self.dependents_of_node(&owner).is_some_and(|neighbors| {
+            neighbors.iter().any(|(reader, _)| {
+                reader
+                    .as_file()
+                    .is_some_and(|path| self.has_possible_import(path, file))
+            })
+        });
+        if possible
+            || self
+                .version_gaps()
+                .iter()
+                .any(|gap| gap.candidates.iter().any(|p| p == file))
         {
-            starts.push(NodeId::file(file));
+            starts.push(owner);
         }
         starts
+    }
+
+    fn has_possible_import(&self, reader: &Path, target: &Path) -> bool {
+        self.import_targets.get(reader).is_some_and(|imports| {
+            imports
+                .possible_edges
+                .iter()
+                .any(|(_, to, _)| to.as_file() == Some(target))
+        })
     }
 
     pub(super) fn visible_version_gaps(
@@ -44,7 +62,7 @@ impl DepGraph {
             .any(|gap| gap.candidates.iter().any(|file| file == declaration))
     }
 
-    /// Test plans alone follow every declaration candidate. These edges must
+    /// Test plans alone follow declaration and missing-base candidates. These edges must
     /// stay outside the graph shared with rules and ordinary traversals.
     pub fn link_possible_type_readers(&mut self) {
         let mut edges = Vec::new();
@@ -56,6 +74,9 @@ impl DepGraph {
                     EdgeKind::WorkspaceTypeImport,
                 ));
             }
+        }
+        for targets in self.import_targets.values() {
+            edges.extend(targets.possible_edges.iter().cloned());
         }
         self.append_canonical_edges(edges);
     }

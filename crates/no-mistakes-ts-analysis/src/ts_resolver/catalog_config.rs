@@ -17,8 +17,11 @@ pub struct EffectiveConfig {
     default_allow_js: bool,
     pub out_dir: Option<PathBuf>,
     custom_conditions: Option<Vec<String>>,
+    custom_conditions_shadowed: bool,
     pub module_resolution: Option<Option<String>>,
     module: Option<Option<String>>,
+    missing_base: bool,
+    module_shadowed: bool,
     resolve_json: Option<Option<bool>>,
     verbatim_module_syntax: Option<bool>,
     pub references: Vec<PathBuf>,
@@ -51,8 +54,11 @@ impl EffectiveConfig {
             default_allow_js,
             out_dir: None,
             custom_conditions: None,
+            custom_conditions_shadowed: false,
             module_resolution: None,
             module: None,
+            missing_base: false,
+            module_shadowed: false,
             resolve_json: None,
             verbatim_module_syntax: None,
             references: Vec::new(),
@@ -60,7 +66,27 @@ impl EffectiveConfig {
         }
     }
 
+    fn missing_base(&mut self) {
+        self.missing_base = true;
+        // Keep the last readable module and conditions for test-plan recall,
+        // mirroring node_module_mode. Neither is confirmed across this gap.
+        self.module_shadowed = true;
+        self.custom_conditions_shadowed = true;
+        self.module_resolution = None;
+    }
+
+    fn module_for_resolution(&self) -> &Option<Option<String>> {
+        if self.module_shadowed { &None } else { &self.module }
+    }
+
+    fn mode_is_known(&self) -> bool {
+        no_mistakes_ts_facts::module_resolution::mode_is_known(
+            self.missing_base, self.module_for_resolution(), &self.module_resolution,
+        )
+    }
+
     fn inherit(&mut self, base: Self) {
+        if base.missing_base { self.missing_base(); }
         if base.paths.is_some() { self.paths = base.paths; }
         if base.base_url.is_some() { self.base_url = base.base_url; }
         if base.files.is_some() { self.files = base.files; }
@@ -68,10 +94,16 @@ impl EffectiveConfig {
         if base.excludes.is_some() { self.excludes = base.excludes; }
         if base.allow_js.is_some() { self.allow_js = base.allow_js; }
         if base.out_dir.is_some() { self.out_dir = base.out_dir; }
-        if base.custom_conditions.is_some() { self.custom_conditions = base.custom_conditions; }
+        if base.custom_conditions.is_some() {
+            self.custom_conditions = base.custom_conditions;
+            self.custom_conditions_shadowed = base.custom_conditions_shadowed;
+        }
         if base.module_resolution.is_some() { self.module_resolution = base.module_resolution; }
         if base.resolve_json.is_some() { self.resolve_json = base.resolve_json; }
-        if base.module.is_some() { self.module = base.module; }
+        if base.module.is_some() {
+            self.module = base.module;
+            self.module_shadowed = base.module_shadowed;
+        }
         if base.verbatim_module_syntax.is_some() { self.verbatim_module_syntax = base.verbatim_module_syntax; }
         self.uses_config_dir |= base.uses_config_dir;
         self.identity.extend(base.identity);
@@ -89,15 +121,32 @@ impl EffectiveConfig {
         }
     }
 
-    // TypeScript 6 defaults to bundler resolution outside classic and Node modes.
+    fn possible_bundler(&self) -> Option<PossibleBundler> {
+        // An unread base can enable suffix lookup. An explicit JSON opt-out
+        // still rules out type-only JSON even under that possible mode.
+        (!self.mode_is_known()).then_some(PossibleBundler {
+            json: self.resolve_json.flatten() != Some(false),
+        })
+    }
+
+    fn resolved_mode(&self) -> Option<&str> {
+        self.mode_is_known().then(|| {
+            no_mistakes_ts_facts::module_resolution::effective_mode(
+                self.module_for_resolution()
+                    .as_ref()
+                    .and_then(|value| value.as_deref()),
+                self.module_resolution
+                    .as_ref()
+                    .and_then(|value| value.as_deref()),
+            )
+        })
+    }
+
     fn resolves_json(&self) -> bool {
-        let module = self.module.as_ref().and_then(|value| value.as_deref());
+        let module = self.module_for_resolution().as_ref().and_then(|value| value.as_deref());
         self.resolve_json.flatten().unwrap_or_else(|| {
             matches!(module, Some("node20" | "nodenext"))
-                || self.module_resolution.as_ref().and_then(|value| value.as_deref()).map_or(
-                    !matches!(module, Some("none" | "amd" | "umd" | "system" | "node16" | "node18")),
-                    |resolution| resolution == "bundler",
-                )
+                || self.resolved_mode() == Some("bundler")
         })
     }
 
@@ -106,16 +155,25 @@ impl EffectiveConfig {
     }
 
     fn effective_custom_conditions(&self) -> Vec<String> {
-        let mode = no_mistakes_ts_facts::module_resolution::effective_mode(
-            self.module.as_ref().and_then(|value| value.as_deref()),
-            self.module_resolution
-                .as_ref()
-                .and_then(|value| value.as_deref()),
-        );
-        if !resolution_supports_custom_conditions(Some(mode)) {
+        if self.custom_conditions_shadowed
+            || !resolution_supports_custom_conditions(self.resolved_mode())
+        {
             return Vec::new();
         }
         self.custom_conditions.clone().unwrap_or_default()
+    }
+
+    fn possible_custom_conditions(&self) -> Vec<String> {
+        let Some(conditions) = self.custom_conditions.as_ref().filter(|c| !c.is_empty()) else {
+            return Vec::new();
+        };
+        let mode = self.resolved_mode();
+        if (!self.custom_conditions_shadowed && mode.is_some())
+            || (mode.is_some() && !resolution_supports_custom_conditions(mode))
+        {
+            return Vec::new();
+        }
+        conditions.clone()
     }
 
     fn matcher(&self) -> ConfigMatcher {

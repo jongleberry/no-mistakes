@@ -35,6 +35,7 @@ mod body_spread;
 mod body_stmts;
 mod body_unread;
 mod collect;
+mod guards;
 mod identity;
 mod invocation;
 mod invocation_callee;
@@ -87,6 +88,7 @@ pub struct DeferredMemberDowngrade {
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct InventoryHelper {
+    read_only_guard: bool,
     pub effects: Vec<InventoryEffect>,
     pub rest_param: Option<usize>,
     pub rest_uses: Vec<(u32, u32)>,
@@ -98,6 +100,7 @@ pub type GapPath = Vec<(PathBuf, (u32, u32))>;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct InventoryHelpers {
+    pub(in crate::embedded::walk) guard_candidates: FxHashMap<(u32, u32), HelperCallee>,
     pub top_level: FxHashMap<String, InventoryHelper>,
     pub scoped: FxHashMap<u32, InventoryHelper>,
     pub imports: FxHashMap<u32, HelperCallee>,

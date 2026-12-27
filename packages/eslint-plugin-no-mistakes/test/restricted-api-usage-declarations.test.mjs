@@ -2,6 +2,7 @@ import { describeOptInForms } from "./plugin-fixture-findings.mjs";
 
 const suite = {
   invalid: [
+    [".oxlintrc.allow-dynamic.json", "allow-dynamic-invalid.ts"],
     [".oxlintrc.all-imports.json", "all-imports-invalid.ts"],
     [".oxlintrc.issue-8588.json", "issue-8588.ts"],
     [".oxlintrc.all-imports-types.json", "all-imports-invalid.ts"],
@@ -10,6 +11,7 @@ const suite = {
     [".oxlintrc.all-subpaths.json", "all-subpaths-invalid.ts"],
   ],
   valid: [
+    [".oxlintrc.allow-dynamic.json", "allow-dynamic-valid.ts"],
     [".oxlintrc.all-imports.json", "all-imports-valid.ts"],
     [".oxlintrc.all-imports.json", "all-imports-types-invalid.ts"],
     [".oxlintrc.all-imports-types.json", "all-imports-valid.ts"],

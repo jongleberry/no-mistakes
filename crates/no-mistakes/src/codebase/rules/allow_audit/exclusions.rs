@@ -81,8 +81,9 @@ pub fn findings(
             let host = super::super::github_actions_host::NoMistakesActionsHost::new(
                 root, config, sources,
             );
-            checked_paths =
-                no_mistakes_rules_actions::rules::runner_policy::selector_paths(&host, &probe)?;
+            checked_paths = (super::super::rule_set::actions()
+                .runner_policy
+                .selector_paths)(&host, &probe)?;
         } else if rule.rule == package_json_registry_only::RULE_ID {
             let options: package_json_registry_only::Options = rule.try_rule_options()?;
             if let Some(lockfile) = options.lockfile {

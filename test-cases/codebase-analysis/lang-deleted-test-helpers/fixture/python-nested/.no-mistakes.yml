@@ -1,0 +1,8 @@
+tests:
+  python:
+    packages: [app, orchard]
+testPlan:
+  python:
+    environments:
+      all:
+        all: true

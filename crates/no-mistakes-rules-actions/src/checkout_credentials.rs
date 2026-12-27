@@ -12,7 +12,7 @@ pub mod uses;
 
 pub use checkout::analyze_with_default_branch;
 
-pub const RULE_ID: &str = "github-actions-checkout-credentials";
+pub const RULE_ID: &str = no_mistakes_actions_engine::ids::GITHUB_ACTIONS_CHECKOUT_CREDENTIALS;
 
 #[cfg(test)]
 mod tests;

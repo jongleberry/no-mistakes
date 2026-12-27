@@ -89,6 +89,7 @@ pub fn load_tsconfig_with_emit(
 /// earlier entry that defines `paths: { ... }`, even though the resolved vec is empty.
 struct TsConfigFound {
     emit: EmitOptions,
+    missing_base: bool,
     custom_conditions: Option<Vec<String>>,
     inner: TsConfig,
     /// `true` when `compilerOptions.paths` was present in the JSON of this config

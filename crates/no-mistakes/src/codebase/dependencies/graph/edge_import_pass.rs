@@ -39,6 +39,7 @@ fn import_file_pass(
     let graph_files = template_index.graph_files;
     let mut edges = Vec::new();
     let mut targets = Vec::new();
+    let mut possible_edges = Vec::new();
     let mut template_prefixes = Vec::new();
     let mut callback_argument_scopes = None;
     for extracted in module_references(facts) {
@@ -104,6 +105,17 @@ fn import_file_pass(
                 {
                     edges.push(edge);
                 }
+                if let Some(target) = classification
+                    .possible_path()
+                    .and_then(|file| graph_files.visible_path(file))
+                    .filter(|file| links_target(kind, file))
+                {
+                    possible_edges.push((
+                        NodeId::file_in(interner, path),
+                        NodeId::file_in(interner, target),
+                        kind,
+                    ));
+                }
             }
         });
     }
@@ -156,6 +168,7 @@ fn import_file_pass(
     FileImportPass {
         importer: path.to_path_buf(),
         edges,
+        possible_edges,
         targets,
         template_prefixes,
     }

@@ -104,10 +104,8 @@ impl PreparedWorkflowTopologyInputs {
         })
     }
 
-    pub(crate) fn secret_documents(
-        &self,
-        sources: &SourceStore,
-    ) -> &super::secret_facts::SecretDocuments {
+    #[doc(hidden)]
+    pub fn secret_documents(&self, sources: &SourceStore) -> &super::secret_facts::SecretDocuments {
         self.secret_documents.get_or_init(|| {
             super::secret_facts::collect(
                 &self.root,
@@ -134,7 +132,8 @@ impl PreparedWorkflowTopologyInputs {
                 .eq(projected.documents.iter().map(|doc| &doc.path))
     }
 
-    pub(crate) fn inventory_locations(
+    #[doc(hidden)]
+    pub fn inventory_locations(
         &self,
         path: &Path,
         sources: &SourceStore,

@@ -15,7 +15,7 @@ const FOOTER = /^(?:\u{1F916}|https:\/\/claude\.ai\/code\/|co-authored-by:|claud
 const URL_OR_MENTION =
   /(https?:\/\/[^\s<>]+)|(?<![\w./\\`])@[A-Za-z0-9][\w-]*(?:\/[\w-]+(?:\.[\w-]+)*)?/g;
 // The version commit. Any other release chore is a pull request with a note.
-const VERSION_COMMIT = /^chore\(release\): v\d+\.\d+\.\d+(?: \(#\d+\))?$/;
+const VERSION_COMMIT = /^chore\(release\): (?:eslint-plugin-no-mistakes-)?v\d+\.\d+\.\d+(?: \(#\d+\))?$/;
 // GitHub refuses a longer release text.
 const RELEASE_TEXT_LIMIT = 125_000;
 const USAGE =
@@ -123,12 +123,14 @@ function groupBySection(nodes, source) {
       groups.at(-1).nodes.push(node);
       continue;
     }
-    const section = lines[0].slice("Section:".length).trim();
+    const label = lines[0].slice("Section:".length).trim();
+    const channel = /^(eslint|rust) /.exec(label)?.[1];
+    const section = channel ? label.slice(channel.length + 1) : label;
     if (!SECTIONS.has(section)) {
       throw new Error(`unknown "${lines[0].trim()}"; use one of: ${known}`);
     }
     if (lines.length > 1) throw new Error(`follow "Section: ${section}" with a ### title`);
-    groups.push({ section, nodes: [] });
+    groups.push({ channel, section, nodes: [] });
   }
   for (const { section, nodes } of groups) {
     const [title] = nodes;
@@ -213,10 +215,13 @@ function parseNote({ body: description, bot }, number, tag) {
       definitions.set(node.identifier, node.url);
     }
   });
-  return groupBySection(nodes, source).map(({ section, nodes }) => ({
-    section,
-    text: render(nodes, { body, definitions, number, tag }),
-  }));
+  const channel = tag.startsWith("eslint-") ? "eslint" : "rust";
+  return groupBySection(nodes, source)
+    .filter((entry) => !entry.channel || entry.channel === channel)
+    .map(({ section, nodes }) => ({
+      section,
+      text: render(nodes, { body, definitions, number, tag }),
+    }));
 }
 
 /** Pull request numbers from `git log --format=%h%x09%s`, oldest first. */
@@ -238,8 +243,11 @@ function gitHubSource(root, run = execFileSync) {
   // stderr is captured, not inherited: it reaches the error only when a call fails.
   const options = { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: "pipe" };
   return {
-    log: (range) =>
-      run("git", ["log", "--reverse", "--format=%h%x09%s", range, "--"], options),
+    log: (range, plugin = false) => {
+      const path = "packages/eslint-plugin-no-mistakes";
+      const scope = plugin ? path : `:(exclude)${path}`;
+      return run("git", ["log", "--reverse", "--format=%h%x09%s", range, "--", scope], options);
+    },
     description: (number) => {
       const fields = '{body: (.body // ""), bot: (.user.type == "Bot")}';
       const args = ["api", `repos/${REPO}/pulls/${number}`, "--jq", fields];
@@ -249,6 +257,7 @@ function gitHubSource(root, run = execFileSync) {
 }
 
 function versionTag(version) {
+  if (/^eslint-plugin-no-mistakes-v\d+\.\d+\.\d+$/.test(version)) return version;
   if (!/^v?\d+\.\d+\.\d+$/.test(version)) throw new Error(`not a version: ${version}\n${USAGE}`);
   return version.startsWith("v") ? version : `v${version}`;
 }
@@ -264,7 +273,7 @@ function releaseNotes(argv, source) {
   const [previous, tag] = positionals.slice(0, 2).map(versionTag);
   if (values.until?.startsWith("-")) throw new Error(`not a commit: ${values.until}`);
   const range = `refs/tags/${previous}..${values.until ?? `refs/tags/${tag}`}`;
-  const { numbers, unnumbered } = pullNumbers(source.log(range));
+  const { numbers, unnumbered } = pullNumbers(source.log(range, tag.startsWith("eslint-")));
   if (numbers.length === 0) throw new Error(`no pull request merged in ${range}`);
   const entries = [];
   const errors = [];

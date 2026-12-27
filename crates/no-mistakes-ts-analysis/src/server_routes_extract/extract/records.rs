@@ -3,7 +3,7 @@ use super::{
     ServerRouteVisitor, VERBS,
 };
 use crate::server_routes_extract::model::Framework;
-use crate::server_routes_extract::model::{Binding, MountSite, RouteSite};
+use crate::server_routes_extract::model::{Binding, RouteSite};
 use crate::text::line_number;
 use oxc_ast::ast::{CallExpression, Expression};
 
@@ -99,11 +99,8 @@ impl ServerRouteVisitor<'_> {
             (prefix, &call.arguments[1..])
         };
         for child in child_args.iter().filter_map(mounted_binding) {
-            self.facts.mounts.push(MountSite {
-                parent: parent.clone(),
-                child,
-                prefix: Some(prefix.clone()),
-            });
+            let line = (method == "route").then(|| line_number(self.source, call.span.start));
+            self.facts.record_mount(&parent, child, &prefix, line);
         }
     }
 
@@ -157,6 +154,7 @@ impl ServerRouteVisitor<'_> {
         path: &str,
     ) {
         let site = self.route_site(call, binding, method, path);
+        self.facts.route_bindings.insert(binding.to_owned());
         self.facts.routes.push(site);
     }
 

@@ -1,11 +1,18 @@
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ImportClassification {
+    possible_target: Option<PathBuf>,
     resolver_target: Option<PathBuf>,
     workspace_target: Option<PathBuf>,
     workspace_recognized: bool,
 }
 
 impl ImportClassification {
+    /// Only test plans may follow this unconfirmed target.
+    #[doc(hidden)]
+    pub fn possible_path(&self) -> Option<&Path> {
+        self.possible_target.as_deref()
+    }
+
     pub fn preferred_path(&self) -> Option<&Path> {
         self.resolver_target
             .as_deref()
@@ -29,6 +36,7 @@ impl ImportClassification {
     #[doc(hidden)]
     pub fn unresolved() -> Self {
         Self {
+            possible_target: None,
             resolver_target: None,
             workspace_target: None,
             workspace_recognized: false,

@@ -1,6 +1,6 @@
 use super::{CheckFactPlan, CheckFileFacts, PlaywrightFactPlan};
 use crate::codebase::dependencies::extract::is_indexable;
-use crate::codebase::ts_source::FileIdMap;
+use crate::codebase::ts_source::{FileIdMap, FileInventory, SourceStore};
 use rayon::prelude::*;
 use std::collections::{BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
@@ -11,7 +11,7 @@ pub(super) fn request_sources(
     graph_files: &[PathBuf],
     plan: &CheckFactPlan,
     playwright: Option<&PlaywrightFactPlan>,
-) -> Arc<crate::codebase::ts_source::SourceStore> {
+) -> Arc<SourceStore> {
     let mut paths = files.to_vec();
     paths.extend(plan.production_import_paths.iter().cloned());
     paths.extend(graph_files.iter().cloned());
@@ -29,10 +29,8 @@ pub(super) fn request_sources(
         paths.extend(playwright.source_files().iter().cloned());
         paths.extend(playwright.config_files().iter().cloned());
     }
-    Arc::new(crate::codebase::ts_source::SourceStore::new_observed(
-        Arc::new(crate::codebase::ts_source::FileInventory::from_paths(
-            &paths,
-        )),
+    Arc::new(SourceStore::new_observed(
+        Arc::new(FileInventory::from_paths(&paths)),
         crate::diagnostics::current(),
     ))
 }
@@ -66,25 +64,44 @@ pub(super) fn extend_missing_helper_facts(
 }
 
 pub(crate) fn collect_fact_map_with_sources(
-    session: crate::codebase::check_facts::FactRequest<'_>,
+    session: super::FactRequest<'_>,
     root: &Path,
     files: &[PathBuf],
     plan: &CheckFactPlan,
     playwright: Option<&PlaywrightFactPlan>,
-    sources: &crate::codebase::ts_source::SourceStore,
+    sources: &SourceStore,
 ) -> FileIdMap<CheckFileFacts> {
     let collected =
         collect_fact_entries_with_sources(session, root, files, plan, playwright, sources);
+    no_mistakes_ts_facts::hooks::record_work("check.fact_maps", 1);
     FileIdMap::from_iter_with_inventory(collected, Arc::clone(sources.inventory()))
 }
 
+pub(super) fn insert_playwright_facts(
+    session: super::FactRequest<'_>,
+    root: &Path,
+    files: &[PathBuf],
+    plan: &CheckFactPlan,
+    playwright: &PlaywrightFactPlan,
+    sources: &SourceStore,
+    facts: &mut FileIdMap<CheckFileFacts>,
+) {
+    // Each import wave can contain just one helper. A temporary FileIdMap
+    // would allocate and scan a slot for every repository file on every wave.
+    let entries =
+        collect_fact_entries_with_sources(session, root, files, plan, Some(playwright), sources);
+    for (path, entry) in entries {
+        facts.insert(path, entry);
+    }
+}
+
 pub(super) fn collect_fact_entries_with_sources(
-    session: crate::codebase::check_facts::FactRequest<'_>,
+    session: super::FactRequest<'_>,
     root: &Path,
     files: &[PathBuf],
     plan: &CheckFactPlan,
     playwright: Option<&PlaywrightFactPlan>,
-    sources: &crate::codebase::ts_source::SourceStore,
+    sources: &SourceStore,
 ) -> Vec<(PathBuf, CheckFileFacts)> {
     let files =
         crate::codebase::ts_source::deduplicate_analysis_paths(files.iter().filter(|path| {
@@ -136,12 +153,12 @@ pub(super) fn collect_fact_entries_with_sources(
 }
 
 pub(super) fn collect_fact_map_sequential_with_sources(
-    session: crate::codebase::check_facts::FactRequest<'_>,
+    session: super::FactRequest<'_>,
     root: &Path,
     files: &[PathBuf],
     plan: &CheckFactPlan,
     playwright: Option<&PlaywrightFactPlan>,
-    sources: &crate::codebase::ts_source::SourceStore,
+    sources: &SourceStore,
 ) -> FileIdMap<CheckFileFacts> {
     let files =
         crate::codebase::ts_source::deduplicate_analysis_paths(files.iter().filter(|path| {

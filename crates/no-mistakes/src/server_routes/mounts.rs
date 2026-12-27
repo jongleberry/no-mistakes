@@ -14,16 +14,26 @@ pub struct ResolvedMount {
     pub child_file: PathBuf,
     pub child: String,
     pub prefix: Option<String>,
+    pub hono: bool,
 }
-pub fn resolve_mounts_with_resolver(
-    facts: &HashMap<PathBuf, FileFacts>,
+pub(super) fn resolve_mounts_with_resolver<'a>(
+    facts: &'a HashMap<PathBuf, FileFacts>,
+    imports: &mut super::hono_imports::ImportIndex<'a>,
     resolver: &dyn ImportResolution,
+    warn: impl FnMut(&Path, usize),
 ) -> Vec<ResolvedMount> {
     let mut mounts = Vec::new();
-    for (path, file_facts) in facts {
-        for mount in &file_facts.mounts {
+    let visited = super::hono_imports::resolve_mounts(imports, facts, resolver, warn, &mut mounts);
+    for (path, file) in facts {
+        if file.evidence_only {
+            continue;
+        }
+        for (index, mount) in file.mounts.iter().enumerate() {
+            if visited.contains(&(path, index)) {
+                continue;
+            }
             if let Some((child_file, child)) =
-                resolve_child(path, file_facts, &mount.child, facts, resolver)
+                child::resolve_child(path, file, &mount.child, facts, resolver)
             {
                 mounts.push(ResolvedMount {
                     parent_file: path.clone(),
@@ -31,6 +41,7 @@ pub fn resolve_mounts_with_resolver(
                     child_file,
                     child,
                     prefix: mount.prefix.clone(),
+                    hono: false,
                 });
             }
         }
@@ -70,44 +81,7 @@ pub(super) fn prefixes_for(
     prefixes
 }
 
-fn resolve_child(
-    path: &Path,
-    file_facts: &FileFacts,
-    child: &str,
-    facts: &HashMap<PathBuf, FileFacts>,
-    resolver: &dyn ImportResolution,
-) -> Option<(PathBuf, String)> {
-    if file_facts.bindings.contains_key(child) {
-        return Some((path.to_path_buf(), child.to_string()));
-    }
-    let import = file_facts
-        .imports
-        .iter()
-        .find(|import| import.local == child)?;
-    let target = resolver.resolve(&import.source, path)?;
-    let target_facts = facts.get(&target)?;
-    let child = imported_binding(import, target_facts)?;
-    Some((target, child))
-}
-
-fn imported_binding(import: &ImportBinding, facts: &FileFacts) -> Option<String> {
-    if let Some(local) = facts.exports.get(&import.imported) {
-        return Some(local.clone());
-    }
-    if import.imported != "default" && facts.bindings.contains_key(&import.imported) {
-        return Some(import.imported.clone());
-    }
-    if let Some(local) = facts.exports.get(&import.local) {
-        return Some(local.clone());
-    }
-    if facts.bindings.contains_key(&import.local) {
-        return Some(import.local.clone());
-    }
-    if facts.exports.len() == 1 {
-        return facts.exports.values().next().cloned();
-    }
-    None
-}
+mod child;
 
 pub(super) fn mount_prefixes(
     file: &Path,
@@ -167,8 +141,9 @@ impl MountPrefixWalk<'_> {
                 Some(path) => prefix.prepend(path),
                 None => prefix,
             };
-            let nested =
-                koa.is_some() || parent.is_some_and(|p| p.framework == super::Framework::Hono);
+            let nested = mount.hono
+                || koa.is_some()
+                || parent.is_some_and(|p| p.framework == super::Framework::Hono);
             if !nested
                 || !self
                     .mounts

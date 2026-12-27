@@ -253,6 +253,7 @@ fn missing_setup_facts_and_cached_failures_keep_their_messages() {
     let graph = from_raw_maps(root.clone(), Default::default(), Default::default());
     let graph_files = GraphFiles::from_files(Vec::new());
     let group = super::Group {
+        runtime: graph.test_runtime_overlay(),
         audit: &Default::default(),
         files: &files,
         root: &root,

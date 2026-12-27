@@ -301,7 +301,9 @@ StartTransaction	sql	report	begin isolation level serializable
 StartTransaction	sentence	quiet	Begin
 StartTransaction	title	quiet	Begin
 StartTransaction	lower	quiet	begin
-StartTransaction	upper	quiet	BEGIN
+StartTransaction	upper	report	BEGIN
+Commit	upper	report	COMMIT
+Rollback	upper	report	ROLLBACK
 StartTransaction	sql	report	begin;
 Commit	sentence	quiet	Commit changes
 Commit	title	quiet	Commit Changes
@@ -409,7 +411,12 @@ Vacuum	title	quiet	Vacuum Logs
 Vacuum	lower	quiet	vacuum logs
 Vacuum	upper	report	VACUUM LOGS
 Vacuum	sql	report	vacuum full users
-Vacuum	sql	quiet	vacuum analyze users
+Vacuum	sql	report	vacuum analyze users
+Vacuum	upper	report	VACUUM ANALYZE records
+Vacuum	upper	report	VACUUM
+Analyze	upper	report	ANALYZE
+Vacuum	sql	quiet	VACUUM ANALYZE records extra
+Vacuum	sql	quiet	VACUUM ANALYZE records; invalid text
 Deallocate	sentence	quiet	Deallocate buffer
 Deallocate	title	quiet	Deallocate Buffer
 Deallocate	lower	quiet	deallocate buffer

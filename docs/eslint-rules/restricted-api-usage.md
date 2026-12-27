@@ -34,6 +34,13 @@ that bind or use nothing, and can cover the source's subpaths. Re-exports count
 because the rule already treats a re-export from a restricted source as a use of
 it.
 
+A test can forbid static dependencies while using a typed mock specifier.
+With dynamic imports allowed for that target and type-only imports included via
+`includeTypeImports`, both `import * as api from "pkg"` and
+`import type { Type } from "pkg"` still report. The expression
+`vi.mock(import("pkg"), () => ({}))` passes, as does `await import("pkg")`.
+The exception applies to every dynamic import of the target in scope.
+
 ## Opt-in coverage
 
 Each of these closes a way around a ban, and each is off by default because it

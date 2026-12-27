@@ -17,7 +17,7 @@ const singlePathLookupCount = new Map();
 
 const CRATE_JOBS = [
   ["lockfile", ["no-mistakes-lockfile"]],
-  ["actions-rules", ["no-mistakes-rules-actions"]],
+  ["actions-rules", ["no-mistakes-actions-engine", "no-mistakes-rules-actions"]],
   ["invocation", ["no-mistakes-invocation"]],
   ["complexity", ["no-mistakes-metrics", "no-mistakes-rules-quality"]],
   ["coverage", ["no-mistakes-coverage"]],

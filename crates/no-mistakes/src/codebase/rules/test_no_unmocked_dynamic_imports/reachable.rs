@@ -35,6 +35,7 @@ pub(super) struct ReachableContext<'a> {
     pub(super) root: &'a Path,
     pub(super) config: &'a NoMistakesConfig,
     pub(super) resolver: &'a dyn ImportResolution,
+    pub(super) runtime: super::runtime::Runtime<'a>,
     pub(super) graph: &'a DepGraph,
     pub(super) graph_files: Option<&'a GraphFiles>,
     pub(super) file_universe: Option<&'a crate::fx::PathSet>,

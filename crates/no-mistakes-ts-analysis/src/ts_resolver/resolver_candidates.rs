@@ -19,6 +19,7 @@ impl ImportResolver<'_> {
         });
         let resolver_target = local.or_else(|| self.type_declaration(specifier, file));
         ImportClassification {
+            possible_target: None,
             resolver_target,
             workspace_recognized: workspace.recognizes_specifier_from(specifier, file),
             workspace_target,
@@ -120,17 +121,14 @@ impl ScopedImportResolver<'_> {
         &self,
         importer: &Path,
         imports: impl IntoIterator<
-            Item = (
-                &'a str,
-                Option<&'a Path>,
-                no_mistakes_ts_facts::extract::ImportKind,
-            ),
+            Item = (&'a str, Option<&'a Path>, ImportKind),
         >,
         workspace: &crate::workspace_resolution::IndexedWorkspaceMap,
         visible_files: &dyn VisiblePathLookup,
         mut visit: impl FnMut(&Path),
     ) {
         let conditions = self.conditions_for(importer);
+        let possible_conditions = self.possible_conditions_for(importer);
         let visit_with = |resolver: &ImportResolver<'_>| {
             for (specifier, current, import_kind) in imports {
                 let resolved =
@@ -151,18 +149,29 @@ impl ScopedImportResolver<'_> {
                     _ => None,
                 };
                 if let Some(target) = target {
+                    let load = workspace_import_kind(self, workspace, importer, import_kind).into();
                     workspace.visit_candidates_before_target(
-                        specifier,
-                        (importer, conditions),
-                        target,
-                        visible_files,
-                        workspace_import_kind(self, workspace, importer, import_kind).into(),
-                        &mut visit,
+                        specifier, (importer, conditions), target, visible_files, load, &mut visit,
                     );
+                    if !possible_conditions.is_empty() {
+                        workspace.visit_candidates_before_target(
+                            specifier,
+                            (importer, possible_conditions),
+                            target,
+                            visible_files,
+                            load,
+                            &mut visit,
+                        );
+                    }
                 }
             }
         };
-        if let Some(resolver) = self.fixed_resolver_for(importer) {
+        if self.possible_bundler(importer).is_some() {
+            // Deleted-file recovery visits candidates without caching a resolution.
+            let mut possible = self.resolver_for(importer);
+            possible.bundler = true;
+            visit_with(&possible);
+        } else if let Some(resolver) = self.fixed_resolver_for(importer) {
             visit_with(resolver);
         } else {
             visit_with(&self.resolver_for(importer));
@@ -178,19 +187,4 @@ impl ScopedImportResolver<'_> {
         self.resolver_for(importing_file)
             .type_declaration(specifier, importing_file)
     }
-}
-
-/// The declaration file TypeScript reads for a module file: `x.d.mts` beside
-/// `x.mts` or `x.mjs`, `x.d.cts` beside `x.cts` or `x.cjs`, otherwise `x.d.ts`.
-pub fn declaration_sibling(path: &Path) -> Option<PathBuf> {
-    if is_declaration_path(path) {
-        return None;
-    }
-    let declaration = match path.extension()?.to_str()? {
-        "mts" | "mjs" => "d.mts",
-        "cts" | "cjs" => "d.cts",
-        "ts" | "tsx" | "js" | "jsx" => "d.ts",
-        _ => return None,
-    };
-    Some(path.with_extension(declaration))
 }

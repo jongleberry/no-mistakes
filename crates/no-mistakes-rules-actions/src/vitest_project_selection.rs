@@ -7,7 +7,7 @@ mod judge;
 pub mod options;
 mod runs;
 
-pub const RULE_ID: &str = "github-actions-vitest-project-selection";
+pub use no_mistakes_actions_engine::ids::GITHUB_ACTIONS_VITEST_PROJECT_SELECTION as RULE_ID;
 
 #[derive(Debug, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]

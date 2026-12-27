@@ -57,6 +57,7 @@ fn load_tsconfig_inner(
     // inherit independently, so a later config that only defines `baseUrl` must
     // not discard earlier `paths`.
     let mut emit = EmitOptions::default();
+    let mut missing_base = false;
     let mut custom_conditions: Option<Vec<String>> = None;
     let mut inherited_paths: Option<TsConfigFound> = None;
     let mut inherited_base_url: Option<PathBuf> = None;
@@ -72,8 +73,15 @@ fn load_tsconfig_inner(
             &mut unloaded,
         )?
         else {
+            emit.missing_base();
+            missing_base = true;
+            custom_conditions = None;
             continue;
         };
+        if base.missing_base {
+            missing_base = true;
+            custom_conditions = None;
+        }
         emit.overlay(base.emit.clone());
         if let Some(later) = base.custom_conditions.take() {
             custom_conditions = Some(later);
@@ -106,6 +114,7 @@ fn load_tsconfig_inner(
                 base_url,
             },
             emit,
+            missing_base,
             custom_conditions,
             paths_found: true,
             locations,
@@ -123,6 +132,7 @@ fn load_tsconfig_inner(
                 base_url,
             },
             emit,
+            missing_base,
             custom_conditions,
             paths_found: true,
             locations: base.locations,
@@ -139,6 +149,7 @@ fn load_tsconfig_inner(
             base_url,
         },
         emit,
+        missing_base,
         custom_conditions,
         paths_found: false,
         locations: None,

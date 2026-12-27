@@ -5,30 +5,64 @@ use crate::codebase::testing_analysis::reliability::Location;
 use crate::codebase::ts_resolver::ImportResolution;
 use crate::fx::PathSet;
 use no_mistakes_testing_engine::test_reliability::{
-    playwright_provenance::ImportRef, Position, Shape,
+    playwright_provenance::ImportRef, ExportedProjectLists, Position, SettingsImport, Shape,
 };
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-pub(super) fn imported_list_target(
-    location: &Location,
-    visible: &PathSet,
-) -> Option<(PathBuf, Arc<str>, bool)> {
-    let Shape::UnreadRetry(target, Position::Projects) = location.shape else {
+#[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub(super) enum Kind {
+    List(bool),
+    Project(bool),
+    Identity,
+}
+
+impl Kind {
+    /// An identity contributes no settings of its own. The caller supplies them.
+    pub(super) fn locations<'a>(
+        self,
+        exported: &'a ExportedProjectLists,
+        name: &str,
+    ) -> Option<&'a [Location]> {
+        let (value, vitest) = match self {
+            Self::List(vitest) => (exported.lists.get(name)?, vitest),
+            Self::Project(vitest) => (exported.projects.get(name)?, vitest),
+            Self::Identity => return exported.identities.contains(name).then_some(&[]),
+        };
+        Some(if vitest {
+            &value.vitest
+        } else {
+            &value.playwright
+        })
+    }
+}
+
+fn requested(location: &Location) -> Option<(Kind, &SettingsImport)> {
+    let Shape::UnreadRetry(target, position) = location.shape else {
         return None;
     };
     let settings = location.settings_import.as_ref()?;
-    if settings.called || !settings.members.is_empty() {
+    if !settings.members.is_empty() {
         return None;
     }
+    let vitest = target == "Vitest test.retry";
+    let kind = match position {
+        Position::Projects if !settings.called => Kind::List(vitest),
+        Position::Project if !settings.called => Kind::Project(vitest),
+        Position::Config if settings.argument.is_some() => Kind::Identity,
+        _ => return None,
+    };
+    Some((kind, settings))
+}
+
+pub(super) fn imported_target(
+    location: &Location,
+    visible: &PathSet,
+) -> Option<(PathBuf, Arc<str>, Kind)> {
+    let (kind, settings) = requested(location)?;
     let module = settings.module.as_ref()?;
-    is_repo_module(visible, module).then(|| {
-        (
-            module.clone(),
-            Arc::clone(&settings.import.name),
-            target == "Vitest test.retry",
-        )
-    })
+    is_repo_module(visible, module)
+        .then(|| (module.clone(), Arc::clone(&settings.import.name), kind))
 }
 
 pub(super) fn nested_target(
@@ -36,15 +70,12 @@ pub(super) fn nested_target(
     visible: &PathSet,
     from: &Path,
     location: &Location,
-) -> Option<ExportKey> {
-    if !matches!(location.shape, Shape::UnreadRetry(_, Position::Projects)) {
-        return None;
-    }
-    let settings = location.settings_import.as_ref()?;
-    if settings.called || !settings.members.is_empty() {
-        return None;
-    }
-    resolve_repo_key(resolver, visible, from, &settings.import)
+) -> Option<(ExportKey, Kind)> {
+    let (kind, settings) = requested(location)?;
+    Some((
+        resolve_repo_key(resolver, visible, from, &settings.import)?,
+        kind,
+    ))
 }
 
 pub(super) fn resolve_repo_key(

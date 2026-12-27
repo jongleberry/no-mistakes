@@ -49,6 +49,7 @@ impl EffectiveConfig {
         dir: &Path,
     ) -> Result<(), String> {
         if let Some(conditions) = compiler.get("customConditions") {
+            self.custom_conditions_shadowed = false;
             self.custom_conditions = Some(parse_custom_conditions(conditions));
         }
         if let Some(paths) = compiler.get("paths") {
@@ -92,6 +93,7 @@ impl EffectiveConfig {
             };
         }
         if let Some(module) = compiler.get("module") {
+            self.module_shadowed = false;
             self.module = match module {
                 serde_json::Value::Null => Some(None),
                 serde_json::Value::String(parsed) => Some(Some(parsed.to_ascii_lowercase())),

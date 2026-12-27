@@ -36,6 +36,7 @@ pub(crate) fn graph_plan(config: &NoMistakesConfig) -> Option<GraphBuildPlan> {
     has_typescript_application(config).then(|| {
         let mut plan = GraphBuildPlan::imports_and_workspace();
         plan.calls = true;
+        plan.mock_boundaries = true;
         plan.value_import_selectors = true;
         plan
     })
@@ -51,6 +52,10 @@ pub(crate) fn uses_default_roots(config: &NoMistakesConfig) -> bool {
 
 /// True when an application selects Vitest roots, so the catalog must be prepared.
 pub fn vitest_roots_configured(config: &NoMistakesConfig) -> bool {
+    // File roots also execute under the configured Vitest aliases and setup files.
+    if config.tests.vitest.configs.is_some() && has_typescript_application(config) {
+        return true;
+    }
     config.rule_applications(RULE_ID).iter().any(|application| {
         if application
             .options

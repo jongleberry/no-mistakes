@@ -1,0 +1,6 @@
+tests:
+  jest:
+    configs: [jest.config.json]
+rules:
+  - rule: test-no-unmocked-dynamic-imports
+    scope: repository

@@ -16,7 +16,8 @@ single call. The export list is parsed from the target file; the per-export
 importing config's `compilerOptions.customConditions` when its effective
 resolution mode is `bundler`, `Node16`, or `NodeNext` (including TypeScript 6
 defaults, inheritance, replacement, and clearing with `null` or `[]`). A
-namespace import (`import * as ns`) is listed for every export.
+malformed `customConditions` value counts as unset while the rest of the config
+still applies. A namespace import (`import * as ns`) is listed for every export.
 
 An export's `importers` list also holds files that load the module with `import()`, a
 whole-module `require()`, `import.meta.glob` or an inline `import("./x")` type, by the same rules as

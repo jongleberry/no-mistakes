@@ -1,4 +1,4 @@
-use super::super::{CheckFactMap, DepGraph};
+use super::super::{CheckFactMap, DepGraph, ResolvedCallSite};
 use super::index::{EagerEdge, FileEagerParents};
 use super::node_callable_key;
 use crate::codebase::dependencies::extract::{
@@ -6,8 +6,7 @@ use crate::codebase::dependencies::extract::{
 };
 use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::fx::FxHashMap;
-use std::collections::BTreeSet;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 const EAGER_ITERATORS: &[&str] = &[
     "map", "flatMap", "forEach", "filter", "some", "every", "reduce", "find",
@@ -26,8 +25,20 @@ pub(super) fn push_eager_edge(
     }
 }
 
+// The graph already groups sites by file and orders each slice by offset.
+// Keep every equal-offset occurrence, including callback alternatives.
+pub(super) fn at_offset(
+    sites: &[ResolvedCallSite],
+    offset: u32,
+) -> impl Iterator<Item = &ResolvedCallSite> {
+    let start = sites.partition_point(|site| site.offset < offset);
+    sites[start..]
+        .iter()
+        .take_while(move |site| site.offset == offset)
+}
+
 fn resolved_callback_targets(
-    graph: &DepGraph,
+    sites: &[ResolvedCallSite],
     facts: &CheckFactMap,
     file: &Path,
     ts: &TsFileFacts,
@@ -43,10 +54,8 @@ fn resolved_callback_targets(
         }
         Some(ValueExpression::Named { name, offset, .. }) => {
             let mut out = Vec::new();
-            for cb_site in graph.call_sites_in_file(file) {
-                if cb_site.offset != *offset
-                    || cb_site.invocation != InvocationKind::Callback
-                    || cb_site.source_callee != *name
+            for cb_site in at_offset(sites, *offset) {
+                if cb_site.invocation != InvocationKind::Callback || cb_site.source_callee != *name
                 {
                     continue;
                 }
@@ -75,10 +84,10 @@ pub(super) fn collect_file_iterators(
     file: &Path,
     ts: &TsFileFacts,
     positions: &mut super::positions::Positions,
-    resolved_custom_methods: &BTreeSet<(PathBuf, u32, String)>,
 ) -> IterCallbackInvocations {
     let mut invocations: IterCallbackInvocations = FxHashMap::default();
     let entry = file_eager.entry(file.to_path_buf()).or_default();
+    let sites = graph.call_sites_in_file(file);
     for call in &ts.value_flow.calls {
         let Some((_, method)) = call.source_callee.rsplit_once('.') else {
             continue;
@@ -86,18 +95,16 @@ pub(super) fn collect_file_iterators(
         if !EAGER_ITERATORS.contains(&method) {
             continue;
         }
-        if resolved_custom_methods.contains(&(
-            file.to_path_buf(),
-            call.offset,
-            call.source_callee.clone(),
-        )) {
+        if at_offset(sites, call.offset)
+            .any(|site| !site.targets().is_empty() && site.source_callee == call.source_callee)
+        {
             if let Some(ValueExpression::Named { offset, .. }) = call.arguments.first() {
                 positions.custom_callback(file, *offset, call);
             }
             continue;
         }
         let Some(parent) = call.context else { continue };
-        let targets = resolved_callback_targets(graph, facts, file, ts, call);
+        let targets = resolved_callback_targets(sites, facts, file, ts, call);
         if targets.is_empty() {
             continue;
         }

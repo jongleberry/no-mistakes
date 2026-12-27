@@ -148,9 +148,10 @@ fn apply_property(
             setup::replace(key, value, bindings, source, path, options);
         }
         "moduleNameMapper" => {
-            options.module_name_mapper = extract_module_name_mapper(value, bindings, source)
-                .inspect_err(unresolved)
-                .unwrap_or_default();
+            let mapper =
+                extract_module_name_mapper(value, bindings, source).inspect_err(unresolved);
+            options.mapper_unread = mapper.is_err();
+            options.module_name_mapper = mapper.unwrap_or_default();
         }
         "testTimeout" => {
             options.deadlines.case = Some(deadlines::declaration(value, path));

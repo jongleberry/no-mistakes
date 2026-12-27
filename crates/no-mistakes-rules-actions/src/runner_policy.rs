@@ -9,7 +9,7 @@ pub mod summary;
 pub mod suppression_accounting;
 pub mod workflow_yaml;
 
-pub const RULE_ID: &str = "github-actions-runner-policy";
+pub const RULE_ID: &str = no_mistakes_actions_engine::ids::GITHUB_ACTIONS_RUNNER_POLICY;
 
 #[cfg(test)]
 mod tests;

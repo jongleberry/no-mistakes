@@ -7,11 +7,12 @@ fn computed_import_diagnostics(
     roots: &[NodeId],
     entries: &[graph::NodeEntry],
 ) -> Vec<crate::codebase::ts_resolver::TsConfigDiagnostic> {
-    use crate::codebase::dependencies::extract::ImportKind;
-    use crate::codebase::ts_resolver::{TsConfigDiagnostic, TsConfigDiagnosticKind};
-
     let wants = |kind| allowed.is_none_or(|kinds| kinds.contains(&kind));
-    if args.depth == Some(0) || !(wants(EdgeKind::DynamicImport) || wants(EdgeKind::Require)) {
+    let wants_any = wants(EdgeKind::DynamicImport)
+        || wants(EdgeKind::Require)
+        || wants(EdgeKind::WorkspaceImport)
+        || wants(EdgeKind::RouteImport);
+    if args.depth == Some(0) || !wants_any {
         return Vec::new();
     }
     let expanded = roots
@@ -23,12 +24,8 @@ fn computed_import_diagnostics(
                 .map(|entry| &entry.node),
         )
         .collect::<Vec<_>>();
-    let mut gaps = Vec::new();
-    let files = match direction {
-        Direction::Deps => expanded
-            .iter()
-            .filter_map(|node| node.as_file())
-            .collect::<Vec<_>>(),
+    let files: Vec<&Path> = match direction {
+        Direction::Deps => expanded.iter().filter_map(|node| node.as_file()).collect(),
         Direction::Dependents => shared
             .graph_files
             .indexable()
@@ -36,6 +33,7 @@ fn computed_import_diagnostics(
             .map(PathBuf::as_path)
             .collect(),
     };
+    let mut gaps = Vec::new();
     for file in files {
         let eager = shared.facts.as_ref().and_then(|map| map.get(file));
         let lazy = eager
@@ -46,55 +44,117 @@ fn computed_import_diagnostics(
         else {
             continue;
         };
-        for import in facts.imports.iter().filter(|import| import.computed) {
-            let kind = match import.kind {
-                ImportKind::Dynamic => EdgeKind::DynamicImport,
-                ImportKind::Require => EdgeKind::Require,
-                _ => continue,
-            };
-            if !wants(kind) {
-                continue;
-            }
-            let glob = facts
-                .namespaces
-                .computed_globs
-                .iter()
-                .find(|glob| glob.line == import.line && glob.specifier == import.specifier);
-            if matches!(direction, Direction::Dependents)
-                && !expanded.iter().any(|node| match node {
-                    NodeId::Module(name) => {
-                        glob.is_none() && computed_module_match(&import.specifier, name)
-                    }
-                    _ => node.as_file().is_some_and(|target| {
-                        file != target
-                            && match glob {
-                                Some(glob) => {
-                                    crate::codebase::queries::glob_may_load(file, glob, target)
-                                }
-                                None => crate::codebase::queries::may_load(
-                                    file,
-                                    &import.specifier,
-                                    target,
-                                ),
-                            }
-                    }),
-                })
-            {
-                continue;
-            }
-            gaps.push(TsConfigDiagnostic {
-                kind: TsConfigDiagnosticKind::ComputedImport,
-                config: None,
-                file: Some(file.to_owned()),
-                line: Some(import.line),
-                detail: "This traversal is partial because a module path is computed at runtime"
-                    .into(),
-                candidates: Vec::new(),
-            });
-            break;
+        if let Some(gap) = file_computed_diagnostic(file, facts, direction, &expanded, &wants) {
+            gaps.push(gap);
         }
     }
     gaps
+}
+
+fn file_computed_diagnostic(
+    file: &Path,
+    facts: &crate::codebase::ts_source::facts::TsFileFacts,
+    direction: Direction,
+    expanded: &[&NodeId],
+    wants: &impl Fn(EdgeKind) -> bool,
+) -> Option<crate::codebase::ts_resolver::TsConfigDiagnostic> {
+    use crate::codebase::dependencies::extract::ImportKind;
+
+    for import in facts.imports.iter().filter(|import| import.computed) {
+        let glob = facts
+            .namespaces
+            .computed_globs
+            .iter()
+            .find(|glob| glob.line == import.line && glob.specifier == import.specifier);
+        if !computed_import_selected(import.kind, glob.is_some(), &import.specifier, wants) {
+            continue;
+        }
+        let allows_modules = if import.kind == ImportKind::Dynamic {
+            wants(EdgeKind::DynamicImport)
+        } else {
+            wants(EdgeKind::Require)
+        };
+        if matches!(direction, Direction::Dependents)
+            && !computed_import_may_match(file, import, glob, expanded, allows_modules)
+        {
+            continue;
+        }
+        return Some(computed_import_diagnostic(file, Some(import.line)));
+    }
+    if facts.namespaces.computed_created_require
+        && wants(EdgeKind::Require)
+        && (matches!(direction, Direction::Deps) || created_require_may_match(file, expanded))
+    {
+        return Some(computed_import_diagnostic(file, None));
+    }
+    None
+}
+
+fn computed_import_selected(
+    kind: crate::codebase::dependencies::extract::ImportKind,
+    is_glob: bool,
+    specifier: &str,
+    wants: &impl Fn(EdgeKind) -> bool,
+) -> bool {
+    use crate::codebase::dependencies::extract::ImportKind;
+
+    match kind {
+        ImportKind::Dynamic => {
+            wants(EdgeKind::DynamicImport)
+                || (!is_glob
+                    && (wants(EdgeKind::RouteImport)
+                        || (wants(EdgeKind::WorkspaceImport) && !specifier.starts_with('.'))))
+        }
+        ImportKind::Require => {
+            wants(EdgeKind::Require)
+                || (wants(EdgeKind::WorkspaceImport) && !specifier.starts_with('.'))
+        }
+        _ => false,
+    }
+}
+
+fn computed_import_may_match(
+    file: &Path,
+    import: &crate::codebase::dependencies::extract::ExtractedImport,
+    glob: Option<&crate::codebase::dependencies::extract::ComputedGlob>,
+    expanded: &[&NodeId],
+    allows_modules: bool,
+) -> bool {
+    expanded.iter().any(|node| match node {
+        NodeId::Module(name) => {
+            allows_modules && glob.is_none() && computed_module_match(&import.specifier, name)
+        }
+        _ => node.as_file().is_some_and(|target| {
+            file != target
+                && match glob {
+                    Some(glob) => crate::codebase::queries::glob_may_load(file, glob, target),
+                    None => crate::codebase::queries::may_load(file, &import.specifier, target),
+                }
+        }),
+    })
+}
+
+fn created_require_may_match(file: &Path, expanded: &[&NodeId]) -> bool {
+    expanded.iter().any(|node| match node {
+        NodeId::Module(_) => true,
+        _ => node.as_file().is_some_and(|target| file != target),
+    })
+}
+
+fn computed_import_diagnostic(
+    file: &Path,
+    line: Option<u32>,
+) -> crate::codebase::ts_resolver::TsConfigDiagnostic {
+    use crate::codebase::ts_resolver::{TsConfigDiagnostic, TsConfigDiagnosticKind};
+
+    TsConfigDiagnostic {
+        kind: TsConfigDiagnosticKind::ComputedImport,
+        config: None,
+        file: Some(file.to_owned()),
+        line,
+        detail: "This traversal is partial because a module path is computed at runtime".into(),
+        candidates: Vec::new(),
+    }
 }
 
 fn computed_module_match(specifier: &str, module: &str) -> bool {

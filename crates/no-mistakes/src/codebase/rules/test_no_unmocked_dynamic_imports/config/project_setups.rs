@@ -2,7 +2,7 @@ use super::{build_globset, ConfigSetupData, TestFilter};
 use crate::config::v2::schema::RuleDef;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 pub(in super::super) fn explicit_project_setup_data(
     root: &Path,
@@ -46,6 +46,7 @@ pub(in super::super) fn explicit_project_setup_data(
         let mut seen = std::collections::HashSet::new();
         setup_files.retain(|path| seen.insert(path.clone()));
         data.push(ConfigSetupData {
+            aliases: None,
             workspace: false,
             filter,
             setup_files,
@@ -112,10 +113,10 @@ pub(super) fn rule_selects_all_runners(config: &NoMistakesConfig, rule: &RuleDef
 
 /// Analyze each matching named Vitest project and Jest config separately.
 /// Only setup files from the executing runner can cover its dynamic imports.
-pub(in super::super) fn setup_contexts_for_test_precomputed(
+pub(in super::super) fn executions(
     rel_path: &str,
     config_data: &[ConfigSetupData],
     selected: SelectedRunners,
-) -> Vec<Vec<PathBuf>> {
+) -> Vec<no_mistakes_rules_testing::test_no_unmocked_dynamic_imports::setups::Execution> {
     no_mistakes_rules_testing::test_no_unmocked_dynamic_imports::setups::setup_contexts_for_test_precomputed(rel_path,config_data,selected.vitest,selected.jest)
 }

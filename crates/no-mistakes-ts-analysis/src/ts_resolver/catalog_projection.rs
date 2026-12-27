@@ -5,7 +5,9 @@ struct ResolutionProjection<'a> {
     base_url: Option<&'a PathBuf>,
     module_resolution: Option<&'a str>,
     custom_conditions: &'a [String],
+    possible_custom_conditions: &'a [String],
     module: Option<&'a str>,
+    possible_bundler: Option<PossibleBundler>,
     resolves_json: bool,
     verbatim: bool,
 }
@@ -41,14 +43,22 @@ impl TsConfigCatalog {
         &self,
         selection: Option<usize>,
     ) -> ResolutionProjection<'_> {
-        let (config, module_resolution, custom_conditions, module, verbatim) = selection.map_or(
-            (&self.empty, None, &[][..], None, false),
+        let (
+            config,
+            module_resolution,
+            custom_conditions,
+            possible_custom_conditions,
+            module,
+            verbatim,
+        ) = selection.map_or(
+            (&self.empty, None, &[][..], &[][..], None, false),
             |index| {
                 let selected = &self.configs[index];
                 (
                     &selected.config,
-                    selected.module_resolution.as_deref(),
+                    selected.resolution_mode(),
                     selected.custom_conditions.as_slice(),
+                    selected.possible_custom_conditions.as_slice(),
                     selected.module.as_deref(),
                     selected.verbatim_module_syntax,
                 )
@@ -60,7 +70,9 @@ impl TsConfigCatalog {
             base_url: config.base_url.as_ref(),
             module_resolution,
             custom_conditions,
+            possible_custom_conditions,
             module,
+            possible_bundler: selection.and_then(|i| self.configs[i].possible_bundler),
             resolves_json: selection.is_some_and(|index| self.configs[index].resolves_json),
             verbatim,
         }

@@ -11,9 +11,8 @@ fn extract_http_routes(source: &str) -> Vec<(String, String)> {
         source,
         Default::default(),
     );
-    scope
-        .routes
-        .drain(..)
+    super::local_routes(Some(&mut scope))
+        .into_iter()
         .map(|r| (r.path, r.handler))
         .collect()
 }

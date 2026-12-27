@@ -143,10 +143,7 @@ fn parse_python_file(
         declarations,
         declaration_lines,
         references: extract_named(&symbols, python_ref_re()),
-        routes: scope
-            .as_mut()
-            .map(|names| std::mem::take(&mut names.routes))
-            .unwrap_or_default(),
+        routes: http::local_routes(scope.as_mut()),
         http_calls: super::http_clients::extract_python(&text, &symbols),
         http_call_facts: Vec::new(),
         mods: Vec::new(),

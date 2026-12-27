@@ -55,16 +55,18 @@ impl<'ast> BindingVisitor<'_, '_, 'ast> {
         let mut success = self.branch(&node.body);
         // An exception can interrupt the try suite before any assignment.
         intersect(self.names, &success);
-        self.collector
-            .block(&node.orelse, &mut success, self.class_outer, self.deferred);
-        let mut common = success;
+        let mut common = self.names.clone();
         for handler in &node.handlers {
             let saved = self.names.clone();
             self.visit_except_handler(handler);
             intersect(&mut common, self.names);
             *self.names = saved;
         }
+        // Visit handlers before else to keep finding IDs in source order.
+        self.collector
+            .block(&node.orelse, &mut success, self.class_outer, self.deferred);
         intersect(self.names, &common);
+        intersect(self.names, &success);
         self.collector
             .block(&node.finalbody, self.names, self.class_outer, self.deferred);
     }

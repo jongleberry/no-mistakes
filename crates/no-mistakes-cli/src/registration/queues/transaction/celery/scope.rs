@@ -38,6 +38,7 @@ pub(super) struct CeleryUncertain {
     pub(super) external: bool,
     pub(super) module_argument: bool,
     pub(super) mutable_global: bool,
+    pub(super) dynamic_bind: bool,
 }
 
 impl CeleryUncertain {
@@ -67,6 +68,7 @@ impl CeleryUncertain {
         self.external |= other.external;
         self.module_argument |= other.module_argument;
         self.mutable_global |= other.mutable_global;
+        self.dynamic_bind |= other.dynamic_bind;
     }
 }
 

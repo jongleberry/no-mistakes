@@ -95,48 +95,66 @@ impl Effects {
             if before.get(&name) == Some(&binding) {
                 continue;
             }
-            let mut overwritten = false;
-            let mut conditional = false;
-            for call in pending.iter_mut() {
-                if let Action::Rebind(target) = &call.action {
-                    if target == &name {
-                        if eager.contains(&call.offset) {
-                            overwritten = true;
-                            break;
-                        }
-                        conditional = true;
-                    }
-                    continue;
-                }
-                // An earlier helper may have replaced the queued callee
-                // itself. Do not execute an obsolete helper summary.
-                match &call.action {
-                    Action::Invoke {
-                        name: Some(target),
-                        line,
-                        ..
-                    }
-                    | Action::Unknown(target, line)
-                        if target == &name =>
-                    {
-                        call.action = Action::Changed(*line);
-                    }
-                    _ => {}
-                }
-                // Comprehension targets have been hidden from the receiver's scope.
-                // An enclosing cell write cannot change a comprehension local.
-                if matches!(call.action, Action::Publish(_))
-                    && !call.scope.contains_key(&name)
-                    && before.contains_key(&name)
-                {
-                    continue;
-                }
-                update(&mut call.scope, &name, &binding, conditional);
-            }
-            if !overwritten {
-                update(caller, &name, &binding, conditional);
-            }
+            propagate(
+                &name,
+                &binding,
+                before.contains_key(&name),
+                caller,
+                pending,
+                eager,
+                false,
+            );
         }
+    }
+}
+
+pub(super) fn propagate(
+    name: &str,
+    binding: &Binding,
+    declared: bool,
+    caller: &mut Scope,
+    pending: &mut [ClosureCall],
+    eager: &[u32],
+    mut conditional: bool,
+) {
+    let mut overwritten = false;
+
+    for call in pending.iter_mut() {
+        if let Action::Rebind { target, .. } = &call.action {
+            update(&mut call.scope, name, binding, conditional);
+            if target == name {
+                if eager.contains(&call.offset) {
+                    overwritten = true;
+                    break;
+                }
+                conditional = true;
+            }
+            continue;
+        }
+        // An earlier helper may have replaced the queued callee
+        // itself. Do not execute an obsolete helper summary.
+        match &call.action {
+            Action::Invoke {
+                name: Some(target),
+                line,
+                ..
+            }
+            | Action::Unknown(target, line)
+                if target == name =>
+            {
+                call.action = Action::Changed(*line);
+            }
+            _ => {}
+        }
+        // Comprehension targets have been hidden from the receiver's scope.
+        // An enclosing cell write cannot change a comprehension local.
+        if matches!(call.action, Action::Publish(_)) && !call.scope.contains_key(name) && declared {
+            continue;
+        }
+        update(&mut call.scope, name, binding, conditional);
+    }
+    if !overwritten {
+        update(caller, name, binding, conditional);
     }
 }
 

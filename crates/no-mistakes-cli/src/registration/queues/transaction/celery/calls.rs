@@ -104,8 +104,12 @@ impl CallFinder<'_, '_, '_> {
                         self.out.closures.push(super::helpers::ClosureCall {
                             start: named.start().to_u32(),
                             offset: named.end().to_u32(),
-                            scope: Scope::new(),
-                            action: super::helpers::Action::Rebind(target.id.to_string()),
+                            scope: self.scope.clone(),
+                            action: super::helpers::Action::Rebind {
+                                target: target.id.to_string(),
+                                original: resolve_expr(&named.value, self.scope),
+                                rhs: named.value.clone(),
+                            },
                         });
                     }
                 }
@@ -126,6 +130,8 @@ pub(super) enum FindingKind {
     UnanalyzableArgument,
     UnanalyzableInitialization,
     UnanalyzableGlobal,
+    UnanalyzableBind,
+    UnanalyzableRecursive,
     UnanalyzableCallable,
     UnanalyzableLimit,
 }

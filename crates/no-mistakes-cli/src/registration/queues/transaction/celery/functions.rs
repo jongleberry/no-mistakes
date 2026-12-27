@@ -22,7 +22,7 @@ fn task_decorator_binding(
     decorators: &[Decorator],
     fn_name: &str,
     scope: &Scope,
-) -> (Option<Binding>, bool) {
+) -> (Option<Binding>, Option<bool>) {
     let (mut unanalyzable, mut uncertain) = (false, false);
     for dec in decorators {
         let (target, exp) = match &dec.expression {
@@ -30,7 +30,14 @@ fn task_decorator_binding(
             other => (other, None),
         };
         let task = |e: Option<String>| {
-            let bound = matches!(&dec.expression, Expr::Call(c) if kwarg(c, "bind").and_then(bool_literal) == Some(true));
+            let bound = match &dec.expression {
+                Expr::Call(c) => match kwarg(c, "bind") {
+                    Some(value) => bool_literal(value),
+                    None if c.arguments.keywords.iter().any(|kw| kw.arg.is_none()) => None,
+                    None => Some(false),
+                },
+                _ => Some(false),
+            };
             (
                 Some(Binding::Task(e.unwrap_or_else(|| fn_name.to_owned()))),
                 bound,
@@ -65,7 +72,7 @@ fn task_decorator_binding(
     } else {
         unanalyzable.then_some(Binding::External)
     };
-    (binding, false)
+    (binding, Some(false))
 }
 
 impl Walker<'_, '_> {
@@ -107,15 +114,30 @@ impl Walker<'_, '_> {
                 Binding::Local
             };
             bind_params(&node.parameters, &mut inner, parameter);
-            if let (true, Some(Binding::Task(name)), Some(param)) = (
-                bound,
+            if let (Some(Binding::Task(name)), Some(param)) = (
                 &task_binding,
                 node.parameters
                     .posonlyargs
                     .first()
                     .or_else(|| node.parameters.args.first()),
             ) {
-                inner.insert(param.name().to_string(), Binding::BoundTask(name.clone()));
+                match bound {
+                    Some(true) => {
+                        inner.insert(param.name().to_string(), Binding::BoundTask(name.clone()));
+                    }
+                    Some(false) => {}
+                    None => {
+                        inner.insert(
+                            param.name().to_string(),
+                            Binding::Uncertain(CeleryUncertain {
+                                task: true,
+                                bound_task: true,
+                                dynamic_bind: true,
+                                ..Default::default()
+                            }),
+                        );
+                    }
+                }
             }
             let enclosing = std::mem::replace(
                 &mut self.effects.current,

@@ -322,3 +322,45 @@ def changing_bindings(order, flag):
         dispatch_current(order)
         [task.delay(order) for task in (enable(),)]  # comprehension-local task
         task.delay(order)  # outer task was enabled
+
+
+def alias_after_write(order):
+    task = send_receipt
+
+    def disable():
+        nonlocal task
+        task = DryRunTask()
+
+    def enable():
+        nonlocal task
+        task = send_receipt
+
+    with transaction.atomic():
+        (disable(), (alias := task), alias.delay(order))
+        (enable(), (alias := task), alias.delay(order))
+        alias.delay(order)
+
+
+BOUND = True
+
+
+@shared_task(bind=BOUND)
+def configured(self, page):
+    with transaction.atomic():
+        self.delay(page)
+        self.retry()
+
+
+def recursive_helper(order):
+    task = DryRunTask()
+
+    def dispatch(n):
+        nonlocal task
+        if n:
+            task = send_receipt
+            dispatch(n - 1)
+        else:
+            task.delay(order)
+
+    with transaction.atomic():
+        dispatch(1)

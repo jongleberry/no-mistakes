@@ -113,6 +113,24 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/shop/views.py",
+          "import": "delay",
+          "line": 350,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because the task decorator has a dynamic `bind` option. Use a literal boolean or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "self.delay(page)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/views.py",
+          "import": "retry",
+          "line": 351,
+          "message": "Cannot verify Celery `.retry(...)` inside transaction because the task decorator has a dynamic `bind` option. Use a literal boolean or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "self.retry()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/views.py",
           "import": "retry",
           "line": 62,
           "message": "Cannot verify Celery `.retry(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
@@ -126,6 +144,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "Cannot verify Celery enqueues because an earlier call can replace the helper. Keep the callable binding unambiguous or move the call after commit.",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "(disable(), dispatch())",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/views.py",
+          "line": 366,
+          "message": "Cannot verify Celery enqueues through a recursive nested helper. Check its recursive calls or move the enqueue after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "dispatch(1)",
           "target": "unanalyzable"
         }
       ],
@@ -258,6 +284,24 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "dispatch()",
+          "target": "send_receipt"
+        },
+        {
+          "file": "src/shop/views.py",
+          "import": "delay",
+          "line": 340,
+          "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "(enable(), (alias := task), alias.delay(order))",
+          "target": "send_receipt"
+        },
+        {
+          "file": "src/shop/views.py",
+          "import": "delay",
+          "line": 341,
+          "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "alias.delay(order)",
           "target": "send_receipt"
         },
         {

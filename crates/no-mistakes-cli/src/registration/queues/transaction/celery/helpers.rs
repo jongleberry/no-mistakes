@@ -25,7 +25,11 @@ pub(super) enum Action {
         uncertain: Option<FindingKind>,
     },
     Publish(Box<ExprCall>),
-    Rebind(String),
+    Rebind {
+        target: String,
+        rhs: Box<ruff_python_ast::Expr>,
+        original: Option<Binding>,
+    },
     Unknown(String, usize),
     Changed(usize),
 }
@@ -36,15 +40,7 @@ pub(super) struct ClosureCall {
     pub(super) scope: Scope,
 }
 
-#[derive(Default)]
-pub(super) struct Calls {
-    pub(super) initializing: Option<Rc<Scope>>,
-    pub(super) summarizing: bool,
-    pub(super) closures: Vec<ClosureCall>,
-    pub(super) findings: Vec<Violation>,
-    pub(super) helpers: Vec<(usize, u32, Option<FindingKind>)>,
-}
-
+pub(super) use summary::Calls;
 #[derive(Default)]
 pub(super) struct Effects {
     pub(super) current: Option<u32>,
@@ -57,20 +53,6 @@ pub(super) struct Effects {
     cleanup: BTreeSet<u32>,
     direct: Calls,
     functions: BTreeMap<u32, Calls>,
-}
-
-impl Effects {
-    pub(super) fn destination(&mut self, tx: TxState) -> Option<(TxState, &mut Calls)> {
-        if self.stopped() {
-            None
-        } else if tx.is_active() {
-            Some((tx, &mut self.direct))
-        } else {
-            let out = self.functions.entry(self.current?).or_default();
-            out.summarizing = true;
-            Some((TxState::Definite, out))
-        }
-    }
 }
 
 impl Walker<'_, '_> {
@@ -98,7 +80,27 @@ impl Walker<'_, '_> {
                     uncertain,
                     ..
                 } => (line, id, uncertain),
-                Action::Rebind(_) | Action::Unknown(_, _) => continue,
+                Action::Rebind {
+                    target,
+                    rhs,
+                    original,
+                } => {
+                    // A preceding nested call may have changed the RHS.
+                    let value = super::bindings::resolve_expr(&rhs, &scope);
+                    if value != original {
+                        frames::propagate(
+                            &target,
+                            &value.unwrap_or(Binding::Local),
+                            true,
+                            caller,
+                            pending.as_mut_slice(),
+                            eager,
+                            !eager.contains(&offset),
+                        );
+                    }
+                    continue;
+                }
+                Action::Unknown(_, _) => continue,
                 Action::Changed(line) => {
                     if let Some((_, out)) = self.effects.destination(tx) {
                         out.findings
@@ -130,6 +132,10 @@ impl Walker<'_, '_> {
                 return;
             }
             if !self.effects.active.insert(id) {
+                if let Some((_, out)) = self.effects.destination(tx) {
+                    out.findings
+                        .push((line, "", FindingKind::UnanalyzableRecursive));
+                }
                 continue;
             }
             // A sibling called from another helper captures their common

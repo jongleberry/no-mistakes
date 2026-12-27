@@ -9,13 +9,11 @@ use super::project_types::{
 };
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::dependencies::graph::{DepGraph, ImportTarget, TsFactLookup};
-use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::relative_slash_path;
 use crate::fx::FxHashMap;
 use no_mistakes_postgres_rules::held_client::model::{
-    ArgExpr, FileId, FileProjection, LocalAlias, ParamDecl, ProjectProjection,
+    ArgExpr, FileId, FileProjection, LocalAlias, ParamDecl,
 };
-use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
 mod demand;
@@ -31,38 +29,7 @@ impl ProjectedGraph {
     }
 }
 
-pub(in crate::codebase::rules) fn project_graph(
-    root: &Path,
-    config: &crate::config::v2::NoMistakesConfig,
-    graph: &DepGraph,
-    facts: &CheckFactMap,
-) -> ProjectedGraph {
-    let mut paths: Vec<PathBuf> = facts
-        .graph_file_universe()
-        .iter()
-        .map(|path| normalize_path(path))
-        .collect();
-    paths.sort();
-    paths.dedup();
-    let path_to_id: FxHashMap<PathBuf, FileId> = paths
-        .iter()
-        .enumerate()
-        .map(|(idx, path)| (path.clone(), FileId(idx as u32)))
-        .collect();
-    let calls = demand::call_files(root, config, &paths, &path_to_id, graph);
-    let files: Vec<FileProjection> = paths
-        .par_iter()
-        .enumerate()
-        .map(|(i, path)| {
-            let needed = calls.as_ref().is_none_or(|files| files[i]);
-            project_file(root, path, graph, facts, &path_to_id, needed)
-        })
-        .collect();
-    ProjectedGraph {
-        project: ProjectProjection { files },
-        path_to_id,
-    }
-}
+pub(in crate::codebase::rules) use demand::project_graph;
 
 fn project_file(
     root: &Path,

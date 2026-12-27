@@ -51,8 +51,9 @@ fn follows_helpers_and_unions_applications_without_projecting_disconnected_calls
         },
     )
     .unwrap();
+    let sources = crate::codebase::rules::source_store_for_files(facts.graph_file_universe());
     let scoped = config.scoped_for_rule_execution(super::super::super::RULE_ID, Some(vec![1]));
-    let projected = project_graph(&root, &scoped, &graph, &facts);
+    let projected = project_graph(&root, &scoped, &sources, &graph, &facts);
     let file = |name: &str| {
         projected
             .project
@@ -65,9 +66,23 @@ fn follows_helpers_and_unions_applications_without_projecting_disconnected_calls
     assert!(file("web.ts").call_sites.is_empty());
     assert!(file("web.ts").module_callables.contains_key("render"));
 
+    // An incomplete source store cannot rule out an inferred framework root.
+    let mut inferred = config.clone();
+    inferred.projects.insert(
+        "app".into(),
+        crate::config::v2::schema::Project {
+            type_: Some(crate::config::v2::schema::ProjectType::Nextjs),
+            ..Default::default()
+        },
+    );
+    inferred.rules[0].projects.push("app".into());
+    let fallback = project_graph(&root, &inferred, &sources, &graph, &facts);
+    let web = fallback.file_id(&root.join("web.ts")).unwrap();
+    assert!(!fallback.project.file(web).call_sites.is_empty());
+
     let mut broad = config.clone();
     broad.rules[0].include.clear();
-    let complete = project_graph(&root, &broad, &graph, &facts);
+    let complete = project_graph(&root, &broad, &sources, &graph, &facts);
     let web = complete.file_id(&root.join("web.ts")).unwrap();
     assert!(!complete.project.file(web).call_sites.is_empty());
 }

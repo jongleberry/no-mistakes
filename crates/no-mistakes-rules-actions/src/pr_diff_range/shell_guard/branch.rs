@@ -3,23 +3,21 @@ use super::scan;
 use super::{BranchState, GuardScan};
 
 enum Phase {
-    InCondition {
-        cond_start: usize,
-        cond_cmd_idx: usize,
-        prev_already_taken: bool,
-    },
-    InBranch {
-        body_start: usize,
-        excluded: bool,
-    },
+    InCondition { cond_cmd_idx: usize },
+    InBranch { body_start: usize, excluded: bool },
+}
+
+struct Branch {
+    body_start: usize,
+    excluded: bool,
+    empty_branch: bool,
+    exits: bool,
 }
 
 impl GuardScan<'_> {
     pub(super) fn scan_if(&mut self, start_idx: usize) -> Option<usize> {
         let mut phase = Phase::InCondition {
-            cond_start: self.positions[self.commands[start_idx].anchor],
             cond_cmd_idx: start_idx,
-            prev_already_taken: false,
         };
         let mut already_taken = false;
         let mut empty_branch = false;
@@ -47,47 +45,26 @@ impl GuardScan<'_> {
                 return None;
             }
             match phase {
-                Phase::InCondition {
-                    cond_start,
-                    cond_cmd_idx,
-                    prev_already_taken,
-                } => {
+                Phase::InCondition { cond_cmd_idx } => {
                     if state.depth == 0 && keyword(slice) == "then" {
-                        let empty = self.empty_test(cond_cmd_idx, idx);
-                        if empty.is_some() {
-                            pending.push(cond_start..cmd_start);
-                        }
-                        empty_branch = empty == Some(true) && cond_cmd_idx == start_idx;
-                        let excluded = if let Some(is_empty) = empty {
-                            let excluded = prev_already_taken || !is_empty;
-                            already_taken |= is_empty;
-                            excluded
-                        } else {
-                            self.judge_condition(
-                                cond_start,
-                                cond_cmd_idx,
-                                idx,
-                                cmd_start,
-                                prev_already_taken,
-                                &mut already_taken,
-                            )
-                        };
-                        if empty_branch {
-                            exits = self.plain_exit(idx, true);
-                        }
-                        let body_start = if prev_already_taken {
-                            cond_start
-                        } else {
-                            cmd_start
-                        };
+                        let branch = self.enter_branch(
+                            start_idx,
+                            cond_cmd_idx,
+                            idx,
+                            &mut already_taken,
+                            &mut pending,
+                        );
+                        empty_branch = branch.empty_branch;
+                        exits |= branch.exits;
+                        let excluded = branch.excluded;
                         if !self.consume_after(idx, "then", !excluded, &mut state) {
                             return None;
                         }
                         phase = Phase::InBranch {
-                            body_start,
+                            body_start: branch.body_start,
                             excluded,
                         };
-                    } else if !self.consume_nested(idx, !prev_already_taken, &mut state) {
+                    } else if !self.consume_nested(idx, !already_taken, &mut state) {
                         return None;
                     }
                 }
@@ -108,11 +85,7 @@ impl GuardScan<'_> {
                                 if !self.consume_after(idx, "elif", !already_taken, &mut state) {
                                     return None;
                                 }
-                                phase = Phase::InCondition {
-                                    cond_start: cmd_start,
-                                    cond_cmd_idx: idx,
-                                    prev_already_taken: already_taken,
-                                };
+                                phase = Phase::InCondition { cond_cmd_idx: idx };
                             }
                             "else" if !saw_else => {
                                 if excluded {
@@ -148,6 +121,41 @@ impl GuardScan<'_> {
             idx += 1;
         }
         None
+    }
+
+    fn enter_branch(
+        &self,
+        start: usize,
+        condition: usize,
+        then: usize,
+        already_taken: &mut bool,
+        pending: &mut Vec<std::ops::Range<usize>>,
+    ) -> Branch {
+        let cond_start = self.positions[self.commands[condition].anchor];
+        let then_start = self.positions[self.commands[then].anchor];
+        let taken = *already_taken;
+        let empty = self.empty_test(condition, then);
+        let excluded = if let Some(is_empty) = empty {
+            pending.push(cond_start..then_start);
+            *already_taken |= is_empty;
+            taken || !is_empty
+        } else {
+            self.judge_condition(
+                cond_start,
+                condition,
+                then,
+                then_start,
+                taken,
+                already_taken,
+            )
+        };
+        let empty_branch = empty == Some(true) && condition == start;
+        Branch {
+            body_start: if taken { cond_start } else { then_start },
+            excluded,
+            empty_branch,
+            exits: empty_branch && self.plain_exit(then, true),
+        }
     }
 
     fn finish_if(

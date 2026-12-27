@@ -688,8 +688,6 @@ recognized forms that advise include the list below. The list is not exhaustive:
 owner, and set forms, `DROP PUBLICATION`, and supported `REVOKE` also advise.
 Malformed and unrecognized statements retain findings.
 
-- Complete `CREATE EXTENSION [IF NOT EXISTS] name` with optional `WITH`,
-  `SCHEMA`, `VERSION`, and `CASCADE` options; each option may occur at most once.
 - `CREATE USER name [WITH]` with boolean login, inheritance, role/database
   creation, superuser, replication, or row-security bypass flags. Other user
   options still require separate parser support.
@@ -697,6 +695,12 @@ Malformed and unrecognized statements retain findings.
 - `CREATE PUBLICATION name FOR ALL TABLES`
 - `CREATE PUBLICATION name FOR TABLE table [, table ...]`
 - `ALTER DEFAULT PRIVILEGES [FOR {ROLE | USER} role [, role ...]] [IN SCHEMA schema [, schema ...]] GRANT {ALL [PRIVILEGES] | privilege [, privilege ...]} ON {TABLES | SEQUENCES | FUNCTIONS | ROUTINES | TYPES | SCHEMAS} TO grantee [, grantee ...] [WITH GRANT OPTION]`
+
+Keep valid top-level `CREATE EXTENSION` statements in place when fixing an
+unreadable neighbor. The parser also accepts `ALTER COLUMN` settings for
+statistics, storage and column options, plus qualified names such as
+`GROUP BY rollup.id` or `GROUP BY cube.id`. The column settings still count
+as `ALTER TABLE` under the default ban.
 
 Privileges are `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`,
 `TRIGGER`, `USAGE`, `CREATE`, `EXECUTE`, and `MAINTAIN`. `view` and each `table`

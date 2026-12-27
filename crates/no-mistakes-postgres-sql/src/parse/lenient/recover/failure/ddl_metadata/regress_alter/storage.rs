@@ -23,7 +23,12 @@ fn column_storage(c: &mut Cursor<'_>) -> bool {
     if c.words(&["SET", "STATISTICS"]) {
         return signed_integer(c) || c.word("DEFAULT");
     }
-    if c.words(&["SET", "STORAGE"]) || c.words(&["SET", "COMPRESSION"]) {
+    if c.words(&["SET", "STORAGE"]) {
+        return ["PLAIN", "EXTERNAL", "EXTENDED", "MAIN", "DEFAULT"]
+            .iter()
+            .any(|mode| c.word(mode));
+    }
+    if c.words(&["SET", "COMPRESSION"]) {
         return c.word("DEFAULT") || c.identifier();
     }
     (c.word("SET") && options(c)) || (c.word("RESET") && option_names(c))

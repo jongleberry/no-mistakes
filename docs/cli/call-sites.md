@@ -26,6 +26,10 @@ the wildcard barrel fails validation.
 For `harvest().then(log)`, querying `harvest` reports one zero-argument call.
 The callback belongs to `then`.
 
+Rust associated calls through a type alias and the original type lead to
+the same inherent implementation, including when the implementation itself
+names an alias. This keeps callers visible across module boundaries.
+
 A Rust package can compile a file whose path cannot be read. When that file could
 hold another caller, the report is partial and names the code, so a short list is
 not taken for a complete one.

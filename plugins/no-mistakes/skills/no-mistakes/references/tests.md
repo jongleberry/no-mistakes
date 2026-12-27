@@ -305,6 +305,11 @@ import or drops top-level code, and also when the component is new. With
 select those pages, although such a change can affect them. Use `--diff` or
 `--base` for it.
 
+For a test that needs the real module, use a literal path with
+`vi.importActual` or `jest.requireActual`. The graph recognizes the runner
+globals and named imports from `vitest` or `@jest/globals`, including renamed
+imports. Check the receiver for a shadowing local binding if a test is missing.
+
 For Vitest, a `dependencies` reason through a pure barrel can name the
 selected re-export as `file#export`. Use `tests why` to inspect a narrowed
 path. Namespace imports, dynamic imports, literal `vi.importActual` or
@@ -1047,3 +1052,10 @@ package at the directory containing its `build.gradle.kts`. Direct
 name or multiple JVM targets leave the task unresolved. Check the build
 before running the retained `test` command when `kotlin-task-unresolved`
 appears in the report or on stderr.
+
+### Go test visibility
+
+Use `dependencies web/web.go --depth 1 --format json` to inspect direct
+Go edges. Production files cannot reach test declarations through
+`go-ref`, `go-import` or `go-implements`. Test helpers are visible to tests
+in their directory.

@@ -186,3 +186,68 @@ fn computed_loads_warn_under_workspace_route_import_and_create_require() {
     ]);
     assert_eq!(silent["diagnostics"], json!([]));
 }
+
+#[test]
+fn actual_helpers_and_created_loaders_agree_across_queries() {
+    let root = crate::common::fixture("actual-loader-plan");
+    let query = |args: &[&str]| {
+        let output = fixture_command(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args(args)
+            .arg("--root")
+            .arg(&root)
+            .args(["--format", "json"])
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        serde_json::from_slice::<Value>(&output.stdout).unwrap()
+    };
+    let files = |rows: &Value, key: &str| {
+        rows.as_array()
+            .unwrap()
+            .iter()
+            .map(|row| row[key].clone())
+            .collect::<Vec<_>>()
+    };
+    let expected = json!([
+        "test/actual.test.ts",
+        "test/alias.test.ts",
+        "test/filename.test.ts",
+        "test/globals.test.ts",
+        "test/inline.test.ts",
+        "test/jest.test.ts",
+        "test/meta.test.ts",
+        "test/named.test.ts",
+        "test/plain.test.ts",
+        "test/rebased.test.ts",
+        "test/renamed.test.ts"
+    ]);
+    let plan = query(&["tests", "plan", "vitest", "--changed-file", "src/m.ts"]);
+    assert_eq!(plan["fallback_triggered"], false, "{plan}");
+    assert_eq!(
+        json!(files(&plan["selected_tests"], "test_file")),
+        expected,
+        "{plan}"
+    );
+    for target in ["src/m.ts", "src/m.ts#other"] {
+        let graph = query(&["dependents", target]);
+        assert_eq!(json!(files(&graph["files"], "path")), expected, "{graph}");
+    }
+    let unused = query(&["dependents", "src/m.ts#unused"]);
+    let paths = files(&unused["files"], "path");
+    for file in ["alias", "inline", "named"] {
+        assert!(
+            !paths.contains(&json!(format!("test/{file}.test.ts"))),
+            "{unused}"
+        );
+    }
+    let importers = query(&["importers", "src/m.ts"]);
+    assert_eq!(importers["directImporters"], expected, "{importers}");
+    assert_eq!(importers["partial"], true, "{importers}");
+    assert_eq!(
+        importers["incompleteFiles"][0]["file"],
+        "test/unknown.test.ts"
+    );
+    for target in ["test/m.ts", "test/m.ts#other"] {
+        assert_eq!(query(&["dependents", target])["files"], json!([]));
+    }
+}

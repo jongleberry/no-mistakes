@@ -89,6 +89,7 @@ pub(super) fn collect(semantic: &Semantic<'_>, facts: &mut TypeScriptModuleFacts
                 static_dynamic.collect(value, node.id(), facts);
             }
             AstKind::CallExpression(value) => {
+                mocked_reads::actual(value, node.id(), semantic, facts);
                 mock_boundaries::collect(value, node.id(), semantic, facts);
                 loads::collect(value, node.id(), semantic, &mut node_loaders, facts);
                 if arguments {

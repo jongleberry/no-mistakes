@@ -171,7 +171,12 @@ fn array_literals(
     if bindings.annotated.contains(id.name.as_str()) {
         return None;
     }
-    let Expression::TSAsExpression(cast) = bindings.consts.get(id.name.as_str())?.as_ref()? else {
+    let mut init = *bindings.consts.get(id.name.as_str())?.as_ref()?;
+    // satisfies checks assignability without widening the asserted tuple.
+    while let Expression::TSSatisfiesExpression(check) = init.without_parentheses() {
+        init = &check.expression;
+    }
+    let Expression::TSAsExpression(cast) = init.without_parentheses() else {
         return None;
     };
     if !cast.type_annotation.is_const_type_reference() {

@@ -2,7 +2,7 @@
 //! that lists or counts references reports it.
 use super::view::View;
 use crate::codebase::dependencies::graph::rust_test_facts::BuildTargetGap;
-use crate::codebase::dependencies::graph::{FilesByName, ReferenceFacts};
+use crate::codebase::dependencies::graph::{FilesByName, ReferenceFacts, RestrictedUses};
 use crate::codebase::queries::diagnostics::{QueryDiagnostics, Reason};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -12,6 +12,7 @@ pub(super) struct UnreadUses<'a> {
     view: &'a View,
     facts: ReferenceFacts<'a>,
     by_name: FilesByName<'a>,
+    restricted: Option<RestrictedUses<'a>>,
     found: BTreeSet<(PathBuf, Option<usize>, String)>,
 }
 
@@ -27,6 +28,7 @@ impl<'a> UnreadUses<'a> {
         Self {
             view,
             by_name: facts.files_by_name(),
+            restricted: None,
             facts,
             found,
         }
@@ -35,7 +37,14 @@ impl<'a> UnreadUses<'a> {
     /// Adds what could use `name` of `file` besides the `known` files. Returns
     /// whether there is any.
     pub(super) fn add(&mut self, file: &Path, name: &str, known: &BTreeSet<PathBuf>) -> bool {
-        let possible = self.facts.possible_uses(file, name, known, &self.by_name);
+        self.collect(file, name, known, false)
+    }
+
+    fn collect(&mut self, file: &Path, name: &str, known: &BTreeSet<PathBuf>, union: bool) -> bool {
+        let restricted = self.restricted.as_ref().filter(|_| union);
+        let possible = self
+            .facts
+            .possible_uses(file, name, known, &self.by_name, restricted);
         let entries = possible.iter();
         let entries = entries.map(|one| (one.file.clone(), one.line, one.message()));
         self.found.extend(entries);
@@ -48,6 +57,21 @@ impl<'a> UnreadUses<'a> {
         } else {
             &[]
         }
+    }
+
+    /// Suggested tests consume only the union of warnings. Other queries
+    /// need the answer for each name, even for a previously seen include.
+    pub(super) fn add_suggestion(&mut self, file: &Path, name: &str, known: &BTreeSet<PathBuf>) {
+        if self.by_name.is_empty() {
+            return;
+        }
+        if self.restricted.is_none() {
+            self.restricted = self.facts.restricted_uses(|one| {
+                self.found
+                    .contains(&(one.file.clone(), one.line, one.message()))
+            });
+        }
+        self.collect(file, name, known, true);
     }
 
     pub(super) fn iter(&self) -> impl Iterator<Item = (&Path, &str)> {
@@ -82,3 +106,6 @@ impl<'a> UnreadUses<'a> {
         gaps
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

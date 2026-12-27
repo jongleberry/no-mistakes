@@ -1,6 +1,9 @@
 use super::members::{template_text, text, Member};
 use super::{returned::Helpers, LiteralSet, Target};
-use oxc_ast::ast::{BindingPattern, Declaration, Expression, Program, Statement, TSType};
+use oxc_ast::ast::{
+    BindingPattern, Declaration, ExportDefaultDeclarationKind, Expression, Program, Statement,
+    TSType,
+};
 use std::collections::{btree_map::Entry, BTreeMap};
 
 mod types;
@@ -34,6 +37,19 @@ impl<'a> ModuleBindings<'a> {
                         if !import.import_kind.is_type() && name == "undefined" {
                             insert_unique(&mut bindings.consts, "undefined", None);
                         }
+                    }
+                    continue;
+                }
+                Statement::ExportDefaultDeclaration(export) => {
+                    let id = match &export.declaration {
+                        ExportDefaultDeclarationKind::ClassDeclaration(class) => class.id.as_ref(),
+                        ExportDefaultDeclarationKind::TSInterfaceDeclaration(interface) => {
+                            Some(&interface.id)
+                        }
+                        _ => None,
+                    };
+                    if let Some(id) = id {
+                        bindings.aliases.insert(id.name.as_str(), None);
                     }
                     continue;
                 }

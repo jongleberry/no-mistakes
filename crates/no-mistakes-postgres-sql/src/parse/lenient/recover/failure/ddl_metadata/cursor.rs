@@ -83,6 +83,20 @@ impl Cursor<'_> {
             false
         }
     }
+    pub fn signed_number(&mut self) -> bool {
+        let signed = matches!(self.0.peek_token_ref().token, Token::Minus | Token::Plus);
+        if !matches!(
+            self.0.peek_nth_token_ref(usize::from(signed)).token,
+            Token::Number(_, false)
+        ) {
+            return false;
+        }
+        if signed {
+            self.0.next_token();
+        }
+        self.0.next_token();
+        true
+    }
     pub fn integer(&mut self) -> bool {
         if matches!(self.0.peek_token().token, Token::Number(ref n, false)
             if !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))

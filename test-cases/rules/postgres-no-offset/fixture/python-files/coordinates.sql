@@ -1,0 +1,3 @@
+SELECT * FROM t WHERE id = %(id)s FOR UPDATE;
+SELECT id FROM t WHERE id %% 2 = %(other)s FOR SHARE;
+SELECT id FROM t WHERE id IN %s FOR UPDATE; SELECT id FROM t WHERE id IN %(ids)s FOR SHARE;

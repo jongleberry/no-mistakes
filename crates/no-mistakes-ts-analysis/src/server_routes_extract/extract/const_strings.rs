@@ -1,4 +1,5 @@
 use super::helpers::{binding_names, const_string};
+use super::hono::builders::{collect_constants, hoisted, lookup, Callable, Constants};
 use crate::server_routes_extract::model::HonoExport;
 use crate::ts_resources::assignment_targets::assignment_target_names;
 use oxc_ast::ast::{AssignmentTarget, BindingPattern, Expression, FormalParameters};
@@ -8,27 +9,27 @@ enum LocalValue {
     Text(String),
     SearchParams,
     Hono(usize),
-    Function(HonoExport),
+    Function(Callable),
+    ReassignedBuilder,
     Unknown,
 }
 
 pub(super) struct ConstStringScopes {
+    constants: Constants,
     scopes: Vec<HashMap<String, LocalValue>>,
 }
 
-impl Default for ConstStringScopes {
-    fn default() -> Self {
+impl ConstStringScopes {
+    pub(super) fn new(program: &oxc_ast::ast::Program<'_>) -> Self {
         Self {
+            constants: collect_constants(&program.body),
             scopes: vec![HashMap::new()],
         }
     }
-}
 
-impl ConstStringScopes {
     pub(super) fn push_scope(&mut self) {
         self.scopes.push(HashMap::new());
     }
-
     pub(super) fn pop_scope(&mut self) {
         if self.scopes.len() > 1 {
             self.scopes.pop();
@@ -47,37 +48,44 @@ impl ConstStringScopes {
     }
 
     pub(super) fn hoist_functions(&mut self, statements: &[oxc_ast::ast::Statement<'_>]) {
-        for statement in statements {
-            if let oxc_ast::ast::Statement::FunctionDeclaration(function) = statement {
-                if let Some(id) = &function.id {
-                    self.bind_function(id.name.as_str(), function);
-                }
+        // TypeScript puts the implementation last. Bind it first, keeping lone declarations.
+        for function in statements.iter().rev().filter_map(hoisted) {
+            if let Some(id) = &function.id {
+                self.bind_function(id.name.as_str(), function);
             }
         }
     }
 
     pub(super) fn bind_function(&mut self, name: &str, function: &oxc_ast::ast::Function<'_>) {
+        let constants = lookup(self.module_scope().then_some(&self.constants));
         if let Some(scope) = self.scopes.last_mut() {
-            let value = LocalValue::Function(HonoExport::from_function(function));
-            scope.insert(name.to_owned(), value);
+            // Visiting a hoisted declaration does not execute another assignment.
+            scope
+                .entry(name.to_owned())
+                .or_insert_with(|| LocalValue::Function(Callable::function(function, &constants)));
         }
     }
 
-    pub(super) fn function(&self, name: &str) -> Option<&HonoExport> {
+    pub(super) fn callable_export(&self, name: &str) -> Option<&HonoExport> {
         match self.lookup(name)? {
-            LocalValue::Function(value) => Some(value),
+            LocalValue::ReassignedBuilder => Some(&HonoExport::PathBuilder(None)),
+            LocalValue::Function(Callable::Direct(value)) => Some(value),
+            LocalValue::Function(Callable::Factory(_)) => Some(&HonoExport::Handler),
             _ => None,
         }
     }
 
     pub(super) fn bind_handler(&mut self, name: &str) {
         if let Some(scope) = self.scopes.last_mut() {
-            scope.insert(name.to_owned(), LocalValue::Function(HonoExport::Handler));
+            scope.insert(
+                name.to_owned(),
+                LocalValue::Function(Callable::Direct(HonoExport::Handler)),
+            );
         }
     }
 
     pub(super) fn is_handler(&self, name: &str) -> bool {
-        self.function(name).is_some()
+        matches!(self.lookup(name), Some(LocalValue::Function(_)))
     }
 
     pub(super) fn is_unbound(&self, name: &str) -> bool {
@@ -140,13 +148,23 @@ impl ConstStringScopes {
         let BindingPattern::BindingIdentifier(id) = pattern else {
             return self.clear_pattern(pattern);
         };
+        let constants = lookup(self.module_scope().then_some(&self.constants));
         let value = match init.map(Expression::get_inner_expression) {
             Some(Expression::FunctionExpression(function)) => {
-                LocalValue::Function(HonoExport::from_function(function))
+                LocalValue::Function(Callable::function(function, &constants))
             }
             Some(Expression::ArrowFunctionExpression(arrow)) => {
-                LocalValue::Function(HonoExport::from_arrow(arrow))
+                LocalValue::Function(Callable::arrow(arrow, &constants))
             }
+            Some(Expression::CallExpression(call)) => match call.callee.get_inner_expression() {
+                Expression::Identifier(id) => match self.lookup(id.name.as_str()) {
+                    Some(LocalValue::Function(Callable::Factory(value))) => {
+                        LocalValue::Function(Callable::Direct(value.clone()))
+                    }
+                    _ => LocalValue::Unknown,
+                },
+                _ => LocalValue::Unknown,
+            },
             Some(Expression::NewExpression(new)) if matches!(&new.callee, Expression::Identifier(ctor) if ctor.name == "URLSearchParams") => {
                 LocalValue::SearchParams
             }
@@ -155,18 +173,26 @@ impl ConstStringScopes {
                 .map_or(LocalValue::Unknown, LocalValue::Text),
         };
         if let Some(scope) = self.scopes.last_mut() {
-            scope.insert(id.name.to_string(), value);
+            // A bare var redeclaration does not assign over a hoisted function.
+            if init.is_some() || !scope.contains_key(id.name.as_str()) {
+                scope.insert(id.name.to_string(), value);
+            }
         }
     }
 
     fn clear_reassigned(&mut self, name: &str) {
-        if let Some(scope) = self
+        if let Some(value) = self
             .scopes
             .iter_mut()
             .rev()
-            .find(|scope| scope.contains_key(name))
+            .find_map(|scope| scope.get_mut(name))
         {
-            scope.insert(name.to_string(), LocalValue::Unknown);
+            // A call still needs a path warning, but the binding may no longer be callable.
+            *value = match value {
+                LocalValue::Function(Callable::Direct(HonoExport::PathBuilder(_)))
+                | LocalValue::ReassignedBuilder => LocalValue::ReassignedBuilder,
+                _ => LocalValue::Unknown,
+            };
         } else {
             self.clear_binding(name);
         }

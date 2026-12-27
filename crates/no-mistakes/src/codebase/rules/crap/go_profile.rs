@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 
 pub(super) fn load(
     root: &Path,
-    selected: &[PathBuf],
+    inventory: &[PathBuf],
     sources: &SourceStore,
     inputs: &[String],
 ) -> LineCoverage {
@@ -15,7 +15,7 @@ pub(super) fn load(
         inputs.iter().map(|input| {
             read_lcov(root, input, sources, |file| {
                 files
-                    .get_or_init(|| Paths::index(root, selected, sources))
+                    .get_or_init(|| Paths::index(root, inventory, sources))
                     .resolve(file, &mut unusable)
             })
         }),
@@ -31,10 +31,10 @@ struct Paths {
 }
 
 impl Paths {
-    fn index(root: &Path, selected: &[PathBuf], sources: &SourceStore) -> Self {
+    fn index(root: &Path, inventory: &[PathBuf], sources: &SourceStore) -> Self {
         let mut folders = BTreeMap::new();
         let mut paths = Self::default();
-        for file in selected
+        for file in inventory
             .iter()
             .filter(|file| file.extension().is_some_and(|ext| ext == "go"))
         {

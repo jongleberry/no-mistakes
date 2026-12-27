@@ -391,10 +391,22 @@ fn go_python_complexity_ambiguous_coverage() {
     let root = rules_path("complexity", "fixture", "go-coverage");
     let result = assert_saved_fixture_report(
         "go_python_coverage_paths",
-        &[("coverage", root.clone(), root.join(".no-mistakes.yml"))],
+        &[
+            ("coverage", root.clone(), root.join(".no-mistakes.yml")),
+            ("file", root.clone(), root.join("file.yml")),
+        ],
         &[],
         &[],
     );
+    let scoped = result["file"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(scoped.len(), 2);
+    assert_eq!(scoped[0]["file"], "one/score.go");
+    assert!(scoped[0]["message"].as_str().unwrap().contains("no usable"));
+    assert_eq!(scoped[1]["file"], "tab/score.go");
+    assert!(scoped[1]["message"]
+        .as_str()
+        .unwrap()
+        .contains("0.0% line coverage"));
     let rows = result["coverage"]["report"]["rules"].as_array().unwrap();
     assert_eq!(rows.len(), 5);
     for file in ["one/score.go", "two/score.go", "loose.go"] {

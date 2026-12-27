@@ -85,6 +85,9 @@ fn run_application(
     limits.config = config_entries(root, config, sources, rule);
     limits.baseline_rows = baseline_rows(root, limits.baseline_file.as_deref(), sources);
     let filter = RulePathFilter::new(root, config, rule)?;
+    // A module outside the rule's scope can claim the same profile key.
+    // Resolve against the inventory, then score only the selected inputs.
+    let mut coverage = go_profile::load(root, files, sources, &options.lcov_files);
     let mut paths = eligible_paths(files, &filter);
     let selection = Selection::prepare(root, &options.scope, &paths, session)?;
     paths.retain(|path| selection.includes_file(&relative_slash_path(root, path)));
@@ -129,7 +132,6 @@ fn run_application(
         }
         None => BaselineIndex::build(RULE_ID, None, &options.limits.exceptions)?,
     };
-    let mut coverage = go_profile::load(root, &paths, sources, &options.lcov_files);
     body_lines::register(&mut coverage, root, &paths, sources);
     let policy = config.effective_rule_analysis(rule)?.unanalyzable;
     let mut output = evaluate_with_diagnostic_filter(

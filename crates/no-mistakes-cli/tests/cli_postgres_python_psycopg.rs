@@ -1,6 +1,20 @@
 use super::check_json_snapshot::{assert_saved_fixture_report, rules_path};
 
 #[test]
+fn python_imported_cursor_profiles() {
+    let root = rules_path("postgres-no-offset", "fixture", "python-imports");
+    let report = assert_saved_fixture_report(
+        "python_imported_cursors",
+        &[("imports", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let rows = report["imports"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(rows.len(), 12, "{rows:?}");
+    assert!(rows.iter().all(|row| row["file"] != "app/other.py"));
+}
+
+#[test]
 fn postgres_python_psycopg_check_json_snapshot() {
     let root = rules_path("postgres-no-offset", "fixture", "python-psycopg");
     let report = assert_saved_fixture_report(

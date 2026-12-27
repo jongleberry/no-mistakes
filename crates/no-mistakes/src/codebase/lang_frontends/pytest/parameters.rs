@@ -1,30 +1,53 @@
 use super::names::Names;
 use ruff_python_ast::Expr;
 
+pub(super) fn patch_fixture(name: &str) -> bool {
+    matches!(
+        name,
+        "monkeypatch"
+            | "mocker"
+            | "class_mocker"
+            | "module_mocker"
+            | "package_mocker"
+            | "session_mocker"
+    )
+}
+
 impl Names {
-    pub(super) fn direct_monkeypatch(&self, expr: &Expr) -> bool {
-        elements(expr).iter().any(|mark| {
+    pub(super) fn direct_params(&self, expr: &Expr) -> std::collections::BTreeSet<String> {
+        let mut direct = std::collections::BTreeSet::new();
+        for mark in elements(expr) {
             let Some(call) = self.mark(".parametrize", mark) else {
-                return false;
+                continue;
             };
             let args = &call.arguments;
-            args.find_argument_value("argnames", 0)
-                .is_some_and(names_monkeypatch)
-                && !args
+            let Some(names) = args.find_argument_value("argnames", 0) else {
+                continue;
+            };
+            for name in strings(names).filter(|name| patch_fixture(name)) {
+                if !args
                     .find_argument_value("indirect", 2)
                     .is_some_and(|arg| match arg {
                         Expr::BooleanLiteral(flag) => flag.value,
-                        other => names_monkeypatch(other),
+                        other => strings(other).any(|item| item == name),
                     })
-        })
+                {
+                    direct.insert(name.to_owned());
+                }
+            }
+        }
+        direct
     }
 }
 
-fn names_monkeypatch(expr: &Expr) -> bool {
-    elements(expr).iter().any(|item| {
-        matches!(item, Expr::StringLiteral(s)
-        if s.value.to_str().split(',').any(|name| name.trim() == "monkeypatch"))
-    })
+fn strings(expr: &Expr) -> impl Iterator<Item = &str> {
+    elements(expr)
+        .iter()
+        .filter_map(|item| match item {
+            Expr::StringLiteral(s) => Some(s.value.to_str()),
+            _ => None,
+        })
+        .flat_map(|s| s.split(',').map(str::trim))
 }
 
 fn elements(expr: &Expr) -> &[Expr] {

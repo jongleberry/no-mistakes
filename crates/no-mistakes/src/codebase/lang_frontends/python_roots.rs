@@ -145,6 +145,9 @@ pub(super) fn resolve<'a>(
         }
         resolved.insert(file.path.clone(), targets);
     }
+    // Ordinary import-root advice is shared. A missing patch needs a
+    // location in every file that refers to the target.
+    let mut missing_patches = BTreeSet::new();
     let active = super::names::receivers(facts, &resolved, bindings);
     let mut calls = super::names::Modules::new();
     // Star providers can be in a later file. Validate the call only after
@@ -169,7 +172,7 @@ pub(super) fn resolve<'a>(
                 // Unconfigured directories can also contain unrelated names.
                 diagnostics.retain(|_, (_, candidate)| *candidate);
             } else if diagnostics.is_empty() {
-                note(&mut gaps, format!("Cannot resolve patch target module {}. Check the dotted name or run the package tests.", target.value), &source, true);
+                missing_patches.insert((source.clone(), format!("Cannot resolve patch target module {}. Check the dotted name or run the package tests.", target.value)));
             }
         }
         for (message, (file, candidate)) in diagnostics {
@@ -183,6 +186,7 @@ pub(super) fn resolve<'a>(
     let gaps = gaps
         .into_iter()
         .map(|(message, (file, _))| (file, message))
+        .chain(missing_patches)
         .collect();
     Resolution {
         modules: resolved,

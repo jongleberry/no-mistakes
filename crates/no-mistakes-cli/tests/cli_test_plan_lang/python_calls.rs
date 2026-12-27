@@ -224,3 +224,36 @@ fn python_patch_warnings_keep_ambiguous_candidates() {
             && warning["message"].as_str().unwrap().contains(&detail)), "{file} {detail}: {warnings:?}");
     }
 }
+
+#[test]
+fn python_pytest_mock_tracks_only_injected_receivers() {
+    let root = fixture("python-10126");
+    let changed = "luma/rates.py";
+    let expected = [
+        "tests/test_class.py", "tests/test_control.py", "tests/test_dict.py",
+        "tests/test_fixture.py", "tests/test_forward.py", "tests/test_literal.py",
+        "tests/test_module.py", "tests/test_multiple.py", "tests/test_object.py",
+        "tests/test_package.py", "tests/test_patch.py", "tests/test_session.py",
+    ];
+    assert_traced(&root, DEFAULT, changed, &expected);
+    assert_eq!(paths(&root, DEFAULT, "dependents", changed), expected);
+    assert!(paths(&root, DEFAULT, "dependencies", "tests/test_forward.py")
+        .contains(&changed.to_owned()));
+}
+
+#[test]
+fn python_pytest_mock_warns_per_file() {
+    let root = fixture("python-10126");
+    let report = plan(&root, DEFAULT, "luma/rates.py", &[]);
+    let warnings = report["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 4, "{warnings:?}");
+    for (file, detail) in [
+        ("tests/test_first.py", "luma.gone"),
+        ("tests/test_second.py", "luma.gone"),
+        ("tests/test_computed.py", "computed unittest.mock.patch.dict"),
+        ("tests/test_unknown.py", "computed mocker.patch"),
+    ] {
+        assert!(warnings.iter().any(|w| w["file"] == file && w["type"] == "python-import-unresolved"
+            && w["message"].as_str().unwrap().contains(detail)), "{warnings:?}");
+    }
+}

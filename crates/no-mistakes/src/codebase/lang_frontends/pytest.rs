@@ -30,8 +30,8 @@ enum Kind {
 
 #[derive(Debug, Default)]
 pub(super) struct Fixtures {
-    /// Function offsets that can receive the monkeypatch fixture.
-    pub(super) monkeypatch: BTreeSet<u32>,
+    /// Parameter offsets supplied by pytest patch fixtures.
+    pub(super) patch_params: BTreeSet<u32>,
     pub(super) plugins: BTreeSet<String>,
     templates: BTreeSet<std::path::PathBuf>,
     kind: Kind,
@@ -61,8 +61,8 @@ pub(super) struct Fixtures {
 
 #[derive(Debug, Default)]
 struct Scope {
-    direct_monkeypatch: bool,
-    overridden: BTreeSet<u32>,
+    direct_params: BTreeSet<String>,
+    methods: BTreeSet<u32>,
     definitions: BTreeMap<String, Vec<String>>,
     autouse: BTreeSet<String>,
     requests: Vec<String>,
@@ -153,7 +153,8 @@ pub(super) fn extract(
     Some(facts)
 }
 
-pub(super) fn overrides_monkeypatch(
+pub(super) fn overrides_fixture(
+    name: &str,
     path: &Path,
     files: &resolve::Files,
     facts: &LangFactMap,
@@ -165,7 +166,7 @@ pub(super) fn overrides_monkeypatch(
         .chain(path.ancestors().skip(1).map(|dir| dir.join("conftest.py")))
         .any(|provider| {
             files.get(&provider).is_some_and(|file| {
-                file.module.definitions.contains_key("monkeypatch")
+                file.module.definitions.contains_key(name)
                     && facts
                         .files
                         .get(&provider)

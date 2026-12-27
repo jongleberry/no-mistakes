@@ -2,6 +2,7 @@
 // becomes a receiver only along a path from a verified pytest binding.
 #[derive(Default)]
 struct PatchFlow {
+    fixtures: BTreeMap<String, (u32, String)>,
     parameters: BTreeMap<usize, Vec<(String, String)>>,
     transfers: Vec<Transfer>,
     nested: BTreeMap<String, usize>,
@@ -20,10 +21,17 @@ enum Origin {
     Direct,
     Monkey,
     Parameter(String),
+    Mocker(String),
     Imported(String),
 }
 
-pub(super) type Receivers<'a> = BTreeSet<(&'a Path, &'a str)>;
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) enum PatchReceiver {
+    Monkey,
+    Mocker,
+}
+
+pub(super) type Receivers<'a> = BTreeSet<((&'a Path, &'a str), PatchReceiver)>;
 
 pub(super) fn receivers<'a>(
     facts: &LangFactMap,
@@ -33,6 +41,24 @@ pub(super) fn receivers<'a>(
     let mut pending = Vec::new();
     let mut forwarding = BTreeMap::<_, Vec<_>>::new();
     for (source, scope) in names {
+        for (marker, (offset, name)) in &scope.flow.fixtures {
+            if let Some(args) = scope.mock_args.get(offset) {
+                let count = args
+                    .injected
+                    .iter()
+                    .filter(|guards| visible_guards(guards, modules, names, source))
+                    .count();
+                if args.index < count {
+                    continue;
+                }
+            }
+            let kind = if name == "monkeypatch" {
+                PatchReceiver::Monkey
+            } else {
+                PatchReceiver::Mocker
+            };
+            pending.push(((source.as_path(), marker.as_str()), kind));
+        }
         for call in &scope.flow.transfers {
             if !call.argument.unshadowed(modules, names, source)
                 || !visible_guards(&call.callee_guards, modules, names, source)
@@ -48,14 +74,20 @@ pub(super) fn receivers<'a>(
                     .or_default()
                     .push(destination);
             } else {
-                pending.push(destination);
+                pending.push((destination, PatchReceiver::Monkey));
             }
         }
     }
     let mut active = Receivers::new();
-    while let Some(receiver) = pending.pop() {
-        if active.insert(receiver) {
-            pending.extend(forwarding.remove(&receiver).unwrap_or_default());
+    while let Some((receiver, kind)) = pending.pop() {
+        if active.insert((receiver, kind)) {
+            pending.extend(
+                forwarding
+                    .get(&receiver)
+                    .into_iter()
+                    .flatten()
+                    .map(|next| (*next, kind)),
+            );
         }
     }
     active

@@ -29,10 +29,11 @@ impl Reader<'_> {
             return;
         };
         let module = api == "importlib.import_module";
-        let dict = matches!(api.as_str(), "mock.patch.dict" | "unittest.mock.patch.dict");
-        let (monkey, origin) = Self::patch_origin(&api, module || dict);
+        let direct_dict = matches!(api.as_str(), "mock.patch.dict" | "unittest.mock.patch.dict");
+        let (monkey, origin) = Self::patch_origin(&api, module || direct_dict);
         let Some(origin) = origin else { return };
-        let fixture = api.starts_with("<monkeypatch>.");
+        let dict = api.ends_with(".dict");
+        let mocker = matches!(origin, super::Origin::Mocker(_));
         let key = if module {
             "name"
         } else if dict {
@@ -48,13 +49,13 @@ impl Reader<'_> {
             return;
         }
         let literal = Self::target_name(arg, module, call).or_else(|| {
-            if !monkey || !arg.is_name_expr() {
+            if !(monkey || mocker) || !arg.is_name_expr() {
                 return None;
             }
             self.route_string(arg)
         });
         let owner = literal.as_deref().and_then(|target| {
-            if module || dict {
+            if module || dict || (mocker && api.ends_with(".multiple")) {
                 Some(target)
             } else {
                 target.rsplit_once('.').map(|(owner, _)| owner)
@@ -64,7 +65,7 @@ impl Reader<'_> {
             if matches!(origin, super::Origin::Direct | super::Origin::Monkey) {
                 self.file.absolute.insert(owner.to_owned());
             }
-            let target = self.string_dependency(&call.func, fixture, owner.to_owned(), origin);
+            let target = self.string_dependency(&call.func, owner.to_owned(), origin);
             self.file.targets.insert(target);
         } else if literal.is_none() && !(dict && self.mapping_argument(arg)) {
             let line = self
@@ -74,13 +75,19 @@ impl Reader<'_> {
                 + 1;
             let api = if monkey {
                 format!("monkeypatch.{}", api.rsplit('.').next().unwrap_or_default())
+            } else if mocker {
+                format!("mocker.{}", api.split_once('.').expect("mocker method").1)
             } else if matches!(origin, super::Origin::Imported(_)) {
-                "unittest.mock.patch".into()
+                if dict {
+                    "unittest.mock.patch.dict".into()
+                } else {
+                    "unittest.mock.patch".into()
+                }
             } else {
                 api
             };
             let message = format!("Cannot resolve computed {api} target on line {line}. Use a literal dotted name or run the package tests.");
-            let gap = self.string_dependency(&call.func, fixture, message, origin);
+            let gap = self.string_dependency(&call.func, message, origin);
             self.file.gaps.insert(gap);
         }
     }

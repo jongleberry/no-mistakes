@@ -15,7 +15,6 @@ use std::path::Path;
 #[derive(Default)]
 struct Scope {
     factories: BTreeSet<String>,
-    fixture: Option<u32>,
     guards: BTreeMap<String, Vec<super::StarGuard>>,
     modules: BTreeMap<String, Option<String>>,
     global_writes: BTreeMap<String, Option<String>>,
@@ -33,7 +32,7 @@ struct Scope {
 struct Reader<'a> {
     file: Names,
     route_strings: BTreeMap<String, String>,
-    monkeypatch: BTreeSet<u32>,
+    patch_params: BTreeSet<u32>,
     postponed: bool,
     annotation: bool,
     definitions: BTreeMap<usize, &'a ruff_python_ast::StmtFunctionDef>,

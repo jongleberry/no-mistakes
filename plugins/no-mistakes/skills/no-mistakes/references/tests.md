@@ -1064,13 +1064,17 @@ Use a literal dotted target with `unittest.mock.patch`, `mock.patch`,
 `patch.dict`, the pytest `monkeypatch` fixture's `setattr` or `delattr`, or
 `importlib.import_module`. For relative names, pass a literal package as in
 `import_module(".pricing", "shop")`. The longest matching project module supplies the
-dependency. The `monkeypatch` receiver stays recognized through helper arguments
+dependency. For pytest-mock, pass `mocker`, `class_mocker`, `module_mocker`,
+`package_mocker` or `session_mocker` to a test or fixture. Helpers can forward
+these receivers. Use `patch("shop.pricing.price")`, `patch.dict("shop.pricing.CACHE")`
+or `patch.multiple("shop.pricing", price=5)` on them.
+The `monkeypatch` receiver stays recognized through helper arguments
 and nested `context()` receivers, and a local re-export of `patch` keeps patch
-semantics. A project fixture named `monkeypatch` can supply a different object,
+semantics. A project fixture with the same name can supply a different object,
 so import its dependencies explicitly. Direct dictionary literals, names bound
 to them and `os.environ` are mapping arguments to `patch.dict`. Other computed
 arguments may be strings and can produce a warning. A missing child of a proven
-local package warns for `monkeypatch` receivers and re-exported `patch` calls,
+local package warns once per file for pytest patch receivers and re-exported `patch` calls,
 not for direct `patch`, `patch.dict` or `import_module` calls. For
 `patch.object`, import the object explicitly. Its attribute
 name is not a module. For a computed target, run the package tests or replace

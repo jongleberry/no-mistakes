@@ -70,11 +70,11 @@ impl TestScopeMatcher for NoWorkerFiles {
 }
 
 #[test]
-fn wildcard_workers_emit_one_worker_edge_per_known_producer_job() {
+fn wildcard_workers_emit_edges_only_when_dispatch_is_known_unfiltered() {
     let report = analyze_project(&fixture("wildcard-worker-edges"), None, &[]).unwrap();
     assert_eq!(report.check, vec![]);
-    for job in ["first-job", "second-job", "known-job", "fallback-job"] {
-        let edges = report
+    let worker_edges = |job: &str| {
+        report
             .edges
             .iter()
             .filter(|edge| {
@@ -82,9 +82,23 @@ fn wildcard_workers_emit_one_worker_edge_per_known_producer_job() {
                     && edge.to == "workers.ts"
                     && edge.kind == EdgeKind::QueueWorker
             })
-            .count();
-        assert_eq!(edges, 1, "{job}: {:?}", report.edges);
+            .count()
+    };
+    for job in ["first-job", "second-job", "known-job"] {
+        assert_eq!(worker_edges(job), 1, "{job}: {:?}", report.edges);
     }
+    for job in ["fallback-job", "missing-job"] {
+        assert_eq!(worker_edges(job), 0, "{job}: {:?}", report.edges);
+    }
+    assert!(report
+        .diagnostics
+        .iter()
+        .any(|diagnostic| diagnostic.message
+            == "cannot determine job dispatch in queue worker processor"));
+    assert!(report
+        .diagnostics
+        .iter()
+        .any(|diagnostic| diagnostic.message == "cannot determine queue processor path"));
 }
 
 #[test]

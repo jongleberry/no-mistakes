@@ -181,6 +181,7 @@ fn adopt_processor_jobs(
     if processor.has_default_function && !module.selects_default(processor) {
         return;
     }
+    site.dispatch_uncertain = module.uncertain_dispatch(processor);
     let jobs = processor.referenced_jobs.clone();
     if jobs.is_empty() {
         return;

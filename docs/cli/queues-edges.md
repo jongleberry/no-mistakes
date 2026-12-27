@@ -1,9 +1,12 @@
 # `no-mistakes queues edges`
 
 Queue edges connect enqueue sites and workers through job identities. They
-explain relationships that source imports alone cannot show. A wildcard worker
-connects to every statically known producer job on its resolved queue, without
-duplicating an explicit dispatch edge to the same worker.
+explain relationships that source imports alone cannot show. A worker connects
+to every statically known producer job on its resolved queue only when its
+processor was read and is known not to filter on `job.name`. An inline or
+same-file processor can prove that directly. When the processor or its dispatch
+cannot be read, the CLI warns and adds no queue-wide worker edges; literal
+dispatch branches still keep their own edges without duplication.
 
 A BullMQ worker can point to a file with `` `${__dirname}/worker.js` ``
 or `path.join(__dirname, "worker.js")`, directly or through a local

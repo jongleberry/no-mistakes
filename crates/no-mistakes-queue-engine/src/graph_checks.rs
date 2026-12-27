@@ -35,11 +35,10 @@ pub(super) fn index_workers<'a, 'b>(
     // wildcard alone can also mean unreadable dispatch, so it is insufficient.
     let mut by_queue = HashMap::<_, Vec<_>>::new();
     for worker in workers {
-        let (Some(queue), Some(file)) = (&worker.queue, &worker.site.processor_file) else {
+        let Some(queue) = &worker.queue else {
             continue;
         };
-        let processor = &facts[file];
-        if worker.site.accepts_all_jobs(processor) {
+        if accepts_every_job(worker, facts) {
             by_queue.entry(queue).or_default().push(worker);
         }
     }
@@ -54,6 +53,22 @@ pub(super) fn index_workers<'a, 'b>(
     index
 }
 
+fn accepts_every_job(
+    worker: &InternalWorker,
+    facts: &HashMap<std::path::PathBuf, crate::extract::FileFacts>,
+) -> bool {
+    if !worker.site.jobs.is_empty() || worker.site.dispatch_uncertain {
+        return false;
+    }
+    if worker.site.processor_specifier.is_some() {
+        let Some(file) = &worker.site.processor_file else {
+            return false;
+        };
+        return worker.site.accepts_all_jobs(&facts[file]);
+    }
+    worker.site.dispatch_read
+}
+
 pub(super) fn queue_key(job: &JobKey) -> QueueKey {
     QueueKey {
         queue_file: job.queue_file.clone(),
@@ -61,34 +76,14 @@ pub(super) fn queue_key(job: &JobKey) -> QueueKey {
     }
 }
 
-pub(super) fn wildcard_worker_index(
-    workers: &[InternalWorker],
-) -> HashMap<QueueKey, Vec<&InternalWorker>> {
+pub(super) fn wildcard_queues<'a>(
+    workers: impl IntoIterator<Item = &'a InternalWorker>,
+) -> HashSet<QueueKey> {
     workers
-        .iter()
-        .filter(|worker| worker.site.wildcard)
-        .filter_map(|worker| worker.queue.clone().map(|queue| (queue, worker)))
-        .fold(HashMap::new(), |mut map, (queue, worker)| {
-            map.entry(queue).or_default().push(worker);
-            map
-        })
-}
-
-pub(super) fn workers_for_job<'a>(
-    job: &JobKey,
-    worker_index: &HashMap<JobKey, Vec<&'a InternalWorker>>,
-    wildcard_index: &HashMap<QueueKey, Vec<&'a InternalWorker>>,
-) -> Vec<&'a InternalWorker> {
-    let mut workers = worker_index.get(job).cloned().unwrap_or_default();
-    let Some(wildcards) = wildcard_index.get(&queue_key(job)) else {
-        return workers;
-    };
-    for &wildcard in wildcards {
-        if !workers.iter().any(|worker| std::ptr::eq(*worker, wildcard)) {
-            workers.push(wildcard);
-        }
-    }
-    workers
+        .into_iter()
+        .filter(|w| w.site.wildcard)
+        .filter_map(|w| w.queue.clone())
+        .collect()
 }
 
 pub(super) fn record_unmatched_producers(

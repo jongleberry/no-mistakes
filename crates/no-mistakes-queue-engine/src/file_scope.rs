@@ -113,6 +113,7 @@ pub(crate) fn matched_job<'a>(
     root: &Path,
     producers: &[&'a InternalProducer],
     workers: &[&'a InternalWorker],
+    wildcard_in_scope: bool,
     scope: &dyn TestScopeMatcher,
 ) -> Option<MatchedJob<'a>> {
     let producers: Vec<_> = producers
@@ -125,7 +126,8 @@ pub(crate) fn matched_job<'a>(
         .copied()
         .filter(|worker| worker_in_scope(root, worker, scope))
         .collect();
-    (!producers.is_empty() && !workers.is_empty()).then_some((producers, workers))
+    (!producers.is_empty() && (!workers.is_empty() || wildcard_in_scope))
+        .then_some((producers, workers))
 }
 
 /// Keep the findings reported at a file in scope of the side each kind follows.

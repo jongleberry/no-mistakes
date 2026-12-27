@@ -19,10 +19,13 @@ cluster is set, and the bare topic otherwise.
 
 Node API: `queueEdges(options)`.
 
-A wildcard worker handles every job on its queue, so each statically known
-producer job on the same resolved queue has a `queue-worker` edge to it. When
-that worker also names the job in an explicit dispatch branch, the explicit and
-wildcard matches still produce one edge. File scope can omit the edge, as below.
+A worker whose processor was read and is known not to filter on `job.name`
+handles every job on its queue, so each statically known producer job on the
+same resolved queue has a `queue-worker` edge to it. This includes an inline or
+same-file processor with no job-name dispatch. When the processor or its
+dispatch cannot be read, stderr warns and no queue-wide edge is added. A proven
+literal dispatch branch and an unfiltered match still produce one edge. File
+scope can omit the edge, as below.
 
 An edge needs its producer file in `projects.<name>.queues.enqueues` and its
 worker file in `workers`, when those keys are set. See

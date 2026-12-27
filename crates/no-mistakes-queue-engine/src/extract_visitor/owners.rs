@@ -12,6 +12,7 @@ use std::ops::Range;
 #[derive(Default)]
 pub(crate) struct WorkerOwners {
     stack: Vec<u32>,
+    read: FxHashSet<u32>,
     jobs: FxHashMap<u32, Vec<String>>,
     dynamic: FxHashSet<u32>,
     handed_on: FxHashSet<u32>,
@@ -22,6 +23,7 @@ pub(crate) struct WorkerOwners {
 
 impl WorkerOwners {
     pub(crate) fn enter(&mut self, start: u32) {
+        self.read.insert(start);
         self.stack.push(start);
     }
 
@@ -84,9 +86,10 @@ impl WorkerOwners {
             worker.jobs.sort();
             worker.jobs.dedup();
             // A class worker that hands its job object on may handle other names there.
-            worker.wildcard = worker.jobs.is_empty()
-                || self.dynamic.contains(start)
+            worker.dispatch_read = self.read.contains(start);
+            worker.dispatch_uncertain = self.dynamic.contains(start)
                 || (worker.class_worker && self.handed_on.contains(start));
+            worker.wildcard = worker.jobs.is_empty() || worker.dispatch_uncertain;
         }
     }
 }

@@ -43,7 +43,8 @@ impl<'a> QueueVisitor<'a> {
                 process,
             }) => {
                 let name = self.decorator_queue_name(arguments);
-                let index = self.push_worker(decorator.span.start, name, None, true);
+                let index =
+                    self.push_worker(decorator.span.start, name, None, process.is_some(), true);
                 if let Some(process) = process {
                     let span = process.span;
                     self.processor_spans
@@ -67,8 +68,11 @@ impl<'a> QueueVisitor<'a> {
             .first()
             .map(|arg| self.resolve_queue_name_arg(arg))
             .unwrap_or((None, None));
-        let specifier = arguments.get(1).and_then(|arg| self.processor_module(arg));
-        let index = self.push_worker(start, name, specifier, class);
+        let (specifier, local_processor) = arguments
+            .get(1)
+            .map(|arg| self.processor_module(arg))
+            .unwrap_or((None, false));
+        let index = self.push_worker(start, name, specifier, local_processor, class);
         if let Some(arg) = arguments.get(1) {
             self.note_constructor_rate_limit_processor(callee, arg, index);
             let span: Span = arg.span();
@@ -81,6 +85,7 @@ impl<'a> QueueVisitor<'a> {
         start: u32,
         (queue_name, queue_name_import): Name,
         processor_specifier: Option<ProcessorModule>,
+        local_processor: bool,
         class_worker: bool,
     ) -> usize {
         self.facts.workers.push(WorkerSite {
@@ -90,6 +95,9 @@ impl<'a> QueueVisitor<'a> {
             queue_name_import,
             sweep_calls: Vec::new(),
             wildcard: true,
+            local_processor,
+            dispatch_read: false,
+            dispatch_uncertain: false,
             jobs: Vec::new(),
             processor_specifier,
             processor_file: None,

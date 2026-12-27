@@ -114,7 +114,11 @@ fn processor_warning(
     worker: &InternalWorker,
     facts: &HashMap<PathBuf, FileFacts>,
 ) -> Option<&'static str> {
-    let module = worker.site.processor_specifier.as_ref()?;
+    let Some(module) = worker.site.processor_specifier.as_ref() else {
+        return (worker.site.local_processor
+            && (!worker.site.dispatch_read || worker.site.dispatch_uncertain))
+            .then_some("cannot determine job dispatch in queue worker processor");
+    };
     let Some(file) = &worker.site.processor_file else {
         return Some("cannot resolve queue worker processor");
     };

@@ -7,7 +7,11 @@ use oxc_ast::ast::{Argument, CallExpression, Expression};
 use oxc_span::GetSpan;
 
 impl<'a> QueueVisitor<'a> {
-    pub(crate) fn processor_module(&mut self, arg: &Argument<'a>) -> Option<ProcessorModule> {
+    /// Reads the processor argument. The boolean marks a body in this file.
+    pub(crate) fn processor_module(
+        &mut self,
+        arg: &Argument<'a>,
+    ) -> (Option<ProcessorModule>, bool) {
         let expr = arg.as_expression().map(Expression::get_inner_expression);
         let expr = match expr {
             Some(Expression::Identifier(id)) => referenced_symbol(self, id)
@@ -16,7 +20,7 @@ impl<'a> QueueVisitor<'a> {
             _ => expr,
         };
         if expr.is_some_and(|expr| self.local_function(expr)) {
-            return None;
+            return (None, true);
         }
         let module = expr.and_then(|expr| self.module_reference(expr));
         if module.is_none() {
@@ -24,7 +28,7 @@ impl<'a> QueueVisitor<'a> {
                 .unresolved_processor_paths
                 .push(line_number(self.source, arg.span().start));
         }
-        module
+        (module, false)
     }
 
     fn local_function(&self, expr: &Expression<'_>) -> bool {

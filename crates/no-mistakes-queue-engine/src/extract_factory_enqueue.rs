@@ -104,10 +104,11 @@ pub(super) fn note_worker<'a>(
         .get(name_index)
         .map(|arg| visitor.resolve_queue_name_arg(arg))
         .unwrap_or((None, None));
-    let processor_specifier = call
+    let (processor_specifier, local_processor) = call
         .arguments
         .get(processor_index)
-        .and_then(|arg| visitor.processor_module(arg));
+        .map(|arg| visitor.processor_module(arg))
+        .unwrap_or((None, false));
     visitor.facts.workers.push(WorkerSite {
         file: visitor.path.to_path_buf(),
         line: line_number(visitor.source, call.span.start),
@@ -118,6 +119,9 @@ pub(super) fn note_worker<'a>(
         processor_file: None,
         sweep_calls: Vec::new(),
         wildcard: true,
+        local_processor,
+        dispatch_read: false,
+        dispatch_uncertain: false,
         class_worker: false,
     });
     let index = visitor.facts.workers.len() - 1;

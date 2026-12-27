@@ -523,8 +523,8 @@ SQL collector splits them, so an inline `sqlx::query("... FOR UPDATE")` in a mac
 is a lock site; a configured `helpers` call inside a macro is not. A macro body that is not
 a comma-separated list (or `select!` arms) has no siblings. `helpers` match direct and method calls by terminal
 name; a raw identifier (`r#lock_account_row`) matches `lock_account_row`.
-Dynamic SQL, a parse error or unprepared facts (`effort: low`) is reported as
-unanalyzable instead of skipped, and the configured `unanalyzable` policy
+Dynamic SQL, parse errors and missing facts are reported as unanalyzable.
+The configured `unanalyzable` policy
 applies to Rust SQLx files as to any other (default `advise`, so it is an
 advisory unless set to `report`). With `unanalyzable: ignore` or
 `unanalyzableSql: ignore` the gap is discarded, including a file whose facts

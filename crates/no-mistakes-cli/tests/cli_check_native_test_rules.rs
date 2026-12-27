@@ -259,3 +259,21 @@ fn multilingual_inherited_tests_and_hooks() {
         &[("ruby_and_jvm", root.clone(), root.join("other.yml"))],
     );
 }
+
+#[test]
+fn python_block_discovery_check_json_snapshot() {
+    let root = rules_path("test-no-skips", "python-blocks", "");
+    let repro = rules_path("test-no-skips", "python-repro", "");
+    assert_saved_fixture(
+        "python_block_discovery",
+        &[
+            (
+                "reproduction",
+                repro.clone(),
+                repro.join(".no-mistakes.yml"),
+            ),
+            ("default", root.clone(), root.join(".no-mistakes.yml")),
+            ("allow_conditional", root.clone(), root.join("allowed.yml")),
+        ],
+    );
+}

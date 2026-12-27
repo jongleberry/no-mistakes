@@ -57,9 +57,19 @@ impl Reader<'_> {
         let mut shadowed = BTreeSet::new();
         for owner in &lineage.order {
             self.imports.clone_from(owner.scope());
-            for stmt in &owner.node.body {
-                match stmt {
-                    Stmt::FunctionDef(f) if shadowed.insert(f.name.to_string()) => {
+            let outer = self.guarded;
+            for (name, decl) in self.declarations(&owner.node.body) {
+                if !shadowed.insert(name) {
+                    continue;
+                }
+                if decl.ambiguous {
+                    self.ambiguous(name, decl.stmt);
+                    continue;
+                }
+                self.guarded = outer || decl.guard.is_some();
+                self.imports = decl.bindings;
+                match decl.stmt {
+                    Stmt::FunctionDef(f) => {
                         if calls::pytest_hook(f)
                             || (self.unittest && calls::lifecycle(f, lineage.kind == Kind::Async))
                         {
@@ -68,23 +78,13 @@ impl Reader<'_> {
                             self.function(f, params, globals, Some(class.start().to_u32()));
                         }
                     }
-                    Stmt::ClassDef(inner)
-                        if !self.unittest && shadowed.insert(inner.name.to_string()) =>
-                    {
+                    Stmt::ClassDef(inner) if !self.unittest => {
                         self.class(inner, classes, params, globals, Some(owner.scope()));
-                        continue;
-                    }
-                    Stmt::Assign(assign) => {
-                        for target in &assign.targets {
-                            if let Some(name) = target.as_name_expr() {
-                                shadowed.insert(name.id.to_string());
-                            }
-                        }
                     }
                     _ => {}
                 }
-                self.bind_global(stmt);
             }
+            self.guarded = outer;
         }
         self.imports = enclosing;
         self.unittest = saved;

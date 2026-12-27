@@ -139,7 +139,11 @@ impl Reader<'_> {
         };
         self.cases.skip(
             self.line(expr),
-            kind,
+            if self.guarded {
+                AllowKind::Conditional
+            } else {
+                kind
+            },
             if name == CONDITIONAL_XFAIL {
                 "pytest.mark.xfail"
             } else {

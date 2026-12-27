@@ -47,12 +47,12 @@ fn rust_queries_do_not_invent_std_generic_or_unrelated_callers() {
     let new_impact = impact_val(&root, "src/badge.rs", "new");
     assert_eq!(
         caller_files(&new_impact["productionCallers"]),
-        vec!["src/consumer.rs"]
+        vec!["src/consumer.rs", "src/split_impl.rs"]
     );
     let new_calls = call_val(&root, "src/badge.rs", "new");
     assert_eq!(
         caller_files(&new_calls["callSites"]),
-        vec!["src/consumer.rs"]
+        vec!["src/consumer.rs", "src/split_impl.rs"]
     );
 
     let label_impact = impact_val(&root, "src/badge.rs", "label");

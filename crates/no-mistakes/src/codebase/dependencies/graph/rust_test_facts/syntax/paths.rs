@@ -33,6 +33,34 @@ impl Parsed {
             })
     }
 
+    fn push_resolved_path(&mut self, absolute: bool, macro_call: bool, mut segments: Vec<String>) {
+        if !absolute && segments.first().is_some_and(|s| s == "Self") {
+            if let Some((self_abs, self_segs)) = &self.self_ty {
+                let mut expanded = self_segs.clone();
+                expanded.extend(segments.drain(1..));
+                self.paths.push(ScopedPath {
+                    block: self.block,
+                    scope: self.scope.clone(),
+                    absolute: *self_abs,
+                    import: Some(false),
+                    use_line: None,
+                    macro_call,
+                    segments: expanded,
+                });
+                return;
+            }
+        }
+        self.paths.push(ScopedPath {
+            block: self.block,
+            scope: self.scope.clone(),
+            absolute,
+            import: Some(false),
+            use_line: None,
+            macro_call,
+            segments,
+        });
+    }
+
     fn record_use_of(
         &mut self,
         path: &syn::Path,
@@ -52,15 +80,7 @@ impl Parsed {
                         .chain(&path.segments)
                         .map(|segment| segment.ident.unraw().to_string())
                         .collect();
-                    self.paths.push(ScopedPath {
-                        block: self.block,
-                        scope: self.scope.clone(),
-                        absolute: ty.path.leading_colon.is_some(),
-                        import: Some(false),
-                        use_line: None,
-                        macro_call,
-                        segments,
-                    });
+                    self.push_resolved_path(ty.path.leading_colon.is_some(), macro_call, segments);
                 }
             }
             return;
@@ -76,19 +96,12 @@ impl Parsed {
         if self.is_generic_start(path) {
             return;
         }
-        self.paths.push(ScopedPath {
-            block: self.block,
-            scope: self.scope.clone(),
-            absolute: path.leading_colon.is_some(),
-            import: Some(false),
-            use_line: None,
-            macro_call,
-            segments: path
-                .segments
-                .iter()
-                .take(module_segments)
-                .map(|segment| segment.ident.unraw().to_string())
-                .collect(),
-        });
+        let segments = path
+            .segments
+            .iter()
+            .take(module_segments)
+            .map(|segment| segment.ident.unraw().to_string())
+            .collect();
+        self.push_resolved_path(path.leading_colon.is_some(), macro_call, segments);
     }
 }

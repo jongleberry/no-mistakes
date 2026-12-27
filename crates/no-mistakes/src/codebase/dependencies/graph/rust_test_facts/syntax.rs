@@ -76,18 +76,12 @@ pub(super) struct Parsed {
     pub(super) used_bindings: crate::fx::FxHashSet<(Vec<String>, String)>,
     single_names: singles::SingleNames,
     locals: Vec<String>,
+    self_ty: Option<(bool, Vec<String>)>,
 }
 
 impl<'ast> Visit<'ast> for Parsed {
     fn visit_item(&mut self, item: &'ast syn::Item) {
-        self.record_declaration(item);
-        let enclosing = std::mem::take(&mut self.generic_types);
-        let locals = std::mem::take(&mut self.locals);
-        self.add_generic_types(generics::item_generics(item));
-        self.record_item_dependencies(item);
-        self.visit_gated(item);
-        self.generic_types = enclosing;
-        self.locals = locals;
+        self.visit_item_scoped(item);
     }
     fn visit_impl_item(&mut self, i: &'ast syn::ImplItem) {
         if let syn::ImplItem::Fn(item) = i {

@@ -20,6 +20,33 @@ pub(in super::super) fn project(syntax: &syn::File) -> Parsed {
 }
 
 impl Parsed {
+    pub(super) fn visit_item_scoped(&mut self, item: &syn::Item) {
+        use syn::ext::IdentExt;
+        self.record_declaration(item);
+        let enclosing = std::mem::take(&mut self.generic_types);
+        let locals = std::mem::take(&mut self.locals);
+        let prev_self = std::mem::take(&mut self.self_ty);
+        if let syn::Item::Impl(block) = item {
+            if let syn::Type::Path(owner) = block.self_ty.as_ref() {
+                if owner.qself.is_none() && !owner.path.segments.is_empty() {
+                    let segments = owner
+                        .path
+                        .segments
+                        .iter()
+                        .map(|s| s.ident.unraw().to_string())
+                        .collect();
+                    self.self_ty = Some((owner.path.leading_colon.is_some(), segments));
+                }
+            }
+        }
+        self.add_generic_types(super::generics::item_generics(item));
+        self.record_item_dependencies(item);
+        self.visit_gated(item);
+        self.self_ty = prev_self;
+        self.generic_types = enclosing;
+        self.locals = locals;
+    }
+
     pub(super) fn record_item_dependencies(&mut self, item: &syn::Item) {
         match item {
             syn::Item::Impl(syn::ItemImpl {

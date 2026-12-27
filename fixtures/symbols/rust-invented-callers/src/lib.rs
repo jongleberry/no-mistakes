@@ -7,6 +7,7 @@ pub mod nested_macro_caller;
 pub mod nested_shadowed_caller;
 pub mod qualified_internal_caller;
 pub mod shadowed_macro_caller;
+pub mod split_impl;
 pub mod std_fmt_caller;
 
 pub use crate::badge::Badge;

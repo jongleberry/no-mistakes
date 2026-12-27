@@ -453,7 +453,7 @@ fn imports_run_parent_initializers() {
 
 #[test]
 fn pytest_collects_tests_through_all_parent_packages() {
-    for (case, changed) in [("plugins", "shop/registry.py"), ("src-plugins", "src/shop/registry.py")] {
+    for (case, changed) in [("plugins", "shop/registry.py"), ("options", "shop/registry.py"), ("src-plugins", "src/shop/registry.py")] {
         let root = fixture("issue-9922").with_file_name(case);
         let result = plan(&root, DEFAULT, changed, &[]);
         assert!(selected(&result).contains(&"tests/test_smoke.py"), "{case}: {result}");

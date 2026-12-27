@@ -43,7 +43,11 @@ fn declaration(stmt: &Stmt) -> Option<&Expr> {
     }
 }
 
-pub(super) fn collection_files(facts: &LangFactMap, files: &Files) -> BTreeSet<PathBuf> {
+pub(super) fn collection_files(
+    facts: &LangFactMap,
+    files: &Files,
+    layout: &super::PythonLayout<'_>,
+) -> BTreeSet<PathBuf> {
     let mut paths = BTreeSet::new();
     for (path, file) in files {
         if matches!(file.kind, Kind::Test(_) | Kind::Conftest) {
@@ -58,6 +62,30 @@ pub(super) fn collection_files(facts: &LangFactMap, files: &Files) -> BTreeSet<P
         if !file.plugins.is_empty() {
             // Plugin imports run for every test collected through this file.
             paths.insert(path.clone());
+        }
+    }
+    for name in layout.configured_plugins() {
+        // A plugin can be under src or another configured import root.
+        // Keep every possible local match when the early import is ambiguous.
+        let module: PathBuf = name.split('.').collect();
+        let file = module.with_extension("py");
+        let package = module.join("__init__.py");
+        for path in facts.files.keys() {
+            let depth = if path.ends_with(&file) {
+                name.matches('.').count()
+            } else if path.ends_with(&package) {
+                name.matches('.').count() + 1
+            } else {
+                continue;
+            };
+            paths.insert(path.clone());
+            paths.extend(
+                path.ancestors()
+                    .skip(1)
+                    .take(depth)
+                    .map(|dir| dir.join("__init__.py"))
+                    .filter(|init| facts.files.contains_key(init)),
+            );
         }
     }
     paths

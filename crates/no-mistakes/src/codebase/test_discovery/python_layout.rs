@@ -33,6 +33,7 @@ struct Configs<'a> {
     renamed: Vec<&'a Path>,
     doctests: Vec<&'a Path>,
     use_fixtures: bool,
+    plugins: FxHashSet<String>,
 }
 
 impl<'a> PythonLayout<'a> {
@@ -89,6 +90,10 @@ impl<'a> PythonLayout<'a> {
         self.configs().use_fixtures
     }
 
+    pub(crate) fn configured_plugins(&self) -> &FxHashSet<String> {
+        &self.configs().plugins
+    }
+
     fn configs(&self) -> &Configs<'a> {
         self.configs.get_or_init(|| {
             let mut configs = Configs::default();
@@ -115,6 +120,9 @@ impl<'a> PythonLayout<'a> {
                     configs.doctests.extend(path.parent());
                 }
                 configs.use_fixtures |= text.contains("usefixtures");
+                if text.contains("addopts") {
+                    collect_plugins(&text, &mut configs.plugins);
+                }
             }
             configs
         })
@@ -125,4 +133,25 @@ impl<'a> PythonLayout<'a> {
 #[doc(hidden)]
 pub fn is_python_test_name(name: &str) -> bool {
     name.starts_with("test_") || name.ends_with("_test.py") || name == "tests.py"
+}
+
+/// INI strings and TOML arrays both supply command-line words. Keep possible
+/// plugin names for collection fallback only, never as proven import edges.
+fn collect_plugins(text: &str, names: &mut FxHashSet<String>) {
+    let mut words = text
+        .split(|ch: char| ch.is_whitespace() || ['=', ',', '[', ']', '"', '\''].contains(&ch))
+        .filter(|word| !word.is_empty());
+    while let Some(word) = words.next() {
+        let Some(suffix) = word.strip_prefix("-p") else {
+            continue;
+        };
+        let plugin = if suffix.is_empty() {
+            words.next().unwrap_or_default()
+        } else {
+            suffix
+        };
+        if !plugin.is_empty() && !plugin.starts_with("no:") {
+            names.insert(plugin.to_owned());
+        }
+    }
 }

@@ -112,6 +112,30 @@ test("split rule edits run the facade contracts without rebuilding core tests", 
     assert.deepEqual([...selectedCrates].sort(), ["no-mistakes", "no-mistakes-napi", member]);
   }
 });
+test("local Rust test plans cover all workspace libraries with unit tests", () => {
+  const config = YAML.parse(readFileSync(path.join(REPO_ROOT, ".no-mistakes.yml"), "utf8"));
+  // The facade disables its library test harness and registers integration suites instead.
+  const libraries = graph.members
+    .map(({ dir }) => dir)
+    .filter((dir) => dir !== "crates/no-mistakes-cli");
+  assert.deepEqual(config.tests.rust.packages.toSorted(), libraries.toSorted());
+});
+
+test("local Rust validation runs both Actions packages for parser changes", () => {
+  const config = YAML.parse(readFileSync(path.join(REPO_ROOT, ".no-mistakes.yml"), "utf8"));
+  const validation = config.checks.commands.find(
+    ({ name }) => name === "rust-actions-rules-validation",
+  );
+  assert.deepEqual(validation.command, [
+    "cargo",
+    "test",
+    "--locked",
+    "-p",
+    "no-mistakes-actions-engine",
+    "-p",
+    "no-mistakes-rules-actions",
+  ]);
+});
 
 test("workspace graph loads Cargo manifests and transitive reverse dependencies", () => {
   const expectedMembers =

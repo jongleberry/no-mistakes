@@ -13,3 +13,15 @@ import shop.tasks as tasks
 
 def welcome(to):
     tasks.send_email.apply_async(args=[to])
+
+class InvoiceSync:
+    @staticmethod
+    @shared_task(name="invoices.sync")
+    def run():
+        pass
+
+class StockSync:
+    @staticmethod
+    @shared_task(name="stock.sync")
+    def run():
+        pass

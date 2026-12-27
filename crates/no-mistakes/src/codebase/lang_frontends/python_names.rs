@@ -11,7 +11,8 @@ mod exports;
 #[derive(Default)]
 pub(super) struct Names {
     enqueues: BTreeMap<usize, (String, usize)>,
-    workers: BTreeMap<String, (String, usize)>,
+    workers: BTreeMap<usize, (String, usize)>,
+    task_names: BTreeMap<String, String>,
     incomplete_calls: bool,
     functions: BTreeMap<String, usize>,
     classes: Vec<String>,
@@ -64,10 +65,10 @@ pub(super) fn link(
                 let worker = match job.rsplit_once('.') {
                     Some((module, name)) => imported_file(facts, modules, names, source, module)
                         .and_then(|path| names.get(path))
-                        .and_then(|provider| provider.workers.get(name)),
-                    None => scope.workers.get(job),
+                        .and_then(|provider| provider.task_names.get(name)),
+                    None => scope.task_names.get(job),
                 };
-                (worker.map_or(job, |(name, _)| name).clone(), *line)
+                (worker.unwrap_or(job).clone(), *line)
             })
             .unzip();
         let file = facts.files.get_mut(source).expect("parsed Python file");

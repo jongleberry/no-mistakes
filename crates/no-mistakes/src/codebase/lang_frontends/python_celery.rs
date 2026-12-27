@@ -58,7 +58,11 @@ impl Reader<'_> {
                     .and_then(|root| super::super::super::facts::module_from_path(root, self.path))
                     .map_or_else(|| local.clone(), |module| format!("{module}.{local}"))
             });
-            self.file.workers.insert(local, (job, line));
+            // A class method registers a task but does not bind a module name.
+            if self.scopes.len() == 1 {
+                self.file.task_names.insert(local, job.clone());
+            }
+            self.file.workers.insert(offset, (job, line));
             break;
         }
     }

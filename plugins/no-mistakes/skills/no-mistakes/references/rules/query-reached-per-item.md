@@ -764,7 +764,10 @@ containing only clean calls also stays clean.
   match. A callback that yields constructs a generator, so the callback
   body stays unproven.
 - In Go, import paths identify supported standard library functions, including
-  aliases such as `import f "fmt"` followed by `f.Sprint(item)`. A function
+  aliases such as `import f "fmt"` followed by `f.Sprint(item)`. For these
+  functions configure the import path in `module`. For example, match
+  `f.Sprintf` with `{ module: fmt, export: Sprintf }`. The file-local alias
+  `f` only supplies the spelling for reports and allowances. A function
   or variable in another visible file of the same package can shadow a
   built-in, even if the rule excludes that file from reports. A package
   constant, variable or type passed as an argument alone does not imply

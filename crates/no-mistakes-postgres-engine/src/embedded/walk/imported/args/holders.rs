@@ -113,7 +113,8 @@ pub(super) fn member(
         && read.as_ref().is_some_and(|read| {
             let root = read.root.name.as_str();
             visitor.call_may_write(root, read.root.span.start)
-                && super::capture_guard::has_fragment_holder(visitor, root)
+                && (super::capture_guard::has_fragment_holder(visitor, root)
+                    || visitor.fragment_written(read))
         })
     {
         return None;

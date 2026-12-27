@@ -1286,9 +1286,18 @@ headers, including conditions, iterables, context expressions, exception types,
 match guards, decorators, defaults, and annotations. A function can use a visible driver import from the module, including
 `import psycopg2` or `from psycopg2 import connect` and their aliases.
 A method also sees module imports, bypassing class attributes. Keep the import
-unchanged through the enclosing block. A parameter with the same name hides it. Calls on arbitrary parameters,
-shadowed driver or cursor bindings and receivers reassigned to an unknown value
-have no executor proof.
+unchanged through the enclosing block. A driver imported under an `if` or
+`try` can also reach a function when no other binding competes for that name.
+A parameter or local declaration hides the inherited name throughout the
+function, even before the assignment. Explicit `global` and `nonlocal`
+declarations select the outer binding. Calls on arbitrary parameters and
+receivers reassigned to an unknown value have no executor proof.
+
+Inside a loop, keep the receiver unchanged across iterations or establish it
+before the call on each iteration. Changing `autocommit` after a query leaves
+the earlier call visible. Replacing `cursor.execute` can affect the next
+iteration. A pattern capture can survive a failed
+match guard, so choose a distinct name for the captured value.
 
 For Django, select `importSpecifier: django.db` and `executorNames: [execute]`.
 Open the cursor with `with connection.cursor() as cursor:` or assign it
@@ -1302,7 +1311,8 @@ directly. The import determines how to reach the connection.
 - `import django.db as db` and `from django import db` give `db.connection.cursor()`.
 
 Pass SQL by position or as `sql=`. With `unanalyzableSql: fail`, a dynamic query
-on the proven cursor is reported. Other objects with a `cursor()` method are
+on the proven cursor is reported. This includes SQL imported from another
+Python module, even when the driver import is guarded. Other objects with a `cursor()` method are
 outside this profile.
 
 The analyzer visits function and class definitions inside `if`, `try`, `with`,

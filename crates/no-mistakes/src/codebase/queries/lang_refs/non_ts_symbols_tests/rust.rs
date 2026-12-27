@@ -179,30 +179,20 @@ fn rust_malformed_file_uses_syntax_masked_fallback() {
 fn only_template_captures_count_at_the_literal_line() {
     let root = root();
     let file = "rustpkg/src/greeter.rs";
-    assert_eq!(
-        call_val(&root, file, "FORMAT_ONLY_LIMIT")["callSites"][0]["line"],
-        10
-    );
-    assert_eq!(
-        call_val(&root, file, "SECOND_LIMIT")["callSites"][0]["line"],
-        11
-    );
-    assert_eq!(
-        call_val(&root, file, "HEX_ESCAPE_LIMIT")["callSites"][0]["line"],
-        12
-    );
-    assert_eq!(
-        call_val(&root, file, "UNICODE_ESCAPE_LIMIT")["callSites"][0]["line"],
-        12
-    );
-    assert_eq!(
-        call_val(&root, file, "CONTINUATION_LIMIT")["callSites"][0]["line"],
-        14
-    );
-    assert_eq!(
-        call_val(&root, file, "RAW_TEMPLATE_LIMIT")["callSites"][0]["line"],
-        15
-    );
+    for (name, line) in [
+        ("FORMAT_ONLY_LIMIT", 10),
+        ("SECOND_LIMIT", 11),
+        ("HEX_ESCAPE_LIMIT", 12),
+        ("UNICODE_ESCAPE_LIMIT", 12),
+        ("CONTINUATION_LIMIT", 14),
+        ("RAW_TEMPLATE_LIMIT", 15),
+    ] {
+        assert_eq!(
+            call_val(&root, file, name)["callSites"][0]["line"],
+            line,
+            "{name}"
+        );
+    }
     let dead = dead_val(&root, file, &[]);
     for unused in ["SAMPLE_LIMIT", "ESCAPED_DOUBLE_BRACE", "cafe"] {
         assert_eq!(dead_row(&dead, unused)["referenced"], false, "{unused}");

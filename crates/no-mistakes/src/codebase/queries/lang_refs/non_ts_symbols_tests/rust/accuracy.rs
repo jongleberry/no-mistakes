@@ -97,6 +97,6 @@ fn rust_call_sites_follows_renamed_reexport_chains() {
 
     let impact = impact_val(&root, "src/codec.rs", "decode");
     let mut impact_files = caller_files(&impact["productionCallers"]);
-    impact_files.sort();
+    impact_files.sort_unstable();
     assert_eq!(impact_files, call_files);
 }

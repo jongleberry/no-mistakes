@@ -1,0 +1,7 @@
+projects:
+  app:
+    type: server
+    root: .
+    routes: ["**/*.go"]
+tests:
+  go: { modules: ["."] }

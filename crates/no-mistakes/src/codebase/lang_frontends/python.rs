@@ -9,6 +9,8 @@ use names::Names;
 mod http;
 #[path = "python_names.rs"]
 mod names;
+#[path = "python_reads.rs"]
+mod reads;
 #[path = "python_roots.rs"]
 mod roots;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
@@ -43,7 +45,7 @@ pub(crate) fn collect_python_facts(
             monkeypatch = std::mem::take(&mut parsed.monkeypatch);
             fixtures.insert(path.to_owned(), parsed);
         }
-        let (file, names, scope) = parse_python_file(
+        let (mut file, names, scope) = parse_python_file(
             root,
             path,
             &roots,
@@ -52,6 +54,10 @@ pub(crate) fn collect_python_facts(
             tree.as_deref(),
             monkeypatch,
         );
+        if let Some(tree) = tree.as_deref() {
+            (file.runtime_files, file.runtime_links) =
+                reads::extract(path, tree, sources.inventory());
+        }
         if let Some(scope) = scope {
             bindings.insert(path.to_owned(), scope);
         }

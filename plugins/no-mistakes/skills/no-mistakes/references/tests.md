@@ -61,6 +61,11 @@ no-mistakes tests plan vitest --from-git-diff origin/main...HEAD --format json
 no-mistakes tests plan vitest --environment prePush --changed-file src/api.mts --format paths
 ```
 
+For Go modules configured in `tests.go.modules`, pass the embedded file to
+`tests plan go --changed-file store/queries/Get.sql`. To see which source
+or test files embed it, run
+`no-mistakes dependents store/queries/Get.sql --root . --relationship resource`.
+
 Runner selection is applied to test endpoints before impact traversal:
 Vitest plans terminate only at Vitest-owned tests and Playwright plans only at
 Playwright-owned tests. Configured Vitest/Playwright project globs are closed
@@ -621,7 +626,15 @@ changed file is imported by a registry file (e.g. `auth-gated-code-splitting.mts
 
 Node API: `testsImpact(options)`.
 
-Literal runtime filesystem resources (`fs` reads/directories and supported
+For Go, use literal `os.ReadFile`, `os.Open` or `os.ReadDir` paths in
+`_test.go` files. Paths start in the package directory. A change under
+`testdata/` also selects the package tests with reason `go-testdata`.
+For Python, use a file-relative expression such as
+`(Path(__file__).parent / "data.json").read_bytes()` or
+`open(os.path.join(os.path.dirname(__file__), "data.json"))`.
+Check `unaccounted-change` warnings for inputs that may need a wider run.
+
+In TypeScript and JavaScript, literal runtime filesystem resources (`fs` reads/directories and supported
 static glob calls) are part of ordinary test impact, also when the read is
 inside a `test()` or hook callback. A plan JSON reason with
 `via: ["resource"]` may carry edge-aligned `via_details` containing the

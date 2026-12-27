@@ -1,9 +1,15 @@
 package main
 
-import "testing"
+import (
+	_ "embed"
+	"testing"
+)
+
+//go:embed assets/want.txt
+var want string
 
 func TestGreeting(t *testing.T) {
-	if greeting() != "hello" {
+	if greeting() != want {
 		t.Fatal("wrong greeting")
 	}
 }

@@ -80,7 +80,9 @@ impl<'a> Scripts<'a> {
                 if !self.optimistic.get() {
                     persistent = true;
                     if summary.is_none_or(|s| s.options && later) {
-                        result.push_str("true");
+                        // A discarded suffix can mask a failed AND-list.
+                        // Keep that list nonterminal for the enforcement scan.
+                        result.push_str(if later { "true\ntrue" } else { "true" });
                         return (result, true);
                     }
                 }

@@ -138,3 +138,18 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: source mute.sh && tsc --noEmit -p blocked/tsconfig.json
+  final:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - shell: bash {0}
+        run: |
+          tsc --noEmit -p final/tsconfig.json && source chime.sh
+  trailing:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - shell: bash {0}
+        run: |
+          tsc --noEmit -p trailing/tsconfig.json && source chime.sh
+          echo done

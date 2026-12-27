@@ -92,6 +92,14 @@ checks:
       command: [tsc, --noEmit, -p, missing/tsconfig.json]
       always: true
       fileArgs: none
+    - name: final
+      command: [tsc, --noEmit, -p, final/tsconfig.json]
+      always: true
+      fileArgs: none
+    - name: trailing
+      command: [tsc, --noEmit, -p, trailing/tsconfig.json]
+      always: true
+      fileArgs: none
 rules:
   - rule: tsconfig-gate-coverage
     scope: repository

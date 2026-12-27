@@ -124,7 +124,10 @@ impl DepGraph {
                     .iter()
                     .map(|file| crate::config::resolve(&self.root, Path::new(file)))
                     .collect();
-                if !dependencies && !candidates.iter().any(|p| paths.contains(p.as_path())) {
+                if !dependencies
+                    && !candidates.is_empty()
+                    && !candidates.iter().any(|p| paths.contains(p.as_path()))
+                {
                     return None;
                 }
                 Some(TsConfigDiagnostic {

@@ -104,6 +104,7 @@ impl ProjectReport {
 pub(super) fn mount_evidence(routes: &FileFacts) -> FileFacts {
     FileFacts {
         evidence_only: true,
+        plugin_scopes: routes.plugin_scopes.clone(),
         plugin_functions: routes.plugin_functions.clone(),
         plugin_stars: routes.plugin_stars.clone(),
         register_callbacks: routes.register_callbacks.clone(),

@@ -188,8 +188,11 @@ impl ServerRouteVisitor<'_> {
             }
             _ => None,
         };
-        self.facts.plugin_receiver = params
-            .and_then(|p| p.items.first())
-            .and_then(|p| super::binding_name(&p.pattern));
+        self.facts.plugin_receiver = params.and_then(|p| {
+            self.plugin_params
+                .get(&p.span.start)
+                .cloned()
+                .or_else(|| super::receiver(p))
+        });
     }
 }

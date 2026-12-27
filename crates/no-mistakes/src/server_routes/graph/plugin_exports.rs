@@ -102,7 +102,12 @@ fn select(
             && !file.plugin_stars.is_empty()
         {
             for spec in &file.plugin_stars {
-                pending.push((resolver.resolve(spec, &path)?, name.clone()));
+                if let Some(next) = resolver
+                    .resolve(spec, &path)
+                    .filter(|p| files.contains_key(p))
+                {
+                    pending.push((next, name.clone()));
+                }
             }
             continue;
         }
@@ -116,7 +121,7 @@ fn select(
         let scope = if default {
             file.plugin_scope
         } else {
-            PluginScope::Encapsulated
+            file.plugin_scopes.get(local).copied().unwrap_or_default()
         };
         found = Some(Target {
             path,

@@ -162,3 +162,34 @@ fn fastify_autoload_reports_loaded_index_siblings_and_keeps_index_evidence() {
         .iter()
         .any(|d| d.affected_files.contains("routes/runtime/index.js")));
 }
+
+#[test]
+fn fastify_plugin_mounts_warn_only_for_unresolved_registrations() {
+    let local = vec![
+        "/first/nested/info",
+        "/list",
+        "/second/nested/info",
+        "/sub/detail",
+    ];
+    let named = vec!["/api/list", "/public", "/shop/orders", "/v2/report"];
+    let visible = vec!["/list", "/sub/detail"];
+    let opaque = vec!["plugins/default.mjs", "plugins/named.mjs"];
+    for (case, expected, omitted) in [
+        ("fastify-opaque-loader", vec![], opaque),
+        ("fastify-local", local, vec![]),
+        ("fastify-named-wrappers", named, vec![]),
+        ("fastify-local-gap", visible, vec!["plugins/users.mjs"]),
+        ("fastify-external-star", vec![], vec!["barrel.mjs"]),
+    ] {
+        let report = analyze_project(&fixture(case), None, &[]).unwrap();
+        let mut routes: Vec<_> = report.routes.iter().map(|r| r.route.as_str()).collect();
+        routes.sort_unstable();
+        assert_eq!(routes, expected, "{case}");
+        let warnings = &report.diagnostics;
+        assert_eq!(warnings.len(), usize::from(!omitted.is_empty()), "{case}");
+        if let Some(gap) = warnings.first() {
+            let files: Vec<_> = gap.affected_files.iter().map(String::as_str).collect();
+            assert_eq!(files, omitted, "{case}");
+        }
+    }
+}

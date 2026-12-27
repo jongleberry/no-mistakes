@@ -90,6 +90,7 @@ pub struct RegisterCallback {
 
 #[derive(Debug, Default, Clone)]
 pub struct FileFacts {
+    pub plugin_scopes: HashMap<String, PluginScope>,
     pub plugin_functions: HashMap<String, String>,
     pub plugin_stars: Vec<String>,
     pub plugin_mounts: Vec<PluginMount>,

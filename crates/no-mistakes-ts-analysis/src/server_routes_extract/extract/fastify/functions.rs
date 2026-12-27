@@ -34,6 +34,34 @@ impl<'a> ServerRouteVisitor<'a> {
         }
     }
 
+    // Index the inner function before visiting its body. Each named export
+    // may have different encapsulation options, even in the same module.
+    pub(in crate::server_routes_extract::extract) fn index_wrapped_plugin(
+        &mut self,
+        name: &str,
+        init: &Expression<'_>,
+    ) {
+        let Expression::CallExpression(call) = init else {
+            return;
+        };
+        if !self.is_plugin_wrapper(&call.callee) {
+            return;
+        }
+        match call.arguments.first() {
+            Some(Argument::ArrowFunctionExpression(f)) => self.index_function(name, &f.params),
+            Some(Argument::FunctionExpression(f)) => self.index_function(name, &f.params),
+            Some(Argument::Identifier(id)) => {
+                if let Some(key) = self.facts.plugin_functions.get(id.name.as_str()).cloned() {
+                    self.facts.plugin_functions.insert(name.to_owned(), key);
+                }
+            }
+            _ => return,
+        }
+        self.facts
+            .plugin_scopes
+            .insert(name.to_owned(), scope(call));
+    }
+
     fn index_function(&mut self, name: &str, params: &FormalParameters<'_>) {
         if params
             .items

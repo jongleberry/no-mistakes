@@ -72,13 +72,16 @@ pub(super) fn resolve(
                 }) {
                     continue;
                 }
-                let prefix = prefix.clone().filter(|_| {
-                    child
-                        .plugin_receiver
-                        .as_ref()
-                        .is_none_or(|receiver| receiver == binding)
-                });
-                if !skipped && prefix.is_none() {
+                let selected = child
+                    .plugin_receiver
+                    .as_ref()
+                    .is_none_or(|receiver| receiver == binding);
+                let prefix = prefix.clone().filter(|_| selected);
+                // Keep the empty mount. Local subplugins get their paths from register.
+                if !skipped
+                    && prefix.is_none()
+                    && (selected || !child.plugin_functions.values().any(|key| key == binding))
+                {
                     affected_files.insert(relative_string(root, path));
                 }
                 mounts.push(ResolvedMount {

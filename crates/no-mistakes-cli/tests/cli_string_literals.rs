@@ -249,6 +249,7 @@ fn source_policy_paths_warn_for_automatic_skips_only() {
     let root = fixture_root().join("../../source-policy/fixture");
     for args in [
         &["string-literals"][..],
+        &["sql-relations", "--import-specifier", "@example/db"],
         &[
             "static-call-properties",
             "--callee",
@@ -263,7 +264,12 @@ fn source_policy_paths_warn_for_automatic_skips_only() {
             .args(["large.ts", "vendor/listed.ts", "--format", "paths"])
             .output()
             .unwrap();
-        assert_eq!(stdout(&output), "");
+        let expected = if args[0] == "sql-relations" {
+            "large.ts\nvendor/listed.ts\n"
+        } else {
+            ""
+        };
+        assert_eq!(stdout(&output), expected);
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
             stderr.contains("large.ts: exceeds filesystem.maxFileSize"),

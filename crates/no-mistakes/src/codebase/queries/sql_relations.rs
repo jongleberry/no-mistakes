@@ -91,6 +91,8 @@ struct UnresolvedRow {
     file: String,
     line: u32,
     reason: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    message: Option<String>,
 }
 
 #[derive(Serialize, Default)]
@@ -138,6 +140,13 @@ fn compute(args: &SqlRelationsArgs) -> Result<SqlRelationsReport> {
 
 pub fn run(args: SqlRelationsArgs) -> Result<ExitCode> {
     let report = compute(&args)?;
+    for row in &report.unresolved {
+        if let Some(message) = &row.message {
+            if crate::codebase::ts_source::SourceStore::automatic_skip_reason(message) {
+                crate::diagnostics::print_stderr(format_args!("warning: {}: {message}", row.file));
+            }
+        }
+    }
     let format = resolve_format(args.json, args.format, io::stdout().is_terminal());
     render(&report, format, &mut io::stdout().lock())?;
     Ok(ExitCode::SUCCESS)

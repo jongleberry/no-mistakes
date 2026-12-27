@@ -50,10 +50,11 @@ impl PreparedSqlRelations {
         for (file, read) in read {
             match read {
                 Ok(facts) => self.rows(&mut report, &file, facts),
-                Err(reason) => report.unresolved.push(UnresolvedRow {
+                Err((reason, message)) => report.unresolved.push(UnresolvedRow {
                     file,
                     line: 1,
                     reason,
+                    message,
                 }),
             }
         }
@@ -78,13 +79,18 @@ impl PreparedSqlRelations {
         &self,
         session: &AnalysisSession,
         path: &Path,
-    ) -> Result<TemplateRelationFacts, &'static str> {
+    ) -> Result<TemplateRelationFacts, (&'static str, Option<String>)> {
         if !is_indexable(path) {
-            return Err("unsupported-file");
+            return Err(("unsupported-file", None));
         }
         let source = session
             .read_named_source(&self.root, path)
-            .map_err(|_| "unreadable-file")?;
+            .map_err(|error| {
+                let detail = error.to_string();
+                let message = crate::codebase::ts_source::SourceStore::is_skip_reason(&detail)
+                    .then_some(detail);
+                ("unreadable-file", message)
+            })?;
         session
             .with_recovered_program(path, &source, |program, parsed, parse_error| {
                 let failure = parse_error.map(|_| ParseFailure {
@@ -92,7 +98,7 @@ impl PreparedSqlRelations {
                 });
                 template_relations_with_options(path, program, parsed, &self.target, failure)
             })
-            .map_err(|_| "unsupported-file")
+            .map_err(|_| ("unsupported-file", None))
     }
 
     fn rows(&self, report: &mut SqlRelationsReport, file: &str, facts: TemplateRelationFacts) {
@@ -134,6 +140,7 @@ impl PreparedSqlRelations {
                         file: file(),
                         line,
                         reason: reason.code(),
+                        message: None,
                     }),
             );
     }

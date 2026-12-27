@@ -1,4 +1,4 @@
-use super::{Arc, SourceStore};
+use super::*;
 use crate::codebase::ts_source::FileInventory;
 use crate::config::v2::schema::FilesystemConfig;
 use std::path::Path;
@@ -11,6 +11,7 @@ fn projected_sample_defers_the_packed_payload_until_an_accepting_read() {
         .unwrap();
     let packed = root.join("packed.js");
     let normal = root.join("normal.js");
+    assert_eq!(sample(&packed).unwrap().len(), SAMPLE);
     let raw = Arc::new(SourceStore::new(Arc::new(FileInventory::from_paths(
         std::slice::from_ref(&packed),
     ))));

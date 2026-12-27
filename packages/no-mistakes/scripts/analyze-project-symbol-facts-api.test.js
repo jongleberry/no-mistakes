@@ -245,6 +245,12 @@ test("standalone source readers honor listed files", { skip: !compiled }, async 
   }
   const sql = await api.sqlRelations({ ...options, importSpecifier: "@example/db" });
   assert.equal(sql.unresolved[0].reason, "unreadable-file");
+  assert.match(sql.unresolved[0].message, /filesystem.skipFiles/);
+  const batch = await api.analyzeProject({
+    root: policyRoot,
+    reports: [{ type: "sqlRelations", files: [file], importSpecifier: "@example/db" }],
+  });
+  assert.deepEqual(batch.reports[0].result, sql);
   await assert.rejects(
     api.registryExtension({ root: policyRoot, registryFile: file }),
     /filesystem.skipFiles/,
@@ -290,3 +296,17 @@ test("effects and RSC batch reports preserve skipped evidence", { skip: !compile
     assert.deepEqual(batch.reports[index].result, standalone);
   }
 });
+
+test(
+  "React reads filesystem fragments in standalone and batch reports",
+  { skip: !compiled },
+  async () => {
+    const api = require("../index.js");
+    const root = join(policyRoot, "../react-fragment");
+    const targets = ["app/Panel.tsx"];
+    const standalone = await api.reactAnalyze({ root, targets });
+    const batch = await api.analyzeProject({ root, reports: [{ type: "reactAnalyze", targets }] });
+    assert.deepEqual(standalone, []);
+    assert.deepEqual(batch.reports[0].result, standalone);
+  },
+);

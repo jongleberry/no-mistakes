@@ -170,6 +170,8 @@ For example, `callSites()` returns `partial: true` and names omitted callers
 in `incompleteFiles`. Dependency reports retain edges to those paths.
 `effects()` and `rscCallers()` add `partial: true` and `incompleteFiles` when
 skipped sources could hide calls or callers, including in `analyzeProject()`.
+`sqlRelations()` keeps skipped files in `unresolved` with reason
+`unreadable-file` and a `message` naming the filesystem setting.
 `complexity()` names skipped files and their reasons in `unanalyzable`.
 `importUsages()` omits files it cannot read or extract from `files` and
 identifies them in `warnings`, including files listed in `skipFiles`.

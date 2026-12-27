@@ -83,7 +83,11 @@ fn record_specifier(
             shadow_sql_local(local, shadows);
         }
         ImportDeclarationSpecifier::ImportNamespaceSpecifier(namespace) => {
-            shadow_sql_local(namespace.local.name.as_str(), shadows);
+            let local = namespace.local.name.as_str();
+            shadows
+                .imported
+                .record_namespace(local, source, trusted_sql_tags);
+            shadow_sql_local(local, shadows);
         }
     }
 }

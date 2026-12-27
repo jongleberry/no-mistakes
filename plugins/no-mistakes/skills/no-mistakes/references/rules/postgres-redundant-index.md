@@ -56,9 +56,10 @@ fields can still be null, so this check leaves its predicate alone.
 `sqlInclude` defaults to `**/*.sql`. Indexes are considered across every
 included SQL file. Table and index names keep schema qualifiers, so
 `public.events` and `audit.events` are distinct, and `DROP INDEX audit.idx`
-does not remove `public.idx`. Indexes on `events` and on `public.events` are not
-compared with each other either, because `search_path` decides what `events`
-means. A later `DROP INDEX` or `DROP TABLE` removes
+does not remove `public.idx`. Equal-key comparisons can match `events` and
+`public.events` when replay resolves both statements to the same table.
+Strict-prefix comparisons keep those spellings separate because `search_path`
+decides what `events` means. For prefixes, a later `DROP INDEX` or `DROP TABLE` removes
 earlier indexes of the matching name (or every index on the dropped table).
 An index is in the schema of its table, so `DROP INDEX public.idx` removes an
 index that `CREATE INDEX idx ON events (topic_id)` made. In a schema-qualified
@@ -151,8 +152,11 @@ where each creation ran, even when `postgresCatalog.schema` differs.
 The check tracks each index by its creation statement. Reusing an index
 name in another schema or dropping that second index leaves the first
 schema’s index in place. A session-level `SET search_path` carries into
-the next migration file with `migrationRunner.session: shared`. With
-`session: perFile`, each new connection starts at `public`.
+the next migration file with `migrationRunner.session: shared`. An unknown
+path stays unknown until the session sets or resets it. With
+`session: perFile`, each new connection starts at `public`. A `SET LOCAL search_path`
+lasts only through its transaction, including a runner's per-file wrapper.
+An explicit `COMMIT` or `ROLLBACK` ends that scope even inside a file.
 It checks for name collisions and automatic partition attachments and only
 suggests a drop when replay confirms the table, the surviving indexes and
 whether the proposed drop is independent of its parent.

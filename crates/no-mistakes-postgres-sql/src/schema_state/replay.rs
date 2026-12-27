@@ -22,14 +22,14 @@ mod steps;
 mod type_inventory;
 pub(super) use alter::AttachmentCoverage;
 mod files;
-pub(super) use files::replay_files;
+pub(super) use files::{replay_files, IndexSession};
 fn replay_file(
     state: &mut SchemaState,
     ctx: &mut columns::ReplayContext,
     file: &str,
     facts: &SqlSchemaFileFacts,
     first_step: usize,
-    record_index_origins: bool,
+    index_tx: Option<&mut columns::TxState>,
 ) -> usize {
     let mut steps: Vec<Step<'_>> =
         Vec::with_capacity(facts.schema_events.len() + facts.unanalyzable_statements.len());
@@ -42,7 +42,15 @@ fn replay_file(
             .map(Step::Unanalyzable),
     );
     steps.sort_by(|left, right| left.sort_key().cmp(&right.sort_key()));
-    let mut tx = columns::TxState::for_file(&facts.schema_events);
+    let record_index_origins = index_tx.is_some();
+    let mut file_tx;
+    let tx = match index_tx {
+        Some(tx) => tx,
+        None => {
+            file_tx = columns::TxState::for_file(&facts.schema_events);
+            &mut file_tx
+        }
+    };
     let mut pending = scope::PendingAlterTable::default();
     let mut previous = None;
     let mut active_do = None;
@@ -55,7 +63,7 @@ fn replay_file(
             previous = Some(order);
             state.type_lookup_step = Some(first_step + ordinal);
         }
-        if columns::sync_do_scope(&mut active_do, order, state, ctx, &mut tx) {
+        if columns::sync_do_scope(&mut active_do, order, state, ctx, tx) {
             pending.flush(state);
         }
         let reversed = steps::inheritance_pair(state, step, steps.get(ordinal + 1));
@@ -67,7 +75,7 @@ fn replay_file(
         ctx.operators
             .bind(&mut provenance, state, facts, order, tx.unknown_path);
         match step {
-            Step::Event(event) => apply_event(state, ctx, &mut tx, &mut pending, provenance, event),
+            Step::Event(event) => apply_event(state, ctx, tx, &mut pending, provenance, event),
             Step::Unanalyzable(stmt) => {
                 state.attachment_coverage = None;
                 resolve::apply_unanalyzable(state, &provenance, stmt, tx.unknown_path);

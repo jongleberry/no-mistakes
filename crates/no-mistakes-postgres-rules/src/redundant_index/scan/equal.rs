@@ -1,4 +1,5 @@
 use super::super::redundancy::{coverage, table_identity, Coverage, LiveIndex};
+use super::super::{MigrationRunner, RunnerSession, RunnerTransaction};
 use no_mistakes_postgres_sql::{
     idents::{relation_suffix_key, relation_suffix_name, truncate_identifier},
     schema_state::{SchemaIndex, SchemaState},
@@ -17,7 +18,11 @@ struct Survivor {
     index: SchemaIndex,
 }
 
-pub(super) fn project(root: &Path, facts: &[&SqlSchemaFileFacts], shared_path: bool) -> Projection {
+pub(super) fn project(
+    root: &Path,
+    facts: &[&SqlSchemaFileFacts],
+    runner: MigrationRunner,
+) -> Projection {
     let files: Vec<_> = facts
         .iter()
         .map(|file| (relative_slash_path(root, &file.path), *file))
@@ -29,7 +34,11 @@ pub(super) fn project(root: &Path, facts: &[&SqlSchemaFileFacts], shared_path: b
     let mut projection = Projection {
         by_file: BTreeMap::new(),
     };
-    let state = SchemaState::for_index_comparison(&refs, shared_path);
+    let state = SchemaState::for_index_comparison(
+        &refs,
+        runner.session == RunnerSession::Shared,
+        runner.transaction == RunnerTransaction::PerFile,
+    );
     for ((schema, table), relation) in state.relations {
         for index in relation.indexes.into_values() {
             if let Some(order) = index.provenance.index_origin {
@@ -72,7 +81,7 @@ pub(super) fn compare<'a, 's>(
         }
     }
     let long = resolve(other)?;
-    if short.schema != long.schema {
+    if short.schema != long.schema || short.table != long.table {
         return None;
     }
     coverage(index.index, other.index, long.protected)
@@ -80,6 +89,7 @@ pub(super) fn compare<'a, 's>(
 
 pub(super) struct Resolved<'a> {
     schema: &'a str,
+    table: &'a str,
     protected: bool,
 }
 
@@ -106,6 +116,7 @@ pub(super) fn resolve<'a>(
         .find_map(|item| {
             Some(Resolved {
                 schema: &item.schema,
+                table: &item.table,
                 protected: protected(candidate, &item.index)?,
             })
         })

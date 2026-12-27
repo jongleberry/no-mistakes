@@ -150,7 +150,7 @@ fn replay_regression_partition_rename() {
         "rename.sql",
         facts.ddl_facts(),
         0,
-        false,
+        None,
     );
     for name in ["original", "renamed"] {
         assert!(state

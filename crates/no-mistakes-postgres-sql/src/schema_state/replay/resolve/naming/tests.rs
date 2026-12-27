@@ -26,7 +26,7 @@ fn temp_catalog_candidate_inventory_is_limited_to_the_temp_schema() {
         "fixture.sql",
         &facts,
         0,
-        false,
+        None,
     );
     assert_eq!(state.relations.len(), 4);
     assert!(super::schema_name_taken(&state, "pg_temp", "staging"));

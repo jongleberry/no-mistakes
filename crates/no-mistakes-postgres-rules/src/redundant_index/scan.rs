@@ -40,13 +40,7 @@ pub fn evaluate(
         if !analysis().is_live(candidate) {
             return None;
         }
-        let state = state.get_or_init(|| {
-            equal::project(
-                root,
-                &facts,
-                opts.migration_runner.session == super::RunnerSession::Shared,
-            )
-        });
+        let state = state.get_or_init(|| equal::project(root, &facts, opts.migration_runner));
         equal::resolve(state, candidate)
     };
     let mut redundant = Vec::new();

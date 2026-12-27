@@ -45,7 +45,6 @@ pub(super) fn coverage<'a>(
     if shorter.unique
         || shorter.columns.is_empty()
         || shorter.columns.len() > longer.columns.len()
-        || table_identity(shorter) != table_identity(longer)
         || shorter.access_method != "btree"
         || longer.access_method != "btree"
         || shorter.predicate_key != longer.predicate_key
@@ -53,6 +52,11 @@ pub(super) fn coverage<'a>(
         return None;
     }
     let prefix = shorter.columns.len() < longer.columns.len();
+    // Prefixes rely on the written identity. Equal-key callers compare
+    // within one catalog table or verify the replayed relation themselves.
+    if prefix && table_identity(shorter) != table_identity(longer) {
+        return None;
+    }
     let reverse = shorter.columns.len() == 1 && (prefix || protected || longer.unique);
     if !shorter
         .columns

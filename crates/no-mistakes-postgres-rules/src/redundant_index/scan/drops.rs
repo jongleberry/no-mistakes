@@ -34,7 +34,9 @@ pub(super) fn live_indexes<'a>(
             // The legacy prefix check uses conservative name matching.
             // Equal-key comparisons instead verify schema-resolved drops.
             indexes
-                .entry(table_identity(index).to_string())
+                // Group spellings such as items and app.items. The equal-key
+                // check verifies both the resolved schema and relation name.
+                .entry(relation_suffix_key(table_identity(index)).to_string())
                 .or_default()
                 .push((
                     LiveIndex {

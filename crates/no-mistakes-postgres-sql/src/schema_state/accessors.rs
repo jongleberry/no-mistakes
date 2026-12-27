@@ -1,4 +1,4 @@
-use super::replay::replay_files;
+use super::replay::{replay_files, IndexSession};
 use super::{SchemaState, SqlSchemaFileFacts};
 
 impl SchemaState {
@@ -31,10 +31,20 @@ impl SchemaState {
         replay_files(files, None)
     }
 
-    /// Replay surviving index origins, carrying session search path changes
-    /// across files only for runners that reuse one connection.
-    pub fn for_index_comparison(files: &[(&str, &SqlSchemaFileFacts)], shared_path: bool) -> Self {
-        replay_files(files, Some(shared_path))
+    /// Replay surviving index origins using the runner's connection and
+    /// transaction boundaries. General schema replay remains file-local.
+    pub fn for_index_comparison(
+        files: &[(&str, &SqlSchemaFileFacts)],
+        shared: bool,
+        wrap_each_file: bool,
+    ) -> Self {
+        replay_files(
+            files,
+            Some(IndexSession {
+                shared,
+                wrap_each_file,
+            }),
+        )
     }
 
     pub(crate) fn retarget_opaque_statements(

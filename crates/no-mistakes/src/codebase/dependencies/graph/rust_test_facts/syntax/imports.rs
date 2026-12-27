@@ -92,6 +92,13 @@ pub(super) fn extern_crate(parsed: &mut super::Parsed, item: &syn::ItemExternCra
 pub(super) fn record_use(parsed: &mut super::Parsed, usage: &syn::ItemUse) {
     let visible = visibility(&usage.vis);
     for (segments, alias) in collect_use(&usage.tree) {
+        if usage.attrs.is_empty() && parsed.scope.is_empty() && parsed.block.is_none() {
+            if let ([root, item], Alias::Name(name)) = (segments.as_slice(), &alias) {
+                if root == "anyhow" && name == item {
+                    parsed.origins.imports.push(name.clone());
+                }
+            }
+        }
         let path = ScopedPath {
             block: parsed.block,
             scope: parsed.scope.clone(),

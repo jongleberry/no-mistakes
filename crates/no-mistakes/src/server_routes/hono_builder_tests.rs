@@ -1,0 +1,121 @@
+use super::{analyze_project, fixture};
+
+#[test]
+fn hono_use_resolves_imported_literal_with_and_without_file_filter() {
+    let root = fixture("hono-use-path");
+    for filters in [vec![], vec!["app.ts".into()]] {
+        let report = analyze_project(&root, None, &filters).unwrap();
+        assert!(report.diagnostics.is_empty());
+        assert_eq!(report.routes.len(), 1);
+        let route = &report.routes[0];
+        assert_eq!(route.method, "all");
+        assert_eq!(route.route, "/users");
+        assert_eq!(route.raw_path, "/users");
+    }
+}
+
+#[test]
+fn hono_use_distinguishes_reexported_paths_dynamic_paths_and_middleware() {
+    let root = fixture("hono-use-factories");
+    for filters in [vec![], vec!["app.ts".into()]] {
+        let report = analyze_project(&root, None, &filters).unwrap();
+        let mut routes: Vec<_> = report
+            .routes
+            .iter()
+            .map(|r| (r.line, r.method.as_str(), r.route.as_str()))
+            .collect();
+        routes.sort_unstable();
+        assert_eq!(
+            routes,
+            [
+                (8, "all", "/api/users"),
+                (8, "get", "/api/users"),
+                (10, "all", "/api/*"),
+                (11, "all", "/api/*"),
+                (12, "all", "/api/*"),
+                (13, "put", "/api/selected"),
+            ]
+        );
+        assert_eq!(report.diagnostics.len(), 1);
+        let warning = &report.diagnostics[0];
+        assert_eq!(warning.file, "app.ts");
+        assert_eq!(warning.line, 9);
+        assert_eq!(warning.message, "Cannot resolve Hono route path");
+    }
+}
+
+#[test]
+fn hono_use_namespace_builders_and_reassigned_exports() {
+    let root = fixture("hono-use-builders");
+    for filters in [vec![], vec!["app.ts".into()]] {
+        let report = analyze_project(&root, None, &filters).unwrap();
+        let mut routes: Vec<_> = report
+            .routes
+            .iter()
+            .map(|r| (r.line, r.method.as_str(), r.route.as_str()))
+            .collect();
+        routes.sort_unstable();
+        assert_eq!(
+            routes,
+            [
+                (6, "all", "/grove"),
+                (9, "all", "/*"),
+                (10, "all", "/users"),
+                (11, "all", "/factory"),
+                (13, "all", "/users"),
+                (14, "all", "/factory"),
+                (17, "all", "/*"),
+                (18, "all", "/*"),
+                (27, "all", "/exported"),
+                (29, "all", "/*"),
+                (30, "all", "/fixed"),
+                (31, "all", "/checked"),
+                (33, "all", "/users"),
+                (35, "all", "/*"),
+                (36, "all", "/*"),
+                (37, "all", "/*"),
+                (38, "all", "/fixed"),
+                (39, "all", "/*"),
+            ]
+        );
+        let warnings: Vec<_> = report
+            .diagnostics
+            .iter()
+            .map(|d| (d.line, d.message.as_str()))
+            .collect();
+        assert_eq!(
+            warnings,
+            [
+                (7, "Cannot resolve Hono route path"),
+                (8, "Cannot resolve Hono route path"),
+                (12, "Cannot resolve Hono route path"),
+                (15, "Cannot resolve Hono route path"),
+                (16, "Cannot resolve Hono route path"),
+                (19, "Cannot resolve Hono route path"),
+                (20, "Cannot resolve Hono route path"),
+                (28, "Cannot resolve Hono route path"),
+                (32, "Cannot resolve Hono route path"),
+                (34, "Cannot resolve Hono route path"),
+                (42, "Cannot resolve Hono route path"),
+            ]
+        );
+    }
+}
+
+#[test]
+fn hono_uninitialized_var_preserves_hoisted_middleware_until_assignment() {
+    let root = fixture("hono-hoisted-var");
+    let report = analyze_project(&root, None, &[]).unwrap();
+    let routes: Vec<_> = report
+        .routes
+        .iter()
+        .map(|r| (r.line, r.method.as_str(), r.route.as_str()))
+        .collect();
+    assert_eq!(routes, [(7, "all", "/*")]);
+    assert_eq!(report.diagnostics.len(), 1);
+    assert_eq!(report.diagnostics[0].line, 9);
+    assert_eq!(
+        report.diagnostics[0].message,
+        "Cannot resolve Hono route path"
+    );
+}

@@ -30,7 +30,6 @@ impl ConstStringScopes {
     pub(super) fn push_scope(&mut self) {
         self.scopes.push(HashMap::new());
     }
-
     pub(super) fn pop_scope(&mut self) {
         if self.scopes.len() > 1 {
             self.scopes.pop();
@@ -174,7 +173,10 @@ impl ConstStringScopes {
                 .map_or(LocalValue::Unknown, LocalValue::Text),
         };
         if let Some(scope) = self.scopes.last_mut() {
-            scope.insert(id.name.to_string(), value);
+            // A bare var redeclaration does not assign over a hoisted function.
+            if init.is_some() || !scope.contains_key(id.name.as_str()) {
+                scope.insert(id.name.to_string(), value);
+            }
         }
     }
 

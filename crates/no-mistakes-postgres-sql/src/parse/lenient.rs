@@ -15,6 +15,7 @@ pub(super) mod pg_ident;
 pub(crate) use pg_ident::{attribute, col_id};
 mod query_compat;
 mod recover;
+pub(super) use recover::failure::column_storage;
 pub(crate) use recover::failure::{
     extension_has_version, foreign_server_schema_change, foreign_table_schema_move,
 };

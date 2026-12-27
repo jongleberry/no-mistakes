@@ -139,7 +139,7 @@ impl BindingVisitor<'_, '_, '_> {
                 &import.names,
                 true,
                 (import.level == 0)
-                    .then(|| import.module.as_deref().and_then(names::module_driver))
+                    .then_some(import.module.as_deref())
                     .flatten(),
             ),
             Stmt::Assign(assign) => {

@@ -174,3 +174,8 @@ export async function spreadImportedObjects() {
   await query(quietByOverwrittenSpread()); // GAP
   await query(bySpreadSettings()); // LOCK
 }
+
+export async function objectQuery() {
+  const statement = sql`SELECT id FROM members WHERE age_ms > ${DAY_MS}`;
+  await query({ text: statement }); // GAP
+}

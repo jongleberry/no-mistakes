@@ -157,7 +157,7 @@ fn before(left: Location, right: Location) -> bool {
     (left.line, left.column) < (right.line, right.column)
 }
 
-fn remap(location: &mut Location, columns_by_line: &BTreeMap<u64, Vec<u64>>) {
+pub(super) fn remap(location: &mut Location, columns_by_line: &BTreeMap<u64, Vec<u64>>) {
     let count = columns_by_line.get(&location.line).map_or(0, |columns| {
         columns.partition_point(|column| *column < location.column) as u64
     });

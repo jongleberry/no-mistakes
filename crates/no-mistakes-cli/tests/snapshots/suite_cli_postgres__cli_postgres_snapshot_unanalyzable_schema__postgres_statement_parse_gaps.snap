@@ -1,0 +1,5 @@
+---
+source: crates/no-mistakes-cli/tests/cli_postgres_snapshot_unanalyzable_schema.rs
+expression: diagnostic[0]
+---
+failures.sql:6 SQL statement could not be analyzed (unsupported or unparseable SQL) for postgres-bounded-statements, postgres-explicit-columns. For an intentional statement, use `-- no-mistakes-disable-next-line postgres-unparseable-sql: reason`

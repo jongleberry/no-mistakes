@@ -1,0 +1,69 @@
+name: Response destinations
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        exec >out
+        curl -d x https://api.example.com/top-send
+        curl https://api.example.com/top-get
+    - shell: bash
+      run: |
+        (exec >out)
+        curl -d x https://api.example.com/child-send
+        curl https://api.example.com/child-get
+    - shell: bash
+      run: |
+        { exec >out; }
+        curl -d x https://api.example.com/group-send
+        curl https://api.example.com/group-get
+    - shell: bash
+      run: |
+        save() { exec >out; }; save
+        curl -d x https://api.example.com/function-send
+        curl https://api.example.com/function-get
+    - shell: bash
+      run: |
+        init() { save() { exec >out; }; }; init; save
+        curl -d x https://api.example.com/nested-send
+        curl https://api.example.com/nested-get
+    - shell: bash
+      run: |
+        if [ "$flag" = true ]; then exec >out; fi
+        curl -d x https://api.example.com/branch-send
+        curl https://api.example.com/branch-get
+    - shell: bash
+      run: |
+        if [ "$flag" = true ]; then save() { exec >out; }; else save() { :; }; fi; save
+        curl -d x https://api.example.com/redefine-send
+        curl https://api.example.com/redefine-get
+    - shell: bash
+      run: |
+        "$GITHUB_ACTION_PATH/setup.sh"
+        curl -d x https://api.example.com/path-send
+        curl https://api.example.com/path-get
+    - shell: bash
+      run: |
+        "$unknown_setup"
+        curl -d x https://api.example.com/unknown-send
+        curl https://api.example.com/unknown-get
+    - shell: bash
+      run: |
+        wrap() { "$unknown_setup"; }; wrap
+        curl -d x https://api.example.com/wrapper-send
+        curl https://api.example.com/wrapper-get
+    - shell: bash
+      run: |
+        save() { exec >out; }; save >/dev/null
+        curl -d x https://api.example.com/call-send
+        curl https://api.example.com/call-get
+    - shell: bash
+      run: |
+        { exec >out; } >/dev/null
+        curl -d x https://api.example.com/local-send
+        curl https://api.example.com/local-get
+    - shell: bash
+      run: |
+        exec "$@" >out
+        curl -d x https://api.example.com/args-send
+        curl https://api.example.com/args-get

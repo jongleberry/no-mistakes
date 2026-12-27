@@ -5,7 +5,7 @@
 Functions with high McCabe cyclomatic complexity hide control-flow branches, make
 unit testing expensive, and increase agent edit mistakes. Enable `complexity`
 when you want deterministic, AST-based per-function complexity limits across
-TypeScript/JavaScript, Rust, C# and Swift with folder-level caps and a committed baseline
+TypeScript/JavaScript, Rust, C#, Swift, PHP, Ruby, Go and Python with folder-level caps and a committed baseline
 ratchet for legacy hotspots.
 
 TS/JS files are walked from the shared `oxc` AST already parsed during the
@@ -31,6 +31,17 @@ rules:
           fileMax: 75
 ```
 
+Go counts one per `if`, `for`, non-default switch or select case, `&&` and
+`||`. Methods include the receiver type in their names. Python counts
+`if` and `elif`, loops, conditional expressions, each `and` and `or`, each
+comprehension generator and filter, each `except`, each refutable
+`match` case and each guard. A capture or wildcard fallback adds no branch.
+Python counts eager signature and class annotations, excluding local variable
+annotations and annotations postponed by `from __future__ import annotations`.
+Both start at one and score nested functions
+separately. A leading `// Code generated … DO NOT EDIT.` in Go or
+`# Code generated … DO NOT EDIT.` in Python excludes the generated file.
+
 ## What it catches
 
 Each function, method, arrow function, closure, or default trait method starts
@@ -48,6 +59,17 @@ not inflate the outer function):
   - `try` / `catch` clauses (Promise `.catch()` method calls add `0`)
   - optional chaining (`?.`, `?.[ ]`, `?.( )`) when `options.countOptionalChaining: true` (default `false`)
   - TypeScript type annotations, conditional types, and overload signatures without bodies add `0`
+- **PHP (tree-sitter)**: Functions, concrete methods, anonymous functions and
+  arrow functions start separate counts. Each `if`, `elseif`, loop, ternary,
+  `catch`, non-default `switch` case or non-default `match` arm adds one.
+  `&&`, `||`, `and`, `or`, `??` and `??=` each add one. Grouped values in a
+  single `match` arm count once. Abstract methods have no body to score.
+  Callable names include the enclosing namespace, for example `Billing::Service::route`.
+- **Ruby (tree-sitter)**: Methods, singleton methods, lambdas and blocks own
+  separate counts. Each `if`, `elsif`, `unless`, ternary, loop, `rescue`, `when`
+  or pattern-matching `in` clause adds one, including modifier forms. Pattern
+  guards add one more. The short-circuit operators `and`, `or`, `&&`, `||`,
+  `&&=` and `||=` each add one. An unconditional `else` adds zero.
 - **Rust (`syn`)**:
   - `if` / `else if` (including `if let`) and `let ... else` diverging branches
   - `while` (including `while let`), `for`, and `loop`

@@ -2,9 +2,8 @@
 
 A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../docs/configuration/projects.md#postgresql-scope) when that block is set. Do not restate `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags`, `schemaCatalogPath`, or `unanalyzableSql` on the rule. `include`, `exclude`, and `sqlInclude` may only narrow the project scope.
 
-Flags a live btree index whose key columns are a strict prefix of another
-btree index on the same table with the same `WHERE` predicate. The shorter
-index is extra write cost with no extra lookup power. Table, schema, column
+Flags duplicate btree indexes and strict prefixes on the same table with
+the same `WHERE` predicate and compatible included columns. Table, schema, column
 and index names compare the way PostgreSQL reads them: a quoted name as
 written, an unquoted name in lower case. `ON "Kept"` and `ON Kept` are
 different tables; `ON Folded` and `ON folded` are one, and the same reading
@@ -20,8 +19,10 @@ rules:
       allowedIndexes: []
 ```
 
-Set `useSchemaCatalog: true` to check replayed schema facts. Select migrations
-with `postgresCatalog.sqlInclude` or project PostgreSQL `sqlInclude`. The
+Set `useSchemaCatalog: true` to check replayed schema facts.
+A rule-local `schemaCatalogPath` requires this setting. For SQL-file checks,
+remove the local path. A shared project path can remain in place.
+Select migrations with `postgresCatalog.sqlInclude` or project PostgreSQL `sqlInclude`. The
 rule can find a vacuous partial-index predicate from these definitions. Checks
 for redundant live indexes and narrower partial twins need observed index
 state. Supply `schemaCatalogPath` pointing to a complete catalog or use
@@ -37,8 +38,8 @@ and indexes on materialized views. An unparseable index definition or partial
 predicate, or a materialized view without recorded index data, produces an
 `unanalyzable` finding. Catalog mode also reports local
 indexes on omitted partition leaves as unanalyzable. Indexes attached to a
-partitioned parent are excluded from drop candidates. The rule can report a non-unique single-column index covered by a
-same-key primary or unique constraint. The covering index must preserve
+partitioned parent are excluded from drop candidates. The rule can report a non-unique index covered
+by a same-key primary or unique constraint. The covering index must preserve
 NULL placement in its forward or backward scan and cover the smaller
 index's included columns. Catalog findings identify the index in
 `schema.json`. Use `allowedIndexes` for catalog findings, including
@@ -57,9 +58,10 @@ fields can still be null, so this check leaves its predicate alone.
 `sqlInclude` defaults to `**/*.sql`. Indexes are considered across every
 included SQL file. Table and index names keep schema qualifiers, so
 `public.events` and `audit.events` are distinct, and `DROP INDEX audit.idx`
-does not remove `public.idx`. Indexes on `events` and on `public.events` are not
-compared with each other either, because `search_path` decides what `events`
-means. A later `DROP INDEX` or `DROP TABLE` removes
+does not remove `public.idx`. Equal-key comparisons can match `events` and
+`public.events` when replay resolves both statements to the same table.
+Strict-prefix comparisons keep those spellings separate because `search_path`
+decides what `events` means. For prefixes, a later `DROP INDEX` or `DROP TABLE` removes
 earlier indexes of the matching name (or every index on the dropped table).
 An index is in the schema of its table, so `DROP INDEX public.idx` removes an
 index that `CREATE INDEX idx ON events (topic_id)` made. In a schema-qualified
@@ -117,8 +119,8 @@ Use `no-mistakes-disable-next-line postgres-redundant-index` for a one-off, or
 the configured SQL comment directive when the exemption should stay next to
 the DDL.
 
-v1 does not model `CREATE INDEX IF NOT EXISTS` no-ops, `ALTER INDEX ... RENAME
-TO`, `DROP INDEX` / `DROP TABLE` inside `DO $$` blocks, or `ALTER TABLE ... DROP
+The SQL strict-prefix comparison does not model skipped
+`CREATE INDEX IF NOT EXISTS` statements, `ALTER INDEX ... RENAME TO`, `DROP INDEX` / `DROP TABLE` inside `DO $$` blocks, or `ALTER TABLE ... DROP
 COLUMN` invalidating indexes.
 
 ## Why and when
@@ -131,6 +133,47 @@ cost from indexes that add no lookup power.
 A live btree index is redundant when its keys are a strict prefix of another
 btree index on the same table with the same predicate and compatible includes.
 Unique shorter indexes remain meaningful and are not flagged.
+
+In SQL-file and catalog mode, the rule also compares equal btree keys on the
+same table. For non-unique indexes with matching operator classes, ordering,
+NULL placement, predicate and included columns, keep an index attached to a
+partitioned parent if present. Otherwise keep the first index by name. The
+finding names the covering index so a group of duplicates keeps one copy.
+
+A unique index or primary key also covers a plain index with matching keys
+and predicate if it provides all the included columns. For a single key,
+a backward scan can reverse the direction and NULL placement together.
+Two unique indexes are both retained because either may enforce a constraint
+or support a foreign key.
+
+In SQL-file mode the equal-key check tracks each creation statement, including
+implicit indexes created by constraints. Matching expression text does not
+prove equivalent keys. SQL mode routes those pairs through
+`options.unanalyzable`. A full rollback restores the schema, including when
+a shared connection closes with an open transaction.
+Rolling back to a savepoint removes later creation records, but schema replay
+does not restore indexes dropped since that savepoint. Check the resulting
+catalog for migrations that roll back a drop to a savepoint.
+Schema replay resolves the table after a search path change, including
+qualified tables in a `pg_dump` file. The equal-key check uses the schema
+where each creation ran, even when `postgresCatalog.schema` differs.
+The check tracks each index by its creation statement. Reusing an index
+name in another schema or dropping that second index leaves the first
+schema’s index in place. A session-level `SET search_path` carries into
+the next migration file with `migrationRunner.session: shared`. An unknown
+path stays unknown until the session sets or resets it. With
+`session: perFile`, each new connection starts at `public`. A `SET LOCAL search_path`
+lasts only through its transaction, including a runner's per-file wrapper.
+An explicit `COMMIT` or `ROLLBACK` ends that scope even inside a file.
+It checks for name collisions and automatic partition attachments and only
+suggests a drop when replay confirms the table, the surviving indexes and
+whether the proposed drop is independent of its parent.
+A skipped `CREATE INDEX IF NOT EXISTS` cannot supply replacement keys, even
+on the same line. Dropping an unrelated view or type leaves earlier indexes
+available for comparison. If an opaque operation leaves a possible match
+unverified or the search path prevents replay from placing an index, the
+check routes the comparison through `options.unanalyzable`. Renamed columns and dropped
+constraints can prevent replay from matching an original key.
 
 ## Options and defaults
 
@@ -302,7 +345,7 @@ CREATE INDEX events_topic_created_idx ON events (topic_id, created_at);
 
 ## Fix
 
-Drop the strict-prefix index, or document why it is intentionally retained
+Drop the redundant index, or document why it is intentionally retained
 with the configured directive or allowlist.
 
 ## Analysis

@@ -11,7 +11,8 @@ mod http;
 mod module_paths;
 #[path = "go_reads.rs"]
 mod reads;
-use module_paths::{folder_import_path, folder_only_modules, go_import_path};
+pub(crate) use module_paths::folder_import_path;
+use module_paths::{folder_only_modules, go_import_path};
 use module_paths::{vendored_module, vendored_modules};
 use regex::Regex;
 use std::collections::HashMap;

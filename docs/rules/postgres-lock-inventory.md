@@ -37,6 +37,17 @@ Both branches of the conditional are known. The optional call keeps the
 That call leaves one gap. Newly traced locks can appear in `added`, and
 previously accepted gaps can become stale when `baselineUnanalyzed` is enabled.
 
+A plain template can include a multiline SQL string returned by an imported
+helper, even through a workspace barrel. For example, in
+``query(`SELECT * FROM (${selection("task.id")}) r`)`` a `FOR UPDATE` in
+either the outer statement or the returned query counts. A string constant
+from another module also contributes its SQL when joined with `+`.
+
+An open string pasted into the SQL can change which locks it takes. When the
+reader cannot establish the text, an unanalyzed baseline entry is expected
+with `baselineUnanalyzed` enabled. The same applies when a dynamic table name
+or a list of conditions cannot be resolved, even if every helper is readable.
+
 When a TypeScript helper runs SQL through a recognized executor in scope,
 passing a transaction to it adds no duplicate lock or dynamic SQL gap.
 If the query has no direct inventory entry (for example, an untyped parameter

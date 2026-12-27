@@ -2,7 +2,6 @@ use super::{ModuleDiagnostic, TypeScriptModuleFacts};
 use crate::codebase::ts_source::facts::{
     collect_ts_facts_with_context_sources_and_session, TsFactContext, TsFactMap, TsFactPlan,
 };
-use crate::codebase::ts_source::{FileInventory, SourceStore};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -54,10 +53,10 @@ pub fn analyze_typescript_modules(
     };
     let session =
         crate::codebase::analysis_session::AnalysisSession::new(crate::diagnostics::current());
-    let sources = SourceStore::new_observed(
-        Arc::new(FileInventory::from_paths(&files)),
-        session.observer().cloned(),
-    );
+    let sources = session
+        .visible_paths(&context.root)
+        .source_store_for(&context.root);
+    session.prepare_source_config(&context.root, None)?;
     let map = collect_ts_facts_with_context_sources_and_session(
         &session,
         &files,

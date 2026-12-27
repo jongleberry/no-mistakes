@@ -16,6 +16,11 @@ pub enum SqlMigrationDefinitionEvent {
         index_owner: Option<SqlMigrationIndexOwner>,
         line: usize,
     },
+    ConstraintIndex {
+        table: [String; 2],
+        qualified: bool,
+        source_order: usize,
+    },
     Drop(SqlMigrationDefinition),
     DropIndex(Vec<String>),
     DropTable {
@@ -77,6 +82,7 @@ pub enum SqlMigrationDefinitionEvent {
 #[doc(hidden)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SqlMigrationIndexOwner {
+    pub source_order: usize,
     pub table: [String; 2],
     pub columns: BTreeSet<String>,
 }

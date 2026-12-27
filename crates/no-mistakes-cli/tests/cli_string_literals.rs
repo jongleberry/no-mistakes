@@ -243,3 +243,64 @@ fn jsx_in_js_gives_the_literals_of_its_jsx_twin() {
     assert_eq!(values("src/markup.js"), ["nav.home", "nav.setting"]);
     assert_eq!(values("src/markup-twin.jsx"), values("src/markup.js"));
 }
+
+#[test]
+fn source_policy_paths_warn_for_automatic_skips_only() {
+    let root = fixture_root().join("../../source-policy/fixture");
+    for args in [
+        &["string-literals"][..],
+        &["sql-relations", "--import-specifier", "@example/db"],
+        &[
+            "static-call-properties",
+            "--callee",
+            "helper",
+            "--property",
+            "key",
+        ],
+    ] {
+        let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .current_dir(&root)
+            .args(args)
+            .args(["large.ts", "vendor/listed.ts", "--format", "paths"])
+            .output()
+            .unwrap();
+        let expected = if args[0] == "sql-relations" {
+            "large.ts\nvendor/listed.ts\n"
+        } else {
+            ""
+        };
+        assert_eq!(stdout(&output), expected);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            stderr.contains("large.ts: exceeds filesystem.maxFileSize"),
+            "{stderr}"
+        );
+        assert!(!stderr.contains("listed.ts"));
+    }
+}
+
+#[test]
+fn source_policy_graph_queries_report_the_omitted_source() {
+    let root = fixture_root().join("../../source-policy/fixture");
+    for args in [
+        &["effects", "service", "--entry", "large.ts"][..],
+        &["rsc-callers", "helper.ts"],
+    ] {
+        let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .current_dir(&root)
+            .args(args)
+            .args(["--format", "json"])
+            .output()
+            .unwrap();
+        let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+        assert_eq!(report["partial"], true);
+        assert!(report["incompleteFiles"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|gap| gap["file"] == "large.ts"));
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(stderr.contains("large.ts: exceeds filesystem.maxFileSize"));
+        assert!(!stderr.contains("listed.ts"));
+    }
+}

@@ -25,6 +25,7 @@ pub(super) fn from_create_index(
         include_columns: index.include.iter().map(ident_key).collect(),
         access_method: access_method(index.using.as_ref()),
         unique: index.unique,
+        conditional_column: false,
         has_predicate: index.predicate.is_some(),
         not_null_predicate_column: index
             .predicate
@@ -61,58 +62,86 @@ pub(super) fn covering_from_table(
     source_order: usize,
 ) -> Vec<SqlCreateIndexMetadata> {
     let mut indexes = Vec::new();
-    for column in &table.columns {
-        let unique_or_pk = column.options.iter().any(|option| {
-            matches!(
-                option.option,
-                ColumnOption::Unique(_) | ColumnOption::PrimaryKey(_)
-            )
-        });
-        if unique_or_pk {
-            indexes.push(covering_unique(
-                &table.name,
-                vec![named_param(&column.name)],
-                line,
-                source_order,
-            ));
-        }
-    }
-    for constraint in &table.constraints {
-        match constraint {
-            TableConstraint::Unique(unique) => {
-                indexes.push(covering_from_index_columns(
-                    &table.name,
-                    &unique.columns,
-                    line,
-                    source_order,
-                ));
-            }
-            TableConstraint::PrimaryKey(primary) => {
-                indexes.push(covering_from_index_columns(
-                    &table.name,
-                    &primary.columns,
-                    line,
-                    source_order,
-                ));
-            }
-            _ => {}
-        }
-    }
+    indexes.extend(
+        table
+            .columns
+            .iter()
+            .filter_map(|column| covering_from_column(&table.name, column, line, source_order)),
+    );
+    indexes.extend(
+        table.constraints.iter().filter_map(|constraint| {
+            covering_constraint(&table.name, constraint, line, source_order)
+        }),
+    );
     indexes
 }
 
-pub(super) fn covering_from_index_columns(
+pub(super) fn alter_columns(
+    alter: &sqlparser::ast::AlterTable,
+    line: usize,
+    order: usize,
+) -> impl Iterator<Item = SqlCreateIndexMetadata> + '_ {
+    alter.operations.iter().filter_map(move |op| match op {
+        sqlparser::ast::AlterTableOperation::AddColumn {
+            column_def,
+            if_not_exists,
+            ..
+        } => {
+            let mut index = covering_from_column(&alter.name, column_def, line, order)?;
+            index.conditional_column = *if_not_exists;
+            Some(index)
+        }
+        _ => None,
+    })
+}
+
+fn covering_from_column(
     table: &ObjectName,
-    columns: &[IndexColumn],
+    column: &sqlparser::ast::ColumnDef,
     line: usize,
     source_order: usize,
-) -> SqlCreateIndexMetadata {
-    covering_unique(table, index_params(columns), line, source_order)
+) -> Option<SqlCreateIndexMetadata> {
+    let include = column
+        .options
+        .iter()
+        .find_map(|option| match &option.option {
+            ColumnOption::Unique(key) => Some(&key.include),
+            ColumnOption::PrimaryKey(key) => Some(&key.include),
+            _ => None,
+        })?;
+    Some(covering_unique(
+        table,
+        vec![named_param(&column.name)],
+        include,
+        line,
+        source_order,
+    ))
+}
+
+pub(super) fn covering_constraint(
+    table: &ObjectName,
+    constraint: &TableConstraint,
+    line: usize,
+    source_order: usize,
+) -> Option<SqlCreateIndexMetadata> {
+    let (columns, include) = match constraint {
+        TableConstraint::Unique(key) => (&key.columns, &key.include),
+        TableConstraint::PrimaryKey(key) => (&key.columns, &key.include),
+        _ => return None,
+    };
+    Some(covering_unique(
+        table,
+        index_params(columns),
+        include,
+        line,
+        source_order,
+    ))
 }
 
 fn covering_unique(
     table: &ObjectName,
     columns: Vec<SqlIndexParam>,
+    include: &[sqlparser::ast::Ident],
     line: usize,
     source_order: usize,
 ) -> SqlCreateIndexMetadata {
@@ -121,6 +150,7 @@ fn covering_unique(
         table_identity: Some(object_name_identity(table)),
         leading_column: columns.first().and_then(|column| column.name.clone()),
         columns,
+        include_columns: include.iter().map(ident_key).collect(),
         unique: true,
         line,
         source_order,

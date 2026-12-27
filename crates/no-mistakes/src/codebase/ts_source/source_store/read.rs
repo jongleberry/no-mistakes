@@ -49,8 +49,8 @@ fn strip_cur_dir(path: &Path) -> PathBuf {
 }
 
 /// Retain invalid bytes in the memoized failure for strict consumers.
-pub(super) fn read_utf8_arc(path: &Path) -> io::Result<Arc<str>> {
-    let bytes = std::fs::read(path)?;
+fn read_utf8_arc(store: &SourceStore, path: &Path) -> io::Result<Arc<str>> {
+    let bytes = store.read_bytes(path)?;
     let string = String::from_utf8(bytes)
         .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
     Ok(Arc::from(string))
@@ -64,8 +64,8 @@ impl SourceStore {
     }
     pub(super) fn read_utf8_observed(&self, path: &Path) -> io::Result<Arc<str>> {
         match &self.observer {
-            Some(observer) => observer.trace_source_read(|| read_utf8_arc(path)),
-            None => read_utf8_arc(path),
+            Some(observer) => observer.trace_source_read(|| read_utf8_arc(self, path)),
+            None => read_utf8_arc(self, path),
         }
     }
 

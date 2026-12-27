@@ -420,3 +420,36 @@ fn ignored_changed_python_tests_include_their_helpers() {
         assert_eq!(report.contains("web/cart.test.ts"), vitest, "{changed}: {report}");
     }
 }
+
+#[test]
+fn python_patch_is_a_dependency_without_a_route() {
+    let root = fixture("python-9971");
+    assert_traced(&root, DEFAULT, "shop/pricing.py", &["tests/test_pricing.py"]);
+    assert!(paths(&root, DEFAULT, "dependents", "tests/test_pricing.py").is_empty());
+}
+
+#[test]
+fn python_literal_targets_select_all_consumers() {
+    let root = fixture("python-9956");
+    assert_traced(&root, DEFAULT, "shop/pricing.py", &[
+        "tests/test_direct.py",
+        "tests/test_import_module.py",
+        "tests/test_monkey.py",
+        "tests/test_patch.py",
+    ]);
+}
+
+#[test]
+fn python_call_targets_follow_bindings_and_warn_on_computed_names() {
+    let root = fixture("python-call-targets");
+    let report = plan(&root, DEFAULT, "shop/cache.py", &[]);
+    assert_eq!(selected(&report), ["tests/test_calls.py"]);
+    assert_eq!(report["fallback_triggered"], false);
+    let warnings = report["warnings"].as_array().unwrap();
+    for api in ["importlib.import_module", "unittest.mock.patch", "monkeypatch.delattr"] {
+        assert!(warnings.iter().any(|w| w["type"] == "python-import-unresolved"
+            && w["message"].as_str().unwrap().contains(api)), "{warnings:?}");
+    }
+    assert!(paths(&root, DEFAULT, "dependents", "tests/test_other.py").is_empty());
+    assert_traced(&root, DEFAULT, "shop/api.py", &["tests/test_api.py"]);
+}

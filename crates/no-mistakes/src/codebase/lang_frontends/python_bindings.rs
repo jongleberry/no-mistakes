@@ -92,6 +92,7 @@ impl Names {
 }
 
 include!("python_from.rs");
+include!("python_targets.rs");
 
 impl<'a> Visitor<'a> for Reader<'a> {
     fn visit_body(&mut self, body: &'a [Stmt]) {
@@ -103,6 +104,14 @@ impl<'a> Visitor<'a> for Reader<'a> {
             self.file.exports.statement(stmt);
         }
         match stmt {
+            Stmt::Assign(assign) if self.router(&assign.value) => {
+                walk_stmt(self, stmt);
+                for target in &assign.targets {
+                    if let Expr::Name(name) = target {
+                        self.bind(name.id.as_str(), Some("<router>".into()));
+                    }
+                }
+            }
             Stmt::Return(_) => {
                 walk_stmt(self, stmt);
                 if self.scopes.last().is_some_and(|scope| scope.executing) {

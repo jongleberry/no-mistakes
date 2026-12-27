@@ -1,8 +1,27 @@
-use super::*;
+use super::super::Names;
+
+fn extract_http_routes(source: &str) -> Vec<(String, String)> {
+    let tree = ruff_python_parser::parse_module(source).unwrap();
+    let mut scope = Names::read(
+        tree.syntax(),
+        std::path::Path::new("api.py"),
+        None,
+        None,
+        source,
+    );
+    let mut routes = super::extract_http_routes(source);
+    routes.extend(scope.routes.drain(..).map(|r| (r.path, r.handler)));
+    routes
+}
 
 #[test]
 fn flask_and_fastapi_literal_decorators_extract_handlers() {
     let source = r#"
+from flask import Flask, Blueprint
+from fastapi import APIRouter
+app = Flask(__name__)
+bp = Blueprint("bp", __name__)
+router = APIRouter()
 @app.route("/users")
 def users():
     return []
@@ -24,6 +43,8 @@ async def create_item():
 #[test]
 fn docstring_decorator_examples_are_not_routes() {
     let source = r#"
+from flask import Flask
+app = Flask(__name__)
 def example():
     """
     @app.route("/docs-example")
@@ -46,6 +67,8 @@ def users():
 #[test]
 fn computed_flask_path_is_not_a_route() {
     let source = r#"
+from flask import Flask
+app = Flask(__name__)
 prefix = "/api"
 @app.route(prefix + "/users")
 def users():
@@ -65,4 +88,10 @@ urlpatterns = [
         extract_http_routes(source),
         vec![("users/".into(), "views.user_list".into())]
     );
+}
+
+#[test]
+fn patch_spelling_and_path_alone_do_not_establish_routes() {
+    let source = include_str!("../../../../../test-cases/codebase-analysis/python-call-targets/fixture/tests/test_decorators.py");
+    assert!(extract_http_routes(source).is_empty());
 }

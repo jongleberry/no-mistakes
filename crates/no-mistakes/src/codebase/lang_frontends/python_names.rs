@@ -10,6 +10,9 @@ mod exports;
 
 #[derive(Default)]
 pub(super) struct Names {
+    pub(super) targets: BTreeSet<String>,
+    pub(super) routes: Vec<super::super::http_evidence::NativeRouteFact>,
+    gaps: BTreeSet<String>,
     incomplete_calls: bool,
     functions: BTreeMap<String, usize>,
     classes: Vec<String>,
@@ -55,6 +58,12 @@ pub(super) fn link(
 ) {
     exports::gaps(facts, names, modules, gaps);
     for (source, scope) in names {
+        gaps.extend(
+            scope
+                .gaps
+                .iter()
+                .map(|message| (source.clone(), message.clone())),
+        );
         let imports = scope.lines.iter().map(|((module, name), line)| {
             (source, name, std::slice::from_ref(module), *line, false)
         });

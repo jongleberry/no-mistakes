@@ -4,7 +4,6 @@ use super::source_text::{collect_files_parallel, SourceLanguage};
 use super::strip::strip_comments_keep_strings;
 #[path = "python_imports.rs"]
 mod imports;
-use imports::{extract_python_imports, python_module};
 use names::Names;
 #[path = "python_http.rs"]
 mod http;
@@ -12,7 +11,6 @@ mod http;
 mod names;
 #[path = "python_roots.rs"]
 mod roots;
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 #[path = "python_imports_tests.rs"]
 mod tests;
@@ -65,9 +63,10 @@ pub(crate) fn collect_python_facts(
     facts.template_users = super::pytest::templates::users(&fixtures, &roots);
     sources.record_unknown_fixture_users(unknown_users);
     let absolute = absolute.into_iter().collect();
-    let (modules, mut gaps) =
-        roots::resolve(root, all_files, &roots, packages, &absolute, &mut facts);
     let bindings = bindings.into_iter().collect();
+    let (modules, mut gaps) = roots::resolve(
+        root, all_files, &roots, packages, &absolute, &bindings, &mut facts,
+    );
     names::link(&mut facts, &bindings, &modules, &mut gaps);
     gaps.extend(std::collections::BTreeMap::from_iter(parse_gaps));
     sources.record_python_import_gaps(root, gaps);
@@ -90,15 +89,16 @@ fn parse_python_file(
     });
     let dir = package_root.as_deref();
     let mut scope = tree.map(|tree| Names::read(tree, path, package.as_deref(), dir, source));
-    let module = python_module(package.as_deref(), package_root.as_deref(), path);
+    let module = imports::python_module(package.as_deref(), package_root.as_deref(), path);
     let (imports, absolute) = match &mut scope {
         Some(scope) => scope.imports(),
-        None => extract_python_imports(&text, path, package.as_deref(), dir),
+        None => imports::extract_python_imports(&text, path, package.as_deref(), dir),
     };
     let queue_enqueues = extract_celery_enqueues(&text, &imports);
     let queue_workers = extract_celery_workers(&text, module.as_deref());
     let declaration_lines = named_declarations(&symbols, python_decl_re());
     let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
+    let route_handlers = http::extract_http_routes(&text);
     let file = LangFileFacts {
         path: path.to_path_buf(),
         package,
@@ -107,8 +107,8 @@ fn parse_python_file(
         declarations,
         declaration_lines,
         references: extract_named(&symbols, python_ref_re()),
-        route_handlers: http::extract_http_routes(&text),
-        routes: Vec::new(),
+        routes: http::local_routes(&route_handlers, scope.as_mut()),
+        route_handlers,
         http_calls: super::http_clients::extract_python(&text, &symbols),
         http_call_facts: Vec::new(),
         queue_enqueues,

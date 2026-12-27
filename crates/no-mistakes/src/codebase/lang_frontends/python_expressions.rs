@@ -27,6 +27,7 @@ impl<'a> Reader<'a> {
                 deferred_body: matches!(body, Deferred::Function(_)) && self.has_globals,
                 ..Scope::default()
             });
+            let pytest = matches!(&body, Deferred::Function(f) if f.name.starts_with("test") || !f.decorator_list.is_empty());
             let params = match body {
                 Deferred::Generator(_) => None,
                 Deferred::Function(f) => Some(&*f.parameters),
@@ -34,7 +35,11 @@ impl<'a> Reader<'a> {
             };
             if let Some(params) = params {
                 for param in params {
-                    self.bind(param.name().as_str(), None);
+                    let name = param.name().as_str();
+                    self.bind(
+                        name,
+                        (pytest && name == "monkeypatch").then(|| "<monkeypatch>".into()),
+                    );
                 }
             }
             match body {
@@ -78,6 +83,7 @@ impl<'a> Reader<'a> {
             }
             Expr::Call(call) if self.immediate_lambda(call) => return,
             Expr::Call(call) if self.direct_call(call) => return,
+            Expr::Call(call) => self.string_target(call),
             Expr::Lambda(lambda) => {
                 if let Some(params) = &lambda.parameters {
                     self.visit_parameters(params);
@@ -167,6 +173,7 @@ impl<'a> Reader<'a> {
     fn function(&mut self, function: &'a ruff_python_ast::StmtFunctionDef) {
         // The parameter names only become local in the body.
         for decorator in &function.decorator_list {
+            self.route(&decorator.expression, function.name.as_str());
             self.visit_decorator(decorator);
         }
         if let Some(params) = &function.type_params {

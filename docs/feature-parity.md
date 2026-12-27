@@ -934,6 +934,12 @@ are configured domain extractors on top of it.
 | Queues           | BullMQ / glide-mq         | Celery `@shared_task` / `@app.task`, `.delay(` / `.apply_async(`          |
 | Lockfile         | pnpm / npm / yarn / bun   | `poetry.lock`, `uv.lock`, and `Pipfile.lock` (`lockfile diff`)            |
 
+Python plans follow literal module names in dynamic imports and mock targets.
+A change to a patched module can select tests that never import it directly.
+Computed targets produce a warning. Flask and FastAPI decorators identify
+handlers in the file where they are defined. A mock patch on `setUp` cannot
+make unrelated test classes depend on each other through an HTTP route.
+
 Python test plans follow Jinja `FileSystemLoader` dependencies through
 `python-ref` edges. A file-relative search directory such as
 `Path(__file__).parent / "pages"` can match resources anywhere under that

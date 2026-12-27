@@ -1007,6 +1007,14 @@ So `["."]`, `["src", "tests"]` and `["src/shop", "tests"]` all work for a `src/`
 layout. In a monorepo, list each service and library folder, such as
 `["libs/core", "services/api"]`; `"."` alone does not make `services/api` a root.
 
+Use a literal dotted target with `unittest.mock.patch`, `mock.patch`,
+`patch.dict`, the pytest `monkeypatch` fixture's `setattr` or `delattr`, or
+`importlib.import_module`. The longest matching project module supplies the
+dependency. For `patch.object`, import the object explicitly. Its attribute
+name is not a module. For a computed target, run the package tests or replace
+the expression with a literal. Use a Flask or FastAPI app or router constructed
+from a framework import for HTTP decorators such as `@app.patch("/items/{id}")`.
+
 `python-import-unresolved` means the graph may miss an import or reference.
 Use the message to choose a fix.
 

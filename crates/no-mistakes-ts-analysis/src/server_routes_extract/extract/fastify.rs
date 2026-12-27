@@ -1,3 +1,4 @@
+mod autoload;
 use super::{
     const_string,
     helpers::{binding_name, object_identifier},
@@ -44,6 +45,9 @@ impl<'a> ServerRouteVisitor<'a> {
         let Some(parent) = object_identifier(&member.object) else {
             return false;
         };
+        if member.property.name == "register" && self.autoload(call, &parent) {
+            return true;
+        }
         let Some(binding) = self
             .facts
             .bindings

@@ -52,6 +52,9 @@ pub struct ImportBinding {
 
 #[derive(Debug, Default, Clone)]
 pub struct FileFacts {
+    pub plugin_receiver: Option<String>,
+    pub plugin_prefixes: HashMap<String, Option<String>>,
+    pub autoloads: Vec<Autoload>,
     pub evidence_only: bool,
     pub reexports: HashMap<String, (String, String)>,
     pub route_bindings: std::collections::HashSet<String>,
@@ -116,4 +119,19 @@ impl FileFacts {
             prefix: Some(prefix.to_owned()),
         });
     }
+}
+
+#[derive(Debug, Clone)]
+pub struct Autoload {
+    pub parent: String,
+    pub line: usize,
+    pub dir: Option<PathBuf>,
+    pub options: Option<DirectoryOptions>,
+}
+
+#[derive(Debug, Clone)]
+pub struct DirectoryOptions {
+    pub prefix: Option<String>,
+    pub directories: bool,
+    pub params: bool,
 }

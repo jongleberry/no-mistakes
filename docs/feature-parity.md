@@ -747,7 +747,9 @@ graph exists. Full-suite fallback remains explicit opt-in.
 **HTTP routes.** `server routes`, `server edges`, `server related`, and
 `server contracts` list configured TS/JS route definitions and static client
 calls. NestJS controller aliases and local URI mounts preserve named `@Query` keys.
-Fastify inline plugins contribute prefixed routes. Local Axios option objects
+Fastify inline plugins and `@fastify/autoload` directories contribute prefixed
+routes. Unresolved autoload prefixes produce warnings and leave affected paths
+out of the graph. Local Axios option objects
 and same-origin fetch URL constructors contribute client references.
 Language v1 extractors emit `route` edges into `DepGraph` for Django,
 Flask, FastAPI, Go HTTP, Rails, Laravel, Symfony, Rust Axum/Actix/Rocket,

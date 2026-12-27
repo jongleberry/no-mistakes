@@ -155,6 +155,7 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
     }
 
     fn visit_assignment_expression(&mut self, expr: &AssignmentExpression<'a>) {
+        self.plugin_assignment(expr);
         self.const_strings.clear_assignment_target(&expr.left);
         walk::walk_assignment_expression(self, expr);
     }

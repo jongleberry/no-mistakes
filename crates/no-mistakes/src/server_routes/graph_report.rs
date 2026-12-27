@@ -1,3 +1,6 @@
+#[path = "autoload.rs"]
+mod autoload;
+
 fn build_report_with_session(
     prepared: &PreparedServerAnalysis,
     facts: &HashMap<PathBuf, FileFacts>,
@@ -80,7 +83,7 @@ fn build_report_and_relationships(
     let mut relationships = Vec::new();
     let mut diagnostics = Vec::new();
     let mut imports = super::hono_imports::ImportIndex::default();
-    let mounts = resolve_mounts_with_resolver(facts, &mut imports, resolver, |path, line| {
+    let mut mounts = resolve_mounts_with_resolver(facts, &mut imports, resolver, |path, line| {
         diagnostics.push(Diagnostic {
             severity: Severity::Warning,
             file: relative_string(root, path),
@@ -88,6 +91,7 @@ fn build_report_and_relationships(
             message: "Cannot resolve Hono child app".into(),
         });
     });
+    autoload::resolve(root, facts, &mut mounts, &mut diagnostics);
     for (path, file_facts) in facts {
         diagnostics.extend(
             file_facts

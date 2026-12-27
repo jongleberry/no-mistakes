@@ -119,6 +119,7 @@ fn analyze_project_with_prepared_inner<T>(
                 if matches_cli {
                     facts.insert(path.clone(), routes.clone());
                 } else if !routes.hono_exports.is_empty()
+                    || !routes.autoloads.is_empty()
                     || !routes.reexports.is_empty()
                     || !routes.exports.is_empty()
                     || !routes.hono_mount_lines.is_empty()
@@ -129,6 +130,7 @@ fn analyze_project_with_prepared_inner<T>(
                         path.clone(),
                         FileFacts {
                             evidence_only: true,
+                            autoloads: routes.autoloads.clone(),
                             route_bindings: routes.route_bindings.clone(),
                             route_mounts: routes.route_mounts.clone(),
                             hono_exports: routes.hono_exports.clone(),

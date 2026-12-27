@@ -1,0 +1,63 @@
+use super::{analyze_project, fixture};
+
+#[test]
+fn fastify_autoload_mounts_only_the_public_path() {
+    let report = analyze_project(&fixture("fastify-autoload"), None, &[]).unwrap();
+    assert!(report.diagnostics.is_empty());
+    assert_eq!(report.routes.len(), 2);
+    assert!(report.routes.iter().any(|r| r.route == "/hours"));
+    assert!(report
+        .edges
+        .iter()
+        .any(|e| e.from == "routes/harbor/index.ts" && e.to == "/harbor/boats"));
+    assert!(!report.edges.iter().any(|e| e.to == "/boats"));
+}
+
+#[test]
+fn fastify_autoload_options_keep_static_siblings_and_warn_on_callbacks() {
+    let report = analyze_project(&fixture("fastify-options"), None, &[]).unwrap();
+    assert_eq!(report.diagnostics.len(), 3);
+    assert_eq!(report.diagnostics[0].line, 6);
+    assert!(report.diagnostics[0]
+        .message
+        .contains("Fastify autoload prefix"));
+    let mut paths: Vec<_> = report.routes.iter().map(|r| r.raw_path.as_str()).collect();
+    paths.sort_unstable();
+    assert_eq!(
+        paths,
+        [
+            "/hours",
+            "/public/schedule",
+            "/v1/boats/:id/owner",
+            "/v1/legacy/status",
+            "/v1/staff/roster"
+        ]
+    );
+}
+
+#[test]
+fn fastify_autoload_commonjs_uses_plugin_config_and_mixed_params() {
+    let report = analyze_project(&fixture("fastify-commonjs"), None, &[]).unwrap();
+    assert_eq!(report.diagnostics.len(), 1);
+    assert_eq!(report.diagnostics[0].line, 5);
+    let mut paths: Vec<_> = report.routes.iter().map(|r| r.raw_path.as_str()).collect();
+    paths.sort_unstable();
+    assert_eq!(paths, ["/library/books/list", "/shelf:id/items"]);
+}
+
+#[test]
+fn fastify_autoload_file_filter_retains_registration() {
+    let report =
+        analyze_project(&fixture("fastify-autoload"), None, &["routes/**".into()]).unwrap();
+    assert_eq!(report.routes.len(), 1);
+    assert_eq!(report.routes[0].route, "/harbor/boats");
+}
+
+#[test]
+fn fastify_autoload_unknown_directory_preserves_the_host() {
+    let report = analyze_project(&fixture("fastify-dynamic"), None, &[]).unwrap();
+    assert_eq!(report.diagnostics.len(), 1);
+    assert_eq!(report.diagnostics[0].line, 4);
+    assert_eq!(report.routes.len(), 1);
+    assert_eq!(report.routes[0].route, "/health");
+}

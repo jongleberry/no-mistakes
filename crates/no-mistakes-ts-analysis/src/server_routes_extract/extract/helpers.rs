@@ -9,6 +9,9 @@ impl<'a> ServerRouteVisitor<'a> {
         if let oxc_ast::ast::Declaration::VariableDeclaration(var_decl) = &export.declaration {
             for decl in &var_decl.declarations {
                 if let Some(name) = binding_name(&decl.id) {
+                    if let Some(value) = &decl.init {
+                        self.plugin_option(&name, value);
+                    }
                     self.facts.exports.insert(name.clone(), name);
                 }
             }
@@ -19,6 +22,15 @@ impl<'a> ServerRouteVisitor<'a> {
         &mut self,
         export: &oxc_ast::ast::ExportDefaultDeclaration<'_>,
     ) {
+        use oxc_ast::ast::ExportDefaultDeclarationKind as DefaultExport;
+        let params = match &export.declaration {
+            DefaultExport::FunctionDeclaration(f) => Some(&f.params),
+            DefaultExport::ArrowFunctionExpression(f) => Some(&f.params),
+            _ => None,
+        };
+        self.facts.plugin_receiver = params
+            .and_then(|p| p.items.first())
+            .and_then(|p| binding_name(&p.pattern));
         self.hono_default(&export.declaration);
         let local =
             default_export_name(&export.declaration).unwrap_or_else(|| "default".to_string());

@@ -133,3 +133,50 @@ fn conditional_module_return_preserves_earlier_cjs_export() {
         .iter()
         .any(|l| matches!(l.shape, Shape::Retry(_, Some(2)))));
 }
+
+#[test]
+fn env_objects_and_local_params_route_through_unanalyzable() {
+    for body in [
+        "test.describe.configure({ mode: process.env ? \"parallel\" : \"serial\", retries: process.env ? 0 : 2 });",
+        "((ci) => test.describe.configure({ mode: ci ? \"serial\" : \"parallel\", retries: ci ? 2 : 0 }))(false);",
+    ] {
+        assert_eq!(serial_flags(body), (false, true), "serial: {body}");
+        assert_eq!(retry_flags(body), (false, true), "retry: {body}");
+    }
+    for body in [
+        "const env = process.env; test.describe.configure({ mode: env ? \"parallel\" : \"serial\" });",
+        "test.describe.configure({ mode: import.meta.env ? \"parallel\" : \"serial\" });",
+        "function f(ci: boolean) { test.describe.configure({ mode: ci ? \"serial\" : \"parallel\" }); } f(false);",
+        "function f(...rest: unknown[]) { test.describe.configure({ mode: rest ? \"parallel\" : \"serial\" }); }",
+    ] {
+        assert_eq!(serial_flags(body), (false, true), "{body}");
+    }
+}
+
+#[test]
+fn guarded_project_rename_drops_stale_allowlist_name() {
+    let pw = SourceDemand {
+        playwright_config: true,
+        ..Default::default()
+    };
+    let (locs, _) = collect_demand(
+        "const project = { name: \"approved\", retries: 2 }; if (process.env.CI) project.name = \"current\"; export default { projects: [project] };",
+        "playwright.config.ts",
+        pw,
+    );
+    assert!(locs
+        .iter()
+        .any(|l| matches!(l.shape, Shape::Retry(_, Some(2)))));
+    assert!(locs.iter().all(|l| l.project.is_none()));
+    for src in [
+        "const project = { name: \"approved\", retries: 2 }; if (process.env.CI) project.name = \"current\"; export default { projects: [!process.env.CI ? project : { name: \"other\", retries: 0 }] };",
+        "const project = { name: \"approved\", retries: 2 }; if (process.env.CI) project.name = \"current\"; export default { projects: [{ ...project, name: \"approved\" }] };",
+    ] {
+        let (locs, _) = collect_demand(src, "playwright.config.ts", pw);
+        let retry = locs
+            .iter()
+            .find(|l| matches!(l.shape, Shape::Retry(_, Some(2))))
+            .expect("retry finding");
+        assert_eq!(retry.project.as_deref(), Some("approved"), "{src}");
+    }
+}

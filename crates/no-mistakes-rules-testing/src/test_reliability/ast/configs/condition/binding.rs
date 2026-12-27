@@ -6,6 +6,8 @@ use oxc_ast::AstKind;
 use oxc_semantic::SymbolId;
 use oxc_span::GetSpan;
 
+mod params;
+
 fn is_non_empty_string_array(expr: &Expression<'_>) -> bool {
     matches!(
         unwrap_ts_wrappers(expr),
@@ -55,9 +57,7 @@ impl<'ast> Collector<'_, 'ast> {
         let nodes = self.bindings.semantic.nodes();
         let decl_id = self.bindings.semantic.scoping().symbol_declaration(symbol);
         match nodes.kind(decl_id) {
-            AstKind::FormalParameter(_)
-            | AstKind::FormalParameterRest(_)
-            | AstKind::CatchParameter(_) => true,
+            AstKind::FormalParameter(_) => self.is_external_callback_param(decl_id),
             AstKind::VariableDeclarator(decl) if decl.init.is_none() => {
                 let parent_id = nodes.parent_id(decl_id);
                 let AstKind::VariableDeclaration(var_decl) = nodes.kind(parent_id) else {

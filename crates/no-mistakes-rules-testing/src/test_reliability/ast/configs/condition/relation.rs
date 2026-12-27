@@ -50,7 +50,8 @@ fn base_subject(key: &ConditionKey) -> &ConditionKey {
 pub(super) fn is_independent_root(key: &ConditionKey) -> bool {
     matches!(
         key,
-        ConditionKey::Member(MemberRoot::Process | MemberRoot::ImportMeta, _)
+        ConditionKey::Member(MemberRoot::Process | MemberRoot::ImportMeta, props)
+            if props.len() == 2 && props[0] == "env"
     )
 }
 

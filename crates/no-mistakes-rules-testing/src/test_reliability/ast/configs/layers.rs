@@ -74,31 +74,6 @@ pub(super) struct Config<'ast> {
 }
 
 impl<'ast> Config<'ast> {
-    /// The values `name` can have here: at most one unless layers were joined.
-    pub(super) fn settings(&self, name: &str) -> Vec<Setting<'ast>> {
-        let mut found: Vec<Setting<'ast>> = Vec::new();
-        for layer in self.layers.iter().rev() {
-            if let Source::Invalidates(prop) = layer.source {
-                if prop == name {
-                    break;
-                }
-                continue;
-            }
-            if let Some(property) = layer.property(name) {
-                let certain = layer.certain && found.is_empty();
-                found.push(Setting {
-                    property,
-                    certain,
-                    choices: self.choices.clone(),
-                });
-                if layer.certain {
-                    break;
-                }
-            }
-        }
-        found
-    }
-
     /// The parts that cannot be read and may set `name`.
     pub(super) fn unread(&self, name: &str) -> Vec<Unread<'ast>> {
         let layers = self.layers.iter().rev();
@@ -113,12 +88,34 @@ impl<'ast> Config<'ast> {
             .collect()
     }
 
-    /// None also when joined layers give more than one name: an exception for
-    /// one of them must not cover the settings of another.
+    /// None also when joined layers give more than one name, or a feasible
+    /// guarded invalidation may overwrite `name`: an exception for one name
+    /// must not cover the settings of another.
     pub(super) fn project_name(&self, collector: &Collector<'_, 'ast>) -> Option<String> {
-        let settings = self.settings("name").into_iter();
-        let mut names = settings.map(|name| {
-            let value = collector.branch_under(name.property.value?, &self.choices);
+        let mut found: Vec<ConfigProperty<'ast>> = Vec::new();
+        for layer in self.layers.iter().rev() {
+            match layer.source {
+                Source::Invalidates("name") => break,
+                Source::GuardedInvalidates("name", guard) => {
+                    let mut with_guard = self.choices.clone();
+                    with_guard.push(guard);
+                    if collector.choices_feasible(&with_guard) {
+                        return None;
+                    }
+                    continue;
+                }
+                Source::Invalidates(_) | Source::GuardedInvalidates(..) => continue,
+                Source::Entries(_) | Source::Unread(_) => {}
+            }
+            if let Some(property) = layer.property("name") {
+                found.push(property);
+                if layer.certain {
+                    break;
+                }
+            }
+        }
+        let mut names = found.into_iter().map(|property| {
+            let value = collector.branch_under(property.value?, &self.choices);
             super::literal_name(value)
         });
         let first = names.next()??;

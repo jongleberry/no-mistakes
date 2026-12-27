@@ -14,9 +14,6 @@ fn emit_lang_edges(
             EdgeKind::KotlinReference => {
                 emit_kotlin_function_edges(facts, symbols, edges, interner);
             }
-            EdgeKind::PhpUse => {
-                emit_parsed_subject_edges(facts, symbols, ref_kind, edges, interner);
-            }
             EdgeKind::JavaReference => {
                 emit_java_qualified_subject_edges(facts, symbols, edges, interner);
             }

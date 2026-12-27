@@ -1,6 +1,6 @@
 use super::languages::{is_comment_kind, DuplicationLanguage};
 use super::tree_sitter_parser::parse_tree;
-use super::{bash_tokens, rust_tokens};
+use super::{bash_tokens, rust_tokens, DuplicationLanguage::Python};
 use no_mistakes_metrics::duplication::{DuplicationTokenKind, SourceToken, TokenEncoder};
 use tree_sitter::Node;
 
@@ -159,7 +159,7 @@ fn is_renamable_identifier(language: DuplicationLanguage, node: Node<'_>) -> boo
                             && parent.child_by_field_name("name") == Some(node)
                     }))
         }
-        DuplicationLanguage::Rust | DuplicationLanguage::JsTs => false,
+        DuplicationLanguage::Rust | DuplicationLanguage::JsTs | Python => false,
     }
 }
 

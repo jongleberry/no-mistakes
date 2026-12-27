@@ -368,11 +368,56 @@ Move the submission after commit or use a transactional outbox.
 Configure `beginTransactions` with the transaction module and export (for
 example `example.db` / `atomic`, or `django.db.transaction` / `atomic`) and
 `publishers` with `module: celery` and one or more of `delay`, `apply_async`,
-or `send_task`. Optionally list imported task functions by `(module, export)`.
+`retry`, or `send_task`. In a task decorated with `bind=True`, the first
+positional parameter represents the task. Configuring `apply_async` also covers
+its `retry` method, which resubmits the task. To identify imported tasks, list
+their absolute `(module, export)` pair. For example, in `shop/views.py`,
+`from .tasks import send_receipt` matches `shop.tasks` / `send_receipt`.
+For a source layout such as `src/shop/views.py`, include `src` in
+`tests.python.packages` to resolve that same import.
+
+The rule follows plain synchronous helpers in the same file and reports the
+call inside the transaction. This includes a helper defined and called in
+a module-level transaction. To defer a helper, pass a lambda, a
+`functools.partial`, or a nested function to `transaction.on_commit`.
+Calling the helper while constructing the callback still runs it immediately.
+A nested helper sees captured variables at the call. A publish through a
+helper parameter, including one with a default, follows the rule’s
+`unanalyzable` policy. The same policy applies when control flow leaves the
+captured receiver uncertain, when a function declares the receiver `global`,
+when a nested helper recurses, when module bindings change after a helper
+call during initialization, or when a file exceeds 1,024 nested helper calls
+or 24 levels of expansion. A possible bound task with an unresolved decorator
+or `bind` option also uses that policy. For example, a task declared on an
+imported app can call `self.retry()` even when the rule cannot prove that
+the app is a Celery instance. An imported decorator such as `@task(bind=True)`
+can also be a re-export of `shared_task`.
+
+A generator expression captures its first iterator immediately. Reassigning
+the source name later leaves that iterator in place. Iterating a generator
+expression or a same-file generator function inside the transaction can
+publish before commit. The check follows iteration through loops,
+comprehensions, unpacking, membership
+tests and consumers such as `list`, `any`, `sum` and string `join`. Lazy adapters
+such as `map` and `zip` carry their inputs until iteration. When an input may
+run out first, a generator function may stop at an earlier `yield`, or an
+operator such as `+=` may consume its operand, the rule uses the
+`unanalyzable` policy. A partial read such as `next(x for x in jobs)` may
+stop before a generator function publishes. The same policy applies when
+an imported adapter or local helper may return a generator argument, or
+when a conditional read may have exhausted the generator. If a branch
+selects between generator functions, consuming the result checks every
+possible generator and reports uncertain publishes through that policy.
+
+After `print(list(jobs))`, `[*jobs]`, a comprehension or unpacking drains
+a generator, another read of `jobs` or its alias stays clean. This also
+applies after a partial read followed by a full one. To defer the
+publish, start iteration after commit.
+
 The check inspects `with` / `async with` blocks and functions decorated with a
 configured transaction boundary. Unreadable or unparseable Python files are
 reported individually under the rule's `unanalyzable` policy. Calls to `.delay`, `.apply_async`, or `.send_task` on imported apps, `current_app`,
-factory-built apps, relative task imports, or receivers conditionally rebound
+factory-built apps, unconfigured imported tasks, or receivers conditionally rebound
 across branches inside a transaction also follow the rule's `unanalyzable`
 policy; receivers traced to local unrelated objects or unconditionally rebound
 before the call stay clean. Signatures (`.s(...)`), deferred lambdas, and

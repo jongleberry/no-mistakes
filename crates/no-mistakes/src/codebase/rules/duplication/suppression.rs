@@ -73,7 +73,7 @@ impl DirectiveRanges {
 
 pub(super) fn collect(
     inputs: &[Input<'_>],
-    unfiltered: Vec<(RuleFinding, [CloneSpan; 2])>,
+    unfiltered: Vec<(RuleFinding, Vec<CloneSpan>)>,
 ) -> Vec<SuppressedFinding> {
     let by_file = inputs
         .iter()

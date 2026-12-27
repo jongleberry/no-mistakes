@@ -1,13 +1,13 @@
-use super::bindings::{resolve_expr, task_target, Binding, Scope};
-use super::scope::{uncertain_matches_pair, TxState};
-use super::walk::Violation;
+use super::bindings::{resolve_expr, Scope};
+use super::consumers::Consumption;
+use super::helpers::Calls;
+use super::scope::TxState;
 use no_mistakes_dynamodb_engine::python::scope_flow::{
     as_comprehension, classify_expr, hide_target, visit_defaults, ExprKind,
 };
-use no_mistakes_dynamodb_engine::python::syntax::{line_number, pos_or_kwarg, str_literal};
 use no_mistakes_rules_queues::queue_no_enqueue_in_transaction::options::Targets;
 
-use ruff_python_ast::{Comprehension, Expr, ExprCall};
+use ruff_python_ast::{Comprehension, Expr};
 use ruff_text_size::Ranged;
 
 pub(super) fn find_calls(
@@ -16,7 +16,7 @@ pub(super) fn find_calls(
     expr: &Expr,
     scope: &Scope,
     in_tx: TxState,
-    out: &mut Vec<Violation>,
+    out: &mut Calls,
 ) {
     inspect_calls(source, targets, expr, &mut scope.clone(), in_tx, out, false);
 }
@@ -27,7 +27,7 @@ pub(super) fn inspect_calls(
     expr: &Expr,
     scope: &mut Scope,
     in_tx: TxState,
-    out: &mut Vec<Violation>,
+    out: &mut Calls,
     conditional: bool,
 ) {
     no_mistakes_dynamodb_engine::python::scope_flow::evaluate(
@@ -48,12 +48,12 @@ pub(super) fn inspect_calls(
     );
 }
 
-struct CallFinder<'a, 'b, 'c> {
-    source: &'a str,
-    targets: &'a Targets<'b>,
-    scope: &'a Scope,
-    in_tx: TxState,
-    out: &'c mut Vec<Violation>,
+pub(super) struct CallFinder<'a, 'b, 'c> {
+    pub(super) source: &'a str,
+    pub(super) targets: &'a Targets<'b>,
+    pub(super) scope: &'a Scope,
+    pub(super) in_tx: TxState,
+    pub(super) out: &'c mut Calls,
 }
 
 impl CallFinder<'_, '_, '_> {
@@ -76,20 +76,53 @@ impl CallFinder<'_, '_, '_> {
                 }
             }
             ExprKind::Comprehension => {
-                if let Some((gens, key, value)) = as_comprehension(expr) {
-                    self.walk_comp(gens, key.into_iter().chain([value]));
+                if let Expr::Generator(generator) = expr {
+                    // Only the leftmost iterable runs when the generator is created.
+                    if let Some(first) = generator.generators.first() {
+                        find_calls(
+                            self.source,
+                            self.targets,
+                            &first.iter,
+                            self.scope,
+                            self.in_tx,
+                            self.out,
+                        );
+                    }
+                } else if let Some((gens, key, value)) = as_comprehension(expr) {
+                    self.walk_comp(gens, key.into_iter().chain([value]), None);
                 }
             }
             ExprKind::Call => {
                 if let Expr::Call(call) = expr {
+                    self.consumers(call);
                     self.check_call(call);
                 }
             }
-            ExprKind::Name
-            | ExprKind::Named
-            | ExprKind::BoolOp
-            | ExprKind::If
-            | ExprKind::Container => {}
+            ExprKind::Named => {
+                // The expression walker has already saved scopes after this
+                // assignment. Earlier side effects must stop at this point.
+                if let Expr::Named(named) = expr {
+                    if let Expr::Name(target) = named.target.as_ref() {
+                        self.out.closures.push(super::helpers::ClosureCall {
+                            start: named.start().to_u32(),
+                            offset: named.end().to_u32(),
+                            scope: self.scope.clone(),
+                            action: super::helpers::Action::Rebind {
+                                target: target.id.to_string(),
+                                original: resolve_expr(&named.value, self.scope),
+                                rhs: named.value.clone(),
+                            },
+                        });
+                    }
+                }
+            }
+            ExprKind::Container => match expr {
+                Expr::Compare(c) => self.compare(c),
+                Expr::Starred(s) => self.consume(&s.value, Consumption::Full),
+                Expr::YieldFrom(y) => self.consume(&y.value, Consumption::Full),
+                _ => {}
+            },
+            ExprKind::Name | ExprKind::BoolOp | ExprKind::If => {}
             ExprKind::Leaf => {}
         }
     }
@@ -101,24 +134,42 @@ pub(super) enum FindingKind {
     UnanalyzableExternal,
     UnanalyzableRebound,
     UnanalyzableReboundTx,
+    UnanalyzableHelper,
+    UnanalyzableArgument,
+    UnanalyzableInitialization,
+    UnanalyzableGlobal,
+    UnanalyzableConsumption,
+    UnanalyzableBind,
+    UnanalyzableRecursive,
+    UnanalyzableCallable,
+    UnanalyzableLimit,
 }
 
 impl CallFinder<'_, '_, '_> {
-    fn walk_comp<'a>(
+    pub(super) fn walk_comp<'a>(
         &mut self,
         generators: &'a [Comprehension],
         elts: impl IntoIterator<Item = &'a Expr>,
+        deferred: Option<Consumption>,
     ) {
         let mut inner = self.scope.clone();
-        for gen in generators {
-            find_calls(
-                self.source,
-                self.targets,
-                &gen.iter,
-                &inner,
-                self.in_tx,
-                self.out,
-            );
+        for (index, gen) in generators.iter().enumerate() {
+            if deferred.is_none() || index != 0 {
+                CallFinder {
+                    scope: &inner,
+                    out: self.out,
+                    ..*self
+                }
+                .consume(&gen.iter, deferred.unwrap_or(Consumption::Full));
+                find_calls(
+                    self.source,
+                    self.targets,
+                    &gen.iter,
+                    &inner,
+                    self.in_tx,
+                    self.out,
+                );
+            }
             hide_target(&gen.target, &mut inner);
             for cond in &gen.ifs {
                 find_calls(
@@ -133,66 +184,6 @@ impl CallFinder<'_, '_, '_> {
         }
         for elt in elts {
             find_calls(self.source, self.targets, elt, &inner, self.in_tx, self.out);
-        }
-    }
-
-    fn check_call(&mut self, call: &ExprCall) {
-        let Expr::Attribute(attr) = call.func.as_ref() else {
-            return;
-        };
-        let static_method = match attr.attr.as_str() {
-            "send_task" => "send_task",
-            "delay" => "delay",
-            "apply_async" => "apply_async",
-            _ => return,
-        };
-        if !self.targets.publishers.contains(&("celery", static_method)) {
-            return;
-        }
-        let line = line_number(self.source, call.range().start().to_u32());
-        let receiver = resolve_expr(&attr.value, self.scope);
-        if static_method == "send_task" {
-            match receiver {
-                Some(Binding::CeleryApp) => {
-                    let task = pos_or_kwarg(call, 0, "name").and_then(str_literal);
-                    let kind = if self.in_tx == TxState::Definite {
-                        FindingKind::Definite(task)
-                    } else {
-                        FindingKind::UnanalyzableReboundTx
-                    };
-                    self.out.push((line, "send_task", kind));
-                }
-                Some(Binding::Uncertain(u)) if u.celery_app || u.celery_module || u.external => {
-                    self.out
-                        .push((line, "send_task", FindingKind::UnanalyzableRebound));
-                }
-                Some(b) if b.is_external() => {
-                    self.out
-                        .push((line, "send_task", FindingKind::UnanalyzableExternal));
-                }
-                _ => {}
-            }
-            return;
-        }
-        if let Some(task) = task_target(&attr.value, self.scope, self.targets) {
-            let kind = if self.in_tx == TxState::Definite {
-                FindingKind::Definite(Some(task))
-            } else {
-                FindingKind::UnanalyzableReboundTx
-            };
-            self.out.push((line, static_method, kind));
-        } else if matches!(
-            &receiver,
-            Some(Binding::Uncertain(u))
-                if u.task
-                    || u.external
-                    || uncertain_matches_pair(u, |p| self.targets.publishers.contains(p))
-        ) {
-            self.out
-                .push((line, static_method, FindingKind::UnanalyzableRebound));
-        } else if receiver.is_some_and(|b| b.is_external()) {
-            self.out
-                .push((line, static_method, FindingKind::UnanalyzableExternal));
         }
     }
 }

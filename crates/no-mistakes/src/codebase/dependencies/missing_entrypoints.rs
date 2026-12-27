@@ -106,6 +106,7 @@ impl SharedTraversalContext {
     ) -> Result<()> {
         let (raw, symbol) = parse_entrypoint(&options.target);
         let path = normalize_path(&crate::config::resolve(&self.root, &raw));
+        crate::config::require_in_root(&self.root, &path, "input file")?;
         let unknown = unknown_paths(&self.root, [path.clone()], None)?;
         if !unknown.is_empty() && !self.graph_has_node(node)? {
             return Err(not_a_file(&raw));

@@ -29,7 +29,7 @@ pub(crate) fn impact_reason_label(edge: EdgeKind) -> &'static str {
         | EdgeKind::RustReexport
         | EdgeKind::RustPackage => "rust",
         EdgeKind::RubyRequire | EdgeKind::RubyReference => "ruby",
-        EdgeKind::PhpUse | EdgeKind::PhpPackage => "php",
+        EdgeKind::PhpUse | EdgeKind::PhpReference | EdgeKind::PhpPackage => "php",
         EdgeKind::JavaImport | EdgeKind::JavaReference => "java",
         EdgeKind::KotlinImport | EdgeKind::KotlinReference => "kotlin",
         EdgeKind::ElixirImport | EdgeKind::ElixirReference => "elixir",

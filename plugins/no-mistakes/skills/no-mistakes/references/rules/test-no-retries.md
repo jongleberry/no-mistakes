@@ -113,6 +113,12 @@ The rule also follows imported project objects in the list. For example,
 an imported project with `test: { retry: 0 }` passes, while `retry: 2` is
 reported at its definition under the default limit.
 
+The root config and an imported project list both follow unchanged constants
+in their own file. If `one` is a local object, `...one.test` can include another
+spread such as `...budget`. The rule reports a retry at the property that sets
+it. A Vitest config with an unreadable retry value, such as
+`retry: process.env.RETRY`, follows `unanalyzable`.
+
 A later Playwright layer may override an imported project by name. Counts at
 or below `maxRetries` in the import stay clean. If a higher count may be
 overridden, put the final count directly in the exported project to make
@@ -157,7 +163,7 @@ the config sets the count:
 | No default export | `export const config = { ... }` |
 | Function of the file with parameters, or with more than one `return` | `suite("orders", 2)`, `...overrides()` |
 | List built by a method | `browsers.map(...)`, `desktop.concat(phones)`, `projects.filter(Boolean)` |
-| Member of a local object | `{ test: shared.test }` |
+| Member of an object returned by an unknown factory | `{ test: makeProject().test }` |
 | Variable that is not a `const` | `let test = { retry: 0 }` |
 | `const` or imported object or list that a module changes | `config.workers = 4`, `projects.push(...)`, `Object.assign(base, ...)` |
 | Later or partial write to `module.exports` | `module.exports.retries = 2`, `Object.assign(module.exports, ...)` |

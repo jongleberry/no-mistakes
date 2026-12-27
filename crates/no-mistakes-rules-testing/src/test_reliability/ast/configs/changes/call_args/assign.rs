@@ -75,12 +75,21 @@ impl<'ast> Collector<'_, 'ast> {
         }
     }
 
-    pub(super) fn is_safe_object_spread(&self, expr: &Expression<'ast>) -> bool {
+    pub(super) fn is_safe_object_spread(&self, expr: &'ast Expression<'ast>) -> bool {
         if self.is_definitely_primitive(expr) {
             return true;
         }
+        // A spread copies data properties, even when they came from another
+        // spread. Keep rejecting accessors and custom prototypes.
+        let source = self.config_member(expr).map_or(expr, |(_, value)| value);
+        if let Expression::ObjectExpression(obj) = unwrap_ts_wrappers(self.resolve_const(source)) {
+            return self
+                .read_constants
+                .fn_cache
+                .object_expr_safety(obj)
+                .safe_wrapper;
+        }
         match unwrap_ts_wrappers(expr) {
-            Expression::ObjectExpression(obj) => self.is_plain_object_literal_obj(obj),
             Expression::Identifier(id) => self.bindings.symbol(id).is_some_and(|sym| {
                 match self.bindings.any_var_initializer(sym) {
                     Some(init) => {

@@ -81,6 +81,12 @@ show. The rule also follows imported project objects in the list. For example,
 an imported project with `test: { retry: 0 }` passes, while `retry: 2` is
 reported at its definition under the default limit.
 
+The root config and an imported project list both follow unchanged constants
+in their own file. If `one` is a local object, `...one.test` can include another
+spread such as `...budget`. The rule reports a retry at the property that sets
+it. A Vitest config with an unreadable retry value, such as
+`retry: process.env.RETRY`, follows `unanalyzable`.
+
 In Playwright, a later layer can replace the retry count of a project with the
 same name. An imported list with counts within the limit stays clean. If a
 later layer could replace an excessive count, the rule reports the merge as

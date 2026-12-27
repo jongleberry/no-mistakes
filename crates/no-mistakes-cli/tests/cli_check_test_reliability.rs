@@ -444,3 +444,15 @@ fn test_reliability_exclusions_check_json_snapshot() {
         assert_saved_fixture(name, &cases);
     }
 }
+
+#[test]
+fn test_no_retries_same_file_constants() {
+    let cases = ["constants-repro", "constants"].map(|name| {
+        (
+            name,
+            rules_path("test-no-retries", "fixture", "constants"),
+            rules_path("test-no-retries", "configs", &format!("{name}.yml")),
+        )
+    });
+    assert_saved_fixture("test_reliability_constants", &cases);
+}

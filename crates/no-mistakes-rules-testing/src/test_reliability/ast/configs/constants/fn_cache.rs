@@ -23,6 +23,7 @@ pub(in super::super::super) struct FnCache<'ast> {
     pub(in super::super::super) external_fn_ref_visits: Cell<usize>,
     pub(in super::super::super) assign_source_prop_visits: Cell<usize>,
     pub(in super::super::super) assign_call_arg_visits: Cell<usize>,
+    pub(in super::super::super) alias_binding_visits: Cell<usize>,
     pub(in super::super::super) config_entry_prop_visits: Cell<usize>,
 }
 
@@ -167,6 +168,11 @@ impl<'ast> FnCache<'ast> {
     pub(in super::super) fn record_assign_call_arg_visit(&self) {
         self.assign_call_arg_visits
             .set(self.assign_call_arg_visits.get() + 1);
+    }
+
+    pub(in super::super) fn record_alias_binding_visit(&self) {
+        self.alias_binding_visits
+            .set(self.alias_binding_visits.get() + 1);
     }
 
     pub(in super::super) fn check_nested_array_expr(

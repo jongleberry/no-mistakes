@@ -1,6 +1,7 @@
 use super::super::super::Collector;
 use super::super::choices::Choice;
 use super::super::constants::SymbolWrites;
+use super::super::member_path::AliasTargets;
 use super::WriteEffect;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::Expression;
@@ -45,7 +46,7 @@ impl<'ast> Collector<'_, 'ast> {
         let mut earliest_write: Option<u32> = None;
         let mut direct_map: FxHashMap<&'ast str, u32> = FxHashMap::default();
         let mut guarded_map: FxHashMap<&'ast str, Vec<(u32, Choice<'ast>)>> = FxHashMap::default();
-        let mut neighbors = Vec::new();
+        let mut targets = AliasTargets::default();
         let is_primitive = !scope.symbol_is_mutated(symbol)
             && self
                 .bindings
@@ -99,7 +100,7 @@ impl<'ast> Collector<'_, 'ast> {
                     WriteEffect::NarrowOther => {}
                 }
             }
-            self.push_alias_targets(symbol, reference.node_id(), is_primitive, &mut neighbors);
+            self.push_alias_targets(symbol, reference.node_id(), is_primitive, &mut targets);
         }
         if let Some(Expression::Identifier(src)) = self
             .bindings
@@ -107,7 +108,7 @@ impl<'ast> Collector<'_, 'ast> {
             .map(unwrap_ts_wrappers)
         {
             if let Some(src_sym) = self.bindings.symbol(src) {
-                neighbors.push(src_sym);
+                targets.push(src_sym);
             }
         }
         let guarded_writes = guarded_map
@@ -124,7 +125,7 @@ impl<'ast> Collector<'_, 'ast> {
                 .map(|(prop, end)| (end, prop))
                 .collect(),
             guarded_writes,
-            neighbors,
+            neighbors: targets.into_vec(),
         }
     }
 

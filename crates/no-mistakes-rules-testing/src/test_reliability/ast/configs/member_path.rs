@@ -4,6 +4,7 @@ use oxc_ast::ast::{AssignmentTarget, Expression};
 use oxc_ast::AstKind;
 use oxc_semantic::{NodeId, SymbolId};
 use oxc_span::{GetSpan, Span};
+use rustc_hash::FxHashSet;
 
 mod call_guard;
 mod guard;
@@ -21,6 +22,25 @@ pub(super) const CHANGING: [&str; 9] = [
     "fill",
     "copyWithin",
 ];
+
+#[derive(Default)]
+pub(super) struct AliasTargets {
+    out: Vec<SymbolId>,
+    seen: FxHashSet<SymbolId>,
+    seen_decls: FxHashSet<usize>,
+}
+
+impl AliasTargets {
+    pub(super) fn push(&mut self, sym: SymbolId) {
+        if self.seen.insert(sym) {
+            self.out.push(sym);
+        }
+    }
+
+    pub(super) fn into_vec(self) -> Vec<SymbolId> {
+        self.out
+    }
+}
 
 pub(super) fn is_transparent_wrapper(parent: AstKind<'_>) -> bool {
     matches!(
@@ -45,6 +65,7 @@ fn is_prototype_segment(name: Option<&str>) -> bool {
     matches!(name, Some("__proto__" | "prototype" | "constructor"))
 }
 
+#[derive(Default)]
 pub(super) struct MemberPath<'ast> {
     first: Option<Option<&'ast str>>,
     last: Option<&'ast str>,
@@ -54,12 +75,7 @@ pub(super) struct MemberPath<'ast> {
 
 impl<'ast> MemberPath<'ast> {
     pub(super) fn new() -> Self {
-        Self {
-            first: None,
-            last: None,
-            depth: 0,
-            has_prototype: false,
-        }
+        Self::default()
     }
 
     pub(super) fn step(&mut self, parent: AstKind<'ast>, span: Span) -> bool {
@@ -126,7 +142,7 @@ impl Collector<'_, '_> {
         symbol: SymbolId,
         reference: NodeId,
         is_primitive: bool,
-        out: &mut Vec<SymbolId>,
+        targets: &mut AliasTargets,
     ) {
         let nodes = self.bindings.semantic.nodes();
         let mut span = nodes.kind(reference).span();
@@ -158,16 +174,20 @@ impl Collector<'_, '_> {
                 AstKind::VariableDeclarator(decl)
                     if decl.init.as_ref().is_some_and(|i| i.span() == span) =>
                 {
-                    out.extend(
-                        decl.id
-                            .get_binding_identifiers()
-                            .into_iter()
-                            .filter_map(|bid| bid.symbol_id.get()),
-                    );
+                    if targets.seen_decls.insert(std::ptr::from_ref(decl).addr()) {
+                        for bid in decl.id.get_binding_identifiers() {
+                            self.read_constants.fn_cache.record_alias_binding_visit();
+                            if let Some(target) = bid.symbol_id.get() {
+                                targets.push(target);
+                            }
+                        }
+                    }
                 }
                 AstKind::AssignmentExpression(assign) if assign.right.span() == span => {
                     if let AssignmentTarget::AssignmentTargetIdentifier(ident) = &assign.left {
-                        out.extend(self.bindings.symbol(ident));
+                        if let Some(target) = self.bindings.symbol(ident) {
+                            targets.push(target);
+                        }
                     }
                 }
                 _ => {}

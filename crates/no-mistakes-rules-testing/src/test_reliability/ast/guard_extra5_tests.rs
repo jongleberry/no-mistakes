@@ -1,0 +1,84 @@
+use super::guard_extra4_tests::{collect_with_visits, retry_flags, serial_flags};
+use super::{Shape, SourceDemand};
+
+#[test]
+fn accessor_member_reads_and_destructuring_invalidate_alias_containers() {
+    for body in [
+        "const opts = { retries: 2 }; const box = { opts, get reset() { this.opts.retries = 0; return true; } }; if (box.reset) {} test.describe.configure(opts);",
+        "const opts = { retries: 2 }; const box = { opts, get reset() { this.opts.retries = 0; return true; } }; const { reset } = box; test.describe.configure(opts);",
+        "const opts = { retries: 2 }; const box = { opts, get reset() { this.opts.retries = 0; return true; } }; const v = box.reset; test.describe.configure(opts);",
+        "const opts = { retries: 2 }; if (({ opts, get reset() { this.opts.retries = 0; return true; } }).reset) {} test.describe.configure(opts);",
+        "const opts = { retries: 2 }; const box = { opts, get reset() { this.opts.retries = 0; return true; } }; const alias = box; if (alias.reset) {} test.describe.configure(opts);",
+    ] {
+        assert_eq!(retry_flags(body), (false, true), "{body}");
+    }
+}
+
+#[test]
+fn env_and_plain_object_aliases_allow_depth_one_reads() {
+    for body in [
+        "const { env } = process; test.describe.configure({ mode: env.CI ? 'parallel' : (env.CI ? 'serial' : 'parallel') });",
+        "const flags = { ci: Boolean(process.env.CI) }; const alias = flags; test.describe.configure({ mode: flags.ci ? 'parallel' : (alias.ci ? 'serial' : 'parallel') });",
+    ] {
+        assert_eq!(retry_flags(body), (false, false), "{body}");
+    }
+}
+
+#[test]
+fn object_wrapper_safety_is_cached_per_object_expression() {
+    let props: String = (0..32).map(|i| format!("p{i}: opts, ")).collect();
+    let pw = SourceDemand {
+        playwright_tests: true,
+        ..Default::default()
+    };
+    for body in [
+        format!("const opts = {{ retries: 0 }}; const box = {{ {props} }}; test.describe.configure(opts);"),
+        format!("const opts = {{ retries: 0 }}; ({{ ...{{ {props} }} }}); test.describe.configure(opts);"),
+    ] {
+        let src = format!("import {{ test }} from \"@playwright/test\";\n{body}\n");
+        let (locs, _, prop_visits) = collect_with_visits(&src, "spec.ts", pw);
+        assert!(
+            prop_visits <= 33,
+            "expected O(N) object-wrapper property visits, got {prop_visits}"
+        );
+        assert!(locs
+            .iter()
+            .any(|l| matches!(l.shape, Shape::Retry(_, Some(0)))));
+        assert!(!locs
+            .iter()
+            .any(|l| matches!(l.shape, Shape::UnreadRetry(..))));
+    }
+    let getter_props: String = (0..8).map(|i| format!("p{i}: opts, ")).collect();
+    let body = format!("const opts = {{ retries: 2 }}; const box = {{ {getter_props} get reset() {{ this.opts.retries = 0; return true; }} }}; if (box.reset) {{}} test.describe.configure(opts);");
+    assert_eq!(retry_flags(&body), (false, true));
+}
+
+#[test]
+fn env_comparisons_against_boolean_expressions_route_through_unanalyzable() {
+    for body in [
+        "test.describe.configure({ mode: process.env.CI === Boolean(process.env.OTHER) ? 'serial' : 'parallel' });",
+        "test.describe.configure({ mode: Boolean(process.env.OTHER) === process.env.CI ? 'serial' : 'parallel' });",
+        "const flag = Boolean(process.env.OTHER); test.describe.configure({ mode: process.env.CI === flag ? 'serial' : 'parallel' });",
+        "test.describe.configure({ mode: process.env.CI === !process.env.OTHER ? 'serial' : 'parallel' });",
+        "test.describe.configure({ mode: process.env.CI === (process.env.OTHER === '1') ? 'serial' : 'parallel' });",
+    ] {
+        assert_eq!(serial_flags(body), (false, true), "{body}");
+    }
+    assert_eq!(
+        serial_flags("for (const mode of ['ci', 'local']) { if (process.env.MODE === mode) test.describe.configure({ mode: 'serial' }); }"),
+        (true, false),
+    );
+}
+
+#[test]
+fn ts_import_equals_process_invalidates_env_correlation() {
+    let val = "import p = require('node:process'); const ci = Boolean(process.env.CI); p.env.CI = ''; if (ci) test.describe.configure({ mode: process.env.CI ? 'parallel' : 'serial', retries: process.env.CI ? 0 : 2 });";
+    assert_eq!(serial_flags(val), (false, true));
+    assert_eq!(retry_flags(val), (false, true));
+
+    let exp = "export import p = require('node:process'); const ci = Boolean(process.env.CI); p.env.CI = ''; if (ci) test.describe.configure({ mode: process.env.CI ? 'parallel' : 'serial' });";
+    assert_eq!(serial_flags(exp), (false, true));
+
+    let type_only = "import type p = require('node:process'); const ci = Boolean(process.env.CI); if (ci) test.describe.configure({ mode: process.env.CI ? 'parallel' : 'serial' });";
+    assert_eq!(serial_flags(type_only), (false, false));
+}

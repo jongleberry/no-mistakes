@@ -27,10 +27,10 @@ fn plan(framework: &str, input: &str, tests: &[&str]) -> Value {
 fn package_inputs_select_tests_without_inventing_readers() {
     for file in ["a/testdata/x.txt", "a/testdata/sub/other.txt"] {
         let report = plan("go", file, &["a/a_test.go", "a/other_test.go"]);
-        assert!(report["unaccounted_changed_files"]
-            .as_array()
-            .unwrap()
-            .is_empty());
+        assert!(
+            report.get("unaccounted_changed_files").is_none(),
+            "{report}"
+        );
     }
     let direct = query(&[
         "dependents",

@@ -115,14 +115,6 @@ impl Reader<'_> {
         })
     }
 
-    fn string_dependency(&self, func: &Expr, monkey: bool, value: String) -> super::StringTarget {
-        super::StringTarget {
-            value,
-            monkey,
-            guards: self.star_guards(func),
-        }
-    }
-
     fn bind_marker(&mut self, local: &str, marker: &str, guards: &[super::StarGuard]) {
         self.bind(local, Some(marker.to_owned()));
         if !guards.is_empty() {

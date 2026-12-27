@@ -23,11 +23,12 @@ impl<'a> Reader<'a> {
                     continue;
                 }
             }
+            let fixture = self.fixture_position(&body);
             self.scopes.push(Scope {
+                fixture,
                 deferred_body: matches!(body, Deferred::Function(_)) && self.has_globals,
                 ..Scope::default()
             });
-            let pytest = matches!(&body, Deferred::Function(f) if self.monkeypatch.contains(&f.name.range.start().to_u32()));
             let params = match body {
                 Deferred::Generator(_) => None,
                 Deferred::Function(f) => Some(&*f.parameters),
@@ -38,7 +39,8 @@ impl<'a> Reader<'a> {
                     let name = param.name().as_str();
                     self.bind(
                         name,
-                        (pytest && name == "monkeypatch").then(|| "<monkeypatch>".into()),
+                        (fixture.is_some() && name == "monkeypatch")
+                            .then(|| "<monkeypatch>".into()),
                     );
                 }
             }
@@ -166,10 +168,7 @@ impl<'a> Reader<'a> {
     }
     fn function(&mut self, function: &'a ruff_python_ast::StmtFunctionDef) {
         self.worker(function);
-        if self.mock_injects_monkeypatch(function) {
-            self.monkeypatch
-                .remove(&function.name.range.start().to_u32());
-        }
+        self.record_mock_arguments(function);
         // The parameter names only become local in the body.
         for decorator in &function.decorator_list {
             self.route(&decorator.expression, function.name.as_str());

@@ -5,8 +5,13 @@ pub(super) struct StringTarget {
     pub(super) value: String,
     // Lexical binding and star imports visible at this call. Branch joins can
     // truncate the module list before linking.
-    monkey: bool,
+    fixture: Option<u32>,
     guards: Vec<StarGuard>,
+}
+
+struct MockArgs {
+    index: usize,
+    injected: Vec<Vec<StarGuard>>,
 }
 
 impl StringTarget {
@@ -16,17 +21,39 @@ impl StringTarget {
         names: &BTreeMap<PathBuf, Names>,
         source: &Path,
     ) -> bool {
-        self.guards.is_empty()
-            || self.guards.iter().any(|path| {
-                path.iter().all(|(local, binding, stars)| {
-                    match star_alias(modules, names, source, local, stars) {
-                        Some(None) => true,
-                        Some(Some((_, provider))) => provider.aliases.get(local) == Some(binding),
-                        None => false,
-                    }
-                })
-            })
+        if let Some(args) = self
+            .fixture
+            .and_then(|id| names.get(source)?.mock_args.get(&id))
+        {
+            let count = args
+                .injected
+                .iter()
+                .filter(|guards| visible_guards(guards, modules, names, source))
+                .count();
+            if args.index < count {
+                return false;
+            }
+        }
+        visible_guards(&self.guards, modules, names, source)
     }
+}
+
+fn visible_guards(
+    guards: &[StarGuard],
+    modules: &Modules,
+    names: &BTreeMap<PathBuf, Names>,
+    source: &Path,
+) -> bool {
+    guards.is_empty()
+        || guards.iter().any(|path| {
+            path.iter().all(|(local, binding, stars)| {
+                match star_alias(modules, names, source, local, stars) {
+                    Some(None) => true,
+                    Some(Some((_, provider))) => provider.aliases.get(local) == Some(binding),
+                    None => false,
+                }
+            })
+        })
 }
 
 impl Names {
@@ -34,11 +61,11 @@ impl Names {
         self.targets
             .iter()
             .chain(&self.gaps)
-            .any(|target| target.monkey)
+            .any(|target| target.fixture.is_some())
     }
 
     pub(super) fn exclude_monkeypatch(&mut self) {
-        self.targets.retain(|target| !target.monkey);
-        self.gaps.retain(|target| !target.monkey);
+        self.targets.retain(|target| target.fixture.is_none());
+        self.gaps.retain(|target| target.fixture.is_none());
     }
 }

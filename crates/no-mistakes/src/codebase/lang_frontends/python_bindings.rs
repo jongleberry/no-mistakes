@@ -13,6 +13,7 @@ use std::path::Path;
 
 #[derive(Default)]
 struct Scope {
+    fixture: Option<u32>,
     guards: BTreeMap<String, Vec<super::StarGuard>>,
     // None hides an outer import.
     modules: BTreeMap<String, Option<String>>,

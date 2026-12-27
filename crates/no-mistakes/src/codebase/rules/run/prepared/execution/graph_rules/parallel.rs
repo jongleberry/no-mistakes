@@ -41,8 +41,7 @@ pub(super) fn collect(
     session: &AnalysisSession,
     projection: &OnceLock<ProjectedGraph>,
 ) -> Result<AnalysisDiagnostics> {
-    #[cfg(test)]
-    if let Some(observer) = current() {
+    if let Some(observer) = current().filter(|observer| observer.detailed()) {
         observer.increment("graph.parallel_consumer_pairs", 1);
     }
     join(session, |id, session| {

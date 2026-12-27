@@ -61,7 +61,24 @@ fn merge_configured_lang_routes(
         .ok()
         .flatten();
     let test_filter = prepared.session.test_file_filter(&prepared.root, config);
+    let skipped = sources.skipped_sources();
     for map in crate::codebase::lang_frontends::each_lang_map(&collected) {
+        for path in &map.unread_files {
+            let Some(reason) = skipped.get(path) else {
+                continue;
+            };
+            let rel = path.strip_prefix(&prepared.root).unwrap_or(path);
+            if config_route_filter.as_ref().is_none_or(|f| f.is_match(rel))
+                && cli_filter.is_none_or(|f| f.is_match(rel))
+                && !test_filter.is_match(&prepared.root, path)
+            {
+                facts
+                    .entry(path.clone())
+                    .or_default()
+                    .diagnostics
+                    .push((1, reason.clone()));
+            }
+        }
         for file in map.files.values() {
             merge_file_routes(
                 &prepared.root,

@@ -2,7 +2,7 @@ use crate::extract::FileFacts;
 use crate::extract_model::{LocalQueue, ProducerBinding};
 use no_mistakes_ts_analysis::ts_resolver::ImportResolverFacade;
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 pub(super) fn resolve_imported_queue_names<R: ImportResolverFacade>(
     facts: &mut HashMap<PathBuf, FileFacts>,
@@ -18,6 +18,7 @@ pub(super) fn resolve_imported_queue_names<R: ImportResolverFacade>(
             apply_update(facts, update);
         }
     }
+    jobs::resolve_imported_job_names(facts, resolver, remapper);
     declarations::resolve_names(facts, resolver, remapper);
     super::enqueue_wrapper::resolve(facts, resolver, remapper);
 }
@@ -163,36 +164,19 @@ fn apply_update(facts: &mut HashMap<PathBuf, FileFacts>, update: Update) -> bool
     }
 }
 
+#[path = "factory_resolve_binding.rs"]
+mod binding;
 #[path = "factory_resolve_follow.rs"]
 pub(super) mod follow;
+#[path = "factory_resolve_jobs.rs"]
+mod jobs;
 #[cfg(test)]
 #[path = "factory_resolve_tests.rs"]
 mod tests;
 
-pub(super) fn binding_queue<R: ImportResolverFacade>(
-    facts: &HashMap<PathBuf, FileFacts>,
-    resolver: &R,
-    remapper: &dyn crate::PathRemapper,
-    path: &Path,
-    binding: &str,
-    definitions: &HashMap<String, PathBuf>,
-) -> Option<crate::types::QueueKey> {
-    let queue_name = follow::lookup(
-        facts,
-        resolver,
-        remapper,
-        path,
-        binding,
-        follow::Want::Queue,
-    )?;
-    Some(crate::types::QueueKey {
-        queue_file: definitions.get(&queue_name)?.clone(),
-        queue_name,
-    })
-}
-
 #[path = "factory_resolve_declarations.rs"]
 mod declarations;
 
+pub(crate) use binding::binding_queue;
 pub(super) use declarations::{declaring_files, definition_files, field_only_queue_names};
 pub(super) use follow::{lookup_queue_origin, names_a_queue};

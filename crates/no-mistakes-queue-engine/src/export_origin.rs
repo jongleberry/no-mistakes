@@ -46,6 +46,7 @@ pub struct FollowedExport {
 pub enum FollowKind {
     Value,
     Stable,
+    JobName,
 }
 
 pub fn follow_export<R: ImportResolverFacade>(
@@ -60,7 +61,7 @@ pub fn follow_export<R: ImportResolverFacade>(
         facts,
         resolver,
         remapper,
-        stable: kind == FollowKind::Stable,
+        kind,
         visited: HashSet::new(),
         origins: Vec::new(),
         no_facts: BTreeSet::new(),
@@ -99,7 +100,7 @@ struct Walk<'a, R> {
     facts: &'a HashMap<PathBuf, FileFacts>,
     resolver: &'a R,
     remapper: &'a dyn PathRemapper,
-    stable: bool,
+    kind: FollowKind,
     visited: HashSet<(PathBuf, String, bool)>,
     origins: Vec<(ExportOrigin, String, bool)>,
     no_facts: BTreeSet<PathBuf>,
@@ -124,10 +125,13 @@ impl<R: ImportResolverFacade> Walk<'_, R> {
             self.no_facts.insert(path.to_path_buf());
             return;
         };
-        if self.stable && file.blocked_enqueue_exports.contains(export) {
+        if self.kind == FollowKind::JobName && file.mutable_exported_strings.contains(export) {
             return;
         }
-        match decide(file, export, self.stable) {
+        if self.kind == FollowKind::Stable && file.blocked_enqueue_exports.contains(export) {
+            return;
+        }
+        match decide(file, export, self.kind == FollowKind::Stable) {
             Step::Follow(specifier, imported) => {
                 self.follow(path, &specifier, &imported, bound_default);
             }

@@ -79,10 +79,15 @@ pub(in crate::tests) fn deleted_import_tests(
             }
         }
     }
+    if let HookScope::Recover(possible, _) | HookScope::Playwright(_, _, possible, _) = hooks {
+        for test in possible.values_mut() {
+            test.dedup_reasons_from(0);
+        }
+    }
     let mut tests: Vec<_> = selected
         .into_iter()
         .filter(|(path, _)| catalog.is_none_or(|(_, files)| files.contains(path)))
-        .map(|(_, test)| test)
+        .map(|(_, test)| test.unique_reasons())
         .collect();
     tests.sort_by(|a, b| a.test_file.cmp(&b.test_file));
     Ok(tests)

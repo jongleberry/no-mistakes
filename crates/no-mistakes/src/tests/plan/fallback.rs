@@ -61,12 +61,12 @@ pub(super) fn global_fallback_plan(
                 test_file: rel_test.clone(),
                 confidence: Confidence::High,
                 targets: Vec::new(),
-                reasons: vec![ImpactReason {
-                    changed_file: relative_changed.clone(),
-                    path: vec![relative_changed.clone(), rel_test],
-                    via: vec!["global configuration".to_string()],
-                    via_details: Vec::new(),
-                }],
+                reasons: vec![ImpactReason::new(
+                    relative_changed.clone(),
+                    vec![relative_changed.clone(), rel_test],
+                    vec!["global configuration".to_string()],
+                    Vec::new(),
+                )],
             });
         }
         selected_tests.sort_by(|a, b| a.test_file.cmp(&b.test_file));

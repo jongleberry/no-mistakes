@@ -10,6 +10,10 @@ pub(super) fn event(node: Node<'_>, source: &str) -> Event {
     let name = || field(node, source, "name").unwrap_or_default();
     match node.kind() {
         "class" | "module" => Event::Enter(name().into()),
+        "singleton_class" => Event::Enter(format!(
+            "<<{}",
+            field(node, source, "value").unwrap_or("self")
+        )),
         "method" => Event::Callable(name().into()),
         "singleton_method" => {
             let receiver = field(node, source, "object").unwrap_or_default();

@@ -34,26 +34,42 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/decisions.rb",
           "line": 41,
-          "message": "function `Billing::Plan::wrap::<closure>#1efb998975f5b113` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "message": "function `Billing::Plan::wrap::<closure>` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
           "rule": "complexity",
           "sourceLine": "f = ->(x) { x ? 1 : 0 }",
-          "target": "Billing::Plan::wrap::<closure>#1efb998975f5b113"
+          "target": "Billing::Plan::wrap::<closure>"
         },
         {
           "file": "src/decisions.rb",
           "line": 42,
-          "message": "function `Billing::Plan::wrap::<closure>#3644eee5fae72f62` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "message": "function `Billing::Plan::wrap::<closure>#2` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
           "rule": "complexity",
           "sourceLine": "rows.map do |row|",
-          "target": "Billing::Plan::wrap::<closure>#3644eee5fae72f62"
+          "target": "Billing::Plan::wrap::<closure>#2"
         },
         {
           "file": "src/decisions.rb",
           "line": 45,
-          "message": "function `Billing::Plan::wrap::<closure>#af3517f4f162e972` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "message": "function `Billing::Plan::wrap::<closure>#3` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
           "rule": "complexity",
           "sourceLine": "rows.map { |x| x if x }",
-          "target": "Billing::Plan::wrap::<closure>#af3517f4f162e972"
+          "target": "Billing::Plan::wrap::<closure>#3"
+        },
+        {
+          "file": "src/decisions.rb",
+          "line": 51,
+          "message": "function `Settings::value` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "def value(flag)",
+          "target": "Settings::value"
+        },
+        {
+          "file": "src/decisions.rb",
+          "line": 56,
+          "message": "function `Settings::<<self::value` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "def value(flag)",
+          "target": "Settings::<<self::value"
         }
       ],
       "warnings": []

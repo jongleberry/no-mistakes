@@ -46,3 +46,15 @@ module Billing
     end
   end
 end
+
+class Settings
+  def value(flag)
+    flag ? 1 : 0
+  end
+
+  class << self
+    def value(flag)
+      flag ? 1 : 0
+    end
+  end
+end

@@ -13,7 +13,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
 pub(super) struct ClosureCall {
-    pub(super) offset: u32,
+    pub(super) end: u32,
     pub(super) line: usize,
     pub(super) id: u32,
     pub(super) uncertain: Option<FindingKind>,
@@ -82,11 +82,11 @@ impl Walker<'_, '_> {
         tx: TxState,
         calls: Vec<ClosureCall>,
         caller: &mut Scope,
-        direct: Option<u32>,
+        eager: &[u32],
     ) {
         let mut pending = calls.into_iter();
         while let Some(ClosureCall {
-            offset,
+            end,
             line,
             id,
             uncertain,
@@ -130,7 +130,7 @@ impl Walker<'_, '_> {
                 id,
                 owner,
                 &inner,
-                uncertain.is_some() || direct != Some(offset),
+                uncertain.is_some() || !eager.contains(&end),
             );
             self.effects
                 .restore_frame(outer, &scope, caller, pending.as_mut_slice());

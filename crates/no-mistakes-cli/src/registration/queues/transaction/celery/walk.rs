@@ -9,6 +9,24 @@ use no_mistakes_rules_queues::queue_no_enqueue_in_transaction::options::Targets;
 use ruff_python_ast::{Expr, ModModule, Stmt};
 use ruff_text_size::Ranged;
 
+// Direct call arguments execute before the enclosing call. Stop at other
+// expression forms because a short circuit can skip their effects.
+fn eager_calls(expr: &Expr, ends: &mut Vec<u32>) {
+    let Expr::Call(call) = expr else {
+        return;
+    };
+    eager_calls(&call.func, ends);
+    for arg in call
+        .arguments
+        .args
+        .iter()
+        .chain(call.arguments.keywords.iter().map(|k| &k.value))
+    {
+        eager_calls(arg, ends);
+    }
+    ends.push(call.end().to_u32());
+}
+
 pub(super) type Violation = (usize, &'static str, FindingKind);
 
 pub(super) fn violations(
@@ -71,10 +89,15 @@ impl Walker<'_, '_> {
         {
             super::calls::inspect_calls(self.source, self.targets, expr, scope, state, out, cond);
             if !out.closures.is_empty() {
-                let calls = std::mem::take(&mut out.closures);
-                let direct =
-                    (!cond && matches!(expr, Expr::Call(_))).then(|| expr.start().to_u32());
-                self.follow_nested(in_tx, calls, scope, direct);
+                let mut calls = std::mem::take(&mut out.closures);
+                // The visitor sees the enclosing call first. Closing offsets
+                // put inner calls before it and preserve sibling order.
+                calls.sort_by_key(|call| call.end);
+                let mut eager = Vec::new();
+                if !cond {
+                    eager_calls(expr, &mut eager);
+                }
+                self.follow_nested(in_tx, calls, scope, &eager);
             }
             return;
         }

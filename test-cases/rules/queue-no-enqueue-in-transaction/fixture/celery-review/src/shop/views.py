@@ -93,7 +93,7 @@ def expression_order(order):
 def change_task(order):
     task = send_receipt
 
-    def dispatch():
+    def dispatch(*args):
         task.delay(order)
 
     def disable():
@@ -119,3 +119,7 @@ def change_task(order):
 
     with transaction.atomic():
         enable_and_dispatch()
+        dispatch(disable())
+        dispatch(enable())
+        dispatch(disable(), enable())
+        dispatch(enable(), disable())

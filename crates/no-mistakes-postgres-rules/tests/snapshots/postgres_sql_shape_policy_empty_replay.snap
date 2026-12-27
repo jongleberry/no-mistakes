@@ -249,7 +249,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "Skipped postgres-sql-shape-policy: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+        "Skipped postgres-sql-shape-policy: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations",
+        "postgres-sql-shape-policy: options.include [\"quiet/**\"] matches no supported source files. Check the paths and the languages supported by postgres-sql-shape-policy."
       ]
     }
   },

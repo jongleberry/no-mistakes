@@ -12,7 +12,8 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "Skipped postgres-bounded-statements: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+        "Skipped postgres-bounded-statements: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations",
+        "postgres-bounded-statements: include [\"queries/read.sql\"] matches no supported source files. Check the paths and the languages supported by postgres-bounded-statements."
       ]
     }
   },
@@ -57,7 +58,8 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "Skipped postgres-explicit-columns: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+        "Skipped postgres-explicit-columns: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations",
+        "postgres-explicit-columns: include [\"queries/absent.sql\"] matches no supported source files. Check the paths and the languages supported by postgres-explicit-columns."
       ]
     }
   },
@@ -71,7 +73,8 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "Skipped postgres-explicit-columns: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+        "Skipped postgres-explicit-columns: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations",
+        "postgres-explicit-columns: include [\"queries/read.sql\"] matches no supported source files. Check the paths and the languages supported by postgres-explicit-columns."
       ]
     }
   },
@@ -102,7 +105,8 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         }
       ],
       "warnings": [
-        "Skipped postgres-json-relation-ids: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+        "Skipped postgres-json-relation-ids: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations",
+        "postgres-json-relation-ids: include [\"queries/absent.sql\"] matches no supported source files. Check the paths and the languages supported by postgres-json-relation-ids."
       ]
     }
   },
@@ -116,7 +120,8 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "Skipped postgres-json-relation-ids: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+        "Skipped postgres-json-relation-ids: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations",
+        "postgres-json-relation-ids: include [\"queries/read.sql\"] matches no supported source files. Check the paths and the languages supported by postgres-json-relation-ids."
       ]
     }
   },
@@ -130,7 +135,8 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "Skipped postgres-explicit-columns: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+        "Skipped postgres-explicit-columns: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations",
+        "postgres-explicit-columns: include [\"01_accounts.sql\"] matches no supported source files. Check the paths and the languages supported by postgres-explicit-columns."
       ]
     }
   },
@@ -175,7 +181,8 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         }
       ],
       "warnings": [
-        "Skipped postgres-required-predicates: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+        "Skipped postgres-required-predicates: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations",
+        "postgres-required-predicates: include [\"queries/absent.sql\"] matches no supported source files. Check the paths and the languages supported by postgres-required-predicates."
       ]
     }
   }

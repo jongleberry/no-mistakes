@@ -1,8 +1,10 @@
 use super::*;
 
 fn check(config: &str, only: &[&str]) -> check_runner::CheckResults {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/codebase-analysis/rule-input-warnings/fixture");
+    let root = no_mistakes_invocation::RepoPath::resolve_os_path(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../test-cases/codebase-analysis/rule-input-warnings/fixture",
+    );
     check_runner::run_all_with_options(
         root,
         Some(config.into()),

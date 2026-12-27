@@ -102,6 +102,9 @@ fn tsconfig_gate_coverage_json_matches_snapshot() {
         ("tolerated_failure_needs", "tolerated-failure-needs"),
         ("unsupported_case", "unsupported-case-expression"),
         ("no_check", "no-check"),
+        ("tolerated_source", "tolerated-source"),
+        ("sourced_lantern", "sourced-lantern"),
+        ("sourced_effects", "sourced-effects"),
         ("retried_checkout", "retried-checkout"),
     ] {
         let (root, config) = in_fixture(name);

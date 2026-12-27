@@ -239,3 +239,36 @@ fn symlinked_oxlint_configs_stay_unproven() {
         ],
     );
 }
+
+#[test]
+fn oxlint_override_exclusions_preserve_the_previous_level() {
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[])));
+    let config = config::load(
+        &root(),
+        &options(Linter::Oxlint, "exclusions.json"),
+        &sources,
+    )
+    .unwrap();
+    let proven = |file: &str, id: &str| {
+        config
+            .level(&format!("configs/validation/{file}"), id)
+            .shortfall()
+            .is_none()
+    };
+    for file in [
+        "vendor/deep/a.ts",
+        "deep/a.made.ts",
+        "task.ts",
+        "src/a.ts",
+        "a.js",
+    ] {
+        assert!(proven(file, "no-var"), "{file}");
+    }
+    for file in ["vendor/manual.ts", "deep/task.ts", "src/deep/a.ts", "a.ts"] {
+        assert!(!proven(file, "no-var"), "{file}");
+    }
+    assert!(proven("deep/a.js", "no-proto"));
+    assert!(!proven("vendor/a.js", "no-proto"));
+    assert!(!proven("a.ts", "no-eval"));
+    assert!(!proven("a.ts", "no-with"));
+}

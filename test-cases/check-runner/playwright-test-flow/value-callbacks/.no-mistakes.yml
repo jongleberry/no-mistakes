@@ -1,0 +1,6 @@
+tests:
+  playwright:
+    configs: playwright.config.mts
+rules:
+  - rule: playwright-test-flow
+    tests: { playwright: [chromium] }

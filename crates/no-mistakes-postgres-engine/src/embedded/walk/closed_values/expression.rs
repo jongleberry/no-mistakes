@@ -161,6 +161,10 @@ pub(super) fn select(objects: Vec<Arm>, keys: Vec<Arm>) -> Option<Vec<Arm>> {
                 (Node::Object(fields), Node::Index(index)) => {
                     fields.get(&index.to_string()).cloned()
                 }
+                (Node::Text(text), Node::Index(index)) => {
+                    let unit = text.encode_utf16().nth(*index)?;
+                    char::from_u32(unit.into()).map(|c| Node::Text(c.to_string()))
+                }
                 (Node::Array(items), Node::Index(index)) => items.get(*index).cloned(),
                 (Node::Array(items), Node::Text(name)) => {
                     let index = name.parse::<usize>().ok()?;

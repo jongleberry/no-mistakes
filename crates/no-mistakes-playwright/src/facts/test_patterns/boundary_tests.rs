@@ -24,3 +24,15 @@ fn playwright_pattern_unsupported_entries_have_property_locations() {
     assert!(!regex.is_match("/tests/ſ.e2e.ts"));
     assert!(!regex.is_match("/tests/example.e2e.ts\n"));
 }
+
+#[test]
+fn playwright_single_dots_count_utf16_code_units() {
+    let root = fixture_path(&["playwright-configs", "regexp-dots"]);
+    let config = load_many(&root, &[root.join("playwright.config.ts")], None).unwrap();
+    let patterns = &config.projects[0].pattern_options.test_match;
+    assert!(patterns.warnings.is_empty());
+    assert!(patterns.regex_matches(&root.join("tests/browser/home.test.ts")));
+    assert!(patterns.regex_matches(&root.join("tests/browser/🚀.testéts")));
+    assert!(!patterns.regex_matches(&root.join("tests/browser/home.test🚀ts")));
+    assert!(!patterns.regex_matches(&root.join("tests/other/home.test.ts")));
+}

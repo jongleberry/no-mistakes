@@ -3,7 +3,28 @@ use regex::{Regex, RegexBuilder};
 use std::iter::Peekable;
 use std::str::Chars;
 
-pub(super) fn compile(pattern: &str, flags: RegExpFlags) -> Option<Regex> {
+#[derive(Clone, Debug)]
+pub struct FileRegex {
+    regex: Regex,
+    code_units: bool,
+}
+
+impl FileRegex {
+    pub fn is_match(&self, path: &str) -> bool {
+        if !self.code_units || !path.contains(|ch: char| ch.len_utf16() == 2) {
+            return self.regex.is_match(path);
+        }
+        // Non-u literals and positive classes here are ASCII only. Surrogates
+        // can only match a wildcard, so give each half its own non-ASCII scalar.
+        let units: String = path
+            .encode_utf16()
+            .map(|unit| char::from_u32(u32::from(unit)).unwrap_or(char::REPLACEMENT_CHARACTER))
+            .collect();
+        self.regex.is_match(&units)
+    }
+}
+
+pub(super) fn compile(pattern: &str, flags: RegExpFlags) -> Option<FileRegex> {
     if flags.contains(RegExpFlags::V) {
         return None;
     }
@@ -13,18 +34,21 @@ pub(super) fn compile(pattern: &str, flags: RegExpFlags) -> Option<Regex> {
     if flags.contains(RegExpFlags::Y) {
         normalized = format!(r"\A(?:{normalized})");
     }
-    RegexBuilder::new(&normalized)
+    let regex = RegexBuilder::new(&normalized)
         .case_insensitive(flags.contains(RegExpFlags::I) && !ascii_case)
         .multi_line(flags.contains(RegExpFlags::M))
         .dot_matches_new_line(flags.contains(RegExpFlags::S))
         .build()
-        .ok()
+        .ok()?;
+    Some(FileRegex {
+        regex,
+        code_units: !flags.contains(RegExpFlags::U),
+    })
 }
 
 fn normalize(pattern: &str, flags: RegExpFlags, ascii_case: bool) -> Option<String> {
     let unicode = flags.contains(RegExpFlags::U);
     let mut normalized = String::new();
-    let mut depth = 0usize;
     let mut chars = pattern.chars().peekable();
     while let Some(ch) = chars.next() {
         match ch {
@@ -33,20 +57,12 @@ fn normalize(pattern: &str, flags: RegExpFlags, ascii_case: bool) -> Option<Stri
                 let class = character_class(&mut chars, unicode)?;
                 append_class(&class, ascii_case, &mut normalized);
             }
-            '.' => normalized.push_str(wildcard(chars.peek().copied(), depth, flags)?),
+            '.' => normalized.push_str(wildcard(flags)),
             '$' => {
                 require_end_anchor(chars.peek().is_some(), flags)?;
                 normalized.push_str(r"\z");
             }
             '^' if flags.contains(RegExpFlags::M) => return None,
-            '(' => {
-                depth += 1;
-                normalized.push(ch);
-            }
-            ')' => {
-                depth = depth.saturating_sub(1);
-                normalized.push(ch);
-            }
             _ => append_literal(ch, unicode, ascii_case, &mut normalized)?,
         }
     }
@@ -99,17 +115,12 @@ fn append_class(class: &str, ascii_case: bool, normalized: &mut String) {
     }
 }
 
-fn wildcard(next: Option<char>, depth: usize, flags: RegExpFlags) -> Option<&'static str> {
-    // Non-u JS regexes count UTF-16 code units. Only ungrouped
-    // wildcard runs are compatible with scalar matching on paths.
-    if !flags.contains(RegExpFlags::U) && (depth != 0 || !matches!(next, Some('*' | '+'))) {
-        return None;
-    }
+fn wildcard(flags: RegExpFlags) -> &'static str {
     if flags.contains(RegExpFlags::S) {
-        return Some(".");
+        return ".";
     }
     // ECMAScript's dot excludes all four line terminators.
-    Some(r"[^\n\r\u{2028}\u{2029}]")
+    r"[^\n\r\u{2028}\u{2029}]"
 }
 
 fn require_end_anchor(has_next: bool, flags: RegExpFlags) -> Option<()> {

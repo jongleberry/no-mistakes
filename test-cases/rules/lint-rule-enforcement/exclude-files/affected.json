@@ -1,0 +1,7 @@
+{
+  "rules": {"no-var": "error", "no-eval": "error"},
+  "overrides": [
+    {"files": ["**/*.ts"], "excludeFiles": ["./task.ts"], "rules": {"no-var": "off"}},
+    {"files": ["**/*.ts"], "excludeFiles": ["vendor/**"], "rules": {"no-eval": "warn"}}
+  ]
+}

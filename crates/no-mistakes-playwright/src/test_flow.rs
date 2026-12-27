@@ -132,6 +132,36 @@ pub enum TemplatePart {
     Substitution(Option<SymbolId>),
 }
 
+#[derive(Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
+pub enum CallbackKind {
+    #[default]
+    Safe,
+    Awaited,
+    Response,
+    Request,
+    Dialog,
+    Route,
+    PendingOp,
+    ImmediateOp,
+}
+
+impl CallbackKind {
+    // Only a matching registration on a tracked page establishes the event type.
+    pub(super) fn without_event(self) -> Self {
+        match self {
+            Self::Response | Self::Request | Self::Dialog | Self::Route => Self::ImmediateOp,
+            other => other,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Default)]
+pub struct CallbackParamUse {
+    pub unawaited: bool,
+    pub kind: CallbackKind,
+    pub is_async: bool,
+}
+
 pub enum Value {
     Binding(SymbolId),
     Import(ImportRef),
@@ -140,11 +170,13 @@ pub enum Value {
     Text(Arc<str>),
     Number(f64),
     Member(Box<Value>, String),
+    ConsoleLog(Arc<str>, Vec<Value>),
     Call(Box<Value>, Vec<Value>, bool),
+    Await(Box<Value>),
     Spread(Box<Value>),
-    Callback(ContainerReferences, bool),
+    Callback(ContainerReferences, CallbackParamUse),
     PromiseAll(Vec<Value>, bool),
-    New(Option<ImportRef>, Vec<Value>),
+    New(Box<Value>, Vec<Value>),
     Template(ContainerReferences, Vec<TemplatePart>),
     Container(Box<containers::ContainerFacts>),
     OpaqueFixture,

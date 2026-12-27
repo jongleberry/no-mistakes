@@ -74,9 +74,9 @@ impl EffectiveConfig {
         // mirroring node_module_mode. Neither is confirmed across this gap.
         self.module_shadowed = true;
         self.custom_conditions_shadowed = true;
-        // Preserve the readable value for confirmed edges. A later unread base
-        // can override an inherited opt-out for planning purposes.
-        self.json_shadowed = self.resolve_json.flatten() == Some(false);
+        // A missing base can enable JSON even with a known resolution mode.
+        // Keep the readable value for confirmed edges until a later setting wins.
+        self.json_shadowed = self.resolve_json.flatten() != Some(true);
         self.module_resolution = None;
     }
 

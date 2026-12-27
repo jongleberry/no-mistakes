@@ -1,5 +1,6 @@
 //! Lowers a top-level helper's AST to a [`Program`].
 
+mod arrays;
 mod columns;
 mod compound;
 mod expr;

@@ -1,8 +1,10 @@
 use super::Modules;
-use crate::test_flow::{Function, Value};
+use crate::test_flow::{CallbackKind, Function, Value};
 use no_mistakes_ts_facts::fx::FxHashMap;
 use std::{cell::Cell, path::Path, rc::Rc, sync::Arc};
 
+mod arguments;
+pub(super) use arguments::ExpandedArgs;
 mod bind;
 mod construct;
 pub(in crate::test_flow::evaluate) use bind::{bind, bind_target, eval_record, with_records};
@@ -40,7 +42,14 @@ impl<T: Clone> Record<T> {
     }
 
     pub(super) fn any(&self, test: fn(&T) -> bool) -> bool {
-        self.fields.values().any(test)
+        test(&self.written) || self.fields.values().any(test)
+    }
+
+    pub(super) fn max_callback_kind(&self, kind: fn(&T) -> CallbackKind) -> CallbackKind {
+        self.fields
+            .values()
+            .map(kind)
+            .fold(kind(&self.written), Ord::max)
     }
 }
 
@@ -49,9 +58,13 @@ pub(super) trait HelperValue: Clone {
     /// A parameter the call left out, which JavaScript sees as `undefined`.
     fn absent() -> Self;
     fn is_absent(&self) -> bool;
+    fn is_pending_callback(&self) -> bool;
     fn is_unknown_event(&self) -> bool;
     fn opaque_fixture() -> Self;
     fn is_opaque_fixture(&self) -> bool;
+    fn callback_kind(&self) -> CallbackKind;
+    fn allow_event(&mut self, kind: CallbackKind);
+    fn callback_marker(kind: CallbackKind) -> Self;
     fn literal(value: &Value) -> Self;
     fn record(record: Rc<Record<Self>>) -> Self;
     fn as_record(&self) -> Option<&Record<Self>>;
@@ -62,23 +75,18 @@ pub(super) trait HelperValue: Clone {
     fn handle(&self) -> Option<super::handles::Handle>;
 }
 
-/// The expanded arguments of one call, aligned with their original expressions.
-pub(super) struct ExpandedArgs<'v, T> {
-    pub evaluated: Vec<T>,
-    pub sources: Vec<Option<&'v Value>>,
-    pub opaque_spread: bool,
-    pub awaited: bool,
-}
-
 /// Both evaluators bind parameters the same way; only their booleans differ.
 macro_rules! impl_helper_value {
-    ($ty:ty, $carries:path $(, $boolean:ident)?) => {
+    ($ty:ty, $carries:path, $has_awaited_callback:path $(, $boolean:ident)?) => {
         impl $crate::test_flow::evaluate::helpers::HelperValue for $ty {
             fn unknown() -> Self {
                 Self::Other
             }
             fn absent() -> Self {
                 Self::Absent
+            }
+            fn is_pending_callback(&self) -> bool {
+                matches!(self, Self::PendingCallback)
             }
             fn is_absent(&self) -> bool {
                 matches!(self, Self::Absent)
@@ -91,6 +99,17 @@ macro_rules! impl_helper_value {
             }
             fn is_opaque_fixture(&self) -> bool {
                 matches!(self, Self::OpaqueFixture)
+            }
+            fn callback_kind(&self) -> $crate::test_flow::CallbackKind {
+                $has_awaited_callback(self)
+            }
+            fn allow_event(&mut self, kind: $crate::test_flow::CallbackKind) {
+                if matches!(self, Self::Callback(actual) if *actual == kind) {
+                    *self = Self::Callback($crate::test_flow::CallbackKind::Safe);
+                }
+            }
+            fn callback_marker(kind: $crate::test_flow::CallbackKind) -> Self {
+                Self::Callback(kind)
             }
             fn literal(value: &$crate::test_flow::Value) -> Self {
                 match value {

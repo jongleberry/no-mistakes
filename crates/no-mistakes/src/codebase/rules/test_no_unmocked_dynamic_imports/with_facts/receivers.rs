@@ -17,7 +17,7 @@ impl ReceiverAudit {
             .ts
             .get(file)
             .and_then(|f| f.dynamic_imports.as_ref())
-            .is_some_and(|facts| !facts.receiver_imports.is_empty())
+            .is_some_and(|facts| !facts.receiver_imports.is_empty() || !facts.bun.unread.is_empty())
         {
             self.0.insert(file.to_path_buf());
         }
@@ -36,6 +36,19 @@ impl ReceiverAudit {
                 .get(&path)
                 .and_then(|f| f.dynamic_imports.as_ref())
                 .expect("only files with receiver imports were recorded");
+            for &line in &facts.bun.unread {
+                let file = relative_slash_path(root, &path);
+                findings.push(RuleFinding {
+                    causes: Vec::new(),
+                    uncovered_lines: Vec::new(),
+                    rule: super::super::RULE_ID.to_owned(),
+                    line,
+                    message: format!("{file}:{line}: cannot read Bun mock.module registration. Use a literal module name and a factory."),
+                    file,
+                    import: None,
+                    target: Some("unanalyzable".to_owned()),
+                });
+            }
             for (line, origin) in &facts.receiver_imports {
                 if !origin
                     .module

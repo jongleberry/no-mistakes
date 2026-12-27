@@ -13,6 +13,13 @@ rules:
 
 Named `bun:test` imports and default or named `node:test` imports are recognized.
 
+## Bun
+
+Bun tests registered with `test.if`, `test.skipIf`, `test.todoIf`,
+`test.concurrent` or `test.serial` can repeat the same body as a plain test.
+The check skips parameterized `test.each` cases because the rows supply
+different inputs to one body.
+
 ## Options and defaults
 
 Set the required rule-level `include` to the JavaScript, TypeScript, Rust

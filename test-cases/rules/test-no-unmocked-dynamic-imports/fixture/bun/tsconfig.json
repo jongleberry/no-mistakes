@@ -1,0 +1,1 @@
+{"compilerOptions":{"paths":{"@dep":["./dep.ts"]}}}

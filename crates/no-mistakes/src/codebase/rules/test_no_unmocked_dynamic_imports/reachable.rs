@@ -25,10 +25,11 @@ pub(super) fn collect_with_deferred_suppression(
     ctx: ReachableContext<'_>,
     test_file: &Path,
     mocks: &HashSet<PathBuf>,
+    delayed: &HashSet<PathBuf>,
     dependency_cache: &DashMap<PathBuf, Arc<Vec<PathBuf>>>,
     defer_suppression: bool,
 ) -> Result<ReachableResult> {
-    deferred::collect(ctx, test_file, mocks, dependency_cache, defer_suppression)
+    deferred::collect(ctx, test_file, mocks, delayed, dependency_cache, defer_suppression)
 }
 
 pub(super) struct ReachableContext<'a> {

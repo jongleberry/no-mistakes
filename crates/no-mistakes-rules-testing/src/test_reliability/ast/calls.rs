@@ -1,5 +1,5 @@
 use super::super::playwright_provenance::{ImportRef, WrapperCall};
-use super::bindings::Runner::{Bun, Jest, Playwright};
+use super::bindings::Runner::{Jest, Playwright};
 use super::configs::{Choices, ChoicesFeasibility, RetryEval};
 use super::playwright_bindings::ValueTrace;
 use super::{literal_object, property, Collector, Origin, Shape};
@@ -78,13 +78,13 @@ impl<'ast> Collector<'_, 'ast> {
             };
             return Some((TestCall::RetryOptions("Vitest retry"), origin, None));
         }
+        if self.bindings.bun_registration(&call.callee) {
+            return Some((TestCall::RetryOptions("Bun retry"), Origin::Standard, None));
+        }
         let Some((runner, members)) = self.bindings.call(&call.callee) else {
             return self.playwright_fixture_call(call);
         };
         let (kind, origin) = match (runner, members.as_slice()) {
-            (Bun, ["test" | "it"] | ["test" | "it", "only" | "skip"]) => {
-                (TestCall::RetryOptions("Bun retry"), Origin::Standard)
-            }
             (Playwright, ["test", "describe", "configure"]) => {
                 (TestCall::PlaywrightConfigure, Origin::Playwright)
             }

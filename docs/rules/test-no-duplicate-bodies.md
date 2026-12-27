@@ -57,6 +57,13 @@ determine visibility, just as a standalone check does.
 Other files in that checkout stay outside repository globs. A file selected
 only this way contributes suppression directives only for this rule.
 
+## Bun
+
+Bun tests registered with `test.if`, `test.skipIf`, `test.todoIf`,
+`test.concurrent` or `test.serial` can repeat the same body as a plain test.
+The check skips parameterized `test.each` cases because the rows supply
+different inputs to one body.
+
 ## Why and when
 
 Two different titles can give the impression that a suite covers two

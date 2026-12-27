@@ -16,8 +16,9 @@ pub(super) enum Registration {
 impl Runner {
     fn supports_factory(self, modifier: &str) -> bool {
         match self {
-            Self::Vitest | Self::Global => true,
-            Self::Bun | Self::Jest => modifier == "each",
+            Self::Vitest | Self::Global => !matches!(modifier, "if" | "todoIf"),
+            Self::Bun => matches!(modifier, "each" | "if" | "skipIf" | "todoIf"),
+            Self::Jest => modifier == "each",
             Self::Node | Self::Playwright => false,
         }
     }
@@ -35,6 +36,12 @@ pub(super) fn registration<'a>(
     let binding = registration_binding(callee, curried)?;
     let (name, runner) = binding_name(semantic, binding.identifier)?;
     let kind = match (name.as_ref(), binding.describe, curried) {
+        ("test" | "it", false, true)
+            if runner == Runner::Bun
+                && matches!(binding.factory, Some("if" | "skipIf" | "todoIf")) =>
+        {
+            Registration::Test
+        }
         ("test" | "it", false, false) => Registration::Test,
         ("test", true, _) | ("describe", false, _) => Registration::Suite,
         ("suite", false, _) if runner == Runner::Node => Registration::Suite,
@@ -66,12 +73,16 @@ struct RegistrationBinding<'a> {
     node_supported: bool,
     todo: bool,
     suite_mode: bool,
+    serial_test: bool,
     playwright_only: bool,
     playwright_supported: bool,
 }
 
 impl RegistrationBinding<'_> {
     fn supports_runner(&self, runner: Runner) -> bool {
+        if self.serial_test {
+            return runner == Runner::Bun;
+        }
         match runner {
             Runner::Node => self.node_supported,
             Runner::Playwright => self.playwright_supported,
@@ -106,7 +117,9 @@ fn registration_binding<'a>(
             "serial" | "parallel" => suite_mode = true,
             "fail" | "fixme" => playwright_only = true,
             "todo" => todo = true,
-            modifier @ ("skipIf" | "runIf" | "each" | "for") if curried => factory = Some(modifier),
+            modifier @ ("if" | "todoIf" | "skipIf" | "runIf" | "each" | "for") if curried => {
+                factory = Some(modifier)
+            }
             "describe" if !describe => describe = true,
             _ => return None,
         }
@@ -115,7 +128,7 @@ fn registration_binding<'a>(
     let Expression::Identifier(identifier) = callee else {
         return None;
     };
-    if suite_mode && !describe {
+    if suite_mode && !describe && chain != ["", "", "serial"] {
         return None;
     }
     Some(RegistrationBinding {
@@ -127,6 +140,7 @@ fn registration_binding<'a>(
             && (!todo || (members == 1 && !curried)),
         todo,
         suite_mode,
+        serial_test: suite_mode && !describe,
         playwright_only,
         playwright_supported: members <= chain.len()
             && matches!(

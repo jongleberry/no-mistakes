@@ -3,6 +3,24 @@ use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{Expression, IdentifierReference};
 
 impl Bindings<'_, '_> {
+    pub(in super::super) fn bun_registration(&self, callee: &Expression<'_>) -> bool {
+        let callee = unwrap_ts_wrappers(callee);
+        let (target, factory) = match callee {
+            Expression::CallExpression(call) => (&call.callee, true),
+            other => (other, false),
+        };
+        let Some((Runner::Bun, chain)) = self.call(target) else {
+            return false;
+        };
+        matches!(
+            (chain.as_slice(), factory),
+            (
+                ["test" | "it"] | ["test" | "it", "only" | "skip" | "concurrent" | "serial"],
+                false
+            ) | (["test" | "it", "if" | "skipIf" | "todoIf" | "each"], true)
+        )
+    }
+
     /// Whether calling `callee` registers a Vitest test or suite. The answer
     /// holds whether the name is a Vitest global.
     pub(in super::super) fn vitest_registration(&self, callee: &Expression<'_>) -> Option<bool> {

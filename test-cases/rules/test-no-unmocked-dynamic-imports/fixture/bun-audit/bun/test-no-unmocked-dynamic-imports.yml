@@ -1,0 +1,10 @@
+version: 2
+tests:
+  bun:
+    projects:
+      unit:
+        include: ["**/*.test.ts"]
+rules:
+  - rule: test-no-unmocked-dynamic-imports
+    tests:
+      bun: [unit]

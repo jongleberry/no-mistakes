@@ -33,6 +33,7 @@ no-mistakes-ts-facts.workspace = true
 oxc_ast = "0.163.0"
 oxc_ast_visit = "0.163.0"
 oxc_semantic = "0.163.0"
+oxc_span = "0.163.0"
 proc-macro2 = { version = "1", default-features = false, features = ["span-locations"] }
 regex = "1"
 rustc-hash = "2.1.3"

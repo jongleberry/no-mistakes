@@ -1,0 +1,286 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "bun": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "test-no-live-repository-scan",
+          "message": "test-no-live-repository-scan: Vitest root matched no files"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "forms.test.ts",
+          "line": 2,
+          "message": "Bun retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test(\"0\", () => expect(1).toBe(1), { retry: 2 });",
+          "target": "Bun retry"
+        },
+        {
+          "file": "forms.test.ts",
+          "line": 2,
+          "message": "Identical test bodies: \"0\" at forms.test.ts:2, \"1\" at forms.test.ts:3, \"2\" at forms.test.ts:4, \"3\" at forms.test.ts:5, \"5\" at forms.test.ts:7, \"6\" at forms.test.ts:8. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test(\"0\", () => expect(1).toBe(1), { retry: 2 });"
+        },
+        {
+          "file": "forms.test.ts",
+          "line": 3,
+          "message": "Bun retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.if(true)(\"1\", () => expect(1).toBe(1), { retry: 2 });",
+          "target": "Bun retry"
+        },
+        {
+          "file": "forms.test.ts",
+          "line": 4,
+          "message": "Bun retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.skipIf(false)(\"2\", () => expect(1).toBe(1), { retry: 2 });",
+          "target": "Bun retry"
+        },
+        {
+          "file": "forms.test.ts",
+          "line": 5,
+          "message": "Bun retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.todoIf(false)(\"3\", () => expect(1).toBe(1), { retry: 2 });",
+          "target": "Bun retry"
+        },
+        {
+          "file": "forms.test.ts",
+          "line": 6,
+          "message": "Bun retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.each([1])(\"4\", () => expect(1).toBe(1), { retry: 2 });",
+          "target": "Bun retry"
+        },
+        {
+          "file": "forms.test.ts",
+          "line": 7,
+          "message": "Bun retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.concurrent(\"5\", () => expect(1).toBe(1), { retry: 2 });",
+          "target": "Bun retry"
+        },
+        {
+          "file": "forms.test.ts",
+          "line": 8,
+          "message": "Bun retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.serial(\"6\", () => expect(1).toBe(1), { retry: 2 });",
+          "target": "Bun retry"
+        },
+        {
+          "file": "integration.test.ts",
+          "import": "nock",
+          "line": 2,
+          "message": "integration.test.ts: integration tests must not use mocking libraries (`nock`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import nock from \"nock\";"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "integration-test-no-mocks",
+            "test-no-duplicate-bodies",
+            "test-no-retries"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "mocks": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "eager.ts",
+          "import": "eager",
+          "line": 1,
+          "message": "dynamic import dependency `eager` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const eager = import(\"eager\");"
+        },
+        {
+          "file": "late.test.ts",
+          "import": "late",
+          "line": 2,
+          "message": "dynamic import dependency `late` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import(\"late\"); mock.module(\"late\", () => ({}));"
+        },
+        {
+          "file": "local.test.ts",
+          "import": "local",
+          "line": 3,
+          "message": "dynamic import dependency `local` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "test(\"other\", () => import(\"local\"));"
+        },
+        {
+          "file": "other.test.ts",
+          "import": "other",
+          "line": 3,
+          "message": "dynamic import dependency `other` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import(\"other\");"
+        },
+        {
+          "file": "shadow.test.ts",
+          "import": "fake",
+          "line": 2,
+          "message": "dynamic import dependency `fake` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "test(\"shadow\", async (mock) => { mock.module(\"fake\", () => ({})); await import(\"fake\"); });"
+        },
+        {
+          "file": "unknown.test.ts",
+          "line": 2,
+          "message": "unknown.test.ts:2: cannot read Bun mock.module registration. Use a literal module name and a factory.",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "mock.module(process.env.TARGET, () => ({}));",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "vitest": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "forms.test.ts",
+          "line": 2,
+          "message": "Identical test bodies: \"0\" at forms.test.ts:2, \"5\" at forms.test.ts:7. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test(\"0\", { retry: 2 }, () => expect(1).toBe(1));"
+        },
+        {
+          "file": "forms.test.ts",
+          "line": 2,
+          "message": "Vitest retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test(\"0\", { retry: 2 }, () => expect(1).toBe(1));",
+          "target": "Vitest retry"
+        },
+        {
+          "file": "forms.test.ts",
+          "line": 3,
+          "message": "Vitest retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.runIf(true)(\"1\", { retry: 2 }, () => expect(1).toBe(1));",
+          "target": "Vitest retry"
+        },
+        {
+          "file": "forms.test.ts",
+          "line": 4,
+          "message": "Vitest retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.skipIf(false)(\"2\", { retry: 2 }, () => expect(1).toBe(1));",
+          "target": "Vitest retry"
+        },
+        {
+          "file": "forms.test.ts",
+          "line": 5,
+          "message": "Vitest retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.skipIf(false)(\"3\", { retry: 2 }, () => expect(1).toBe(1));",
+          "target": "Vitest retry"
+        },
+        {
+          "file": "forms.test.ts",
+          "line": 6,
+          "message": "Vitest retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.each([1])(\"4\", { retry: 2 }, () => expect(1).toBe(1));",
+          "target": "Vitest retry"
+        },
+        {
+          "file": "forms.test.ts",
+          "line": 7,
+          "message": "Vitest retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.concurrent(\"5\", { retry: 2 }, () => expect(1).toBe(1));",
+          "target": "Vitest retry"
+        },
+        {
+          "file": "forms.test.ts",
+          "line": 8,
+          "message": "Vitest retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.sequential(\"6\", { retry: 2 }, () => expect(1).toBe(1));",
+          "target": "Vitest retry"
+        },
+        {
+          "file": "integration.test.ts",
+          "import": "nock",
+          "line": 2,
+          "message": "integration.test.ts: integration tests must not use mocking libraries (`nock`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import nock from \"nock\";"
+        },
+        {
+          "file": "scan.ts",
+          "import": "readdirSync",
+          "line": 2,
+          "message": "live repository scan: `readdirSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "export function scan() { return readdirSync(process.cwd()); }",
+          "target": "live repository scan"
+        },
+        {
+          "file": "vitest.config.ts",
+          "line": 1,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default { test: { retry: 2 } };",
+          "target": "Vitest test.retry"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "integration-test-no-mocks",
+            "test-no-duplicate-bodies",
+            "test-no-live-repository-scan",
+            "test-no-retries"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

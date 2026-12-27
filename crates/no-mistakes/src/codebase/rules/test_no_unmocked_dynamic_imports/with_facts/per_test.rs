@@ -71,6 +71,9 @@ pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResu
         anyhow::bail!("missing dynamic import facts for {}", file.display());
     };
     audit.record(shared, &file);
+    if !facts.bun.unread.is_empty() {
+        return Ok(PerTestResult::default());
+    }
     let mut mocks = manual_mocks.clone();
     mocks.extend(setup_mocks.iter().cloned());
     mocks.extend(resolve_loads(
@@ -98,7 +101,24 @@ pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResu
     };
     mocks.extend(registrations);
     let mut direct_findings = Vec::new();
-    {
+    for import in &facts.dynamic_imports {
+        if !defer_suppression && has_disable_comment(source, import.line as u32, RULE_ID) {
+            continue;
+        }
+        let mut active;
+        let current = if facts.bun.registrations.is_empty() {
+            &mocks
+        } else {
+            active = mocks.clone();
+            active.extend(resolve_loads(
+                &facts.bun.active(import.offset),
+                &file,
+                resolver,
+                graph_files,
+                runtime.map_or_else(|| graph.test_runtime_overlay(), |r| r.0),
+            ));
+            &active
+        };
         let mut check_context = DynamicCheckContext {
             runtime,
             root,
@@ -107,16 +127,19 @@ pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResu
             graph,
             graph_files: Some(graph_files),
             file_universe: Some(visible_files),
-            mocks: &mocks,
+            mocks: current,
             dependency_cache,
             findings: &mut direct_findings,
         };
-        for import in &facts.dynamic_imports {
-            if defer_suppression || !has_disable_comment(source, import.line as u32, RULE_ID) {
-                check_dynamic_import(&mut check_context, import.clone());
-            }
-        }
+        check_dynamic_import(&mut check_context, import.clone());
     }
+    let delayed = resolve_loads(
+        &facts.bun.deferred(),
+        &file,
+        resolver,
+        graph_files,
+        runtime.map_or_else(|| graph.test_runtime_overlay(), |r| r.0),
+    );
     let reachable = reachable::collect_with_deferred_suppression(
         reachable::ReachableContext {
             runtime,
@@ -132,6 +155,7 @@ pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResu
         },
         &file,
         &mocks,
+        &delayed,
         dependency_cache,
         defer_suppression,
     );

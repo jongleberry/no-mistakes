@@ -5,6 +5,26 @@ Requires dynamic imports reachable from tests to be mocked.
 Counterexample: a test reaches `await import("external-lib")` without a manual
 mock.
 
+## Bun
+
+A Bun test can register a replacement before calling a lazy loader.
+A named import, an alias such as `import { mock as stub } from "bun:test"`,
+and `import * as bun from "bun:test"` identify the runner. A local object
+with a method called `module` does not.
+
+```ts
+import { mock, test } from "bun:test";
+mock.module("./dep", () => ({ a: 2 }));
+test("loads the replacement", async () => { await import("./dep"); });
+```
+
+Moving the import above `mock.module` leaves it uncovered. A top-level
+`vi.mock` from `bun:test` is hoisted. A matching Bun preload runs before
+the test module, and a `beforeEach` registration covers test callbacks.
+A mock inside a test does not cover a sibling test. The rule distinguishes
+module initialization from imports inside functions. It cannot reconstruct
+arbitrary call order across modules.
+
 ## Why and when
 
 Use this rule when tests should not accidentally load real optional, network,
@@ -12,7 +32,7 @@ filesystem, or environment-dependent modules through a dynamic import.
 
 ## What it catches/requires
 
-Every dynamic import reachable from a selected Vitest or Jest test must have a
+Every dynamic import reachable from a selected Vitest, Jest or Bun test must have a
 recognized mock. Static imports and the documented bare typed mock specifier
 forms are not findings.
 

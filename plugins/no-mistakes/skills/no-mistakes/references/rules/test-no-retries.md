@@ -10,6 +10,14 @@ Actions retry steps, and opt-in `include`-matched `.config/nextest.toml` /
 `*.nextest.toml` and NUnit `[Retry(N)]` C# files. The rule reports counts
 above the cap and settings whose count it cannot determine.
 
+## Bun
+
+Bun tests can enable retries in the last argument, for example
+`test.serial("load", load, { retry: 2 })`. The same check applies to
+`test.concurrent`, `test.if`, `test.skipIf`, `test.todoIf` and `test.each`.
+A zero retry count passes. This check does not read `[test] retry` in
+`bunfig.toml`.
+
 ## Configuration
 
 ```yaml

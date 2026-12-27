@@ -1927,6 +1927,12 @@ selected sources produce incomplete evidence. Application include/exclude filter
 and source suppressions apply to declaration diagnostics. Config is never executed
 and the rule does not discover repository files.
 
+For Bun, [dynamic import checks](rules/test-no-unmocked-dynamic-imports.md)
+recognize `mock.module`, hoisted `vi.mock` and test preloads.
+[Retry checks](rules/test-no-retries.md) cover test options, while
+[duplicate body checks](rules/test-no-duplicate-bodies.md) exclude
+parameterized cases. Neither rule needs a Vitest import.
+
 Opt-in [`test-no-retries`](rules/test-no-retries.md) checks literal TypeScript
 and JavaScript retry settings for Vitest, Playwright, and Jest, plus supported
 GitHub Actions YAML steps. [`playwright-no-serial`](rules/playwright-no-serial.md)

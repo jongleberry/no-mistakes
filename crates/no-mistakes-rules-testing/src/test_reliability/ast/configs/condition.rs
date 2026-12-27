@@ -80,7 +80,7 @@ impl<'ast> Collector<'_, 'ast> {
                 KeyRelation::Independent => {}
             }
         }
-        if saw_uncomparable {
+        if saw_uncomparable || !self.is_supported_runtime_condition(test, 0) {
             BranchOutcome::Uncomparable
         } else {
             BranchOutcome::Both

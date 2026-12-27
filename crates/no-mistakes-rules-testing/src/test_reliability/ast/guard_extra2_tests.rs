@@ -149,6 +149,14 @@ fn assign_source_caching_ident_spread_and_for_init_guards() {
         serial_flags("const ci = Boolean(process.env.CI); if (ci) { for (test.describe.configure({ mode: ci ? \"parallel\" : \"serial\" }); false;) {} }"),
         (false, false),
     );
+    assert_eq!(
+        serial_flags("if (process.env.RUN_TESTS) test.describe.configure({ mode: process.env.CI === true ? \"serial\" : \"parallel\" });"),
+        (false, true),
+    );
+    assert_eq!(
+        serial_flags("if (process.env.RUN_TESTS) { if (process.env.CI === true) { test.describe.configure({ mode: \"serial\" }); } }"),
+        (false, true),
+    );
 }
 
 #[test]

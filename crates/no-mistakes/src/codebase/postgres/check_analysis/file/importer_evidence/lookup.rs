@@ -4,7 +4,10 @@ use super::{parent, references};
 use no_mistakes_postgres_engine::embedded::{ImportKind, ModuleLiterals};
 use no_mistakes_ts_facts::syntax_helpers::cooked_property_key_name;
 use oxc_ast::{
-    ast::{BindingPattern, Declaration, Expression, ObjectPropertyKind, Program, Statement},
+    ast::{
+        BindingPattern, Declaration, Expression, Function, IdentifierReference, ObjectExpression,
+        ObjectPropertyKind, Program, Statement,
+    },
     AstKind,
 };
 use oxc_semantic::{Semantic, SymbolId};
@@ -63,7 +66,7 @@ pub(in super::super) fn collect(
 }
 
 fn lookup(
-    func: &oxc_ast::ast::Function<'_>,
+    func: &Function<'_>,
     semantic: &Semantic<'_>,
     literals: &ModuleLiterals,
 ) -> Option<(String, BTreeMap<String, String>, Vec<u32>)> {
@@ -71,6 +74,14 @@ fn lookup(
     if func.r#async || func.generator || !calls_only(semantic, name.symbol_id.get()?) {
         return None;
     }
+    let object = lookup_target(func)?;
+    let catalog = private_catalog(semantic, object)?;
+    let (entries, positions) = catalog_entries(catalog, literals)?;
+    Some((name.name.to_string(), entries, positions))
+}
+
+/// The lookup must return exactly the row indexed by its sole parameter.
+fn lookup_target<'a>(func: &'a Function<'_>) -> Option<&'a IdentifierReference<'a>> {
     let [param] = func.params.items.as_slice() else {
         return None;
     };
@@ -91,6 +102,14 @@ fn lookup(
     {
         return None;
     }
+    Some(obj)
+}
+
+/// Only the lookup may reference the module's private const catalog.
+fn private_catalog<'a>(
+    semantic: &Semantic<'a>,
+    obj: &IdentifierReference<'_>,
+) -> Option<&'a ObjectExpression<'a>> {
     let symbol = semantic
         .scoping()
         .get_root_binding(obj.name.as_str().into())?;
@@ -118,6 +137,14 @@ fn lookup(
     let Expression::ObjectExpression(catalog) = &cast.expression else {
         return None;
     };
+    Some(catalog)
+}
+
+/// Keep each accepted reference position for the subsequent write check.
+fn catalog_entries(
+    catalog: &ObjectExpression<'_>,
+    literals: &ModuleLiterals,
+) -> Option<(BTreeMap<String, String>, Vec<u32>)> {
     let mut entries = BTreeMap::new();
     let mut positions = Vec::new();
     for property in &catalog.properties {
@@ -139,5 +166,5 @@ fn lookup(
         literals.get(&value.name, ImportKind::Record)?;
         positions.push(value.span.start);
     }
-    (entries.len() <= 64).then(|| (name.name.to_string(), entries, positions))
+    (entries.len() <= 64).then_some((entries, positions))
 }

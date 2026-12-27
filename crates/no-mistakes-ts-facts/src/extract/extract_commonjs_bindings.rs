@@ -69,7 +69,13 @@ impl ImportCollector {
         }
         let scope = self.current_lexical_scope_id();
         for declarator in &declaration.declarations {
-            let Some(specifier) = declarator.init.as_ref().and_then(awaited_module) else {
+            // Wrappers preserve the binding, but startup classification stays conservative.
+            let Some(Expression::AwaitExpression(wait)) =
+                declarator.init.as_ref().map(Expression::get_inner_expression)
+            else {
+                continue;
+            };
+            let Some(specifier) = literal_import_module(wait.argument.get_inner_expression()) else {
                 continue;
             };
             visit_load_bindings(&declarator.id, &[], |local, imported, kind| {

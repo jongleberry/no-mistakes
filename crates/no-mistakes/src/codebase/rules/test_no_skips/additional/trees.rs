@@ -130,6 +130,11 @@ pub(super) fn calls(root: Node<'_>, source: &str, php: bool, cases: &mut Cases) 
             "member_call_expression" if php && field(node, "object", source) == "$this" => {
                 field(node, "name", source)
             }
+            "scoped_call_expression"
+                if php && matches!(field(node, "scope", source), "self" | "static" | "parent") =>
+            {
+                field(node, "name", source)
+            }
             "call" if !php && deferred(node, source) => continue,
             "call" if !php && field(node, "receiver", source).is_empty() => {
                 field(node, "method", source)

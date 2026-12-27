@@ -47,7 +47,9 @@ A direct `__test__ = False` excludes a Python module or class. Pytest classes
 that define `__init__` or `__new__` are excluded unless they inherit from `unittest.TestCase`.
 Conditional decorators and guarded calls follow `allow: [conditional]`. This includes
 the right side of a short-circuit expression in Python, Ruby and PHP.
-PHPUnit tests, including subclasses of local test bases, and setup or teardown hooks can call `markTestSkipped` or `markTestIncomplete`. RSpec
+PHPUnit tests, including subclasses of local test bases, and their `setUp`,
+`setUpBeforeClass` and `tearDown` hooks can call `markTestSkipped` or
+`markTestIncomplete` through `$this`, `self`, `static` or `parent`. RSpec
 examples can use `xit`, `skip` or `pending`. A literal `true` or string assigned to
 `skip:` or `pending:` on an example or group also counts. Lazy helpers like `let` and
 `subject` do not establish a skip. Java and Kotlin JUnit classes

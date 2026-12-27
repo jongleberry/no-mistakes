@@ -212,3 +212,15 @@ fn multilingual_skips_and_duplicate_bodies() {
     let allowed = result["allowed"]["report"]["rules"].as_array().unwrap();
     assert_eq!(allowed.len() + 17, all.len());
 }
+
+#[test]
+fn multilingual_setup_skips_without_duplicate_bodies() {
+    let root = rules_path("test-no-skips", "setup", "");
+    assert_saved_fixture(
+        "multilingual_setup",
+        &[
+            ("all", root.clone(), root.join(".no-mistakes.yml")),
+            ("allowed", root.clone(), root.join("allowed.yml")),
+        ],
+    );
+}

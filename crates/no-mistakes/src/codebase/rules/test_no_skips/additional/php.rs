@@ -11,7 +11,10 @@ pub(super) fn php_method(node: Node<'_>, source: &str, cases: &mut Cases) {
     if visibility == "private" {
         return;
     }
-    if name.eq_ignore_ascii_case("setUp") || name.eq_ignore_ascii_case("tearDown") {
+    if ["setUp", "setUpBeforeClass", "tearDown"]
+        .iter()
+        .any(|hook| name.eq_ignore_ascii_case(hook))
+    {
         calls(node, source, true, cases);
         return;
     }

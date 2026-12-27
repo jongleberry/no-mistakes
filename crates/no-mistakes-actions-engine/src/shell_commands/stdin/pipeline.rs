@@ -1,6 +1,8 @@
 //! Consumes `echo`/`printf` pipeline stages feeding a shell or `xargs`.
 
-use super::super::consumer::{consumer_key, feeds_shell, pipeline_consumer, Consumer, XargsTarget};
+use super::super::consumer::{
+    consumer_key, feeds_shell, passes_input_through, pipeline_consumer, Consumer, XargsTarget,
+};
 use super::super::{env_writes, Place, Script, Text, Unread};
 use super::display::stdout_is_just_printed;
 use super::stage::{contains_printer, has_caller_expansion, stage_stdout, StageOutput};
@@ -16,6 +18,7 @@ pub(in crate::shell_commands) fn read_pipeline(
     script: &mut Script,
 ) {
     let stages: Vec<_> = pipeline.named_children(&mut pipeline.walk()).collect();
+    let mut unknown_tee_write = false;
     for (index, stage) in stages.iter().enumerate() {
         let later = &stages[index + 1..];
         let tee_write = env_writes::tee_write(source, later);
@@ -24,9 +27,10 @@ pub(in crate::shell_commands) fn read_pipeline(
             continue;
         }
         let output = stage_stdout(source, *stage, place.depth, place.ifs_modified);
-        if let Some(write) =
-            tee_write.and_then(|kind| tee_environment_write(source, *stage, &output, kind))
-        {
+        if let Some(write) = tee_write.and_then(|kind| {
+            tee_environment_write(source, *stage, &output, kind, unknown_tee_write)
+        }) {
+            unknown_tee_write |= write.unknown;
             used_ranges.push(stage.byte_range());
             script.env_writes.push(write);
         }
@@ -106,7 +110,18 @@ fn tee_environment_write(
     stage: Node<'_>,
     output: &StageOutput,
     kind: env_writes::TeeWrite,
+    unknown_recorded: bool,
 ) -> Option<env_writes::EnvWrite> {
+    if unknown_recorded {
+        return match (output, kind) {
+            (StageOutput::Parsed(text), env_writes::TeeWrite::Original)
+                if !has_caller_expansion(stage) =>
+            {
+                Some(env_writes::write_from_text(text))
+            }
+            _ => None,
+        };
+    }
     match (output, kind) {
         (StageOutput::Parsed(text), env_writes::TeeWrite::Original)
             if !has_caller_expansion(stage) =>
@@ -118,7 +133,7 @@ fn tee_environment_write(
         | (StageOutput::Parsed(_), env_writes::TeeWrite::Transformed) => {
             Some(env_writes::unknown_write())
         }
-        (StageOutput::None, _) if contains_printer(source, stage) => {
+        (StageOutput::None, _) if !passes_input_through(source, stage) => {
             Some(env_writes::unknown_write())
         }
         _ => None,

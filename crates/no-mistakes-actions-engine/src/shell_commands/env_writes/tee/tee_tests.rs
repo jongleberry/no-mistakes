@@ -29,6 +29,7 @@ fn literal_tee_environment_writes_record_assignment_names() {
 fn unread_or_transformed_tee_input_is_an_unknown_environment_write() {
     for pipeline in [
         "printf \"$FORMAT\" | tee -a \"$GITHUB_ENV\"",
+        "cat image.env | tee -a \"$GITHUB_ENV\"",
         "echo 'IMAGE=redis:tee' | sed 's/redis/unknown/' | tee -a \"$GITHUB_ENV\"",
     ] {
         assert_eq!(

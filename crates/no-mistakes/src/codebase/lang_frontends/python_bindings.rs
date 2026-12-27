@@ -112,14 +112,7 @@ impl<'a> Visitor<'a> for Reader<'a> {
         match stmt {
             Stmt::Return(_) => {
                 walk_stmt(self, stmt);
-                if self.scopes.last().is_some_and(|scope| scope.executing) {
-                    let exit = Branch::save(self);
-                    self.scopes
-                        .last_mut()
-                        .expect("function scope")
-                        .returns
-                        .push(exit);
-                }
+                self.record_return();
             }
             Stmt::Try(block) => self.try_block(block),
             Stmt::Match(block) => self.match_block(block),

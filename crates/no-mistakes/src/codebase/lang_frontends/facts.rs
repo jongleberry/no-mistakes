@@ -79,8 +79,7 @@ pub(crate) struct LangFactMap {
     pub resolved_references: BTreeMap<PathBuf, BTreeMap<String, BTreeSet<PathBuf>>>,
     pub reference_lines: BTreeMap<PathBuf, BTreeMap<PathBuf, BTreeMap<String, u32>>>,
     pub template_users: BTreeMap<PathBuf, Vec<PathBuf>>,
-    pub implicit_initializers:
-        std::collections::BTreeMap<PathBuf, std::collections::BTreeSet<PathBuf>>,
+    pub implicit_initializers: BTreeMap<PathBuf, BTreeSet<PathBuf>>,
     pub pytest: BTreeMap<PathBuf, BTreeSet<PathBuf>>, // Test, helper or `conftest.py` to the files of its fixtures.
     pub files: BTreeMap<PathBuf, LangFileFacts>,
     pub declarations: HashMap<String, BTreeSet<PathBuf>>,
@@ -112,8 +111,7 @@ pub(crate) struct LangFactMap {
     pub compiled_by: BTreeMap<PathBuf, BTreeMap<String, PathBuf>>,
     /// Rust code that compiles a file which cannot be told.
     pub unread_includes: Vec<UnreadInclude>,
-    /// For each Rust package with a proven dependency closure, the other
-    /// packages in it.
+    /// Other packages in each proven Rust dependency closure.
     pub crate_reach: BTreeMap<String, BTreeSet<String>>,
     pub rust_members: BTreeMap<PathBuf, RustMembers>,
 }

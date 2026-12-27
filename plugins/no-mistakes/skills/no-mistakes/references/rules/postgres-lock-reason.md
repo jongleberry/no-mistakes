@@ -130,8 +130,9 @@ scope (never inferred from hardcoded test globs).
   TypeScript matching inspects statically named callees (matching
   `postgres-lock-inventory`); dynamically invoked call-of-call expressions such
   as `getHelper()()` are not matched.
-- `schemaCatalogPath`: ignored when inherited from a referenced project's
-  `postgres` scope (this rule does not load a schema catalog).
+- `schemaCatalogPath`: omit this option from the rule. A local path is a
+  configuration error. The rule accepts an inherited project path and
+  checks lock comments without reading the catalog.
 - `unanalyzable` (`report`, `advise`, or `ignore`; default `advise`): policy
   for dynamic executor SQL, unparseable SQL or TypeScript, unsupported routine
   bodies (`CREATE FUNCTION` / `CREATE PROCEDURE`), truncated SQL alternatives,

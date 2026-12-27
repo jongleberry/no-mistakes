@@ -20,11 +20,21 @@ pub(in super::super) fn call_arg_position(
     args: &[Argument<'_>],
     span: Span,
 ) -> Option<(usize, bool)> {
-    args.iter().enumerate().find_map(|(i, arg)| match arg {
+    use std::cmp::Ordering::{Equal, Greater, Less};
+    let i = args
+        .binary_search_by(
+            |a| match (a.span().end < span.start, a.span().start > span.end) {
+                (true, _) => Less,
+                (_, true) => Greater,
+                _ => Equal,
+            },
+        )
+        .ok()?;
+    match &args[i] {
         Argument::SpreadElement(spread) if spread.argument.span() == span => Some((i, true)),
-        _ if arg.span() == span => Some((i, false)),
+        arg if arg.span() == span => Some((i, false)),
         _ => None,
-    })
+    }
 }
 
 fn is_container_wrapper(parent: AstKind<'_>) -> bool {

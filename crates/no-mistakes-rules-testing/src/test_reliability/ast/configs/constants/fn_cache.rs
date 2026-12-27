@@ -1,24 +1,12 @@
 use super::super::super::ConfigProperty;
 use super::types::NestedArrays;
+pub(in super::super) use super::types::{NamedFnBoundary, ObjectExprSafety};
 use no_mistakes_ts_facts::ast::property_key_name;
 use oxc_ast::ast::{ObjectExpression, ObjectMethodKind, ObjectPropertyKind};
 use oxc_semantic::{NodeId, SymbolId};
 use oxc_span::GetSpan;
 use rustc_hash::FxHashMap;
 use std::cell::{Cell, OnceCell, RefCell};
-
-#[derive(Clone, Copy)]
-pub(in super::super) struct ObjectExprSafety {
-    pub(in super::super) safe_wrapper: bool,
-    pub(in super::super) plain_literal: bool,
-}
-
-#[derive(Clone, Copy)]
-pub(in super::super) enum NamedFnBoundary {
-    SingleCall(NodeId),
-    Stop,
-    Uncertain,
-}
 
 #[derive(Default)]
 pub(in super::super::super) struct FnCache<'ast> {
@@ -27,12 +15,14 @@ pub(in super::super::super) struct FnCache<'ast> {
     plain_object_symbols: RefCell<FxHashMap<SymbolId, bool>>,
     safe_member_read_symbols: RefCell<FxHashMap<SymbolId, bool>>,
     object_expr_safety: RefCell<FxHashMap<usize, ObjectExprSafety>>,
+    object_assign_calls: RefCell<FxHashMap<usize, bool>>,
     nested_arrays_by_expr: RefCell<FxHashMap<usize, NestedArrays>>,
     entries_props: RefCell<FxHashMap<(usize, usize), FxHashMap<String, ConfigProperty<'ast>>>>,
     pub(in super::super) plain_cjs_exports: OnceCell<bool>,
     pub(in super::super) import_meta_mutated: OnceCell<bool>,
     pub(in super::super::super) external_fn_ref_visits: Cell<usize>,
     pub(in super::super::super) assign_source_prop_visits: Cell<usize>,
+    pub(in super::super::super) assign_call_arg_visits: Cell<usize>,
     pub(in super::super::super) config_entry_prop_visits: Cell<usize>,
 }
 
@@ -166,22 +156,27 @@ impl<'ast> FnCache<'ast> {
             .set(self.assign_source_prop_visits.get() + 1);
     }
 
+    pub(in super::super) fn cached_object_assign_call(
+        &self,
+        call_addr: usize,
+        compute: impl FnOnce() -> bool,
+    ) -> bool {
+        Self::cached_flag(&self.object_assign_calls, call_addr, compute)
+    }
+
+    pub(in super::super) fn record_assign_call_arg_visit(&self) {
+        self.assign_call_arg_visits
+            .set(self.assign_call_arg_visits.get() + 1);
+    }
+
     pub(in super::super) fn check_nested_array_expr(
         &self,
         expr_addr: usize,
         build: impl FnOnce() -> NestedArrays,
         check: impl FnOnce(&NestedArrays) -> bool,
     ) -> bool {
-        if !self.nested_arrays_by_expr.borrow().contains_key(&expr_addr) {
-            let arrays = build();
-            self.nested_arrays_by_expr
-                .borrow_mut()
-                .insert(expr_addr, arrays);
-        }
-        self.nested_arrays_by_expr
-            .borrow()
-            .get(&expr_addr)
-            .is_some_and(check)
+        let mut map = self.nested_arrays_by_expr.borrow_mut();
+        check(map.entry(expr_addr).or_insert_with(build))
     }
 
     pub(in super::super) fn get_named_fn_boundary(&self, sym: SymbolId) -> Option<NamedFnBoundary> {

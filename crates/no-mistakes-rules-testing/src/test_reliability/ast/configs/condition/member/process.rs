@@ -5,7 +5,7 @@ use super::super::super::changes::{
 use super::super::super::member_path::{is_transparent_wrapper, MemberPath};
 use no_mistakes_ts_facts::ast::{js_literal, property_key_name};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{BindingPattern, Expression, ImportDeclarationSpecifier, Statement};
+use oxc_ast::ast::{BindingPattern, Expression, ImportDeclarationSpecifier, TSModuleReference};
 use oxc_ast::AstKind;
 use oxc_semantic::NodeId;
 use oxc_span::GetSpan;
@@ -33,8 +33,7 @@ fn may_load_process_module(expr: &Expression<'_>) -> bool {
 impl Collector<'_, '_> {
     pub(super) fn has_process_write(&self) -> bool {
         *self.read_constants.process_mutated.get_or_init(|| {
-            self.has_static_process_import()
-                || self.has_dynamic_process_import()
+            self.has_process_import()
                 || self.any_unresolved("process", |id| self.is_env_root_mutated(id))
                 || OPAQUE_PROCESS_GLOBALS
                     .into_iter()
@@ -44,27 +43,25 @@ impl Collector<'_, '_> {
         })
     }
 
-    fn has_static_process_import(&self) -> bool {
+    fn has_process_import(&self) -> bool {
         use ImportDeclarationSpecifier::ImportSpecifier as Named;
-        self.bindings.program.body.iter().any(|stmt| {
-            let Statement::ImportDeclaration(imp) = stmt else {
-                return false;
-            };
-            !imp.import_kind.is_type()
-                && is_process_module(&js_literal(&imp.source))
-                && imp.specifiers.as_ref().is_some_and(|sp| {
-                    sp.iter()
-                        .any(|s| !matches!(s, Named(b) if b.import_kind.is_type()))
-                })
-        })
-    }
-
-    fn has_dynamic_process_import(&self) -> bool {
-        self.bindings.semantic.nodes().iter().any(|node| {
-            matches!(
-                node.kind(),
-                AstKind::ImportExpression(imp) if may_load_process_module(&imp.source)
-            )
+        use TSModuleReference::ExternalModuleReference as Ext;
+        let nodes = self.bindings.semantic.nodes();
+        nodes.iter().any(|node| match node.kind() {
+            AstKind::ImportDeclaration(imp) => {
+                !imp.import_kind.is_type()
+                    && is_process_module(&js_literal(&imp.source))
+                    && imp
+                        .specifiers
+                        .as_ref()
+                        .is_some_and(|sp| sp.iter().any(|s| !matches!(s, Named(b) if b.import_kind.is_type())))
+            }
+            AstKind::ImportExpression(imp) => may_load_process_module(&imp.source),
+            AstKind::TSImportEqualsDeclaration(decl) => {
+                !decl.import_kind.is_type()
+                    && matches!(&decl.module_reference, Ext(e) if is_process_module(&js_literal(&e.expression)))
+            }
+            _ => false,
         })
     }
 

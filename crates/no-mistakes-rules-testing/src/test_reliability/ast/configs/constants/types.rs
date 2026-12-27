@@ -1,5 +1,19 @@
 use super::super::choices::Choice;
+use oxc_semantic::NodeId;
 use rustc_hash::{FxHashMap, FxHashSet};
+
+#[derive(Clone, Copy)]
+pub(in super::super) struct ObjectExprSafety {
+    pub(in super::super) safe_wrapper: bool,
+    pub(in super::super) plain_literal: bool,
+}
+
+#[derive(Clone, Copy)]
+pub(in super::super) enum NamedFnBoundary {
+    SingleCall(NodeId),
+    Stop,
+    Uncertain,
+}
 
 #[derive(Default)]
 pub(in super::super) struct SymbolWrites<'ast> {

@@ -142,17 +142,25 @@ impl<'ast> Collector<'_, 'ast> {
         let Some(("Object", name)) = self.unbound_object_method(&call.callee) else {
             return false;
         };
-        (name == "freeze" && arg_index == 0)
-            || (name == "assign"
-                && arg_index > 0
-                && call
-                    .arguments
+        if name == "freeze" && arg_index == 0 {
+            return true;
+        }
+        if name != "assign" || arg_index == 0 {
+            return false;
+        }
+        self.read_constants.fn_cache.cached_object_assign_call(
+            std::ptr::from_ref(call).addr(),
+            || {
+                call.arguments
                     .first()
                     .and_then(Argument::as_expression)
                     .is_some_and(|e| self.is_plain_object_literal(e))
-                && call.arguments.iter().skip(1).all(|a| {
-                    a.as_expression()
-                        .is_some_and(|e| self.is_plain_assign_source(e))
-                }))
+                    && call.arguments.iter().skip(1).all(|a| {
+                        self.read_constants.fn_cache.record_assign_call_arg_visit();
+                        a.as_expression()
+                            .is_some_and(|e| self.is_plain_assign_source(e))
+                    })
+            },
+        )
     }
 }

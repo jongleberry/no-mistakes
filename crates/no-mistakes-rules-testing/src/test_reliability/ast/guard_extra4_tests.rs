@@ -263,3 +263,58 @@ fn env_comparisons_against_boolean_expressions_route_through_unanalyzable() {
         (true, false),
     );
 }
+
+#[test]
+fn object_assign_passthrough_is_cached_per_call() {
+    let args: String = (0..32).map(|_| ", opts").collect();
+    let src = format!(
+        "import {{ test }} from \"@playwright/test\";\nconst opts = {{ retries: 0 }};\nObject.assign({{}}{args});\ntest.describe.configure(opts);\n"
+    );
+    let path = Path::new("spec.ts");
+    let allocator = Allocator::default();
+    let source_type = no_mistakes_ts_facts::ast::source_type(path).expect("source type");
+    let parsed = no_mistakes_ts_facts::ast::parse(path, &allocator, &src, source_type);
+    let built = oxc_semantic::SemanticBuilder::new()
+        .with_build_nodes(true)
+        .build(&parsed.program);
+    let ls = std::iter::once(0)
+        .chain(src.match_indices('\n').map(|(o, _)| o + 1))
+        .collect();
+    let mut c = super::Collector {
+        bindings: super::bindings::Bindings::new(&parsed.program, &built.semantic, false, true),
+        demand: SourceDemand {
+            playwright_tests: true,
+            ..Default::default()
+        },
+        line_starts: ls,
+        locations: Vec::new(),
+        read_constants: super::configs::ReadConstants::default(),
+    };
+    c.collect_calls();
+    assert_eq!(
+        c.read_constants.fn_cache.assign_call_arg_visits.get(),
+        32,
+        "expected single scan of Object.assign source arguments"
+    );
+    assert!(c
+        .locations
+        .iter()
+        .any(|l| matches!(l.shape, Shape::Retry(_, Some(0)))));
+    assert!(!c
+        .locations
+        .iter()
+        .any(|l| matches!(l.shape, Shape::UnreadRetry(..))));
+}
+
+#[test]
+fn ts_import_equals_process_invalidates_env_correlation() {
+    let val = "import p = require('node:process'); const ci = Boolean(process.env.CI); p.env.CI = ''; if (ci) test.describe.configure({ mode: process.env.CI ? 'parallel' : 'serial', retries: process.env.CI ? 0 : 2 });";
+    assert_eq!(serial_flags(val), (false, true));
+    assert_eq!(retry_flags(val), (false, true));
+
+    let exp = "export import p = require('node:process'); const ci = Boolean(process.env.CI); p.env.CI = ''; if (ci) test.describe.configure({ mode: process.env.CI ? 'parallel' : 'serial' });";
+    assert_eq!(serial_flags(exp), (false, true));
+
+    let type_only = "import type p = require('node:process'); const ci = Boolean(process.env.CI); if (ci) test.describe.configure({ mode: process.env.CI ? 'parallel' : 'serial' });";
+    assert_eq!(serial_flags(type_only), (false, false));
+}

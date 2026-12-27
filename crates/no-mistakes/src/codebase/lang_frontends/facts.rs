@@ -105,9 +105,8 @@ pub(crate) struct LangFactMap {
     /// files that code in no package compiles. A shared name involving one is not
     /// judged by its package.
     pub unbound_files: BTreeSet<PathBuf>,
-    /// The other packages that compile a Rust file: through a manifest target,
-    /// `#[path]` or `include!`.
-    /// Each name comes with the folder of the package.
+    /// Other packages compiling this file through a manifest target, `#[path]` or
+    /// `include!`, keyed by package name with the package folder as its value.
     pub compiled_by: BTreeMap<PathBuf, BTreeMap<String, PathBuf>>,
     /// Rust code that compiles a file which cannot be told.
     pub unread_includes: Vec<UnreadInclude>,

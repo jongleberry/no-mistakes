@@ -938,8 +938,11 @@ are configured domain extractors on top of it.
 
 Python plans follow literal module names in dynamic imports and mock targets.
 A change to a patched module can select tests that never import it directly.
-Computed targets produce a warning. Known mappings passed to `patch.dict`
-and calls on a custom replacement for the pytest patching fixture do not imply module lookups.
+Computed targets produce a warning. A missing child of a proven local package
+also warns for pytest patching fixture receivers and locally re-exported
+`patch` calls; direct `patch`, `patch.dict` and `import_module` calls do not
+add that missing-child warning. Known mappings passed to `patch.dict` and
+calls on a custom replacement for the pytest patching fixture do not imply module lookups.
 Django routes follow registrations through router aliases. The `path`
 converter consumes one or more segments, and a pattern such as
 `item/<int:pk>.json` requires the literal suffix. A helper that receives

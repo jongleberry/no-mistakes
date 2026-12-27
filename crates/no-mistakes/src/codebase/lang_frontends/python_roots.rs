@@ -12,7 +12,9 @@ use std::path::{Path, PathBuf};
 mod gaps;
 #[path = "python_initializers.rs"]
 mod initializers;
-use gaps::{ambiguous, missing_root, module_files, unconfigured, Holders};
+use gaps::{ambiguous, missing_root, module_files, note, unconfigured, Holders};
+
+type Diagnostics = BTreeMap<String, (PathBuf, bool)>;
 
 pub(super) struct Package {
     pub(super) name: String,
@@ -77,43 +79,42 @@ pub(super) fn resolve<'a>(
             continue;
         };
         let mut targets = BTreeMap::new();
-        let resolve =
-            |import: &str, gaps: &mut BTreeMap<String, PathBuf>| -> Result<Option<PathBuf>, ()> {
-                if !in_repository(import) {
+        let resolve = |import: &str, gaps: &mut Diagnostics| -> Result<Option<PathBuf>, ()> {
+            if !in_repository(import) {
+                return Ok(None);
+            }
+            let mut found = packages[own].find(facts, import, true);
+            if found.is_empty() {
+                // The importer's own folder comes before another package.
+                let missing = missing_root(facts, &regular, &packages[own], &file.path, import);
+                if let Some(dir) = missing {
+                    note(gaps, unconfigured(root, import, dir), &file.path, true);
                     return Ok(None);
                 }
-                let mut found = packages[own].find(facts, import, true);
+                // Python stops at the first `app` package, so a name missing
+                // from the importer's own one is not in another service's.
+                let top = import.split('.').next().unwrap_or_default();
+                if !packages[own].find(facts, top, true).is_empty() {
+                    return Ok(None);
+                }
+                found = packages
+                    .iter()
+                    .flat_map(|package| package.find(facts, import, false))
+                    .collect();
                 if found.is_empty() {
-                    // The importer's own folder comes before another package.
-                    let missing = missing_root(facts, &regular, &packages[own], &file.path, import);
-                    if let Some(dir) = missing {
-                        gaps.entry(unconfigured(root, import, dir))
-                            .or_insert_with(|| file.path.clone());
-                        return Ok(None);
-                    }
-                    // Python stops at the first `app` package, so a name missing
-                    // from the importer's own one is not in another service's.
-                    let top = import.split('.').next().unwrap_or_default();
-                    if !packages[own].find(facts, top, true).is_empty() {
-                        return Ok(None);
-                    }
-                    found = packages
-                        .iter()
-                        .flat_map(|package| package.find(facts, import, false))
-                        .collect();
-                    if found.is_empty() {
-                        for message in holders.missing(facts, &packages[own], &file.path, import) {
-                            gaps.entry(message).or_insert_with(|| file.path.clone());
-                        }
+                    for (message, proven) in
+                        holders.missing(facts, &packages[own], &file.path, import)
+                    {
+                        note(gaps, message, &file.path, proven || import.contains('.'));
                     }
                 }
-                if found.len() > 1 {
-                    gaps.entry(ambiguous(root, import, &found))
-                        .or_insert_with(|| file.path.clone());
-                    return Err(());
-                }
-                Ok(found.first().map(|target| (*target).clone()))
-            };
+            }
+            if found.len() > 1 {
+                note(gaps, ambiguous(root, import, &found), &file.path, true);
+                return Err(());
+            }
+            Ok(found.first().map(|target| (*target).clone()))
+        };
         for import in &file.imports {
             if let Ok(Some(path)) = resolve(import, &mut gaps) {
                 targets.insert(import.clone(), path);
@@ -166,14 +167,13 @@ pub(super) fn resolve<'a>(
                 });
             if !local {
                 // Unconfigured directories can also contain unrelated names.
-                diagnostics.clear();
+                diagnostics.retain(|_, (_, candidate)| *candidate);
             } else if diagnostics.is_empty() {
-                gaps.entry(format!("Cannot resolve patch target module {}. Check the dotted name or run the package tests.", target.value))
-                    .or_insert_with(|| source.clone());
+                note(&mut gaps, format!("Cannot resolve patch target module {}. Check the dotted name or run the package tests.", target.value), &source, true);
             }
         }
-        for (message, file) in diagnostics {
-            gaps.entry(message).or_insert(file);
+        for (message, (file, candidate)) in diagnostics {
+            note(&mut gaps, message, &file, candidate);
         }
         if let Ok(Some((name, path))) = result {
             calls.entry(source).or_default().insert(name, path);
@@ -182,7 +182,7 @@ pub(super) fn resolve<'a>(
     initializers::link(facts, &resolved, &calls, &packages, inventory);
     let gaps = gaps
         .into_iter()
-        .map(|(message, file)| (file, message))
+        .map(|(message, (file, _))| (file, message))
         .collect();
     Resolution {
         modules: resolved,

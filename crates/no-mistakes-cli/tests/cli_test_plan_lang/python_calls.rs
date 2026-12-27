@@ -164,3 +164,63 @@ fn python_patch_ignores_modules_under_tests_and_in_another_service() {
     assert_eq!(selected(&report), ["app/tests/test_anchor.py"]);
     assert!(report["warnings"].as_array().unwrap().is_empty(), "{report:?}");
 }
+
+fn patch_target_cases(prefix: &str) -> [(&'static str, String); 7] {
+    [
+        ("test_monkeypatch.py", format!("{prefix}_monkeypatch")),
+        ("conftest.py", format!("{prefix}_fixture")),
+        ("test_context.py", format!("{prefix}_context")),
+        ("test_class_context.py", format!("{prefix}_class_context")),
+        ("test_helper.py", format!("{prefix}_helper")),
+        ("test_export.py", format!("{prefix}_reexport")),
+        ("test_direct.py", format!("{prefix}_direct")),
+    ]
+}
+
+#[test]
+fn python_patch_warnings_keep_real_unconfigured_candidates() {
+    let root = fixture("python-10073").with_file_name("unconfigured");
+    let report = plan(&root, DEFAULT, "support.py", &[]);
+    assert_eq!(report["fallback_triggered"], false);
+    let warnings = report["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 14, "{warnings:?}");
+    for (test, shop) in patch_target_cases("shop") {
+        let file = format!("backend/tests/{test}");
+        let lib = shop.replace("shop_", "lib_");
+        for (module, folder) in [(shop, "backend"), (lib, "libs")] {
+            let detail = format!("`{module}` is in `{folder}`");
+            assert!(warnings.iter().any(|warning| warning["file"] == file
+                && warning["message"].as_str().unwrap().contains(&detail)), "{file} {detail}: {warnings:?}");
+        }
+    }
+}
+
+#[test]
+fn python_patch_warnings_keep_bare_module_candidates() {
+    let root = fixture("python-10073").with_file_name("bare");
+    let report = plan(&root, DEFAULT, "app/support.py", &[]);
+    assert_eq!(report["fallback_triggered"], false);
+    let warnings = report["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 7, "{warnings:?}");
+    for (test, redis) in patch_target_cases("redis") {
+        let file = format!("app/tests/{test}");
+        let detail = format!("`{redis}` can be `app/{redis}.py` or a library");
+        assert!(warnings.iter().any(|warning| warning["file"] == file
+            && warning["message"].as_str().unwrap().contains(&detail)), "{file} {detail}: {warnings:?}");
+    }
+}
+
+#[test]
+fn python_patch_warnings_keep_ambiguous_candidates() {
+    let root = fixture("python-10073").with_file_name("ambiguous");
+    let report = plan(&root, DEFAULT, "app/support.py", &[]);
+    assert_eq!(report["fallback_triggered"], false);
+    let warnings = report["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 7, "{warnings:?}");
+    for (test, shop) in patch_target_cases("shop") {
+        let file = format!("app/tests/{test}");
+        let detail = format!("`{shop}.pricing` matches `one/{shop}/pricing.py` and `two/{shop}/pricing.py`");
+        assert!(warnings.iter().any(|warning| warning["file"] == file
+            && warning["message"].as_str().unwrap().contains(&detail)), "{file} {detail}: {warnings:?}");
+    }
+}

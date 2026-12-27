@@ -1,5 +1,5 @@
-use super::complexity::{is_ts_source, ComplexityDemand};
 use super::allow_audit::ExceptionAudit;
+use super::complexity::{is_ts_source, ComplexityDemand};
 use super::path_filter::RulePathFilter;
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::CheckFactMap;
@@ -8,18 +8,24 @@ use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use anyhow::Result;
 use no_mistakes_metrics::duplication::DuplicationSource;
-use no_mistakes_rule_kernel::baseline::{read_baseline_file, BaselineEntry, BaselineIndex, BaselineSource, IndexedBaselineEntry};
+use no_mistakes_rule_kernel::baseline::{
+    read_baseline_file, BaselineEntry, BaselineIndex, BaselineSource, IndexedBaselineEntry,
+};
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::sort_findings;
 use no_mistakes_rule_kernel::source_access::unanalyzable_source;
-use no_mistakes_rules_quality::duplication::{evaluate_audited, partner_file, CompiledDuplicationOptions};
+use no_mistakes_rules_quality::duplication::{
+    clone_files, evaluate_audited, CompiledDuplicationOptions,
+};
 use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 mod bash_tokens;
+mod generated;
 mod languages;
 mod prepare;
+mod python_tokens;
 use prepare::{prepare_file, Input, Pass, PreparedFile};
 mod rust_tokens;
 mod suppression;
@@ -69,9 +75,12 @@ fn evaluate_application(
     let baseline = BaselineIndex::build(RULE_ID, baseline_doc.as_ref(), &options.exceptions)?;
     let saved = baseline_doc.map_or_else(Vec::new, |doc| doc.entries);
     let audit_rows = |option, rows: &[BaselineEntry]| {
-        let entries = rows
-            .iter()
-            .map(|row| (format!("{}#{}", row.file, row.symbol), clone_files(row)));
+        let entries = rows.iter().map(|row| {
+            (
+                format!("{}#{}", row.file, row.symbol),
+                clone_files(&row.file, &row.symbol),
+            )
+        });
         ExceptionAudit::new_files(root, config, rule, sources, option, entries)
     };
     let inline = audit_rows("exceptions", &options.exceptions);
@@ -100,7 +109,7 @@ fn evaluate_application(
 
     let prepared: Vec<PreparedFile<'_>> = selected
         .par_iter()
-        .map(|path| prepare_file(root, path, pass, sources))
+        .map(|path| prepare_file(root, path, pass, sources, options.include_generated))
         .collect();
 
     let mut output = AnalysisDiagnostics::default();
@@ -117,6 +126,10 @@ fn evaluate_application(
                 finding.message = rule.with_message(finding.message);
                 output.unanalyzable(policy, finding);
             }
+            PreparedFile::Generated => {
+                inline.checked(path);
+                committed.checked(path);
+            }
             PreparedFile::Skipped => {}
         }
     }
@@ -131,9 +144,7 @@ fn evaluate_application(
                 suppressed: input.suppressed.ranges(),
             })
             .collect::<Vec<_>>();
-        let evaluated = evaluate_audited(
-            &views, &options, &baseline, message, Some(&used),
-        );
+        let evaluated = evaluate_audited(&views, &options, &baseline, message, Some(&used));
         output
             .findings
             .extend(evaluated.active.into_iter().map(|(finding, _)| finding));
@@ -145,7 +156,11 @@ fn evaluate_application(
     // Inline exceptions keep the wider scope of the other exception lists.
     for (audit, within_include) in [(&inline, false), (&committed, true)] {
         output.findings.extend(audit.finish_application(
-            root, config, rule, sources, session,
+            root,
+            config,
+            rule,
+            sources,
+            session,
             |path| {
                 DuplicationLanguage::from_path(path).is_some()
                     && (!within_include || filter.is_match(path))
@@ -156,11 +171,6 @@ fn evaluate_application(
     output.suppressed.sort();
     output.suppressed.dedup();
     Ok(output)
-}
-
-fn clone_files(row: &BaselineEntry) -> Vec<String> {
-    let other = partner_file(&row.symbol).map(str::to_owned);
-    std::iter::once(row.file.clone()).chain(other).collect()
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

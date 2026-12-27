@@ -33,6 +33,10 @@ impl<'a> Pass<'a> {
             let source = sources
                 .read_source_path(path)
                 .map_err(|error| format!("failed to read source: {error}"))?;
+            if language == DuplicationLanguage::Python {
+                let module = sources.python_module(path, &source)?;
+                return Ok(super::python_tokens::collect(&module, &source).into());
+            }
             super::collect_tree_sitter_tokens(language, &source).map(Arc::from)
         })
         .clone()
@@ -62,6 +66,7 @@ pub(super) struct Input<'a> {
 pub(super) enum PreparedFile<'a> {
     Ready(DuplicationLanguage, Input<'a>),
     Unanalyzable(PathBuf, String),
+    Generated,
     Skipped,
 }
 
@@ -70,10 +75,18 @@ pub(super) fn prepare_file<'a>(
     path: &Path,
     pass: &Pass<'a>,
     sources: &SourceStore,
+    include_generated: bool,
 ) -> PreparedFile<'a> {
     let Some(language) = DuplicationLanguage::from_path(path) else {
         return PreparedFile::Skipped;
     };
+    if !include_generated
+        && sources
+            .read_source_path(path)
+            .is_ok_and(|source| super::generated::generated(language, &source))
+    {
+        return PreparedFile::Generated;
+    }
     let suppressed = DirectiveRanges::for_file(sources, path);
     let tokens = match language {
         DuplicationLanguage::JsTs => match pass

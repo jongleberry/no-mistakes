@@ -81,6 +81,7 @@ fn duplication_languages_json_matches_snapshot() {
     let base = rules_path("duplication", "fixture", "languages");
     let languages = [
         "rust", "go", "java", "kotlin", "csharp", "swift", "dart", "ruby", "php", "elixir", "bash",
+        "python",
     ];
     let mut cases: Vec<(&str, std::path::PathBuf, std::path::PathBuf)> = languages
         .iter()
@@ -263,4 +264,30 @@ fn bash_command_boundaries_match_snapshot() {
     assert!(messages.contains("b_continued.sh"));
     assert!(messages.contains("after-dot/b_semicolon.sh:1–4 (17 matching tokens"));
     assert!(!messages.contains("split/d_arguments.sh"));
+}
+
+#[test]
+fn duplication_groups_and_generated_headers() {
+    let root = rules_path("duplication", "fixture", "copies");
+    let result = assert_saved_fixture_report(
+        "duplication_groups",
+        &[
+            ("default", root.clone(), root.join(".no-mistakes.yml")),
+            ("include", root.clone(), root.join("include.yml")),
+            ("baseline", root.clone(), root.join("baseline.yml")),
+            ("ceiling", root.clone(), root.join("ceiling.yml")),
+        ],
+        &[],
+        &[],
+    );
+    assert_eq!(result["baseline"]["exitCode"], 0);
+    for case in ["default", "include", "ceiling"] {
+        let findings = result[case]["report"]["rules"].as_array().unwrap();
+        assert_eq!(findings.len(), 1, "{case}: {findings:?}");
+        let message = findings[0]["message"].as_str().unwrap();
+        assert!(message.contains("b.go:1–11"));
+        for generated in ["c.go:2–12", "d.go:2–12"] {
+            assert_eq!(message.contains(generated), case != "default");
+        }
+    }
 }

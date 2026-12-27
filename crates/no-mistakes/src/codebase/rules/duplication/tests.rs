@@ -190,6 +190,7 @@ fn duplication_languages_cover_display_names_and_errors() {
     use DuplicationLanguage::*;
     for (lang, expected) in [
         (JsTs, "TS/JS"),
+        (Python, "Python"),
         (Rust, "Rust"),
         (Go, "Go"),
         (Java, "Java"),
@@ -203,7 +204,10 @@ fn duplication_languages_cover_display_names_and_errors() {
         (Bash, "Bash"),
     ] {
         assert_eq!(lang.display_name(), expected);
-        assert_eq!(lang.tree_sitter_language().is_some(), lang != JsTs);
+        assert_eq!(
+            lang.tree_sitter_language().is_some(),
+            !matches!(lang, JsTs | Python)
+        );
     }
     assert!(collect_tree_sitter_tokens(JsTs, "").is_err());
     assert!(collect_tree_sitter_tokens(Rust, "").unwrap().is_empty());
@@ -442,4 +446,21 @@ fn rust_tree_sitter_keeps_the_defining_crate_distinct_from_named_roots() {
     let renamed = "macro_rules! m { ($b:expr) => { $crate::helper($b) } }";
     assert!(!rust_matches(crate_root, named));
     assert!(rust_matches(crate_root, renamed));
+}
+
+#[test]
+fn generated_markers_are_limited_to_standard_headers() {
+    let cases: Vec<(String, String, bool)> = serde_json::from_str(include_str!(
+        "../../../../../../fixtures/metrics/duplication/generated-headers.json"
+    ))
+    .unwrap();
+    for (extension, source, expected) in cases {
+        let path = PathBuf::from("input").with_extension(extension);
+        let language = DuplicationLanguage::from_path(&path).unwrap();
+        assert_eq!(
+            generated::generated(language, &source),
+            expected,
+            "{source}"
+        );
+    }
 }

@@ -208,3 +208,11 @@ test("Playwright reports separate possible matches from confirmed coverage", () 
     assert.match(body, /possibleTests\?: string\[\]/);
   }
 });
+
+test("duplication exposes the generated file override", () => {
+  const declarations = readFileSync(join(packageRoot, "duplication-types.d.ts"), "utf8");
+  assert.match(
+    declarations,
+    /export interface DuplicationRuleOptions \{[^}]*includeGenerated\?: boolean;/,
+  );
+});

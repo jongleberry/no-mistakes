@@ -24,3 +24,10 @@ abstract class Service {
 }
 
 function simple($value = true ? 1 : 0) { return $value; }
+
+function makeService() {
+    return new class {
+        public const VALUE = true ? 1 : 0;
+        public $value = false ? 2 : 3;
+    };
+}

@@ -1,0 +1,17 @@
+projects:
+  db:
+    root: .
+    postgres:
+      schemaCatalogPath: shape-conflict.json
+      executors: { importSpecifier: db }
+rules:
+  - rule: postgres-redundant-index
+    projects: [db]
+  - rule: postgres-fk-index
+    projects: [db]
+  - rule: postgres-no-offset
+    projects: [db]
+  - rule: postgres-json-relation-ids
+    projects: [db]
+  - rule: postgres-lock-reason
+    projects: [db]

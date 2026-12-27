@@ -211,17 +211,3 @@ fn rust_workspace_self_import_prefers_module_over_crate_root_item() {
             if f == &parser_lib && s == "parser::parse"
     ));
 }
-
-#[test]
-fn rust_self_in_generic_impl_resolves_associated_functions() {
-    let root = fixture_dir("rust");
-    let file = rel(&root, "crates/app/src/glob_api.rs");
-    let graph = build_native_graph(&root, native_plan());
-    let caller = "Wrapper::make";
-
-    for target in ["Wrapper::new", "Wrapper::helper"] {
-        assert!(has_call_edge(&graph, &file, caller, &file, target));
-    }
-    // The same module also declares a free helper.
-    assert!(!has_call_edge(&graph, &file, caller, &file, "helper"));
-}

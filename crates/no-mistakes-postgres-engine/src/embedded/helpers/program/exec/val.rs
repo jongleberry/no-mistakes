@@ -28,7 +28,8 @@ pub(super) enum Val {
     /// `Machine::strict` it may be SQL.
     Unknown,
     /// An unknown value that a type annotation or module constant proves is
-    /// never SQL. It binds in either run.
+    /// never SQL, or an import the module cannot resolve, which binds as the
+    /// template always did. It binds in either run.
     Scalar,
     /// Call-site non-builder or primitive of unknown value.
     Plain,

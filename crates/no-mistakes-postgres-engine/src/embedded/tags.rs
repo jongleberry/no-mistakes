@@ -56,7 +56,10 @@ impl SqlTagNames {
         program: &oxc_ast::ast::Program<'_>,
         sql_statement_types: &HashSet<String>,
     ) {
-        if !self.imported.is_empty() || !sql_statement_types.is_empty() {
+        if !self.imported.is_empty()
+            || !sql_statement_types.is_empty()
+            || program.source_text.contains("${")
+        {
             self.fragments =
                 fragments::collect_fragment_bindings(program, self, sql_statement_types);
         }
@@ -67,6 +70,16 @@ impl SqlTagNames {
     /// scalar or a fragment; the helper program resolves it across modules instead.
     pub(in crate::embedded) fn is_imported_hole(&self, expr: &Expression<'_>) -> bool {
         self.fragments.is_imported(expr)
+    }
+
+    pub(in crate::embedded) fn shared_builder(&self, at: u32) -> bool {
+        self.fragments.shared_builder(at)
+    }
+    pub(in crate::embedded) fn module_text(
+        &self,
+        at: u32,
+    ) -> Option<&crate::embedded::walk::resolve::functions::provenance::RecoveredSql> {
+        self.fragments.module_text(at)
     }
 
     /// Whether the name is a `const` of a number, text or boolean.

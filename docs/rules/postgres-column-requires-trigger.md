@@ -1,5 +1,13 @@
 # `postgres-column-requires-trigger`
 
+<!-- cspell:ignore dbmate -->
+
+Migration replay skips rollback SQL until the next Up marker or the end of
+the file. It recognizes Goose (`-- +goose Down`), dbmate (`-- migrate:down`),
+sql-migrate (`-- +migrate Down`) and node-pg-migrate (`-- down migration`).
+A required trigger created only in Down no longer hides a missing trigger
+on a column deployed by Up.
+
 ## Why and when
 
 Use this when a column such as `updated_at` is only correct if a trigger writes

@@ -33,7 +33,11 @@ fn saved_offset_efforts_preserve_default_and_cli_overrides() {
         .collect::<Vec<_>>();
     assert_eq!(
         residuals,
-        [("src/query.ts", 11), ("src/query.ts", 12)],
+        [
+            ("db/unparseable.sql", 2),
+            ("src/query.ts", 11),
+            ("src/query.ts", 12)
+        ],
         "{advise}"
     );
     assert!(

@@ -1,0 +1,63 @@
+---
+source: crates/no-mistakes-cli/tests/cli_postgres_lock_inventory_catalog.rs
+expression: "String::from_utf8(output.stdout).unwrap()"
+---
+{
+  "sites": [
+    {
+      "key": "3add9fc300b3208744ae0c999926207a#1",
+      "file": "pages.ts",
+      "line": 34,
+      "category": "for-update"
+    },
+    {
+      "key": "f112d059c3ed531fcc02d4bbd628a249#1",
+      "file": "pages.ts",
+      "line": 34,
+      "category": "for-update"
+    }
+  ],
+  "counts": {
+    "for-update": 2
+  },
+  "unanalyzed": [
+    {
+      "file": "pages.ts",
+      "line": 41,
+      "reason": "executor SQL could not be resolved",
+      "key": "c30197ee38f042aaca14a7a212c57cc7#1"
+    },
+    {
+      "file": "pages.ts",
+      "line": 48,
+      "reason": "executor SQL could not be resolved",
+      "key": "c30197ee38f042aaca14a7a212c57cc7#2"
+    }
+  ],
+  "unanalyzedByReason": {
+    "executor SQL could not be resolved": 2
+  },
+  "unanalyzedByDirectory": {
+    ".": 2
+  },
+  "baselineFile": ".no-mistakes/postgres-locks.json",
+  "baselineUnanalyzed": false,
+  "added": [
+    {
+      "key": "3add9fc300b3208744ae0c999926207a#1",
+      "file": "pages.ts",
+      "line": 34,
+      "category": "for-update"
+    },
+    {
+      "key": "f112d059c3ed531fcc02d4bbd628a249#1",
+      "file": "pages.ts",
+      "line": 34,
+      "category": "for-update"
+    }
+  ],
+  "removed": [],
+  "unanalyzedAdded": [],
+  "unanalyzedRemoved": [],
+  "baselineUpdated": false
+}

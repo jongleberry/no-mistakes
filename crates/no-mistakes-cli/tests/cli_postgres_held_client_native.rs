@@ -23,11 +23,11 @@ fn postgres_held_client_go_assigned_requests_json_matches_snapshot() {
         let unproven = line.contains("// unproven") && finding["target"] == "unanalyzable";
         assert!(line.contains("// reported") || unproven, "{finding}");
     }
-    assert_eq!(rules("listed").len(), 90);
+    assert_eq!(rules("listed").len(), 89);
     for label in ["unlisted", "allowed"] {
         // Deferred pool queries on escaped checkouts and acquisitions from unnamed pools are
         // reported even without net/http.
-        let [field_q, literal_q, closure_q, helper, savepoint, computed] = &rules(label)[..] else {
+        let [field_q, literal_q, closure_q, helper, computed] = &rules(label)[..] else {
             panic!("{label}: {:?}", rules(label));
         };
         for query in [field_q, literal_q, closure_q] {
@@ -36,8 +36,6 @@ fn postgres_held_client_go_assigned_requests_json_matches_snapshot() {
         }
         assert_eq!(helper["file"], "mixed_helper.go", "{label}");
         assert_eq!(helper["target"], "unanalyzable", "{label}");
-        assert_eq!(savepoint["import"], "tx.Begin", "{label}");
-        assert_eq!(savepoint["target"], "unanalyzable", "{label}");
         assert_eq!(computed["import"], "<dynamic>.Begin", "{label}");
         assert_eq!(computed["target"], "unanalyzable", "{label}");
     }
@@ -154,4 +152,18 @@ fn postgres_held_client_go_goroutine_receiver_json_matches_snapshot() {
             (74, "unanalyzable"),
         ]
     );
+}
+
+#[test]
+fn postgres_held_client_go_tx_conn_preserves_database_sql_checkout() {
+    let root = rules_path(RULE, "fixture", "go-tx-conn");
+    let reports = assert_saved_fixture_report(
+        "postgres_held_client_go_tx_conn",
+        &[("go", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let findings = reports["go"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0]["import"], "http.Get");
 }

@@ -1,0 +1,2 @@
+SELECT id FROM a WHERE id = %q;
+SELECT id FROM a WHERE id = %s OFFSET 40;

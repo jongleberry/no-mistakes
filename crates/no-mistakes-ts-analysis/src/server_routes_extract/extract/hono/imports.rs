@@ -107,19 +107,18 @@ impl ServerRouteVisitor<'_> {
     }
 
     pub(in crate::server_routes_extract::extract) fn record_hono_exports(&mut self) {
-        // Direct function exports were collected before assignments were visited.
-        // A cleared binding still identifies a builder, but its old path is stale.
+        // Refresh direct exports after hoisting and assignment tracking.
         for (name, value) in &mut self.facts.hono_exports {
-            if let HonoExport::PathBuilder(path) = value {
-                if !self.const_strings.is_unbound(name)
-                    && self.const_strings.function(name).is_none()
-                {
-                    *path = None;
-                }
+            let local = match name.as_str() {
+                "default" => self.hono.default_function.as_deref().unwrap_or(name),
+                _ => name,
+            };
+            if let Some(function) = self.const_strings.callable_export(local) {
+                *value = function.clone();
             }
         }
         for (export, local) in &self.facts.exports {
-            let value = if let Some(function) = self.const_strings.function(local) {
+            let value = if let Some(function) = self.const_strings.callable_export(local) {
                 function.clone()
             } else if self.named_handler_query_params.contains_key(local) {
                 HonoExport::Handler
@@ -138,6 +137,7 @@ impl ServerRouteVisitor<'_> {
     ) {
         let value = match decl {
             ExportDefaultDeclarationKind::FunctionDeclaration(function) => {
+                self.hono.default_function = function.id.as_ref().map(|id| id.name.to_string());
                 HonoExport::from_function(function)
             }
             _ => match decl.as_expression().map(Expression::get_inner_expression) {
@@ -166,7 +166,7 @@ impl ServerRouteVisitor<'_> {
         };
         let name = id.name.as_str();
         matches!(
-            self.const_strings.function(name),
+            self.const_strings.callable_export(name),
             Some(HonoExport::PathBuilder(_))
         ) || (name == "String"
             && self.const_strings.is_unbound(name)

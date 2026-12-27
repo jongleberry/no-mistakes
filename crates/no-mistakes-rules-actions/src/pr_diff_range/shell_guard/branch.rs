@@ -1,28 +1,27 @@
 use super::control::keyword;
-use super::eval::{eval_condition, OnMergeGroup};
 use super::scan;
 use super::{BranchState, GuardScan};
 
 enum Phase {
-    InCondition {
-        cond_start: usize,
-        cond_cmd_idx: usize,
-        prev_already_taken: bool,
-    },
-    InBranch {
-        body_start: usize,
-        excluded: bool,
-    },
+    InCondition { cond_cmd_idx: usize },
+    InBranch { body_start: usize, excluded: bool },
+}
+
+struct Branch {
+    body_start: usize,
+    excluded: bool,
+    empty_branch: bool,
+    exits: bool,
 }
 
 impl GuardScan<'_> {
     pub(super) fn scan_if(&mut self, start_idx: usize) -> Option<usize> {
         let mut phase = Phase::InCondition {
-            cond_start: self.positions[self.commands[start_idx].anchor],
             cond_cmd_idx: start_idx,
-            prev_already_taken: false,
         };
         let mut already_taken = false;
+        let mut empty_branch = false;
+        let mut exits = false;
         let mut saw_else = false;
         let mut state = BranchState {
             depth: 0,
@@ -46,33 +45,26 @@ impl GuardScan<'_> {
                 return None;
             }
             match phase {
-                Phase::InCondition {
-                    cond_start,
-                    cond_cmd_idx,
-                    prev_already_taken,
-                } => {
+                Phase::InCondition { cond_cmd_idx } => {
                     if state.depth == 0 && keyword(slice) == "then" {
-                        let excluded = self.judge_condition(
-                            cond_start,
+                        let branch = self.enter_branch(
+                            start_idx,
                             cond_cmd_idx,
                             idx,
-                            cmd_start,
-                            prev_already_taken,
                             &mut already_taken,
+                            &mut pending,
                         );
-                        let body_start = if prev_already_taken {
-                            cond_start
-                        } else {
-                            cmd_start
-                        };
+                        empty_branch = branch.empty_branch;
+                        exits |= branch.exits;
+                        let excluded = branch.excluded;
                         if !self.consume_after(idx, "then", !excluded, &mut state) {
                             return None;
                         }
                         phase = Phase::InBranch {
-                            body_start,
+                            body_start: branch.body_start,
                             excluded,
                         };
-                    } else if !self.consume_nested(idx, !prev_already_taken, &mut state) {
+                    } else if !self.consume_nested(idx, !already_taken, &mut state) {
                         return None;
                     }
                 }
@@ -93,16 +85,13 @@ impl GuardScan<'_> {
                                 if !self.consume_after(idx, "elif", !already_taken, &mut state) {
                                     return None;
                                 }
-                                phase = Phase::InCondition {
-                                    cond_start: cmd_start,
-                                    cond_cmd_idx: idx,
-                                    prev_already_taken: already_taken,
-                                };
+                                phase = Phase::InCondition { cond_cmd_idx: idx };
                             }
                             "else" if !saw_else => {
                                 if excluded {
                                     pending.push(body_start..cmd_start);
                                 }
+                                empty_branch = false;
                                 saw_else = true;
                                 if !self.consume_after(idx, "else", !already_taken, &mut state) {
                                     return None;
@@ -116,21 +105,10 @@ impl GuardScan<'_> {
                                 if excluded {
                                     pending.push(body_start..cmd_start);
                                 }
-                                let range = self.slice_range(idx);
-                                let fi_end = range.end - slice.len() + 2;
-                                if self.has_complex_expansion(fi_end..range.end)
-                                    || scan::has_arithmetic_in_range(
-                                        self.script,
-                                        fi_end..range.end,
-                                        &self.heredocs,
-                                    )
-                                {
-                                    self.mutated_all = true;
-                                }
-                                self.excluded.extend(pending);
-                                return Some(idx + 1);
+                                return Some(self.finish_if(start_idx, idx, exits, pending));
                             }
                             _ => {
+                                exits |= empty_branch && self.plain_exit(idx, false);
                                 let range = self.slice_range(idx);
                                 if !self.consume_body(range, &cmd.words, !excluded, &mut state) {
                                     return None;
@@ -145,35 +123,67 @@ impl GuardScan<'_> {
         None
     }
 
-    fn judge_condition(
+    fn enter_branch(
         &self,
-        cond_start: usize,
-        cond_cmd_idx: usize,
-        then_idx: usize,
-        then_start: usize,
-        prev_already_taken: bool,
+        start: usize,
+        condition: usize,
+        then: usize,
         already_taken: &mut bool,
-    ) -> bool {
-        if prev_already_taken {
-            return true;
+        pending: &mut Vec<std::ops::Range<usize>>,
+    ) -> Branch {
+        let cond_start = self.positions[self.commands[condition].anchor];
+        let then_start = self.positions[self.commands[then].anchor];
+        let taken = *already_taken;
+        let empty = self.empty_test(condition, then);
+        let excluded = if let Some(is_empty) = empty {
+            pending.push(cond_start..then_start);
+            *already_taken |= is_empty;
+            taken || !is_empty
+        } else {
+            self.judge_condition(
+                cond_start,
+                condition,
+                then,
+                then_start,
+                taken,
+                already_taken,
+            )
+        };
+        let empty_branch = empty == Some(true) && condition == start;
+        Branch {
+            body_start: if taken { cond_start } else { then_start },
+            excluded,
+            empty_branch,
+            exits: empty_branch && self.plain_exit(then, true),
         }
-        if then_idx != cond_cmd_idx + 1
-            || self.script[cond_start..then_start].contains(['<', '>', '|', '&'])
+    }
+
+    fn finish_if(
+        &mut self,
+        start: usize,
+        idx: usize,
+        exits: bool,
+        mut pending: Vec<std::ops::Range<usize>>,
+    ) -> usize {
+        let range = self.slice_range(idx);
+        let slice = self.slice(idx);
+        let fi_end = range.end - slice.len() + 2;
+        let next = if exits
+            && self.unconditional(start)
+            && self.plain_command(idx)
+            && self.commands[idx].words.len() == 1
         {
-            return false;
-        }
-        match eval_condition(
-            &self.commands[cond_cmd_idx].words,
-            self.env,
-            &self.mutated_vars,
-            self.mutated_all,
-        ) {
-            OnMergeGroup::AlwaysFalse => true,
-            OnMergeGroup::AlwaysTrue => {
-                *already_taken = true;
-                false
+            pending.push(fi_end..self.script.len());
+            self.commands.len()
+        } else {
+            if self.has_complex_expansion(fi_end..range.end)
+                || scan::has_arithmetic_in_range(self.script, fi_end..range.end, &self.heredocs)
+            {
+                self.mutated_all = true;
             }
-            OnMergeGroup::Unknown => false,
-        }
+            idx + 1
+        };
+        self.excluded.extend(pending);
+        next
     }
 }

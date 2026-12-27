@@ -27,6 +27,94 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "db/action-list.sql",
+          "line": 1,
+          "message": "db/action-list.sql:1: SQL could not be analyzed for OFFSET; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "CREATE RULE r AS ON invalid TO orders DO (SELECT 1 SELECT 2);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "db/broken.sql",
+          "line": 1,
+          "message": "db/broken.sql:1: SQL could not be analyzed for OFFSET; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "SELECT    id",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "db/escaped-unicode.sql",
+          "line": 1,
+          "message": "db/escaped-unicode.sql:1: SQL could not be analyzed for OFFSET; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "SELECT  U&'a' UESCAPE '!' FROM ;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "db/escaped-unicode.sql",
+          "line": 2,
+          "message": "db/escaped-unicode.sql:2: SQL could not be analyzed for OFFSET; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "select U&'\\0062'  UESCAPE '!'",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "db/exempt.sql",
+          "line": 2,
+          "message": "db/exempt.sql:2: SQL could not be analyzed for OFFSET; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "SELECT id FROM where;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "db/lexical-edit.sql",
+          "line": 1,
+          "message": "db/lexical-edit.sql:1: SQL could not be analyzed for OFFSET; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "SELECT id FROM 'unclosed",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "db/lexical-exempt.sql",
+          "line": 2,
+          "message": "db/lexical-exempt.sql:2: SQL could not be analyzed for OFFSET; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "SELECT id FROM 'unclosed",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "db/lexical-format.sql",
+          "line": 1,
+          "message": "db/lexical-format.sql:1: SQL could not be analyzed for OFFSET; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "SELECT  U&'\\0063' UESCAPE '!'",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "db/operator-boundary.sql",
+          "line": 1,
+          "message": "db/operator-boundary.sql:1: SQL could not be analyzed for OFFSET; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "SELECT 1 - /* gap */ 2",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "db/quoted-unicode.sql",
+          "line": 1,
+          "message": "db/quoted-unicode.sql:1: SQL could not be analyzed for OFFSET; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "SELECT \"U\"&'y', U&'a' FROM ;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "db/row-lock.sql",
+          "line": 1,
+          "message": "db/row-lock.sql:1: SQL could not be analyzed for OFFSET; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "SELECT id FROM orders FOR UPDATE +;",
+          "target": "unanalyzable"
+        },
+        {
           "file": "src/orders.ts",
           "line": 11,
           "message": "src/orders.ts:11: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",

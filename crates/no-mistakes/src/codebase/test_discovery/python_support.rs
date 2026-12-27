@@ -7,6 +7,7 @@
 use super::python_layout::PythonLayout;
 mod bases;
 mod cases;
+mod mixins;
 use crate::codebase::{
     lang_frontends::{pytest::names::Names, source_text::read_frontend_source},
     ts_source::SourceStore,
@@ -79,6 +80,7 @@ pub(super) fn may_define_tests(
         is_first_party,
         may_supply,
         names: Names::read(&module.body),
+        mixins: mixins::Mixins::read(&module.body),
         found: false,
         cases: cases::Cases::default(),
     };
@@ -92,6 +94,7 @@ struct TestEvidence<'s> {
     may_supply: &'s dyn Fn(u32, &str) -> bool,
     is_first_party: &'s dyn Fn(&str) -> bool,
     names: Names,
+    mixins: mixins::Mixins,
     cases: cases::Cases,
     found: bool,
 }
@@ -105,8 +108,7 @@ impl<'a> StatementVisitor<'a> for TestEvidence<'_> {
             Stmt::ClassDef(class) => {
                 let inherited = self.cases.inherits(class, self.may_supply);
                 let enclosing = std::mem::take(&mut self.cases);
-                // An unresolved base may be an alias for unittest.TestCase.
-                if !class.bases().is_empty() {
+                if self.mixins.possible_case(class) {
                     self.cases.scope = Scope::PossibleCase;
                 }
                 self.visit_body(&class.body);

@@ -191,7 +191,13 @@ fn python_run_test_only_marks_possible_unittest_methods() {
         assert_eq!(stdout(&result), "", "{file}");
         assert!(String::from_utf8_lossy(&result.stderr).contains("holds no tests"), "{file}");
     }
-    for file in ["tests/direct.py", "tests/inherited.py"] {
+    for file in [
+        "tests/direct.py",
+        "tests/inherited.py",
+        "tests/cases.py",
+        "tests/decorated.py",
+        "tests/meta.py",
+    ] {
         let result = commands(file);
         assert!(result.status.success(), "{file}");
         assert_eq!(stdout(&result), format!("pytest {file}\n"));

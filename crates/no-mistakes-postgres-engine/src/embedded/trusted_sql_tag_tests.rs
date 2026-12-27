@@ -139,6 +139,8 @@ fn member_replacement_invalidates_annotation_paths() {
         ("second", false),
         ("nested.unsafe", false),
         ("nested.stable", true),
+        ("changed", false),
+        ("nested.replaced", false),
         ("dynamic.unsafe", false),
         ("stable", true),
     ] {

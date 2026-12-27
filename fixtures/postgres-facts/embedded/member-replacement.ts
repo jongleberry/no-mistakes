@@ -11,3 +11,12 @@ function shadow(tag: any) {
 }
 tag["nested"].unsafe = () => "";
 tag.dynamic[key].unsafe = () => "";
+const alias = tag;
+alias.changed = () => "";
+function inner() {
+  const next = alias.nested;
+  next.replaced = () => "";
+}
+function shadowAlias(alias: any) {
+  alias.stable = null;
+}

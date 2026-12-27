@@ -14,8 +14,25 @@ fn collect_lang_http_client_edges(
         let sources = graph_edge_sources(session, inputs);
         session.lang_frontend_facts(inputs.root, &files, &config, &sources)
     });
+    let mut mounted = std::collections::BTreeMap::new();
     let mut files = Vec::new();
     if let Some(facts) = &facts {
+        let mut gaps = Vec::new();
+        for file in facts.python.files.values() {
+            if let Some(routes) = mounted_routes(inputs.root, file, &facts.python, options) {
+                mounted.insert(&file.path, routes);
+            }
+            let projected = mounted.get(&file.path).unwrap_or(file);
+            if !projected.route_diagnostics.is_empty()
+                && route_file_allowed(inputs.root, &file.path, options)
+                && !options.test_filter.as_ref().is_some_and(|filter| filter.is_match(inputs.root, &file.path))
+            {
+                gaps.extend(projected.route_diagnostics.iter().map(|(line, message)| (file.path.clone(), *line, message.clone())));
+            }
+        }
+        if !gaps.is_empty() {
+            graph_edge_sources(session, inputs).record_django_route_gaps(inputs.root, gaps);
+        }
         files.extend(
             crate::codebase::lang_frontends::each_lang_map(facts)
                 .into_iter()
@@ -24,8 +41,8 @@ fn collect_lang_http_client_edges(
                     path: file.path.as_path(),
                     calls: &file.http_calls,
                     call_facts: &file.http_call_facts,
-                    routes: &file.route_handlers,
-                    route_facts: &file.routes,
+                    routes: &mounted.get(&file.path).unwrap_or(file).route_handlers,
+                    route_facts: &mounted.get(&file.path).unwrap_or(file).routes,
                 }),
         );
     }
@@ -169,4 +186,15 @@ fn http_edges_for_client_files(
     edges.sort();
     edges.dedup();
     edges
+}
+
+fn mounted_routes(
+    root: &Path,
+    file: &LangFileFacts,
+    map: &crate::codebase::lang_frontends::LangFactMap,
+    options: &GraphConfigOptions,
+) -> Option<LangFileFacts> {
+    crate::codebase::lang_frontends::django_routes::project(file, &map.files, |path| {
+        !options.test_filter.as_ref().is_some_and(|filter| filter.is_match(root, path))
+    })
 }

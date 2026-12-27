@@ -15,8 +15,7 @@ pub(crate) struct LangFileFacts {
     pub imports: Vec<String>,
     pub import_lines: BTreeMap<String, u32>,
     pub resolved_imports: Vec<PathBuf>,
-    /// Files found by following a used name to its declaration, without those
-    /// in `resolved_imports`. Written module paths can lead to some of them too.
+    /// Declarations reached by name, excluding files already in `resolved_imports`.
     pub named_imports: Vec<PathBuf>,
     pub path_modules: Vec<String>,
     pub declarations: Vec<String>,
@@ -25,6 +24,9 @@ pub(crate) struct LangFileFacts {
     pub capture_lines: BTreeMap<String, u32>,
     pub re_exports: Vec<super::declaration_lines::ReExportAlias>,
     pub references: Vec<String>,
+    pub route_diagnostics: Vec<(usize, String)>,
+    pub route_parents: Vec<(PathBuf, String, usize)>,
+    pub route_targets: BTreeSet<PathBuf>,
     pub route_handlers: Vec<(String, String)>,
     pub routes: Vec<super::http_evidence::NativeRouteFact>,
     pub http_calls: Vec<String>,
@@ -84,11 +86,9 @@ pub(crate) struct LangFactMap {
     pub files: BTreeMap<PathBuf, LangFileFacts>,
     pub declarations: HashMap<String, BTreeSet<PathBuf>>,
     pub files_by_module: HashMap<String, BTreeSet<PathBuf>>,
-    /// Go modules known only by their folder, as no `go.mod` names them. An
-    /// import reaches each one that ends its path.
+    /// Without `go.mod`, imports reach each matching folder suffix.
     pub suffix_modules: BTreeSet<String>,
-    /// The vendored copies of each Go import path, by the folder whose `vendor/`
-    /// holds them.
+    /// Vendored Go imports keyed by the folder containing `vendor/`.
     pub vendored_modules: BTreeMap<String, BTreeMap<PathBuf, String>>,
     pub files_by_package: HashMap<String, BTreeSet<PathBuf>>,
     pub package_roots: BTreeMap<String, PathBuf>,

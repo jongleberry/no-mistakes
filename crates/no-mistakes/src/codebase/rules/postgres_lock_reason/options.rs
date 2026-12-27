@@ -1,9 +1,9 @@
 use super::RULE_ID;
 use crate::codebase::postgres::{embedded::ExecutorOption, TrustedSqlTag};
-use no_mistakes_postgres_engine::options::LibraryFunction;
 use crate::codebase::rules::postgres_lock_inventory::options::{LockScanInput, LockScanOptions};
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig, Unanalyzable};
 use anyhow::Result;
+use no_mistakes_postgres_engine::options::LibraryFunction;
 use serde::Deserialize;
 use std::ops::Deref;
 
@@ -59,11 +59,17 @@ impl CompiledOptions {
     }
 
     pub(super) fn from_options(opts: Options) -> Result<Self> {
-        let _ = (
-            &opts.schema_catalog_path,
-            opts.report_unmatched_executor_names,
-            &opts.unanalyzable_sql,
-        );
+        // Project materialization supplies shared options to every SQL scanner.
+        // A locally supplied catalog can never affect a lock reason.
+        if opts.schema_catalog_path.is_some() && !opts.sql_include_locked {
+            use no_mistakes_rule_kernel::validate_options::{invalid, option};
+            return Err(invalid(
+                RULE_ID,
+                option("schemaCatalogPath"),
+                "postgres-lock-reason does not use a schema catalog. Remove schemaCatalogPath from this rule",
+            ));
+        }
+        let _ = (opts.report_unmatched_executor_names, &opts.unanalyzable_sql);
         let marker = opts
             .marker
             .unwrap_or_else(|| no_mistakes_postgres_rules::lock_reason::DEFAULT_MARKER.into());

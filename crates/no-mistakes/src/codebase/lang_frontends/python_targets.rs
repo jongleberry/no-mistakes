@@ -23,19 +23,11 @@ impl Reader<'_> {
         let Some(api) = self.qualified(&call.func) else {
             return;
         };
-        let monkey = matches!(
-            api.as_str(),
-            "<monkeypatch>.setattr" | "<monkeypatch>.delattr"
-        );
         let module = api == "importlib.import_module";
         let dict = matches!(api.as_str(), "mock.patch.dict" | "unittest.mock.patch.dict");
-        if !monkey
-            && !module
-            && !dict
-            && !matches!(api.as_str(), "mock.patch" | "unittest.mock.patch")
-        {
-            return;
-        }
+        let (monkey, origin) = Self::patch_origin(&api, module || dict);
+        let Some(origin) = origin else { return };
+        let fixture = api.starts_with("<monkeypatch>.");
         let key = if module {
             "name"
         } else if dict {
@@ -47,72 +39,47 @@ impl Reader<'_> {
             return;
         };
         // setattr(obj, name, value) and delattr(obj, name) take an object.
-        if monkey
-            && (call.arguments.args.len() > if api.ends_with(".setattr") { 2 } else { 1 }
-                || call.arguments.find_keyword("name").is_some())
-            && !arg.is_string_literal_expr()
-        {
+        if monkey && Self::object_overload(call, &api) {
             return;
         }
-        let Some(target) = Self::target_name(arg, module, call) else {
-            if dict
-                && (arg.is_dict_expr()
-                    || matches!(
-                        self.qualified(arg).as_deref(),
-                        Some("os.environ" | "os.environb" | "<mapping>")
-                    ))
-            {
-                return;
+        let literal = Self::target_name(arg, module, call).or_else(|| {
+            if !monkey || !arg.is_name_expr() {
+                return None;
             }
+            self.qualified(arg)?
+                .strip_prefix("<literal>:")
+                .map(str::to_owned)
+        });
+        let owner = literal.as_deref().and_then(|target| {
+            if module || dict {
+                Some(target)
+            } else {
+                target.rsplit_once('.').map(|(owner, _)| owner)
+            }
+        });
+        if let Some(owner) = owner.filter(|name| Self::valid_module(name)) {
+            if matches!(origin, super::Origin::Direct | super::Origin::Monkey) {
+                self.file.absolute.insert(owner.to_owned());
+            }
+            let target = self.string_dependency(&call.func, fixture, owner.to_owned(), origin);
+            self.file.targets.insert(target);
+        } else if !(dict && self.mapping_argument(arg)) {
             let line = self
                 .file
                 .newlines
                 .partition_point(|end| *end < arg.start().to_usize())
                 + 1;
-            let api = api.replace("<monkeypatch>", "monkeypatch");
+            let api = if monkey {
+                format!("monkeypatch.{}", api.rsplit('.').next().unwrap_or_default())
+            } else if matches!(origin, super::Origin::Imported(_)) {
+                "unittest.mock.patch".into()
+            } else {
+                api
+            };
             let message = format!("Cannot resolve computed {api} target on line {line}. Use a literal dotted name or run the package tests.");
-            let gap = self.string_dependency(&call.func, monkey, message);
+            let gap = self.string_dependency(&call.func, fixture, message, origin);
             self.file.gaps.insert(gap);
-            return;
-        };
-        let target = target.as_str();
-        let target = if module || dict {
-            target
-        } else if let Some((owner, _)) = target.rsplit_once('.') {
-            owner
-        } else {
-            return;
-        };
-        if target.split('.').all(|part| {
-            !part.is_empty() && part.chars().all(|ch| ch == '_' || ch.is_alphanumeric())
-        }) {
-            self.file.absolute.insert(target.to_owned());
-            let target = self.string_dependency(&call.func, monkey, target.to_owned());
-            self.file.targets.insert(target);
         }
-    }
-
-    fn target_name(arg: &Expr, module: bool, call: &ruff_python_ast::ExprCall) -> Option<String> {
-        let Expr::StringLiteral(literal) = arg else {
-            return None;
-        };
-        let name = literal.value.to_str();
-        if !module || !name.starts_with('.') {
-            return Some(name.to_owned());
-        }
-        let Expr::StringLiteral(package) = call.arguments.find_argument_value("package", 1)? else {
-            return None;
-        };
-        let mut base = package.value.to_str();
-        let suffix = name.trim_start_matches('.');
-        for _ in 1..(name.len() - suffix.len()) {
-            base = base.rsplit_once('.')?.0;
-        }
-        Some(if suffix.is_empty() {
-            base.to_owned()
-        } else {
-            format!("{base}.{suffix}")
-        })
     }
 
     fn bind_marker(&mut self, local: &str, marker: &str, guards: &[super::StarGuard]) {
@@ -173,6 +140,13 @@ impl Reader<'_> {
             ),
             _ => return None,
         };
+        if let Expr::StringLiteral(literal) = value {
+            return Some((
+                targets,
+                format!("<literal>:{}", literal.value.to_str()),
+                vec![],
+            ));
+        }
         if value.is_dict_expr() {
             return Some((targets, "<mapping>".into(), vec![]));
         }
@@ -190,3 +164,5 @@ include!("python_route_decorators.rs");
 include!("python_router_factory.rs");
 
 include!("python_mock_args.rs");
+
+include!("python_patch_targets.rs");

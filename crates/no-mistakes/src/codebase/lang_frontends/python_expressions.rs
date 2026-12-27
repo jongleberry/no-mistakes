@@ -35,14 +35,7 @@ impl<'a> Reader<'a> {
                 Deferred::Lambda(f) => f.parameters.as_deref(),
             };
             if let Some(params) = params {
-                for param in params {
-                    let name = param.name().as_str();
-                    self.bind(
-                        name,
-                        (fixture.is_some() && name == "monkeypatch")
-                            .then(|| "<monkeypatch>".into()),
-                    );
-                }
+                self.patch_parameters(&body, fixture, params);
             }
             match body {
                 Deferred::Generator(gen) => self.comprehension_body(&gen.generators, [&*gen.elt]),
@@ -72,6 +65,11 @@ impl<'a> Reader<'a> {
     fn expression(&mut self, expr: &'a Expr) {
         if self.writes_exports() {
             self.file.exports.mutation(expr);
+        }
+        if let Expr::Call(call) = expr {
+            if !self.annotation {
+                self.patch_arguments(call);
+            }
         }
         match expr {
             Expr::BoolOp(op) => return self.boolean(op),

@@ -12,6 +12,7 @@ mod exports;
 pub(super) struct Names {
     pub(super) targets: BTreeSet<StringTarget>,
     pub(super) routes: Vec<super::super::http_evidence::NativeRouteFact>,
+    flow: PatchFlow,
     mock_args: BTreeMap<u32, MockArgs>,
     alias_guards: BTreeMap<String, Vec<StarGuard>>,
     imported_routes: Vec<(Router, super::super::http_evidence::NativeRouteFact)>,
@@ -60,6 +61,7 @@ pub(super) fn link(
     facts: &mut LangFactMap,
     names: &BTreeMap<PathBuf, Names>,
     modules: &Modules,
+    active: &Receivers<'_>,
     gaps: &mut Vec<(PathBuf, String)>,
 ) {
     exports::gaps(facts, names, modules, gaps);
@@ -69,7 +71,7 @@ pub(super) fn link(
             scope
                 .gaps
                 .iter()
-                .filter(|gap| gap.visible(modules, names, source))
+                .filter(|gap| gap.visible(modules, names, source, facts, active))
                 .map(|gap| (source.clone(), gap.value.clone())),
         );
         link_tasks(facts, names, modules, source, scope);
@@ -194,4 +196,5 @@ include!("python_modules.rs");
 include!("python_imported_routes.rs");
 
 include!("python_string_targets.rs");
+include!("python_patch_flow.rs");
 include!("python_tasks.rs");

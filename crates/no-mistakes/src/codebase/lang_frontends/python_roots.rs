@@ -31,7 +31,7 @@ pub(super) fn resolve(
     bindings: &BTreeMap<PathBuf, super::Names>,
     facts: &mut LangFactMap,
     inventory: &[PathBuf],
-) -> (super::names::Modules, Vec<(PathBuf, String)>) {
+) -> Vec<(PathBuf, String)> {
     let regular: FxHashSet<&Path> = all_files
         .iter()
         .filter(|path| path.ends_with("__init__.py"))
@@ -119,12 +119,17 @@ pub(super) fn resolve(
         }
         resolved.insert(file.path.clone(), targets);
     }
+    let active = super::names::receivers(facts, &resolved, bindings);
     let mut calls = super::names::Modules::new();
     // Star providers can be in a later file. Validate the call only after
     // ordinary imports have resolved, without making its string a binding.
     for (source, target, path, diagnostics) in strings {
-        if !target.visible(&resolved, bindings, &source) {
+        if !target.visible(&resolved, bindings, &source, facts, &active) {
             continue;
+        }
+        if path.is_none() && diagnostics.is_empty() && target.needs_patch_module() {
+            gaps.entry(format!("Cannot resolve patch target module {}. Check the dotted name or run the package tests.", target.value))
+                .or_insert_with(|| source.clone());
         }
         for (message, file) in diagnostics {
             gaps.entry(message).or_insert(file);
@@ -134,11 +139,12 @@ pub(super) fn resolve(
         }
     }
     initializers::link(facts, &resolved, &calls, &packages, inventory);
-    let gaps = gaps
+    let mut gaps: Vec<_> = gaps
         .into_iter()
         .map(|(message, file)| (file, message))
         .collect();
-    (resolved, gaps)
+    super::names::link(facts, bindings, &resolved, &active, &mut gaps);
+    gaps
 }
 
 include!("python_packages.rs");

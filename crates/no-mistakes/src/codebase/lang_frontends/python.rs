@@ -89,7 +89,7 @@ pub(crate) fn collect_python_facts(
         }
     }
     let bindings = bindings.into_iter().collect();
-    let (modules, mut gaps) = roots::resolve(
+    let mut gaps = roots::resolve(
         root,
         all_files,
         (&roots, packages),
@@ -98,7 +98,6 @@ pub(crate) fn collect_python_facts(
         &mut facts,
         &sources.inventory().paths(),
     );
-    names::link(&mut facts, &bindings, &modules, &mut gaps);
     gaps.extend(std::collections::BTreeMap::from_iter(parse_gaps));
     sources.record_python_import_gaps(root, gaps);
     facts

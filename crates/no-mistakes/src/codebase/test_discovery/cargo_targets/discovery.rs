@@ -78,3 +78,17 @@ impl CargoTargets {
         }
     }
 }
+
+impl crate::codebase::test_discovery::PreparedTestProjects {
+    /// Automatic discovery uses the runner catalog even when a shared plan
+    /// has no Rust graph. A failed manifest has its own read diagnostic.
+    pub(crate) fn cargo_covers(&self, file: &Path) -> bool {
+        self.cargo_targets.as_ref().is_some_and(|catalog| {
+            catalog.manifests.contains(&self.root)
+                && (catalog.owners(file).next().is_some()
+                    || file
+                        .ancestors()
+                        .any(|dir| catalog.failed_manifests.contains(dir)))
+        })
+    }
+}

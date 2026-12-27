@@ -1,1 +1,4 @@
-{}
+testPlan:
+  cargo:
+    fullSuiteTriggers:
+      triggers: [{ name: manifest, paths: ["Cargo.toml"] }]

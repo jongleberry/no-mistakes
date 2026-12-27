@@ -142,6 +142,11 @@ fn unconfigured_language_follows_the_active_graph_and_cargo_owners() {
     ] {
         check(
             "automatic.yml",
+            &["impacted-checks", file, "--format", "json"],
+            gap,
+        );
+        check(
+            "automatic.yml",
             &[
                 "tests",
                 "plan",

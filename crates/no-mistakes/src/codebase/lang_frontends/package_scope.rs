@@ -28,21 +28,7 @@ pub(crate) fn gap(
     {
         false
     } else if let Some(cargo) = cargo {
-        // Explicit Cargo discovery can select standalone crates too. A root
-        // manifest alone says nothing about an unowned source file.
-        if roots.is_empty() {
-            sources
-                .inventory()
-                .id_for_path(&no_mistakes_invocation::RepoPath::resolve_os_path(
-                    root,
-                    "Cargo.toml",
-                ))
-                .is_some()
-                && (cargo.owner(file).is_some()
-                    || cargo
-                        .owners_of(file)
-                        .is_some_and(|owners| !owners.is_empty()))
-        } else if cargo.excluded_dirs.iter().any(|dir| file.starts_with(dir)) {
+        if cargo.excluded_dirs.iter().any(|dir| file.starts_with(dir)) {
             false
         } else if let Some(owners) = cargo.owners_of(file) {
             owners

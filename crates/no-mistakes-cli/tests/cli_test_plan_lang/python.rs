@@ -331,6 +331,8 @@ fn tests_why_prints_unresolved_python_imports() {
 #[test]
 fn unconfigured_language_reports_setting() {
     let root = fixture("issue-9926");
+    let links = query(&root, DEFAULT, &["dependents", "a.py", "--relationship", "md", "--format", "json"]);
+    assert!(!links.contains("unconfigured-language"), "{links}");
     for args in [
         &["dependents", "a.py", "--format", "json"][..],
         &["dependencies", "b.py", "--format", "json"],

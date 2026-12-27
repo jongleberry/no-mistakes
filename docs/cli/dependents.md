@@ -51,6 +51,7 @@ files. Nested TypeScript callers use their own covering configuration.
 An empty result cannot establish that a file has no users when the graph
 does not cover its language or directory. For languages enabled by package,
 module or app lists, `unconfigured-language` identifies the missing setting.
-Dependency queries include this diagnostic in the report. Test plans and
+Dependency queries report this diagnostic when the requested relationships
+use language configuration. Test plans and
 impacted checks include it in their warnings. A root Cargo manifest enables
 automatic Rust test discovery even without an explicit package list.

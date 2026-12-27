@@ -1,5 +1,5 @@
 use super::super::super::super::consumers;
-use super::{Body, Expr};
+use super::{Body, Expr, Ranged};
 use ruff_python_ast::ExprCall;
 
 impl<'ast> Body<'ast> {
@@ -33,9 +33,11 @@ impl<'ast> Body<'ast> {
                 self.process(&a.value, true);
             }
         }
-        if matches!(call.func.as_ref(), Expr::Name(n) if self.adapter_inputs(call, &n.id).is_some())
-        {
-            return;
+        if let Expr::Name(n) = call.func.as_ref() {
+            if let Some(inputs) = self.adapter_inputs(call, &n.id) {
+                self.lazy.extend(inputs.iter().map(Ranged::start));
+                return;
+            }
         }
         for arg in call
             .arguments

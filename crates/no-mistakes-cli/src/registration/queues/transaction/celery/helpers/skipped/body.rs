@@ -1,11 +1,15 @@
+mod assignment;
 mod calls;
 
 use ruff_python_ast::visitor::{self, Visitor};
 use ruff_python_ast::{Alias, CmpOp, Comprehension, Expr, ExprContext, Stmt, StmtFunctionDef};
+use ruff_text_size::{Ranged, TextSize};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Default)]
 pub(super) struct Body<'a> {
+    lazy: BTreeSet<TextSize>,
+    walked: BTreeSet<TextSize>,
     aliases: BTreeMap<String, Vec<&'a Expr>>,
     pub(super) reads: BTreeSet<String>,
     pub(super) defs: BTreeMap<String, &'a StmtFunctionDef>,
@@ -87,7 +91,9 @@ impl<'ast> Body<'ast> {
                     return;
                 }
                 Expr::Generator(_) => {
-                    visitor::walk_expr(self, value);
+                    if self.walked.insert(value.start()) {
+                        visitor::walk_expr(self, value);
+                    }
                     return;
                 }
                 _ => return,
@@ -129,19 +135,12 @@ impl<'ast> Visitor<'ast> for Body<'ast> {
                 visitor::walk_stmt(self, stmt);
             }
             Stmt::Assign(n) => {
-                for target in &n.targets {
-                    if let Expr::Name(name) = target {
-                        self.aliases
-                            .entry(name.id.to_string())
-                            .or_default()
-                            .push(&n.value);
-                    }
-                }
-                if n.targets
-                    .iter()
-                    .any(|t| matches!(t, Expr::Tuple(_) | Expr::List(_)))
-                {
-                    self.read(&n.value);
+                self.assignment(&n.targets, &n.value);
+                visitor::walk_stmt(self, stmt);
+            }
+            Stmt::AnnAssign(n) => {
+                if let Some(value) = &n.value {
+                    self.assignment(std::slice::from_ref(&*n.target), value);
                 }
                 visitor::walk_stmt(self, stmt);
             }
@@ -152,11 +151,19 @@ impl<'ast> Visitor<'ast> for Body<'ast> {
     fn visit_expr(&mut self, expr: &'ast Expr) {
         match expr {
             Expr::Lambda(_) => return,
-            Expr::Generator(g) => {
+            Expr::Generator(g) if self.lazy.contains(&expr.start()) => {
                 if let Some(first) = g.generators.first() {
                     self.visit_expr(&first.iter);
                 }
                 return;
+            }
+            Expr::Generator(_) => return self.read(expr),
+            Expr::Name(n)
+                if n.ctx == ExprContext::Load
+                    && self.aliases.contains_key(n.id.as_str())
+                    && !self.lazy.contains(&expr.start()) =>
+            {
+                self.read(expr)
             }
             Expr::Starred(s) if s.ctx == ExprContext::Load => self.read(&s.value),
             Expr::YieldFrom(y) => self.read(&y.value),

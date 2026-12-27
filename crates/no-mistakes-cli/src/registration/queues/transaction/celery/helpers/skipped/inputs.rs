@@ -10,6 +10,7 @@ use std::collections::HashSet;
 #[derive(Default)]
 pub(super) struct Changes {
     cursors: Vec<Deferred>,
+    pub(super) reads: BTreeSet<String>,
     pub(super) rebound: BTreeSet<String>,
     pub(super) names: BTreeSet<String>,
     pub(super) mutated: BTreeSet<String>,
@@ -58,11 +59,16 @@ impl Changes {
         };
         let mut inputs = Inputs {
             changed: &self.mutated,
+            reads: None,
             hidden: HashSet::new(),
             affected: false,
         };
         for clause in &generator.generators {
+            // Only iterable operands can share a cursor. Reading an
+            // unrelated task used in the element cannot change its binding.
+            inputs.reads = Some(&self.reads);
             inputs.visit_expr(&clause.iter);
+            inputs.reads = None;
             inputs.changed = &self.names;
             collect_target_names(&clause.target, &mut inputs.hidden);
             for condition in &clause.ifs {
@@ -76,6 +82,7 @@ impl Changes {
 
 struct Inputs<'a> {
     changed: &'a BTreeSet<String>,
+    reads: Option<&'a BTreeSet<String>>,
     hidden: HashSet<String>,
     affected: bool,
 }
@@ -85,7 +92,10 @@ impl<'ast> Visitor<'ast> for Inputs<'_> {
         if let Expr::Name(n) = expr {
             self.affected |= n.ctx == ExprContext::Load
                 && !self.hidden.contains(n.id.as_str())
-                && self.changed.contains(n.id.as_str());
+                && (self.changed.contains(n.id.as_str())
+                    || self
+                        .reads
+                        .is_some_and(|reads| reads.contains(n.id.as_str())));
         } else {
             visitor::walk_expr(self, expr);
         }

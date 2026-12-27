@@ -36,6 +36,9 @@ impl Effects {
             let writes = self.skipped.entry(id).or_insert_with(|| Writes::scan(node));
             changed.mutated.extend(writes.mutated.iter().cloned());
             for name in &writes.reads {
+                if !matches!(scope.get(name), Some(Binding::Reiterable)) {
+                    changed.reads.insert(name.clone());
+                }
                 if matches!(scope.get(name), Some(Binding::Deferred(_)))
                     || matches!(scope.get(name), Some(Binding::Uncertain(u)) if !u.deferred.is_empty())
                 {
@@ -66,7 +69,7 @@ impl Effects {
         eager: &[u32],
     ) {
         let changed = self.changed_names(id, scope);
-        if changed.names.is_empty() {
+        if changed.names.is_empty() && changed.reads.is_empty() {
             return;
         }
         for (name, binding) in scope {

@@ -1243,6 +1243,152 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "sourced_effects": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "absent/tsconfig.json",
+          "line": 1,
+          "message": "absent/tsconfig.json: cannot verify CI typecheck registration because a sourced script may affect the check; make the script and its effects static or run the check in an independent job",
+          "rule": "tsconfig-gate-coverage",
+          "sourceLine": "{}",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "blocked/tsconfig.json",
+          "line": 1,
+          "message": "blocked/tsconfig.json: tsconfig has no CI typecheck registration; add a static `tsc --noEmit --project blocked/tsconfig.json` command to a configured workflow, or add a reasoned `allowProjects` entry",
+          "rule": "tsconfig-gate-coverage",
+          "sourceLine": "{}",
+          "target": "ci-typecheck"
+        },
+        {
+          "file": "broken/tsconfig.json",
+          "line": 1,
+          "message": "broken/tsconfig.json: tsconfig has no CI typecheck registration; add a static `tsc --noEmit --project broken/tsconfig.json` command to a configured workflow, or add a reasoned `allowProjects` entry",
+          "rule": "tsconfig-gate-coverage",
+          "sourceLine": "{}",
+          "target": "ci-typecheck"
+        },
+        {
+          "file": "dark/tsconfig.json",
+          "line": 1,
+          "message": "dark/tsconfig.json: tsconfig has no CI typecheck registration; add a static `tsc --noEmit --project dark/tsconfig.json` command to a configured workflow, or add a reasoned `allowProjects` entry",
+          "rule": "tsconfig-gate-coverage",
+          "sourceLine": "{}",
+          "target": "ci-typecheck"
+        },
+        {
+          "file": "dynamic/tsconfig.json",
+          "line": 1,
+          "message": "dynamic/tsconfig.json: cannot verify CI typecheck registration because a sourced script may affect the check; make the script and its effects static or run the check in an independent job",
+          "rule": "tsconfig-gate-coverage",
+          "sourceLine": "{}",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "env/tsconfig.json",
+          "line": 1,
+          "message": "env/tsconfig.json: cannot verify CI typecheck registration because a sourced script may affect the check; make the script and its effects static or run the check in an independent job",
+          "rule": "tsconfig-gate-coverage",
+          "sourceLine": "{}",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "failed/tsconfig.json",
+          "line": 1,
+          "message": "failed/tsconfig.json: tsconfig has no CI typecheck registration; add a static `tsc --noEmit --project failed/tsconfig.json` command to a configured workflow, or add a reasoned `allowProjects` entry",
+          "rule": "tsconfig-gate-coverage",
+          "sourceLine": "{}",
+          "target": "ci-typecheck"
+        },
+        {
+          "file": "looped/tsconfig.json",
+          "line": 1,
+          "message": "looped/tsconfig.json: cannot verify CI typecheck registration because a sourced script may affect the check; make the script and its effects static or run the check in an independent job",
+          "rule": "tsconfig-gate-coverage",
+          "sourceLine": "{}",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "masked/tsconfig.json",
+          "line": 1,
+          "message": "masked/tsconfig.json: cannot verify CI typecheck registration because a sourced script may affect the check; make the script and its effects static or run the check in an independent job",
+          "rule": "tsconfig-gate-coverage",
+          "sourceLine": "{}",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "missing/tsconfig.json",
+          "line": 1,
+          "message": "missing/tsconfig.json: tsconfig has no CI typecheck registration; add a static `tsc --noEmit --project missing/tsconfig.json` command to a configured workflow, or add a reasoned `allowProjects` entry",
+          "rule": "tsconfig-gate-coverage",
+          "sourceLine": "{}",
+          "target": "ci-typecheck"
+        },
+        {
+          "file": "out/tsconfig.json",
+          "line": 1,
+          "message": "out/tsconfig.json: tsconfig has no CI typecheck registration; add a static `tsc --noEmit --project out/tsconfig.json` command to a configured workflow, or add a reasoned `allowProjects` entry",
+          "rule": "tsconfig-gate-coverage",
+          "sourceLine": "{}",
+          "target": "ci-typecheck"
+        },
+        {
+          "file": "path/tsconfig.json",
+          "line": 1,
+          "message": "path/tsconfig.json: cannot verify CI typecheck registration because a sourced script may affect the check; make the script and its effects static or run the check in an independent job",
+          "rule": "tsconfig-gate-coverage",
+          "sourceLine": "{}",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "stopped/tsconfig.json",
+          "line": 1,
+          "message": "stopped/tsconfig.json: tsconfig has no CI typecheck registration; add a static `tsc --noEmit --project stopped/tsconfig.json` command to a configured workflow, or add a reasoned `allowProjects` entry",
+          "rule": "tsconfig-gate-coverage",
+          "sourceLine": "{}",
+          "target": "ci-typecheck"
+        },
+        {
+          "file": "unknown/tsconfig.json",
+          "line": 1,
+          "message": "unknown/tsconfig.json: cannot verify CI typecheck registration because a sourced script may affect the check; make the script and its effects static or run the check in an independent job",
+          "rule": "tsconfig-gate-coverage",
+          "sourceLine": "{}",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "sourced_lantern": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tsconfig.json",
+          "line": 1,
+          "message": "tsconfig.json: tsconfig has no local typecheck registration; add an `always: true` `checks.commands` entry with `fileArgs: none` that statically runs `tsc --noEmit --project tsconfig.json`, or add a reasoned `allowProjects` entry",
+          "rule": "tsconfig-gate-coverage",
+          "sourceLine": "{}",
+          "target": "local-typecheck"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "tolerated_failure_needs": {
     "exitCode": 0,
     "report": {

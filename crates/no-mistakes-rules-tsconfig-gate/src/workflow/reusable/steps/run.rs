@@ -20,6 +20,7 @@ pub(super) struct RunStepConfiguration<'a, 'context> {
     pub(super) context: &'a ScanContext<'context>,
     pub(super) condition: StaticBool,
     pub(super) continue_on_error: bool,
+    pub(super) checked_out: bool,
     pub(super) credit_projects: bool,
 }
 
@@ -109,14 +110,7 @@ pub(super) fn run_step_stops_job(
     };
     let shell = match resolved_shell(step, configuration) {
         ShellResolution::Resolved(shell) => shell,
-        ShellResolution::UnsupportedImplicit => {
-            if !configuration.continue_on_error {
-                *state.indeterminate |= configuration.condition != StaticBool::False;
-                return true;
-            }
-            return false;
-        }
-        ShellResolution::Unresolved => {
+        ShellResolution::UnsupportedImplicit | ShellResolution::Unresolved => {
             if !configuration.continue_on_error {
                 *state.indeterminate |= configuration.condition != StaticBool::False;
                 return true;
@@ -131,7 +125,23 @@ pub(super) fn run_step_stops_job(
         }
         return false;
     };
+    let (run, persistent) = configuration.context.scripts.map_or_else(
+        || (run.clone(), false),
+        |scripts| {
+            scripts.resolve(
+                &run,
+                &cwd,
+                shell.as_deref(),
+                configuration.checked_out,
+                &configuration.context.visible_paths,
+            )
+        },
+    );
     if !command_scan::shell_body_has_safe_static_shape(&run) {
+        if persistent {
+            *state.indeterminate = true;
+            return true;
+        }
         if !configuration.continue_on_error {
             *state.indeterminate |= configuration.condition != StaticBool::False;
             return true;
@@ -149,6 +159,10 @@ pub(super) fn run_step_stops_job(
             configuration.triggers,
             configuration.context,
         ));
+    }
+    if persistent {
+        *state.indeterminate = true;
+        return true;
     }
     let pipeline_failure = pipefail_enforced
         && command_scan::shell_body_has_static_pipeline_failure(&run, failure_enforced);

@@ -141,6 +141,14 @@ project compiler ran. Dynamic shell-state or working-directory mutations also
 stop later commands from earning coverage. OR lists remain outside the static
 shell subset; statically failing `&&` and pipefail lists retain only commands
 that are provably reachable before the failure.
+For a sourced setup script, check out the repository first and use a
+literal path from the step's working directory, including for nested
+`source` or `.` calls. A print-only script can precede the check in the
+same step. After changing shell options, put the check in a fresh step.
+If setup may write `GITHUB_ENV` or `GITHUB_PATH`, isolate the check in
+another job. An unreadable or dynamic source can leave coverage
+`unanalyzable`.
+
 Runtime shell-state changes such as `set`, `trap`, `export`, `hash`, and
 variable-mutating builtins are outside the supported subset; declare failure
 semantics in the static `shell:` template instead. Unquoted shell redirections

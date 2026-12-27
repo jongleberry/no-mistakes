@@ -34,7 +34,7 @@ pub(super) fn collect_ci_projects_with_local_actions(
     project_source_inputs: &ProjectSourceInputs,
     local_actions: &LocalActionCatalog,
 ) -> (BTreeSet<String>, usize) {
-    collect_with_references(
+    let (projects, computations, _) = collect_with_references(
         root,
         parsed,
         tracked,
@@ -42,7 +42,8 @@ pub(super) fn collect_ci_projects_with_local_actions(
         project_source_inputs,
         local_actions,
         None,
-    )
+    );
+    (projects, computations)
 }
 
 pub(super) fn collect_with_references(
@@ -52,8 +53,8 @@ pub(super) fn collect_with_references(
     tracked_paths: &[PathBuf],
     project_source_inputs: &ProjectSourceInputs,
     local_actions: &LocalActionCatalog,
-    references: Option<&crate::no_check::References>,
-) -> (BTreeSet<String>, usize) {
+    prepared: Option<(&crate::no_check::References, &super::scripts::Scripts<'_>)>,
+) -> (BTreeSet<String>, usize, BTreeSet<String>) {
     let workflows = parsed
         .documents
         .iter()
@@ -72,7 +73,9 @@ pub(super) fn collect_with_references(
             ))
         })
         .collect();
+    let (references, scripts) = prepared.unzip();
     let context = ScanContext {
+        scripts,
         references,
         workflows,
         tracked,
@@ -83,6 +86,18 @@ pub(super) fn collect_with_references(
         project_source_inputs,
         local_actions,
     };
+    let (projects, computations) = collect_events(&context);
+    // Only retry when an unresolved source could have hidden an enforcing gate.
+    // Reuse inventory, parsed scripts, and the same trigger and activation rules.
+    let uncertain = if scripts.is_some_and(super::scripts::Scripts::retry) {
+        collect_events(&context).0
+    } else {
+        BTreeSet::new()
+    };
+    (projects, computations, uncertain)
+}
+
+fn collect_events(context: &ScanContext<'_>) -> (BTreeSet<String>, usize) {
     let mut projects = BTreeSet::new();
     let mut computations = 0;
     for (path, document) in &context.workflows {
@@ -116,7 +131,7 @@ pub(super) fn collect_with_references(
                             document,
                             &triggers,
                             &ActivationState::direct(inputs, secrets),
-                            &context,
+                            context,
                             &mut memo,
                         )
                     })

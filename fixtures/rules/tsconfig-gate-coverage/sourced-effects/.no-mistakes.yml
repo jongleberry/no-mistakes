@@ -1,0 +1,97 @@
+checks:
+  commands:
+    - name: bell
+      command: [tsc, --noEmit, -p, bell/tsconfig.json]
+      always: true
+      fileArgs: none
+    - name: broken
+      command: [tsc, --noEmit, -p, broken/tsconfig.json]
+      always: true
+      fileArgs: none
+    - name: dot
+      command: [tsc, --noEmit, -p, dot/tsconfig.json]
+      always: true
+      fileArgs: none
+    - name: dark
+      command: [tsc, --noEmit, -p, dark/tsconfig.json]
+      always: true
+      fileArgs: none
+    - name: inside
+      command: [tsc, --noEmit, -p, inside/tsconfig.json]
+      always: true
+      fileArgs: none
+    - name: out
+      command: [tsc, --noEmit, -p, out/tsconfig.json]
+      always: true
+      fileArgs: none
+    - name: fresh
+      command: [tsc, --noEmit, -p, fresh/tsconfig.json]
+      always: true
+      fileArgs: none
+    - name: masked
+      command: [tsc, --noEmit, -p, masked/tsconfig.json]
+      always: true
+      fileArgs: none
+    - name: reset
+      command: [tsc, --noEmit, -p, reset/tsconfig.json]
+      always: true
+      fileArgs: none
+    - name: env
+      command: [tsc, --noEmit, -p, env/tsconfig.json]
+      always: true
+      fileArgs: none
+    - name: path
+      command: [tsc, --noEmit, -p, path/tsconfig.json]
+      always: true
+      fileArgs: none
+    - name: present
+      command: [tsc, --noEmit, -p, present/tsconfig.json]
+      always: true
+      fileArgs: none
+    - name: nested
+      command: [tsc, --noEmit, -p, nested/tsconfig.json]
+      always: true
+      fileArgs: none
+    - name: failed
+      command: [tsc, --noEmit, -p, failed/tsconfig.json]
+      always: true
+      fileArgs: none
+    - name: absent
+      command: [tsc, --noEmit, -p, absent/tsconfig.json]
+      always: true
+      fileArgs: none
+    - name: looped
+      command: [tsc, --noEmit, -p, looped/tsconfig.json]
+      always: true
+      fileArgs: none
+    - name: dynamic
+      command: [tsc, --noEmit, -p, dynamic/tsconfig.json]
+      always: true
+      fileArgs: none
+    - name: unknown
+      command: [tsc, --noEmit, -p, unknown/tsconfig.json]
+      always: true
+      fileArgs: none
+    - name: returned
+      command: [tsc, --noEmit, -p, returned/tsconfig.json]
+      always: true
+      fileArgs: none
+    - name: stopped
+      command: [tsc, --noEmit, -p, stopped/tsconfig.json]
+      always: true
+      fileArgs: none
+    - name: chain
+      command: [tsc, --noEmit, -p, chain/tsconfig.json]
+      always: true
+      fileArgs: none
+    - name: blocked
+      command: [tsc, --noEmit, -p, blocked/tsconfig.json]
+      always: true
+      fileArgs: none
+    - name: missing
+      command: [tsc, --noEmit, -p, missing/tsconfig.json]
+      always: true
+      fileArgs: none
+rules:
+  - rule: tsconfig-gate-coverage
+    scope: repository

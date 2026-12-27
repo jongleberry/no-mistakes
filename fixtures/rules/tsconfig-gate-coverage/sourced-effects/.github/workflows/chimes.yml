@@ -1,0 +1,140 @@
+on: push
+jobs:
+  bell:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: source chime.sh
+      - run: tsc --noEmit -p bell/tsconfig.json
+  broken:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: source crash.sh
+      - run: tsc --noEmit -p broken/tsconfig.json
+  dot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: . ./chime.sh
+      - run: tsc --noEmit -p dot/tsconfig.json
+  dark:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: . ./crash.sh
+      - run: tsc --noEmit -p dark/tsconfig.json
+  inside:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          source chime.sh
+          tsc --noEmit -p inside/tsconfig.json
+  out:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          source mute.sh
+          tsc --noEmit -p out/tsconfig.json
+  fresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: source mute.sh
+      - run: tsc --noEmit -p fresh/tsconfig.json
+  masked:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          source relax.sh
+          tsc --noEmit -p masked/tsconfig.json
+  reset:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: source relax.sh
+      - run: tsc --noEmit -p reset/tsconfig.json
+  env:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: source paint.sh
+      - run: tsc --noEmit -p env/tsconfig.json
+  path:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: source trail.sh
+      - run: tsc --noEmit -p path/tsconfig.json
+  present:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          source trail.sh
+          tsc --noEmit -p present/tsconfig.json
+  nested:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: source cascade.sh
+      - run: tsc --noEmit -p nested/tsconfig.json
+  failed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: source tumble.sh
+      - run: tsc --noEmit -p failed/tsconfig.json
+  absent:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: source gone.sh
+      - run: tsc --noEmit -p absent/tsconfig.json
+  looped:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          source cycle.sh
+          tsc --noEmit -p looped/tsconfig.json
+  dynamic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: source "$SPELL"
+      - run: tsc --noEmit -p dynamic/tsconfig.json
+  unknown:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          source mystery.sh
+          tsc --noEmit -p unknown/tsconfig.json
+  returned:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          . ./back.sh
+          tsc --noEmit -p returned/tsconfig.json
+  stopped:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          . ./halt.sh
+          tsc --noEmit -p stopped/tsconfig.json
+  chain:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: source chime.sh && tsc --noEmit -p chain/tsconfig.json
+  blocked:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: source mute.sh && tsc --noEmit -p blocked/tsconfig.json

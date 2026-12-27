@@ -128,6 +128,16 @@ Runtime shell-state changes such as `set`, `trap`, `export`, `hash`, and
 variable-mutating builtins are outside the supported subset; declare failure
 semantics in the static `shell:` template instead. Unquoted shell redirections
 are also unsupported because their setup can fail before the command runs.
+After checkout, a static `source lantern.sh` or `. ./lantern.sh` that only
+prints a message leaves a following typecheck reachable, even in the same
+step. Nested scripts inherit the step's working directory. An `exit 0`
+ends the current shell successfully and skips the rest of that step. A
+nonzero exit also blocks later steps that require success. A shell option
+change makes a following check in that shell unanalyzable, but the next
+step starts a fresh shell. Writes to `GITHUB_ENV` or `GITHUB_PATH` can
+affect later steps. When those writes or an unreadable or unresolved
+script prevent verification, the affected registration is unanalyzable.
+
 An implicit shell does not count for statically Windows-labeled runners
 (`windows-*` or a self-hosted `windows` label), because GitHub Actions defaults
 those runners to PowerShell; specify a supported `bash` or `sh` shell instead.

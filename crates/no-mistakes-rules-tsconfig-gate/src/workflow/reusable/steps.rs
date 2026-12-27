@@ -131,6 +131,7 @@ pub(super) fn scan_job_steps(
                 context,
                 condition,
                 continue_on_error,
+                checked_out: checkout.available(),
                 credit_projects: !condition_uncertain_from_step,
             },
             &mut run::RunStepState {

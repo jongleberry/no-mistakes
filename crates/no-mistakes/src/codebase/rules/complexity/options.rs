@@ -30,7 +30,7 @@ pub(in crate::codebase::rules) fn is_supported_source(path: &Path) -> bool {
         || is_rust_source(path)
         || matches!(
             path.extension().and_then(|e| e.to_str()),
-            Some("cs" | "swift" | "java" | "rb" | "php" | "go" | "py")
+            Some("cs" | "swift" | "kt" | "kts" | "java" | "rb" | "php" | "go" | "py")
         )
 }
 

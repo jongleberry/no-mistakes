@@ -44,3 +44,26 @@ fn java_constructor_switch_and_nested_lambda() {
         );
     }
 }
+
+#[test]
+fn kotlin_when_elvis_and_separate_callable_scopes() {
+    let messages = check_language("kotlin");
+    assert_eq!(messages.len(), 10, "{messages:?}");
+    for expected in [
+        "Case::price` has cyclomatic complexity 5",
+        "Case::price::<closure>` has cyclomatic complexity 2",
+        "Compact::fee` has cyclomatic complexity 2",
+        "syntax error",
+        "make` has cyclomatic complexity 2",
+        "Flag::constructor` has cyclomatic complexity 2",
+        "Price::init` has cyclomatic complexity 2",
+        "Price::constructor` has cyclomatic complexity 2",
+        "Price::surcharge::getter` has cyclomatic complexity 2",
+        "Price::Companion::small` has cyclomatic complexity 2",
+    ] {
+        assert!(
+            messages.iter().any(|text| text.contains(expected)),
+            "{messages:?}"
+        );
+    }
+}

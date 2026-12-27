@@ -13,7 +13,7 @@ pub(super) const SAMPLE: usize = 8192;
 
 fn size_limited(path: &Path) -> bool {
     let extension = path.extension().and_then(|s| s.to_str());
-    is_indexable(path) || matches!(extension, Some("java"))
+    is_indexable(path) || matches!(extension, Some("java" | "kt" | "kts"))
 }
 
 pub(super) struct ReadPolicy {

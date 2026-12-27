@@ -110,13 +110,38 @@ fn analyze_project_with_prepared_inner<T>(
         let is_test = test_filter
             .as_ref()
             .is_some_and(|filter| filter.is_match(root, path));
-        if matches_config && matches_cli && !is_test {
+        if matches_config && !is_test {
             if let Some(routes) = prepared
                 .facts
                 .get(path)
-                .and_then(|facts| facts.server_routes.clone())
+                .and_then(|facts| facts.server_routes.as_ref())
             {
-                facts.insert(path.clone(), routes);
+                if matches_cli {
+                    facts.insert(path.clone(), routes.clone());
+                } else if !routes.hono_exports.is_empty()
+                    || !routes.reexports.is_empty()
+                    || !routes.exports.is_empty()
+                    || !routes.hono_mount_lines.is_empty()
+                {
+                    // A route filter selects registrations, not the evidence for
+                    // their first arguments or the parents of mounted apps.
+                    facts.insert(
+                        path.clone(),
+                        FileFacts {
+                            evidence_only: true,
+                            route_bindings: routes.route_bindings.clone(),
+                            route_mounts: routes.route_mounts.clone(),
+                            hono_exports: routes.hono_exports.clone(),
+                            reexports: routes.reexports.clone(),
+                            imports: routes.imports.clone(),
+                            exports: routes.exports.clone(),
+                            bindings: routes.bindings.clone(),
+                            mounts: routes.mounts.clone(),
+                            hono_mount_lines: routes.hono_mount_lines.clone(),
+                            ..FileFacts::default()
+                        },
+                    );
+                }
             }
         }
     }
@@ -166,3 +191,7 @@ pub(super) fn build_filter(filters: &[String]) -> anyhow::Result<Option<GlobSet>
     }
     Ok(Some(builder.build()?))
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "graph_tests.rs"]
+mod graph_tests;

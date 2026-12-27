@@ -1,0 +1,8 @@
+tests:
+  vitest:
+    configs:
+      - nested.config.mts
+      - projects.config.mts
+rules:
+  - rule: test-no-retries
+    scope: repository

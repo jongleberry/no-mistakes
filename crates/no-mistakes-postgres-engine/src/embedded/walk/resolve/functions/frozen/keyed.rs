@@ -87,6 +87,5 @@ fn record(
     let Values::Strings(values) = super::records::record_values(object, source)? else {
         return None;
     };
-    (!super::exported(module, name) && super::refs::references_allowed(module, name))
-        .then_some(values)
+    (!super::exported(module, name) && super::refs::reads_only(module, name)).then_some(values)
 }

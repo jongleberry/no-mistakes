@@ -129,14 +129,7 @@ fn run_application(
         }
         None => BaselineIndex::build(RULE_ID, None, &options.limits.exceptions)?,
     };
-    let resolve_go = go_profile::resolver(root, &paths, sources);
-    let mut coverage = LineCoverage::from_lcov_inputs(
-        &no_mistakes_invocation::RepoPath::slash_os_display(root),
-        options
-            .lcov_files
-            .iter()
-            .map(|file| read_lcov(root, file, sources, &resolve_go)),
-    );
+    let mut coverage = go_profile::load(root, &paths, sources, &options.lcov_files);
     body_lines::register(&mut coverage, root, &paths, sources);
     let policy = config.effective_rule_analysis(rule)?.unanalyzable;
     let mut output = evaluate_with_diagnostic_filter(
@@ -185,7 +178,7 @@ fn read_lcov(
     root: &Path,
     file: &str,
     sources: &SourceStore,
-    resolve_go: impl Fn(&str) -> Option<String>,
+    resolve_go: impl FnMut(&str) -> Option<String>,
 ) -> Option<Vec<u8>> {
     let path =
         sources.validated_regular_path(root, &crate::config::resolve(root, Path::new(file)))?;

@@ -1,0 +1,58 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "coverage": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "choice.py",
+          "line": 5,
+          "message": "function `value#617f8a709da4dadc` has CRAP score 2.00 (complexity 1, 0.0% line coverage), above limit 1; add tests or simplify branching",
+          "rule": "crap",
+          "sourceLine": "def value():",
+          "target": "value#617f8a709da4dadc"
+        },
+        {
+          "file": "loose.go",
+          "line": 3,
+          "message": "function `Score` has no usable LCOV line coverage in its source span",
+          "rule": "crap",
+          "sourceLine": "func Score(x int) int {",
+          "target": "Score"
+        },
+        {
+          "file": "one/score.go",
+          "line": 3,
+          "message": "function `Score` has no usable LCOV line coverage in its source span",
+          "rule": "crap",
+          "sourceLine": "func Score(x int) int {",
+          "target": "Score"
+        },
+        {
+          "file": "tab/score.go",
+          "line": 3,
+          "message": "function `Score` has CRAP score 12.00 (complexity 3, 0.0% line coverage), above limit 1; add tests or simplify branching",
+          "rule": "crap",
+          "sourceLine": "func Score(x int) int {",
+          "target": "Score"
+        },
+        {
+          "file": "two/score.go",
+          "line": 3,
+          "message": "function `Score` has no usable LCOV line coverage in its source span",
+          "rule": "crap",
+          "sourceLine": "func Score(x int) int {",
+          "target": "Score"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

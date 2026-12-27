@@ -7,7 +7,7 @@ use tree_sitter::{Node, Parser};
 
 #[derive(Default)]
 pub struct Projections {
-    /// First executable body lines keyed by the final, disambiguated symbol.
+    /// First executable body lines keyed by FunctionComplexity::body_key.
     pub body_starts: std::collections::BTreeMap<String, u32>,
     pub standard: Vec<FunctionComplexity>,
     pub optional_chaining: Vec<FunctionComplexity>,

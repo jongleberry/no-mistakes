@@ -387,6 +387,31 @@ fn complexity_language_support_matches_snapshot() {
 }
 
 #[test]
+fn go_python_complexity_ambiguous_coverage() {
+    let root = rules_path("complexity", "fixture", "go-coverage");
+    let result = assert_saved_fixture_report(
+        "go_python_coverage_paths",
+        &[("coverage", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let rows = result["coverage"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(rows.len(), 5);
+    for file in ["one/score.go", "two/score.go", "loose.go"] {
+        assert!(rows.iter().any(
+            |row| row["file"] == file && row["message"].as_str().unwrap().contains("no usable")
+        ));
+    }
+    for file in ["choice.py", "tab/score.go"] {
+        assert!(rows.iter().any(|row| row["file"] == file
+            && row["message"]
+                .as_str()
+                .unwrap()
+                .contains("0.0% line coverage")));
+    }
+}
+
+#[test]
 fn go_python_complexity_and_coverage() {
     let root = rules_path("complexity", "fixture", "go-python");
     let result = assert_saved_fixture_report(

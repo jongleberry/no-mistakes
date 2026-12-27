@@ -16,7 +16,9 @@ fn read_go_module(
     match read_manifest(manifest, SourceLanguage::Go, sources) {
         Ok(source) => source.map(|source| {
             source.lines().find_map(|line| {
-                line.strip_prefix("module ")
+                line.trim_start()
+                    .strip_prefix("module")
+                    .filter(|rest| rest.starts_with([' ', '\t']))
                     .map(|value| value.split("//").next().unwrap_or(value).trim())
                     .map(|value| value.trim_matches('"').to_string())
             })

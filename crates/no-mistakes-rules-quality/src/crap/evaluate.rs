@@ -129,10 +129,14 @@ fn score_function(
     saved: Option<u32>,
     output: &mut AnalysisDiagnostics,
 ) -> Option<f64> {
-    let start = request.coverage.body_start(function);
     let known = request
         .coverage
-        .line_hits(&function.file, start, function.end_line);
+        // Exclude declaration hits when the first executable statement is later.
+        .line_hits(
+            &function.file,
+            request.coverage.body_start(function),
+            function.end_line,
+        );
     let known_coverage = known.is_some();
     let Some(hits) = known.or_else(|| {
         (request.options.unknown_coverage == UnknownCoverage::Complexity

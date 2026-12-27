@@ -52,6 +52,10 @@ impl LineCoverage {
         coverage
     }
 
+    pub fn mark_unusable(&mut self, files: impl IntoIterator<Item = String>) {
+        self.unusable.extend(files);
+    }
+
     pub fn set_body_starts(&mut self, file: String, starts: BTreeMap<String, u32>) {
         self.body_starts.insert(file, starts);
     }
@@ -59,7 +63,7 @@ impl LineCoverage {
     pub(super) fn body_start(&self, function: &no_mistakes_metrics::FunctionComplexity) -> u32 {
         self.body_starts
             .get(&function.file)
-            .and_then(|starts| starts.get(&function.name))
+            .and_then(|starts| starts.get(function.body_key().as_ref()))
             .copied()
             .unwrap_or(function.start_line)
     }

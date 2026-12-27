@@ -41,7 +41,7 @@ pub(super) fn collect(
     for (index, line) in walk.bodies {
         projection
             .body_starts
-            .insert(projection.standard[index].name.clone(), line);
+            .insert(projection.standard[index].body_key().into_owned(), line);
     }
     Ok(projection)
 }

@@ -4,7 +4,7 @@ use no_mistakes_coverage::{to_lcov_minimal, CoverageReport};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
-pub fn as_lcov(text: &str, resolve_go: impl Fn(&str) -> Option<String>) -> Option<Vec<u8>> {
+pub fn as_lcov(text: &str, resolve_go: impl FnMut(&str) -> Option<String>) -> Option<Vec<u8>> {
     let report = if text.starts_with("mode: ") {
         go(text, resolve_go)?
     } else if text.trim_start().starts_with('{') {
@@ -45,7 +45,11 @@ fn python(text: &str) -> Option<CoverageReport> {
             entry.lines.insert(line, 0);
         }
         for line in lines.executed_lines {
-            if line == 0 || entry.lines.insert(line, 1) == Some(0) {
+            // A module-entry sentinel has no physical source line.
+            if line == 0 {
+                continue;
+            }
+            if entry.lines.insert(line, 1) == Some(0) {
                 return None;
             }
         }
@@ -61,7 +65,7 @@ fn position(raw: &str) -> Option<(u32, u32)> {
 
 // Go's coverprofile is a line protocol. Split the two numeric fields from
 // the right to retain spaces and drive letters in the source path.
-fn go(text: &str, resolve_go: impl Fn(&str) -> Option<String>) -> Option<CoverageReport> {
+fn go(text: &str, mut resolve_go: impl FnMut(&str) -> Option<String>) -> Option<CoverageReport> {
     let mut lines = text.lines();
     if !matches!(lines.next()?, "mode: set" | "mode: count" | "mode: atomic") {
         return None;

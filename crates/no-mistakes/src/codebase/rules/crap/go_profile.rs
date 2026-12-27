@@ -1,54 +1,85 @@
-use super::{relative_slash_path, BTreeMap, Path, PathBuf, SourceStore};
+use super::{read_lcov, relative_slash_path, BTreeMap, LineCoverage, Path, PathBuf, SourceStore};
 use crate::codebase::lang_frontends::go_folder_import_path;
+use std::collections::BTreeSet;
 
-pub(super) fn resolver<'a>(
-    root: &'a Path,
-    selected: &'a [PathBuf],
-    sources: &'a SourceStore,
-) -> impl Fn(&str) -> Option<String> + 'a {
-    let go_files = std::cell::OnceCell::new();
-    move |file: &str| {
-        let files = go_files.get_or_init(|| paths(root, selected, sources));
-        files
-            .get(file)
-            .cloned()
-            .unwrap_or_else(|| Some(file.to_owned()))
-    }
-}
-
-/// Index only selected Go files. The nearest go.mod owns a package even when
-/// another module lives at the repository root. Duplicate import paths cannot
-/// supply reliable coverage for either local copy.
-fn paths(
+pub(super) fn load(
     root: &Path,
     selected: &[PathBuf],
     sources: &SourceStore,
-) -> BTreeMap<String, Option<String>> {
-    let mut folders = BTreeMap::new();
-    let mut paths = BTreeMap::new();
-    for file in selected
-        .iter()
-        .filter(|file| file.extension().is_some_and(|ext| ext == "go"))
-    {
-        let (Some(folder), Some(name)) = (file.parent(), file.file_name().and_then(|n| n.to_str()))
-        else {
-            continue;
-        };
-        let Some(package) = folders
-            .entry(folder)
-            .or_insert_with(|| go_folder_import_path(folder, root, sources, &mut Vec::new()))
-        else {
-            continue;
-        };
-        let local = relative_slash_path(root, file);
-        paths
-            .entry(format!("{package}/{name}"))
-            .and_modify(|path: &mut Option<String>| {
-                if path.as_ref() != Some(&local) {
-                    *path = None;
-                }
+    inputs: &[String],
+) -> LineCoverage {
+    let files = std::cell::OnceCell::new();
+    let mut unusable = BTreeSet::new();
+    let mut coverage = LineCoverage::from_lcov_inputs(
+        &no_mistakes_invocation::RepoPath::slash_os_display(root),
+        inputs.iter().map(|input| {
+            read_lcov(root, input, sources, |file| {
+                files
+                    .get_or_init(|| Paths::index(root, selected, sources))
+                    .resolve(file, &mut unusable)
             })
-            .or_insert(Some(local));
+        }),
+    );
+    coverage.mark_unusable(unusable);
+    coverage
+}
+
+#[derive(Default)]
+struct Paths {
+    known: BTreeMap<String, BTreeSet<String>>,
+    unresolved: BTreeSet<String>,
+}
+
+impl Paths {
+    fn index(root: &Path, selected: &[PathBuf], sources: &SourceStore) -> Self {
+        let mut folders = BTreeMap::new();
+        let mut paths = Self::default();
+        for file in selected
+            .iter()
+            .filter(|file| file.extension().is_some_and(|ext| ext == "go"))
+        {
+            let (Some(folder), Some(name)) =
+                (file.parent(), file.file_name().and_then(|n| n.to_str()))
+            else {
+                continue;
+            };
+            let local = relative_slash_path(root, file);
+            paths
+                .known
+                .entry(local.clone())
+                .or_default()
+                .insert(local.clone());
+            if let Some(package) = folders
+                .entry(folder)
+                .or_insert_with(|| go_folder_import_path(folder, root, sources, &mut Vec::new()))
+            {
+                paths
+                    .known
+                    .entry(format!("{package}/{name}"))
+                    .or_default()
+                    .insert(local);
+            } else {
+                paths.unresolved.insert(local);
+            }
+        }
+        paths
     }
-    paths
+
+    fn resolve(&self, file: &str, unusable: &mut BTreeSet<String>) -> Option<String> {
+        if let Some(locals) = self.known.get(file) {
+            if locals.len() == 1 {
+                return locals.first().cloned();
+            }
+            unusable.extend(locals.iter().cloned());
+            return None;
+        }
+        // A module above the checked root cannot be read. Never infer hits
+        // from a suffix alone or silently assume the matching file is covered.
+        for (offset, _) in file.match_indices('/') {
+            if let Some(local) = self.unresolved.get(&file[offset + 1..]) {
+                unusable.insert(local.clone());
+            }
+        }
+        Some(file.to_owned())
+    }
 }

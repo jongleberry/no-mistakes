@@ -193,3 +193,15 @@ fn env_comparisons_against_non_string_const_aliases_are_unanalyzable() {
         assert_eq!(retry_flags(&body), want, "{decl} / {rhs}");
     }
 }
+
+#[test]
+fn unknown_runtime_bindings_cover_ambient_and_callback_params() {
+    for (body, want) in [
+        ("declare const flag: boolean; const opts = { retries: 2 }; if (flag) opts.retries = 0; test.describe.configure(opts);", (true, true)),
+        ("export function run(flag: boolean) { const opts = { retries: 2 }; if (flag) opts.retries = 0; test.describe.configure(opts); }", (false, true)),
+        ("let x = process.env.FLAG; const opts = { retries: 2 }; if (x) opts.retries = 0; test.describe.configure(opts);", (false, true)),
+        ("declare const items: boolean[]; for (const y of items) { const opts = { retries: 2 }; if (y) opts.retries = 0; test.describe.configure(opts); }", (false, true)),
+    ] {
+        assert_eq!(retry_flags(body), want, "{body}");
+    }
+}

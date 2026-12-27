@@ -12,11 +12,16 @@ TypeScript assertions and `satisfies` preserve the identity of an exported
 arrow or function expression. For example, calls to `export const paint =
 ((shade: string) => shade) as Paint` still appear under `paint`.
 
-A barrel that uses `export *` can be queried directly when the graph resolves
-the name to one value export. For example, if `styles.ts` exports the result
-of `makeStyle()` as `button`, querying `button` on the barrel reports the same
-direct calls as querying `styles.ts`. A non-callable result has no direct
-calls. Conflicting stars, missing names and type-only exports are rejected.
+Through `export *`, `call-sites` can resolve a unique function or a value
+initialized by a call. A direct factory result such as
+`const button = makeStyle()` has the same direct calls through the barrel
+and the declaring file. Conflicting stars, missing names and type-only
+exports fail validation.
+
+An empty list can also mean the analyzer lost track of a callable. For
+`makeKit().button` and `await makeStyle()`, both files return an empty list.
+For `makeStyle() ?? fallback`, the declaring file returns an empty list and
+the wildcard barrel fails validation.
 
 For `harvest().then(log)`, querying `harvest` reports one zero-argument call.
 The callback belongs to `then`.

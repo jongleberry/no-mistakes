@@ -441,3 +441,34 @@ fn regex_literals_with_line_terminators_are_not_pins() {
             .unwrap();
     assert!(check_source("regex.test.mts", &source, default_compiled_options()).is_empty());
 }
+
+#[test]
+fn no_pins_skip_comment_parsing() {
+    use no_mistakes_ts_facts::ast::{request_parse_cache_len, with_request_parse_cache};
+
+    let root = unit_fixture("no-pins");
+    let files = [
+        "default.test.ts",
+        "package.test.js",
+        "component.test.tsx",
+        "helper.test.mts",
+    ]
+    .map(|name| root.join(name));
+    let opts = compile_options(&Options::default()).unwrap();
+    let sources = FsSources::default();
+    // The request parse cache is thread-local. Inspect each file on this thread.
+    with_request_parse_cache(|| {
+        for file in &files {
+            let findings = check_file_with_sources(&root, file, &opts, &sources);
+            assert!(findings.is_empty(), "{findings:?}");
+        }
+        let parsed = request_parse_cache_len();
+        println!("Parsed {parsed} of {} files", files.len());
+        assert_eq!(parsed, 0);
+
+        let fail = fixture("fail");
+        let file = fail.join("src/action-ref.test.mts");
+        assert!(!check_file_with_sources(&fail, &file, &opts, &sources).is_empty());
+        assert_eq!(request_parse_cache_len(), 1);
+    });
+}

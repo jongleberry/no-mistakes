@@ -1,0 +1,89 @@
+---
+source: crates/no-mistakes-cli/tests/cli_queue_file_scope.rs
+expression: "serde_json::to_string_pretty(&report).unwrap()"
+---
+{
+  "edges": [
+    {
+      "from": "app/shop/views.py",
+      "to": "default#shop.tasks.send_email",
+      "kind": "queue-enqueue"
+    },
+    {
+      "from": "default#shop.tasks.send_email",
+      "to": "app/shop/tasks.py",
+      "kind": "queue-worker"
+    }
+  ],
+  "qualified": [
+    {
+      "from": "app/shop/reminder.py",
+      "to": "default#mail.send",
+      "kind": "queue-enqueue"
+    },
+    {
+      "from": "app/shop/reminder.py",
+      "to": "default#stock.sync",
+      "kind": "queue-enqueue"
+    },
+    {
+      "from": "app/shop/unmatched.py",
+      "to": "default#invoices.sync",
+      "kind": "queue-enqueue"
+    },
+    {
+      "from": "app/shop/unmatched.py",
+      "to": "default#mail.send",
+      "kind": "queue-enqueue"
+    },
+    {
+      "from": "app/shop/views.py",
+      "to": "default#mail.send",
+      "kind": "queue-enqueue"
+    },
+    {
+      "from": "default#invoices.sync",
+      "to": "app/shop/unmatched.py",
+      "kind": "queue-worker"
+    },
+    {
+      "from": "default#mail.send",
+      "to": "app/shop/tasks.py",
+      "kind": "queue-worker"
+    },
+    {
+      "from": "default#stock.sync",
+      "to": "app/shop/unmatched.py",
+      "kind": "queue-worker"
+    }
+  ],
+  "findings": [
+    {
+      "kind": "unmatched-producer",
+      "file": "app/shop/unmatched.py",
+      "line": 9,
+      "queueFile": "default",
+      "queueName": "default",
+      "job": "shop.external.notify",
+      "message": "static queue producer has no matching worker"
+    },
+    {
+      "kind": "unmatched-producer",
+      "file": "app/shop/unmatched.py",
+      "line": 10,
+      "queueFile": "default",
+      "queueName": "default",
+      "job": "shop.external.notify",
+      "message": "static queue producer has no matching worker"
+    },
+    {
+      "kind": "unmatched-worker",
+      "file": "app/shop/unmatched.py",
+      "line": 5,
+      "queueFile": "default",
+      "queueName": "default",
+      "job": "shop.unmatched.refresh",
+      "message": "static queue worker has no matching producer"
+    }
+  ]
+}

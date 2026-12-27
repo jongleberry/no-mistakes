@@ -80,3 +80,30 @@ fn mounted_shared_module_keeps_each_apps_settings() {
         [(8, "Cannot resolve NestJS global prefix".into())]
     );
 }
+
+#[test]
+fn get_lookups_leave_only_the_registration() {
+    let file = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/server-ast-routes/lookup/fixture/shop.ts");
+    let source = std::fs::read_to_string(&file).unwrap();
+    let arena = oxc_allocator::Allocator::default();
+    let parsed = oxc_parser::Parser::new(&arena, &source, oxc_span::SourceType::ts()).parse();
+    assert!(parsed.diagnostics.is_empty());
+    let facts = extract_program(&file, &source, &parsed.program);
+    assert_eq!(facts.routes.len(), 1);
+    assert_eq!(facts.routes[0].raw_path, "/loom");
+}
+
+#[test]
+fn get_lookups_preserve_saved_route_handlers() {
+    let file = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/server-ast-routes/mixed/fixture/backend/api/routes.ts");
+    let source = std::fs::read_to_string(&file).unwrap();
+    let arena = oxc_allocator::Allocator::default();
+    let parsed = oxc_parser::Parser::new(&arena, &source, oxc_span::SourceType::ts()).parse();
+    let facts = extract_program(&file, &source, &parsed.program);
+    assert!(facts
+        .routes
+        .iter()
+        .any(|route| route.binding == "bookRoute" && route.method == "get"));
+}

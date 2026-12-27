@@ -35,8 +35,9 @@ scanned.
 
 ## Options and defaults
 
-`packages` is required; each item has `root`, `requiredFiles`, and optional
-`requireAnyOf`. There are no implicit roots or required filenames.
+Omitting `packages` selects no directories. Each entry can set `requiredFiles`,
+`requireAnyOf`, or both. If you omit `root`, the rule checks first-level
+directories under the repository root.
 
 Config loading rejects unknown keys in `packages` entries.
 

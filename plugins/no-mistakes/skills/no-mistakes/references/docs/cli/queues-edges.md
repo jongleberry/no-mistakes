@@ -25,3 +25,12 @@ worker file in `workers`, when those keys are set. See
 A glob that matches no file gives a warning on stderr with its file and line. The
 Node API returns only the rows: read `empty-glob` in the `check` list of
 `queues()`.
+
+For Celery, set `tests.python.packages` to the import roots and select the
+producer and worker files in the project queue globs. With `packages: [app]`,
+`app/shop/tasks.py` registers `send_email` as `shop.tasks.send_email`.
+The resolver follows explicit re-exports and aliases to the task definition.
+Class-qualified calls use the registered method name. A parameter hiding a task
+name gives no evidence that the function enqueues that task.
+An imported task's `.delay()` or `.apply_async()` contributes one producer per
+call. Check the call and function definition lines in `queues check`.

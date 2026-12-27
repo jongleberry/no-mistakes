@@ -30,6 +30,23 @@ impl RefVisitor<'_, '_> {
                         }
                     }
                     self.finish_path();
+                    if matches!(trees.get(idx + 1), Some(TokenTree::Punct(p)) if p.as_char() == '!')
+                    {
+                        if let Some(TokenTree::Group(group)) = trees.get(idx + 2) {
+                            let prev = self.in_opaque;
+                            let stream = group.stream();
+                            self.in_opaque = prev
+                                || !super::opaque::is_parsed_std_macro_dotted(&self.path, &stream);
+                            let template = self
+                                .path
+                                .rsplit('.')
+                                .next()
+                                .and_then(super::super::use_exports::template_argument);
+                            self.record_token_idents(stream, template);
+                            self.in_opaque = prev;
+                            idx += 2;
+                        }
+                    }
                 }
                 TokenTree::Group(group) => {
                     self.record_token_idents(group.stream(), None);

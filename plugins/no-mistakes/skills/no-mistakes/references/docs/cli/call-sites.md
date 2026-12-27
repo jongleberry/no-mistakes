@@ -21,6 +21,12 @@ Named/default imports, namespace calls (`ns.handler()`), static computed members
 their local callable identity. A nested binding that shadows an import is
 excluded, as are type-only imports.
 
+Query a barrel directly with `no-mistakes call-sites index.ts button --format json`
+when `export *` forwards one value named `button`. A factory result reports
+the same direct calls as its original export, including an empty list for
+a non-callable result. Conflicting stars, missing names and type-only exports
+fail validation.
+
 For a variable initialized with an arrow or function expression, query the
 variable name even when parentheses, `as`, or `satisfies` wrap the function.
 

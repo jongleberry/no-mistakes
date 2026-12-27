@@ -91,13 +91,22 @@ impl Walker<'_> {
 // Only classify packages by their actual import path. I/O packages and
 // unknown dependencies continue to require proof, including aliased imports.
 fn pure_package(path: &str, export: &str) -> bool {
-    // Callback-taking APIs can dispatch through imported function values
-    // even when no local closure appears in the argument list.
+    // Collection interfaces and explicit callbacks can run user code.
+    if path == "slices" {
+        return !export.ends_with("Func") && !matches!(export, "Collect" | "AppendSeq" | "Sorted");
+    }
     if matches!(
         (path, export),
         (
             "sort",
-            "Slice" | "SliceStable" | "SliceIsSorted" | "Search" | "Find"
+            "Slice"
+                | "SliceStable"
+                | "SliceIsSorted"
+                | "Search"
+                | "Find"
+                | "Sort"
+                | "Stable"
+                | "IsSorted"
         ) | (
             "strings" | "bytes",
             "Map"
@@ -108,23 +117,7 @@ fn pure_package(path: &str, export: &str) -> bool {
                 | "TrimFunc"
                 | "TrimLeftFunc"
                 | "TrimRightFunc"
-        ) | (
-            "slices",
-            "BinarySearchFunc"
-                | "CompareFunc"
-                | "CompactFunc"
-                | "ContainsFunc"
-                | "DeleteFunc"
-                | "EqualFunc"
-                | "IndexFunc"
-                | "IsSortedFunc"
-                | "MaxFunc"
-                | "MinFunc"
-                | "SortFunc"
-                | "SortStableFunc"
-                | "SortedFunc"
-                | "SortedStableFunc"
-        ) | ("maps", "DeleteFunc" | "EqualFunc")
+        ) | ("maps", "DeleteFunc" | "EqualFunc" | "Collect" | "Insert")
             | ("time" | "context", "AfterFunc")
     ) {
         return false;
@@ -152,7 +145,6 @@ fn pure_package(path: &str, export: &str) -> bool {
         "bytes"
             | "cmp"
             | "context"
-            | "container/heap"
             | "container/list"
             | "container/ring"
             | "crypto/md5"
@@ -184,7 +176,6 @@ fn pure_package(path: &str, export: &str) -> bool {
             | "reflect"
             | "regexp"
             | "regexp/syntax"
-            | "slices"
             | "sort"
             | "strconv"
             | "strings"

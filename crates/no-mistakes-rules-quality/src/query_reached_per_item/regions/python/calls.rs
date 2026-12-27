@@ -115,9 +115,9 @@ impl PythonVisitor {
     fn visit_callback(&mut self, argument: &Expr, line: u32, lazy: bool) {
         if let Expr::Name(name) = argument {
             let id = name.id.as_str();
-            match self.binding(id) {
+            match self.binding_at(name) {
                 None if super::builtins::function(id) => return,
-                Some(super::known::Binding::Imported(path)) if !lazy => {
+                Some(super::known::Binding::Imported(path, _)) if !lazy => {
                     let target = Target::named(path);
                     self.loop_stack.push("each");
                     self.record_call(id, line, Some(target), false);

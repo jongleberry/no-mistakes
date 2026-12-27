@@ -7,7 +7,7 @@ use std::collections::HashMap;
 
 pub(super) enum Binding {
     Other,
-    Imported(String),
+    Imported(String, usize),
     Literal(&'static str),
     Constructor(&'static str),
 }
@@ -33,7 +33,10 @@ pub(super) fn scope(body: &[Stmt], names: &[String], functions: &[String]) -> Sc
                     if name != "*" && counts.get(name) == Some(&1) {
                         map.insert(
                             name.to_owned(),
-                            Binding::Imported(format!("{module}.{}", alias.name)),
+                            Binding::Imported(
+                                format!("{module}.{}", alias.name),
+                                import.range.end().to_usize(),
+                            ),
                         );
                     }
                 }
@@ -96,6 +99,18 @@ impl PythonVisitor {
             .find_map(|scope| scope.get("*").or_else(|| scope.get(name)))
     }
 
+    // A later import can shadow a built-in, but cannot prove an effect
+    // at an earlier call or callback site. Execution timing for a deferred
+    // body depends on its caller, so keep that case uncertain as well.
+    pub(super) fn binding_at(&self, name: &ruff_python_ast::ExprName) -> Option<&Binding> {
+        match self.binding(name.id.as_str()) {
+            Some(Binding::Imported(_, end)) if name.range.start().to_usize() < *end => {
+                Some(&Binding::Other)
+            }
+            binding => binding,
+        }
+    }
+
     pub(super) fn receiver(&self, expr: &Expr) -> Option<&'static str> {
         match expr {
             Expr::Name(name) => match self.binding(name.id.as_str()) {
@@ -117,9 +132,9 @@ impl PythonVisitor {
     ) {
         let mut resolved = None;
         match &*call.func {
-            Expr::Name(name) => match self.binding(name.id.as_str()) {
+            Expr::Name(name) => match self.binding_at(name) {
                 None if super::builtins::function(callee) => return,
-                Some(Binding::Imported(path)) => resolved = Some(Target::named(path)),
+                Some(Binding::Imported(path, _)) => resolved = Some(Target::named(path)),
                 _ => {}
             },
             Expr::Attribute(attr) => {

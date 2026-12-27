@@ -54,3 +54,12 @@ def named_defaults(items):
         return fn
     run()
     return [kept(item) for item in items]
+
+
+for value in [-1]:
+    abs(value)
+sorted([1, 2], key=abs)
+from db import query as abs
+for value in [-1]:
+    abs(value)
+sorted([1, 2], key=abs)

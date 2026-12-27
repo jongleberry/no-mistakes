@@ -122,5 +122,53 @@ expression: "serde_json::to_string_pretty(&findings).unwrap()"
         "detail": "the target is not a configured sink or a local function whose calls are proven"
       }
     ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/rebinding.py",
+    "line": 60,
+    "message": "per-item call is unanalyzable: for `abs` has no proven target",
+    "import": "abs",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "py/rebinding.py",
+        "line": 60,
+        "callee": "abs",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/rebinding.py",
+    "line": 61,
+    "message": "per-item call is unanalyzable: each `<callback>` has no proven target",
+    "import": "<callback>",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "py/rebinding.py",
+        "line": 61,
+        "callee": "<callback>",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/rebinding.py",
+    "line": 64,
+    "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `abs` reaches `database` via <module> → query",
+    "import": "abs",
+    "target": "database: <module> → query"
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/rebinding.py",
+    "line": 65,
+    "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: each `abs` reaches `database` via <module> → query",
+    "import": "abs",
+    "target": "database: <module> → query"
   }
 ]

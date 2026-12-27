@@ -223,7 +223,13 @@ fn go_shadowing_is_package_scoped() {
             ("len", false),
             ("cap", false),
             ("sort.Slice", false),
-            ("json.Marshal", false)
+            ("json.Marshal", false),
+            ("sort.Sort", false),
+            ("sort.Stable", false),
+            ("sort.IsSorted", false),
+            ("heap.Init", false),
+            ("slices.Collect", false),
+            ("maps.Collect", false)
         ]
     );
     insta::assert_snapshot!(
@@ -251,6 +257,10 @@ fn nested_writes_and_generator_callbacks_cannot_prove_queries() {
             (43, "kept", true),
             (49, "kept", false),
             (56, "kept", false),
+            (60, "abs", false),
+            (61, "<callback>", false),
+            (64, "abs", true),
+            (65, "abs", true),
         ]
     );
     insta::assert_snapshot!(

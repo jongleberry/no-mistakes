@@ -26,6 +26,8 @@ helper, the rule follows `await fetch(item)` to a query. Collecting calls to
 collecting generators. Sorting a known list can still run a query through its
 `key` callback. Go bindings in sibling files can shadow built-ins across
 the selected package. JSON encoding can dispatch to a custom method.
+Go collection operations such as `sort.Sort` can call user code through
+an interface. In contrast, `sort.Ints` uses a known ordering.
 A comparator such as `store.Less` passed to
 `sort.Slice` still needs review when the call target is unknown. Python
 `map` and `filter` defer callbacks until iteration. Advancing an iterator can resume
@@ -37,11 +39,13 @@ callee. It does not infer runtime methods on every argument. A query hidden
 inside a custom Python `__str__` or Go `String` method can go undetected
 when called implicitly by `str(item)` or `fmt.Sprint(item)`. The same limit
 applies to a local list's `extend(iterator)` when the iterator comes from
-elsewhere and runs a query during iteration.
+elsewhere and runs a query during iteration. Sorting a list can also
+invoke custom comparisons through `__lt__` without an explicit callback.
 
 A Python assignment expression in a lambda body can shadow an imported
 target within that lambda. In a default argument, the assignment binds
-in the enclosing scope.
+in the enclosing scope. A use before the import in source order stays
+unproven, even in a helper that might run later.
 
 A whole-chunk read can map each row to a label. Both `row.active ? "yes" : "no"`
 and an equivalent `if/else` with two direct returns preserve that relationship.

@@ -719,13 +719,14 @@ stay on the TypeScript path.
   per-item calls in that file; selector-narrowed entries (`callee`, `function`,
   `line`) apply only to matching calls.
 
-In Go and Python ordinary built-in calls stay clean unless a binding shadows them. Its arguments
+In Go and Python ordinary built-in calls stay clean unless a binding shadows them. Their arguments
 are still checked, as are calls inside supported callbacks. A one-hop helper
 containing only clean calls also stays clean.
 
 - In Python, a direct absolute import such as `from db import query as fetch`
   lets `fetch(item)` match `{ module: db, export: query }`. The finding and
-  `allow.callee` keep the spelling `fetch`. Calls on a list, dict, set or
+  `allow.callee` keep the spelling `fetch`. Uses before the import in source
+  order stay unproven, including callback arguments. Calls on a list, dict, set or
   string literal and on a local name bound once to such a value can be
   recognized as built-in methods. A parameter named `out` alone does not
   establish that `out.append` is a list method. Class members can shadow
@@ -752,7 +753,9 @@ containing only clean calls also stays clean.
   and string operations stay clean. Calls through I/O packages such as
   `database/sql` and `net/http`, and higher-order calls such as
   `sort.Slice(items, store.Less)`, still need a configured target or follow
-  `options.unanalyzable`. JSON encoding and decoding can invoke custom
+  `options.unanalyzable`. This includes `sort.Sort` and `heap.Init`, which
+  invoke interface methods, and operations such as `slices.Collect` that
+  execute iterator functions. JSON encoding and decoding can invoke custom
   methods. Calls such as `json.Marshal(value)` therefore need proof, while
   `json.Valid(data)` stays clean. Configured effect targets take priority.
 
@@ -761,7 +764,8 @@ formatting or conversion. When debugging a missing query, inspect custom
 Python `__str__` or `__len__` methods and Go `String`, `Format` or `Error`
 methods. For a local list's `extend(iterator)`, inspect the source of the
 iterator. The rule can miss a query in a generator passed by name and
-consumed implicitly. To make a database effect visible, call the configured target
+consumed implicitly. For `values.sort()`, inspect the elements' `__lt__`
+methods. To make a database effect visible, call the configured target
 explicitly before formatting the result.
 
 See the saved fixtures in

@@ -1,7 +1,11 @@
 package web
 
 import (
+	"container/heap"
 	"encoding/json"
+	"iter"
+	"maps"
+	"slices"
 	"sort"
 	"store"
 )
@@ -26,5 +30,28 @@ func encode(items []any) {
 	for _, item := range items {
 		json.Marshal(item)
 		json.Valid([]byte("{}"))
+	}
+}
+
+func order(groups []sort.Interface) {
+	for _, group := range groups {
+		sort.Sort(group)
+		sort.Stable(group)
+		sort.IsSorted(group)
+	}
+}
+
+func queue(groups []heap.Interface) {
+	for _, group := range groups {
+		heap.Init(group)
+	}
+}
+
+func collect(groups []iter.Seq[int], entries []iter.Seq2[int, int]) {
+	for _, group := range groups {
+		slices.Collect(group)
+	}
+	for _, entry := range entries {
+		maps.Collect(entry)
 	}
 }

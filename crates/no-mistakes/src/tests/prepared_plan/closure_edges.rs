@@ -182,6 +182,7 @@ fn push_classification_targets(
         classification.resolver_path(),
         classification.preferred_path(),
         classification.workspace_path(),
+        classification.possible_path(),
     ]
     .into_iter()
     .flatten()

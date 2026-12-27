@@ -3,6 +3,11 @@
 The plan identifies tests relevant to a change. It records selection reasons and
 fallback decisions so reviewers can judge the scope of the proposed run.
 
+When a missing npm base leaves TypeScript resolution undecided, a change
+to `shimmer.css.js` can still select tests through an import of `./shimmer.css`.
+The same applies to a possible type-only JSON import. The plan follows these
+candidates without a suite fallback. Ordinary dependency queries omit them.
+
 A generic `deleted-file` warning records a deletion. A native plan reports
 `untraced-deleted-file` when it cannot identify the tests that used a deleted
 source, helper, manifest, lockfile or fixture. This uncertainty can remain

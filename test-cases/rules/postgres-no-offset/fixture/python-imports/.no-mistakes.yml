@@ -1,0 +1,23 @@
+rules:
+  - {
+      rule: postgres-no-offset,
+      scope: repository,
+      options:
+        {
+          importSpecifier: psycopg2,
+          executorNames: [execute],
+          include: ["app/**/*.py"],
+          unanalyzableSql: fail,
+        },
+    }
+  - {
+      rule: postgres-no-offset,
+      scope: repository,
+      options:
+        {
+          importSpecifier: django.db,
+          executorNames: [execute],
+          include: ["app/**/*.py"],
+          unanalyzableSql: fail,
+        },
+    }

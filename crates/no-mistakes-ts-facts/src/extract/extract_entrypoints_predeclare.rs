@@ -11,6 +11,7 @@ fn predeclare_program_value_bindings(collector: &mut ImportCollector, program: &
     for statement in &program.body {
         match statement {
             Statement::VariableDeclaration(declaration) => {
+                collector.note_each_tables(declaration);
                 collector.record_static_commonjs_bindings(declaration, true);
                 record_created_require_declaration(collector, declaration);
             }
@@ -138,6 +139,19 @@ fn predeclare_import_bindings(collector: &mut ImportCollector, import: &ImportDe
                     collector.hoisted_non_nullable_type_import |=
                         specifier.local.name == "NonNullable";
                     continue;
+                }
+                note_actual_loader(collector, import, specifier);
+                if collector.collect_identifier_provenance
+                    && import.source.value == "vitest"
+                    && matches!(
+                        specifier.imported.name().as_str(),
+                        "it" | "test" | "describe"
+                    )
+                {
+                    collector
+                        .vitest_each
+                        .providers
+                        .insert(specifier.local.name.to_string());
                 }
                 &specifier.local
             }

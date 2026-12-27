@@ -13,6 +13,11 @@ Counterexample: two components in the same analyzed surface use
 
 Fix: rename one selector or scope the components so coverage is unambiguous.
 
+Keep imported ID maps immutable. Passing any alias to a helper can make reads
+through all names for that map uncertain. Pass the individual string instead.
+Copying a plain string map with object spread or writing another known key
+leaves the original ID verifiable through a second import.
+
 ## Multiple frontend apps
 
 The "same analyzed surface" is per rule application, not repository-wide: two

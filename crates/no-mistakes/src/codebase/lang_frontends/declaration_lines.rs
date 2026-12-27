@@ -28,7 +28,7 @@ pub(super) fn re_exports_by_file(
         .collect()
 }
 
-pub(super) fn apply_re_export_targets(
+pub(crate) fn apply_re_export_targets(
     facts: &mut super::LangFactMap,
     targets: BTreeMap<std::path::PathBuf, Vec<(bool, Vec<std::path::PathBuf>)>>,
 ) {

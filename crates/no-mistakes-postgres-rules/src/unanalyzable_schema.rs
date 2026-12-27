@@ -1,5 +1,5 @@
 //! Diagnose unsupported migration syntax over prepared schema facts.
-use no_mistakes_postgres_engine::{unanalyzable_schema::statements_except, SqlSchemaFileFacts};
+use no_mistakes_postgres_engine::{unanalyzable_schema::statements_with_gaps, SqlSchemaFileFacts};
 use no_mistakes_rule_kernel::{
     file_diagnostics::{AnalysisDiagnostics, Unanalyzable},
     finding::RuleFinding,
@@ -64,8 +64,15 @@ pub fn append_diagnostics(
         })
         .map(|event| event.position())
         .collect::<std::collections::BTreeSet<_>>();
-    for (line, head, advisory_by_default) in statements_except(
+    let gaps = match rule_id {
+        "postgres-identifier-length"
+        | "postgres-sql-statement-policy"
+        | "postgres-idempotent-insert" => file.script_gaps(),
+        _ => &file.unanalyzable_statements,
+    };
+    for (line, head, advisory_by_default) in statements_with_gaps(
         file,
+        gaps,
         rule_id == "postgres-generated-column-predicates",
         |site| moves.contains(&site) || applied.is_some_and(|sites| sites.contains(&site)),
     ) {

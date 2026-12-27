@@ -238,6 +238,12 @@ from unknown categories where they could be used as proof. For example, an
 opaque constraint drop cannot leave a stale unique index available as evidence
 that a query returns at most one row.
 
+PostgreSQL checks recognize column storage and statistics settings in schema
+dumps. A valid `CREATE EXTENSION` still contributes its schema event when a
+neighboring statement cannot be parsed. In `GROUP BY rollup.id` and
+`GROUP BY cube.id`, the names qualify columns. Grouping sets such as
+`ROLLUP(id)` and `CUBE(id)` keep their grouping semantics.
+
 A statement that only sets how a column is stored or sampled (`SET STATISTICS`,
 `SET STORAGE`, `SET COMPRESSION`, column options) or a sequence's counter, type
 or logging leaves every fact as it was, because replay records none of that.

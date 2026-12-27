@@ -21,6 +21,13 @@ tokens can merge their labels. Statement rules alone report only a start
 line in SQL files. Use one statement per line to keep groups separate.
 Counts and structured reports still reflect each rule's own decision.
 
+An explicit file selector can leave a rule with no input. A full check warns
+once per affected application of `complexity`, `crap`, `duplication`,
+`test-no-skips`, `test-no-duplicate-bodies`, `forbidden-lint-suppressions`
+or an embedded PostgreSQL rule. Both an empty match and a match limited
+to unsupported sources appear in `warnings` without changing the exit code.
+One supported file is enough to keep a mixed selection quiet.
+
 Human and Markdown output show a location once and keep text such as
 `127.0.0.1::5432` as written, so an agent can copy it. A file with a syntax
 error is named with its line and column, and a configuration error names the

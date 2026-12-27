@@ -30,7 +30,15 @@ pub(crate) struct LangFileFacts {
     pub http_call_facts: Vec<super::http_evidence::NativeHttpCallFact>,
     pub queue_enqueues: Vec<String>,
     pub queue_workers: Vec<String>,
+    pub enqueue_lines: Vec<usize>,
+    pub worker_lines: Vec<usize>,
     pub mods: Vec<String>,
+    pub go_embeds: Vec<String>,
+    /// Literal read targets, resolved against the visible inventory at graph projection.
+    pub runtime_files: Vec<PathBuf>,
+    /// Links traversed by resolve(), independent of the final read target.
+    pub runtime_links: Vec<PathBuf>,
+    pub runtime_dirs: Vec<PathBuf>,
 }
 pub(crate) use super::rust_members::RustMembers;
 

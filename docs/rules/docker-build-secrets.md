@@ -55,6 +55,10 @@ variable, an argument, another command's output, a conditional assignment, or a
 follows `unanalyzable`, and a script path that names it is not followed. A script
 whose path is known is followed even after such a `cd`.
 
+Bash arithmetic can specify a base before a parameter expansion. For example,
+`(( 10#$1 > 10#$2 ))` compares decimal values even with leading zeros.
+The check continues scanning Docker commands in the script.
+
 A quoted test such as `[ "$1" = apple ]` in a continued `RUN` is shell code.
 It leaves later `ARG` and `ENV` declarations visible to the rule.
 

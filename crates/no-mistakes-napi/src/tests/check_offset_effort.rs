@@ -29,7 +29,7 @@ fn public_offset_effort_preserves_max_default_and_routes_low_residuals() {
     assert_eq!(ignore["rules"], advise["rules"]);
     assert_eq!(
         advise["advisories"].as_array().unwrap().len(),
-        2,
+        3,
         "{advise}"
     );
     assert_eq!(ignore["advisories"], json!([]));
@@ -45,7 +45,7 @@ fn public_offset_effort_preserves_max_default_and_routes_low_residuals() {
             .iter()
             .map(|finding| finding["line"].as_u64().unwrap())
             .collect::<Vec<_>>(),
-        [11, 12]
+        [2, 11, 12]
     );
     assert!(
         ignore["rules"]
@@ -100,7 +100,7 @@ fn public_offset_low_suppression_is_auditable() {
     );
     assert_eq!(
         report["advisories"].as_array().unwrap().len(),
-        2,
+        3,
         "{report}"
     );
 }

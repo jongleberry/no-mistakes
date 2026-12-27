@@ -1,0 +1,1 @@
+SELECT id FROM a WHERE id %% 2 = %s ORDER BY id LIMIT 10 OFFSET 20;

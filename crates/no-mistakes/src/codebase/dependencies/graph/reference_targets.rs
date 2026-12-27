@@ -182,6 +182,11 @@ impl<'a> ReferenceEmitter<'a> {
         reference: &str,
         reachable: bool,
     ) -> bool {
+        if self.kind == EdgeKind::GoReference
+            && !crate::codebase::lang_frontends::go_packages::visible_from(&file.path, &other.path)
+        {
+            return false;
+        }
         reachable
             || self.correspondence.is_some_and(|symbols| {
                 same_jvm_namespace(file, other, reference, self.kind, symbols)

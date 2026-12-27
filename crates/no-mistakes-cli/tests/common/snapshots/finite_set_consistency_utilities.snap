@@ -1,0 +1,50 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "utilities": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Annotated.mts",
+          "line": 2,
+          "message": "`Annotated` is unanalyzable: unsupported computed or non-literal member. Provide a top-level string literal type alias.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Annotated = Extract<(typeof items)[number], 'api'>",
+          "target": "Annotated"
+        },
+        {
+          "file": "Other.mts",
+          "line": 2,
+          "message": "`Other` is unanalyzable: unsupported computed or non-literal member. Provide a top-level string literal type alias.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Other = Exclude<'api' | 'web', 'web'>",
+          "target": "Other"
+        },
+        {
+          "file": "Shadow.mts",
+          "line": 2,
+          "message": "`Shadow` is unanalyzable: unsupported computed or non-literal member. Provide a top-level string literal type alias.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Shadow = Extract<'api', 'api'>",
+          "target": "Shadow"
+        },
+        {
+          "file": "Wide.mts",
+          "line": 2,
+          "message": "`Wide` is unanalyzable: unsupported computed or non-literal member. Provide a top-level string literal type alias.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Wide = Extract<(typeof items)[number], 'api'>",
+          "target": "Wide"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -52,7 +52,9 @@ pub(crate) fn links<'a>(
             .flatten()
             .collect();
         for target in used {
-            emit(path, target, PackageLink::Used);
+            if visible_from(path, target) {
+                emit(path, target, PackageLink::Used);
+            }
         }
     }
 }
@@ -75,4 +77,9 @@ fn is_test(path: &Path) -> bool {
     path.file_name()
         .and_then(|name| name.to_str())
         .is_some_and(|name| name.ends_with("_test.go"))
+}
+
+/// Only tests in this directory can compile against its test declarations.
+pub(crate) fn visible_from(source: &Path, target: &Path) -> bool {
+    !is_test(target) || (is_test(source) && source.parent() == target.parent())
 }

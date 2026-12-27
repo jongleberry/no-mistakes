@@ -121,7 +121,7 @@ impl<'a, R: ImportResolverFacade> Relevance<'a, R> {
         let followed = no_mistakes_queue_engine::follow_export(
             self.facts,
             self.resolver,
-            &ExportRemap(&self.remapper),
+            &self.remapper,
             &target,
             &imported,
             no_mistakes_queue_engine::FollowKind::Value,
@@ -140,14 +140,6 @@ impl<'a, R: ImportResolverFacade> Relevance<'a, R> {
             }
             Some(no_mistakes_queue_engine::ExportEnd::Origin(_)) | None => Vec::new(),
         }
-    }
-}
-
-struct ExportRemap<'a>(&'a FrozenPathRemapper);
-
-impl no_mistakes_queue_engine::PathRemapper for ExportRemap<'_> {
-    fn remap(&self, path: &Path) -> Option<PathBuf> {
-        self.0.remap(path)
     }
 }
 

@@ -18,11 +18,9 @@ fn resolves_default_import_aliases_and_export_default_declarations() {
     fwd.default_export_alias = Some("sweep".into());
     let mut star = FileFacts::default();
     star.star_exports.push("./maintenance".into());
-    let local_default = FileFacts {
-        default_export_alias: Some("run".into()),
-        reexports: vec![("alias".into(), "run".into())],
-        ..Default::default()
-    };
+    let mut local_default = FileFacts::default();
+    local_default.default_export_alias = Some("run".into());
+    local_default.reexports = vec![("alias".into(), "run".into())];
 
     let facts = HashMap::from([
         (PathBuf::from("/maintenance.ts"), with_exported("default")),

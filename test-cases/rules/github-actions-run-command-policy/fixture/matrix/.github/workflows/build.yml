@@ -1,0 +1,11 @@
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - command: docker run --rm -p 80 nginx
+          - command: docker run -p 8080:80 nginx
+    steps:
+      - run: ${{ matrix.command }}

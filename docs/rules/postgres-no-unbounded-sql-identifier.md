@@ -1,5 +1,9 @@
 # `postgres-no-unbounded-sql-identifier`
 
+The rule checks how JavaScript and TypeScript build SQL identifiers.
+At maximum effort it also checks Rust calls through configured SQLx
+executors. Standalone SQL files are outside this rule’s scope.
+
 ## Why and when
 
 Use this when `config.schema`, `process.env.SCHEMA`, a request parameter, or a
@@ -15,6 +19,13 @@ whose initializer reads `process.env`, a function parameter
 (`req.params.schema`), or a query-result binding (`result.rows[0].schema`) into
 a recovered SQL relation. Findings name the producer and the SQL sink and ask
 for a throwing switch.
+
+A Vitest table can supply a finite set of names. For example, with `it`
+imported from `vitest`, `it.each([{ column: "red" }, { column: "blue" }])`
+limits the callback's `({ column })` to those two names. The same proof
+applies to `test.each` and `describe.each`, including positional tuple rows.
+A local function called `it` makes no such promise. A changed table or a row
+containing external input also leaves the identifier unbounded.
 
 Conditional value branches, string concatenation, and local alias chains retain
 their source provenance. This includes `const e = process.env; e.SCHEMA` and

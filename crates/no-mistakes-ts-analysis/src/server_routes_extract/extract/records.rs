@@ -20,6 +20,9 @@ impl ServerRouteVisitor<'_> {
         };
         let object = member.object();
         if method == "use" || method == "route" {
+            if method == "use" && self.direct_statements.contains(&call.span) {
+                self.record_inline_require(call);
+            }
             self.record_mount_or_api_route(call, object, method.as_ref());
         } else if method == "prefix" || method == "basePath" {
             self.record_prefix(call, object);

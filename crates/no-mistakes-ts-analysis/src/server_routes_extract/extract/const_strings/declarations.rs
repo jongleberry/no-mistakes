@@ -21,10 +21,9 @@ impl ConstStringScopes {
             }
             Some(Expression::CallExpression(call)) => match call.callee.get_inner_expression() {
                 Expression::StaticMemberExpression(m) if m.property.name == "withTypeProvider" => {
-                    let Some(parent) = super::super::helpers::object_identifier(&m.object) else {
-                        return self.clear_pattern(pattern);
-                    };
-                    LocalValue::Receiver(self.receiver(&parent).to_owned())
+                    super::super::helpers::object_identifier(&m.object)
+                        .map(|parent| LocalValue::Receiver(self.receiver(&parent).to_owned()))
+                        .unwrap_or(LocalValue::Unknown)
                 }
                 Expression::Identifier(id) => match self.lookup(id.name.as_str()) {
                     Some(LocalValue::Function(Callable::Factory(value))) => {

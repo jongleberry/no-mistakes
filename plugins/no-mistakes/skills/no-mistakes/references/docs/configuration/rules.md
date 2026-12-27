@@ -1298,10 +1298,16 @@ before the call on each iteration. A pattern capture can survive a failed
 match guard, so choose a distinct name for the captured value.
 
 For Django, select `importSpecifier: django.db` and `executorNames: [execute]`.
-Use `from django.db import connection` and `with connection.cursor() as cursor:`
-or assign the cursor directly. An alias for the imported connection also works.
+Open the cursor with `with connection.cursor() as cursor:` or assign it
+directly. The import determines how to reach the connection.
+
+- `from django.db import connection as conn` gives `conn.cursor()`.
+- `import django.db` gives `django.db.connection.cursor()`.
+- `import django.db as db` and `from django import db` give `db.connection.cursor()`.
+
 Pass SQL by position or as `sql=`. With `unanalyzableSql: fail`, a dynamic query
-on the proven cursor is reported. Other objects with a `cursor()` method are
+on the proven cursor is reported. This includes SQL imported from another
+Python module, even when the driver import is guarded. Other objects with a `cursor()` method are
 outside this profile.
 
 The analyzer visits function and class definitions inside `if`, `try`, `with`,

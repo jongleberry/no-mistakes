@@ -1,5 +1,13 @@
 # `postgres-no-offset`
 
+## Source selection
+
+If `check` warns that `include` or `options.include` matches no supported
+sources, verify the project scope, globs and exclusions. Select JavaScript or
+TypeScript, or configure a supported Rust, Python, C# or Swift driver at max
+effort. Selecting PHP with a Doctrine executor does not enable PHP parsing.
+Use `sqlInclude` for standalone SQL files.
+
 ## Executor choices
 
 For `options?.query ?? defaultQuery`, select both the property name `query`

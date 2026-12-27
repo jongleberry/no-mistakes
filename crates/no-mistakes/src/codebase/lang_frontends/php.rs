@@ -10,7 +10,6 @@ use crate::codebase::ts_source::SourceStore;
 use regex::Regex;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
-
 pub(crate) fn collect_php_facts(
     root: &Path,
     all_files: &[PathBuf],
@@ -32,11 +31,14 @@ pub(crate) fn collect_php_facts(
         files.extend(files_under(all_files, &roots, "yaml"));
         files.extend(files_under(all_files, &roots, "yml"));
     }
-    collect_files_parallel(files, SourceLanguage::Php, sources, |path, source| {
+    let mut facts = collect_files_parallel(files, SourceLanguage::Php, sources, |path, source| {
         parse_php_file(path, &roots, apps, laravel, symfony, source)
-    })
+    });
+    imports::link(&mut facts);
+    facts
 }
-
+#[path = "php_imports.rs"]
+mod imports;
 fn parse_php_file(
     path: &Path,
     roots: &[PathBuf],
@@ -62,7 +64,10 @@ fn parse_php_file(
     } else {
         Vec::new()
     };
+    let requires = queue::extract_php_requires(&text);
     LangFileFacts {
+        php_names: imports::parse(path, source),
+        path_modules: requires.clone(),
         path: path.to_path_buf(),
         package: owning_package(path, roots, apps),
         module: classes.first().cloned().or_else(|| {
@@ -71,7 +76,7 @@ fn parse_php_file(
         }),
         imports: {
             let mut imports = extract_php_uses(&text);
-            imports.extend(queue::extract_php_requires(&text));
+            imports.extend(requires);
             imports
         },
         declarations: classes,
@@ -93,7 +98,6 @@ fn parse_php_file(
         ..Default::default()
     }
 }
-
 fn php_classes(source: &str) -> DeclarationLines {
     let namespace = php_namespace_re()
         .captures(source)
@@ -109,7 +113,6 @@ fn php_classes(source: &str) -> DeclarationLines {
     }
     names
 }
-
 pub(super) fn extract_named(source: &str, re: &Regex) -> Vec<String> {
     let mut values: Vec<String> = re
         .captures_iter(source)
@@ -119,12 +122,10 @@ pub(super) fn extract_named(source: &str, re: &Regex) -> Vec<String> {
     values.dedup();
     values
 }
-
 fn php_namespace_re() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| Regex::new(r"(?m)^\s*namespace\s+([A-Za-z_\\][A-Za-z0-9_\\]*)").expect("ns"))
 }
-
 pub(super) fn extract_php_uses(source: &str) -> Vec<String> {
     let mut imports = extract_named(source, php_use_re());
     for cap in php_alias_use_re().captures_iter(source) {
@@ -165,14 +166,12 @@ pub(super) fn extract_php_uses(source: &str) -> Vec<String> {
     imports.dedup();
     imports
 }
-
 fn php_group_use_re() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {
         Regex::new(r"(?m)^\s*use\s+([A-Za-z_\\][A-Za-z0-9_\\]*)\\\{([^}]+)\}").expect("group use")
     })
 }
-
 fn php_alias_use_re() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {

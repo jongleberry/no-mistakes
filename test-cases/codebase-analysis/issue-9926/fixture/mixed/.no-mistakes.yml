@@ -1,0 +1,4 @@
+tests:
+  python: { packages: ["included"] }
+  go: { modules: ["included"] }
+  rust: { packages: ["enabled"] }

@@ -3,6 +3,7 @@
 mod conftest;
 mod loose;
 pub(crate) mod names;
+mod plugins;
 mod reader;
 mod resolve;
 mod shared;
@@ -28,6 +29,7 @@ enum Kind {
 
 #[derive(Debug, Default)]
 pub(super) struct Fixtures {
+    pub(super) plugins: BTreeSet<String>,
     templates: BTreeSet<std::path::PathBuf>,
     kind: Kind,
     module: Scope,
@@ -84,7 +86,7 @@ pub(super) fn parse(
         .unwrap_or_default();
     let in_tests = path.ancestors().any(|dir| dir.ends_with("tests"));
     let named = name == "conftest.py" || is_python_test_name(name);
-    let parsed = if in_tests && !named {
+    let parsed = if in_tests || named {
         sources.python_module(path, source)
     } else {
         crate::codebase::ts_source::parse_python(source).map(std::sync::Arc::new)
@@ -113,7 +115,7 @@ pub(super) fn extract(
     let planned = conftest || named || in_tests;
     let hooks = source.contains("def pytest_");
     let loader = source.contains("FileSystemLoader");
-    let pytest = planned || has_pytest_markers(source);
+    let pytest = planned || has_pytest_markers(source) || source.contains("pytest_plugins");
     if !pytest && !loader {
         return None;
     }
@@ -127,11 +129,14 @@ pub(super) fn extract(
     }
     let kind = match (conftest, planned) {
         (true, _) => Kind::Conftest,
-        (_, true) => Kind::Test(named || layout.may_hold_tests(path, source, module)),
+        (_, true) => Kind::Test(layout.may_hold_tests(path, source, module)),
         _ => Kind::Outside,
     };
     let mut facts = reader::Reader::read(module, kind, layout.renames_tests(path));
     facts.hooks = hooks;
+    if source.contains("pytest_plugins") {
+        facts.plugins = plugins::declared(module);
+    }
     if loader {
         facts.templates = templates::directories(path, module);
     }

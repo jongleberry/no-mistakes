@@ -1,0 +1,7 @@
+testPlan:
+  cargo:
+    fullSuiteTriggers:
+      triggers: [{ name: rust, paths: ["**/*.rs"] }]
+  vitest:
+    fullSuiteTriggers:
+      triggers: [{ name: scripts, paths: ["**/*.ts"] }]

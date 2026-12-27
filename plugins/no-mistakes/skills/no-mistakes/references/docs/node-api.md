@@ -1177,6 +1177,10 @@ The async `check()` API and `analyzeProject()` check reports also support
 `PostgresJsonRelationIdsOptions` and `PostgresJsonRelationIdsAllowEntry` to name
 its configuration. Its findings remain non-failing advisories in both APIs.
 
+For [`fetches()`](cli/fetches.md), read `path` for a resolved constant URL
+and `rawPath` for the argument as written. Calls in fixed lazy imports use
+the component file as their source.
+
 A file that `fetches()`, the four Playwright calls, `reactAnalyze()` or
 `reactCheck()` cannot read or parse does not reject the call, apart from the cases
 at the end of this paragraph. `FetchReport` and

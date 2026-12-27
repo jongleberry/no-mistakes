@@ -57,7 +57,10 @@ fn invoke(
             context: &context,
             condition,
             continue_on_error,
-            checked_out: false,
+            checkout: crate::workflow::scripts::Checkout {
+                available: false,
+                pristine: false,
+            },
             hosted_path: false,
             credit_projects: true,
         },

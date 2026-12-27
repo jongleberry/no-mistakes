@@ -1,5 +1,10 @@
 # `postgres-sql-statement-policy`
 
+The rule checks SQL files selected by `sqlInclude`. For JavaScript and
+TypeScript, configure executors or enable `reportRawSqlLiterals`. At
+maximum effort the rule also checks Rust calls through configured SQLx
+executors.
+
 For Rust SQLx, see [executor configuration](../docs/configuration/rules.md#rust-sqlx-executors).
 
 ## Setup

@@ -1,5 +1,9 @@
 # `postgres-conflict-ordering`
 
+The rule checks SQL files selected by `sqlInclude` and embedded SQL in
+JavaScript and TypeScript. At maximum effort it also checks Rust calls
+through configured SQLx executors.
+
 ## Why and when
 
 Enable this for production writers that can insert several rows per statement

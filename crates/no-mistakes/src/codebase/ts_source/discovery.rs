@@ -167,3 +167,4 @@ include!("discovery/visible.rs");
 include!("discovery/git_ls.rs");
 include!("discovery/path_views.rs");
 include!("discovery/skipped_candidates.rs");
+include!("discovery/build_output.rs");

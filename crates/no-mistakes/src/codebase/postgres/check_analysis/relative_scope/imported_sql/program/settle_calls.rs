@@ -9,9 +9,10 @@ use std::path::{Path, PathBuf};
 
 impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Frame<'_, '_, '_, R> {
     /// A direct imported call is scalar until its project export is shown to
-    /// return a fragment. External packages keep the reading they had before;
-    /// the configured SQL tag module is the one external source that may
-    /// produce SQL and therefore fails closed.
+    /// return a fragment. External packages keep the scalar reading they had
+    /// before, including inside a destructured object argument; the configured
+    /// SQL tag module is the one external source that may produce SQL and
+    /// therefore fails closed.
     pub(super) fn settle_imported_call(&mut self, name: &str, _args: &[SiteArg]) -> SiteArg {
         let file = self.file.clone();
         let tag_module = self.imported_from_tag_module(&file, name);
@@ -42,7 +43,7 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Frame<'_, '_, '_, R> {
         if tag_module {
             SiteArg::Hidden
         } else {
-            SiteArg::Scalar
+            SiteArg::ProvenScalar
         }
     }
 

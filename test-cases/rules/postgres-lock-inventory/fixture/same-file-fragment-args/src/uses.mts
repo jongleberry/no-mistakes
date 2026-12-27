@@ -37,4 +37,9 @@ export async function forms(...args: { filter: SQLStatement }[]) {
   await query(byId(scalarBranch(on, x)));
   await query(here({ filter: locking() })); // LOCK
   await query(here({ filter: branchLock(on) })); // GAP
+  await query(byIdParts({ id: v5(x, x) }));
+}
+
+function byIdParts({ id }: { id: unknown }) {
+  return sql`SELECT id FROM members WHERE id = ${id}`;
 }

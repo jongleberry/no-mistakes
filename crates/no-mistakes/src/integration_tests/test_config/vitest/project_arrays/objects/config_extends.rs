@@ -10,8 +10,9 @@ use std::path::{Path, PathBuf};
 
 mod deadline_inheritance;
 mod helpers;
+use crate::integration_tests::test_config::vitest::merge::combine_excludes;
 use deadline_inheritance::inherit_unresolved_deadlines;
-use helpers::{combine_excludes, normalize_inherited_root};
+use helpers::normalize_inherited_root;
 
 pub(super) fn resolve_config_extends(options: &mut Options, ctx: &mut Ctx<'_, '_>) -> Result<()> {
     let Some(extends) = options.extends.take() else {

@@ -63,7 +63,7 @@ pub(super) fn merge_options(root: &Options, project: Options) -> Options {
             own => own,
         },
         include: project.include.or_else(|| root.include.clone()),
-        exclude: combine(root.exclude.clone(), project.exclude),
+        exclude: combine_excludes(root.exclude.clone(), project.exclude),
         setup_files: if project.setup_files_cleared {
             project.setup_files
         } else {
@@ -134,10 +134,21 @@ pub(super) fn dedupe_resolved_setups(setups: &mut Vec<VitestSetupDependency>) {
     *setups = retained;
 }
 
-fn combine(left: Option<Vec<String>>, right: Option<Vec<String>>) -> Option<Vec<String>> {
-    let mut values = left.unwrap_or_default();
-    values.extend(right.unwrap_or_default());
-    (!values.is_empty()).then_some(values)
+pub(super) fn combine_excludes(
+    left: Option<Vec<String>>,
+    right: Option<Vec<String>>,
+) -> Option<Vec<String>> {
+    match (left, right) {
+        (Some(mut left), Some(right)) => {
+            left.extend(right);
+            Some(left)
+        }
+        (left, right) => left.or(right),
+    }
+}
+
+pub(super) fn default_exclude() -> Vec<String> {
+    vec!["**/dist/**".into()]
 }
 
 const DEFAULT_EXTENSIONS: &[&str] = &[

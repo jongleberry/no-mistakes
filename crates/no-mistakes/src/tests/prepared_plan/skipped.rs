@@ -10,10 +10,15 @@ use std::sync::Arc;
 
 pub(super) fn discovery_lookup(request: &PreparedTestPlanRequest) -> GraphFiles {
     if !request.seed_inventory.needs_import_closure {
-        let mut files = super::closure_repo::build_final_graph_files(
-            request,
-            request.seed_inventory.seed_files.clone(),
-        );
+        // Runner seeds are starting points, not ordinary import targets.
+        // Keep the resolver's first pass identical to repository discovery.
+        let mut ordinary = request.seed_inventory.seed_files.clone();
+        if request.config.filesystem.follow_build_output {
+            ordinary.retain(|path| {
+                !crate::codebase::ts_source::build_output_source(&request.root, path)
+            });
+        }
+        let mut files = super::closure_repo::build_final_graph_files(request, ordinary);
         configure(request, &mut files);
         return files;
     }

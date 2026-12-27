@@ -391,5 +391,5 @@ fn coverage_units_loads_vitest_config_when_needed() {
     .unwrap();
 
     assert_eq!(units[0].project, "backend");
-    assert_eq!(units[0].patterns, vec!["src/**/*.test.ts"]);
+    assert_eq!(units[0].patterns, vec!["src/**/*.test.ts", "!**/dist/**"]);
 }

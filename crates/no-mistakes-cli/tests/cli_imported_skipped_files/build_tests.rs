@@ -105,3 +105,37 @@ fn tracked_build_tests_warn_even_when_no_scanned_file_imports_the_target() {
     );
     assert_eq!(targets["warnings"][0]["type"], kind);
 }
+
+#[test]
+fn tracked_build_tests_do_not_shadow_ordinary_alias_targets() {
+    let (_copy, root) = fixture_repo("runner-build-output");
+    let plan = |file: &str| report(&root, &["tests", "plan", "vitest", "--changed-file", file]);
+    assert_eq!(selected(&plan("src/fixture.ts")), ["src/ordinary.test.ts"]);
+    let test = "src/build/fixture.test.ts";
+    assert!(selected(&plan(test)).contains(&test));
+    let reverse = report(&root, &["dependents", "only/build/isolated.ts"]);
+    assert_eq!(
+        reverse["diagnostics"][0]["kind"],
+        "build-output-imports-skipped"
+    );
+}
+
+#[test]
+fn vitest_exclusions_distinguish_spread_defaults_from_empty_project_lists() {
+    let (_copy, root) = fixture_repo("runner-build-output");
+    let test = "src/dist/example.test.ts";
+    let targets = |config: &str| {
+        report(
+            &root,
+            &["tests", "targets", "vitest", test, "--config", config],
+        )
+    };
+    assert_eq!(
+        targets("spread.yml")["warnings"][0]["type"],
+        "unmatched-test"
+    );
+    for config in ["inline.yml", "inherited.yml"] {
+        let result = targets(config);
+        assert_eq!(result["tests"][0]["testFile"], test, "{result}");
+    }
+}

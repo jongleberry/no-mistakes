@@ -156,7 +156,7 @@ fn to_project(
     }
     // An explicit test.exclude replaces the runner defaults, including
     // the empty array that allows tests in dist.
-    let exclude = options.exclude.unwrap_or_else(|| vec!["**/dist/**".into()]);
+    let exclude = options.exclude.unwrap_or_else(merge::default_exclude);
     ConfigProject {
         config: None,
         run_config: None,

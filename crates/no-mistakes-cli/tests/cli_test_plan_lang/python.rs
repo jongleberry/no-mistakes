@@ -4,6 +4,8 @@ use crate::common::{fixture, run, stdout};
 use serde_json::Value;
 use std::path::Path;
 
+#[path = "python_calls.rs"]
+mod calls;
 #[path = "python_scope.rs"]
 mod scope;
 #[path = "python_templates.rs"]
@@ -395,6 +397,25 @@ fn an_import_from_outside_an_unlisted_folder_is_reported() {
     }
 }
 
+#[test]
+fn go_test_declarations_stay_local() {
+    let root = fixture("issue-9923");
+    for (file, expected) in [
+        ("web/web.go", &["store/store.go"][..]),
+        ("store/store.go", &[]),
+        ("web/web_test.go", &["store/store.go", "web/helper_test.go", "web/web.go"]),
+    ] {
+        let args = ["dependencies", file, "--depth", "1", "--format", "paths"];
+        let output = query(&root, DEFAULT, &args);
+        let mut files = output.lines().collect::<Vec<_>>();
+        files.sort_unstable();
+        assert_eq!(files, expected, "{file}");
+    }
+    let result = super::plan("go", &root, "core/core.go");
+    assert_eq!(selected(&result), ["store/store_test.go"]);
+    assert_eq!(result["fallback_triggered"], false);
+}
+
 /// `tests/conftest.py` has a hook and calls the Go route over HTTP.
 #[test]
 fn an_unknown_conftest_does_not_widen_a_go_plan() {
@@ -422,44 +443,17 @@ fn ignored_changed_python_tests_include_their_helpers() {
 }
 
 #[test]
-fn python_patch_is_a_dependency_without_a_route() {
-    let root = fixture("python-9971");
-    assert_traced(&root, DEFAULT, "shop/pricing.py", &["tests/test_pricing.py"]);
-    assert!(paths(&root, DEFAULT, "dependents", "tests/test_pricing.py").is_empty());
-}
-
-#[test]
-fn python_literal_targets_select_all_consumers() {
-    let root = fixture("python-9956");
-    assert_traced(&root, DEFAULT, "shop/pricing.py", &[
-        "tests/test_direct.py",
-        "tests/test_import_module.py",
-        "tests/test_monkey.py",
-        "tests/test_patch.py",
-    ]);
-}
-
-#[test]
-fn python_call_targets_follow_bindings_and_warn_on_computed_names() {
-    let root = fixture("python-call-targets");
-    let report = plan(&root, DEFAULT, "shop/cache.py", &[]);
-    let consumers = paths(&root, DEFAULT, "dependents", "shop/cache.py");
-    assert!(consumers.iter().all(|file| !file.ends_with("test_override.py") && !file.ends_with("test_mapping.py")));
-    assert_eq!(selected(&report), ["tests/custom/prices.py", "tests/test_annotation.py", "tests/test_calls.py", "tests/test_indirect.py", "tests/test_join.py", "tests/test_loop.py", "tests/test_relative.py", "tests/test_retained.py"]);
-    assert_eq!(report["fallback_triggered"], false);
-    let warnings = report["warnings"].as_array().unwrap();
-    assert!(warnings.iter().all(|w| w["file"] == "tests/test_dynamic.py"), "{warnings:?}");
-    assert_eq!(warnings.iter().filter(|w| w["message"].as_str().unwrap().contains("importlib.import_module")).count(), 2);
-    assert!(warnings.iter().any(|w| w["message"].as_str().unwrap().contains("isolated")), "{warnings:?}");
-    for api in ["importlib.import_module", "unittest.mock.patch", "monkeypatch.delattr"] {
-        assert!(warnings.iter().any(|w| w["type"] == "python-import-unresolved"
-            && w["message"].as_str().unwrap().contains(api)), "{warnings:?}");
-    }
-    assert!(paths(&root, DEFAULT, "dependents", "tests/test_other.py").is_empty());
-    assert_traced(&root, DEFAULT, "shop/api.py", &["tests/test_api.py"]);
-    assert_traced(&root, DEFAULT, "shop/copied.py", &["tests/test_api.py"]);
-    assert_traced(&root, DEFAULT, "shop/wildcard.py", &["tests/test_api.py"]);
-    assert_traced(&root, DEFAULT, "shop/factory.py", &["tests/test_api.py"]);
-    assert_traced(&root, DEFAULT, "shop/views.py", &["tests/test_api.py"]);
-    assert_traced(&root, DEFAULT, "shop/combined.py", &["tests/test_api.py"]);
+fn gin_interfaces_and_inline_handlers_have_routes() {
+    let root = fixture("issue-9904");
+    let output = query(&root, DEFAULT, &["server", "routes", "--format", "json"]);
+    let routes: Vec<Value> = serde_json::from_str(&output).unwrap();
+    let found: Vec<_> = routes.iter().map(|row| {
+        if row["file"] == "standard.go" {
+            assert_eq!(row["line"], 6);
+        } else {
+            assert_eq!(row["method"], "GET");
+        }
+        row["route"].as_str().unwrap()
+    }).collect();
+    assert_eq!(found, ["/param", "/local", "/iface", "/closure", "/routes", "/x"]);
 }

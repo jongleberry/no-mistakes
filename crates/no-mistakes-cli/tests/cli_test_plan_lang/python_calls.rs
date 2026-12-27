@@ -1,0 +1,45 @@
+use super::{assert_traced, paths, plan, selected, DEFAULT};
+use crate::common::fixture;
+
+#[test]
+fn python_patch_is_a_dependency_without_a_route() {
+    let root = fixture("python-9971");
+    assert_traced(&root, DEFAULT, "shop/pricing.py", &["tests/test_pricing.py"]);
+    assert!(paths(&root, DEFAULT, "dependents", "tests/test_pricing.py").is_empty());
+}
+
+#[test]
+fn python_literal_targets_select_all_consumers() {
+    let root = fixture("python-9956");
+    assert_traced(&root, DEFAULT, "shop/pricing.py", &[
+        "tests/test_direct.py",
+        "tests/test_import_module.py",
+        "tests/test_monkey.py",
+        "tests/test_patch.py",
+    ]);
+}
+
+#[test]
+fn python_call_targets_follow_bindings_and_warn_on_computed_names() {
+    let root = fixture("python-call-targets");
+    let report = plan(&root, DEFAULT, "shop/cache.py", &[]);
+    let consumers = paths(&root, DEFAULT, "dependents", "shop/cache.py");
+    assert!(consumers.iter().all(|file| !file.ends_with("test_override.py") && !file.ends_with("test_mapping.py")));
+    assert_eq!(selected(&report), ["tests/custom/prices.py", "tests/test_annotation.py", "tests/test_calls.py", "tests/test_indirect.py", "tests/test_join.py", "tests/test_loop.py", "tests/test_relative.py", "tests/test_retained.py"]);
+    assert_eq!(report["fallback_triggered"], false);
+    let warnings = report["warnings"].as_array().unwrap();
+    assert!(warnings.iter().all(|w| w["file"] == "tests/test_dynamic.py"), "{warnings:?}");
+    assert_eq!(warnings.iter().filter(|w| w["message"].as_str().unwrap().contains("importlib.import_module")).count(), 2);
+    assert!(warnings.iter().any(|w| w["message"].as_str().unwrap().contains("isolated")), "{warnings:?}");
+    for api in ["importlib.import_module", "unittest.mock.patch", "monkeypatch.delattr"] {
+        assert!(warnings.iter().any(|w| w["type"] == "python-import-unresolved"
+            && w["message"].as_str().unwrap().contains(api)), "{warnings:?}");
+    }
+    assert!(paths(&root, DEFAULT, "dependents", "tests/test_other.py").is_empty());
+    assert_traced(&root, DEFAULT, "shop/api.py", &["tests/test_api.py"]);
+    assert_traced(&root, DEFAULT, "shop/copied.py", &["tests/test_api.py"]);
+    assert_traced(&root, DEFAULT, "shop/wildcard.py", &["tests/test_api.py"]);
+    assert_traced(&root, DEFAULT, "shop/factory.py", &["tests/test_api.py"]);
+    assert_traced(&root, DEFAULT, "shop/views.py", &["tests/test_api.py"]);
+    assert_traced(&root, DEFAULT, "shop/combined.py", &["tests/test_api.py"]);
+}

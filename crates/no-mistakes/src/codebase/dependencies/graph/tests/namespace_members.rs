@@ -474,3 +474,26 @@ fn an_extends_only_graph_marks_the_same_namespaces_escaped() {
         .iter_edges()
         .all(|(_, _, kind)| *kind != EdgeKind::Call));
 }
+
+#[test]
+fn awaited_namespace_constructors_follow_the_local_module() {
+    let (root, graph) = build_fixture("awaited-construct", true, true);
+    let calls = |file: &str| {
+        let failure = graph
+            .class_declarations()
+            .iter()
+            .find(|class| class.file == root.join(file) && class.scope == "Failure")
+            .unwrap();
+        callers(&root, &graph, failure)
+    };
+    assert_eq!(
+        (calls("source.ts"), calls("other.ts")),
+        (
+            owned(&[
+                ("consumer.ts", Some("local")),
+                ("consumer.ts", Some("shadow"))
+            ]),
+            owned(&[("consumer.ts", Some("outer"))]),
+        )
+    );
+}

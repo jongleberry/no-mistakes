@@ -1060,3 +1060,10 @@ package at the directory containing its `build.gradle.kts`. Direct
 name or multiple JVM targets leave the task unresolved. Check the build
 before running the retained `test` command when `kotlin-task-unresolved`
 appears in the report or on stderr.
+
+### Go test visibility
+
+Use `dependencies web/web.go --depth 1 --format json` to inspect direct
+Go edges. Production files cannot reach test declarations through
+`go-ref`, `go-import` or `go-implements`. Test helpers are visible to tests
+in their directory.

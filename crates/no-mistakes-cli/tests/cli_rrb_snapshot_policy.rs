@@ -13,6 +13,15 @@ fn unique(label: &'static str, scenario: &str) -> Case {
 }
 
 #[test]
+fn finite_set_consistency_utilities_json_matches_snapshot() {
+    let dir = "finite-set-consistency/utilities";
+    assert_saved_fixture(
+        "finite_set_consistency_utilities",
+        &[rule("utilities", dir, ".no-mistakes.yml")],
+    );
+}
+
+#[test]
 fn coverage_producer_assertion_owner_uncertainty_json_matches_snapshot() {
     let dir = "coverage-producer-assertion-owner-uncertainty/fixture";
     assert_saved_fixture(

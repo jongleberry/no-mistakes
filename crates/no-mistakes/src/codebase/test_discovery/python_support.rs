@@ -102,8 +102,12 @@ impl<'a> StatementVisitor<'a> for TestEvidence<'_> {
             // A nested function is never collected, so its body is not searched.
             Stmt::FunctionDef(function) => self.is_test_function(function),
             Stmt::ClassDef(class) => {
+                let inherited = self.cases.inherits(class, self.may_supply);
+                let enclosing = std::mem::take(&mut self.cases);
                 self.visit_body(&class.body);
-                self.cases.inherits(class, self.may_supply)
+                self.cases = enclosing;
+                self.cases.shadow(class.name.as_str());
+                inherited
             }
             Stmt::ImportFrom(import) => self.imports_tests(import),
             Stmt::Assign(assign) => assign

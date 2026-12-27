@@ -16,7 +16,27 @@ impl Cases {
         self.project.remove(name);
     }
 
+    fn rebind(&mut self, target: &Expr) {
+        match target {
+            Expr::Name(name) => self.shadow(name.id.as_str()),
+            Expr::Tuple(tuple) => tuple.elts.iter().for_each(|item| self.rebind(item)),
+            Expr::List(list) => list.elts.iter().for_each(|item| self.rebind(item)),
+            Expr::Starred(star) => self.rebind(&star.value),
+            _ => {}
+        }
+    }
+
     pub(super) fn import(&mut self, stmt: &Stmt, local: &dyn Fn(&str) -> bool) {
+        match stmt {
+            Stmt::Assign(assign) => {
+                for target in &assign.targets {
+                    self.rebind(target);
+                }
+            }
+            Stmt::AnnAssign(assign) if assign.value.is_some() => self.rebind(&assign.target),
+            Stmt::FunctionDef(function) => self.shadow(function.name.as_str()),
+            _ => {}
+        }
         let (module, aliases, relative) = match stmt {
             Stmt::Import(import) => ("", &import.names, false),
             Stmt::ImportFrom(import) => (

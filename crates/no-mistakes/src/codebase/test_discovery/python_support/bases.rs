@@ -49,6 +49,17 @@ impl Bases {
             }
         });
         let first = matching.next()?;
+        // A package can expose a different object under the submodule name.
+        // Do not prove emptiness against a competing file in that case.
+        if module.contains('.') {
+            let init = first.parent()?.join("__init__.py");
+            if modules
+                .get(init.parent()?.file_name()?)
+                .is_some_and(|paths| paths.contains(&init))
+            {
+                return None;
+            }
+        }
         (!first.ends_with("__init__.py") && matching.next().is_none()).then(|| first.clone())
     }
 
@@ -90,7 +101,7 @@ impl Bases {
                     Stmt::FunctionDef(f)
                         if f.decorator_list.is_empty() && f.name.as_str() != name =>
                     {
-                        cases.shadow(f.name.as_str())
+                        cases.shadow(f.name.as_str());
                     }
                     _ => return true,
                 }

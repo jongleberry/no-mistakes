@@ -40,19 +40,21 @@ impl Bases {
         let suffix = PathBuf::from_iter(module.split('.')).with_extension("py");
         let candidates = modules.get(suffix.file_stem()?)?;
         let package = suffix.with_extension("").join("__init__.py");
-        let mut matching = candidates.iter().filter(|candidate| {
-            if level == 0 {
-                candidate.ends_with(&suffix) || candidate.ends_with(&package)
-            } else {
-                path.ancestors().nth(level as usize).is_some_and(|dir| {
-                    dir.join(&suffix) == **candidate || dir.join(&package) == **candidate
-                })
-            }
+        let relative_root = match level {
+            0 => None,
+            _ => Some(path.ancestors().nth(level as usize)?),
+        };
+        let mut matching = candidates.iter().filter(|candidate| match relative_root {
+            None => candidate.ends_with(&suffix) || candidate.ends_with(&package),
+            Some(dir) => dir.join(&suffix) == **candidate || dir.join(&package) == **candidate,
         });
         let first = matching.next()?;
         // A package can expose a different object under the submodule name.
         // Do not prove emptiness against a competing file in that case.
-        for (init, member) in package_initializers(first, module).zip(module.rsplit('.')) {
+        // Leading dots name one more package, regardless of how far up they go.
+        let initializers = package_initializers(first, module)
+            .chain(relative_root.map(|dir| dir.join("__init__.py")));
+        for (init, member) in initializers.zip(module.rsplit('.')) {
             if modules
                 .get(init.parent()?.file_name()?)
                 .is_some_and(|paths| paths.contains(&init))

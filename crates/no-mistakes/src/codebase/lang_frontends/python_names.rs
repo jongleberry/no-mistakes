@@ -14,6 +14,7 @@ pub(super) struct Names {
     pub(super) routes: Vec<super::super::http_evidence::NativeRouteFact>,
     mock_args: BTreeMap<u32, MockArgs>,
     alias_guards: BTreeMap<String, Vec<StarGuard>>,
+    unreadable_paths: Vec<(Router, usize, String)>,
     imported_routes: Vec<(Router, super::super::http_evidence::NativeRouteFact)>,
     gaps: BTreeSet<StringTarget>,
     enqueues: BTreeMap<usize, (String, usize, bool)>,

@@ -78,6 +78,7 @@ pub(in crate::embedded::tags) struct FragmentBindings {
     pub(super) objects: FxHashMap<Key, Vec<Field>>,
     pub(super) related: FxHashSet<Binding>,
     pub(super) opaque: FxHashSet<Key>,
+    pub(super) parameter_writes: FxHashMap<Binding, FxHashSet<String>>,
     pub(super) written: FxHashMap<Key, FxHashSet<String>>,
     pub(super) keys: FxHashSet<Key>,
     /// `const` names of a number, text or boolean, which is never a fragment.
@@ -153,5 +154,39 @@ impl FragmentBindings {
     pub(in crate::embedded::tags) fn is_plain(&self, name: &IdentifierReference<'_>) -> bool {
         self.plain
             .contains(&self.binding(name.name.as_str(), name.span.start))
+    }
+}
+
+impl super::SqlTagNames {
+    // Read paths run leaf first. Project the receiver before comparing it
+    // with the argument, so outer.inner.lock selects inner, not outer.
+    pub(in crate::embedded) fn object_id(
+        &self,
+        at: u32,
+        path: &[std::borrow::Cow<'_, str>],
+    ) -> Option<u32> {
+        let mut key = (false, Binding::Local(*self.fragments.offsets.get(&at)?));
+        for name in path.iter().rev() {
+            key = self.fragments.receiver_field(&key, name)?;
+        }
+        // A spread has its own literal. Only direct aliases name the same object.
+        for _ in 0..=self.fragments.aliases.len() {
+            match self.fragments.aliases.get(&key).map(Vec::as_slice) {
+                Some([source]) if !source.0 => key = source.clone(),
+                _ => {
+                    return match key.1 {
+                        Binding::Local(id) | Binding::Literal(id) => Some(id),
+                        _ => None,
+                    }
+                }
+            }
+        }
+        None // An alias cycle has no unique receiver.
+    }
+
+    pub(in crate::embedded) fn parameter_writes(&self, at: u32) -> Option<&FxHashSet<String>> {
+        self.fragments
+            .parameter_writes
+            .get(&self.fragments.declaration(at))
     }
 }

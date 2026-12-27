@@ -124,19 +124,35 @@ pub(in crate::embedded) fn is_sql_fragment(
 
 // Sibling methods can splice SQL even when only one member is a trusted tag.
 fn fragment_source(
+    tagged: bool,
     mut expr: &Expression<'_>,
     is_shadowed: &mut impl FnMut(&str) -> bool,
     tags: &SqlTagNames,
 ) -> bool {
+    let mut export = None;
     loop {
         match unwrap_ts_wrappers(expr) {
             Expression::Identifier(id) => {
                 let name = id.name.as_str();
-                return (tags.contains(name) || tags.member_roots.contains(name))
+                return (tags.contains(name)
+                    || tags.member_roots.contains(name)
+                    || export
+                        .is_some_and(|key| tags.member_roots.contains(&format!("{name}.{key}"))))
                     && !is_shadowed(name);
             }
-            Expression::StaticMemberExpression(member) => expr = &member.object,
-            Expression::ComputedMemberExpression(member) => expr = &member.object,
+            Expression::StaticMemberExpression(member) => {
+                export = tagged.then(|| member.property.name.as_str());
+                expr = &member.object;
+            }
+            // Only a tag can be produced by a factory here. Leave bind calls alone.
+            Expression::CallExpression(call) if tagged => {
+                export = None;
+                expr = &call.callee;
+            }
+            Expression::ComputedMemberExpression(member) => {
+                export = None;
+                expr = &member.object;
+            }
             _ => return false,
         }
     }
@@ -150,19 +166,19 @@ fn yields_fragment(
 ) -> bool {
     match unwrap_ts_wrappers(expr) {
         Expression::TaggedTemplateExpression(tagged) => {
-            fragment_source(&tagged.tag, is_shadowed, tags)
+            fragment_source(true, &tagged.tag, is_shadowed, tags)
         }
         Expression::CallExpression(call) => match unwrap_ts_wrappers(&call.callee) {
             Expression::StaticMemberExpression(member) => {
-                fragment_source(&member.object, is_shadowed, tags)
+                fragment_source(false, &member.object, is_shadowed, tags)
                     || yields_fragment(&member.object, is_shadowed, tags, bound_fragment)
             }
             Expression::ComputedMemberExpression(member) => {
-                fragment_source(&member.object, is_shadowed, tags)
+                fragment_source(false, &member.object, is_shadowed, tags)
                     || yields_fragment(&member.object, is_shadowed, tags, bound_fragment)
             }
             callee => {
-                fragment_source(callee, is_shadowed, tags)
+                fragment_source(false, callee, is_shadowed, tags)
                     || Read::of(expr).is_some_and(|read| bound_fragment(&read))
             }
         },

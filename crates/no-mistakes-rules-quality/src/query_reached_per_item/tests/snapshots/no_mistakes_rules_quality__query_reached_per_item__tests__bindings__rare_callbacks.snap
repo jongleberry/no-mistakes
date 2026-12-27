@@ -1,0 +1,186 @@
+---
+source: crates/no-mistakes-rules-quality/src/query_reached_per_item/tests/bindings.rs
+expression: "serde_json::to_string_pretty(&(python, go)).unwrap()"
+---
+[
+  [
+    {
+      "rule": "query-reached-per-item",
+      "file": "py/cases.py",
+      "line": 14,
+      "message": "per-item call is unanalyzable: each `<callback>` has no proven target",
+      "import": "<callback>",
+      "causes": [
+        {
+          "kind": "unresolved-dispatch",
+          "file": "py/cases.py",
+          "line": 14,
+          "callee": "<callback>",
+          "detail": "the target is not a configured sink or a local function whose calls are proven"
+        }
+      ]
+    },
+    {
+      "rule": "query-reached-per-item",
+      "file": "py/cases.py",
+      "line": 16,
+      "message": "per-item call is unanalyzable: for `reduce` has no proven target",
+      "import": "reduce",
+      "causes": [
+        {
+          "kind": "unresolved-dispatch",
+          "file": "py/cases.py",
+          "line": 16,
+          "callee": "reduce",
+          "detail": "the target is not a configured sink or a local function whose calls are proven"
+        }
+      ]
+    },
+    {
+      "rule": "query-reached-per-item",
+      "file": "py/cases.py",
+      "line": 17,
+      "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `db.query` reaches `database` via process → query",
+      "import": "db.query",
+      "target": "database: process → query"
+    },
+    {
+      "rule": "query-reached-per-item",
+      "file": "py/cases.py",
+      "line": 18,
+      "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `db.query` reaches `database` via process → query",
+      "import": "db.query",
+      "target": "database: process → query"
+    },
+    {
+      "rule": "query-reached-per-item",
+      "file": "py/cases.py",
+      "line": 22,
+      "message": "per-item call is unanalyzable: for `<callback>` has no proven target",
+      "import": "<callback>",
+      "causes": [
+        {
+          "kind": "unresolved-dispatch",
+          "file": "py/cases.py",
+          "line": 22,
+          "callee": "<callback>",
+          "detail": "the target is not a configured sink or a local function whose calls are proven"
+        }
+      ]
+    },
+    {
+      "rule": "query-reached-per-item",
+      "file": "py/cases.py",
+      "line": 23,
+      "message": "per-item call is unanalyzable: each `<callback>` has no proven target",
+      "import": "<callback>",
+      "causes": [
+        {
+          "kind": "unresolved-dispatch",
+          "file": "py/cases.py",
+          "line": 23,
+          "callee": "<callback>",
+          "detail": "the target is not a configured sink or a local function whose calls are proven"
+        }
+      ]
+    }
+  ],
+  [
+    {
+      "rule": "query-reached-per-item",
+      "file": "web/cases.go",
+      "line": 16,
+      "message": "per-item call is unanalyzable: for `regexp.MatchReader` has no proven target",
+      "import": "regexp.MatchReader",
+      "causes": [
+        {
+          "kind": "unresolved-dispatch",
+          "file": "web/cases.go",
+          "line": 16,
+          "callee": "regexp.MatchReader",
+          "detail": "the target is not a configured sink or a local function whose calls are proven"
+        }
+      ]
+    },
+    {
+      "rule": "query-reached-per-item",
+      "file": "web/cases.go",
+      "line": 19,
+      "message": "per-item call is unanalyzable: for `sort.Slice` has no proven target",
+      "import": "sort.Slice",
+      "causes": [
+        {
+          "kind": "unresolved-dispatch",
+          "file": "web/cases.go",
+          "line": 19,
+          "callee": "sort.Slice",
+          "detail": "the target is not a configured sink or a local function whose calls are proven"
+        }
+      ]
+    },
+    {
+      "rule": "query-reached-per-item",
+      "file": "web/cases.go",
+      "line": 19,
+      "message": "per-item call is unanalyzable: each `<callback>` has no proven target",
+      "import": "<callback>",
+      "causes": [
+        {
+          "kind": "unresolved-dispatch",
+          "file": "web/cases.go",
+          "line": 19,
+          "callee": "<callback>",
+          "detail": "the target is not a configured sink or a local function whose calls are proven"
+        }
+      ]
+    },
+    {
+      "rule": "query-reached-per-item",
+      "file": "web/cases.go",
+      "line": 22,
+      "message": "per-item call is unanalyzable: each `<callback>` has no proven target",
+      "import": "<callback>",
+      "causes": [
+        {
+          "kind": "unresolved-dispatch",
+          "file": "web/cases.go",
+          "line": 22,
+          "callee": "<callback>",
+          "detail": "the target is not a configured sink or a local function whose calls are proven"
+        }
+      ]
+    },
+    {
+      "rule": "query-reached-per-item",
+      "file": "web/cases.go",
+      "line": 34,
+      "message": "per-item call is unanalyzable: each `<callback>` has no proven target",
+      "import": "<callback>",
+      "causes": [
+        {
+          "kind": "unresolved-dispatch",
+          "file": "web/cases.go",
+          "line": 34,
+          "callee": "<callback>",
+          "detail": "the target is not a configured sink or a local function whose calls are proven"
+        }
+      ]
+    },
+    {
+      "rule": "query-reached-per-item",
+      "file": "web/cases.go",
+      "line": 41,
+      "message": "per-item call is unanalyzable: each `<callback>` has no proven target",
+      "import": "<callback>",
+      "causes": [
+        {
+          "kind": "unresolved-dispatch",
+          "file": "web/cases.go",
+          "line": 41,
+          "callee": "<callback>",
+          "detail": "the target is not a configured sink or a local function whose calls are proven"
+        }
+      ]
+    }
+  ]
+]

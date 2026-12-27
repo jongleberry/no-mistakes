@@ -8,6 +8,8 @@ use std::path::Path;
 mod scope;
 #[path = "python_templates.rs"]
 mod templates;
+#[path = "language_scope.rs"]
+mod language_scope;
 
 /// Graph queries take no `--config`, so another package list is tried on a copy
 /// of the saved layout that has it as its own configuration.
@@ -329,44 +331,6 @@ fn tests_why_prints_unresolved_python_imports() {
 }
 
 #[test]
-fn unconfigured_language_reports_setting() {
-    let root = fixture("issue-9926");
-    let links = query(&root, DEFAULT, &["dependents", "a.py", "--relationship", "md", "--format", "json"]);
-    assert!(!links.contains("unconfigured-language"), "{links}");
-    for args in [
-        &["dependents", "a.py", "--format", "json"][..],
-        &["dependents", "a.py", "--relationship", "http", "--format", "json"],
-        &["dependencies", "b.py", "--format", "json"],
-        &["impacted-checks", "a.py", "--format", "json"],
-        &["tests", "plan", "python", "--changed-file", "a.py", "--format", "json"],
-    ] {
-        let output = query(&root, DEFAULT, args);
-        assert!(output.contains("unconfigured-language"), "{output}");
-        assert!(output.contains("tests.python.packages"), "{output}");
-    }
-    let root = root.join("mixed");
-    for args in [
-        &["impacted-checks", "excluded/src/lib.rs", "--format", "json"][..],
-        &["tests", "plan", "cargo", "--changed-file", "excluded/src/lib.rs", "--format", "json"],
-    ] {
-        let report = query(&root, DEFAULT, args);
-        assert!(report.contains("unconfigured-language") && report.contains("tests.rust.packages"), "{report}");
-    }
-    for (file, setting) in [
-        ("other.py", "tests.python.packages"),
-        ("other.go", "tests.go.modules"),
-        ("included/nested/file.go", "tests.go.modules"),
-        ("other.rb", "tests.rails.apps"),
-        ("other.php", "tests.php.apps"),
-        ("included/a.py", ""),
-    ] {
-        let output = query(&root, DEFAULT, &["dependents", file, "--format", "json"]);
-        assert_eq!(output.contains("unconfigured-language"), !setting.is_empty(), "{output}");
-        assert!(output.contains(setting), "{output}");
-    }
-}
-
-#[test]
 fn impacted_checks_reports_unresolved_python_imports_once() {
     let root = layout("unlisted");
     let args = ["impacted-checks", UNLISTED, "--format", "json"];
@@ -433,6 +397,25 @@ fn an_import_from_outside_an_unlisted_folder_is_reported() {
     }
 }
 
+#[test]
+fn go_test_declarations_stay_local() {
+    let root = fixture("issue-9923");
+    for (file, expected) in [
+        ("web/web.go", &["store/store.go"][..]),
+        ("store/store.go", &[]),
+        ("web/web_test.go", &["store/store.go", "web/helper_test.go", "web/web.go"]),
+    ] {
+        let args = ["dependencies", file, "--depth", "1", "--format", "paths"];
+        let output = query(&root, DEFAULT, &args);
+        let mut files = output.lines().collect::<Vec<_>>();
+        files.sort_unstable();
+        assert_eq!(files, expected, "{file}");
+    }
+    let result = super::plan("go", &root, "core/core.go");
+    assert_eq!(selected(&result), ["store/store_test.go"]);
+    assert_eq!(result["fallback_triggered"], false);
+}
+
 /// `tests/conftest.py` has a hook and calls the Go route over HTTP.
 #[test]
 fn an_unknown_conftest_does_not_widen_a_go_plan() {
@@ -460,21 +443,17 @@ fn ignored_changed_python_tests_include_their_helpers() {
 }
 
 #[test]
-fn rust_scope_tracks_workspace_members_and_active_discovery() {
-    let root = fixture("issue-9926").join("mixed");
-    let file = "enabled/src/lib.rs";
-    let checks = ["impacted-checks", file, "--format", "json"];
-    let mixed = query(&root, "frameworks.yml", &checks);
-    assert!(mixed.contains("\"fallback_triggered\":true") && !mixed.contains("unconfigured-language"), "{mixed}");
-    let plan = ["tests", "plan", "--changed-file", file, "--format", "json"];
-    let cargo = ["tests", "plan", "cargo", "--changed-file", file, "--format", "json"];
-    for command in [&checks[..], &plan[..], &cargo[..]] {
-        let covered = query(&root, "workspace.yml", command);
-        assert!(!covered.contains("unconfigured-language"), "{covered}");
-        let automatic = query(&root, "automatic.yml", command);
-        assert_eq!(automatic.contains("unconfigured-language"), command != cargo, "{automatic}");
-        if command == cargo {
-            assert!(automatic.contains("cargo package fallback"), "{automatic}");
+fn gin_interfaces_and_inline_handlers_have_routes() {
+    let root = fixture("issue-9904");
+    let output = query(&root, DEFAULT, &["server", "routes", "--format", "json"]);
+    let routes: Vec<Value> = serde_json::from_str(&output).unwrap();
+    let found: Vec<_> = routes.iter().map(|row| {
+        if row["file"] == "standard.go" {
+            assert_eq!(row["line"], 6);
+        } else {
+            assert_eq!(row["method"], "GET");
         }
-    }
+        row["route"].as_str().unwrap()
+    }).collect();
+    assert_eq!(found, ["/param", "/local", "/iface", "/closure", "/routes", "/x"]);
 }

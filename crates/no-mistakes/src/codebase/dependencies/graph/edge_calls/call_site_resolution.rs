@@ -107,7 +107,7 @@ impl CallSiteResolution<'_, '_> {
             .filter(|target| *target != ResolvedCallTarget::Unknown)
             .or_else(|| {
                 (self.namespaces_in_repo && call.invocation == InvocationKind::Construct)
-                    .then(|| self.imported_namespace_member(&resolved_callee.callee))
+                    .then(|| self.imported_namespace_member(call, &resolved_callee.callee))
                     .flatten()
             })
             .unwrap_or(ResolvedCallTarget::Unknown),

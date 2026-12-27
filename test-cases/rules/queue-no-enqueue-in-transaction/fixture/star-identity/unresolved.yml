@@ -1,0 +1,6 @@
+rules:
+  - rule: queue-no-enqueue-in-transaction
+    scope: repository
+    options:
+      transactions: [{ module: "@app/missing", export: atomic, callbackArgument: 0 }]
+      publishers: [{ module: "moss-jobs", export: publish }]

@@ -1,4 +1,3 @@
-include!("flow_fact_groups.rs");
 /// Syntactic value flow retained by the import collector without reparsing.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ValueFlowFacts {
@@ -166,6 +165,8 @@ pub struct ValueFlowFacts {
     pub replacements: Option<std::sync::Arc<replacements::ValueReplacementFacts>>,
     pub bindings: Vec<ValueBinding>,
     pub identifiers: closed_identifiers::IdentifierRuleFacts,
+    /// Lexical scope and const binding of each awaited literal import.
+    pub awaited_imports: Vec<(usize, ImportedBinding)>,
     /// Static CommonJS locals projected only into the canonical call index.
     pub commonjs_imported_bindings: Vec<ImportedBinding>,
     /// Iterable provenance for const loop bindings, never ordinary runtime values.

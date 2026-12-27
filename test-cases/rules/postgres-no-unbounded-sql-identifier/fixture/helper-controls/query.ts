@@ -13,3 +13,7 @@ export function lookup(name: string) {
   query(`SELECT ${computed(name)} FROM users`);
   query(`SELECT ${transform(name)}, ${name} FROM users`);
 }
+
+function identity(input: string) { return input; }
+const bound = identity.bind(null, process.env.SCHEMA);
+query(`SELECT ${bound("id")} FROM users`);

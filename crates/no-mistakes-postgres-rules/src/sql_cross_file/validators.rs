@@ -53,11 +53,16 @@ fn summary(
         return ResultKind::Opaque;
     };
     if let Some((producer, id)) = graph.unique_call(file, *offset) {
-        return routes
+        let result = routes
             .returns(producer)
             .and_then(|index| index.results.get(id))
             .copied()
             .unwrap_or_default();
+        // The graph unwraps bound functions. Only a direct binding or export
+        // proves that written arguments still match the formal positions.
+        if !matches!(result, ResultKind::Argument(_)) {
+            return result;
+        }
     }
     let scope = scope.unwrap_or(0);
     if let Some(kind) = routes

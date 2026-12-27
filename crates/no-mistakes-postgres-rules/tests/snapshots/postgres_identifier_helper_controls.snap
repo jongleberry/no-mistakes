@@ -29,6 +29,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-unbounded-sql-identifier",
           "sourceLine": "query(`SELECT ${transform(name)}, ${name} FROM users`);",
           "target": "identifier-provenance"
+        },
+        {
+          "file": "query.ts",
+          "line": 19,
+          "message": "query.ts:19: Cannot verify the helper's SQL identifier. Return only literal names or pass data as bind values.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(`SELECT ${bound(\"id\")} FROM users`);",
+          "target": "identifier-provenance"
         }
       ],
       "codebase": [],

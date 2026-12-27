@@ -128,9 +128,6 @@ pub(super) fn default_export_name(
     decl: &oxc_ast::ast::ExportDefaultDeclarationKind<'_>,
 ) -> Option<String> {
     match decl {
-        oxc_ast::ast::ExportDefaultDeclarationKind::FunctionDeclaration(function) => {
-            function.id.as_ref().map(|id| id.name.to_string())
-        }
         oxc_ast::ast::ExportDefaultDeclarationKind::Identifier(id) => Some(id.name.to_string()),
         _ => None,
     }

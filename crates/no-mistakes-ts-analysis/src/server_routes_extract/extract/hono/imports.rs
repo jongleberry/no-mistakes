@@ -109,7 +109,11 @@ impl ServerRouteVisitor<'_> {
     pub(in crate::server_routes_extract::extract) fn record_hono_exports(&mut self) {
         // Refresh direct exports after hoisting and assignment tracking.
         for (name, value) in &mut self.facts.hono_exports {
-            if let Some(function) = self.const_strings.function(name) {
+            let local = match name.as_str() {
+                "default" => self.hono.default_function.as_deref().unwrap_or(name),
+                _ => name,
+            };
+            if let Some(function) = self.const_strings.function(local) {
                 *value = function.clone();
             }
         }
@@ -133,6 +137,7 @@ impl ServerRouteVisitor<'_> {
     ) {
         let value = match decl {
             ExportDefaultDeclarationKind::FunctionDeclaration(function) => {
+                self.hono.default_function = function.id.as_ref().map(|id| id.name.to_string());
                 HonoExport::from_function(function)
             }
             _ => match decl.as_expression().map(Expression::get_inner_expression) {

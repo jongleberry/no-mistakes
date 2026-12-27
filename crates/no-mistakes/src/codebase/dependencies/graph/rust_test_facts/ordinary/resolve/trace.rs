@@ -127,6 +127,13 @@ impl<'a> Trace<'_, 'a> {
             let block = &parsed.blocks[index];
             let declares = |decl: &Decl| decl.name == name && kind.fits(decl.kind.is_macro());
             if block.decls.iter().any(declares) {
+                if kind == Kind::Other && path.segments.len() > 1 {
+                    for (alias, target) in &parsed.type_aliases {
+                        if alias == name && target.block == Some(index) && !self.is_open(target) {
+                            return Some(self.follow(node, file, target, Kind::Other));
+                        }
+                    }
+                }
                 return Some(Vec::new());
             }
             let mut imported = None;

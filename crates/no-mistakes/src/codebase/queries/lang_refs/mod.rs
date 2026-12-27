@@ -85,8 +85,21 @@ fn build_call_rows(view: &view::View, export_name: &str) -> Result<CallSiteRows>
             view.reference_files_from(&current_file, &current_name)
         };
         unread.add(&current_file, &current_name, &users);
-        for path in users {
-            if path == view.abs_file {
+        for path in users
+            .into_iter()
+            .filter(|p| p != &view.abs_file)
+            .chain(std::iter::once(current_file.clone()))
+        {
+            if view.frontend() == kind::Frontend::Rust {
+                for (alias, _) in
+                    view_meta::rust_re_exports_of(&view.facts, &path, &current_file, &current_name)
+                {
+                    if visited.insert((path.clone(), alias.clone())) {
+                        queue.push_back((path.clone(), alias, depth + 1));
+                    }
+                }
+            }
+            if path == current_file {
                 continue;
             }
             let found_line =
@@ -110,15 +123,6 @@ fn build_call_rows(view: &view::View, export_name: &str) -> Result<CallSiteRows>
                     };
                 })
                 .or_insert(found_line);
-            if view.frontend() == kind::Frontend::Rust {
-                for (alias, _) in
-                    view_meta::rust_re_exports_of(&view.facts, &path, &current_file, &current_name)
-                {
-                    if visited.insert((path.clone(), alias.clone())) {
-                        queue.push_back((path.clone(), alias, depth + 1));
-                    }
-                }
-            }
         }
     }
     let mut sites: Vec<CallSiteRow> = site_lines

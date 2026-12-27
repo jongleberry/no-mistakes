@@ -37,7 +37,12 @@ impl RefVisitor<'_, '_> {
                             let stream = group.stream();
                             self.in_opaque = prev
                                 || !super::opaque::is_parsed_std_macro_dotted(&self.path, &stream);
-                            self.record_token_idents(stream, None);
+                            let template = self
+                                .path
+                                .rsplit('.')
+                                .next()
+                                .and_then(super::super::use_exports::template_argument);
+                            self.record_token_idents(stream, template);
                             self.in_opaque = prev;
                             idx += 2;
                         }

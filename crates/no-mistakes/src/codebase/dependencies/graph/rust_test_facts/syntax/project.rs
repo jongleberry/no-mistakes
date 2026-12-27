@@ -56,6 +56,15 @@ impl Parsed {
             syn::Item::Impl(block) if block.trait_.is_none() => {
                 self.record_inherent_impl(block);
             }
+            syn::Item::Type(alias) => {
+                use syn::ext::IdentExt;
+                if let syn::Type::Path(ty) = alias.ty.as_ref() {
+                    if ty.qself.is_none() && !self.is_generic_start(&ty.path) {
+                        self.type_aliases
+                            .push((alias.ident.unraw().to_string(), self.owner_path(ty)));
+                    }
+                }
+            }
             syn::Item::Verbatim(tokens) => self.unexpanded.tokens(tokens.clone(), self.spot()),
             _ => {}
         }
@@ -85,7 +94,12 @@ impl Parsed {
         if members.is_empty() {
             return;
         }
-        let path = super::ScopedPath {
+        self.inherent_impls.push((self.owner_path(owner), members));
+    }
+
+    fn owner_path(&self, owner: &syn::TypePath) -> super::ScopedPath {
+        use syn::ext::IdentExt;
+        super::ScopedPath {
             block: self.block,
             scope: self.scope.clone(),
             absolute: owner.path.leading_colon.is_some(),
@@ -98,7 +112,6 @@ impl Parsed {
                 .iter()
                 .map(|s| s.ident.unraw().to_string())
                 .collect(),
-        };
-        self.inherent_impls.push((path, members));
+        }
     }
 }

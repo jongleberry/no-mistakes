@@ -21,7 +21,7 @@ pub(crate) struct RustMembers {
     pub method_calls: FxHashSet<String>,
     /// Sorted `(member, owner)` pairs for inherent `pub` impl members.
     pub impl_members: Vec<(String, String)>,
-    /// Sorted names of inherent `pub fn` methods taking a `self` receiver.
+    /// Sorted names of non-private inherent `fn` methods taking a `self` receiver.
     pub impl_methods: Vec<String>,
     /// Sorted identifiers appearing inside macro bodies/calls or custom attributes
     /// whose syntax is not fully resolved as paths.

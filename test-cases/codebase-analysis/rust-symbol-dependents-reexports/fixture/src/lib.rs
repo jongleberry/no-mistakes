@@ -24,3 +24,13 @@ pub use crate::alpha::spark;
 pub use crate::alpha::spark as gleam;
 pub use crate::beta::glow;
 pub use crate::record::Record;
+pub mod limits;
+pub mod patterns;
+pub mod uses_pattern;
+pub mod nested;
+pub mod uses_nested;
+pub mod receiver;
+
+pub fn identity(spark: u32) -> u32 {
+    spark
+}

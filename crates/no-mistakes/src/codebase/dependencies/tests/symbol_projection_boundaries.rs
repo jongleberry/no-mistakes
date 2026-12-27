@@ -158,6 +158,12 @@ fn rust_symbol_dependents_follow_reexports_without_barrel_fanout() {
         let result =
             collect_and_filter_entries_shared(&args, Direction::Dependents, &root, &mut shared)
                 .unwrap();
+        if target == "src/record.rs#inspect" {
+            assert!(result
+                .diagnostics
+                .iter()
+                .any(|gap| gap.detail.contains(".inspect()")));
+        }
         let mut paths: Vec<String> = result
             .file_paths()
             .map(|p| {
@@ -180,20 +186,30 @@ fn rust_symbol_dependents_follow_reexports_without_barrel_fanout() {
         run_query("src/alpha.rs#spark"),
         vec![
             "src/calls_dual.rs",
-            "src/calls_dual_fmt.rs",
-            "src/calls_fmt.rs",
             "src/calls_mixed.rs",
             "src/downstream.rs",
             "src/dual_alias.rs",
-            "src/dual_fmt_alias.rs",
-            "src/fmt_reexport.rs",
             "src/lib.rs",
             "src/mixed.rs",
             "src/use_alpha.rs",
             "src/use_gleam.rs",
         ]
     );
+    assert_eq!(
+        run_query("src/limits.rs#STEP"),
+        vec![
+            "src/calls_dual_fmt.rs",
+            "src/calls_fmt.rs",
+            "src/dual_fmt_alias.rs",
+            "src/fmt_reexport.rs",
+            "src/nested.rs",
+            "src/patterns.rs",
+            "src/uses_nested.rs",
+            "src/uses_pattern.rs",
+        ]
+    );
     assert_eq!(run_query("src/record.rs#open"), vec!["src/use_record.rs"]);
+    assert!(run_query("src/record.rs#inspect").is_empty());
     assert_eq!(
         run_query("src/other_record.rs#open"),
         vec!["src/use_other_record.rs"]

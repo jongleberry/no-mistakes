@@ -22,7 +22,7 @@ impl Parsed {
         self.record_use_of(path, None, true);
     }
 
-    fn is_generic_start(&self, path: &syn::Path) -> bool {
+    pub(super) fn is_generic_start(&self, path: &syn::Path) -> bool {
         !self.generic_types.is_empty()
             && path.leading_colon.is_none()
             && path.segments.first().is_some_and(|segment| {
@@ -87,7 +87,7 @@ impl Parsed {
         }
         let module_segments = qualified.map_or(path.segments.len(), |qualifier| qualifier.position);
         if module_segments < 2 {
-            // `<T as Trait>::name` names the trait, and `<T>::name` no path.
+            // `<T as Trait>::name` names the trait. `<T>::name` is handled above.
             if module_segments == 1 && path.leading_colon.is_none() {
                 self.record_single(&path.segments[0].ident, macro_call);
             }

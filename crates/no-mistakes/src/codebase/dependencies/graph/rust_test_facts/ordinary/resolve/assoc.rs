@@ -137,7 +137,8 @@ fn pure_reexports<'a>(
         let is_used = parsed.used_bindings.contains(&key)
             || opaque.is_some_and(|m| m.has_opaque_ref(&binding.name))
             || captures.is_some_and(|c| c.contains_key(&binding.name));
-        if !is_used && matches!(binding.visible, Visible::Up(0)) {
+        let pattern = parsed.patterns.contains(&key);
+        if !is_used && !pattern && matches!(binding.visible, Visible::Up(0)) {
             continue;
         }
         let Some(nodes) = mounts.get(&binding.path.scope) else {
@@ -149,13 +150,22 @@ fn pure_reexports<'a>(
                 .resolve(node, file, &binding.path, Kind::Any)
                 .unwrap_or_default();
             found.dedup();
+            // A local binding can shadow a function of the same name.
+            let pattern_use = pattern
+                && !matches!(found.as_slice(),
+                [Found::Item(owner, name)] if facts.files.get(*owner).is_some_and(|source| {
+                    source.declarations.iter().zip(&source.declaration_kinds)
+                        .any(|(decl, kind)| decl == *name && *kind == "function")
+                }));
             let mut record = |target: &'a Path, orig: String| {
                 if target == file {
                     return;
                 }
-                if is_used {
+                if is_used || pattern_use {
                     used_targets.insert((target.to_owned(), orig));
-                } else if !direct_used.contains(&(target, orig.clone())) {
+                } else if !matches!(binding.visible, Visible::Up(0))
+                    && !direct_used.contains(&(target, orig.clone()))
+                {
                     out.insert((target.to_owned(), orig, binding.name.clone()));
                 }
             };

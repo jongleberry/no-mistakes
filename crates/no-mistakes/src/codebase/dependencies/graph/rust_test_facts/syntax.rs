@@ -72,7 +72,9 @@ pub(super) struct Parsed {
     pub(super) decls: Vec<Decl>,
     pub(super) globs: Vec<GlobUse>,
     pub(super) singles: Vec<ScopedPath>,
+    pub(super) type_aliases: Vec<(String, ScopedPath)>,
     pub(super) inherent_impls: Vec<(ScopedPath, Vec<String>)>,
+    pub(super) patterns: crate::fx::FxHashSet<(Vec<String>, String)>,
     pub(super) used_bindings: crate::fx::FxHashSet<(Vec<String>, String)>,
     single_names: singles::SingleNames,
     locals: Vec<String>,
@@ -165,8 +167,7 @@ impl<'ast> Visit<'ast> for Parsed {
         visit::visit_type_path(self, t);
     }
     fn visit_pat_ident(&mut self, p: &'ast syn::PatIdent) {
-        self.locals
-            .push(syn::ext::IdentExt::unraw(&p.ident).to_string());
+        self.record_pattern(p);
         visit::visit_pat_ident(self, p);
     }
     fn visit_local(&mut self, local: &'ast syn::Local) {

@@ -1,5 +1,5 @@
 use super::super::call_val;
-use super::{caller_files, impact_val};
+use super::{caller_files, dead_row, dead_val, impact_val};
 use std::path::{Path, PathBuf};
 
 fn fixture(name: &str) -> PathBuf {
@@ -47,13 +47,24 @@ fn rust_queries_do_not_invent_std_generic_or_unrelated_callers() {
     let new_impact = impact_val(&root, "src/badge.rs", "new");
     assert_eq!(
         caller_files(&new_impact["productionCallers"]),
-        vec!["src/consumer.rs", "src/split_impl.rs"]
+        vec![
+            "src/consumer.rs",
+            "src/handle_caller.rs",
+            "src/split_impl.rs"
+        ]
     );
     let new_calls = call_val(&root, "src/badge.rs", "new");
     assert_eq!(
         caller_files(&new_calls["callSites"]),
-        vec!["src/consumer.rs", "src/split_impl.rs"]
+        vec![
+            "src/consumer.rs",
+            "src/handle_caller.rs",
+            "src/split_impl.rs"
+        ]
     );
+
+    let dead = dead_val(&root, "src/badge.rs", &["new"]);
+    assert_eq!(dead_row(&dead, "new")["importerCount"], 3);
 
     let label_impact = impact_val(&root, "src/badge.rs", "label");
     assert_eq!(
@@ -65,10 +76,19 @@ fn rust_queries_do_not_invent_std_generic_or_unrelated_callers() {
     assert_eq!(
         caller_files(&internal_new_calls["callSites"]),
         vec![
+            "src/alias_caller.rs",
+            "src/block_caller.rs",
             "src/consumer.rs",
+            "src/handle_caller.rs",
             "src/qualified_internal_caller.rs",
             "src/split_impl.rs"
         ]
+    );
+
+    let impact = impact_val(&root, "src/badge.rs", "internal_new");
+    assert_eq!(
+        caller_files(&impact["productionCallers"]),
+        caller_files(&internal_new_calls["callSites"])
     );
 
     let other_new_calls = call_val(&root, "src/other_badge.rs", "internal_new");
@@ -91,7 +111,12 @@ fn rust_call_sites_follows_renamed_reexport_chains() {
     let call_files = caller_files(&calls["callSites"]);
     assert_eq!(
         call_files,
-        vec!["src/caller.rs", "src/lib.rs", "src/relay.rs"]
+        vec![
+            "src/caller.rs",
+            "src/lib.rs",
+            "src/local_caller.rs",
+            "src/relay.rs"
+        ]
     );
     assert!(!call_files.contains(&"src/unrelated_caller.rs"));
 

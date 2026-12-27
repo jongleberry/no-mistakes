@@ -1,5 +1,5 @@
-pub use crate::alpha::spark;
+pub use crate::limits::STEP;
 
 pub fn label() -> String {
-    format!("{spark}")
+    format!("{STEP}")
 }

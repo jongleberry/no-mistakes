@@ -38,7 +38,52 @@ pub(super) fn build_impl_index<'a>(names: &Names<'a>) -> ImplIndex<'a> {
             }
         }
     }
+    inherit_alias_members(names, &mut index);
     index
+}
+
+/// Resolve each alias in its declaring module. Propagate only the members of
+/// the resolved owner, preserving the alias itself as a distinct symbol.
+fn inherit_alias_members<'a>(names: &Names<'a>, index: &mut ImplIndex<'a>) {
+    let mut aliases = Vec::new();
+    for (&file, parsed) in &names.parsed {
+        let Some(mounts) = names.mounts.get(file) else {
+            continue;
+        };
+        for (alias, path) in &parsed.type_aliases {
+            if path.block.is_some() {
+                continue;
+            }
+            for &node in mounts.get(&path.scope).into_iter().flatten() {
+                let Some(hits) = Trace::new(names).resolve(node, file, path, Kind::Other) else {
+                    continue;
+                };
+                if let [Found::Item(owner, name)] = hits.as_slice() {
+                    aliases.push((file, alias.as_str(), *owner, *name));
+                }
+            }
+        }
+    }
+    // Each pass consumes at least one alias or stops, including on cycles.
+    loop {
+        let before = aliases.len();
+        aliases.retain(|&(file, alias, owner, name)| {
+            let Some(members) = index.get(owner).and_then(|types| types.get(name)) else {
+                return true;
+            };
+            let inherited = members.clone();
+            index
+                .entry(file)
+                .or_default()
+                .entry(alias)
+                .or_default()
+                .extend(inherited);
+            false
+        });
+        if aliases.len() == before {
+            break;
+        }
+    }
 }
 
 pub(super) fn filter_pure_reexports(

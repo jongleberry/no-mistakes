@@ -95,11 +95,17 @@ fn build_report(file: &Path, symbol: &str, view: &View) -> Result<SignatureImpac
             view.reference_files_from(&current_file, &current_name)
         };
         unread.add(&current_file, &current_name, &refs);
-        for path in refs.into_iter().filter(|p| p != &view.abs_file) {
-            caller_depths
-                .entry(path.clone())
-                .and_modify(|prev| *prev = (*prev).min(depth + 1))
-                .or_insert(depth + 1);
+        for path in refs
+            .into_iter()
+            .filter(|p| p != &view.abs_file)
+            .chain(std::iter::once(current_file.clone()))
+        {
+            if path != current_file {
+                caller_depths
+                    .entry(path.clone())
+                    .and_modify(|prev| *prev = (*prev).min(depth + 1))
+                    .or_insert(depth + 1);
+            }
             if view.frontend() != Frontend::Rust {
                 continue;
             }

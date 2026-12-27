@@ -5,3 +5,7 @@ impl Record {
         Self
     }
 }
+
+impl Record {
+    pub fn inspect(&self) {}
+}

@@ -14,3 +14,7 @@ pub mod std_fmt_caller;
 pub use crate::badge::Badge;
 pub use crate::codec::encode;
 pub use crate::faults::Error;
+pub mod alias_caller;
+pub mod aliases;
+pub mod handle_caller;
+pub mod block_caller;

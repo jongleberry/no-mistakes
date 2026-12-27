@@ -5,7 +5,7 @@ use super::super::super::changes::{
 use super::super::super::member_path::{is_transparent_wrapper, MemberPath};
 use no_mistakes_ts_facts::ast::{js_literal, property_key_name};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{BindingPattern, Expression};
+use oxc_ast::ast::{BindingPattern, Expression, ImportDeclarationSpecifier, Statement};
 use oxc_ast::AstKind;
 use oxc_semantic::NodeId;
 use oxc_span::GetSpan;
@@ -19,11 +19,8 @@ const SAFE_ENV_ROOT_MEMBERS: &[&str] = &[
     "versions",
 ];
 
-fn is_process_module(specifier: &str) -> bool {
-    matches!(
-        specifier,
-        "process" | "node:process" | "module" | "node:module"
-    )
+fn is_process_module(s: &str) -> bool {
+    matches!(s, "process" | "node:process" | "module" | "node:module")
 }
 
 fn may_load_process_module(expr: &Expression<'_>) -> bool {
@@ -36,10 +33,7 @@ fn may_load_process_module(expr: &Expression<'_>) -> bool {
 impl Collector<'_, '_> {
     pub(super) fn has_process_write(&self) -> bool {
         *self.read_constants.process_mutated.get_or_init(|| {
-            self.bindings
-                .other_imports()
-                .values()
-                .any(|imp| is_process_module(imp.specifier.as_ref()))
+            self.has_static_process_import()
                 || self.has_dynamic_process_import()
                 || self.any_unresolved("process", |id| self.is_env_root_mutated(id))
                 || OPAQUE_PROCESS_GLOBALS
@@ -47,6 +41,21 @@ impl Collector<'_, '_> {
                     .any(|name| self.any_unresolved(name, |_| true))
                 || self.any_unresolved("module", |id| self.touches_module_unsafe(id))
                 || self.any_unresolved("require", |id| self.is_process_require(id))
+        })
+    }
+
+    fn has_static_process_import(&self) -> bool {
+        use ImportDeclarationSpecifier::ImportSpecifier as Named;
+        self.bindings.program.body.iter().any(|stmt| {
+            let Statement::ImportDeclaration(imp) = stmt else {
+                return false;
+            };
+            !imp.import_kind.is_type()
+                && is_process_module(&js_literal(&imp.source))
+                && imp.specifiers.as_ref().is_some_and(|sp| {
+                    sp.iter()
+                        .any(|s| !matches!(s, Named(b) if b.import_kind.is_type()))
+                })
         })
     }
 

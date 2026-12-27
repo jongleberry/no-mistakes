@@ -48,10 +48,17 @@ pub(super) struct Layer<'ast> {
     pub(super) certain: bool,
 }
 
-impl<'ast> Layer<'ast> {
-    pub(super) fn property(&self, name: &str) -> Option<ConfigProperty<'ast>> {
-        match self.source {
-            Source::Entries(entries) => super::super::entry(entries, name),
+impl<'ast> Collector<'_, 'ast> {
+    pub(super) fn layer_property(
+        &self,
+        layer: &Layer<'ast>,
+        name: &str,
+    ) -> Option<ConfigProperty<'ast>> {
+        match layer.source {
+            Source::Entries(entries) => self
+                .read_constants
+                .fn_cache
+                .lookup_entry_property(entries, name),
             Source::Unread(_) | Source::Invalidates(_) | Source::GuardedInvalidates(..) => None,
         }
     }
@@ -75,10 +82,10 @@ pub(super) struct Config<'ast> {
 
 impl<'ast> Config<'ast> {
     /// The parts that cannot be read and may set `name`.
-    pub(super) fn unread(&self, name: &str) -> Vec<Unread<'ast>> {
+    pub(super) fn unread(&self, collector: &Collector<'_, 'ast>, name: &str) -> Vec<Unread<'ast>> {
         let layers = self.layers.iter().rev();
         layers
-            .take_while(|layer| !layer.certain || layer.property(name).is_none())
+            .take_while(|layer| !layer.certain || collector.layer_property(layer, name).is_none())
             .filter_map(|layer| match layer.source {
                 Source::Unread(unread) => Some(unread),
                 Source::Entries(_) | Source::Invalidates(_) | Source::GuardedInvalidates(..) => {
@@ -107,7 +114,7 @@ impl<'ast> Config<'ast> {
                 Source::Invalidates(_) | Source::GuardedInvalidates(..) => continue,
                 Source::Entries(_) | Source::Unread(_) => {}
             }
-            if let Some(property) = layer.property("name") {
+            if let Some(property) = collector.layer_property(layer, "name") {
                 found.push(property);
                 if layer.certain {
                     break;

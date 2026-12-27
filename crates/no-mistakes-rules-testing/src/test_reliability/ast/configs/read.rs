@@ -155,7 +155,7 @@ impl<'ast> Collector<'_, 'ast> {
     pub(super) fn test_blocks(&self, config: &Config<'ast>, runner: Runner) -> Configs<'ast> {
         let name = "test";
         let parts = self.config_parts(config, name).into_iter().map(|part| {
-            let read = match part.layer.property(name) {
+            let read = match self.layer_property(&part.layer, name) {
                 None => Configs::layer(part.layer),
                 Some(ConfigProperty {
                     value: Some(value), ..

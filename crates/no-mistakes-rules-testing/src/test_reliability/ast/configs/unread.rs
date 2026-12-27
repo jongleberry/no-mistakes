@@ -127,7 +127,7 @@ impl<'ast> Collector<'_, 'ast> {
         ) {
             return;
         }
-        for unread in config.unread(name) {
+        for unread in config.unread(self, name) {
             let shape = Shape::UnreadRetry(target, unread.position);
             let mut location = self.location(shape, unread.span, project);
             location.settings_import = self.settings_import(unread);

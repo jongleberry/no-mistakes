@@ -1,9 +1,9 @@
 use super::super::super::super::Collector;
 use super::super::super::member_path::is_transparent_wrapper;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{AssignmentTarget, Expression};
+use oxc_ast::ast::{AssignmentTarget, Expression, IdentifierReference};
 use oxc_ast::AstKind;
-use oxc_semantic::NodeId;
+use oxc_semantic::{NodeId, SymbolId};
 use oxc_span::{GetSpan, Span};
 use oxc_syntax::operator::AssignmentOperator;
 
@@ -101,5 +101,34 @@ impl Collector<'_, '_> {
             AstKind::AssignmentExpression(assign)
                 if assign.operator == AssignmentOperator::Assign && assign.left.span() == span
         ) && is_statement_parent(parents)
+    }
+
+    pub(in super::super) fn is_deferred_or_loop_read(
+        &self,
+        symbol: SymbolId,
+        name: &IdentifierReference<'_>,
+    ) -> bool {
+        let Some(ref_id) = name.reference_id.get() else {
+            return true;
+        };
+        let scope = self.bindings.semantic.scoping();
+        let nodes = self.bindings.semantic.nodes();
+        let decl_span = nodes.kind(scope.symbol_declaration(symbol)).span();
+        let node_id = scope.get_reference(ref_id).node_id();
+        nodes
+            .ancestor_kinds(node_id)
+            .take_while(|parent| !parent.span().contains_inclusive(decl_span))
+            .any(|parent| {
+                matches!(
+                    parent,
+                    AstKind::Function(_)
+                        | AstKind::ArrowFunctionExpression(_)
+                        | AstKind::ForStatement(_)
+                        | AstKind::ForInStatement(_)
+                        | AstKind::ForOfStatement(_)
+                        | AstKind::WhileStatement(_)
+                        | AstKind::DoWhileStatement(_)
+                )
+            })
     }
 }

@@ -51,7 +51,7 @@ impl<'ast> Collector<'_, 'ast> {
                 Source::Invalidates(_) | Source::GuardedInvalidates(..) => continue,
                 Source::Entries(_) | Source::Unread(_) => {}
             }
-            if let Some(property) = layer.property(name) {
+            if let Some(property) = self.layer_property(layer, name) {
                 let certain = layer.certain && found.is_empty();
                 found.push(Setting {
                     property,
@@ -100,7 +100,7 @@ impl<'ast> Collector<'_, 'ast> {
                 }
                 Source::Entries(_) | Source::Unread(_) => {}
             }
-            let sets = layer.property(name).is_some();
+            let sets = self.layer_property(layer, name).is_some();
             let kept = !replaced.contains(&layer.object);
             if sets && layer.certain {
                 replaced.push(layer.object);

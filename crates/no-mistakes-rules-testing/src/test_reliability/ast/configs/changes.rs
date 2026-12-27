@@ -40,7 +40,9 @@ impl<'ast> Collector<'_, 'ast> {
         let Some(symbol) = self.bindings.symbol(name) else {
             return ConstWrites::None;
         };
-        let pos = if self.read_constants.include_post_writes.get() {
+        let pos = if self.read_constants.include_post_writes.get()
+            || self.is_deferred_or_loop_read(symbol, name)
+        {
             u32::MAX
         } else {
             name.span.start

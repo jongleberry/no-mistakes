@@ -46,7 +46,7 @@ impl<'ast> Collector<'_, 'ast> {
         layer: &Layer<'ast>,
         runner: Runner,
     ) -> Vec<Configs<'ast>> {
-        let Some(property) = layer.property("projects") else {
+        let Some(property) = self.layer_property(layer, "projects") else {
             return Vec::new();
         };
         let found = match property.value {

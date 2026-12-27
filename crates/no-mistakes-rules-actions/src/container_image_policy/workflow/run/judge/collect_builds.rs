@@ -13,16 +13,22 @@ pub(in crate::container_image_policy::workflow::run) fn collect_builds(
     step: &RunStep,
     built: &mut BuiltImages,
 ) -> bool {
+    if step.noexec {
+        return false;
+    }
     let Some(script) = parse_script(&step.script) else {
         return false;
     };
     let env = env::literal_env(context.document, step);
     let expanded_scripts = super::unread::ExpandedScripts::new(&script);
+    let termination = super::certainty::TerminationStates::new(&script.commands);
     let docker_shadowing = super::function_shadows::DockerShadowing::new(&script.functions);
     let mut removal = false;
     let mut visit = |command_index: usize, effective: &FxHashMap<String, String>| {
         let command = &script.commands[command_index];
-        if expanded_scripts.contains(&script.commands, command) {
+        if expanded_scripts.contains(&script.commands, command)
+            || termination.unreachable_before(&script.commands, command_index)
+        {
             return;
         }
         let remote = execution_scope::nested_under_ssh(&script.commands, command);

@@ -1,28 +1,28 @@
 //! Variable writes through the shell's `read`, `mapfile`, and `readarray` builtins.
 
-use super::binding_updates::{shell_identifier, BindingUpdate};
+use super::binding_updates::{builtin_target_index, shell_identifier, BindingUpdate};
 use crate::shell_commands::{Command, Word};
 
 /// Read the variables whose values a read builtin replaces. Values are input
 /// dependent even when the destination is static, so the destination is
 /// invalidated rather than a value being guessed.
 pub(super) fn read(command: &Command) -> Vec<BindingUpdate> {
-    let Some(kind) = command
-        .words
-        .first()
-        .and_then(|word| match word.base_name() {
-            "read" => Some(Kind::Read),
-            "mapfile" | "readarray" => Some(Kind::Mapfile),
-            _ => None,
-        })
-    else {
+    let Some(target) = builtin_target_index(command) else {
+        return Vec::new();
+    };
+    let words = &command.words[target..];
+    let Some(kind) = words.first().and_then(|word| match word.text() {
+        "read" => Some(Kind::Read),
+        "mapfile" | "readarray" => Some(Kind::Mapfile),
+        _ => None,
+    }) else {
         return Vec::new();
     };
     let mut options = true;
     let mut positional = Vec::new();
     let mut arrays = Vec::new();
     let mut index = 1;
-    while let Some(word) = command.words.get(index) {
+    while let Some(word) = words.get(index) {
         let text = word.text();
         if options && text == "--" {
             options = false;
@@ -31,7 +31,7 @@ pub(super) fn read(command: &Command) -> Vec<BindingUpdate> {
                 let inline = (!rest.is_empty()).then_some(rest);
                 let argument = if inline.is_none() {
                     index += 1;
-                    command.words.get(index)
+                    words.get(index)
                 } else {
                     None
                 };

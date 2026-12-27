@@ -188,9 +188,6 @@ fn remote_reads_input(remote: &[Word], depth: usize) -> bool {
     let Some(command) = joined(remote) else {
         return true;
     };
-    if command.expanded_in_caller {
-        return true;
-    }
     let Some(tree) = tree(&command.text.text).filter(|_| depth < 4) else {
         return true;
     };

@@ -11,5 +11,6 @@ pub(crate) struct Place {
     pub(crate) command_substitution: bool,
     pub(crate) process_substitution: bool,
     pub(crate) subshell: bool,
+    pub(crate) subshell_scope: Option<(usize, usize)>,
     pub(crate) pipeline: Option<PipelinePosition>,
 }

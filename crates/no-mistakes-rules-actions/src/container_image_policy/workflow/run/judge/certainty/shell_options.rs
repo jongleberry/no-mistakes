@@ -1,13 +1,18 @@
 //! Runtime shell-option writes applied in source order.
 
-use super::{command_definitely_runs, command_start};
-use crate::container_image_policy::workflow::run::shell_env::evaluates_in_caller;
-use crate::shell_commands::Command;
+use super::{command_backgrounded, command_definitely_runs, command_start, shell_scope};
+use crate::container_image_policy::workflow::run::binding_updates::builtin_target_index;
+use crate::shell_commands::{Command, Word};
 use rustc_hash::FxHashMap;
 
 mod noexec;
+mod pipefail;
 pub(in crate::container_image_policy::workflow::run) use noexec::NoexecState;
-use noexec::{definite_write, noexec_write, NoexecWrite};
+use noexec::{
+    active as noexec_active, definite_write, expire_path as expire_noexec_path, noexec_write,
+    NoexecShell, NoexecWrite,
+};
+use pipefail::PipefailShell;
 
 pub(in crate::container_image_policy::workflow::run) struct ShellOptionStates {
     errexit_disabled: Vec<bool>,
@@ -24,26 +29,29 @@ impl ShellOptionStates {
         };
         let mut order: Vec<_> = (0..commands.len()).collect();
         order.sort_by_key(|&index| command_start(&commands[index]));
+        let boundaries = shell_scope::boundary_owners(commands);
         let mut errexit_disabled = false;
-        let mut pipefail_by_shell = FxHashMap::default();
-        let mut noexec_shells = FxHashMap::default();
+        let mut pipefail_shells: FxHashMap<Option<usize>, PipefailShell> = FxHashMap::default();
+        let mut noexec_shells: FxHashMap<Option<usize>, NoexecShell> = FxHashMap::default();
         for index in order {
             let command = &commands[index];
-            let owner = shell_owner(commands, command);
+            let boundary = boundaries[index];
+            let position = command_start(command);
+            let pipefail_shell = pipefail_shells.entry(boundary).or_default();
+            pipefail_shell.expire_before(position);
+            expire_noexec_path(commands, command, boundary, &mut noexec_shells, position);
             states.errexit_disabled[index] = errexit_disabled;
-            states.pipefail[index] = pipefail_by_shell.get(&owner).copied();
+            states.pipefail[index] = pipefail_shell.current();
             states.noexec[index] = noexec_active(commands, command, &noexec_shells);
             if disables_errexit(command) {
                 errexit_disabled = true;
             }
             let write = noexec_write(command);
             if write != NoexecWrite::None {
-                let before = noexec_shells
-                    .get(&owner)
-                    .copied()
-                    .unwrap_or(NoexecState::Executable);
-                noexec_shells.insert(
-                    owner,
+                let noexec_shell = noexec_shells.entry(boundary).or_default();
+                let before = noexec_shell.current();
+                noexec_shell.write(
+                    command.subshell_scope,
                     before.advance(write, definite_write(commands, command)),
                 );
             }
@@ -53,7 +61,10 @@ impl ShellOptionStates {
             if write && !command_definitely_runs(commands, command) {
                 continue;
             }
-            pipefail_by_shell.insert(owner, write);
+            if isolated_option_write(commands, command) {
+                continue;
+            }
+            pipefail_shell.write(command.subshell_scope, write);
         }
         states
     }
@@ -86,58 +97,31 @@ impl ShellOptionStates {
     }
 }
 
-fn noexec_active(
-    commands: &[Command],
-    command: &Command,
-    noexec_shells: &FxHashMap<Option<usize>, NoexecState>,
-) -> NoexecState {
-    let mut state = noexec_shells
-        .get(&None)
-        .copied()
-        .unwrap_or(NoexecState::Executable);
-    let mut parent = command.parent;
-    while let Some(index) = parent {
-        let Some(parent_command) = commands.get(index) else {
-            return state.combine(NoexecState::Noexec);
-        };
-        if shell_boundary(parent_command) {
-            state = state.combine(
-                noexec_shells
-                    .get(&Some(index))
-                    .copied()
-                    .unwrap_or(NoexecState::Executable),
-            );
-        }
-        parent = parent_command.parent;
-    }
-    state
+/// Pipeline stages, substitutions, and asynchronous commands write options in
+/// a child shell whose state cannot be joined back into the analyzed shell.
+fn isolated_option_write(commands: &[Command], command: &Command) -> bool {
+    command.pipeline.is_some()
+        || command.in_command_substitution
+        || command.in_process_substitution
+        || command_backgrounded(commands, command)
 }
 
-fn shell_owner(commands: &[Command], command: &Command) -> Option<usize> {
-    let mut parent = command.parent;
-    while let Some(index) = parent {
-        let parent_command = commands.get(index)?;
-        if shell_boundary(parent_command) {
-            return Some(index);
-        }
-        parent = parent_command.parent;
+pub(super) fn set_words(command: &Command) -> Option<&[Word]> {
+    let target = builtin_target_index(command)?;
+    let words = command.words.get(target..)?;
+    if !words
+        .first()
+        .is_some_and(|word| word.literal && word.text() == "set")
+    {
+        return None;
     }
-    None
-}
-
-fn shell_boundary(command: &Command) -> bool {
-    !evaluates_in_caller(command)
+    Some(&words[1..])
 }
 
 fn disables_errexit(command: &Command) -> bool {
-    if !command
-        .words
-        .first()
-        .is_some_and(|word| word.literal && word.base_name() == "set")
-    {
+    let Some(words) = set_words(command) else {
         return false;
-    }
-    let words = &command.words[1..];
+    };
     words
         .iter()
         .any(|word| word.literal && word.text().starts_with('+') && word.text()[1..].contains('e'))
@@ -152,14 +136,7 @@ fn disables_errexit(command: &Command) -> bool {
 /// Whether this `set` command writes `pipefail`. An unreadable write removes
 /// the proof because it may disable the option.
 fn pipefail_write(command: &Command) -> Option<bool> {
-    if !command
-        .words
-        .first()
-        .is_some_and(|word| word.literal && word.base_name() == "set")
-    {
-        return None;
-    }
-    let words = &command.words[1..];
+    let words = set_words(command)?;
     for (index, word) in words.iter().enumerate() {
         if !word.literal {
             return Some(false);

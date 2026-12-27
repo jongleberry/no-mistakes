@@ -3,8 +3,11 @@
 use crate::shell_commands::{executable, invoked_shell_mode, Command};
 
 mod shell_options;
+mod shell_scope;
+mod termination;
 
 pub(super) use shell_options::{NoexecState, ShellOptionStates};
+pub(super) use termination::{Reachability, TerminationStates};
 
 pub(super) fn command_definitely_runs(commands: &[Command], command: &Command) -> bool {
     if !command.definitely_runs {

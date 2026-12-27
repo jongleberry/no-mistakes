@@ -102,6 +102,8 @@ pub struct Command {
     pub(crate) in_process_substitution: bool,
     /// This command runs inside a parenthesized subshell.
     pub(crate) in_subshell: bool,
+    /// The innermost parenthesized subshell's range in the top-level script.
+    pub(crate) subshell_scope: Option<(usize, usize)>,
     pub(crate) pipeline: Option<PipelinePosition>,
     /// Whether this command is `echo`/`printf` whose output is known to be
     /// only displayed (or was already modeled into its consumer).
@@ -182,6 +184,7 @@ pub(crate) fn parse_inventory(source: &str, arrays: bool) -> Option<Script> {
         command_substitution: false,
         process_substitution: false,
         subshell: false,
+        subshell_scope: None,
         pipeline: None,
     };
     walk(&Text::whole(source), tree.root_node(), place, &mut script);

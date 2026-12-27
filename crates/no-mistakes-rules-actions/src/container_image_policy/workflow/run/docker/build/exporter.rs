@@ -63,7 +63,9 @@ enum Export {
 }
 
 fn exported(value: &str) -> Export {
-    let fields = csv_fields(value);
+    let Some(fields) = csv_fields(value) else {
+        return Export::Unknown;
+    };
     let Some(kind) = fields.iter().find_map(|field| field.strip_prefix("type=")) else {
         return Export::Unknown;
     };
@@ -88,20 +90,10 @@ pub(super) fn boolean(value: Option<&str>) -> Option<bool> {
     }
 }
 
-fn csv_fields(value: &str) -> Vec<&str> {
-    let mut fields = Vec::new();
-    let mut start = 0;
-    let mut quoted = false;
-    for (index, ch) in value.char_indices() {
-        match ch {
-            '"' => quoted = !quoted,
-            ',' if !quoted => {
-                fields.push(&value[start..index]);
-                start = index + 1;
-            }
-            _ => {}
-        }
-    }
-    fields.push(&value[start..]);
-    fields
+fn csv_fields(value: &str) -> Option<Vec<String>> {
+    let mut reader = csv::ReaderBuilder::new()
+        .has_headers(false)
+        .from_reader(value.as_bytes());
+    let record = reader.records().next()?.ok()?;
+    Some(record.iter().map(str::to_owned).collect())
 }

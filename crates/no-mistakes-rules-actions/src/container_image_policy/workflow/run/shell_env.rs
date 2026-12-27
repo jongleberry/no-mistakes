@@ -1,14 +1,14 @@
 //! Incremental shell environments for the commands in one run script.
 
-use super::binding_updates::AssignedNames;
+use super::binding_updates::{AssignedNames, BindingUpdate};
 use super::env::{apply_assignment, command_environment_expanding};
 use super::target_env::{insert_value, invalidate};
 use crate::shell_commands::{executable, Assignment, Command};
 use rustc_hash::FxHashMap;
 
 mod eval;
-use eval::evaluates_as_first_word;
 pub(super) use eval::evaluates_in_caller;
+use eval::{evaluates_as_first_word, sources_file};
 
 /// Visit each command in source order with the environment its shell uses for
 /// expansion. `shell` tracks values as the current shell expands them. `child`
@@ -90,9 +90,9 @@ impl<'a> Analyzer<'a> {
                 assignment_index += 1;
             }
             visit(command_index, &shell);
-            if self.commands_by_scope.contains_key(&Some(command_index))
-                || self.assignments.contains_key(&Some(command_index))
-            {
+            let has_nested_content = self.commands_by_scope.contains_key(&Some(command_index))
+                || self.assignments.contains_key(&Some(command_index));
+            if has_nested_content {
                 let same_shell = evaluates_in_caller(command);
                 let entry = if same_shell {
                     let mut entry = shell.clone();
@@ -150,6 +150,14 @@ impl<'a> Analyzer<'a> {
                 &mut child,
                 &mut assigned,
             );
+            if sources_file(command) && !has_nested_content {
+                super::binding_updates::apply(
+                    vec![BindingUpdate::Unknown],
+                    &mut shell,
+                    &mut child,
+                    &mut assigned,
+                );
+            }
         }
         while let Some(assignment) = assignments.get(assignment_index) {
             apply_assignment(&mut shell, assignment, self.original);

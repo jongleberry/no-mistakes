@@ -89,6 +89,7 @@ fn collect_step(
             parallel_definitely_runs: parallel.definitely_runs,
             errexit: behavior.errexit,
             pipefail: behavior.pipefail,
+            noexec: behavior.noexec,
         });
     }
 }

@@ -35,6 +35,8 @@ pub struct RunStep {
     pub(crate) errexit: bool,
     /// Whether a pipeline returns a failing stage's status.
     pub(crate) pipefail: bool,
+    /// Whether the step shell reads commands without executing them.
+    pub(crate) noexec: bool,
 }
 
 struct Scope {

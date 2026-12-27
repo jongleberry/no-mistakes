@@ -1,8 +1,9 @@
 //! Runtime `set -n` state in one shell.
 
 use super::super::super::super::execution_scope;
-use super::super::{command_backgrounded, command_definitely_runs};
+use super::super::{command_backgrounded, command_definitely_runs, shell_scope};
 use crate::shell_commands::Command;
+use rustc_hash::FxHashMap;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::container_image_policy::workflow::run) enum NoexecState {
@@ -16,6 +17,105 @@ pub(super) enum NoexecWrite {
     None,
     Enable,
     Unknown,
+}
+
+pub(super) struct NoexecShell {
+    base: NoexecState,
+    scopes: Vec<NoexecScope>,
+}
+
+struct NoexecScope {
+    start: usize,
+    end: usize,
+    state: NoexecState,
+}
+
+impl Default for NoexecShell {
+    fn default() -> Self {
+        Self {
+            base: NoexecState::Executable,
+            scopes: Vec::new(),
+        }
+    }
+}
+
+impl NoexecShell {
+    pub(super) fn expire_before(&mut self, position: usize) {
+        while self
+            .scopes
+            .last()
+            .is_some_and(|scope| scope.end <= position)
+        {
+            self.scopes.pop();
+        }
+    }
+
+    pub(super) fn current(&self) -> NoexecState {
+        self.scopes
+            .last()
+            .map(|scope| scope.state)
+            .unwrap_or(self.base)
+    }
+
+    pub(super) fn write(&mut self, subshell: Option<(usize, usize)>, state: NoexecState) {
+        let Some((start, end)) = subshell else {
+            self.base = state;
+            return;
+        };
+        match self.scopes.last_mut() {
+            Some(scope) if scope.start == start && scope.end == end => scope.state = state,
+            _ => self.scopes.push(NoexecScope { start, end, state }),
+        }
+    }
+}
+
+pub(super) fn expire_path(
+    commands: &[Command],
+    command: &Command,
+    boundary: Option<usize>,
+    shells: &mut FxHashMap<Option<usize>, NoexecShell>,
+    position: usize,
+) {
+    if let Some(shell) = shells.get_mut(&boundary) {
+        shell.expire_before(position);
+    }
+    let mut parent = command.parent;
+    while let Some(index) = parent {
+        let Some(parent_command) = commands.get(index) else {
+            return;
+        };
+        if shell_scope::shell_boundary(parent_command) {
+            if let Some(shell) = shells.get_mut(&Some(index)) {
+                shell.expire_before(position);
+            }
+        }
+        parent = parent_command.parent;
+    }
+}
+
+pub(super) fn active(
+    commands: &[Command],
+    command: &Command,
+    shells: &FxHashMap<Option<usize>, NoexecShell>,
+) -> NoexecState {
+    let mut state = shells
+        .get(&None)
+        .map_or(NoexecState::Executable, NoexecShell::current);
+    let mut parent = command.parent;
+    while let Some(index) = parent {
+        let Some(parent_command) = commands.get(index) else {
+            return state.combine(NoexecState::Noexec);
+        };
+        if shell_scope::shell_boundary(parent_command) {
+            state = state.combine(
+                shells
+                    .get(&Some(index))
+                    .map_or(NoexecState::Executable, NoexecShell::current),
+            );
+        }
+        parent = parent_command.parent;
+    }
+    state
 }
 
 impl NoexecState {
@@ -49,21 +149,16 @@ pub(super) fn definite_write(commands: &[Command], command: &Command) -> bool {
         && !command_backgrounded(commands, command)
         && !command.in_command_substitution
         && !command.in_process_substitution
-        && !command.in_subshell
         && !execution_scope::nested_under_trap(commands, command)
 }
 
 pub(super) fn noexec_write(command: &Command) -> NoexecWrite {
-    if !command
-        .words
-        .first()
-        .is_some_and(|word| word.literal && word.base_name() == "set")
-    {
+    let Some(words) = super::set_words(command) else {
         return NoexecWrite::None;
-    }
+    };
     let mut noexec = false;
-    let mut index = 1;
-    while let Some(word) = command.words.get(index) {
+    let mut index = 0;
+    while let Some(word) = words.get(index) {
         if !word.literal {
             return NoexecWrite::Unknown;
         }
@@ -78,7 +173,7 @@ pub(super) fn noexec_write(command: &Command) -> NoexecWrite {
                 noexec = false;
             }
             if text.ends_with(['o', 'O']) {
-                let Some(option) = command.words.get(index + 1) else {
+                let Some(option) = words.get(index + 1) else {
                     index += 1;
                     continue;
                 };

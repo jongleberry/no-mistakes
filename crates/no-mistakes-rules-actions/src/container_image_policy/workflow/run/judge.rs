@@ -28,7 +28,8 @@ mod use_image;
 use apply::{apply_fact, unanalyzable};
 use certainty::{
     command_backgrounded, command_definitely_runs, command_failure_may_be_tolerated, command_start,
-    command_timeout_wrapped, final_pipeline_command, shell_mode, NoexecState, ShellOptionStates,
+    command_timeout_wrapped, final_pipeline_command, shell_mode, NoexecState, Reachability,
+    ShellOptionStates, TerminationStates,
 };
 pub(super) use collect_builds::collect_builds;
 use proofs::record_and_proof;
@@ -71,26 +72,35 @@ pub(super) fn scan_step(
         step.parallel_definitely_runs,
     );
     let success_correlated = step_success_correlated(context.document, step.step_node);
+    if step.noexec {
+        return true;
+    }
     let mut complete = unread::report(context, &script, &line_index, diagnostics);
     let expanded_scripts = unread::ExpandedScripts::new(&script);
     let mut pipeline_builds = pipeline_builds::PipelineBuilds::default();
     let shell_options = ShellOptionStates::new(&script.commands);
+    let termination = TerminationStates::new(&script.commands);
     let docker_shadowing = function_shadows::DockerShadowing::new(&script.functions);
     let mut context_use = context_use::ContextUse::default();
     let mut and_builds: FxHashMap<String, Vec<std::ops::Range<usize>>> = FxHashMap::default();
     let mut visit = |command_index: usize, effective: &FxHashMap<String, String>| {
         let command = &script.commands[command_index];
         let noexec = shell_options.noexec_before(command_index);
+        let reachability = termination.reachability_before(&script.commands, command_index);
+        let unreachable = reachability == Reachability::Unreachable;
         let remote = execution_scope::nested_under_ssh(&script.commands, command)
             || execution_scope::nested_under_container_command(&script.commands, command);
         let mutates_context = context_use::mutation(
             command,
             &step.text,
             effective,
-            noexec != NoexecState::Noexec,
+            noexec != NoexecState::Noexec && !unreachable,
             remote,
         );
-        if expanded_scripts.contains(&script.commands, command) || noexec == NoexecState::Noexec {
+        if expanded_scripts.contains(&script.commands, command)
+            || noexec == NoexecState::Noexec
+            || unreachable
+        {
             context_use.record(mutates_context);
             return;
         }
@@ -106,6 +116,7 @@ pub(super) fn scan_step(
             command.pipeline.is_some() && !final_pipeline_command(command) && !pipefail;
         let certainty = if deferred
             || noexec == NoexecState::Unknown
+            || reachability == Reachability::Unknown
             || command_backgrounded(&script.commands, command)
             || command_failure_may_be_tolerated(&script.commands, command)
             || !command_definitely_runs(&script.commands, command)

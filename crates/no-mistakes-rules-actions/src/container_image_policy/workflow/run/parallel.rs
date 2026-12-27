@@ -20,25 +20,29 @@ pub(super) fn scan_group(
         .map(|event| potential_builds(context, event))
         .collect();
     let removals: Vec<_> = possible.iter().map(|(_, removal)| *removal).collect();
+    let removal_count = removals.iter().filter(|removal| **removal).count();
+    let build_indexes: Vec<_> = possible
+        .iter()
+        .enumerate()
+        .filter_map(|(index, (builds, _))| (!builds.is_empty()).then_some(index))
+        .collect();
     let mut after = base.clone();
-    if removals.iter().any(|removal| *removal) {
+    if removal_count > 0 {
         after.invalidate_all();
     }
     let mut complete = true;
     let mut after_exports = exported.clone();
     for (index, event) in events.iter().enumerate() {
         let mut branch = base.clone();
-        if removals
-            .iter()
-            .enumerate()
-            .any(|(other, removal)| *removal && other != index)
-        {
+        if removal_count - usize::from(removals[index]) > 0 {
             branch.invalidate_all();
         }
-        for (other, (builds, _)) in possible.iter().enumerate() {
-            if other != index {
-                branch.merge(builds);
-            }
+        for other in build_indexes
+            .iter()
+            .copied()
+            .filter(|other| *other != index)
+        {
+            branch.merge(&possible[other].0);
         }
         let mut branch_exports = exported.clone();
         complete &= scan_event(
@@ -51,7 +55,7 @@ pub(super) fn scan_group(
         after_exports.merge(&branch_exports);
         after.merge(&branch);
     }
-    if removals.iter().any(|removal| *removal) {
+    if removal_count > 0 {
         after.invalidate_all();
     }
     *exported = after_exports;

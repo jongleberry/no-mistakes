@@ -74,12 +74,18 @@ pub(super) fn push(
         .and_then(|word| ctx.script.pipeline_positions.get(&word.offset).copied())
         .or(place.pipeline);
     let (mut command_substitution, mut process_substitution, mut subshell) = (false, false, false);
+    let mut nested_subshell_scope = None;
     let mut current = node;
     while let Some(parent) = current.parent() {
         match parent.kind() {
             "command_substitution" => command_substitution = true,
             "process_substitution" => process_substitution = true,
-            "subshell" => subshell = true,
+            "subshell" => {
+                subshell = true;
+                if nested_subshell_scope.is_none() {
+                    nested_subshell_scope = Some(mapped_scope(ctx.source, parent.byte_range()));
+                }
+            }
             _ => {}
         }
         current = parent;
@@ -87,6 +93,7 @@ pub(super) fn push(
     let in_command_substitution = place.command_substitution || command_substitution;
     let in_process_substitution = place.process_substitution || process_substitution;
     let in_subshell = place.subshell || subshell;
+    let subshell_scope = nested_subshell_scope.or(place.subshell_scope);
     let command = Command {
         words,
         array_literal: node.kind() == "array",
@@ -100,6 +107,7 @@ pub(super) fn push(
         in_command_substitution,
         in_process_substitution,
         in_subshell,
+        subshell_scope,
         pipeline,
         prints_only,
     };
@@ -134,6 +142,7 @@ pub(super) fn push(
         command_substitution: in_command_substitution,
         process_substitution: in_process_substitution,
         subshell: in_subshell,
+        subshell_scope,
         ..place
     };
     for nested_source in inner {
@@ -169,4 +178,14 @@ pub(super) fn push(
         }
         Some((stdin::StageOutput::Suppressed | stdin::StageOutput::None, _)) | None => {}
     }
+}
+
+fn mapped_scope(source: &Text, range: Range<usize>) -> (usize, usize) {
+    let start = source.offset(range.start);
+    let end = if range.end == range.start {
+        start
+    } else {
+        source.offset(range.end - 1) + 1
+    };
+    (start, end)
 }

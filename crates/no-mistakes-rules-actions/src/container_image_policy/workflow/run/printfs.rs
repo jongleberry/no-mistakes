@@ -1,20 +1,20 @@
 //! Variable writes through the shell's `printf -v` form.
 
-use super::binding_updates::{shell_identifier, BindingUpdate};
+use super::binding_updates::{builtin_target_index, shell_identifier, BindingUpdate};
 use crate::shell_commands::Command;
 
 /// Read the variable `printf -v` replaces. Its output is format-dependent, so
 /// a statically named destination is invalidated rather than assigned a value.
 pub(super) fn read(command: &Command) -> Vec<BindingUpdate> {
-    if !command
-        .words
-        .first()
-        .is_some_and(|word| word.base_name() == "printf")
-    {
+    let Some(target) = builtin_target_index(command) else {
+        return Vec::new();
+    };
+    let words = &command.words[target..];
+    if !words.first().is_some_and(|word| word.text() == "printf") {
         return Vec::new();
     }
     let mut index = 1;
-    while let Some(word) = command.words.get(index) {
+    while let Some(word) = words.get(index) {
         let text = word.text();
         if text == "--" || !text.starts_with('-') || text == "-" {
             break;
@@ -23,7 +23,7 @@ pub(super) fn read(command: &Command) -> Vec<BindingUpdate> {
             if !inline.is_empty() {
                 return vec![destination(word, inline)];
             }
-            return match command.words.get(index + 1) {
+            return match words.get(index + 1) {
                 Some(word) => vec![destination(word, word.text())],
                 None => Vec::new(),
             };

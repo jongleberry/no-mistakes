@@ -23,6 +23,10 @@ pub(super) struct BuiltImages {
 }
 
 impl BuiltImages {
+    pub(super) fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
+
     pub(super) fn insert(&mut self, key: String, certainty: BuildCertainty) {
         let builds = self.entries.entry(key).or_default();
         builds.possible = true;

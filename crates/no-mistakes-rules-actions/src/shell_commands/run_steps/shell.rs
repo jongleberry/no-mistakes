@@ -36,44 +36,55 @@ pub(super) fn names_windows(document: &Document, id: usize) -> bool {
 pub(super) struct ShellBehavior {
     pub(super) errexit: bool,
     pub(super) pipefail: bool,
+    pub(super) noexec: bool,
 }
 
-/// The failure behavior GitHub gives a POSIX step shell. Unspecified POSIX
-/// steps stop at a failed command but do not enable `pipefail`; the built-in
-/// `bash` does both. A custom template proves only the options it spells out.
+/// The execution and failure behavior GitHub gives a POSIX step shell.
+/// Unspecified POSIX steps stop at a failed command but do not enable
+/// `pipefail`; the built-in `bash` does both. A custom template proves only
+/// the options it spells out.
 pub(super) fn shell_behavior(template: Option<&str>) -> ShellBehavior {
     let Some(template) = template.map(str::trim) else {
         return ShellBehavior {
             errexit: true,
             pipefail: false,
+            noexec: false,
         };
     };
     if template == "bash" {
         return ShellBehavior {
             errexit: true,
             pipefail: true,
+            noexec: false,
         };
     }
     if template == "sh" {
         return ShellBehavior {
             errexit: true,
             pipefail: false,
+            noexec: false,
         };
     }
     let words: Vec<_> = template.split_whitespace().collect();
     ShellBehavior {
         errexit: words.iter().any(|word| short_option_has(word, 'e')),
-        pipefail: words
-            .iter()
-            .any(|word| short_option_has(word, 'o') && word.contains("pipefail"))
-            || words.windows(2).any(|pair| {
-                pair[1] == "pipefail"
-                    && pair[0]
-                        .strip_prefix('-')
-                        .filter(|flags| !flags.starts_with('-'))
-                        .is_some_and(|flags| flags.ends_with('o'))
-            }),
+        pipefail: long_option_has(&words, "pipefail"),
+        noexec: words.iter().any(|word| short_option_has(word, 'n'))
+            || long_option_has(&words, "noexec"),
     }
+}
+
+fn long_option_has(words: &[&str], name: &str) -> bool {
+    words
+        .iter()
+        .any(|word| short_option_has(word, 'o') && word.contains(name))
+        || words.windows(2).any(|pair| {
+            pair[1] == name
+                && pair[0]
+                    .strip_prefix('-')
+                    .filter(|flags| !flags.starts_with('-'))
+                    .is_some_and(|flags| flags.ends_with('o'))
+        })
 }
 
 fn short_option_has(word: &str, wanted: char) -> bool {

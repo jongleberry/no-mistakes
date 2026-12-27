@@ -29,8 +29,11 @@ pub(in crate::shell_commands) fn drain(script: &mut Script) {
                 });
                 continue;
             };
+            let parent_command = &script.commands[parent];
             let place = Place {
                 parent: Some(parent),
+                subshell: input.place.subshell || parent_command.in_subshell,
+                subshell_scope: input.place.subshell_scope.or(parent_command.subshell_scope),
                 ..input.place
             };
             if input.expanded_in_caller {

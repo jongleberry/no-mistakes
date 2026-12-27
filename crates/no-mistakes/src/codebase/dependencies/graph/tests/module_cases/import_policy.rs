@@ -334,3 +334,38 @@ fn import_meta_glob_expands_tsconfig_aliases_and_skips_unknown_aliases() {
 
     assert!(dependencies("src/unknown-alias.ts").is_empty());
 }
+
+#[test]
+fn awaited_imports_respect_initialization_and_shadow_external_namespaces() {
+    let root = crate::codebase::ts_resolver::normalize_path(&fixture("awaited-import-scope"));
+    let config = TsConfig {
+        dir: root.clone(),
+        paths: vec![],
+        paths_dir: root.clone(),
+        base_url: None,
+    };
+    let graph = DepGraph::build_with_plan(
+        &root,
+        &config,
+        GraphBuildPlan {
+            calls: true,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let sites = graph.call_sites_in_file(&root.join("consumer.ts"));
+    let exports: Vec<_> = sites
+        .iter()
+        .filter_map(|site| match &site.target {
+            ResolvedCallTarget::ModuleExport { specifier, export_path, .. } => {
+                Some((site.line, specifier.as_str(), export_path.as_str()))
+            }
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        exports,
+        [(10, "./source", "shade"), (21, "node:fs", "promises.readFile")],
+        "{sites:?}"
+    );
+}

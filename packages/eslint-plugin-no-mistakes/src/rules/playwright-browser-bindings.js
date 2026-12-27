@@ -145,12 +145,12 @@ function createBrowserBindings(context, modules, { navigation = false, assertion
       api.kind === "untraced" ||
       (api.kind === "modifier" && api.key === "only")
     ) {
-      const slot =
-        args.length === 1 && args[0].type === "SpreadElement"
-          ? callbackSlot(args[0], "test")
-          : args.length < 2
-            ? null
-            : callbackSlot(args[args.length - 1], "test");
+      if (args.length < 2 && args[0]?.type !== "SpreadElement") return null;
+      // Vitest and Jest allow a numeric timeout after the callback.
+      const last = args.length === 3 ? unwrapExpression(args[2]) : null;
+      const hasTimeout =
+        api.kind === "untraced" && last?.type === "Literal" && typeof last.value === "number";
+      const slot = callbackSlot(hasTimeout ? args[1] : args.at(-1), "test");
       if (!slot) return null;
       return api.kind === "untraced" ? untracedCall(callNode, slot) : slot;
     }

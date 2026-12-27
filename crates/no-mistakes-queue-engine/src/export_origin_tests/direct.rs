@@ -22,10 +22,8 @@ fn missing_facts_are_the_file_where_the_search_ended() {
 
 #[test]
 fn bound_default_follows_the_identifier_alias() {
-    let file = FileFacts {
-        default_export_alias: Some("riderQueue".into()),
-        ..FileFacts::default()
-    };
+    let mut file = FileFacts::default();
+    file.default_export_alias = Some("riderQueue".into());
     let facts = HashMap::from([(PathBuf::from("/riders.ts"), file)]);
     let followed = follow(
         &facts,

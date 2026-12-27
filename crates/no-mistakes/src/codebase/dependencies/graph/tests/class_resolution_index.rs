@@ -80,6 +80,7 @@ fn alias_resolution_walks_parent_scopes_and_stops_on_cycles() {
         exported_scopes: fx_set(),
         class_scopes: fx_set(),
         callable_bindings: fx_map(),
+        awaited: fx_map(),
         imported: fx_map(),
         exported: fx_map(),
         aliases: index_scoped_names([
@@ -161,6 +162,7 @@ fn non_dotted_alias_resolution_exhausts_parents_and_stops_on_cycles() {
         exported_scopes: fx_set(),
         class_scopes: fx_set(),
         callable_bindings: fx_map(),
+        awaited: fx_map(),
         imported: fx_map(),
         exported: fx_map(),
         aliases: index_scoped_names([
@@ -365,6 +367,7 @@ fn local_callable_id_walks_parents_and_rejects_dotted_bindings() {
         exported_scopes: fx_set(),
         class_scopes: fx_set(),
         callable_bindings: index_scoped_names([((0, "fn".to_string()), CallableId(1))]),
+        awaited: fx_map(),
         imported: fx_map(),
         exported: fx_map(),
         aliases: fx_map(),

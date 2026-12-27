@@ -234,3 +234,71 @@ fn lumora_computed_paths_keep_unconfirmed_conditions_only_in_plans() {
         assert_eq!(selected, expected, "{config:?} {changed}");
     }
 }
+
+#[test]
+fn lumora_conditioned_template_matches_emitted_sources_only_in_plans() {
+    let dependencies = fixture_report(
+        "emitted",
+        &[
+            "dependencies",
+            "reader.test.ts",
+            "--tsconfig",
+            "tsconfig.json",
+            "--format",
+            "json",
+        ],
+        0,
+    );
+    assert_eq!(dependencies["files"], json!([]));
+    for (fixture, changed, config, selected) in [
+        ("emitted", "src/feature.ts", "tsconfig.json", true),
+        ("emitted", "src/feature.ts", "cleared.json", false),
+        ("emitted-types", "src/view.tsx", "tsconfig.json", true),
+        ("emitted-types", "src/module.mts", "tsconfig.json", true),
+        ("emitted-types", "src/common.cts", "tsconfig.json", true),
+        ("emitted-types", "src/component.tsx", "tsconfig.json", true),
+        ("emitted-types", "src/literal.js", "tsconfig.json", true),
+        ("emitted-types", "src/unrelated.js", "tsconfig.json", false),
+        ("emitted-types", "src/prefix.ts", "tsconfig.json", false),
+        ("emitted-types", "src/inactive.ts", "tsconfig.json", false),
+    ] {
+        let plan = fixture_report(
+            fixture,
+            &[
+                "tests",
+                "plan",
+                "vitest",
+                "--changed-file",
+                changed,
+                "--tsconfig",
+                config,
+                "--format",
+                "json",
+            ],
+            0,
+        );
+        assert_eq!(plan["fallback_triggered"], false, "{changed}");
+        if selected {
+            assert!(plan.get("unaccounted_changed_files").is_none(), "{changed}");
+            assert_eq!(
+                plan["selected_tests"][0]["test_file"], "reader.test.ts",
+                "{changed}"
+            );
+        } else {
+            assert_eq!(plan["selected_tests"], json!([]), "{changed}");
+        }
+        let query = fixture_report(
+            fixture,
+            &[
+                "dependents",
+                changed,
+                "--tsconfig",
+                config,
+                "--format",
+                "json",
+            ],
+            0,
+        );
+        assert_eq!(query["files"], json!([]), "{changed}");
+    }
+}

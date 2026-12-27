@@ -247,9 +247,8 @@ no-mistakes dependents src/auth.mts --filter 'backend/**' --filter 'integration-
   `.tf` → `infra` · `.swift` → `swift` · Rust binary CI impact →
   `--relationship ci` · CSS/JSON asset imports → `--relationship asset`.
 - For "what directly imports this one file?" in a single directory,
-  `no-mistakes importers <file>` is faster and prints static-import callers.
-  For complete impact including dynamic and CommonJS imports, use
-  `no-mistakes dependents <file>`.
+  use `no-mistakes importers <file>`. It includes literal dynamic imports
+  and CommonJS loads. For transitive callers, use `no-mistakes dependents <file>`.
 
 **When to pass --tsconfig explicitly:**
 Use `--tsconfig <pkg>/tsconfig.json` to force a single config while debugging an

@@ -494,7 +494,7 @@ fn a_relationship_narrows_the_importers_and_not_the_barrels() {
         assert!(!found.contains(file), "{file}: {found:?}");
     }
 }
-#[path = "cli_symbol_importers/python.rs"]
-mod python;
 #[path = "cli_symbol_importers/awaited.rs"]
 mod awaited;
+#[path = "cli_symbol_importers/python.rs"]
+mod python;

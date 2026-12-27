@@ -130,38 +130,51 @@ fn processor_warning(
     .then_some("cannot determine job dispatch in queue worker processor")
 }
 
-/// Report once per uncertain worker, only if another name lacks a proven handler.
+/// Keep excluded workers private by locating their abstentions at the producer.
 pub(crate) fn abstentions(
     root: &Path,
     facts: &HashMap<PathBuf, FileFacts>,
     workers: &[InternalWorker],
     scope: &dyn crate::TestScopeMatcher,
-    queues: &std::collections::HashSet<crate::types::QueueKey>,
+    queues: &HashMap<crate::types::QueueKey, Vec<&InternalProducer>>,
 ) -> Vec<Diagnostic> {
-    workers
-        .iter()
-        .filter(|worker| {
-            worker.site.wildcard
-                && worker
-                    .queue
-                    .as_ref()
-                    .is_some_and(|queue| queues.contains(queue))
-                && crate::file_scope::worker_in_scope(root, worker, scope)
-                && !scope.is_match(root, &worker.site.file)
-                && (processor_warning(worker, facts).is_some()
-                    || facts.get(&worker.site.file).is_some_and(|file| {
-                        file.unresolved_processor_paths
-                            .iter()
-                            .any(|path| path.worker_line == worker.site.line)
-                    }))
-        })
-        .map(|worker| Diagnostic {
+    let mut notes = Vec::new();
+    let mut warn = |path: &Path, line| {
+        notes.push(Diagnostic {
             kind: DiagnosticKind::CheckAbstention,
             severity: Severity::Warning,
-            file: relative_string(root, &worker.site.file),
-            line: worker.site.line,
+            file: relative_string(root, path),
+            line,
             message: "unmatched-producer was not judged because queue worker dispatch is uncertain"
                 .into(),
-        })
-        .collect()
+        });
+    };
+    let mut excluded = std::collections::HashSet::new();
+    for worker in workers {
+        let Some(queue) = worker.queue.as_ref() else {
+            continue;
+        };
+        if !worker.site.wildcard
+            || scope.is_match(root, &worker.site.file)
+            || queues.get(queue).is_none_or(Vec::is_empty)
+        {
+            continue;
+        }
+        let unresolved = facts.get(&worker.site.file).is_some_and(|file| {
+            file.unresolved_processor_paths
+                .iter()
+                .any(|path| path.worker_line == worker.site.line)
+        });
+        if !unresolved && processor_warning(worker, facts).is_none() {
+            continue;
+        }
+        if crate::file_scope::worker_in_scope(root, worker, scope) {
+            warn(&worker.site.file, worker.site.line);
+        } else if excluded.insert(queue) {
+            for producer in &queues[queue] {
+                warn(&producer.site.file, producer.site.line);
+            }
+        }
+    }
+    notes
 }

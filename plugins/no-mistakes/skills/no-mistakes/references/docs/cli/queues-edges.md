@@ -50,8 +50,14 @@ An `else if` that compares another name adds a match. For other names the
 analyzer follows the final `else`, switch `default` (including fallthrough)
 and reachable common statements. For example, after
 `if (job.name === SEND) return send(job.data)`, a call to `save(job.data)`
-handles the remaining jobs. A throw, bare return or empty branch alone
-adds no handlers. A switch `break` can still reach common processing.
+handles the remaining jobs. Payload use includes reading a field, binding
+or destructuring the data, spreading it into a new object and iterating
+over its items. A switch `break` can still reach common processing.
+
+An empty branch, bare return, or throw alone adds no handlers. Including
+the job name in an error message or logging its name or ID does not process
+the payload. If only one path through an unrelated condition processes
+the payload, the graph keeps the proven names and warns about the rest.
 
 Other uses of the name make dispatch uncertain. Examples include a lookup
 like `handlers[job.name]`, a computed key that could read the name, or

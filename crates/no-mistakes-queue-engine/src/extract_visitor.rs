@@ -99,6 +99,7 @@ impl<'a> Visit<'a> for QueueVisitor<'a> {
     }
     fn visit_throw_statement(&mut self, stmt: &ThrowStatement<'a>) {
         self.note_rate_limit_throw(stmt);
+        crate::extract_processor::note_throw(self, &stmt.argument);
         walk::walk_throw_statement(self, stmt);
     }
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {

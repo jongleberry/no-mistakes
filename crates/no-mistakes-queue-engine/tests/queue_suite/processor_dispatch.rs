@@ -384,7 +384,7 @@ fn dispatch_matrix_preserves_literal_edges_and_reachable_fallbacks() {
 fn processor_scope_and_declaration_order_preserve_dispatch_coverage() {
     let report = analyze_project(&fixture("processor-recall"), None, &[]).unwrap();
     assert_eq!(report.workers.len(), 151);
-    let mut expected = vec!["data".to_owned()];
+    let mut expected = vec!["data".to_owned(), "template".to_owned()];
     for source in ["cast", "satisfies", "assertion", "late"] {
         for form in ["equal", "guard", "cases", "throws"] {
             expected.push(format!("{source}-{form}"));

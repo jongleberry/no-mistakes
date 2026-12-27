@@ -383,3 +383,17 @@ fn wrapped_callbacks_keep_literal_links_without_implying_queue_wide_dispatch() {
         }
     }
 }
+
+#[test]
+fn excluded_uncertain_worker_warns_at_unproven_producer_only() {
+    let report = analyze_with_scope(&fixture("dispatch-scope"), &NoWorkerFiles);
+    assert!(report.check.is_empty());
+    assert!(report.workers.is_empty());
+    let warnings: Vec<_> = report
+        .diagnostics
+        .iter()
+        .filter(|note| note.message.contains("not judged"))
+        .map(|note| (note.file.as_str(), note.line))
+        .collect();
+    assert_eq!(warnings, [("producer.ts", 5)]);
+}

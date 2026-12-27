@@ -63,6 +63,12 @@ pub(super) fn visit_member<'a>(
     member: &StaticMemberExpression<'a>,
 ) {
     if visitor.tracks_job_object(&member.object) {
+        if member.property.name == "data" {
+            visitor
+                .workers
+                .payload_reads
+                .insert(member.span.start, visitor.function_stack.last().copied());
+        }
         if member.property.name == "name"
             && !visitor.workers.observations.contains(&member.span.start)
         {
@@ -80,9 +86,15 @@ pub(super) fn visit_computed_member<'a>(
 ) {
     if visitor.tracks_job_object(&member.object) {
         // Visit the key even for a static property. It can itself use the job.
-        if literal_expr(&member.expression, &visitor.const_strings).is_none_or(|key| key == "name")
-        {
-            note_dynamic(visitor);
+        match literal_expr(&member.expression, &visitor.const_strings).as_deref() {
+            Some("data") => {
+                visitor
+                    .workers
+                    .payload_reads
+                    .insert(member.span.start, visitor.function_stack.last().copied());
+            }
+            Some("name") | None => note_dynamic(visitor),
+            _ => {}
         }
         visitor.visit_expression(&member.expression);
         return;
@@ -176,7 +188,7 @@ pub(super) fn finish(visitor: &mut QueueVisitor<'_>) {
 
 #[path = "extract_processor_if.rs"]
 mod if_guards;
-pub(super) use if_guards::{entry_guard, has_fallback};
+pub(super) use if_guards::{entry_guard, has_fallback, note_throw};
 
 #[cfg(test)]
 #[path = "extract_processor_tests.rs"]

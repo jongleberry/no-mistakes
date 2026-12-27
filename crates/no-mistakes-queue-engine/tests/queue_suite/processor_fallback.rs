@@ -88,3 +88,59 @@ fn other_names_reach_only_processing_fallbacks() {
         }
     }
 }
+
+#[test]
+fn fallback_payload_reads_rejection_and_uncertainty_agree_across_dispatch_forms() {
+    let report = analyze_project(&fixture("dispatch-data"), None, &[]).unwrap();
+    for mode in ["common", "else", "default"] {
+        for shape in [
+            "debug",
+            "result",
+            "attempt",
+            "field",
+            "alias",
+            "spread",
+            "loop",
+            "destructure",
+            "optional",
+            "reject",
+            "metadata",
+            "stop",
+            "conditional",
+            "short-circuit",
+            "deferred",
+        ] {
+            let name = format!("{mode}-{shape}");
+            let file = format!("{name}.ts");
+            let rejected = matches!(shape, "reject" | "metadata" | "stop" | "deferred");
+            let uncertain = matches!(shape, "conditional" | "short-circuit");
+            for job in ["send", "invoice"] {
+                let node = format!("{file}#{job}");
+                assert_eq!(
+                    report
+                        .edges
+                        .iter()
+                        .filter(|e| e.from == node && e.to == file)
+                        .count(),
+                    usize::from(job == "send" || !(rejected || uncertain)),
+                    "{node}"
+                );
+                assert_eq!(
+                    report.check.iter().any(|f| f.file == file
+                        && f.job.as_deref() == Some(job)
+                        && f.kind == "unmatched-producer"),
+                    rejected && job == "invoice",
+                    "{node}"
+                );
+            }
+            assert_eq!(
+                report
+                    .diagnostics
+                    .iter()
+                    .any(|d| d.file == file && d.message.contains("not judged")),
+                uncertain,
+                "{file}"
+            );
+        }
+    }
+}

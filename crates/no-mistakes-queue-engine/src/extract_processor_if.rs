@@ -1,6 +1,7 @@
 use crate::extract_helpers::static_string;
 use crate::extract_visitor::QueueVisitor;
 use oxc_ast::ast::{Expression, FunctionBody, Statement};
+use oxc_span::GetSpan;
 use oxc_syntax::operator::BinaryOperator;
 
 /// Only the processor's entry statement dominates all its work. An imported
@@ -41,7 +42,7 @@ fn exits_without_work(visitor: &QueueVisitor<'_>, stmt: &Statement<'_>) -> bool 
                     && new
                         .arguments
                         .iter()
-                        .all(|arg| arg.as_expression().and_then(static_string).is_some())
+                        .all(|arg| arg.as_expression().is_some_and(|arg| message(visitor, arg)))
             }
             other => static_string(other).is_some(),
         },
@@ -68,92 +69,48 @@ fn processor_body(visitor: &QueueVisitor<'_>) -> bool {
         || visitor.active_processor == visitor.function_stack.last().copied()
 }
 
-// Follow a name different from every known comparison. A break resumes
-// after the switch, whereas a return also rules out later common work.
-#[derive(PartialEq)]
-enum Flow {
-    Next,
-    Break,
-    Exit,
-    Process,
-}
-
-pub(crate) fn has_fallback(visitor: &QueueVisitor<'_>, body: &FunctionBody<'_>) -> bool {
-    !visitor.job_frames.is_empty()
-        && processor_body(visitor)
-        && visitor.entry_guard.is_none()
-        && flow(visitor, &body.statements) == Flow::Process
-}
-
-fn flow(visitor: &QueueVisitor<'_>, statements: &[Statement<'_>]) -> Flow {
-    statements
-        .iter()
-        .map(|stmt| step(visitor, stmt))
-        .find(|result| *result != Flow::Next)
-        .unwrap_or(Flow::Next)
-}
-
-fn step(visitor: &QueueVisitor<'_>, stmt: &Statement<'_>) -> Flow {
-    match stmt {
-        Statement::BlockStatement(block) => flow(visitor, &block.body),
-        Statement::IfStatement(branch) => {
-            if matches!(branch.test.get_inner_expression(), Expression::BinaryExpression(test)
-                if matches!(test.operator, BinaryOperator::Equality | BinaryOperator::StrictEquality)
-                    && (visitor.tracks_job_name(&test.left) || visitor.tracks_job_name(&test.right)))
-            {
-                branch
-                    .alternate
-                    .as_ref()
-                    .map_or(Flow::Next, |other| step(visitor, other))
-            } else {
-                // An unrelated condition can bypass the following statements.
-                Flow::Exit
+fn message(visitor: &QueueVisitor<'_>, expr: &Expression<'_>) -> bool {
+    let expr = expr.get_inner_expression();
+    static_string(expr).is_some()
+        || visitor.tracks_job_name(expr)
+        || match expr {
+            Expression::BinaryExpression(sum) if sum.operator == BinaryOperator::Addition => {
+                message(visitor, &sum.left) && message(visitor, &sum.right)
             }
+            Expression::TemplateLiteral(template) => template
+                .expressions
+                .iter()
+                .all(|part| message(visitor, part)),
+            _ => false,
         }
-        Statement::SwitchStatement(switch) if visitor.tracks_job_name(&switch.discriminant) => {
-            for case in switch.cases.iter().skip_while(|case| case.test.is_some()) {
-                match flow(visitor, &case.consequent) {
-                    Flow::Next => continue,
-                    Flow::Break => break,
-                    result => return result,
+}
+
+pub(crate) fn note_throw(visitor: &mut QueueVisitor<'_>, expr: &Expression<'_>) {
+    if let Expression::NewExpression(new) = expr.get_inner_expression() {
+        if global_error(visitor, &new.callee) {
+            for arg in new.arguments.iter().filter_map(|arg| arg.as_expression()) {
+                if message(visitor, arg) {
+                    observe_message(visitor, arg);
                 }
             }
-            Flow::Next
         }
-        Statement::BreakStatement(_) => Flow::Break,
-        Statement::ThrowStatement(_) => Flow::Exit,
-        Statement::ReturnStatement(ret) => {
-            if ret
-                .argument
-                .as_ref()
-                .is_some_and(|expr| processes_data(visitor, expr))
-            {
-                Flow::Process
-            } else {
-                Flow::Exit
-            }
-        }
-        Statement::ExpressionStatement(expr) if processes_data(visitor, &expr.expression) => {
-            Flow::Process
-        }
-        _ => Flow::Next,
     }
 }
 
-fn processes_data(visitor: &QueueVisitor<'_>, expr: &Expression<'_>) -> bool {
-    match expr.get_inner_expression() {
-        Expression::AwaitExpression(wait) => processes_data(visitor, &wait.argument),
-        Expression::CallExpression(call) => {
-            if matches!(&call.callee, Expression::StaticMemberExpression(member)
-                if matches!(&member.object, Expression::Identifier(id) if id.name == "console"))
-            {
-                return false;
-            }
-            call.arguments.iter().filter_map(|arg| arg.as_expression()).any(|value| {
-                matches!(value.get_inner_expression(), Expression::StaticMemberExpression(member)
-                    if member.property.name == "data" && visitor.tracks_job_object(&member.object))
-            })
+fn observe_message(visitor: &mut QueueVisitor<'_>, expr: &Expression<'_>) {
+    let expr = expr.get_inner_expression();
+    if visitor.tracks_job_name(expr) {
+        visitor.workers.observations.insert(expr.span().start);
+    } else if let Expression::BinaryExpression(sum) = expr {
+        observe_message(visitor, &sum.left);
+        observe_message(visitor, &sum.right);
+    } else if let Expression::TemplateLiteral(template) = expr {
+        for part in &template.expressions {
+            observe_message(visitor, part);
         }
-        _ => false,
     }
 }
+
+#[path = "extract_processor_flow.rs"]
+mod flow;
+pub(crate) use flow::has_fallback;

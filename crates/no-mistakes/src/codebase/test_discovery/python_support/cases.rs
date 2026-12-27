@@ -9,9 +9,15 @@ pub(super) struct Cases {
     cases: BTreeSet<String>,
     project: std::collections::BTreeMap<String, (u32, String)>,
     helpers: BTreeSet<String>,
+    used_local: bool,
 }
 
 impl Cases {
+    pub(super) fn needs_safeguard(&self, named: bool, body: &[Stmt]) -> bool {
+        (self.used_local && !plain_chain(body))
+            || ((named || self.used_local) && !self.only_helpers(body))
+    }
+
     pub(super) fn shadow(&mut self, name: &str) {
         if self.conditional {
             self.uncertain.insert(name.to_owned());
@@ -67,7 +73,7 @@ impl Cases {
         }
     }
 
-    pub(super) fn only_helpers(&self, body: &[Stmt]) -> bool {
+    fn only_helpers(&self, body: &[Stmt]) -> bool {
         !self.helpers.is_empty()
             && body.iter().all(|stmt| match stmt {
                 // A from-import can expose a runnable TestCase under any name.
@@ -109,7 +115,15 @@ impl Cases {
         if bases.is_empty() {
             return false;
         }
-        if bases.iter().all(|base| self.standard(base)) {
+        let mut local = false;
+        if bases.iter().all(|base| {
+            if self.standard(base) {
+                return true;
+            }
+            local = true;
+            matches!(base, Expr::Name(name) if self.helpers.contains(name.id.as_str()))
+        }) {
+            self.used_local |= local;
             // Class statements run at definition time. An arbitrary call can
             // populate locals() with runnable methods under computed names.
             if !class.decorator_list.is_empty()

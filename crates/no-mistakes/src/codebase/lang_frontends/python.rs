@@ -24,6 +24,20 @@ use regex::Regex;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
+/// Walk from the resolved module toward its import root, excluding the
+/// module itself when it is a package.
+pub(crate) fn package_initializers<'a>(
+    target: &'a Path,
+    name: &str,
+) -> impl Iterator<Item = PathBuf> + 'a {
+    let skip = 1 + usize::from(target.ends_with("__init__.py"));
+    target
+        .ancestors()
+        .skip(skip)
+        .take(name.matches(['.', '/', '\\']).count())
+        .map(|dir| dir.join("__init__.py"))
+}
+
 pub(crate) fn collect_python_facts(
     root: &Path,
     all_files: &[PathBuf],

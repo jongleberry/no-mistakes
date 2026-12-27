@@ -170,3 +170,22 @@ fn python_case_helpers_and_inherited_methods() {
         assert_eq!(report["warnings"][0]["type"], "unmatched-test");
     }
 }
+
+#[test]
+fn python_inheritance_skips_only_proven_empty_chains() {
+    let root = fixture("python-inheritance");
+    let commands = super::query(&root, DEFAULT, &[
+        "tests", "plan", "python",
+        "--changed-file", "tests/test_local_empty.py",
+        "--changed-file", "tests/child_outer.py",
+        "--format", "commands",
+    ]);
+    assert_eq!(commands, concat!(
+        "pytest tests/child_outer.py\n",
+        "pytest tests/test_local_generated.py\n",
+        "pytest tests/test_local_method.py\n",
+        "pytest tests/test_local_mutated.py\n",
+        "pytest tests/test_local_rebound.py\n",
+        "pytest tests/test_local_run.py\n",
+    ));
+}

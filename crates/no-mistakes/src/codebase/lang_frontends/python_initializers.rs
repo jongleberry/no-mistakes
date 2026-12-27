@@ -37,13 +37,7 @@ pub(super) fn link(
                 continue;
             };
             direct.insert(target.clone());
-            let skip = 1 + usize::from(target.ends_with("__init__.py"));
-            for dir in target
-                .ancestors()
-                .skip(skip)
-                .take(name.matches(['.', '/', '\\']).count())
-            {
-                let init = dir.join("__init__.py");
+            for init in super::super::package_initializers(target, name) {
                 if facts.files.contains_key(&init) {
                     imports.insert(init);
                 }

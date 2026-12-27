@@ -84,7 +84,7 @@ pub(super) fn may_define_tests(
     evidence.visit_body(&module.body);
     // A named file may generate tests alongside a setup class. Only drop the
     // filename safeguard when every definition is a known helper.
-    evidence.found || (named && !evidence.cases.only_helpers(&module.body))
+    evidence.found || evidence.cases.needs_safeguard(named, &module.body)
 }
 
 struct TestEvidence<'s> {

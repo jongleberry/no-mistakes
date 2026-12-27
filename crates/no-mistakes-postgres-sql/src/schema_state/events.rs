@@ -82,6 +82,7 @@ pub enum SqlSchemaEventKind {
         mutation: SqlSchemaTableMutation,
     },
     AddColumn {
+        addition: usize,
         table: SqlQualifiedName,
         table_if_exists: bool,
         only: bool,

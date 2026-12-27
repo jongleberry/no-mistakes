@@ -1,0 +1,95 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "catalog": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.json",
+          "line": 250,
+          "message": "matching.matching_a: cannot verify postgres-redundant-index because the index has an expression key; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"matching\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 250,
+          "message": "matching.matching_z: cannot verify postgres-redundant-index because the index has an expression key; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"matching\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 334,
+          "message": "backward.backward_z: cannot verify postgres-redundant-index because the index has an expression key; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"backward\": {",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "sql": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/001.sql",
+          "line": 22,
+          "message": "matching.matching_a: cannot verify expression key equivalence with matching_z",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX matching_a ON matching (LOWER(a));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 23,
+          "message": "matching.matching_z: cannot verify expression key equivalence with matching_a",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX matching_z ON matching (LOWER(a));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 31,
+          "message": "backward.backward_z: cannot verify expression key equivalence with backward_a",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX backward_z ON backward (LOWER(a) DESC);",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

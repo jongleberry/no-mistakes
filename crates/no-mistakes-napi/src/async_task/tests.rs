@@ -194,8 +194,36 @@ fn sql_source_batch_does_not_pin_repository_analysis_worker_count() {
 #[test]
 fn concurrent_progress_polling_does_not_wait_for_the_invocation_lock_and_cleans_up_errors() {
     use napi::Task;
+    use std::process::Command;
     use std::sync::{mpsc, Mutex, OnceLock};
     use std::time::Duration;
+
+    // Both task adapters and any accidental lock acquisition by the poll must
+    // resolve the same private file. Only the isolated child changes environment.
+    const CHILD: &str = "NO_MISTAKES_PROGRESS_POLLING_CHILD";
+    if std::env::var_os(CHILD).is_none() {
+        let directory = tempfile::tempdir().unwrap();
+        let output = Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "async_task::tests::concurrent_progress_polling_does_not_wait_for_the_invocation_lock_and_cleans_up_errors",
+            ])
+            .env(CHILD, "1")
+            .env_remove("CARGO_BIN_EXE_no-mistakes")
+            .env("NO_MISTAKES_LOCK_DIR", directory.path())
+            .output()
+            .unwrap();
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        assert!(
+            output.status.success() && stdout.contains("1 passed"),
+            "{stdout}{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        return;
+    }
+
+    // Channels order the snapshot before release. Bound only a stalled handshake.
+    const DEADLOCK_GUARD: Duration = Duration::from_secs(3);
     type Controls = (mpsc::Sender<()>, mpsc::Receiver<()>);
     static CONTROLS: OnceLock<Mutex<Option<Controls>>> = OnceLock::new();
     fn operation(options: serde_json::Value) -> napi::Result<String> {
@@ -203,7 +231,9 @@ fn concurrent_progress_polling_does_not_wait_for_the_invocation_lock_and_cleans_
         assert!(options.get("diagnosticsId").is_none());
         no_mistakes::perf_trace::trace("analysis.held", || {
             ready.send(()).unwrap();
-            release.recv_timeout(Duration::from_secs(3)).unwrap();
+            release
+                .recv_timeout(DEADLOCK_GUARD)
+                .expect("poll must finish while analysis holds the invocation lock");
             if options["fail"] == true {
                 Err(napi::Error::from_reason("analysis error"))
             } else {
@@ -230,7 +260,13 @@ fn concurrent_progress_polling_does_not_wait_for_the_invocation_lock_and_cleans_
                     super::JsonValueTask::new(buffer, operation).compute()
                 }
             });
-            started.recv_timeout(Duration::from_secs(3)).unwrap();
+            started
+                .recv_timeout(DEADLOCK_GUARD)
+                .expect("analysis must enter the held span");
+            assert_eq!(
+                no_mistakes::invocation::lock_status().unwrap().state,
+                no_mistakes::invocation::LockState::Held
+            );
             // Exercise the snapshot implementation off the held analysis thread.
             // The public binding uses a separate deferred-promise worker,
             // also covering libuv starvation in the real-addon tests.

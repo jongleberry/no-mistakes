@@ -12,7 +12,10 @@ Any Go file in the repository inventory can make a profile record ambiguous,
 even if `include` or the rule's scope excludes it. If a record matches multiple
 files, coverage is unusable for the selected matches, even with
 `unknownCoverage: complexity`.
-Keep the module manifest inside the checked root or supply local paths.
+When checking a subdirectory, an outer `go.mod` can confirm that a file
+shares a nested module's profile key. A shared filename or directory suffix
+alone does not invalidate a known match. To credit coverage directly, keep
+the module manifest inside the checked root or supply local paths.
 Python uses
 `executed_lines` and `missing_lines`. Both use the same score and baseline.
 Python functions and Ruby methods use the first statement of the body as

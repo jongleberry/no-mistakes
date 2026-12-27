@@ -55,7 +55,7 @@ function createRuleHelpers(context, testCalleeNames, namespaces, testAliases) {
       const callee = unwrapExpression(node.callee);
       return (
         (callee?.type === "Identifier" && callee.name === "describe") ||
-        (isKnownTestCallee(callee, testCalleeNames, namespaces) &&
+        (isKnownTestCallee(callee, testCalleeNames, namespaces, context) &&
           calleeHasProperty(callee, "describe"))
       );
     },
@@ -65,7 +65,7 @@ function createRuleHelpers(context, testCalleeNames, namespaces, testAliases) {
         parent &&
         !testAliases.isShadowed(parent.callee) &&
         (setupCallbackKind(parent, testCalleeNames, namespaces) ||
-          isTestCall(parent, testCalleeNames, namespaces))
+          isTestCall(parent, testCalleeNames, namespaces, context))
       );
     },
     resolveFunctionCallback(node, callback) {
@@ -77,7 +77,7 @@ function createRuleHelpers(context, testCalleeNames, namespaces, testAliases) {
       const object = callee?.type === "MemberExpression" ? unwrapExpression(callee.object) : null;
       if (
         !object ||
-        !isKnownTestCallee(object, testCalleeNames, namespaces) ||
+        !isKnownTestCallee(object, testCalleeNames, namespaces, context) ||
         !calleeHasProperty(object, "describe")
       ) {
         return false;

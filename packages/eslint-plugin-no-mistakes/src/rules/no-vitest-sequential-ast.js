@@ -1,4 +1,5 @@
 "use strict";
+const { VI_MODULES } = require("./test-modules");
 
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
 const { stableConstInitializer } = require("./async-target-bindings");
@@ -91,7 +92,7 @@ function namespaceVariable(def, variable, context, namespaces, seen = new Set())
   if (def?.type !== "Variable" || def.node?.id?.type !== "Identifier") return false;
   if (seen.has(variable) || hasLaterWrite(variable)) return false;
   seen.add(variable);
-  if (requireSource(def.node.init, context) === "vitest") return true;
+  if (VI_MODULES.has(requireSource(def.node.init, context))) return true;
   const init = unwrapExpression(def.node.init);
   if (def.node.parent?.kind !== "const" || init?.type !== "Identifier") return false;
   if (!namespaces.has(init.name)) return false;
@@ -127,7 +128,7 @@ function chainInfo(node, context, seen = new Set()) {
   let vitestExport;
   while (current?.type === "MemberExpression" || current?.type === "CallExpression") {
     if (current.type === "CallExpression") {
-      if (context && requireResolution(current, context)?.source === "vitest") {
+      if (context && VI_MODULES.has(requireResolution(current, context)?.source)) {
         const exported = names.at(-1);
         vitestExport = (exported === "default" ? names.at(-2) : exported) ?? null;
       }

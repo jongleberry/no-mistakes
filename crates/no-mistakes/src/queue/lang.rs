@@ -168,9 +168,13 @@ fn language_worker(root: &Path, path: &Path, job: &str, cluster: Option<&str>) -
             processor_file: None,
             sweep_calls: Vec::new(),
             wildcard: false,
+            local_processor: false,
+            dispatch_read: false,
+            dispatch_uncertain: false,
             class_worker: false,
         },
         queue: Some(queue_key(root, cluster)),
+        alternative_targets: Default::default(),
         reachable_files: Default::default(),
     }
 }

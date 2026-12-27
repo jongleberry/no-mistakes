@@ -143,7 +143,7 @@ module.exports = rule(meta, (context) => {
       const isDescribe = !isShadowed && isSuite(node);
       if (isDescribe) cleanupTracker.enterSuite(isSerialSuite(node));
       if (!isShadowed && configureSerialMode(node)) cleanupTracker.markCurrentSuiteSerial();
-      const entered = !isShadowed && isTestCall(node, testCalleeNames, namespaces);
+      const entered = !isShadowed && isTestCall(node, testCalleeNames, namespaces, context);
       if (!entered && !setupCallbackKind(node, testCalleeNames, namespaces))
         reportOpaqueRegistration(node, context, suppressed, source);
       if (entered) {
@@ -189,7 +189,7 @@ module.exports = rule(meta, (context) => {
       const original = node;
       node = registrationCall(node);
       const isShadowed = !node || testAliases.isShadowed(node.callee);
-      if (!isShadowed && isTestCall(node, testCalleeNames, namespaces)) {
+      if (!isShadowed && isTestCall(node, testCalleeNames, namespaces, context)) {
         depth.test -= 1;
         cleanupTracker.exitTest();
       }

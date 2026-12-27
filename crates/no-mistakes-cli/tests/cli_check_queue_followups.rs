@@ -169,7 +169,10 @@ fn default_export_list_queue_resolves_for_configured_enqueue_wrapper() {
     let edges = queues_json("default-export-list-wrapper", "edges");
     assert_eq!(
         edges,
-        serde_json::json!([{"from": "src/use.ts", "to": "src/queue.ts#send", "kind": "queue-enqueue"}]),
+        serde_json::json!([
+            {"from": "src/queue.ts#send", "to": "src/worker.ts", "kind": "queue-worker"},
+            {"from": "src/use.ts", "to": "src/queue.ts#send", "kind": "queue-enqueue"},
+        ]),
         "{edges}"
     );
 }

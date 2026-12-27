@@ -167,6 +167,30 @@ fn an_inner_callback_keeps_literal_jobs_and_reports_an_unmatched_producer() {
 }
 
 #[test]
+fn literal_dispatch_keeps_the_unmatched_invoice() {
+    for form in ["switch", "if", "bind", "object"] {
+        let report = analyze_project(&fixture(&format!("dispatch-{form}")), None, &[]).unwrap();
+        let worker = &report.workers[0];
+        assert_eq!(worker.jobs, ["send-email"], "{form}");
+        assert!(
+            report
+                .edges
+                .iter()
+                .any(|edge| edge.from.ends_with("#send-email")),
+            "{form}"
+        );
+        assert!(
+            report.check.iter().any(|finding| {
+                finding.kind == "unmatched-producer"
+                    && finding.job.as_deref() == Some("send-invoice")
+            }),
+            "{form}: {:?}",
+            report.check
+        );
+    }
+}
+
+#[test]
 fn only_unshadowed_constants_and_processor_entry_guards_narrow_dispatch() {
     let report = analyze_project(&fixture("processor-bindings"), None, &[]).unwrap();
     for name in [
@@ -226,16 +250,120 @@ fn only_unshadowed_constants_and_processor_entry_guards_narrow_dispatch() {
 }
 
 #[test]
-fn dispatch_matrix_preserves_local_findings_and_imported_fallbacks() {
+fn only_uses_reachable_by_other_names_make_dispatch_uncertain() {
+    let report = analyze_project(&fixture("dispatch-paths"), None, &[]).unwrap();
+    for (name, jobs) in [
+        ("guard", vec!["email"]),
+        ("group", vec!["email", "sms"]),
+        ("chain", vec!["email", "sms"]),
+    ] {
+        let worker = report
+            .workers
+            .iter()
+            .find(|worker| worker.queue_name.as_deref() == Some(name))
+            .unwrap();
+        assert_eq!(worker.jobs, jobs, "{name}");
+        assert!(!worker.wildcard, "{worker:?}");
+    }
+    for name in ["before", "after", "fallback", "default", "closure"] {
+        let worker = report
+            .workers
+            .iter()
+            .find(|worker| worker.queue_name.as_deref() == Some(name))
+            .unwrap();
+        assert!(worker.wildcard, "{worker:?}");
+    }
+}
+
+#[test]
+fn both_workers_read_a_shared_processor() {
+    let report = analyze_project(&fixture("dispatch-shared"), None, &[]).unwrap();
+    assert_eq!(report.workers.len(), 2);
+    for job in ["one", "two"] {
+        assert!(
+            report
+                .edges
+                .iter()
+                .any(|edge| edge.from.ends_with(&format!("#{job}"))),
+            "{job}"
+        );
+    }
+}
+
+#[test]
+fn an_unread_arm_keeps_the_email_edge_without_rejecting_invoices() {
+    for form in ["conditional", "named-conditional"] {
+        let report = analyze_project(&fixture(&format!("dispatch-{form}")), None, &[]).unwrap();
+        assert!(report.check.is_empty(), "{form}: {:?}", report.check);
+        assert!(
+            report
+                .edges
+                .iter()
+                .any(|edge| edge.from.ends_with("#send-email")),
+            "{form}"
+        );
+        assert!(
+            !report
+                .edges
+                .iter()
+                .any(|edge| edge.from.ends_with("#send-invoice")),
+            "{form}"
+        );
+    }
+}
+
+#[test]
+fn only_exhaustive_filters_can_exclude_an_invoice() {
+    let report = analyze_project(&fixture("dispatch-alternatives"), None, &[]).unwrap();
+    assert_eq!(report.workers.len(), 104);
+    for worker in &report.workers {
+        let name = worker.queue_name.as_deref().unwrap();
+        let filtered = name.ends_with("-filtered");
+        assert_eq!(worker.wildcard, !filtered, "{name}");
+        if filtered {
+            assert_eq!(worker.jobs, ["send-email", "send-text"], "{name}");
+        } else {
+            assert_eq!(worker.jobs, ["send-email"], "{name}");
+        }
+        let findings: Vec<_> = report
+            .check
+            .iter()
+            .filter(|f| f.queue_name.as_deref() == Some(name))
+            .map(|f| (f.kind.as_str(), f.job.as_deref()))
+            .collect();
+        if filtered {
+            assert_eq!(
+                findings,
+                [("unmatched-producer", Some("send-invoice"))],
+                "{name}"
+            );
+        } else {
+            assert!(findings.is_empty(), "{name}: {findings:?}");
+        }
+    }
+    for (job, file) in [("send-email", "email.ts"), ("send-text", "text.ts")] {
+        assert!(
+            report
+                .edges
+                .iter()
+                .any(|e| e.from.ends_with(&format!("#{job}")) && e.to == file),
+            "{job}"
+        );
+    }
+}
+
+#[test]
+fn dispatch_matrix_preserves_literal_edges_and_reachable_fallbacks() {
     let report = analyze_project(&fixture("processor-matrix"), None, &[]).unwrap();
     assert_eq!(report.workers.len(), 45);
     for worker in &report.workers {
         let name = worker.queue_name.as_deref().unwrap();
         let (source, form) = name.split_once('-').unwrap();
-        // Local equality and switch fallbacks retain main's findings pending #10106.
-        let wildcard = form == "mismatch"
-            || (matches!(source, "import" | "renamed" | "barrel")
-                && matches!(form, "after" | "else" | "default"));
+        // Other names reach a whole-job handoff in each fallback.
+        let wildcard = matches!(form, "mismatch" | "after" | "else" | "default");
+        if form != "mismatch" && matches!(source, "literal" | "local" | "alias") {
+            assert_eq!(worker.jobs, ["send"], "{name}");
+        }
         assert_eq!(worker.wildcard, wildcard, "{name}");
         let findings: Vec<_> = report
             .check
@@ -283,4 +411,43 @@ fn processor_scope_and_declaration_order_preserve_dispatch_coverage() {
     actual.sort();
     expected.sort();
     assert_eq!(actual, expected);
+}
+
+#[test]
+fn imported_name_guards_preserve_each_processor_alternative() {
+    let report = analyze_project(&fixture("dispatch-narrowed"), None, &[]).unwrap();
+    // 27 distinct selections per join, plus 24 second registrations.
+    assert_eq!(report.workers.len(), 159);
+    for worker in &report.workers {
+        let name = worker.queue_name.as_deref().unwrap();
+        let separate = name.contains("-separate-");
+        let filtered = name.ends_with("-filtered");
+        let exhaustive = filtered || (separate && name.ends_with("-absent"));
+        let has_job = |job: &str| {
+            report
+                .workers
+                .iter()
+                .any(|w| w.queue_name == worker.queue_name && w.jobs.iter().any(|j| j == job))
+        };
+        assert!(has_job("send-email"), "{name}");
+        assert_eq!(has_job("send-text"), filtered, "{name}");
+        if !separate {
+            assert_eq!(worker.wildcard, !exhaustive, "{name}");
+        }
+        let findings: Vec<_> = report
+            .check
+            .iter()
+            .filter(|row| row.queue_name == worker.queue_name)
+            .map(|row| (row.kind.as_str(), row.job.as_deref()))
+            .collect();
+        if exhaustive {
+            assert_eq!(
+                findings,
+                [("unmatched-producer", Some("send-invoice"))],
+                "{name}"
+            );
+        } else {
+            assert!(findings.is_empty(), "{name}: {findings:?}");
+        }
+    }
 }

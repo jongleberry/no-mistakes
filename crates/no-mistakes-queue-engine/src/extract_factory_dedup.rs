@@ -37,7 +37,8 @@ pub(super) fn note_dedup_argument<'a>(
         line_number(visitor.source, call.span.start),
         job.clone(),
     );
-    if visitor.job_frames.is_empty() {
+    // Shared dispatch does not identify the source queue for a self-enqueue.
+    if visitor.job_frames.is_empty() || visitor.workers.shared_processor() {
         return;
     }
     let Some(job) = job else {

@@ -104,22 +104,22 @@ impl Parsed {
             .push((self.owner_path(owner), members, self.specialization(owner)));
     }
 
-    // Only a single named argument distinguishes these specializations.
-    // A parameter in a blanket implementation must still match every use.
+    // A bare const parameter also parses as a type path. Neither kind of
+    // parameter identifies a fixed specialization.
     fn specialization(&self, owner: &syn::TypePath) -> Option<String> {
         use syn::ext::IdentExt;
         let syn::PathArguments::AngleBracketed(args) = &owner.path.segments.last()?.arguments
         else {
             return None;
         };
-        if args.args.len() != 1 {
+        if self.block.is_some() || args.args.len() != 1 {
             return None;
         }
         let syn::GenericArgument::Type(syn::Type::Path(arg)) = args.args.first()? else {
             return None;
         };
         let name = arg.path.get_ident()?.unraw().to_string();
-        (!self.generic_types.contains(&name)).then_some(name)
+        (!self.generic_types.contains(&name) && !self.locals.contains(&name)).then_some(name)
     }
 
     fn owner_path(&self, owner: &syn::TypePath) -> super::ScopedPath {

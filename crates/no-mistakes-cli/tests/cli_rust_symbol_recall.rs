@@ -163,3 +163,28 @@ fn computed_include_can_borrow_an_otherwise_unreachable_receiver() {
         "{report}"
     );
 }
+
+#[test]
+fn specialization_arguments_keep_callers_across_spellings() {
+    let query = |args: &[&str]| query_fixture("rust-specialization-arguments", args);
+    let file = "src/methods.rs";
+    for (member, caller) in [
+        ("open", "src/calls.rs"),
+        ("read", "src/constant.rs"),
+        ("unlock", "src/renamed.rs"),
+    ] {
+        let report = query(&["dependents", &format!("{file}#{member}")]);
+        assert_eq!(report["files"][0]["path"], caller, "{report}");
+        let sites = query(&["call-sites", file, member]);
+        let impact = query(&[
+            "symbols",
+            file,
+            "--mode",
+            "signature-impact",
+            "--symbol",
+            member,
+        ]);
+        assert_eq!(sites["callSites"][0]["file"], caller, "{sites}");
+        assert_eq!(impact["productionCallers"][0]["file"], caller, "{impact}");
+    }
+}

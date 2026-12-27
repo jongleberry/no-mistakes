@@ -45,8 +45,9 @@ struct Trace<'n, 'a> {
     hops: Vec<(&'a Path, String)>,
     // Imports being followed. An import never explains its own path.
     open: Vec<&'a ScopedPath>,
-    /// The names that the module before them does not declare.
+    /// Candidate implementations behind an alias cycle, by file and member name.
     uncertain: BTreeSet<(PathBuf, String)>,
+    /// The names that the module before them does not declare.
     lost: BTreeSet<String>,
 }
 

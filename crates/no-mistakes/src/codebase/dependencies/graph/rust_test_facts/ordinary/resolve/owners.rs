@@ -14,6 +14,26 @@ struct Alternatives<'a> {
 
 pub(super) struct Aliases<'a>(FxHashMap<Owner<'a>, Alternatives<'a>>);
 
+// Only compare built-in types and the prelude String when nothing in this
+// module can shadow them. Other names can refer to the same type through
+// different aliases or imports, or stand for const arguments.
+pub(super) fn known_argument<'a>(
+    names: &Names<'_>,
+    node: usize,
+    argument: Option<&'a str>,
+) -> Option<&'a str> {
+    let name = argument?;
+    let module = &names.nodes[node];
+    if !module.globs.is_empty() || module.names.contains_key(name) {
+        return None;
+    }
+    match name {
+        "bool" | "char" | "str" | "String" | "f32" | "f64" | "i8" | "i16" | "i32" | "i64"
+        | "i128" | "isize" | "u8" | "u16" | "u32" | "u64" | "u128" | "usize" => Some(name),
+        _ => None,
+    }
+}
+
 impl<'a> Aliases<'a> {
     pub(super) fn new(names: &Names<'a>) -> Self {
         let mut aliases: FxHashMap<Owner, Alternatives> = fx_map();
@@ -26,6 +46,7 @@ impl<'a> Aliases<'a> {
                     continue;
                 }
                 for &node in mounts.get(&path.scope).into_iter().flatten() {
+                    let fixed = known_argument(names, node, argument.as_deref());
                     let hits = Trace::new(names).resolve(node, file, path, Kind::Other);
                     for hit in hits.into_iter().flatten() {
                         if let Found::Item(_, name, owner) = hit {
@@ -33,7 +54,7 @@ impl<'a> Aliases<'a> {
                                 .entry((node, alias))
                                 .or_default()
                                 .targets
-                                .push(((owner, name), argument.as_deref()));
+                                .push(((owner, name), fixed));
                         }
                     }
                 }

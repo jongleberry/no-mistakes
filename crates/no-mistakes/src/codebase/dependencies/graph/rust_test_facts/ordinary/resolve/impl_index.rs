@@ -3,7 +3,7 @@ use super::{Found, Kind, Trace};
 use crate::fx::{fx_map, FxHashMap};
 use std::path::Path;
 
-use super::owners::{Aliases, Owner};
+use super::owners::{known_argument, Aliases, Owner};
 
 type Members<'a> = FxHashMap<&'a str, Vec<(Option<&'a str>, &'a Path)>>;
 
@@ -26,7 +26,10 @@ impl<'a> ImplIndex<'a> {
         for (key, arg) in walk {
             if let Some(entries) = self.members.get(&key).and_then(|m| m.get(name)) {
                 for &(expected, file) in entries {
-                    if arg.is_none() || expected.is_none() || arg == expected {
+                    if arg
+                        .zip(expected)
+                        .is_none_or(|(actual, required)| actual == required)
+                    {
                         trace.files.push(file);
                         trace.hops.push((file, name.to_owned()));
                     }
@@ -78,10 +81,11 @@ pub(super) fn build_impl_index<'a>(names: &Names<'a>) -> ImplIndex<'a> {
                 continue;
             };
             for &node in nodes {
+                let fixed = known_argument(names, node, arg.as_deref());
                 if let Some(hits) = trace.resolve(node, impl_file, owner_path, Kind::Other) {
                     for hit in hits {
                         if let Found::Item(_, type_name, module) = hit {
-                            index.record((module, type_name), arg.as_deref(), members, impl_file);
+                            index.record((module, type_name), fixed, members, impl_file);
                         }
                     }
                 }

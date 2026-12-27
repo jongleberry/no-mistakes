@@ -1,0 +1,13 @@
+{
+  "name": "pkg",
+  "type": "module",
+  "exports": {
+    "./view": { "alpha": "./src/view.js" },
+    "./module": { "alpha": "./src/module.mjs" },
+    "./common": { "alpha": "./src/common.cjs" },
+    "./component": { "alpha": "./src/component.jsx" },
+    "./literal": { "alpha": "./src/literal.js" },
+    "./partial-*": { "alpha": "./src/prefix.js*" },
+    "./inactive": { "beta": "./src/inactive.js" }
+  }
+}

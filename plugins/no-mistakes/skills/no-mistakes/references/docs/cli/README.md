@@ -61,7 +61,8 @@ an error or a warning instead:
 | A file for `dependents`, `dependencies`, `related`, `flow` or `import-usages` | `not a file: scr/b.ts`, exit 2 (or a warning for an earlier Git deletion in list commands; see below) |
 | A file for `queues edges`, `queues related`, `server routes`, `server edges`, `server related`, or Node `serverContracts` (`files`/`roots`) | `not a file: scr/b.ts`, exit 2 (known queue nodes and `/`-prefixed route filters outside `--root` stay accepted, as do extensionless routes under `--root`) |
 | `FILE#NAME` for `dependents`, `dependencies --symbols`, `related` or `flow`, when `FILE` does not export `NAME` | ``src/b.ts exports no `nope` ``, exit 2 |
-| A changed file for `ci impact`, `impacted-checks` or `tests plan` | a warning that names the file, exit 0 |
+| A missing literal file such as `scr/b.ts` for `react analyze`, `react check`, `react usages`, `swift importers`, `swift test-targets`, `playwright related` or `playwright tests` | Exit 2 with the missing path |
+| A changed file for `ci impact`, `impacted-checks`, `tests impact` or `tests plan` | a warning that names the file, exit 0 |
 
 - A deleted file is valid while the Git index or `HEAD` has it. In `dependents`,
   `dependencies`, `related` and `import-usages`, a file deleted in an earlier
@@ -82,7 +83,7 @@ an error or a warning instead:
 - The certain warning (`not on disk; deleted in an earlier commit`) means that
   Git history confirmed an earlier deletion; omit the path if you want a clean
   run. The neutral warning (`not on disk and not known to Git: deleted earlier
-  or misspelled`), emitted by `ci impact`, `impacted-checks`, `tests plan`, and
+  or misspelled`), emitted by `ci impact`, `impacted-checks`, `tests impact`, `tests plan`, and
   by the four list queries in a shallow or unreadable Git repository, means the
   file was deleted earlier or its path is misspelled. Correct the path if it is
   a typo. If an earlier commit deleted the file, ignore the warning, or pass
@@ -106,8 +107,6 @@ an error or a warning instead:
   local function or class name (such as `src/b.ts#Button`).
 - The Node API functions reject or warn in the same cases. Their root error
   starts with `invalid root: `.
-- `tests impact` and the React, Swift and Playwright commands check only
-  `--root`. Check their file arguments yourself.
 
 ## Exit-code contract
 

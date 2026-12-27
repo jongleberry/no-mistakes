@@ -1,0 +1,94 @@
+fn lang_name_files(
+    facts: &LangFactMap,
+    kind: EdgeKind,
+    declaration: &Path,
+    name: &str,
+    linked: &BTreeSet<PathBuf>,
+) -> BTreeSet<PathBuf> {
+    let mut sources = BTreeSet::new();
+    let Some(target) = facts.files.get(declaration) else {
+        return sources;
+    };
+    if !facts
+        .declarations
+        .get(name)
+        .is_some_and(|paths| paths.contains(declaration))
+    {
+        return sources;
+    }
+    for file in linked.iter().filter_map(|path| facts.files.get(path)) {
+        if file.path == declaration
+            || (kind != EdgeKind::PythonReference
+                && !file.references.iter().any(|item| item == name))
+        {
+            continue;
+        }
+        let matched = if kind == EdgeKind::RustUse {
+            rust_name_matches(facts, file, target, name)
+        } else {
+            reference_target_allowed(kind, facts, file, target, name, (&[], &[]))
+                || rust_name_is_open(kind, facts, file, target, name)
+        };
+        if matched {
+            sources.insert(file.path.clone());
+        }
+    }
+    sources
+}
+
+fn rust_name_matches(
+    facts: &LangFactMap,
+    file: &LangFileFacts,
+    target: &LangFileFacts,
+    name: &str,
+) -> bool {
+    let fallback = || {
+        reference_target_allowed(EdgeKind::RustUse, facts, file, target, name, (&[], &[]))
+            || rust_name_is_open(EdgeKind::RustUse, facts, file, target, name)
+    };
+    let (Some(src_members), Some(dst_members)) = (
+        facts.rust_members.get(&file.path),
+        facts.rust_members.get(&target.path),
+    ) else {
+        return fallback();
+    };
+    if !src_members.mounted || !dst_members.mounted {
+        return fallback();
+    }
+    if target
+        .re_exports
+        .iter()
+        .any(|item| item.exported == name && !item.resolved)
+    {
+        return fallback();
+    }
+    let source_pkgs = compiling_packages(EdgeKind::RustUse, facts, file, &[]);
+    let target_pkgs = compiling_packages(EdgeKind::RustUse, facts, target, &[]);
+    if name_match(facts, source_pkgs.as_deref(), target_pkgs.as_deref()) == NameMatch::Open {
+        return fallback();
+    }
+    let unraw = name.strip_prefix("r#").unwrap_or(name);
+    if src_members.has_named_item(&target.path, unraw) {
+        return true;
+    }
+    if dst_members.has_impl_member(name)
+        && Written::new(facts, file).impl_proven_with(
+            target,
+            Some(dst_members),
+            name,
+            false,
+            src_members.has_written_after(name),
+        )
+    {
+        return true;
+    }
+    if dst_members.has_impl_method(name) && src_members.method_calls.contains(name) {
+        return fallback();
+    }
+    if file.capture_lines.contains_key(name) || src_members.has_opaque_ref(name) {
+        return fallback();
+    }
+    rust_name_is_open(EdgeKind::RustUse, facts, file, target, name)
+}
+
+include!("rust_symbol_dependents.rs");

@@ -78,6 +78,8 @@ pub(super) fn is_router_type(raw: &str) -> bool {
             | "chi.Router"
             | "chi.Mux"
             | "gin.Engine"
+            | "gin.IRouter"
+            | "gin.IRoutes"
             | "gin.RouterGroup"
             | "echo.Echo"
             | "echo.Group"

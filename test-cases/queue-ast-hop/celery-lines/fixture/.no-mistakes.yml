@@ -1,0 +1,4 @@
+tests:
+  python: { packages: [app] }
+projects:
+  app: { root: app, queues: { enqueues: ["**/*.py"], workers: ["**/*.py"] } }

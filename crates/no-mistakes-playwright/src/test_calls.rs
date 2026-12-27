@@ -3,6 +3,7 @@ use oxc_ast::ast::{Argument, CallExpression, Expression};
 
 mod call_context_index;
 mod hook;
+pub(crate) mod registration;
 use crate::facts::occurrence;
 pub use call_context_index::{build_call_context_index, CallContext};
 pub use hook::{hook_callback, HookKind};
@@ -20,16 +21,7 @@ pub fn test_callback_status(call: &CallExpression<'_>) -> Option<TestStatus> {
         return Some(TestStatus::Conditional);
     }
 
-    let path = ast::expression_path(&call.callee)?;
-    if !is_playwright_test_path(&path) {
-        return None;
-    }
-
-    if is_non_runnable_path(&path) {
-        return non_runnable_callback_status(call, &path);
-    }
-
-    Some(TestStatus::Active)
+    registration::status(call, &ast::expression_path(&call.callee)?)
 }
 
 pub fn test_callback_traversal(
@@ -106,16 +98,28 @@ fn non_runnable_annotation_status(
     }
 }
 
+pub(crate) fn is_fixture_modifier(member: &str) -> bool {
+    is_test_modifier(member) && !matches!(member, "describe" | "serial" | "parallel" | "step")
+}
+
+pub(crate) fn is_test_modifier(member: &str) -> bool {
+    is_registration_modifier(member)
+        || matches!(
+            member,
+            "afterEach" | "afterAll" | "step" | "beforeEach" | "beforeAll" | "fail"
+        )
+}
+
+fn is_registration_modifier(member: &str) -> bool {
+    matches!(
+        member,
+        "describe" | "only" | "skip" | "fixme" | "slow" | "serial" | "parallel"
+    )
+}
+
 fn is_playwright_test_path(parts: &[String]) -> bool {
     matches!(parts.first().map(String::as_str), Some("test"))
-        && (parts.len() == 1
-            || parts.iter().any(|part| part == "describe")
-            || parts.iter().any(|part| {
-                matches!(
-                    part.as_str(),
-                    "only" | "skip" | "fixme" | "slow" | "serial" | "parallel"
-                )
-            }))
+        && (parts.len() == 1 || parts.iter().any(|part| is_registration_modifier(part)))
 }
 
 fn is_non_runnable_path(parts: &[String]) -> bool {

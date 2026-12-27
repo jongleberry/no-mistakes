@@ -374,7 +374,7 @@ Jest uses `moduleNameMapper`. If the selected package entry loads
 `import("./pollen.js")`, mock that dependency even when the TypeScript
 source has no dynamic import.
 
-An uncertain mapping produces `unanalyzable` at the import with
+An uncertain mapping produces `unanalyzable` on line 1 of the importing file with
 “Cannot determine whether the runner loads a workspace entry”. Replace a
 computed alias such as `alias: makeAliases()` with a literal mapping that
 matches the intended test target, for example

@@ -2,7 +2,11 @@ fn awaited_module(expr: &Expression<'_>) -> Option<String> {
     let Expression::AwaitExpression(wait) = expr else {
         return None;
     };
-    let Expression::ImportExpression(import) = &wait.argument else {
+    literal_import_module(&wait.argument)
+}
+
+fn literal_import_module(expr: &Expression<'_>) -> Option<String> {
+    let Expression::ImportExpression(import) = expr else {
         return None;
     };
     if import.options.is_some() {

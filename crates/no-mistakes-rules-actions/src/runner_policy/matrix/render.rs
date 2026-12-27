@@ -7,7 +7,7 @@ use std::collections::BTreeSet;
 mod lookup;
 #[path = "render_scalar.rs"]
 mod scalar;
-use lookup::lookup_path;
+pub(super) use lookup::lookup_path;
 pub use lookup::{lookup_value_path, LookupBudget, LookupError, MAX_LOOKUP_WORK};
 pub use scalar::scalar_string;
 

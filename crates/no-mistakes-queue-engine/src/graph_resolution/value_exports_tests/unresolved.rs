@@ -5,10 +5,8 @@ use std::path::PathBuf;
 
 #[test]
 fn unresolved_missing_ambiguous_and_cyclic_reexports_keep_seen_exports() {
-    let ambig = FileFacts {
-        star_exports: vec!["./a".into(), "./b".into()],
-        ..Default::default()
-    };
+    let mut ambig = FileFacts::default();
+    ambig.star_exports = vec!["./a".into(), "./b".into()];
     let mut local_reexport = FileFacts::default();
     local_reexport.reexports.extend([
         ("sweep".into(), "sweep".into()),

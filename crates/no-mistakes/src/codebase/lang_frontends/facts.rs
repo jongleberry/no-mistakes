@@ -31,6 +31,8 @@ pub(crate) struct LangFileFacts {
     pub http_call_facts: Vec<super::http_evidence::NativeHttpCallFact>,
     pub queue_enqueues: Vec<String>,
     pub queue_workers: Vec<String>,
+    pub enqueue_lines: Vec<usize>,
+    pub worker_lines: Vec<usize>,
     pub mods: Vec<String>,
 }
 pub(crate) use super::rust_members::RustMembers;

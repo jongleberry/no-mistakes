@@ -5,7 +5,7 @@
 //! declaration starts, and becomes an index into `facts.workers` only in
 //! [`WorkerOwners::settle`], after the walk has recorded every worker. Its
 //! caller supplies the one declaration-start-to-index map.
-use crate::extract_model::{FileFacts, SweepCall};
+use crate::extract_model::{FileData, SweepCall};
 use no_mistakes_ts_facts::fx::{FxHashMap, FxHashSet};
 use std::ops::Range;
 
@@ -66,7 +66,7 @@ impl WorkerOwners {
     }
 
     /// A declaration that recorded no worker owns nothing.
-    pub(crate) fn settle(&mut self, facts: &mut FileFacts, recorded: &FxHashMap<u32, usize>) {
+    pub(crate) fn settle(&mut self, facts: &mut FileData, recorded: &FxHashMap<u32, usize>) {
         for (at, worker) in self.producers.drain(..) {
             facts.producers[at].worker_index = recorded.get(&worker).copied();
         }

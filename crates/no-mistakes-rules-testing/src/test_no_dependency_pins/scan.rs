@@ -1,12 +1,12 @@
 use super::{CompiledOptions, CompiledPattern, RULE_ID};
-use assertion_ranges::{assertion_start, is_code, source_ranges_for_file, SourceRanges};
+use assertion_ranges::{assertion_start, is_code, source_ranges_for_file};
 use delimiters::{has_matching_raw_entry_delimiters, has_matching_version_delimiters};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use raw_literal_arg::{
     is_direct_argument as raw_literal_is_direct_argument, is_version_field_assertion,
 };
 use regex::{Match, Regex};
-use std::sync::LazyLock;
+use std::{cell::LazyCell, sync::LazyLock};
 
 mod assertion_ranges;
 mod delimiters;
@@ -23,21 +23,17 @@ use synthetic::only_zero_versions;
 
 pub(super) fn check_source(file: &str, content: &str, opts: &CompiledOptions) -> Vec<RuleFinding> {
     let mut found = Vec::new();
-    let ranges = if opts
-        .patterns
-        .iter()
-        .any(|pattern| pattern.multiline || regex_literals::applies(file, pattern))
-    {
-        let syntax = jsx_text_ranges::collect(file, content);
+    let syntax = LazyCell::new(|| jsx_text_ranges::collect(file, content));
+    let ranges = LazyCell::new(|| {
+        if !file.ends_with(".tsx") && !file.ends_with(".jsx") {
+            return source_ranges_for_file(file, content);
+        }
         let lexical_source = jsx_text_ranges::mask(content, &syntax.jsx);
         let mut ranges = source_ranges_for_file(file, &lexical_source);
-        ranges.non_code.extend(syntax.jsx);
-        ranges.comments = syntax.comments;
+        ranges.non_code.extend_from_slice(&syntax.jsx);
         merge_ranges(&mut ranges.non_code);
         ranges
-    } else {
-        SourceRanges::default()
-    };
+    });
     for pattern in &opts.patterns {
         if pattern.multiline {
             for captures in pattern.regex.captures_iter(content) {
@@ -98,13 +94,13 @@ pub(super) fn check_source(file: &str, content: &str, opts: &CompiledOptions) ->
                 found.push(Found::whole(finding(file, line, pattern, &normalized)));
             }
         } else {
-            let comments = if regex_literals::applies(file, pattern) {
-                ranges.comments.as_slice()
-            } else {
-                &[]
-            };
-            scan_lines(file, content, pattern, comments, &mut found);
-            regex_literals::scan(file, content, pattern, &ranges.regexes, &mut found);
+            let action = regex_literals::applies(file, pattern);
+            let report = |offset| !action || is_code(&syntax.comments, offset);
+            scan_lines(file, content, pattern, report, &mut found);
+            // A literal action ref in a JS regex needs an escaped path separator.
+            if action && content.contains(r"\/") && content.contains('@') {
+                regex_literals::scan(file, content, pattern, &ranges.regexes, &mut found);
+            }
         }
     }
     into_findings(found)

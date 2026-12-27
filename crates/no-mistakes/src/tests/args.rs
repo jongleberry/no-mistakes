@@ -85,7 +85,8 @@ pub struct PlanArgs {
     #[arg(long = "diff-command", conflicts_with_all = ["diff", "diff_stdin"])]
     pub diff_command: Option<String>,
 
-    /// file#export entrypoints to trace (union of all). Symbol suffixes require --symbols.
+    /// File entrypoints to trace (union of all). Generic plans require --symbols for file#export.
+    /// Named framework plans warn and skip symbol traversal with or without --symbols.
     #[arg(long = "entrypoint")]
     pub entrypoints: Vec<String>,
 
@@ -93,7 +94,7 @@ pub struct PlanArgs {
     #[arg(skip)]
     pub entrypoint_symbols: Vec<Option<String>>,
 
-    /// Include exported symbol nodes for entrypoint traversal.
+    /// Include exported symbol nodes for generic plan entrypoint traversal.
     #[arg(long = "symbols", default_value_t = false)]
     pub include_symbols: bool,
 

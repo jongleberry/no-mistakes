@@ -30,3 +30,13 @@ class Price(val size: Int) {
         fun small(value: Int) = value == 0 || value == 1
     }
 }
+
+class Flag(val n: Int) {
+    constructor(flag: Boolean) : this(if (flag) 1 else 0)
+}
+
+fun outer(flag: Boolean) {
+    class Local {
+        val value = if (flag) 1 else 0
+    }
+}

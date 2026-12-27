@@ -9,9 +9,7 @@ pub(super) fn event(node: Node<'_>, source: &str) -> Event {
     match node.kind() {
         "class_declaration" | "object_declaration" | "companion_object" => Event::Enter(name()),
         "function_declaration" if has_child(node, "function_body") => Event::Callable(name()),
-        "secondary_constructor" if has_child(node, "block") => {
-            Event::Callable("constructor".into())
-        }
+        "secondary_constructor" => Event::Callable("constructor".into()),
         "anonymous_initializer" => Event::Callable("init".into()),
         "getter" | "setter" if has_child(node, "function_body") => {
             Event::Callable(node.kind().into())

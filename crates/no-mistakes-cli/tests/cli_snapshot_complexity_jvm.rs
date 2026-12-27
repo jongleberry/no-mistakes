@@ -48,10 +48,11 @@ fn java_constructor_switch_and_nested_lambda() {
 #[test]
 fn kotlin_when_elvis_and_separate_callable_scopes() {
     let messages = check_language("kotlin");
-    assert_eq!(messages.len(), 6, "{messages:?}");
+    assert_eq!(messages.len(), 7, "{messages:?}");
     for expected in [
         "Case::price` has cyclomatic complexity 5",
         "Case::price::<closure>` has cyclomatic complexity 2",
+        "Flag::constructor` has cyclomatic complexity 2",
         "Price::init` has cyclomatic complexity 2",
         "Price::constructor` has cyclomatic complexity 2",
         "Price::getter` has cyclomatic complexity 2",

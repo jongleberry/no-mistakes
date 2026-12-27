@@ -1,4 +1,4 @@
-use super::{binding_name, binding_names, Calls, Origin};
+use super::{binding_name, binding_names, Calls, Flow, Origin};
 use oxc_ast::ast::{ArrowFunctionExpression, FormalParameters, Function};
 use oxc_ast_visit::Visit;
 use std::collections::HashSet;
@@ -19,48 +19,42 @@ impl Helper<'_> {
 }
 
 pub(super) enum Step<'a> {
-    Enter(Helper<'a>, bool),
-    Leave((u32, bool, Option<u32>)),
+    Enter(Helper<'a>, Vec<Flow>),
+    Leave((u32, Vec<Flow>, Option<u32>)),
 }
 
 impl<'a> Calls<'a> {
-    fn parameters(&mut self, params: &FormalParameters<'_>, request: bool) {
+    fn parameters(&mut self, params: &FormalParameters<'_>, values: &[Flow]) {
         for (index, param) in params.items.iter().enumerate() {
             for name in binding_names(&param.pattern) {
-                let origin = match (request, index, binding_name(&param.pattern)) {
-                    (true, 0, Some(_)) => Origin::Request,
-                    (true, 1, Some(_)) => Origin::Response,
-                    _ => Origin::Unknown,
-                };
-                self.bind(name, origin);
+                let flow = values.get(index).copied().unwrap_or_default();
+                self.bind(name, Origin::Value(flow));
             }
         }
         if let Some(rest) = &params.rest {
             if let Some(name) = binding_name(&rest.rest.argument) {
-                self.bind(
-                    name,
-                    if request && params.items.is_empty() {
-                        Origin::Rest
-                    } else {
-                        Origin::Unknown
-                    },
-                );
+                let tail = values.get(params.items.len()..).unwrap_or_default();
+                self.bind(name, Origin::Value(Flow::collect(tail)));
             }
         }
     }
 
-    pub(super) fn follow(&mut self, target: Origin<'a>) {
+    pub(super) fn follow(&mut self, target: Origin<'a>, values: Vec<Flow>) {
+        let pair = Flow::collect(&values) == Flow::Pair;
         let Origin::Targets(targets) = target else {
-            self.forwarded = true;
+            self.forwarded |= pair;
             return;
         };
-        self.forwarded |= targets.unknown || !targets.modules.is_empty();
-        self.sources.extend(targets.modules);
+        if pair {
+            self.forwarded |= targets.unknown || !targets.modules.is_empty();
+            self.sources.extend(targets.modules);
+        }
+        // Even a single parameter can complete a pair with a captured value.
         self.pending.extend(
             targets
                 .helpers
                 .into_values()
-                .map(|helper| Step::Enter(helper, true)),
+                .map(|helper| Step::Enter(helper, values.clone())),
         );
     }
 
@@ -81,41 +75,34 @@ impl<'a> Calls<'a> {
             let (start, scope) = helper.location();
             // A helper can be read as a closure and again with request
             // parameters. Its nested closures capture different bindings.
-            let start = (start, request, self.scopes[scope].request_owner);
+            let start = (start, request.clone(), self.scopes[scope].request_owner);
             if finished.contains(&start) {
                 continue;
             }
-            if !active.insert(start) {
-                self.forwarded = true;
+            if !active.insert(start.clone()) {
+                self.forwarded |= Flow::collect(&request) == Flow::Pair;
                 continue;
             }
-            self.pending.push(Step::Leave(start));
+            self.pending.push(Step::Leave(start.clone()));
             // Resolve captured names where the helper was defined.
             self.current = scope;
             self.push_scope();
-            if request {
+            if !request.is_empty() {
                 self.scopes[self.current].request_owner = Some(start.0);
             }
             match helper {
                 Helper::Function(func, _) => {
-                    self.parameters(&func.params, request);
+                    self.parameters(&func.params, &request);
                     self.visit_formal_parameters(&func.params);
-                    self.bind(
-                        "arguments".into(),
-                        if request {
-                            Origin::Rest
-                        } else {
-                            Origin::Unknown
-                        },
-                    );
+                    self.bind("arguments".into(), Origin::Value(Flow::collect(&request)));
                     if let Some(body) = &func.body {
                         self.visit_function_body(body);
                     } else {
-                        self.forwarded = true;
+                        self.forwarded |= Flow::collect(&request) == Flow::Pair;
                     }
                 }
                 Helper::Arrow(arrow, _) => {
-                    self.parameters(&arrow.params, request);
+                    self.parameters(&arrow.params, &request);
                     self.visit_formal_parameters(&arrow.params);
                     self.visit_arrow_function_body(&arrow.body);
                 }

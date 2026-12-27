@@ -1,13 +1,11 @@
 use super::super::server_module_from_require;
-use super::{Calls, Helper};
+use super::{Calls, Flow, Helper};
 use oxc_ast::ast::Expression;
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Default)]
 pub(super) enum Origin<'a> {
-    Request,
-    Response,
-    Rest,
+    Value(Flow),
     #[default]
     Unknown,
     Targets(Targets<'a>),
@@ -20,6 +18,7 @@ pub(super) struct Targets<'a> {
     pub(super) helpers: BTreeMap<u32, Helper<'a>>,
     pub(super) modules: BTreeSet<String>,
     pub(super) unknown: bool,
+    pub(super) flow: Flow,
 }
 
 impl<'a> Origin<'a> {
@@ -48,7 +47,8 @@ impl<'a> Origin<'a> {
     fn targets(self) -> Targets<'a> {
         match self {
             Self::Targets(targets) => targets,
-            _ => Targets {
+            value => Targets {
+                flow: value.flow(),
                 unknown: true,
                 ..Targets::default()
             },
@@ -61,6 +61,7 @@ impl<'a> Origin<'a> {
         targets.modules.extend(other.modules);
         targets.helpers.extend(other.helpers);
         targets.unknown |= other.unknown;
+        targets.flow = targets.flow.combine(other.flow);
         Self::Targets(targets)
     }
 }
@@ -74,6 +75,9 @@ impl<'a> Calls<'a> {
                     .find_map(|index| self.scopes[index].bindings.get(id.name.as_str()))
                     .cloned()
                     .unwrap_or_default()
+            }
+            Expression::ArrayExpression(_) | Expression::ObjectExpression(_) => {
+                Origin::Value(self.flow(expr))
             }
             Expression::ArrowFunctionExpression(arrow) => {
                 Origin::local(Helper::Arrow(arrow, self.current))

@@ -1,9 +1,11 @@
 mod dispatch;
+mod flow;
 mod helper;
 mod origin;
 
 use super::super::helpers::{binding_name, binding_names};
 use crate::server_routes_extract::model::FileFacts;
+use flow::Flow;
 use helper::{Helper, Step};
 use origin::Origin;
 use oxc_ast::ast::{
@@ -39,7 +41,10 @@ pub(super) fn sources<'a>(
         };
         (assign.span == export).then_some(&assign.right)
     });
-    calls.follow(value.map(|expr| calls.origin(expr)).unwrap_or_default());
+    calls.follow(
+        value.map(|expr| calls.origin(expr)).unwrap_or_default(),
+        vec![Flow::Request, Flow::Response, Flow::Next],
+    );
     calls.run();
     // A dynamic target still warrants a warning, even without a known child.
     calls.forwarded.then(|| calls.sources.into_iter().collect())
@@ -146,7 +151,7 @@ impl<'a> Visit<'a> for Calls<'a> {
         if self.in_handler {
             self.pending.push(Step::Enter(
                 Helper::Function(self.alloc(func), self.current),
-                false,
+                Vec::new(),
             ));
         }
     }
@@ -155,7 +160,7 @@ impl<'a> Visit<'a> for Calls<'a> {
         if self.in_handler {
             self.pending.push(Step::Enter(
                 Helper::Arrow(self.alloc(arrow), self.current),
-                false,
+                Vec::new(),
             ));
         }
     }
@@ -163,21 +168,15 @@ impl<'a> Visit<'a> for Calls<'a> {
     fn visit_tagged_template_expression(&mut self, expr: &TaggedTemplateExpression<'a>) {
         if self.in_handler {
             let tag = self.alloc(expr);
-            if tag
-                .quasi
-                .expressions
-                .iter()
-                .any(|expr| self.may_forward(expr))
-            {
-                self.follow(self.origin(&tag.tag));
-            }
+            self.tagged(tag);
         }
         walk::walk_tagged_template_expression(self, expr);
     }
 
     fn visit_new_expression(&mut self, expr: &oxc_ast::ast::NewExpression<'a>) {
-        if self.in_handler && self.forwards_request(&self.alloc(expr).arguments) {
-            self.follow(self.origin(self.alloc(&expr.callee)));
+        if self.in_handler {
+            let expr = self.alloc(expr);
+            self.invoke(&expr.callee, &expr.arguments);
         }
         walk::walk_new_expression(self, expr);
     }
@@ -189,7 +188,8 @@ impl<'a> Visit<'a> for Calls<'a> {
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         if self.in_handler {
-            self.dispatch(self.alloc(call));
+            let call = self.alloc(call);
+            self.invoke(&call.callee, &call.arguments);
         }
         walk::walk_call_expression(self, call);
     }

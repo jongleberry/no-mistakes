@@ -296,6 +296,11 @@ fn inline_commonjs_router_warns_when_a_wrapper_forwards_to_another_module() {
     for case in [
         "inline-spread-list",
         "inline-rewrite",
+        "inline-carrier-array",
+        "inline-carrier-object",
+        "inline-helper-reverse",
+        "inline-helper-response",
+        "inline-assign-pair",
         "inline-partial",
         "inline-forward",
         "inline-cjs-barrel",
@@ -371,6 +376,18 @@ fn inline_commonjs_router_skips_middleware_that_answers_or_calls_next() {
     for case in [
         "inline-next",
         "inline-var-next",
+        "inline-denied",
+        "inline-caught",
+        "inline-promise-auth",
+        "inline-message",
+        "inline-body-auth",
+        "inline-jwt",
+        "inline-http-error",
+        "inline-id-tag",
+        "inline-methods",
+        "inline-one-side",
+        "inline-helper-fields",
+        "inline-logging",
         "inline-controls",
         "inline-helper-next",
         "inline-helper-inner",
@@ -409,6 +426,7 @@ fn inline_commonjs_router_tracks_both_possible_children_of_a_wrapper() {
 #[test]
 fn inline_commonjs_router_warns_without_guessing_an_unknown_target() {
     for (case, wrapper) in [
+        ("inline-unknown-h", "wrap.js"),
         ("inline-unknown", "wrap.js"),
         ("inline-helper-cycle", "wrap.js"),
         ("inline-helper-unavailable", "wrap.ts"),
@@ -426,20 +444,4 @@ fn inline_commonjs_router_warns_without_guessing_an_unknown_target() {
         assert!(unrelated.diagnostics.is_empty());
         assert_eq!(unrelated.routes[0].route, "/bolts");
     }
-}
-
-#[test]
-fn inline_commonjs_router_unknown_verifier_receives_the_entire_request() {
-    let root = fixture("inline-logging");
-    let all = analyze_project(&root, None, &[]).unwrap();
-    assert_eq!(all.diagnostics.len(), 1);
-    assert_eq!(
-        all.diagnostics[0].message,
-        "Cannot resolve CommonJS router export"
-    );
-    // Only the separate goods mount has a known child.
-    let selected = analyze_project(&root, None, &["goods.js".into()]).unwrap();
-    assert!(selected.diagnostics.is_empty());
-    assert_eq!(selected.routes, all.routes);
-    assert_eq!(selected.routes[0].route, "/market/bolts");
 }

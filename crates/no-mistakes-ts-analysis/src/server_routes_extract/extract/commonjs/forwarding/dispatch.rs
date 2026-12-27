@@ -1,25 +1,61 @@
-use super::{Calls, Origin, Step};
-use oxc_ast::ast::{Argument, CallExpression, Expression, ObjectPropertyKind};
+use super::{Calls, Flow, Origin};
+use oxc_ast::ast::{Argument, Expression, TaggedTemplateExpression};
 
 impl<'a> Calls<'a> {
-    pub(super) fn dispatch(&mut self, call: &'a CallExpression<'a>) {
-        let mut target = &call.callee;
+    pub(super) fn invoke(&mut self, mut target: &'a Expression<'a>, args: &'a [Argument<'a>]) {
+        let mut apply = false;
+        let mut args = args;
         if let Some(member) = target.get_inner_expression().as_member_expression() {
             let property = no_mistakes_ts_facts::ast::member_property_name(member);
             if matches!(property.as_deref(), Some("call" | "apply" | "bind")) {
                 target = member.object();
+                args = args.get(1..).unwrap_or_default();
+                apply = property.as_deref() == Some("apply");
+            }
+        }
+        let mut values = Vec::new();
+        for arg in args {
+            let (expr, spread) = match arg {
+                Argument::SpreadElement(spread) => (&spread.argument, true),
+                _ => {
+                    let Some(expr) = arg.as_expression() else {
+                        continue;
+                    };
+                    // A named callback can close over the original pair.
+                    if matches!(expr.get_inner_expression(), Expression::Identifier(_)) {
+                        self.capture(self.origin(expr));
+                    }
+                    (expr, apply)
+                }
+            };
+            let flow = self.flow(expr);
+            if spread && flow == Flow::Pair {
+                values.extend([Flow::Request, Flow::Response]);
+            } else {
+                values.push(flow);
+            }
+        }
+        self.dispatch(target, values);
+    }
+
+    pub(super) fn tagged(&mut self, tag: &'a TaggedTemplateExpression<'a>) {
+        let mut values = vec![Flow::None]; // Template strings precede the substitutions.
+        values.extend(tag.quasi.expressions.iter().map(|expr| self.flow(expr)));
+        self.dispatch(&tag.tag, values);
+    }
+
+    fn dispatch(&mut self, target: &'a Expression<'a>, values: Vec<Flow>) {
+        if let Some(member) = target.get_inner_expression().as_member_expression() {
+            let object = member.object().get_inner_expression();
+            if matches!(self.flow(object), Flow::Request | Flow::Response)
+                || matches!(object, Expression::Identifier(id) if id.name == "console")
+            {
+                return;
             }
         }
         let origin = self.origin(target);
-        if self.forwards_request(&call.arguments) {
-            self.follow(origin);
-        } else {
-            self.capture(origin);
-        }
-        for arg in &call.arguments {
-            if let Some(expr) = arg.as_expression() {
-                self.capture(self.origin(expr));
-            }
+        if origin.flow() != Flow::Next {
+            self.follow(origin, values);
         }
     }
 
@@ -29,51 +65,8 @@ impl<'a> Calls<'a> {
                 targets
                     .helpers
                     .into_values()
-                    .map(|helper| Step::Enter(helper, false)),
+                    .map(|helper| super::Step::Enter(helper, Vec::new())),
             );
-        }
-    }
-
-    pub(super) fn forwards_request(&self, args: &'a [Argument<'a>]) -> bool {
-        args.iter().any(|arg| {
-            arg.as_expression()
-                .is_none_or(|expr| self.may_forward(expr))
-        })
-    }
-
-    // A spread, a write or even one unknown helper argument can carry the
-    // request. Only discard values that cannot be a handler argument.
-    pub(super) fn may_forward(&self, expr: &'a Expression<'a>) -> bool {
-        match expr.get_inner_expression() {
-            Expression::StringLiteral(_)
-            | Expression::NumericLiteral(_)
-            | Expression::BooleanLiteral(_)
-            | Expression::NullLiteral(_)
-            | Expression::BigIntLiteral(_)
-            | Expression::TemplateLiteral(_)
-            | Expression::FunctionExpression(_)
-            | Expression::ArrowFunctionExpression(_) => false,
-            Expression::ObjectExpression(object) => {
-                object.properties.iter().any(|entry| match entry {
-                    ObjectPropertyKind::ObjectProperty(property) => {
-                        self.may_forward(&property.value)
-                    }
-                    _ => true,
-                })
-            }
-            Expression::ArrayExpression(array) => array.elements.iter().any(|item| {
-                item.as_expression()
-                    .is_none_or(|expr| self.may_forward(expr))
-            }),
-            Expression::StaticMemberExpression(member)
-                if matches!(self.origin(&member.object), Origin::Request) =>
-            {
-                !matches!(
-                    member.property.name.as_str(),
-                    "url" | "method" | "user" | "path"
-                )
-            }
-            _ => true,
         }
     }
 }

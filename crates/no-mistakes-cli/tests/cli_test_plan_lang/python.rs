@@ -397,6 +397,25 @@ fn an_import_from_outside_an_unlisted_folder_is_reported() {
 
 /// `tests/conftest.py` has a hook and calls the Go route over HTTP.
 #[test]
+fn go_test_declarations_stay_local() {
+    let root = fixture("issue-9923");
+    for (file, expected) in [
+        ("web/web.go", &["store/store.go"][..]),
+        ("store/store.go", &[]),
+        ("web/web_test.go", &["store/store.go", "web/helper_test.go", "web/web.go"]),
+    ] {
+        let args = ["dependencies", file, "--depth", "1", "--format", "paths"];
+        let output = query(&root, DEFAULT, &args);
+        let mut files = output.lines().collect::<Vec<_>>();
+        files.sort_unstable();
+        assert_eq!(files, expected, "{file}");
+    }
+    let result = super::plan("go", &root, "core/core.go");
+    assert_eq!(selected(&result), ["store/store_test.go"]);
+    assert_eq!(result["fallback_triggered"], false);
+}
+
+#[test]
 fn an_unknown_conftest_does_not_widen_a_go_plan() {
     let root = fixture("python-test-helpers/mixed");
     let go = super::plan("go", &root, "orders/orders.go");
@@ -419,23 +438,4 @@ fn ignored_changed_python_tests_include_their_helpers() {
         let report = query(&root, DEFAULT, &["impacted-checks", changed, "--format", "json"]);
         assert_eq!(report.contains("web/cart.test.ts"), vitest, "{changed}: {report}");
     }
-}
-
-#[test]
-fn go_test_declarations_stay_local() {
-    let root = fixture("issue-9923");
-    for (file, expected) in [
-        ("web/web.go", &["store/store.go"][..]),
-        ("store/store.go", &[]),
-        ("web/web_test.go", &["store/store.go", "web/helper_test.go", "web/web.go"]),
-    ] {
-        let args = ["dependencies", file, "--depth", "1", "--format", "paths"];
-        let output = query(&root, DEFAULT, &args);
-        let mut files = output.lines().collect::<Vec<_>>();
-        files.sort();
-        assert_eq!(files, expected, "{file}");
-    }
-    let result = super::plan("go", &root, "core/core.go");
-    assert_eq!(selected(&result), ["store/store_test.go"]);
-    assert_eq!(result["fallback_triggered"], false);
 }

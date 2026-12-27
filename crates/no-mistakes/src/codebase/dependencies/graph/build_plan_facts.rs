@@ -12,6 +12,7 @@ fn allowed_requests_language_frontends(allowed: &HashSet<EdgeKind>) -> bool {
         EdgeKind::RubyRequire,
         EdgeKind::RubyReference,
         EdgeKind::PhpUse,
+        EdgeKind::PhpReference,
         EdgeKind::PhpPackage,
         EdgeKind::JavaImport,
         EdgeKind::JavaReference,

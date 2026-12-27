@@ -39,14 +39,9 @@ impl CorrespondenceFacts {
             })
             .collect();
         // Go names come from the tree the fact pass already parsed.
-        let mut result = Self::default();
+        let mut result = Self::php_only(facts);
         for (path, file) in &facts.go.files {
             if let Some(names) = file.go_names.as_deref() {
-                result.subjects.insert(path.clone(), names.clone());
-            }
-        }
-        for (path, file) in &facts.php.files {
-            if let Some(names) = file.php_names.as_deref() {
                 result.subjects.insert(path.clone(), names.clone());
             }
         }
@@ -56,6 +51,16 @@ impl CorrespondenceFacts {
             }
             if let Some(kotlin) = kotlin {
                 result.kotlin.insert(path, kotlin);
+            }
+        }
+        result
+    }
+
+    pub(super) fn php_only(facts: &CollectedLangFacts) -> Self {
+        let mut result = Self::default();
+        for (path, file) in &facts.php.files {
+            if let Some(names) = file.php_names.as_deref() {
+                result.subjects.insert(path.clone(), names.clone());
             }
         }
         result.link_phpunit_mocks(facts);

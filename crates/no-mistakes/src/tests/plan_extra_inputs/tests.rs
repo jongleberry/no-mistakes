@@ -79,6 +79,7 @@ fn impact_reason_labels_preserve_public_spellings() {
         EdgeKind::RubyRequire,
         EdgeKind::RubyReference,
         EdgeKind::PhpUse,
+        EdgeKind::PhpReference,
         EdgeKind::PhpPackage,
         EdgeKind::JavaImport,
         EdgeKind::JavaReference,

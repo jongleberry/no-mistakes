@@ -6,7 +6,7 @@ mod flags_scan;
 mod mounts;
 mod shell_operand;
 use flags_scan::scan_flags;
-use shell_operand::opaque_shell_operand;
+pub(super) use shell_operand::opaque_shell_operand;
 
 #[derive(Debug)]
 pub(super) struct WorkspaceHit {

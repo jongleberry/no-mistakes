@@ -79,6 +79,7 @@ impl View {
 
     pub(super) fn as_ref_facts(&self) -> ReferenceFacts<'_> {
         match &self.facts {
+            Facts::Lang(facts, _, (_, EdgeKind::PhpUse)) => ReferenceFacts::Php(facts),
             Facts::Lang(facts, project, (import_kind, ref_kind)) => {
                 ReferenceFacts::Lang(project(facts), *import_kind, *ref_kind)
             }

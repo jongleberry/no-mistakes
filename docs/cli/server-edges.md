@@ -34,3 +34,13 @@ Selecting only a child route file preserves the ancestor prefixes that
 determine its paths, including a router mounted by name in the same file. When a
 prefix depends on a runtime value, the query keeps the warning at the
 parent call so the child’s local path does not look like a verified URL.
+
+### Sibling repositories
+
+A single inventory covers the analysis root. A repository outside that
+inventory cannot supply route or import evidence. Reporting the path as an
+error prevents an incomplete inventory from looking like proof that no
+clients call a route. A shared root lets server edges connect client calls
+in one repository to routes in another.
+
+See the [sibling repository setup](../../plugins/no-mistakes/skills/no-mistakes/references/monorepo-resolution.md).

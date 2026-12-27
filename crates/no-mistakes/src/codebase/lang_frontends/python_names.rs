@@ -70,9 +70,10 @@ pub(super) fn link(
                     line,
                 ))
             });
-        let attributes = scope.attributes.iter().filter_map(|attr| {
-            Some((attr.resolve(facts, modules, names, source)?, attr.line))
-        });
+        let attributes = scope
+            .attributes
+            .iter()
+            .filter_map(|attr| Some((attr.resolve(facts, modules, names, source)?, attr.line)));
         let resolved: Vec<_> = ordinary.chain(attributes).collect();
         for ((target, original), line) in resolved {
             if source == &target {

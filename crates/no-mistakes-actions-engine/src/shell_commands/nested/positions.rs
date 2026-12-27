@@ -4,14 +4,17 @@ use super::super::Word;
 use crate::launchers::wrappers::{read_wrappers, WrapperOutcome, WrapperWord};
 use crate::launchers::{launcher, timeout, Step};
 
+mod compose;
 mod docker;
 mod docker_exec;
+mod executables;
 
 pub use docker::{
     container_command_with_stdin, container_executable, container_nested, container_run_image,
     container_run_suppresses_shell_position, container_shape_is_read, ContainerNested,
     ContainerStdinCommand,
 };
+pub(in crate::shell_commands) use executables::executable_positions;
 
 /// The first word of the program reached through transparent command wrappers.
 pub fn executable(words: &[Word], start: usize) -> Option<usize> {

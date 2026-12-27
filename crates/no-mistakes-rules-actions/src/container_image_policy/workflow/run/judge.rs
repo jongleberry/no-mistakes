@@ -25,8 +25,9 @@ mod unread;
 mod use_image;
 
 use apply::{apply_fact, unanalyzable};
+pub(super) use certainty::command_backgrounded;
 use certainty::{
-    command_backgrounded, command_definitely_runs, command_failure_may_be_tolerated, command_start,
+    command_definitely_runs, command_failure_may_be_tolerated, command_start,
     command_timeout_wrapped, final_pipeline_command, shell_mode, NoexecState, ShellOptionStates,
 };
 pub(super) use certainty::{Reachability, TerminationStates};
@@ -64,8 +65,13 @@ pub(super) fn scan_step(
         }
         return true;
     };
-    let mut expression_env = env::literal_env(context.document, step);
-    exported.invalidate(&mut expression_env);
+    let expression_env = env::literal_env_parts_after_exports(
+        context.document,
+        step.root,
+        step.job_node,
+        step.step_node,
+        Some(exported),
+    );
     let step_certain = nested_step_definitely_runs(
         context.document,
         step.step_node,

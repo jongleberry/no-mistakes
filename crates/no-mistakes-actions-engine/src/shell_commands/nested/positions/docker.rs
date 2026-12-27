@@ -58,7 +58,8 @@ pub fn container_run_image(words: &[Word], docker: usize) -> Option<usize> {
 }
 
 /// Whether a positional shell word is only an argument of a `docker run`
-/// command whose entrypoint is not a shell, or whose shape cannot be read.
+/// command whose entrypoint is verified not to be a shell. An unreadable
+/// option shape does not suppress the word: main read that shell position.
 pub fn container_run_suppresses_shell_position(
     words: &[Word],
     docker: usize,
@@ -68,7 +69,7 @@ pub fn container_run_suppresses_shell_position(
         return false;
     }
     match scan_run_result(words, docker) {
-        Err(_) => true,
+        Err(_) => false,
         Ok(scan) => {
             shell > scan.image
                 && scan.entrypoint.as_deref().is_some_and(|entrypoint| {
@@ -84,14 +85,14 @@ fn scan_run(words: &[Word], docker: usize) -> Option<docker_run::RunOptions> {
 
 fn scan_run_result(words: &[Word], docker: usize) -> Result<docker_run::RunOptions, usize> {
     let index = subcommand(words, docker, "run").ok_or(docker)?;
-    let literal = |word: &Word| {
-        if word.literal {
+    let shape = |word: &Word| {
+        if word.literal || !word.may_split() {
             Ok(Some(word.text().to_owned()))
         } else {
             Err(())
         }
     };
-    let scan = docker_run::scan_options(words, index + 1, literal)?;
+    let scan = docker_run::scan_options(words, index + 1, shape)?;
     if scan.help {
         Err(index)
     } else {

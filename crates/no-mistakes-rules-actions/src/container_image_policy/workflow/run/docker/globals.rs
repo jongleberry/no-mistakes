@@ -39,8 +39,12 @@ pub(super) fn scan(
     let mut target = target_from_environment(process_env);
     let mut help = false;
     while let Some(word) = words.get(index) {
-        let Some(scanned) = scan_word(word, script, env).map_err(|_| index)? else {
-            return Err(index);
+        let scanned = match scan_word(word, script, env).map_err(|_| index)? {
+            Some(scanned) => scanned,
+            None if !word.may_split() => {
+                Cow::Owned(word.value.restore_masked_github_expressions(script))
+            }
+            None => return Err(index),
         };
         let text = scanned.as_ref();
         if !text.starts_with('-') || text == "-" {
@@ -69,7 +73,7 @@ pub(super) fn scan(
             if matches!(body, "-H" | "--host" | "--config" | "--context") {
                 target = target.select(
                     body,
-                    option_value(words, index, inline, script, env).as_deref(),
+                    selector_value(words, index, word, inline, script, env).as_deref(),
                 );
             }
             index += if inline.is_some() { 1 } else { 2 };
@@ -82,6 +86,20 @@ pub(super) fn scan(
         target,
         help,
     })
+}
+
+fn selector_value(
+    words: &[Word],
+    index: usize,
+    word: &Word,
+    inline: Option<&str>,
+    script: &str,
+    env: &FxHashMap<String, String>,
+) -> Option<String> {
+    if inline.is_some() && scan_word(word, script, env).ok().flatten().is_none() {
+        return None;
+    }
+    option_value(words, index, inline, script, env)
 }
 
 fn option_value(

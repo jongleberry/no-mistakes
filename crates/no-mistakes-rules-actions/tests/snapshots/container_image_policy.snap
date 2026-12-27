@@ -625,6 +625,379 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "launcher_matrix": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/container-image-policy/configs/default.yml",
+          "import": "container-image-policy",
+          "line": 10,
+          "message": "stale container-image-policy allowedExpressions entry `${{ matrix.approved_image }}` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- \"${{ matrix.approved_image }}\"",
+          "target": "${{ matrix.approved_image }}"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 12,
+          "message": ".github/workflows/matrix.yml:12: `run` step docker run/create image `registry.example.test/matrix-outer-option:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run --rm -v \"$GITHUB_WORKSPACE:/work\" registry.example.test/matrix-outer-option:1",
+          "target": "registry.example.test/matrix-outer-option:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 12,
+          "message": ".github/workflows/matrix.yml:12: `run` step docker run/create image `registry.example.test/matrix-outer-option:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run --rm -v \"$GITHUB_WORKSPACE:/work\" registry.example.test/matrix-outer-option:1",
+          "target": "registry.example.test/matrix-outer-option:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 13,
+          "message": ".github/workflows/matrix.yml:13: `run` step docker run/create image `registry.example.test/matrix-outer-option:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run --rm -v $WORKDIR_PATH:/work registry.example.test/matrix-outer-option:1",
+          "target": "registry.example.test/matrix-outer-option:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 13,
+          "message": ".github/workflows/matrix.yml:13: `run` step docker run/create image `registry.example.test/matrix-outer-option:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run --rm -v $WORKDIR_PATH:/work registry.example.test/matrix-outer-option:1",
+          "target": "registry.example.test/matrix-outer-option:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 14,
+          "message": ".github/workflows/matrix.yml:14: `run` step docker run/create image `registry.example.test/matrix-outer-option:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run --rm --volume=\"$WORKDIR_PATH:/work\" registry.example.test/matrix-outer-option:1",
+          "target": "registry.example.test/matrix-outer-option:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 14,
+          "message": ".github/workflows/matrix.yml:14: `run` step docker run/create image `registry.example.test/matrix-outer-option:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run --rm --volume=\"$WORKDIR_PATH:/work\" registry.example.test/matrix-outer-option:1",
+          "target": "registry.example.test/matrix-outer-option:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 15,
+          "message": ".github/workflows/matrix.yml:15: `run` step docker pull image `registry.example.test/matrix-inner-quoted-option:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run --rm -e \"TOKEN=$TOKEN\" \"$APPROVED_IMAGE\" sh -c 'docker pull registry.example.test/matrix-inner-quoted-option:1'",
+          "target": "registry.example.test/matrix-inner-quoted-option:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 15,
+          "message": ".github/workflows/matrix.yml:15: `run` step docker pull image `registry.example.test/matrix-inner-quoted-option:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run --rm -e \"TOKEN=$TOKEN\" \"$APPROVED_IMAGE\" sh -c 'docker pull registry.example.test/matrix-inner-quoted-option:1'",
+          "target": "registry.example.test/matrix-inner-quoted-option:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 16,
+          "message": ".github/workflows/matrix.yml:16: `run` step docker pull image `registry.example.test/matrix-inner-unquoted-option:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run --rm -v $WORKDIR_PATH:/work \"$APPROVED_IMAGE\" sh -c 'docker pull registry.example.test/matrix-inner-unquoted-option:1'",
+          "target": "registry.example.test/matrix-inner-unquoted-option:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 16,
+          "message": ".github/workflows/matrix.yml:16: `run` step docker pull image `registry.example.test/matrix-inner-unquoted-option:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run --rm -v $WORKDIR_PATH:/work \"$APPROVED_IMAGE\" sh -c 'docker pull registry.example.test/matrix-inner-unquoted-option:1'",
+          "target": "registry.example.test/matrix-inner-unquoted-option:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 17,
+          "message": ".github/workflows/matrix.yml:17: `run` step docker pull image `registry.example.test/matrix-inner-quoted-image:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run --rm \"$APPROVED_IMAGE\" sh -c 'docker pull registry.example.test/matrix-inner-quoted-image:1'",
+          "target": "registry.example.test/matrix-inner-quoted-image:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 17,
+          "message": ".github/workflows/matrix.yml:17: `run` step docker pull image `registry.example.test/matrix-inner-quoted-image:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run --rm \"$APPROVED_IMAGE\" sh -c 'docker pull registry.example.test/matrix-inner-quoted-image:1'",
+          "target": "registry.example.test/matrix-inner-quoted-image:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 18,
+          "message": ".github/workflows/matrix.yml:18: `run` step docker pull image `registry.example.test/matrix-inner-unquoted-image:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run --rm $APPROVED_IMAGE sh -c 'docker pull registry.example.test/matrix-inner-unquoted-image:1'",
+          "target": "registry.example.test/matrix-inner-unquoted-image:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 18,
+          "message": ".github/workflows/matrix.yml:18: `run` step docker pull image `registry.example.test/matrix-inner-unquoted-image:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run --rm $APPROVED_IMAGE sh -c 'docker pull registry.example.test/matrix-inner-unquoted-image:1'",
+          "target": "registry.example.test/matrix-inner-unquoted-image:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 20,
+          "message": ".github/workflows/matrix.yml:20: `run` step docker pull image `registry.example.test/matrix-inner-assigned-image:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run --rm \"$MATRIX_OUTER\" sh -c 'docker pull registry.example.test/matrix-inner-assigned-image:1'",
+          "target": "registry.example.test/matrix-inner-assigned-image:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 20,
+          "message": ".github/workflows/matrix.yml:20: `run` step docker pull image `registry.example.test/matrix-inner-assigned-image:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run --rm \"$MATRIX_OUTER\" sh -c 'docker pull registry.example.test/matrix-inner-assigned-image:1'",
+          "target": "registry.example.test/matrix-inner-assigned-image:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 20,
+          "message": ".github/workflows/matrix.yml:20: `run` step docker run/create image `registry.example.test/matrix-outer-assigned:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run --rm \"$MATRIX_OUTER\" sh -c 'docker pull registry.example.test/matrix-inner-assigned-image:1'",
+          "target": "registry.example.test/matrix-outer-assigned:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 20,
+          "message": ".github/workflows/matrix.yml:20: `run` step docker run/create image `registry.example.test/matrix-outer-assigned:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run --rm \"$MATRIX_OUTER\" sh -c 'docker pull registry.example.test/matrix-inner-assigned-image:1'",
+          "target": "registry.example.test/matrix-outer-assigned:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 23,
+          "message": ".github/workflows/matrix.yml:23: `run` step docker pull image `registry.example.test/matrix-inner-docker-run:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run --rm \"$APPROVED_IMAGE\" sh -c 'docker pull registry.example.test/matrix-inner-docker-run:1'",
+          "target": "registry.example.test/matrix-inner-docker-run:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 23,
+          "message": ".github/workflows/matrix.yml:23: `run` step docker pull image `registry.example.test/matrix-inner-docker-run:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run --rm \"$APPROVED_IMAGE\" sh -c 'docker pull registry.example.test/matrix-inner-docker-run:1'",
+          "target": "registry.example.test/matrix-inner-docker-run:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 24,
+          "message": ".github/workflows/matrix.yml:24: `run` step docker pull image `registry.example.test/matrix-inner-docker-exec:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker exec -e \"TOKEN=$TOKEN\" node sh -c 'docker pull registry.example.test/matrix-inner-docker-exec:1'",
+          "target": "registry.example.test/matrix-inner-docker-exec:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 24,
+          "message": ".github/workflows/matrix.yml:24: `run` step docker pull image `registry.example.test/matrix-inner-docker-exec:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker exec -e \"TOKEN=$TOKEN\" node sh -c 'docker pull registry.example.test/matrix-inner-docker-exec:1'",
+          "target": "registry.example.test/matrix-inner-docker-exec:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 25,
+          "message": ".github/workflows/matrix.yml:25: `run` step docker pull image `registry.example.test/matrix-inner-compose-exec:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker compose exec node sh -c 'docker pull registry.example.test/matrix-inner-compose-exec:1'",
+          "target": "registry.example.test/matrix-inner-compose-exec:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 25,
+          "message": ".github/workflows/matrix.yml:25: `run` step docker pull image `registry.example.test/matrix-inner-compose-exec:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker compose exec node sh -c 'docker pull registry.example.test/matrix-inner-compose-exec:1'",
+          "target": "registry.example.test/matrix-inner-compose-exec:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 26,
+          "message": ".github/workflows/matrix.yml:26: `run` step docker pull image `registry.example.test/matrix-inner-compose-exec-user:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker compose exec -u node web sh -c 'docker pull registry.example.test/matrix-inner-compose-exec-user:1'",
+          "target": "registry.example.test/matrix-inner-compose-exec-user:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 26,
+          "message": ".github/workflows/matrix.yml:26: `run` step docker pull image `registry.example.test/matrix-inner-compose-exec-user:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker compose exec -u node web sh -c 'docker pull registry.example.test/matrix-inner-compose-exec-user:1'",
+          "target": "registry.example.test/matrix-inner-compose-exec-user:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 27,
+          "message": ".github/workflows/matrix.yml:27: `run` step docker pull image `registry.example.test/matrix-inner-compose-run:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker compose run --rm -v \"$WORKDIR_PATH:/work\" node sh -c 'docker pull registry.example.test/matrix-inner-compose-run:1'",
+          "target": "registry.example.test/matrix-inner-compose-run:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 27,
+          "message": ".github/workflows/matrix.yml:27: `run` step docker pull image `registry.example.test/matrix-inner-compose-run:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker compose run --rm -v \"$WORKDIR_PATH:/work\" node sh -c 'docker pull registry.example.test/matrix-inner-compose-run:1'",
+          "target": "registry.example.test/matrix-inner-compose-run:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 28,
+          "message": ".github/workflows/matrix.yml:28: `run` step docker pull image `registry.example.test/matrix-inner-find-exec:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "find . -name python -exec sh -c 'docker pull registry.example.test/matrix-inner-find-exec:1' \\;",
+          "target": "registry.example.test/matrix-inner-find-exec:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 28,
+          "message": ".github/workflows/matrix.yml:28: `run` step docker pull image `registry.example.test/matrix-inner-find-exec:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "find . -name python -exec sh -c 'docker pull registry.example.test/matrix-inner-find-exec:1' \\;",
+          "target": "registry.example.test/matrix-inner-find-exec:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 29,
+          "message": ".github/workflows/matrix.yml:29: `run` step docker pull image `registry.example.test/matrix-inner-xargs:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "xargs -r sh -c 'docker pull registry.example.test/matrix-inner-xargs:1' sh < input.txt",
+          "target": "registry.example.test/matrix-inner-xargs:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 29,
+          "message": ".github/workflows/matrix.yml:29: `run` step docker pull image `registry.example.test/matrix-inner-xargs:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "xargs -r sh -c 'docker pull registry.example.test/matrix-inner-xargs:1' sh < input.txt",
+          "target": "registry.example.test/matrix-inner-xargs:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 30,
+          "message": ".github/workflows/matrix.yml:30: `run` step docker pull image `registry.example.test/matrix-inner-env:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "env SHELL=/bin/bash sh -c 'docker pull registry.example.test/matrix-inner-env:1'",
+          "target": "registry.example.test/matrix-inner-env:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 30,
+          "message": ".github/workflows/matrix.yml:30: `run` step docker pull image `registry.example.test/matrix-inner-env:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "env SHELL=/bin/bash sh -c 'docker pull registry.example.test/matrix-inner-env:1'",
+          "target": "registry.example.test/matrix-inner-env:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 31,
+          "message": ".github/workflows/matrix.yml:31: `run` step docker pull image `registry.example.test/matrix-inner-retry:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "retry env SHELL=/bin/bash sh -c 'docker pull registry.example.test/matrix-inner-retry:1'",
+          "target": "registry.example.test/matrix-inner-retry:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 31,
+          "message": ".github/workflows/matrix.yml:31: `run` step docker pull image `registry.example.test/matrix-inner-retry:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "retry env SHELL=/bin/bash sh -c 'docker pull registry.example.test/matrix-inner-retry:1'",
+          "target": "registry.example.test/matrix-inner-retry:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 32,
+          "message": ".github/workflows/matrix.yml:32: `run` step docker pull image `registry.example.test/matrix-inner-timeout:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "timeout 5 sh -c 'docker pull registry.example.test/matrix-inner-timeout:1'",
+          "target": "registry.example.test/matrix-inner-timeout:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 32,
+          "message": ".github/workflows/matrix.yml:32: `run` step docker pull image `registry.example.test/matrix-inner-timeout:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "timeout 5 sh -c 'docker pull registry.example.test/matrix-inner-timeout:1'",
+          "target": "registry.example.test/matrix-inner-timeout:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 33,
+          "message": ".github/workflows/matrix.yml:33: `run` step docker pull image `registry.example.test/matrix-inner-sudo:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "sudo -u node sh -c 'docker pull registry.example.test/matrix-inner-sudo:1'",
+          "target": "registry.example.test/matrix-inner-sudo:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 33,
+          "message": ".github/workflows/matrix.yml:33: `run` step docker pull image `registry.example.test/matrix-inner-sudo:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "sudo -u node sh -c 'docker pull registry.example.test/matrix-inner-sudo:1'",
+          "target": "registry.example.test/matrix-inner-sudo:1"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "container-image-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "launcher_matrix_clean": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/container-image-policy/configs/default.yml",
+          "import": "container-image-policy",
+          "line": 10,
+          "message": "stale container-image-policy allowedExpressions entry `${{ matrix.approved_image }}` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- \"${{ matrix.approved_image }}\"",
+          "target": "${{ matrix.approved_image }}"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "report": {
     "exitCode": 1,
     "report": {
@@ -982,6 +1355,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "container-image-policy",
           "sourceLine": "docker run --entrypoint /bin/sh ghcr.io/acme/runner:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef -c 'docker pull registry.example.test/entrypoint-shell:1'",
           "target": "registry.example.test/entrypoint-shell:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 194,
+          "message": ".github/workflows/run-images.yml:194: `run` step docker pull image `registry.example.test/entrypoint-hidden:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run --entrypoint \"$MISSING_ENTRYPOINT\" ghcr.io/acme/runner:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef sh -c 'docker pull registry.example.test/entrypoint-hidden:1'",
+          "target": "registry.example.test/entrypoint-hidden:1"
+        },
+        {
+          "file": ".github/workflows/run-images.yml",
+          "line": 194,
+          "message": ".github/workflows/run-images.yml:194: `run` step docker pull image `registry.example.test/entrypoint-hidden:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run --entrypoint \"$MISSING_ENTRYPOINT\" ghcr.io/acme/runner:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef sh -c 'docker pull registry.example.test/entrypoint-hidden:1'",
+          "target": "registry.example.test/entrypoint-hidden:1"
         },
         {
           "file": ".github/workflows/run-images.yml",

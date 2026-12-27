@@ -22,3 +22,18 @@ stdbuf -oL git submodule foreach 'git config user.name bot'
 sshpass -p x ssh host <<'EOF'
 git config user.name bot
 EOF
+docker run --rm -v "$PWD:/work" alpine sh -c 'git config user.name bot'
+docker run --rm "$IMAGE" sh -c 'git config user.name bot'
+docker exec -e "TOKEN=$TOKEN" node sh -c 'git config user.name bot'
+docker compose exec node sh -c 'git config user.name bot'
+docker compose exec -u node web sh -c 'git config user.name bot'
+docker compose run --rm -v "$PWD:/work" node sh -c 'git config user.name bot'
+find . -name python -exec sh -c 'git config user.name bot' \;
+xargs -r sh -c 'git config user.name bot' sh < input.txt
+env SHELL=/bin/bash sh -c 'git config user.name bot'
+retry env SHELL=/bin/bash sh -c 'git config user.name bot'
+timeout 5 sh -c 'git config user.name bot'
+sudo -u node sh -c 'git config user.name bot'
+docker run --rm -v $PWD:/work alpine sh -c 'git config user.name bot'
+docker run --rm $IMAGE sh -c 'git config user.name bot'
+SHELL=/bin/bash sh -c 'git config user.name bot'

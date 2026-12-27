@@ -18,12 +18,38 @@ pub(super) fn literal_env_parts(
     job_node: Option<usize>,
     step_node: usize,
 ) -> FxHashMap<String, String> {
+    let mut env = literal_env_above_step(document, root, job_node);
+    add_env(document, step_node, &mut env);
+    env
+}
+
+/// Environment whose inherited layers saw earlier `$GITHUB_ENV` writes before
+/// the step's own `env:` mapping overlays them.
+pub(super) fn literal_env_parts_after_exports(
+    document: &Document,
+    root: usize,
+    job_node: Option<usize>,
+    step_node: usize,
+    exported: Option<&super::ExportedEnv>,
+) -> FxHashMap<String, String> {
+    let mut env = literal_env_above_step(document, root, job_node);
+    if let Some(exported) = exported {
+        exported.invalidate(&mut env);
+    }
+    add_env(document, step_node, &mut env);
+    env
+}
+
+fn literal_env_above_step(
+    document: &Document,
+    root: usize,
+    job_node: Option<usize>,
+) -> FxHashMap<String, String> {
     let mut env = FxHashMap::default();
     add_env(document, root, &mut env);
     if let Some(job) = job_node {
         add_env(document, job, &mut env);
     }
-    add_env(document, step_node, &mut env);
     env
 }
 

@@ -1,7 +1,7 @@
 //! Incremental shell environments for the commands in one run script.
 
 use super::binding_updates::{AssignedNames, BindingUpdate};
-use super::judge::{Reachability, TerminationStates};
+use super::judge::{command_backgrounded, Reachability, TerminationStates};
 use super::target_env::{insert_value, invalidate};
 use crate::shell_commands::{Assignment, Command};
 use rustc_hash::FxHashMap;
@@ -36,6 +36,14 @@ struct Analyzer<'a> {
     commands_by_scope: FxHashMap<Option<usize>, Vec<usize>>,
     original: &'a str,
     termination: &'a TerminationStates,
+}
+
+fn same_shell_scope(commands: &[Command], command: &Command) -> bool {
+    command.pipeline.is_none()
+        && !command.in_subshell
+        && !command.in_command_substitution
+        && !command.in_process_substitution
+        && !command_backgrounded(commands, command)
 }
 
 impl<'a> Analyzer<'a> {
@@ -111,7 +119,8 @@ impl<'a> Analyzer<'a> {
             let has_nested_content = self.commands_by_scope.contains_key(&Some(command_index))
                 || self.assignments.contains_key(&Some(command_index));
             if has_nested_content {
-                let same_shell = evaluates_in_caller(command);
+                let same_shell =
+                    evaluates_in_caller(command) && same_shell_scope(self.commands, command);
                 let entry = nested::entry(command, &shell, &child, self.original);
                 let nested = self.scope(Some(command_index), entry, visit);
                 if same_shell {

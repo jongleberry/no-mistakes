@@ -55,6 +55,16 @@ fn container_image_policy_check_json_snapshot() {
                 rules_path(RULE, "configs", "default.yml"),
             ),
             (
+                "launcher_matrix",
+                rules_path(RULE, "fixture", "launcher-matrix"),
+                rules_path(RULE, "configs", "default.yml"),
+            ),
+            (
+                "launcher_matrix_clean",
+                rules_path(RULE, "fixture", "launcher-matrix-clean"),
+                rules_path(RULE, "configs", "default.yml"),
+            ),
+            (
                 "shell_entrypoint",
                 rules_path(RULE, "fixture", "shell-entrypoint"),
                 rules_path(RULE, "configs", "default.yml"),

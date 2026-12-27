@@ -895,10 +895,115 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "script.sh",
+          "line": 25,
+          "message": "script.sh:25: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "docker run --rm -v \"$PWD:/work\" alpine sh -c 'git config user.name bot'"
+        },
+        {
+          "file": "script.sh",
+          "line": 26,
+          "message": "script.sh:26: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "docker run --rm \"$IMAGE\" sh -c 'git config user.name bot'"
+        },
+        {
+          "file": "script.sh",
+          "line": 27,
+          "message": "script.sh:27: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "docker exec -e \"TOKEN=$TOKEN\" node sh -c 'git config user.name bot'"
+        },
+        {
+          "file": "script.sh",
+          "line": 28,
+          "message": "script.sh:28: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "docker compose exec node sh -c 'git config user.name bot'"
+        },
+        {
+          "file": "script.sh",
+          "line": 29,
+          "message": "script.sh:29: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "docker compose exec -u node web sh -c 'git config user.name bot'"
+        },
+        {
+          "file": "script.sh",
           "line": 3,
           "message": "script.sh:3: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
           "rule": "no-git-identity-mutation",
           "sourceLine": "docker compose exec web bash -c 'git config user.name bot'"
+        },
+        {
+          "file": "script.sh",
+          "line": 30,
+          "message": "script.sh:30: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "docker compose run --rm -v \"$PWD:/work\" node sh -c 'git config user.name bot'"
+        },
+        {
+          "file": "script.sh",
+          "line": 31,
+          "message": "script.sh:31: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "find . -name python -exec sh -c 'git config user.name bot' \\;"
+        },
+        {
+          "file": "script.sh",
+          "line": 32,
+          "message": "script.sh:32: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "xargs -r sh -c 'git config user.name bot' sh < input.txt"
+        },
+        {
+          "file": "script.sh",
+          "line": 33,
+          "message": "script.sh:33: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "env SHELL=/bin/bash sh -c 'git config user.name bot'"
+        },
+        {
+          "file": "script.sh",
+          "line": 34,
+          "message": "script.sh:34: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "retry env SHELL=/bin/bash sh -c 'git config user.name bot'"
+        },
+        {
+          "file": "script.sh",
+          "line": 35,
+          "message": "script.sh:35: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "timeout 5 sh -c 'git config user.name bot'"
+        },
+        {
+          "file": "script.sh",
+          "line": 36,
+          "message": "script.sh:36: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "sudo -u node sh -c 'git config user.name bot'"
+        },
+        {
+          "file": "script.sh",
+          "line": 37,
+          "message": "script.sh:37: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "docker run --rm -v $PWD:/work alpine sh -c 'git config user.name bot'"
+        },
+        {
+          "file": "script.sh",
+          "line": 38,
+          "message": "script.sh:38: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "docker run --rm $IMAGE sh -c 'git config user.name bot'"
+        },
+        {
+          "file": "script.sh",
+          "line": 39,
+          "message": "script.sh:39: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "SHELL=/bin/bash sh -c 'git config user.name bot'"
         },
         {
           "file": "script.sh",

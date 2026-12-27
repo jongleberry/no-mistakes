@@ -1,11 +1,15 @@
 //! Option words of `docker build` and `docker buildx build`.
 
-use super::super::super::env::resolve_shell;
 use super::super::{inline_value, reference, Reference};
 use super::exporter::{boolean, Exporters};
 use super::names::{build_bool, build_value};
 use crate::shell_commands::Word;
 use rustc_hash::FxHashMap;
+
+mod values;
+
+pub(super) use values::expanded_word;
+use values::separate_value;
 
 #[derive(Default)]
 pub(super) struct ScanState {
@@ -80,11 +84,15 @@ pub(super) fn long_width(
     }
     if matches!(name, "tag") {
         if let Some(value) = inline {
-            scan.tags.push(Reference {
-                text: value.to_owned(),
-                identity: None,
-                offset: words[index].offset,
-            });
+            if value.contains('$') {
+                scan.exporters.uncertain();
+            } else {
+                scan.tags.push(Reference {
+                    text: value.to_owned(),
+                    identity: None,
+                    offset: words[index].offset,
+                });
+            }
         } else if let Some(word) = words.get(index + 1) {
             scan.tags.push(reference(script, word, env));
             if separate_value(words, index, script, env).is_err() {
@@ -146,51 +154,19 @@ pub(super) fn short_width(
                     return 0;
                 }
             } else {
-                scan.tags.push(Reference {
-                    text: inline.trim_start_matches('=').to_owned(),
-                    identity: None,
-                    offset: words[index].offset,
-                });
+                let value = inline.trim_start_matches('=');
+                if value.contains('$') {
+                    scan.exporters.uncertain();
+                } else {
+                    scan.tags.push(Reference {
+                        text: value.to_owned(),
+                        identity: None,
+                        offset: words[index].offset,
+                    });
+                }
             }
         }
         return if inline.is_empty() { 2 } else { 1 };
     }
     1
-}
-
-fn separate_value(
-    words: &[Word],
-    index: usize,
-    script: &str,
-    env: &FxHashMap<String, String>,
-) -> Result<String, ()> {
-    let word = words.get(index + 1).ok_or(())?;
-    single_word(word, script, env)
-}
-
-fn single_word(word: &Word, script: &str, env: &FxHashMap<String, String>) -> Result<String, ()> {
-    let text = word.value.restore_masked_github_expressions(script);
-    if word.literal {
-        return Ok(text);
-    }
-    let resolved = resolve_shell(&text, env).map_err(|_| ())?;
-    if !word.may_split() {
-        return Ok(resolved);
-    }
-    let trimmed = resolved.trim();
-    if trimmed.is_empty()
-        || trimmed.split_whitespace().count() != 1
-        || trimmed.contains(['*', '?', '['])
-    {
-        return Err(());
-    }
-    Ok(trimmed.to_owned())
-}
-
-pub(super) fn expanded_word(
-    word: &Word,
-    script: &str,
-    env: &FxHashMap<String, String>,
-) -> Result<String, ()> {
-    single_word(word, script, env)
 }

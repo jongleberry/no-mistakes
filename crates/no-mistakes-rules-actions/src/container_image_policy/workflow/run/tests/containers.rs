@@ -47,7 +47,7 @@ fn empty_inline_and_unreadable_entrypoints_follow_their_docker_semantics() {
         "          docker run --entrypoint '${{ matrix.entrypoint }}' ghcr.io/acme/runner:1 -c 'docker pull redis:expression-entrypoint'\n",
     );
     let diagnostics = scan(source);
-    assert_eq!(diagnostics.findings.len(), 6, "{:?}", diagnostics.findings);
+    assert_eq!(diagnostics.findings.len(), 7, "{:?}", diagnostics.findings);
     assert!(diagnostics
         .findings
         .iter()
@@ -60,7 +60,7 @@ fn empty_inline_and_unreadable_entrypoints_follow_their_docker_semantics() {
         .findings
         .iter()
         .any(|finding| finding.target.as_deref() == Some("unanalyzable")));
-    assert!(!diagnostics
+    assert!(diagnostics
         .findings
         .iter()
         .any(|finding| finding.target.as_deref() == Some("redis:hidden-entrypoint")));

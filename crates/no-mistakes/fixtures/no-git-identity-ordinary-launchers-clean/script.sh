@@ -26,3 +26,18 @@ sh -c ':' ssh host 'git config user.email bot'
 sshpass -p x ssh host <<'EOF'
 git config core.hooksPath .githooks
 EOF
+docker run --rm -v "$PWD:/work" alpine sh -c 'git config core.hooksPath .githooks'
+docker run --rm "$IMAGE" sh -c 'git config core.hooksPath .githooks'
+docker exec -e "TOKEN=$TOKEN" node sh -c 'git config core.hooksPath .githooks'
+docker compose exec node sh -c 'git config core.hooksPath .githooks'
+docker compose exec -u node web sh -c 'git config core.hooksPath .githooks'
+docker compose run --rm -v "$PWD:/work" node sh -c 'git config core.hooksPath .githooks'
+find . -name python -exec sh -c 'git config core.hooksPath .githooks' \;
+xargs -r sh -c 'git config core.hooksPath .githooks' sh < input.txt
+env SHELL=/bin/bash sh -c 'git config core.hooksPath .githooks'
+retry env SHELL=/bin/bash sh -c 'git config core.hooksPath .githooks'
+timeout 5 sh -c 'git config core.hooksPath .githooks'
+sudo -u node sh -c 'git config core.hooksPath .githooks'
+docker run --rm -v $PWD:/work alpine sh -c 'git config core.hooksPath .githooks'
+docker run --rm $IMAGE sh -c 'git config core.hooksPath .githooks'
+SHELL=/bin/bash sh -c 'git config core.hooksPath .githooks'

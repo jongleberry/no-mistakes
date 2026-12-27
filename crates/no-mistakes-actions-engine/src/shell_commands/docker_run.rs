@@ -21,8 +21,10 @@ pub fn scan_options(
 ) -> Result<RunOptions, usize> {
     let mut scan = RunScan::default();
     while let Some(word) = words.get(index) {
-        let Some(scanned) = scan_word(word).map_err(|_| index)? else {
-            break;
+        let scanned = match scan_word(word) {
+            Ok(Some(text)) => text,
+            Ok(None) if !word.may_split() => word.text().to_owned(),
+            Ok(None) | Err(()) => return Err(index),
         };
         let text = scanned.as_str();
         if text == "--" {
@@ -76,7 +78,7 @@ fn scan_long(
         scan.stdin = !boolean_false;
     }
     if matches!(name, "pull" | "entrypoint") {
-        let value = option_value(words, index, inline, scan_word)?;
+        let value = option_value(words, index, word, inline, scan_word)?;
         if value.contains("${{") {
             return Err(index);
         }
@@ -118,13 +120,18 @@ fn scan_short(
 fn option_value(
     words: &[Word],
     index: usize,
+    word: &Word,
     inline: Option<&str>,
     scan_word: &mut impl FnMut(&Word) -> Result<Option<String>, ()>,
 ) -> Result<String, usize> {
     if let Some(value) = inline {
+        scan_word(word).map_err(|_| index)?.ok_or(index)?;
         return Ok(value.to_owned());
     }
-    scanned_value(words, index + 1, index, scan_word)
+    let value_index = index + 1;
+    scan_word(words.get(value_index).ok_or(index)?)
+        .map_err(|_| value_index)?
+        .ok_or(value_index)
 }
 
 fn scanned_value(
@@ -134,7 +141,11 @@ fn scanned_value(
     scan_word: &mut impl FnMut(&Word) -> Result<Option<String>, ()>,
 ) -> Result<String, usize> {
     let word = words.get(index).ok_or(missing_at)?;
-    scan_word(word).map_err(|_| index)?.ok_or(index)
+    match scan_word(word) {
+        Ok(Some(value)) => Ok(value),
+        Ok(None) if !word.may_split() => Ok(word.text().to_owned()),
+        Ok(None) | Err(()) => Err(index),
+    }
 }
 
 fn inline_value(text: &str) -> (&str, Option<&str>) {

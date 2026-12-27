@@ -39,6 +39,32 @@ fn scan_options(
     docker_run::scan_options(words, start, |word| scan_word(word, script, env))
 }
 
+fn shape_word(
+    word: &Word,
+    index: usize,
+    script: &str,
+    env: &FxHashMap<String, String>,
+) -> Result<String, usize> {
+    match scan_word(word, script, env) {
+        Ok(Some(text)) => Ok(text),
+        Ok(None) if !word.may_split() => Ok(word.value.restore_masked_github_expressions(script)),
+        Ok(None) | Err(()) => Err(index),
+    }
+}
+
+fn opaque_value(
+    word: &Word,
+    index: usize,
+    script: &str,
+    env: &FxHashMap<String, String>,
+) -> Result<(), usize> {
+    match scan_word(word, script, env) {
+        Ok(Some(_)) => Ok(()),
+        Ok(None) if !word.may_split() => Ok(()),
+        Ok(None) | Err(()) => Err(index),
+    }
+}
+
 fn scan_word(
     word: &Word,
     script: &str,
@@ -97,9 +123,7 @@ fn scan_pull_options(
 ) -> Result<(usize, bool), usize> {
     let mut help = false;
     while let Some(word) = words.get(index) {
-        let Some(scanned) = scan_word(word, script, env).map_err(|_| index)? else {
-            break;
-        };
+        let scanned = shape_word(word, index, script, env)?;
         let text = scanned.as_str();
         if text == "--" {
             index += 1;
@@ -122,13 +146,7 @@ fn scan_pull_options(
             pull_short_width(text).ok_or(index)?
         };
         if width == 2 {
-            let value_word = words.get(index + 1).ok_or(index)?;
-            if scan_word(value_word, script, env)
-                .map_err(|_| index + 1)?
-                .is_none()
-            {
-                return Err(index + 1);
-            }
+            opaque_value(words.get(index + 1).ok_or(index)?, index, script, env)?;
         }
         index += width;
     }

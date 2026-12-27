@@ -67,15 +67,13 @@ pub(super) fn insert_action_build(
     certainty: built::BuildCertainty,
     exported: Option<&ExportedEnv>,
 ) {
-    let mut target_env = env::literal_env_parts(
+    let target_env = env::literal_env_parts_after_exports(
         document,
         action_build.root,
         action_build.job_node,
         action_build.step_node,
+        exported,
     );
-    if let Some(exported) = exported {
-        exported.invalidate(&mut target_env);
-    }
     let target = docker::target_from_environment(&target_env);
     for tag in &action_build.tags {
         let Ok(identity) = identity::expression_identity(tag, &target_env) else {

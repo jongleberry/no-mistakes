@@ -45,7 +45,10 @@ pub(super) fn command_failure_may_be_tolerated(commands: &[Command], command: &C
     false
 }
 
-pub(super) fn command_backgrounded(commands: &[Command], command: &Command) -> bool {
+pub(in crate::container_image_policy::workflow::run) fn command_backgrounded(
+    commands: &[Command],
+    command: &Command,
+) -> bool {
     if command.backgrounded {
         return true;
     }

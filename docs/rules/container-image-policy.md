@@ -76,20 +76,28 @@ container builds.
   `allowedExpressions` entry still applies. An empty unquoted assignment is a
   real empty value. An assignment in a background command cannot update the
   calling shell and conservatively invalidates the inherited binding. Literal
-  shell values are also
-  resolved in option positions before the image operand is chosen, including a
-  separate `--pull` value; an unquoted expansion whose resolved value does not
-  keep exactly one shell word follows `options.unanalyzable`.
+  shell values are also resolved in option positions before the image operand
+  is chosen, including a separate `--pull` value; an unquoted expansion whose
+  resolved value does not keep exactly one shell word follows
+  `options.unanalyzable`. A quoted expansion that cannot be resolved but
+  cannot split may remain opaque in an option that does not affect the image,
+  entrypoint, or pull policy, so a common volume or environment value does not
+  hide the image. Those critical options still follow `options.unanalyzable`
+  when their values are dynamic.
   A dynamic override, append assignment, or other possible shell assignment
   invalidates the inherited value. A `for` loop variable does so both in the
   loop and after it. A statically named `printf -v` destination invalidates the
   inherited binding. A readable write to `GITHUB_ENV`, including the multiline
-  `NAME<<delimiter` form, invalidates that name in later steps, and an
+  `NAME<<delimiter` form, invalidates that name in the workflow and job
+  layers of later steps before the step's own `env` is overlaid, and an
   unreadable write invalidates the inherited environment.
   A literal assignment inside `eval` or a verified `source`/`.` script fed
-  from standard input updates the caller's binding after that script, while a
-  conditional or unreadable one invalidates it. Positional uses of those
-  builtins as data do not make a nested shell run in the caller. A write that is immediately guarded by `&&` still proves the
+  from standard input updates the caller's binding after that script when the
+  builtin itself runs in the calling shell, while a conditional or unreadable
+  one invalidates it. The same assignment in a subshell, pipeline stage,
+  substitution, or background command stays inside that child scope.
+  Positional uses of those builtins as data do not make a nested shell run in
+  the caller. A write that is immediately guarded by `&&` still proves the
   build for the command that continuation runs, though not for later commands
   after the chain. An unresolved or otherwise dynamic reference follows
   `options.unanalyzable`. A tag written earlier in the same job by

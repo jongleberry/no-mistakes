@@ -34,8 +34,13 @@ impl Exporters {
     }
 
     pub(super) fn push(&mut self, value: Option<&str>) {
-        if boolean(value) != Some(false) {
-            self.explicit = true;
+        match boolean(value) {
+            Some(false) => {}
+            Some(true) => self.explicit = true,
+            None => {
+                self.explicit = true;
+                self.unknown = true;
+            }
         }
     }
 

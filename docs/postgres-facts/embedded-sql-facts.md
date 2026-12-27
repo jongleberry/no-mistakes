@@ -25,6 +25,12 @@ Supported argument shapes:
 - template literals
 - identifiers bound in scope (`const q = \`SELECT ...\`; query(q)`)
 
+With only `sql.unsafe` configured, a nested template tagged by
+`sql.type(schema)` can splice SQL into the outer statement. The extractor
+follows factory calls back to the imported export, including through a rename
+or namespace. The outer statement stays unresolved so each rule can apply
+its unanalyzable policy. The factory gains no independent tag trust.
+
 Value interpolations in a parameterized tag become `$N` binds, in the same
 order as the driver parameters. Untagged interpolations and unresolved
 identifier holes use `sql_placeholder_N` instead. Generated markers retain

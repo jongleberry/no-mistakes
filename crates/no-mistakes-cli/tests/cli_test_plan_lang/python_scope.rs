@@ -201,3 +201,55 @@ fn python_inheritance_preserves_unnamed_setup_helpers() {
     assert_eq!(report["tests"].as_array().unwrap().len(), 1, "{report}");
     assert_eq!(report["tests"][0]["testFile"], "tests/named_child.py");
 }
+
+#[test]
+fn python_inheritance_traces_changes_through_outer_package_aliases() {
+    let root = fixture("python-outer-alias");
+    super::assert_traced(
+        &root,
+        DEFAULT,
+        "pkg/alternate/inner.py",
+        &["tests/child_from.py", "tests/child_import.py"],
+    );
+    super::assert_traced(
+        &root,
+        DEFAULT,
+        "deeper/alternate/inner/deep.py",
+        &["tests/child_deep.py"],
+    );
+}
+
+#[test]
+fn python_inheritance_excludes_empty_children_even_during_fallback() {
+    let root = fixture("python-outer-alias");
+    for changed in ["ordinary/sub/inner.py", "unrelated/sub/inner.py"] {
+        let report = plan(&root, DEFAULT, changed, &[]);
+        assert_eq!(report["fallback_triggered"], true, "{changed}: {report}");
+        assert_eq!(report["warnings"], json!([]), "{changed}: {report}");
+        assert_eq!(
+            selected(&report),
+            ["tests/child_deep.py", "tests/child_from.py", "tests/child_import.py"],
+            "{changed}"
+        );
+    }
+}
+
+#[test]
+fn python_inheritance_checks_the_package_named_by_relative_imports() {
+    let root = fixture("python-relative-alias");
+    super::assert_traced(
+        &root,
+        DEFAULT,
+        "tests/outer/alternate/inner.py",
+        &[
+            "tests/outer/alternate/inner.py",
+            "tests/outer/child.py",
+            "tests/outer/nested/child.py",
+        ],
+    );
+
+    // Re-exporting the same submodule leaves its empty base provably empty.
+    let report = plan(&root, DEFAULT, "tests/clean/sub/inner.py", &[]);
+    assert_eq!(report["warnings"], json!([]), "{report}");
+    assert!(!selected(&report).contains(&"tests/clean/child.py"), "{report}");
+}

@@ -1,7 +1,64 @@
 //! Named lists inside include() remain live after publication. Resolve them
 //! after the module body, retaining object identity across reassignments.
 use super::{Expr, Reader, Urls};
+use ruff_python_ast::visitor::{walk_expr, Visitor};
 use std::collections::BTreeSet;
+
+// The matcher can preserve one capture with literal text on either side.
+// A custom converter can span slashes or enforce an unknown constraint.
+pub(super) fn unsupported_segment(segment: &str) -> bool {
+    let Some((prefix, capture)) = segment.split_once('<') else {
+        return false;
+    };
+    let Some((parameter, suffix)) = capture.split_once('>') else {
+        return true;
+    };
+    if prefix.is_empty() && suffix.is_empty() {
+        return false;
+    }
+    suffix.contains('<')
+        || parameter
+            .split_once(':')
+            .is_some_and(|(kind, _)| !matches!(kind, "int" | "str" | "slug" | "path"))
+}
+
+impl<'a> Reader<'a> {
+    // Registrations belong to the constructor site. Rebinding one name
+    // must neither clear the other aliases nor leak into a new router.
+    pub(super) fn bind_router(&mut self, key: &'a str, value: &Expr) {
+        let id = match value {
+            Expr::Name(n) => self.routers.get(n.id.as_str()).copied(),
+            Expr::Call(call)
+                if matches!(
+                    super::name(&call.func),
+                    Some("DefaultRouter" | "SimpleRouter")
+                ) =>
+            {
+                let id = self.identities[key];
+                self.registrations.entry(id).or_default();
+                Some(id)
+            }
+            _ => None,
+        };
+        self.routers.remove(key);
+        if let Some(id) = id {
+            self.routers.insert(key, id);
+        }
+    }
+
+    pub(super) fn assigned_calls(&mut self, value: &Expr) {
+        struct Calls<'a, 'b>(&'a mut Reader<'b>);
+        impl<'ast> Visitor<'ast> for Calls<'_, '_> {
+            fn visit_expr(&mut self, expr: &'ast Expr) {
+                if let Expr::Call(call) = expr {
+                    self.0.check_arguments(call);
+                }
+                walk_expr(self, expr);
+            }
+        }
+        Calls(self).visit_expr(value);
+    }
+}
 
 impl Reader<'_> {
     // Keep a possible mutation with its list. It reaches the report only

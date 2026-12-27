@@ -17,21 +17,28 @@ impl<'a> Calls<'a> {
         let origin = self.origin(target);
         if self.forwards_request(args, apply) {
             self.follow(origin);
-        } else if let Origin::Local(helper) = origin {
-            self.pending.push(Step::Enter(helper, false));
+        } else {
+            self.capture(origin);
         }
-        // A callback can capture the outer request even if the caller never
-        // receives it. Its own parameters belong to the callback API.
         for arg in &call.arguments {
             if let Some(expr) = arg.as_expression() {
-                if let Origin::Local(helper) = self.origin(expr) {
-                    self.pending.push(Step::Enter(helper, false));
-                }
+                self.capture(self.origin(expr));
             }
         }
     }
 
-    fn forwards_request(&self, args: &'a [Argument<'a>], apply: bool) -> bool {
+    fn capture(&mut self, origin: Origin<'a>) {
+        if let Origin::Targets(targets) = origin {
+            self.pending.extend(
+                targets
+                    .helpers
+                    .into_values()
+                    .map(|helper| Step::Enter(helper, false)),
+            );
+        }
+    }
+
+    pub(super) fn forwards_request(&self, args: &'a [Argument<'a>], apply: bool) -> bool {
         let pair = |first, second| {
             matches!(self.origin(first), Origin::Request)
                 && matches!(self.origin(second), Origin::Response)

@@ -8,7 +8,7 @@ use helper::{Helper, Step};
 use origin::Origin;
 use oxc_ast::ast::{
     ArrowFunctionExpression, AssignmentExpression, AssignmentTarget, CallExpression, Expression,
-    FormalParameters, Function, Program, Statement, VariableDeclaration, VariableDeclarationKind,
+    Function, Program, Statement, TaggedTemplateExpression, VariableDeclaration,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::{ScopeFlags, ScopeId};
@@ -48,6 +48,7 @@ pub(super) fn sources<'a>(
 #[derive(Default)]
 struct Scope<'a> {
     parent: Option<usize>,
+    request_owner: Option<u32>,
     bindings: HashMap<String, Origin<'a>>,
 }
 
@@ -64,9 +65,11 @@ struct Calls<'a> {
 impl<'a> Calls<'a> {
     fn push_scope(&mut self) {
         let parent = Some(self.current);
+        let request_owner = self.scopes[self.current].request_owner;
         self.current = self.scopes.len();
         self.scopes.push(Scope {
             parent,
+            request_owner,
             ..Scope::default()
         });
     }
@@ -81,7 +84,7 @@ impl<'a> Calls<'a> {
                 if let Some(id) = &func.id {
                     self.bind(
                         id.name.to_string(),
-                        Origin::Local(Helper::Function(func, self.current)),
+                        Origin::local(Helper::Function(func, self.current)),
                     );
                 }
             }
@@ -103,31 +106,6 @@ impl<'a> Calls<'a> {
         }
     }
 
-    fn parameters(&mut self, params: &FormalParameters<'_>, request: bool) {
-        for (index, param) in params.items.iter().enumerate() {
-            for name in binding_names(&param.pattern) {
-                let origin = match (request, index, binding_name(&param.pattern)) {
-                    (true, 0, Some(_)) => Origin::Request,
-                    (true, 1, Some(_)) => Origin::Response,
-                    _ => Origin::Unknown,
-                };
-                self.bind(name, origin);
-            }
-        }
-        if let Some(rest) = &params.rest {
-            if let Some(name) = binding_name(&rest.rest.argument) {
-                self.bind(
-                    name,
-                    if request && params.items.is_empty() {
-                        Origin::Rest
-                    } else {
-                        Origin::Unknown
-                    },
-                );
-            }
-        }
-    }
-
     fn variables(&mut self, vars: &'a VariableDeclaration<'a>) {
         for var in &vars.declarations {
             let origin = var
@@ -135,10 +113,6 @@ impl<'a> Calls<'a> {
                 .as_ref()
                 .map(|expr| self.origin(expr))
                 .unwrap_or_default();
-            let origin = match origin {
-                Origin::Local(_) if vars.kind != VariableDeclarationKind::Const => Origin::Unknown,
-                other => other,
-            };
             for name in binding_names(&var.id) {
                 self.bind(name, origin.clone());
             }
@@ -165,9 +139,46 @@ impl<'a> Visit<'a> for Calls<'a> {
         walk::walk_assignment_expression(self, assign);
     }
 
-    // Dispatch schedules reachable bodies with their defining scope.
-    fn visit_function(&mut self, _: &Function<'a>, _: ScopeFlags) {}
-    fn visit_arrow_function_expression(&mut self, _: &ArrowFunctionExpression<'a>) {}
+    // OXC walks every expression and class element. Queue every nested body
+    // in its lexical scope, regardless of how the closure escapes. Only the
+    // module inventory pass may skip bodies unrelated to the export.
+    fn visit_function(&mut self, func: &Function<'a>, _: ScopeFlags) {
+        if self.in_handler {
+            self.pending.push(Step::Enter(
+                Helper::Function(self.alloc(func), self.current),
+                false,
+            ));
+        }
+    }
+
+    fn visit_arrow_function_expression(&mut self, arrow: &ArrowFunctionExpression<'a>) {
+        if self.in_handler {
+            self.pending.push(Step::Enter(
+                Helper::Arrow(self.alloc(arrow), self.current),
+                false,
+            ));
+        }
+    }
+
+    fn visit_tagged_template_expression(&mut self, expr: &TaggedTemplateExpression<'a>) {
+        if self.in_handler {
+            let tag = self.alloc(expr);
+            if tag.quasi.expressions.windows(2).any(|pair| {
+                matches!(self.origin(&pair[0]), Origin::Request)
+                    && matches!(self.origin(&pair[1]), Origin::Response)
+            }) {
+                self.follow(self.origin(&tag.tag));
+            }
+        }
+        walk::walk_tagged_template_expression(self, expr);
+    }
+
+    fn visit_new_expression(&mut self, expr: &oxc_ast::ast::NewExpression<'a>) {
+        if self.in_handler && self.forwards_request(self.alloc(expr).arguments.as_slice(), false) {
+            self.follow(self.origin(self.alloc(&expr.callee)));
+        }
+        walk::walk_new_expression(self, expr);
+    }
 
     fn visit_variable_declaration(&mut self, vars: &VariableDeclaration<'a>) {
         self.variables(self.alloc(vars));

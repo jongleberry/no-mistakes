@@ -1,40 +1,67 @@
 use super::super::server_module_from_require;
 use super::{Calls, Helper};
 use oxc_ast::ast::Expression;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Default)]
 pub(super) enum Origin<'a> {
     Request,
     Response,
     Rest,
-    Local(Helper<'a>),
     #[default]
     Unknown,
-    Modules(BTreeSet<String>),
+    Targets(Targets<'a>),
 }
 
-impl Origin<'_> {
+// A write may be conditional. Keep each possible body once even when
+// aliases repeatedly merge the same alternatives.
+#[derive(Clone, Default)]
+pub(super) struct Targets<'a> {
+    pub(super) helpers: BTreeMap<u32, Helper<'a>>,
+    pub(super) modules: BTreeSet<String>,
+    pub(super) unknown: bool,
+}
+
+impl<'a> Origin<'a> {
+    pub(super) fn local(helper: Helper<'a>) -> Self {
+        let mut targets = Targets::default();
+        targets.helpers.insert(helper.location().0, helper);
+        Self::Targets(targets)
+    }
+
     pub(super) fn module(source: String) -> Self {
-        Self::Modules(BTreeSet::from([source]))
+        let mut targets = Targets::default();
+        targets.modules.insert(source);
+        Self::Targets(targets)
     }
 
     fn derived(self) -> Self {
         match self {
-            Self::Modules(_) => self,
+            Self::Targets(mut targets) if !targets.modules.is_empty() => {
+                targets.helpers.clear();
+                Self::Targets(targets)
+            }
             _ => Self::Unknown,
         }
     }
 
-    pub(super) fn either(self, other: Self) -> Self {
-        match (self, other) {
-            (Self::Modules(mut a), Self::Modules(b)) => {
-                a.extend(b);
-                Self::Modules(a)
-            }
-            (modules @ Self::Modules(_), _) | (_, modules @ Self::Modules(_)) => modules,
-            _ => Self::Unknown,
+    fn targets(self) -> Targets<'a> {
+        match self {
+            Self::Targets(targets) => targets,
+            _ => Targets {
+                unknown: true,
+                ..Targets::default()
+            },
         }
+    }
+
+    pub(super) fn either(self, other: Self) -> Self {
+        let mut targets = self.targets();
+        let other = other.targets();
+        targets.modules.extend(other.modules);
+        targets.helpers.extend(other.helpers);
+        targets.unknown |= other.unknown;
+        Self::Targets(targets)
     }
 }
 
@@ -49,10 +76,10 @@ impl<'a> Calls<'a> {
                     .unwrap_or_default()
             }
             Expression::ArrowFunctionExpression(arrow) => {
-                Origin::Local(Helper::Arrow(arrow, self.current))
+                Origin::local(Helper::Arrow(arrow, self.current))
             }
             Expression::FunctionExpression(func) => {
-                Origin::Local(Helper::Function(func, self.current))
+                Origin::local(Helper::Function(func, self.current))
             }
             Expression::CallExpression(call) => server_module_from_require(expr)
                 .map(|source| Origin::module(source.into_owned()))

@@ -99,6 +99,23 @@ fn inline_commonjs_router_warns_when_a_wrapper_forwards_to_another_module() {
         "inline-closure",
         "inline-callback",
         "inline-promise",
+        "inline-executor",
+        "inline-nested-executor",
+        "inline-object",
+        "inline-array",
+        "inline-class",
+        "inline-getter",
+        "inline-returned",
+        "inline-assigned",
+        "inline-exported",
+        "inline-default",
+        "inline-async",
+        "inline-generator",
+        "inline-tagged",
+        "inline-tag-pair",
+        "inline-constructor",
+        "inline-let",
+        "inline-var",
         "inline-body",
         "inline-bound",
         "inline-import",
@@ -139,6 +156,7 @@ fn inline_commonjs_router_warns_when_a_wrapper_forwards_to_another_module() {
 fn inline_commonjs_router_skips_middleware_that_answers_or_calls_next() {
     for case in [
         "inline-next",
+        "inline-var-next",
         "inline-logging",
         "inline-helper-next",
         "inline-helper-inner",
@@ -156,19 +174,21 @@ fn inline_commonjs_router_skips_middleware_that_answers_or_calls_next() {
 
 #[test]
 fn inline_commonjs_router_tracks_both_possible_children_of_a_wrapper() {
-    let root = fixture("inline-choice");
-    let all = analyze_project(&root, None, &[]).unwrap();
-    assert_eq!(all.routes.len(), 2);
-    assert_eq!(all.diagnostics.len(), 1);
-    assert_eq!(
-        all.diagnostics[0].message,
-        "Cannot resolve CommonJS router export"
-    );
-    for (file, path) in [("goods.js", "/bolts"), ("other.js", "/tools")] {
-        let selected = analyze_project(&root, None, &[file.into()]).unwrap();
-        assert_eq!(selected.routes.len(), 1);
-        assert_eq!(selected.routes[0].route, path);
-        assert_eq!(selected.diagnostics, all.diagnostics);
+    for case in ["inline-choice", "inline-write-choice"] {
+        let root = fixture(case);
+        let all = analyze_project(&root, None, &[]).unwrap();
+        assert_eq!(all.routes.len(), 2);
+        assert_eq!(all.diagnostics.len(), 1);
+        assert_eq!(
+            all.diagnostics[0].message,
+            "Cannot resolve CommonJS router export"
+        );
+        for (file, path) in [("goods.js", "/bolts"), ("other.js", "/tools")] {
+            let selected = analyze_project(&root, None, &[file.into()]).unwrap();
+            assert_eq!(selected.routes.len(), 1);
+            assert_eq!(selected.routes[0].route, path);
+            assert_eq!(selected.diagnostics, all.diagnostics);
+        }
     }
 }
 

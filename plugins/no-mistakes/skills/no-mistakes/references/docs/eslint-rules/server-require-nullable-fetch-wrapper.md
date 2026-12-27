@@ -13,11 +13,6 @@ with `**/things/{}`, `serverApi.get(`/api/v1/things/${id}`)` is reported and
 `serverApi.get("/api/v1/things")` is not. A path the file does not spell is
 reported as unanalyzable instead of passing.
 
-Set `getterPathPatternsOnlyForInferred: true` to filter only fetches inferred
-from `topLevelEntityPathPatterns`. Declared nullable returns then require the
-wrapper even for unknown or unmatched paths. Omit the option or set it to
-`false` to filter both kinds of fetches.
-
 ## Disallowed
 
 ```ts
@@ -76,6 +71,9 @@ The schema accepts an options object.
   enable path-based nullable inference.
 - `getterPathPatterns` narrows which getter calls need the wrapper, by their
   first argument. See [Getter paths](#getter-paths).
+- `getterPathPatternsOnlyForInferred` defaults to `false`. Set it to `true` to
+  filter only fetches inferred from `topLevelEntityPathPatterns`. Declared
+  nullable returns then require the wrapper even for unknown or unmatched paths.
 
 Optional lists default to empty and inference defaults to `false`.
 

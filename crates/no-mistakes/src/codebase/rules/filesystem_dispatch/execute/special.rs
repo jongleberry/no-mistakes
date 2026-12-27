@@ -98,6 +98,7 @@ pub(super) fn spawn<'a>(
                     vitest_catalog,
                     snapshot,
                     inputs.facts,
+                    session,
                 )
             });
             acc.lock()

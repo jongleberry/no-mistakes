@@ -1,9 +1,11 @@
 use super::projects::runner_projects_lossy_from_visible;
 use super::types::TestRunner;
 use super::{compile_project_filter, resolve_tsconfig_lossy, ProjectTestFilter};
+use crate::codebase::playwright_facts::paths::proof_globs;
 use crate::codebase::testing_analysis::integration::DirectoryFallback;
 use crate::config::v2::schema::NoMistakesConfig;
 use crate::integration_tests::runner_config::with_unresolved_vitest_projects;
+use globset::GlobSet;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -37,10 +39,17 @@ pub(crate) struct NamedProjects {
     unresolved: BTreeMap<PathBuf, u32>,
 }
 
+pub(crate) enum Ownership {
+    Confirmed,
+    Possible,
+    Excluded,
+}
+
 enum ProjectFiles {
     Filter {
         filter: Box<ProjectTestFilter>,
         confirmed: bool,
+        proof: Option<Box<(GlobSet, GlobSet)>>,
     },
     Directory(Box<DirectoryFallback>),
 }
@@ -65,6 +74,16 @@ impl NamedProjects {
                     None => ProjectFiles::Filter {
                         filter: Box::new(compile_project_filter(&project).ok()?),
                         confirmed: project.matcher_warnings.is_empty(),
+                        // A Playwright testDir supplies a scope, including at
+                        // the root. Explicit policy globs retain their own syntax.
+                        proof: if runner == TestRunner::Playwright && project.scope.is_some() {
+                            Some(Box::new((
+                                proof_globs(&project.include).ok()?,
+                                proof_globs(&project.exclude).ok()?,
+                            )))
+                        } else {
+                            None
+                        },
                     },
                 };
                 Some((name, files))
@@ -88,10 +107,34 @@ impl NamedProjects {
 
     /// Unnamed projects own files too. A planning fallback alone is not proof
     /// that the runner selects a file.
-    pub(crate) fn owns(&self, rel: &str) -> bool {
-        self.projects.iter().any(|(_, files)| {
-            matches!(files, ProjectFiles::Filter { filter, confirmed } if filter.is_match(rel) && (*confirmed || filter.matches_after_fallback(rel)))
-        })
+    pub(crate) fn ownership(&self, path: &Path, rel: &str) -> Ownership {
+        let mut result = Ownership::Excluded;
+        for (_, files) in &self.projects {
+            match files {
+                ProjectFiles::Directory(directory) => {
+                    if directory.patterns.may_match(path) {
+                        result = Ownership::Possible;
+                    }
+                }
+                ProjectFiles::Filter {
+                    filter,
+                    confirmed,
+                    proof,
+                } => {
+                    let selected = match proof {
+                        Some(globs) => globs.0.is_match(rel) && !globs.1.is_match(rel),
+                        None => filter.is_match(rel),
+                    };
+                    if selected {
+                        if *confirmed || filter.matches_after_fallback(rel) {
+                            return Ownership::Confirmed;
+                        }
+                        result = Ownership::Possible;
+                    }
+                }
+            }
+        }
+        result
     }
 
     pub(crate) fn is_match(

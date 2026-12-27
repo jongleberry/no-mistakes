@@ -36,8 +36,8 @@ pub(crate) use filters::{
     fallback_runner_match,
 };
 pub use filters::{fallback_test_path, ProjectTestFilter};
-pub(crate) use named_projects::NamedProjects;
 pub use named_projects::RunnerProjects;
+pub(crate) use named_projects::{NamedProjects, Ownership};
 pub use no_mistakes_rule_kernel::paths::literal_path_glob;
 use ownership::owning_projects;
 pub use project_patterns::project_dependency_patterns;

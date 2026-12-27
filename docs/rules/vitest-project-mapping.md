@@ -23,6 +23,9 @@ test. Files selected by a Playwright project and files that import the
 `test` function from `@playwright/test` are skipped. Importing only
 `expect` or a type leaves the file subject to the rule. A Playwright
 `testIgnore` pattern can therefore leave a spec without an owner.
+A single star in a Playwright glob matches within one path segment. If a
+dynamic Playwright setting could change a finding, the check reports
+incomplete selection for that file.
 
 ## Valid example
 

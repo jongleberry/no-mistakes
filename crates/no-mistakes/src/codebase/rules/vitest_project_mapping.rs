@@ -1,8 +1,10 @@
 mod project_sources;
 
+use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::CheckFactMap;
+use crate::codebase::check_outcome::{CheckFailure, CheckInputFailure};
 use crate::codebase::dependencies::graph::TsFactLookup;
-use crate::codebase::test_discovery::{NamedProjects, TestRunner};
+use crate::codebase::test_discovery::{NamedProjects, Ownership, TestRunner};
 use crate::codebase::ts_source::{relative_slash_path, VisiblePathSnapshot};
 use crate::config::v2::NoMistakesConfig;
 use crate::integration_tests::types::ConfigProject;
@@ -21,6 +23,7 @@ pub(crate) fn check_with_files_and_catalog(
     catalog: Option<&super::PreparedVitestProjectCatalog>,
     snapshot: &VisiblePathSnapshot,
     facts: Option<&CheckFactMap>,
+    session: Option<&AnalysisSession>,
 ) -> Result<Vec<RuleFinding>> {
     let standalone;
     let playwright = match config.runner_projects.playwright.as_deref() {
@@ -35,24 +38,55 @@ pub(crate) fn check_with_files_and_catalog(
             &standalone
         }
     };
-    super::selected_files::run_parallel_rule_applications(config, RULE_ID, &|rule| {
-        let opts: Options = rule.try_rule_options()?;
-        let (mut files, target_roots) =
-            super::selected_files::selected_rule_files_with_roots(root, config, rule, all_files)?;
-        if files.is_empty() {
-            return Ok(Vec::new());
+    let findings =
+        super::selected_files::run_parallel_rule_applications(config, RULE_ID, &|rule| {
+            let opts: Options = rule.try_rule_options()?;
+            let (mut files, target_roots) = super::selected_files::selected_rule_files_with_roots(
+                root, config, rule, all_files,
+            )?;
+            if files.is_empty() {
+                return Ok(Vec::new());
+            }
+            let projects: Vec<VitestProject> = vitest_projects(root, config, &opts, catalog)?
+                .into_iter()
+                .map(to_vitest_project)
+                .collect();
+            let candidate =
+                no_mistakes_rules_testing::vitest_project_mapping::test_candidate(&opts);
+            files.retain(|file| {
+                let rel = relative_slash_path(root, file);
+                candidate(&rel) && !imports_playwright_test(facts, file)
+            });
+            scan_projects(root, &opts, &files, &target_roots, &projects)
+        })?;
+    // Uncertain ownership matters only if it can change an actual finding.
+    let mut confirmed = Vec::new();
+    for finding in findings {
+        let path = root.join(&finding.file);
+        match playwright.ownership(&path, &finding.file) {
+            Ownership::Confirmed => {}
+            Ownership::Excluded => confirmed.push(finding),
+            Ownership::Possible => {
+                let message = "Cannot determine whether Playwright selects this file. Use static testDir, testMatch and testIgnore settings.".to_string();
+                if let Some(session) = session {
+                    session.record_check_failure(CheckFailure {
+                        consumer: RULE_ID.to_string(),
+                        file: Some(path),
+                        property: None,
+                        message,
+                    });
+                } else {
+                    return Err(CheckInputFailure {
+                        file: Some(path),
+                        property: None,
+                        message,
+                    }
+                    .into());
+                }
+            }
         }
-        let projects: Vec<VitestProject> = vitest_projects(root, config, &opts, catalog)?
-            .into_iter()
-            .map(to_vitest_project)
-            .collect();
-        let candidate = no_mistakes_rules_testing::vitest_project_mapping::test_candidate(&opts);
-        files.retain(|file| {
-            let rel = relative_slash_path(root, file);
-            candidate(&rel) && !playwright.owns(&rel) && !imports_playwright_test(facts, file)
-        });
-        scan_projects(root, &opts, &files, &target_roots, &projects)
-    })
+    }
+    Ok(confirmed)
 }
 
 fn imports_playwright_test(facts: Option<&CheckFactMap>, file: &Path) -> bool {

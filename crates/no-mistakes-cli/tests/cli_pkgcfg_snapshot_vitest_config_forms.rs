@@ -84,3 +84,23 @@ fn vitest_mapping_skips_playwright_ownership_and_test_imports() {
         .collect::<Vec<_>>();
     assert_eq!(unmatched, ["e2e/ignored.spec.ts", "src/orphan.spec.ts"]);
 }
+
+#[test]
+fn vitest_mapping_distinguishes_playwright_globs_and_unknown_selection() {
+    use super::check_json_case::case;
+    assert_saved_fixture(
+        "vitest_project_mapping_playwright_patterns",
+        &[
+            case(
+                "globs",
+                "test-cases/rules/vitest-project-mapping/playwright-globs",
+                ".no-mistakes.yml",
+            ),
+            case(
+                "unknown",
+                "test-cases/rules/vitest-project-mapping/playwright-unknown",
+                ".no-mistakes.yml",
+            ),
+        ],
+    );
+}

@@ -65,7 +65,6 @@ fn python_mock_target_runs_parent_initializer() {
 #[test]
 fn python_patch_provenance_selects_only_verified_consumers() {
     let root = fixture("python-10073");
-    assert_traced(&root, DEFAULT, "settings.py", &["tests/test_settings.py"]);
     let report = plan(&root, DEFAULT, "shop/pricing.py", &[]);
     assert_eq!(report["fallback_triggered"], false);
     assert_eq!(selected(&report), [
@@ -88,4 +87,14 @@ fn python_patch_provenance_selects_only_verified_consumers() {
         "absent.pricing", "unittest.mock.patch"] {
         assert!(warnings.iter().any(|w| w["message"].as_str().unwrap().contains(detail)), "{warnings:?}");
     }
+}
+
+#[test]
+fn conditional_python_strings_keep_the_level_consumer_without_import_warnings() {
+    let root = fixture("python-10073");
+    let report = plan(&root, DEFAULT, "settings.py", &[]);
+    assert_eq!(report["fallback_triggered"], false);
+    assert_eq!(selected(&report), ["tests/test_settings.py"]);
+    let warnings = report["warnings"].as_array().unwrap();
+    assert!(!warnings.iter().any(|warning| warning["file"] == "settings.py"), "{warnings:?}");
 }

@@ -121,6 +121,6 @@ fn visible_provider<'a>(
 ) -> Option<(&'a PathBuf, &'a Names)> {
     let (provider, scope) = names.get_key_value(provider)?;
     let start = scope.bound.get(name).copied().unwrap_or_default();
-    let stars = scope.stars.get(start..)?;
-    Some(star_alias(modules, names, provider, name, stars)?.unwrap_or((provider, scope)))
+    let later_imports = scope.stars.get(start..)?;
+    Some(star_alias(modules, names, provider, name, later_imports)?.unwrap_or((provider, scope)))
 }

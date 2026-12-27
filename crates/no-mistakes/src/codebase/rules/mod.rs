@@ -3,7 +3,7 @@ pub mod allow_audit;
 mod byte_prefilter;
 pub(crate) mod call_policy;
 pub(in crate::codebase) mod catalog_rule;
-mod config_diagnostic;
+pub(crate) mod config_diagnostic;
 pub(crate) mod configured_root;
 #[doc(hidden)]
 pub mod disable_directive_audit;
@@ -82,3 +82,6 @@ mod suppression_tests;
 mod target_roots_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
+
+#[cfg(feature = "test-support")]
+pub use run::collect_rate_limit;

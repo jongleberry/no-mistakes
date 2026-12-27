@@ -39,3 +39,26 @@ for (const [fixture, entry, expected] of [
     },
   );
 }
+
+test("callSites accepts one value through a star", { skip: !compiled }, async () => {
+  const root = join(__dirname, "../../../test-cases/codebase-analysis/factory-call-sites/fixture");
+  const api = require("../index.js");
+  const query = (file, exportName) => api.callSites({ root, file, exportName });
+  const original = await query("styles.ts", "button");
+  const barrel = await query("index.ts", "button");
+  assert.equal(original.callSites.length, 2);
+  assert.deepEqual(barrel, { ...original, file: "index.ts" });
+  const batch = await api.analyzeProject({
+    root,
+    reports: [{ type: "callSites", file: "index.ts", exportName: "button" }],
+  });
+  assert.deepEqual(batch.reports[0].result, barrel);
+  assert.deepEqual((await query("index.ts", "client")).callSites, []);
+  for (const [file, name] of [
+    ["conflict.ts", "button"],
+    ["index.ts", "missing"],
+    ["index.ts", "Size"],
+  ]) {
+    await assert.rejects(query(file, name), /is not a value export/);
+  }
+});

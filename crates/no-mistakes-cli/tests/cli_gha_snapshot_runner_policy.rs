@@ -300,3 +300,16 @@ fn partial_dispatch_preserves_reusable_workflow_containment() {
     );
     assert_eq!(partial["rules"], normal["rules"]);
 }
+
+#[test]
+fn literal_runner_with_dynamic_matrix() {
+    let root = rules_path(RULE, "fixture", "literal-matrix");
+    let cases = ["literal", "literal-denied", "literal-required"].map(|name| {
+        (
+            name,
+            root.clone(),
+            rules_path(RULE, "configs", &format!("{name}.yml")),
+        )
+    });
+    assert_saved_fixture("github_actions_runner_policy_literal", &cases);
+}

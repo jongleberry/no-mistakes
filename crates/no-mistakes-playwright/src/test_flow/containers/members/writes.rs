@@ -83,7 +83,7 @@ impl<'ast> References<'_, '_, 'ast> {
 
     fn object_setter(&mut self, properties: &[ObjectPropertyKind<'ast>], key: Option<&str>) {
         let mut prototype = None;
-        for property in properties {
+        for property in effective_accessors(properties) {
             if let ObjectPropertyKind::ObjectProperty(field) = property {
                 if !field.key.is_computed()
                     && !field.shorthand
@@ -115,4 +115,45 @@ pub(super) fn shadows(properties: &[ObjectPropertyKind<'_>], key: Option<&str>) 
             _ => false,
         })
     })
+}
+
+// A data definition replaces both halves of an accessor. A later setter
+// preserves a getter (and vice versa), unless copied as data by a spread.
+pub(in crate::test_flow::containers) fn effective_accessors<'a, 'ast>(
+    properties: &'a [ObjectPropertyKind<'ast>],
+) -> impl Iterator<Item = &'a ObjectPropertyKind<'ast>> {
+    properties
+        .iter()
+        .enumerate()
+        .filter_map(move |(index, item)| {
+            let ObjectPropertyKind::MethodProperty(method) = item else {
+                return Some(item);
+            };
+            if method.kind == ObjectMethodKind::Method {
+                return Some(item);
+            }
+            let Some(name) = method.key.static_name() else {
+                return Some(item);
+            };
+            let replaced = name.as_str().is_some_and(|key| {
+                properties[index + 1..]
+                    .iter()
+                    .any(|later| replaces(later, key, method.kind))
+            });
+            (!replaced).then_some(item)
+        })
+}
+
+fn replaces(later: &ObjectPropertyKind<'_>, key: &str, kind: ObjectMethodKind) -> bool {
+    match later {
+        ObjectPropertyKind::MethodProperty(next) => {
+            (next.kind == kind || next.kind == ObjectMethodKind::Method)
+                && next.key.is_specific_static_name(key)
+        }
+        ObjectPropertyKind::SpreadProperty(spread) => matches!(
+            spread.argument.get_inner_expression(),
+            Expression::ObjectExpression(object) if shadows(&object.properties, Some(key))
+        ),
+        ObjectPropertyKind::ObjectProperty(_) => shadows(std::slice::from_ref(later), Some(key)),
+    }
 }

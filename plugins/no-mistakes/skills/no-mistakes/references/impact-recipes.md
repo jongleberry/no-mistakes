@@ -258,8 +258,8 @@ Read the results as:
   then `--project <name>` when set, then the test file. Playwright is
   `playwright test` with those same config and project flags; the file
   argument is regex-escaped (`login.spec.ts` becomes `login\.spec\.ts`).
-  Dotnet is `dotnet test <project> --no-restore` and does not take the test
-  file. Swift uses `tests.swift.baseCommands` when set, otherwise `swift test`,
+  Keep the generated .NET arguments, including any `--filter` that narrows
+  the project to selected tests. Swift uses `tests.swift.baseCommands` when set, otherwise `swift test`,
   then `--package-path` when a package is set, then `--filter <target>`.
 - `--environment <name>` selects a configured `testPlan` environment (e.g. a
   narrower `pre-push` budget vs. a broader `pull-request` budget); omit it to
@@ -291,23 +291,13 @@ Read the results as:
 - `dependents FILE#SYMBOL` follows a specific exported type/symbol (e.g.
   `OrderResponse`) to its importers, including generated fixture files and
   cross-package consumers that a plain import scan would miss.
-- `importers --tests` adds the transitive impacted-test set for a shared type
-  file, but only over the TS/JS dependency graph — it surfaces backend and web
-  tests, not native Swift/.NET tests.
-- `tests plan` / `impacted-checks` turn the fanout into runnable commands once
-  you know which files moved.
+- `importers --tests` adds transitive test impact. Configured native projects
+  can contribute Swift and .NET tests even when `directImporters` is empty.
+- `tests plan` and `impacted-checks` give runnable commands.
 
-Caveats: no-mistakes follows static TS/JS imports for `dependents`,
-`exports-of`, and `importers`. It does not parse Swift `Codable`/.NET model
-files directly, generate API fixtures, or infer serialization at runtime —
-trace the shared TS type/schema file each generated target is derived from.
-For the native test targets themselves, use the framework-specific planners
-(`tests plan swift` / `tests plan dotnet`, which read the configured
-`tests.swift.packages` / `tests.dotnet.projects` graphs — see
-[`tests plan`](docs/cli/tests-plan.md)),
-and treat native/generated-fixture drift as something to verify by running the
-project's contract or codegen check, not something no-mistakes proves by
-itself.
+Use `tests plan swift` or `tests plan dotnet` for framework-specific targets.
+Run the project's contract or code generation check to verify that generated
+fixtures and native models still match the serialized data.
 
 ## Package entrypoint and direct-subpath report
 
@@ -330,12 +320,9 @@ Read the results as:
 - `exports-of <direct-subpath-entry> --no-importers` is the fast path when you
   only need the subpath's own export list, not its consumers.
 
-Caveat: side-effect-only imports (`import "shared-utils/register"`) and dynamic
-`import()` calls are not counted by `importers` or `exports-of`. For those, or
-for non-import edges (CommonJS `require`, cross-package resolution via a
-`workspace:*` dependency name), use
-[`dependents`](docs/cli/dependents.md)
-instead — it follows the full typed edge set, not just static ES imports.
+`importers` includes side-effect imports, literal dynamic imports and
+literal `require()` calls. `exports-of` can attribute a dynamic import to a
+specific export. Check `partial` and `incompleteFiles` for computed paths.
 
 ## Shared-helper dependent test discovery
 
@@ -355,18 +342,12 @@ Read the results as:
   helper through the dependency graph, independent of any `testPlan` config.
 - `tests plan vitest --changed-file <helper>` applies the repo's configured
   environment/limit/group rules, matching what would actually run in CI.
-- `importers --tests` is the fast, import-scan-only cross-check (no full graph
-  build) — use it to sanity-check the two commands above on a mid-size repo
-  before running the slower graph-based ones.
+- `importers --tests` builds the graph and adds transitive `testImpact`
+  alongside the direct importers.
 
-When a broad fallback is expected, not a bug: if the helper is imported by a
-barrel file, a global config file (`package.json`, `tsconfig.json`, framework
-config), or any path matched by the repo's configured
-`testPlan.*.globalConfigFallback`/full-suite triggers, `tests plan` sets
-`fallback_triggered` with a `fallback_reason` and selects the framework's full
-discovered test set instead of a narrow dependency path. Report that as the
-correct, conservative answer — do not treat `fallback_triggered: true` as a
-tracing failure to work around. Also read `incomplete`: a missing dependency
+A barrel can still yield a narrow plan. When `fallback_triggered` is true,
+read `fallback_reason` and the selected tests to see how far the plan widened.
+Also read `incomplete`: a missing dependency
 baseline (`dependency-baseline-missing`) means manifest, lockfile, .NET, or
 Swift dependency coverage is unfinished even when a scoped fallback already
 selected some tests. Pass

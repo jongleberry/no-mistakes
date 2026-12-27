@@ -8,6 +8,12 @@ use crate::navigation::ir::{Expr, Key, MemberKind, Text};
 impl Evaluator<'_> {
     /// `object.name = value`.
     pub(super) fn assign(&mut self, object: Value, name: TextId, values: &Values) {
+        if matches!(object, Value::Fixtures(..))
+            && (name == ANY_MEMBER || self.texts[name as usize] == "page")
+        {
+            self.has_base_override = true;
+            return;
+        }
         if let Value::Array(array) = object {
             self.add(Cell::Items(array), values);
             return;

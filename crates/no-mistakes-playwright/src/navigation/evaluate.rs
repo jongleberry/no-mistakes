@@ -34,6 +34,9 @@ use values::{Arguments, Cell, FileId, Receiver, Site, TextId, Value, Values};
 
 /// The files a spec can import. The caller owns parsing and resolution.
 pub trait NavigationModules {
+    fn unresolved_mount(&self) -> bool {
+        false
+    }
     /// The project file an import names, or `None` for an external package.
     fn resolve(&self, specifier: &str, importer: &Path) -> Option<PathBuf>;
     fn facts(&self, path: &Path) -> Option<Arc<FileNavigation>>;
@@ -138,7 +141,8 @@ struct Evaluator<'m> {
     use_types: bool,
     assume_unknown: bool,
     /// The first argument of each reached browser navigation.
-    navigations: FxHashMap<Site, Values>,
+    navigations: FxHashMap<Site, (Values, bool)>,
+    has_base_override: bool,
     /// Files the spec uses that do not parse.
     unparsed: BTreeSet<PathBuf>,
 }
@@ -165,6 +169,7 @@ impl<'m> Evaluator<'m> {
             use_types: false,
             assume_unknown: false,
             navigations: fx_map(),
+            has_base_override: false,
             unparsed: BTreeSet::new(),
         };
         let any = evaluator.intern("*");

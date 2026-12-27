@@ -1700,11 +1700,8 @@ dependencies = [
  "no-mistakes-postgres-sql",
  "no-mistakes-queue-engine",
  "no-mistakes-rule-kernel",
- "no-mistakes-rules-actions",
  "no-mistakes-rules-quality",
- "no-mistakes-rules-queues",
  "no-mistakes-rules-testing",
- "no-mistakes-rules-tsconfig-gate",
  "no-mistakes-testing-engine",
  "no-mistakes-ts-analysis",
  "no-mistakes-ts-facts",
@@ -1928,6 +1925,7 @@ dependencies = [
  "serde",
  "serde_json",
  "serde_yaml",
+ "url",
 ]
 
 [[package]]
@@ -2189,6 +2187,7 @@ dependencies = [
  "tree-sitter-c-sharp",
  "tree-sitter-go",
  "tree-sitter-swift",
+ "url",
 ]
 
 [[package]]

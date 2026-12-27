@@ -24,9 +24,3 @@ pub fn diagnostics_with_files_and_sources(
     let host = NoMistakesActionsHost::new(root, config, sources);
     (super::rule_set::actions().docker_build_secrets.diagnostics)(&host, files, defer_suppression)
 }
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod tests;
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-use super::rule_set::registration::actions::docker_build_secrets::validate_rule;

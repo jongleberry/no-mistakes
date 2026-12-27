@@ -5,8 +5,10 @@ use super::parse_attrs::{
 use super::parse_bindings::{struct_is_pat_value, struct_ns, LocalShadow, RustNs};
 use super::parse_refs::collect_refs;
 use crate::codebase::ts_source::SourceStore;
+use std::collections::HashMap;
 use std::path::Path;
 use syn::{Item, Visibility};
+type VariantNamespaces = HashMap<String, RustNs>;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum RustVisibility {
@@ -83,7 +85,9 @@ pub(super) struct RustItemBinding {
 #[derive(Default)]
 pub(super) struct ParsedRustFile {
     pub(super) decls: Vec<RustDecl>,
+    pub(super) enum_variants: HashMap<(Vec<String>, String), VariantNamespaces>,
     pub(super) mod_decls: Vec<RustModDecl>,
+    pub(super) module_vis: Vec<(Vec<String>, RustVisibility)>,
     pub(super) uses: Vec<RustUse>,
     pub(super) path_refs: Vec<RustPathRef>,
     pub(super) ident_refs: Vec<RustIdentRef>,
@@ -92,8 +96,7 @@ pub(super) struct ParsedRustFile {
 }
 
 pub(super) fn parse_file(
-    path: &Path,
-    sources: &SourceStore,
+    path: &Path, sources: &SourceStore,
 ) -> Result<ParsedRustFile, (usize, String)> {
     let source = sources
         .read_path(path)
@@ -125,12 +128,21 @@ fn collect_items(
         match item {
             Item::Fn(it) if !item_test => record_decl(mod_path, &it.sig.ident, &it.vis, &it.attrs, (true, RustNs::VALUE, false, item_cfg), out),
             Item::Struct(it) if !item_test => record_decl(mod_path, &it.ident, &it.vis, &it.attrs, (false, struct_ns(&it.fields), struct_is_pat_value(&it.fields), item_cfg), out),
-            Item::Enum(it) if !item_test => record_decl(mod_path, &it.ident, &it.vis, &it.attrs, (false, RustNs::TYPE, false, item_cfg), out),
+            Item::Enum(it) if !item_test => {
+                if !item_cfg { super::enum_glob::record(out, mod_path, it); }
+                record_decl(mod_path, &it.ident, &it.vis, &it.attrs, (false, RustNs::TYPE, false, item_cfg), out);
+            }
             Item::Trait(it) if !item_test => record_decl(mod_path, &it.ident, &it.vis, &it.attrs, (false, RustNs::TYPE, false, item_cfg), out),
             Item::Type(it) if !item_test => record_decl(mod_path, &it.ident, &it.vis, &it.attrs, (false, RustNs::TYPE, false, item_cfg), out),
             Item::Const(it) if !item_test => record_decl(mod_path, &it.ident, &it.vis, &it.attrs, (false, RustNs::VALUE, true, item_cfg), out),
             Item::Static(it) if !item_test => record_decl(mod_path, &it.ident, &it.vis, &it.attrs, (false, RustNs::VALUE, true, item_cfg), out),
             Item::Mod(it) => {
+                if !item_test {
+                    let mut child = mod_path.to_vec();
+                    child.push(it.ident.to_string());
+                    let vis = parse_visibility(&it.vis).unwrap_or_else(|| RustVisibility::In(Vec::new()));
+                    out.module_vis.push((child, vis));
+                }
                 if let Some((_, nested)) = &it.content {
                     mod_path.push(it.ident.to_string());
                     collect_items(nested, mod_path, item_test, item_cfg, out);

@@ -1,0 +1,10 @@
+[package]
+name = "subject"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+anyhow = "1"
+
+[patch.crates-io]
+anyhow = { path = "replacement" }

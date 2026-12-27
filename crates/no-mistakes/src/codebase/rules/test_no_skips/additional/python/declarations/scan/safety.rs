@@ -9,11 +9,11 @@ fn simple_parameters(f: &ruff_python_ast::StmtFunctionDef) -> bool {
     }) && parameters
         .vararg
         .as_ref()
-        .map_or(true, |parameter| parameter.annotation.is_none())
+        .is_none_or(|parameter| parameter.annotation.is_none())
         && parameters
             .kwarg
             .as_ref()
-            .map_or(true, |parameter| parameter.annotation.is_none())
+            .is_none_or(|parameter| parameter.annotation.is_none())
 }
 
 fn statement_cannot_raise<'a>(stmt: &'a Stmt, flow: &Flow<'a>) -> bool {
@@ -27,7 +27,7 @@ fn statement_cannot_raise<'a>(stmt: &'a Stmt, flow: &Flow<'a>) -> bool {
         Stmt::ClassDef(c) => {
             c.decorator_list.is_empty()
                 && c.type_params.is_none()
-                && c.arguments.as_ref().map_or(true, |arguments| {
+                && c.arguments.as_ref().is_none_or(|arguments| {
                     arguments.args.is_empty() && arguments.keywords.is_empty()
                 })
                 && body_cannot_raise(&c.body, &mut Flow::default())

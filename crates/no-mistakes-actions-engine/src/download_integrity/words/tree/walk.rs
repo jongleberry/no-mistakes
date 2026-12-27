@@ -110,10 +110,7 @@ impl Walker<'_> {
             let direct = target.is_some_and(|node| node.kind() == "command");
             for command in &mut self.commands[first..] {
                 if command.anchor >= start {
-                    command.redirected_output = true;
-                    if direct && super::functions::exec_only(&command.words) {
-                        command.redirects_shell = true;
-                    }
+                    command.redirect_output(direct);
                 }
             }
         }

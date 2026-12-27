@@ -65,3 +65,19 @@ runs:
       run: |
         "$unknown_setup"
         curl -d x https://api.example.com/unresolved
+    - shell: bash
+      run: |
+        save() { :; }; init() { save() { exec >result.json; }; }
+        save
+        curl -d x https://api.example.com/not-installed
+        (init; save; curl -d x https://api.example.com/installed)
+        save
+        curl -d x https://api.example.com/not-in-parent
+    - shell: bash
+      run: |
+        "$setup"
+        (exec >child; curl -d x https://api.example.com/definite-child)
+        curl -d x https://api.example.com/uncertain-parent
+        exec >outer
+        "$setup"
+        curl -d x https://api.example.com/definite-parent

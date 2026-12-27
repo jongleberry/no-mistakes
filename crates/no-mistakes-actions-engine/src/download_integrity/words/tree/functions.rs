@@ -1,11 +1,7 @@
 use super::{Walker, Word};
-use crate::download_integrity::words::is_assignment;
+use crate::download_integrity::words::{is_assignment, Command, Redirect};
 use std::collections::HashSet;
 use tree_sitter::Node;
-
-pub(super) fn exec_only(words: &[Word]) -> bool {
-    matches!(words, [word] if word.text == "exec")
-}
 
 fn command_name(words: &[Word]) -> Option<&Word> {
     words
@@ -13,22 +9,32 @@ fn command_name(words: &[Word]) -> Option<&Word> {
         .find(|word| !word.header && !is_assignment(&word.text))
 }
 
-// An expanded command name can invoke a shell function even when its
-// definition came from outside the step. Keep the response in scope.
-pub(super) fn unresolved_call(words: &[Word]) -> bool {
-    command_name(words).is_some_and(|name| {
-        name.expansion_may_split
-            || name.quoted_expansion.is_some()
-            || !name.parameter_expansions.is_empty()
-            || name.text.contains("${{")
-    })
+pub(super) fn conditional(node: Node<'_>) -> bool {
+    std::iter::successors(node.parent(), Node::parent)
+        .take_while(|parent| parent.kind() != "function_definition")
+        .any(|parent| parent.kind() == "if_statement")
+}
+
+fn unresolved(name: &Word) -> bool {
+    let expanded = name.expansion_may_split
+        || name.quoted_expansion.is_some()
+        || !name.parameter_expansions.is_empty()
+        || name.text.contains("${{");
+    // A slash inside a parameter expansion need not survive expansion.
+    expanded
+        && name.text.match_indices('/').all(|(at, _)| {
+            name.parameter_expansions
+                .iter()
+                .chain(&name.quoted_expansion)
+                .any(|&(start, len)| (start..start + len).contains(&at))
+        })
 }
 
 pub(super) struct Function<'a> {
     name: &'a str,
     end: usize,
     visible_until: usize,
-    redirects: bool,
+    conditional: bool,
     calls: Vec<usize>,
 }
 
@@ -58,14 +64,13 @@ impl Walker<'_> {
                     } else {
                         outer.unwrap_or(usize::MAX)
                     },
-                    redirects: false,
+                    conditional: conditional(node),
                     calls: Vec::new(),
                 };
                 // A subshell body can end at exactly the definition's end.
                 if body.kind() != "subshell" {
                     for (index, command) in self.commands.iter().enumerate().skip(first) {
                         if command.shell_end == Some(end) {
-                            function.redirects |= command.redirects_shell;
                             function.calls.push(index);
                         }
                     }
@@ -89,37 +94,92 @@ impl Walker<'_> {
     }
 
     pub(super) fn apply_functions(&mut self) {
-        if !self.functions.iter().any(|function| function.redirects) {
+        for command in &mut self.commands {
+            if !command.restores_stdout && command_name(&command.words).is_some_and(unresolved) {
+                command.redirects_shell = Redirect::Possible;
+            }
+            command.redirects_shell = command.redirects_shell.conditional(command.conditional);
+        }
+        if self.functions.is_empty() {
             return;
         }
-        for index in 0..self.commands.len() {
-            if self.call_redirects(index) {
-                self.commands[index].redirects_shell = true;
-            }
+        let mut installed = Vec::new();
+        let mut effects = Vec::with_capacity(self.commands.len());
+        for (index, command) in self.commands.iter().enumerate() {
+            effects.push(self.effect(index, command, &mut installed));
+        }
+        for (command, effect) in self.commands.iter_mut().zip(effects) {
+            command.redirects_shell = effect;
         }
     }
 
-    // Resolve wrappers against definitions visible at invocation, including
-    // helpers declared after the wrapper. Visit recursive functions only once.
-    fn call_redirects(&self, index: usize) -> bool {
-        let at = self.commands[index].anchor;
-        let mut pending = vec![index];
+    // Resolve wrappers at invocation, including helpers declared later.
+    // Keep the original commands intact until every summary has been read.
+    fn effect(&self, index: usize, caller: &Command, installed: &mut Vec<Binding>) -> Redirect {
+        let at = caller.anchor;
+        let mut effect = Redirect::None;
+        let mut pending = vec![(index, false, false)];
         let mut seen = HashSet::new();
-        while let Some(call) = pending.pop() {
-            let Some(name) = command_name(&self.commands[call].words) else {
+        while let Some((call, uncertain, local)) = pending.pop() {
+            let command = &self.commands[call];
+            let uncertain = uncertain || command.conditional;
+            let local = local || command.restores_stdout;
+            let Some(name) = command_name(&command.words) else {
                 continue;
             };
-            if let Some(function) = self.functions.iter().rev().find(|function| {
-                function.end <= at && at < function.visible_until && function.name == name.text
-            }) {
-                if function.redirects {
-                    return true;
+            if !local {
+                effect = effect.max(command.redirects_shell.conditional(uncertain));
+            }
+            let mut choices = self
+                .functions
+                .iter()
+                .enumerate()
+                .filter(|(_, f)| f.end <= at && at < f.visible_until && f.name == name.text)
+                .map(|(id, f)| Binding {
+                    id,
+                    start: f.end,
+                    until: f.visible_until,
+                    conditional: f.conditional,
+                })
+                .chain(
+                    installed
+                        .iter()
+                        .copied()
+                        .filter(|b| at < b.until && self.functions[b.id].name == name.text),
+                )
+                .collect::<Vec<_>>();
+            choices.sort_by_key(|b| b.start);
+            let mut ambiguous = uncertain;
+            for binding in choices.into_iter().rev() {
+                ambiguous |= binding.conditional;
+                let function = &self.functions[binding.id];
+                if seen.insert((binding.id, ambiguous, local)) {
+                    // Bash installs nested definitions in the invoking shell.
+                    for (id, nested) in self.functions.iter().enumerate() {
+                        if nested.visible_until == function.end && nested.end < function.end {
+                            installed.push(Binding {
+                                id,
+                                start: at,
+                                until: caller.shell_end.unwrap_or(usize::MAX),
+                                conditional: ambiguous || nested.conditional,
+                            });
+                        }
+                    }
+                    pending.extend(function.calls.iter().rev().map(|&i| (i, ambiguous, local)));
                 }
-                if seen.insert(function.end) {
-                    pending.extend_from_slice(&function.calls);
+                if !binding.conditional {
+                    break;
                 }
             }
         }
-        false
+        effect
     }
+}
+
+#[derive(Clone, Copy)]
+struct Binding {
+    id: usize,
+    start: usize,
+    until: usize,
+    conditional: bool,
 }

@@ -396,6 +396,26 @@ fn curl_exec_redirects_stay_in_their_shell() {
             (file, 55),
             (file, 63),
             (file, 67),
+            (file, 73),
+            (file, 79),
+            (file, 80),
+            (file, 83),
         ],
     );
+}
+
+#[test]
+fn curl_exec_send_scope_depends_on_stdout_but_downloads_do_not() {
+    let root = rules_path(RULE, "fixture", "exec-forms");
+    let report = assert_saved_fixture_report(
+        "curl_exec_forms",
+        &[("forms", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let file = ".github/actions/forms/action.yml";
+    let expected = [
+        8, 9, 14, 18, 19, 23, 24, 28, 29, 34, 39, 44, 49, 54, 59, 64, 69,
+    ];
+    assert_finding_locations(&report["forms"], &expected.map(|line| (file, line)));
 }

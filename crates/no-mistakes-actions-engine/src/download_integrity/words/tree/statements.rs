@@ -24,11 +24,7 @@ impl Walker<'_> {
                 words.push(word::decode(self, child, &mut dynamic));
             }
         }
-        let unresolved = super::functions::unresolved_call(&words);
         self.push_command(node, words, dynamic, in_pipeline, pipes_to_next);
-        if let Some(command) = self.commands.last_mut() {
-            command.redirects_shell |= unresolved;
-        }
         for subshell in subshells {
             self.walk(subshell, in_pipeline, pipes_to_next);
         }

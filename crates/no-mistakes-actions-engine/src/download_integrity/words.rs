@@ -37,25 +37,8 @@ impl Word {
     }
 }
 
-#[derive(Default)]
-pub struct Command {
-    // Character offset after the separator (scanner) or at command start (tree).
-    pub anchor: usize,
-    /// Exclusive end, in character offsets, of the enclosing child shell or function definition.
-    pub shell_end: Option<usize>,
-    pub dynamic: bool,
-    pub pipeline: bool,
-    pub pipes_to_next: bool,
-    pub redirected_output: bool,
-    /// This command changes stdout for subsequent commands in its shell.
-    pub redirects_shell: bool,
-    /// The word scanner saw `&&`, `||`, `|` or `|&` after this command.
-    pub joins_next: bool,
-    /// The word scanner removed a redirection from the command words.
-    pub redirected: bool,
-    pub words: Vec<Word>,
-}
-
+mod command;
+pub use command::{Command, Redirect};
 mod dialect;
 pub use dialect::Dialect;
 mod expansion;
@@ -150,8 +133,9 @@ fn push_char(word: &mut String, word_line: &mut usize, line: usize, ch: char) {
 fn flush_command(current: &mut Command, commands: &mut Vec<Command>, wordless: bool) {
     if wordless || current.dynamic || !current.words.is_empty() {
         let anchor = current.anchor;
-        current.redirects_shell = current.redirected_output
-            && matches!(current.words.as_slice(), [word] if word.text == "exec");
+        if current.redirected_output {
+            current.redirects_shell = Redirect::exec(&current.words);
+        }
         commands.push(std::mem::take(current));
         current.anchor = anchor;
     }

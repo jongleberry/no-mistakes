@@ -16,6 +16,7 @@ mod test_cmd;
 mod tests;
 mod walk;
 mod word;
+use word::{plain_word, plain_word_text, substitution_body};
 
 /// Parses a Bourne shell script with `tree-sitter-bash`, falling back to the
 /// hand scanner when GitHub expressions are unclosed or the tree has errors.
@@ -182,19 +183,17 @@ impl<'a> Walker<'a> {
         pipeline: bool,
         pipes_to_next: bool,
     ) {
-        let redirected_output = walk::redirects_output(node, self.script);
-        self.commands.push(Command {
+        let mut command = Command {
             anchor: self.char_offset(node.start_byte()),
             shell_end: self.shell_end,
+            conditional: functions::conditional(node),
             dynamic,
             pipeline,
             pipes_to_next,
-            redirected_output,
-            redirects_shell: redirected_output && functions::exec_only(&words),
             words,
             ..Command::default()
-        });
+        };
+        command.inspect_redirect(walk::redirects_output(node, self.script));
+        self.commands.push(command);
     }
 }
-
-use word::{plain_word, plain_word_text, substitution_body};

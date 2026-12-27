@@ -17,7 +17,16 @@ own redirects local.
 
 Calls inside shell functions stay in scope because the caller can save or
 execute the function’s output. Defining a function with an `exec` redirect
-leaves the surrounding shell’s output unchanged. Unknown options can change
+leaves the surrounding shell’s output unchanged. A call or brace group with
+its own stdout redirect restores the caller’s destination on return.
+
+After `"$DIR/setup.sh"`, a send-only curl stays exempt because the external
+program cannot redirect its parent’s stdout. After `"$setup"`, the command
+could be a shell function that redirects stdout. At either effort level the
+rule routes that send through `unanalyzable`, as it does when a redirect
+depends on an `if` branch. A download still needs verification in either case.
+
+Unknown options can change
 where a response goes, so the rule keeps checking the request when it cannot
 establish the option roles. For example,
 `curl -X POST https://example.invalid/build | bash` runs the response.

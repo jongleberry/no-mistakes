@@ -96,6 +96,14 @@ impl Walk<'_> {
                 continue;
             };
             let args = command.words.get(arg_at + 1..).unwrap_or(&[]);
+            if name == "curl"
+                && scope.depth == 0
+                && !command.pipes_to_next
+                && !command.redirected_output
+                && super::curl::sends_only(args)
+            {
+                continue;
+            }
             let candidates = operands::url_words(&name, args);
             let unknown = self
                 .low

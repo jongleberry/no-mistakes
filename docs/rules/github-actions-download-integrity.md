@@ -1,5 +1,14 @@
 # `github-actions-download-integrity`
 
+A standalone `curl` request that sends data to an API and leaves the response
+on standard output needs no checksum. This covers POST, PUT, PATCH and DELETE,
+including requests implied by `--data`, `--form` or `--upload-file`. A GET
+still counts as a download, including `curl -G -d key=value URL`.
+
+The rule still checks responses written with `-o`, `-O` or shell redirection,
+captured by command substitution, or piped to another command. For example,
+`curl -X POST https://example.invalid/build | bash` runs the response.
+
 ## Why and when
 
 Use this rule when a workflow, composite action, or explicitly selected shell

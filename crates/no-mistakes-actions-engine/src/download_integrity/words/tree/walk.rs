@@ -102,6 +102,7 @@ impl Walker<'_> {
                     .named_children(&mut redirect.walk())
                     .any(|child| child.kind() == "pipeline")
         });
+        let first = self.commands.len();
         if let Some(body) = body {
             self.walk(
                 body,
@@ -116,6 +117,11 @@ impl Walker<'_> {
                 in_pipeline || heredoc_pipes,
                 pipes_to_next || heredoc_pipes,
             );
+        }
+        if redirects_output(node, self.script) {
+            for command in &mut self.commands[first..] {
+                command.redirected_output = true;
+            }
         }
         for redirect in redirects {
             self.walk_nested(redirect);
@@ -157,4 +163,14 @@ impl Walker<'_> {
             }
         }
     }
+}
+
+pub(super) fn redirects_output(node: Node<'_>, source: &str) -> bool {
+    node.named_children(&mut node.walk()).any(|child| {
+        if child.kind() != "file_redirect" {
+            return false;
+        }
+        let text = &source[child.byte_range()];
+        text.starts_with(['>', '&']) || text.starts_with("1>")
+    })
 }

@@ -45,6 +45,7 @@ pub struct Command {
     pub dynamic: bool,
     pub pipeline: bool,
     pub pipes_to_next: bool,
+    pub redirected_output: bool,
     pub words: Vec<Word>,
 }
 
@@ -149,6 +150,7 @@ fn flush_command(current: &mut Command, commands: &mut Vec<Command>, wordless: b
                 dynamic: false,
                 pipeline: false,
                 pipes_to_next: false,
+                redirected_output: false,
                 words: Vec::new(),
             },
         ));

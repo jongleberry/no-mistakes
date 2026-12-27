@@ -181,6 +181,7 @@ impl<'a> Walker<'a> {
             dynamic,
             pipeline,
             pipes_to_next,
+            redirected_output: walk::redirects_output(node, self.script),
             words,
         });
     }

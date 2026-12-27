@@ -349,3 +349,12 @@ fn github_actions_download_integrity_tree_nested_forms_match_snapshot() {
         ],
     );
 }
+
+#[test]
+fn curl_api_requests_keep_consumed_responses() {
+    let root = rules_path(RULE, "fixture", "api-requests");
+    assert_saved_fixture(
+        "curl_api_requests",
+        &[("requests", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}

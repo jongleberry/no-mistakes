@@ -93,6 +93,7 @@ pub(super) fn run(
             dynamic: false,
             pipeline: false,
             pipes_to_next: false,
+            redirected_output: false,
             words: Vec::new(),
         },
         commands: Vec::new(),

@@ -90,12 +90,12 @@ impl AffectedProjects<'_> {
                 let reasons = inputs
                     .map(|file| {
                         let changed_file = relative_path(root, file);
-                        ImpactReason {
-                            path: vec![changed_file.clone(), test_file.clone()],
-                            changed_file,
-                            via: vec![via.into()],
-                            via_details: vec![None],
-                        }
+                        ImpactReason::new(
+                            changed_file.clone(),
+                            vec![changed_file, test_file.clone()],
+                            vec![via.into()],
+                            vec![None],
+                        )
                     })
                     .collect();
                 selected.push(SelectedTest {

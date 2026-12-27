@@ -5,6 +5,9 @@ use std::{collections::BTreeMap, path::Path};
 mod calls;
 mod expressions;
 mod markers;
+
+mod files;
+pub(super) use files::file_parameters;
 mod names;
 mod statements;
 use names::Scope;

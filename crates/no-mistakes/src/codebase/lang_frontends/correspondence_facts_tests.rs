@@ -18,8 +18,25 @@ fn correspondence_facts_are_collected_only_on_demand() {
     for map in [&facts.go, &facts.php, &facts.java, &facts.kotlin] {
         assert!(!map.files.is_empty());
     }
+    let php = facts.php_subjects(&store);
+    assert!(facts
+        .php
+        .files
+        .keys()
+        .any(|path| php.subject(path).is_some()));
+    assert!(facts
+        .java
+        .files
+        .keys()
+        .all(|path| php.subject(path).is_none()));
+    assert!(facts
+        .kotlin
+        .files
+        .keys()
+        .all(|path| php.kotlin(path).is_none()));
     assert!(facts.correspondence.get().is_none());
     let parsed: &CorrespondenceFacts = facts.correspondence(&store);
+    assert!(std::ptr::eq(parsed, facts.php_subjects(&store)));
     for map in [&facts.go, &facts.php, &facts.java] {
         assert!(map.files.keys().any(|path| parsed.subject(path).is_some()));
     }

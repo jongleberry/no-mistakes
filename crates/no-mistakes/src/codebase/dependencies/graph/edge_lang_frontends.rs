@@ -102,7 +102,7 @@ fn collect_language_frontend_edges(
             correspondence_facts,
         );
         if !facts.php.files.is_empty() {
-            emit_parsed_subject_edges(&facts.php, facts.correspondence(sources), EdgeKind::PhpReference, &mut edges, interner);
+            emit_parsed_subject_edges(&facts.php, facts.php_subjects(sources), EdgeKind::PhpReference, &mut edges, interner);
         }
         emit_lang_edges(
             &facts.php,

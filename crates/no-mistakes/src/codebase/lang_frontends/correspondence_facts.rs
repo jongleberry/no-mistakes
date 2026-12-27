@@ -18,6 +18,24 @@ impl CorrespondenceFacts {
             .into_iter()
             .flat_map(|facts| facts.files.keys())
             .collect();
+        let mut result = Self::parse(files, sources);
+        // Go names come from the tree the fact pass already parsed.
+        for (path, file) in &facts.go.files {
+            if let Some(names) = file.go_names.as_deref() {
+                result.subjects.insert(path.clone(), names.clone());
+            }
+        }
+        result.link_phpunit_mocks(facts);
+        result
+    }
+
+    pub(crate) fn php_only(facts: &CollectedLangFacts, sources: &SourceStore) -> Self {
+        let mut result = Self::parse(facts.php.files.keys().collect(), sources);
+        result.link_phpunit_mocks(facts);
+        result
+    }
+
+    fn parse(files: Vec<&PathBuf>, sources: &SourceStore) -> Self {
         let parsed: Vec<_> = files
             .par_iter()
             .filter_map(|path| {
@@ -39,13 +57,7 @@ impl CorrespondenceFacts {
                 Some(((*path).clone(), subject, kotlin))
             })
             .collect();
-        // Go names come from the tree the fact pass already parsed.
         let mut result = Self::default();
-        for (path, file) in &facts.go.files {
-            if let Some(names) = file.go_names.as_deref() {
-                result.subjects.insert(path.clone(), names.clone());
-            }
-        }
         for (path, subject, kotlin) in parsed {
             if let Some(subject) = subject {
                 result.subjects.insert(path.clone(), subject);
@@ -54,7 +66,6 @@ impl CorrespondenceFacts {
                 result.kotlin.insert(path, kotlin);
             }
         }
-        result.link_phpunit_mocks(facts);
         result
     }
 

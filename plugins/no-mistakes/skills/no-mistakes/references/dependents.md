@@ -148,3 +148,4 @@ Use `dependents src/Feeds/OrderMap.php --relationship php --format json` to
 inspect `php-ref` alongside `php-use`. A class can refer to a neighbor in
 its namespace without a file-level import. Fully qualified names and names
 under a namespace alias also resolve to the declaring file.
+A directly imported class, including a simple alias, uses `php-use` alone.

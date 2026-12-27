@@ -85,7 +85,14 @@ fn generate_impacted_checks_with_timing_and_cache(
                 );
                 let plan = timing.finish_phase_result(phase, started, plan_result)?;
                 fallback_triggered |= plan.fallback_triggered;
-                warnings.extend(plan.warnings.iter().cloned());
+                // Package coverage was checked once against all active frameworks.
+                // A sibling plan cannot override discovery by the Cargo plan.
+                warnings.extend(
+                    plan.warnings
+                        .iter()
+                        .filter(|warning| warning.r#type != "unconfigured-language")
+                        .cloned(),
+                );
                 let selected_from = checks.len();
                 test_checks::append_test_checks(&mut checks, &plan);
                 if checks.len() > selected_from {

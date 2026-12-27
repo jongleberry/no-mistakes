@@ -464,6 +464,8 @@ fn rust_scope_tracks_workspace_members_and_active_discovery() {
     let root = fixture("issue-9926").join("mixed");
     let file = "enabled/src/lib.rs";
     let checks = ["impacted-checks", file, "--format", "json"];
+    let mixed = query(&root, "frameworks.yml", &checks);
+    assert!(mixed.contains("\"fallback_triggered\":true") && !mixed.contains("unconfigured-language"), "{mixed}");
     let plan = ["tests", "plan", "--changed-file", file, "--format", "json"];
     let cargo = ["tests", "plan", "cargo", "--changed-file", file, "--format", "json"];
     for command in [&checks[..], &plan[..], &cargo[..]] {

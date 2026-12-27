@@ -103,7 +103,14 @@ impl ScopeVisitor<'_> {
             let mut find = Find::keyed(0..u32::MAX);
             find.keys = Some(keys.values.clone());
             find.projection = field.to_string();
+            self.literal_objects
+                .closed
+                .domains
+                .deferred
+                .lookup_sources
+                .insert(id.span.start, (keys.id, name.name.to_string()));
             let list = List {
+                lookup_binding: Some(id.span.start),
                 find: Some(find),
                 ..List::of(&name.name, ImportKind::Lookup)
             };
@@ -119,11 +126,24 @@ impl ScopeVisitor<'_> {
             }
         }
     }
+
+    pub(super) fn lookup_guards(&self, id: u32, list: &mut List) {
+        let sources = &self.domains().deferred.lookup_sources;
+        for guard in &self.domains().domain_guards {
+            if let Some((domain, name)) = sources.get(&guard.domain) {
+                if *domain == id {
+                    list.lookup_guards.push((name.clone(), guard.clone()));
+                }
+            }
+        }
+    }
 }
+
 pub(super) fn project(
     rows: &[std::collections::BTreeMap<String, String>],
     find: &Find,
-    guards: &[super::DomainGuard],
+    list: &List,
+    imports: &super::imported::ImportedLiterals,
 ) -> Option<Vec<String>> {
     let ordered = find
         .keys
@@ -131,7 +151,24 @@ pub(super) fn project(
         .iter()
         .map(|key| rows.iter().find(|row| row.get("") == Some(key)))
         .collect::<Option<Vec<_>>>()?;
-    project_rows(&ordered, guards, &find.projection)
+    // Translate projected guards through their own catalog before joining
+    // on the key. Identically named fields may differ between catalogs.
+    let mut guards = list.guards.clone();
+    for (name, guard) in &list.lookup_guards {
+        let source = imports.finds.get(name)?;
+        let mut test = guard.clone();
+        test.key.clear();
+        test.literals.clear();
+        test.include = true;
+        for key in find.keys.as_ref()? {
+            let row = source.iter().find(|row| row.get("") == Some(key))?;
+            if guard.accepts(Some(row.get(&guard.key)?)) {
+                test.literals.push(key.clone());
+            }
+        }
+        guards.push(test);
+    }
+    project_rows(&ordered, &guards, &find.projection)
 }
 
 /// One field of each row the guards leave, or `None` when a row lacks it.

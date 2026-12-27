@@ -122,12 +122,25 @@ fn finite_queries_filter_lookup_rows_before_projection() {
             })
             .collect(),
     );
-    assert_eq!(facts.calls.len(), 2);
-    for (call, expected) in facts
-        .calls
-        .iter_mut()
-        .zip(["SELECT r FROM red FOR UPDATE", "SELECT b FROM blue"])
-    {
+    imports.insert_rows(
+        &ImportRequest {
+            specifier: "./reverse.mts".into(),
+            imported: "reverse".into(),
+            local: "reverse".into(),
+            kind: ImportKind::Lookup,
+        },
+        [("b", "red"), ("r", "blue")]
+            .into_iter()
+            .map(|(k, table)| [("".into(), k.into()), ("table".into(), table.into())].into())
+            .collect(),
+    );
+    assert_eq!(facts.calls.len(), 4);
+    assert!(facts.calls[3].variants.is_empty());
+    for (call, expected) in facts.calls.iter_mut().zip([
+        "SELECT r FROM red FOR UPDATE",
+        "SELECT b FROM blue",
+        "SELECT * FROM blue",
+    ]) {
         call.resolve_imports(&imports);
         assert_eq!(
             call.variants

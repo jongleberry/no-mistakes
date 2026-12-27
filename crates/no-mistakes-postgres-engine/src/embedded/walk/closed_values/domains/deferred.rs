@@ -10,6 +10,8 @@ pub(in crate::embedded::walk) struct List {
     pub name: String,
     pub kind: ImportKind,
     pub find: Option<super::pending_find::Find>,
+    pub lookup_binding: Option<u32>,
+    pub lookup_guards: Vec<(String, super::DomainGuard)>,
     pub guards: Vec<super::DomainGuard>,
     pub predicates: Vec<super::filters::Predicate>,
     /// The rows of a local list of imported records; `name` is then local.
@@ -23,6 +25,8 @@ impl List {
             name: name.to_owned(),
             kind,
             find: None,
+            lookup_binding: None,
+            lookup_guards: Vec::new(),
             guards: Vec::new(),
             predicates: vec![],
             records: vec![],
@@ -37,7 +41,7 @@ impl List {
             if self.records.is_empty() {
                 let rows = imports.finds.get(&self.name)?;
                 if self.kind == ImportKind::Lookup {
-                    return super::keyed::project(rows, find, &self.guards);
+                    return super::keyed::project(rows, find, self, imports);
                 }
                 return find.resolve(rows, &self.guards);
             }
@@ -71,6 +75,8 @@ impl List {
 
 #[derive(Default)]
 pub(super) struct Deferred {
+    /// Destructured binding position to key domain and imported function.
+    pub lookup_sources: FxHashMap<u32, (u32, String)>,
     pub filtered: FxHashMap<String, List>,
     pub aliases: Vec<FxHashMap<String, Option<List>>>,
     pub bindings: Vec<FxHashMap<String, (u32, List)>>,

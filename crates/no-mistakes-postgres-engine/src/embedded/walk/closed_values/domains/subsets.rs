@@ -49,8 +49,11 @@ impl ScopeVisitor<'_> {
                 if self.domains().stable_locals.contains(&id.span.start) =>
             {
                 use no_mistakes_ts_facts::derived_arrays::{array_values, Ctx, Vals};
-                array_values(array, &Ctx::new(&Vals::default(), self.source))
+                let vals = Vals::default();
+                let ctx = Ctx::new(&vals, self.source).with_object_shadowed(true);
+                array_values(array, &ctx)
                     .ok()
+                    .filter(|_| !ctx.had_opaque())
                     .map(Local::Array)
             }
             Expression::ArrowFunctionExpression(arrow) => self.paster(arrow).map(Local::Paster),

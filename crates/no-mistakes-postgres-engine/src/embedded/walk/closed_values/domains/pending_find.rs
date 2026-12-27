@@ -163,7 +163,7 @@ impl ScopeVisitor<'_> {
     pub(super) fn deferred_target(&self, expr: &Expression<'_>) -> Option<(u32, String)> {
         let (id, list, key) = self.pending_projection(expr)?;
         if list.kind == ImportKind::Lookup {
-            return Some((id, list.find.as_ref()?.projection.clone()));
+            return Some((list.lookup_binding?, list.find.as_ref()?.projection.clone()));
         }
         Some((id, key.to_owned()))
     }
@@ -185,6 +185,9 @@ impl ScopeVisitor<'_> {
                 .filter(|g| g.domain == id)
                 .cloned(),
         );
+        if projected {
+            self.lookup_guards(id, &mut column);
+        }
         Some((id, column))
     }
 }

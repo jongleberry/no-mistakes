@@ -107,8 +107,18 @@ fn top_level_help_points_agents_at_the_skills() {
 #[test]
 fn graph_help_lists_the_additional_test_filters() {
     let help = help_text(&["dependents", "--help"]);
-    for framework in ["jest", "java", "kotlin", "elixir", "dart"] {
-        assert!(help.contains(framework), "{framework}: {help}");
+    let (_, test) = help
+        .split_once("--test <FRAMEWORK>")
+        .expect("--test option");
+    let description = test.split("\n\n").next().unwrap();
+    let frameworks = include_str!("../../../../test-cases/graph-help/additional-frameworks.txt");
+    for framework in frameworks.lines() {
+        assert!(
+            description
+                .split(|c: char| !c.is_alphabetic())
+                .any(|word| word == framework),
+            "{framework}: {description}"
+        );
     }
 }
 

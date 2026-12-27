@@ -67,13 +67,29 @@ fn translated_files_retain_original_lock_locations() {
         env!("CARGO_MANIFEST_DIR"),
         "/../../test-cases/rules/postgres-no-offset/fixture/python-files/coordinates.sql"
     ));
-    let prepared = super::file_parameters(source).unwrap();
-    assert_eq!(prepared.parse_policy().unwrap().len(), 2);
+    let mut prepared = no_mistakes_postgres_sql::parse::PreparedSql::new(source);
+    assert!(prepared.retry_statements(super::file_parameters));
+    assert_eq!(prepared.parse_policy().unwrap().len(), 4);
     let positions = prepared
         .tokens()
         .iter()
         .filter(|token| token.token.to_string() == "FOR")
         .map(|token| (token.span.start.line, token.span.start.column))
         .collect::<Vec<_>>();
-    assert_eq!(positions, [(1, 35), (2, 44)]);
+    assert_eq!(positions, [(1, 35), (2, 44), (3, 33), (3, 82)]);
+}
+
+#[test]
+fn unterminated_string_does_not_hide_an_earlier_parameterized_statement() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-offset/fixture/python-files/unterminated.sql"
+    ));
+    let prepared = no_mistakes_postgres_sql::parse::PreparedSql::new(source);
+    assert!(prepared.tokens().is_empty());
+    let recovered = prepared.recover_file(source, false, super::file_parameters);
+    assert_eq!(recovered.len(), 2);
+    assert!(recovered[0].complete);
+    assert!(recovered[0].statement.to_string().contains("OFFSET 20"));
+    assert!(recovered[1].recovery_failure.is_some());
 }

@@ -21,8 +21,9 @@ line, and a plain one where its declaration writes the text.
 Executed, statically recoverable PostgreSQL SQL must not contain `OFFSET`.
 `.sql` files are checked only when `sqlInclude` matches them. Interpolated
 offsets are checked after placeholder normalization; prose is ignored.
-The shared SQL reader retries failed files with Python parameters (`%s`,
-`%(name)s`) and escaped percent signs (`%%`). Remaining parse failures follow
+The shared SQL reader retries each failed statement with Python parameters (`%s`,
+`%(name)s`), tuple binds (`IN %s`) and escaped percent signs (`%%`).
+Separate statements can use different parameter styles. Remaining parse failures follow
 `unanalyzableSql` while recoverable siblings remain checked.
 A Python query with bind arguments also needs care: when it does not parse with
 parameters in place of its markers, the driver may still run it, so it counts as

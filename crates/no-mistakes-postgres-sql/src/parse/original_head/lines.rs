@@ -1,13 +1,13 @@
 use sqlparser::tokenizer::Location;
 
-pub(super) struct SourceLines<'a> {
+pub(in crate::parse) struct SourceLines<'a> {
     sql: &'a str,
     starts: Vec<usize>,
     unicode_columns: Vec<Option<Vec<usize>>>,
 }
 
 impl<'a> SourceLines<'a> {
-    pub(super) fn new(sql: &'a str) -> Self {
+    pub(in crate::parse) fn new(sql: &'a str) -> Self {
         let mut starts = vec![0];
         starts.extend(sql.match_indices('\n').map(|(at, _)| at + 1));
         let unicode_columns = starts
@@ -26,7 +26,7 @@ impl<'a> SourceLines<'a> {
         }
     }
 
-    pub(super) fn offset(&self, location: Location) -> Option<usize> {
+    pub(in crate::parse) fn offset(&self, location: Location) -> Option<usize> {
         let line = location.line.checked_sub(1)? as usize;
         let start = *self.starts.get(line)?;
         let end = self.starts.get(line + 1).copied().unwrap_or(self.sql.len());
@@ -39,7 +39,7 @@ impl<'a> SourceLines<'a> {
         Some(start + byte)
     }
 
-    pub(super) fn location(&self, byte: usize) -> Location {
+    pub(in crate::parse) fn location(&self, byte: usize) -> Location {
         let at = self.starts.partition_point(|start| *start <= byte) - 1;
         let start = self.starts[at];
         let column = self.unicode_columns[at]

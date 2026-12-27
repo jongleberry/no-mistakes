@@ -8,6 +8,20 @@ pub(in super::super) fn file_parameters(source: &str) -> Option<PreparedSql<'_>>
     if edits.is_empty() {
         return None;
     }
+    let (sql, restore) = rewrite(source, edits);
+    let (wrapped, restore_tuple) = rewrite(&sql, markers::in_parameters(&sql));
+    PreparedSql::with_mapped_tokens(source, &wrapped, |token| {
+        for at in [&mut token.span.start, &mut token.span.end] {
+            restore_tuple(at);
+            restore(at);
+        }
+    })
+}
+
+fn rewrite(
+    source: &str,
+    edits: Vec<(std::ops::Range<usize>, String)>,
+) -> (String, impl Fn(&mut Location)) {
     let mut sql = String::with_capacity(source.len());
     let mut start = 0;
     let mut line = 1;
@@ -33,7 +47,7 @@ pub(in super::super) fn file_parameters(source: &str) -> Option<PreparedSql<'_>>
         start = range.end;
     }
     sql.push_str(&source[start..]);
-    let restore = |at: &mut Location| {
+    let restore = move |at: &mut Location| {
         let end = shifts.partition_point(|(pos, _)| *pos <= (at.line, at.column));
         if let Some(&((line, _), delta)) = shifts[..end].last() {
             if line == at.line {
@@ -41,8 +55,5 @@ pub(in super::super) fn file_parameters(source: &str) -> Option<PreparedSql<'_>>
             }
         }
     };
-    PreparedSql::with_mapped_tokens(source, &sql, |token| {
-        restore(&mut token.span.start);
-        restore(&mut token.span.end);
-    })
+    (sql, restore)
 }

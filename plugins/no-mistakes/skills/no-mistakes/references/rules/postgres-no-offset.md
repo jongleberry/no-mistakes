@@ -26,7 +26,8 @@ cannot be proven. Give that branch an explicit configured type or import.
 ## SQL files
 
 Select query files with `sqlInclude`. Python placeholders such as `OFFSET %s`,
-`WHERE id = %(id)s` and escaped modulo (`id %% 2`) need no executor profile.
+`WHERE id = %(id)s`, `WHERE id IN %s` and escaped modulo (`id %% 2`) need no executor profile.
+Use one marker style per statement. Native modulo expressions keep their meaning.
 For SQL that still fails to parse, set `unanalyzableSql` to `fail` (default),
 `advise` or `ignore`. Other statements in the file are still checked.
 

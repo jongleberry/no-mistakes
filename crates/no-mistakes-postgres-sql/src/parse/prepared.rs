@@ -1,3 +1,4 @@
+mod retry;
 use super::{normalize_copy_data, normalize_table_queries, PostgresParseError};
 use sqlparser::ast::Statement;
 use sqlparser::dialect::PostgreSqlDialect;
@@ -42,23 +43,6 @@ impl<'a> PreparedSql<'a> {
         let mut original = Self::new(source);
         original.tokens = OnceCell::from(Ok(tokens));
         Some(original)
-    }
-
-    pub(crate) fn recover_statements(
-        &self,
-        sql: &str,
-        plans: bool,
-    ) -> Vec<super::LocatedStatement> {
-        // Retain the lenient tokenizer's original stream only when strict tokenization failed.
-        let original = (plans && self.tokens().is_empty()).then_some(&self.recovered_tokens);
-        super::lenient::parse_with_normalized_sources(
-            sql,
-            self.normalized(),
-            false,
-            true,
-            false,
-            original,
-        )
     }
 
     pub(crate) fn plan_statement(&self, start: Location) -> &[TokenWithSpan] {

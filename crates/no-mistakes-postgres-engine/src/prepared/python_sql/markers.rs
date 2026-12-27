@@ -21,7 +21,7 @@ static MARKER: LazyLock<Regex> = LazyLock::new(|| {
 pub(super) fn translate(sql: &mut LiteralSql, driver: Driver) -> Option<()> {
     sql.replace(&replacements(&sql.text, driver)?);
     if driver == Driver::Psycopg2 {
-        parenthesize_in_parameters(sql);
+        sql.replace(&in_parameters(&sql.text));
     }
     Some(())
 }
@@ -78,21 +78,22 @@ pub(super) fn replacements(
 }
 
 /// Psycopg 2 writes a tuple as `(1, 2)`, so `IN %s` is ordinary code there.
-fn parenthesize_in_parameters(sql: &mut LiteralSql) {
-    let mut tokens = source_tokens_with_location(&sql.text);
+pub(super) fn in_parameters(text: &str) -> Vec<(std::ops::Range<usize>, String)> {
+    let mut tokens = source_tokens_with_location(text);
     tokens.retain(|token| !matches!(token.token, Token::Whitespace(_)));
-    let edits: Vec<_> = tokens
+    tokens
         .windows(2)
         .filter_map(|pair| match (&pair[0].token, &pair[1].token) {
             (Token::Word(word), Token::Placeholder(parameter)) if word.keyword == Keyword::IN => {
                 let at = pair[1].span.start;
-                let start = byte_offset(&sql.text, at.line as u32, at.column as u32)?;
-                Some((start..start + parameter.len(), format!("({parameter})")))
+                let start = byte_offset(text, at.line as u32, at.column as u32)?;
+                let end = start + parameter.len();
+                Some([(start..start, "(".to_owned()), (end..end, ")".to_owned())])
             }
             _ => None,
         })
-        .collect();
-    sql.replace(&edits);
+        .flatten()
+        .collect()
 }
 
 #[cfg(test)]

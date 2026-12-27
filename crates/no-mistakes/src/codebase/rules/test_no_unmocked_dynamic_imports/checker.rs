@@ -25,7 +25,6 @@ pub(super) struct DynamicCheckContext<'a> {
     pub(super) findings: &'a mut Vec<RuleFinding>,
 }
 
-#[cfg(test)]
 pub(super) fn check_dynamic_import(ctx: &mut DynamicCheckContext<'_>, import: ast::DynamicImport) {
     let outcome = evaluate_dynamic_import(ctx, import);
     ctx.findings.extend(outcome.findings);

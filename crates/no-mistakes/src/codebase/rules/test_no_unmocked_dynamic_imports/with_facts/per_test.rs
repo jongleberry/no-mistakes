@@ -1,6 +1,5 @@
-use super::super::checker::{evaluate_timing, DynamicCheckContext};
-use super::super::RULE_ID;
-use super::super::{reachable, runtime::resolve_loads};
+use super::super::checker::{check_dynamic_import, evaluate_timing, DynamicCheckContext};
+use super::super::{reachable, runtime::resolve_loads, RULE_ID};
 use super::PerTestResult;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::dependencies::graph::{DepGraph, GraphFiles};
@@ -138,6 +137,10 @@ pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResu
                 .map(Vec::as_slice)
                 .unwrap_or(&[(import.offset, import.offset)]),
         );
+        if active.is_none() {
+            check_dynamic_import(&mut check_context, import.clone());
+            continue;
+        }
         let outcome = evaluate_timing(
             &mut check_context,
             import.clone(),
@@ -181,8 +184,8 @@ pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResu
         delayed,
         dependency_cache,
         defer_suppression,
-    );
-    let reachable = reachable?;
+    )?;
+
     Ok(PerTestResult {
         direct_findings,
         reachable_findings: reachable.findings,

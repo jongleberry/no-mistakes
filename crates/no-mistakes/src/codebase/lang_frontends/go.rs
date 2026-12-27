@@ -3,6 +3,8 @@ use super::http_clients::{self, code_captures};
 use super::strip::strip_comments_keep_strings_go;
 #[path = "go_declarations.rs"]
 mod declarations;
+#[path = "go_embed.rs"]
+mod embed;
 #[path = "go_http.rs"]
 mod http;
 #[path = "go_module_paths.rs"]
@@ -47,6 +49,10 @@ fn parse_go_file(
         .unwrap_or_default();
     let http_calls = super::http_evidence::call_paths_from_facts(&http_call_facts);
     LangFileFacts {
+        go_embeds: parsed_go
+            .as_ref()
+            .map(|tree| embed::patterns(tree, source))
+            .unwrap_or_default(),
         go_types: parsed_go
             .as_ref()
             .and_then(|tree| super::go_interfaces::extract(tree, source))

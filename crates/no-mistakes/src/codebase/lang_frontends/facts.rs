@@ -31,6 +31,10 @@ pub(crate) struct LangFileFacts {
     pub queue_enqueues: Vec<String>,
     pub queue_workers: Vec<String>,
     pub mods: Vec<String>,
+    pub go_embeds: Vec<String>,
+    /// Literal read targets, resolved against the visible inventory at graph projection.
+    pub runtime_files: Vec<PathBuf>,
+    pub runtime_dirs: Vec<PathBuf>,
 }
 pub(crate) use super::rust_members::RustMembers;
 

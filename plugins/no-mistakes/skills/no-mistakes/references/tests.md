@@ -61,6 +61,11 @@ no-mistakes tests plan vitest --from-git-diff origin/main...HEAD --format json
 no-mistakes tests plan vitest --environment prePush --changed-file src/api.mts --format paths
 ```
 
+For Go modules configured in `tests.go.modules`, pass the embedded file to
+`tests plan go --changed-file store/queries/Get.sql`. To see which source
+or test files embed it, run
+`no-mistakes dependents store/queries/Get.sql --root . --relationship resource`.
+
 Runner selection is applied to test endpoints before impact traversal:
 Vitest plans terminate only at Vitest-owned tests and Playwright plans only at
 Playwright-owned tests. Configured Vitest/Playwright project globs are closed

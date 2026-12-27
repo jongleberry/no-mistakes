@@ -53,7 +53,7 @@ pub(crate) fn collect(program: &Program<'_>, targets: &Targets) -> Sets {
                 collector.alias(alias);
             }
             Some(Declaration::TSInterfaceDeclaration(interface)) => {
-                property::interface(&mut collector, interface)
+                property::interface(&mut collector, interface);
             }
             Some(Declaration::VariableDeclaration(vars)) => collector.constants(vars),
             _ => {}

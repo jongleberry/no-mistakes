@@ -64,10 +64,7 @@ pub(super) fn visit_member<'a>(
 ) {
     if visitor.tracks_job_object(&member.object) {
         if member.property.name == "data" {
-            visitor
-                .workers
-                .payload_reads
-                .insert(member.span.start, visitor.function_stack.last().copied());
+            work::read(visitor, member.span.start);
         }
         if member.property.name == "name"
             && !visitor.workers.observations.contains(&member.span.start)
@@ -88,10 +85,7 @@ pub(super) fn visit_computed_member<'a>(
         // Visit the key even for a static property. It can itself use the job.
         match literal_expr(&member.expression, &visitor.const_strings).as_deref() {
             Some("data") => {
-                visitor
-                    .workers
-                    .payload_reads
-                    .insert(member.span.start, visitor.function_stack.last().copied());
+                work::read(visitor, member.span.start);
             }
             Some("name") | None => note_dynamic(visitor),
             _ => {}
@@ -103,6 +97,7 @@ pub(super) fn visit_computed_member<'a>(
 }
 
 pub(super) fn visit_identifier(visitor: &mut QueueVisitor<'_>, id: &IdentifierReference<'_>) {
+    work::identifier(visitor, id);
     // A function can also access its job through the implicit arguments object.
     if id.name == "arguments"
         && (visitor.active_processor.is_some() || !visitor.job_frames.is_empty())
@@ -127,6 +122,9 @@ pub(super) fn visit_identifier(visitor: &mut QueueVisitor<'_>, id: &IdentifierRe
         mark_uncertain(visitor);
     }
 }
+
+#[path = "extract_processor_work.rs"]
+pub(crate) mod work;
 
 #[path = "extract_processor_value.rs"]
 mod value;

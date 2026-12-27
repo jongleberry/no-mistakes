@@ -397,3 +397,19 @@ fn excluded_uncertain_worker_warns_at_unproven_producer_only() {
         .collect();
     assert_eq!(warnings, [("producer.ts", 5)]);
 }
+
+#[test]
+fn uncertain_test_worker_warns_at_the_production_producer() {
+    struct TestWorker;
+    impl TestScopeMatcher for TestWorker {
+        fn is_match(&self, _root: &Path, path: &Path) -> bool {
+            path.ends_with("worker.test.mts")
+        }
+    }
+    let report = analyze_with_scope(&fixture("dispatch-test-worker"), &TestWorker);
+    assert!(report.check.is_empty());
+    assert!(report
+        .diagnostics
+        .iter()
+        .any(|d| d.file == "src/producer.mts" && d.line == 5 && d.message.contains("not judged")));
+}

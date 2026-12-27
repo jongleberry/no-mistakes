@@ -1,13 +1,14 @@
 use super::{processor_body, BinaryOperator, Expression, FunctionBody, QueueVisitor, Statement};
-use oxc_span::GetSpan;
+use crate::extract_processor::work::{calls, logging, uses_payload};
 
 // Follow a name different from every known comparison. A break resumes
 // after the switch, whereas a return also rules out later common work.
-#[derive(PartialEq)]
+#[derive(Clone, Copy, PartialEq)]
 enum Flow {
     Next,
     Break,
     Exit,
+    MayExit,
     Process,
     Unknown,
 }
@@ -16,18 +17,7 @@ pub(crate) fn has_fallback(visitor: &mut QueueVisitor<'_>, body: &FunctionBody<'
     if visitor.job_frames.is_empty() || !processor_body(visitor) || visitor.entry_guard.is_some() {
         return false;
     }
-    // A payload binding prepared before dispatch may serve only a named arm.
-    let start = body
-        .statements
-        .iter()
-        .take_while(|stmt| {
-            matches!(
-                stmt,
-                Statement::VariableDeclaration(_) | Statement::FunctionDeclaration(_)
-            )
-        })
-        .count();
-    match flow(visitor, &body.statements[start..]) {
+    match flow(visitor, &body.statements) {
         Flow::Process => true,
         Flow::Unknown => {
             if visitor
@@ -43,35 +33,53 @@ pub(crate) fn has_fallback(visitor: &mut QueueVisitor<'_>, body: &FunctionBody<'
     }
 }
 
-fn reads_data(visitor: &QueueVisitor<'_>, node: &impl GetSpan) -> bool {
-    let span = node.span();
-    visitor
-        .workers
-        .payload_reads
-        .range(span.start..span.end)
-        .any(|(_, owner)| owner.as_ref() == visitor.function_stack.last())
-}
-
 fn flow(visitor: &QueueVisitor<'_>, statements: &[Statement<'_>]) -> Flow {
-    statements
-        .iter()
-        .map(|stmt| step(visitor, stmt))
-        .find(|result| *result != Flow::Next)
-        .unwrap_or(Flow::Next)
+    let mut pending = Flow::Next;
+    for stmt in statements {
+        match step(visitor, stmt) {
+            Flow::Next => {}
+            Flow::MayExit => pending = Flow::MayExit,
+            Flow::Exit => return Flow::Exit,
+            _ if pending == Flow::MayExit => return Flow::Unknown,
+            result => return result,
+        }
+    }
+    pending
 }
 
-// A conditional payload read does not prove that every other name reaches it.
-fn conditional_read(visitor: &QueueVisitor<'_>, value: &Expression<'_>) -> bool {
+// Initializing a binding is preparation unless the initializer itself works.
+// Returning the payload, including a bound part of it, uses it directly.
+fn expression(visitor: &QueueVisitor<'_>, value: &Expression<'_>, idle: Flow) -> Flow {
     match value.get_inner_expression() {
+        Expression::AwaitExpression(wait) => expression(visitor, &wait.argument, idle),
         Expression::LogicalExpression(expr) => {
-            !reads_data(visitor, &expr.left) && reads_data(visitor, &expr.right)
+            let left = expression(visitor, &expr.left, Flow::Next);
+            if left != Flow::Next {
+                return left;
+            }
+            if expression(visitor, &expr.right, Flow::Next) != Flow::Next {
+                Flow::Unknown
+            } else {
+                idle
+            }
         }
         Expression::ConditionalExpression(expr) => {
-            !reads_data(visitor, &expr.test)
-                && reads_data(visitor, &expr.consequent) != reads_data(visitor, &expr.alternate)
+            let yes = expression(visitor, &expr.consequent, idle);
+            let no = expression(visitor, &expr.alternate, idle);
+            if yes == no {
+                yes
+            } else {
+                Flow::Unknown
+            }
         }
-        Expression::AwaitExpression(expr) => conditional_read(visitor, &expr.argument),
-        _ => false,
+        _ if calls(visitor, value) => Flow::Process,
+        Expression::CallExpression(call) if logging(call) => idle,
+        _ if idle == Flow::Exit && uses_payload(visitor, value) => Flow::Process,
+        _ if idle == Flow::Exit => Flow::Unknown,
+        Expression::AssignmentExpression(_)
+        | Expression::UpdateExpression(_)
+        | Expression::NewExpression(_) => Flow::Unknown,
+        _ => idle,
     }
 }
 
@@ -96,6 +104,9 @@ fn step(visitor: &QueueVisitor<'_>, stmt: &Statement<'_>) -> Flow {
     match stmt {
         Statement::BlockStatement(block) => flow(visitor, &block.body),
         Statement::IfStatement(branch) => {
+            if calls(visitor, &branch.test) {
+                return Flow::Unknown;
+            }
             if name_filter(visitor, &branch.test) {
                 branch
                     .alternate
@@ -107,10 +118,13 @@ fn step(visitor: &QueueVisitor<'_>, stmt: &Statement<'_>) -> Flow {
                     .alternate
                     .as_ref()
                     .map_or(Flow::Next, |other| step(visitor, other));
-                if reads_data(visitor, &branch.test) {
-                    Flow::Process
-                } else if yes == no {
+                if yes == no {
                     yes
+                } else if matches!(
+                    (yes, no),
+                    (Flow::Exit, Flow::Next) | (Flow::Next, Flow::Exit)
+                ) {
+                    Flow::MayExit
                 } else {
                     Flow::Unknown
                 }
@@ -121,6 +135,7 @@ fn step(visitor: &QueueVisitor<'_>, stmt: &Statement<'_>) -> Flow {
                 match flow(visitor, &case.consequent) {
                     Flow::Next => continue,
                     Flow::Break => break,
+                    Flow::MayExit => return Flow::Unknown,
                     result => return result,
                 }
             }
@@ -146,26 +161,22 @@ fn step(visitor: &QueueVisitor<'_>, stmt: &Statement<'_>) -> Flow {
             }
             body
         }
-        Statement::ReturnStatement(ret)
-            if ret
-                .argument
-                .as_ref()
-                .is_some_and(|arg| conditional_read(visitor, arg)) =>
+        Statement::ReturnStatement(ret) => ret
+            .argument
+            .as_ref()
+            .map_or(Flow::Exit, |arg| expression(visitor, arg, Flow::Exit)),
+        Statement::ExpressionStatement(expr) => expression(visitor, &expr.expression, Flow::Next),
+        Statement::VariableDeclaration(vars) => vars
+            .declarations
+            .iter()
+            .filter_map(|decl| decl.init.as_ref())
+            .map(|init| expression(visitor, init, Flow::Next))
+            .find(|effect| *effect != Flow::Next)
+            .unwrap_or(Flow::Next),
+        Statement::ForOfStatement(loop_stmt)
+            if uses_payload(visitor, &loop_stmt.right)
+                && step(visitor, &loop_stmt.body) == Flow::Process =>
         {
-            Flow::Unknown
-        }
-        Statement::ExpressionStatement(expr) if conditional_read(visitor, &expr.expression) => {
-            Flow::Unknown
-        }
-        Statement::ExpressionStatement(expr)
-            if matches!(expr.expression.get_inner_expression(),
-            Expression::CallExpression(call) if matches!(&call.callee,
-                Expression::StaticMemberExpression(member) if member.object.is_specific_id("console") && member.property.name == "log")) =>
-        {
-            Flow::Next
-        }
-        Statement::FunctionDeclaration(_) | Statement::ClassDeclaration(_) => Flow::Next,
-        Statement::ForOfStatement(loop_stmt) if reads_data(visitor, &loop_stmt.right) => {
             Flow::Process
         }
         Statement::ForOfStatement(_)
@@ -175,8 +186,6 @@ fn step(visitor: &QueueVisitor<'_>, stmt: &Statement<'_>) -> Flow {
         | Statement::DoWhileStatement(_)
         | Statement::SwitchStatement(_)
         | Statement::LabeledStatement(_) => Flow::Unknown,
-        _ if reads_data(visitor, stmt) => Flow::Process,
-        Statement::ReturnStatement(_) => Flow::Exit,
         _ => Flow::Next,
     }
 }

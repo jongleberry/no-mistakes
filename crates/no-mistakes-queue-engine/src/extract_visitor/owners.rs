@@ -25,8 +25,7 @@ pub(crate) struct WorkerOwners {
     jobs: FxHashMap<u32, Vec<String>>,
     job_imports: FxHashMap<u32, Vec<String>>,
     dynamic: FxHashSet<u32>,
-    // Binding-aware reads collected while block and catch masks are active.
-    pub(crate) payload_reads: std::collections::BTreeMap<u32, Option<u32>>,
+    pub(crate) work: crate::extract_processor::work::Work,
     pub(crate) observations: FxHashSet<u32>,
     producers: Vec<(usize, u32)>,
     wrappers: Vec<(usize, u32)>,

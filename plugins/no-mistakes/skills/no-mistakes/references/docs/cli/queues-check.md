@@ -200,7 +200,11 @@ or reachable common call such as `save(job.data)` covers other names.
 A bare return, throw or empty default alone leaves them unmatched.
 If a whole-job handoff hides dispatch, the check warns that
 `unmatched-producer` was not judged for otherwise unmatched names.
-For an excluded worker, look for the warning at the in-scope producer.
+For an excluded or test worker, look for the warning at the in-scope producer.
+A reachable non-logging call such as `refreshCache()` counts as work
+before or after the comparison. A conditional initializer such as
+`const result = enabled && save(data)` can leave dispatch uncertain.
+Simply testing `job.data.dryRun` does not process a job.
 A simple `const data = job.data` is allowed before
 the comparison. A throw that includes the name in an error message,
 such as `throw new Error("unknown " + job.name)`, rejects the job.
@@ -210,7 +214,8 @@ or reassignment. Mismatch guards do not narrow reassigned bindings.
 A leading `if (task.name !== NAME) return;` (also `!=`) narrows the
 processor only as its first direct statement. The mismatch branch must contain
 only a bare return, a thrown string literal, or `throw new Error("skip")` with
-the global constructor and string messages that may include the job name. Nested guards, consecutive
+the global constructor and string messages that may include the job name.
+Nested guards, consecutive
 filters, earlier work and throws that call a handler keep wildcard coverage.
 Shadowed imports, unresolved values and mutable exports stay dynamic.
 A processor with dynamic dispatch stays a wildcard, so its literal branches do

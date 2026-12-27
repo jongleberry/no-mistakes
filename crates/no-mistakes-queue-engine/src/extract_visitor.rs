@@ -91,6 +91,7 @@ impl<'a> Visit<'a> for QueueVisitor<'a> {
 
     fn visit_variable_declarator(&mut self, decl: &VariableDeclarator<'a>) {
         self.note_wait_variable(decl);
+        crate::extract_processor::work::declaration(self, decl);
         super::extract_processor::note_string(self, decl);
         super::extract_job_id::note_const(self, decl);
         super::single_flight::note_variable(self, decl);

@@ -31,6 +31,7 @@ impl<'a> QueueVisitor<'a> {
         crate::extract_factory::note_factory_call(self, call);
         let wrapper_call = self.alloc(call);
         crate::enqueue_wrapper::note_call(self, wrapper_call);
+        crate::extract_processor::work::call(self, call);
         crate::extract_processor::note_log(self, call);
     }
 

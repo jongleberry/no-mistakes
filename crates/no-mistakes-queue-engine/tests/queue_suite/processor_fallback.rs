@@ -147,3 +147,56 @@ fn fallback_payload_reads_rejection_and_uncertainty_agree_across_dispatch_forms(
         }
     }
 }
+
+#[test]
+fn processor_work_is_independent_of_name_source_and_parameter_form() {
+    let report = analyze_project(&fixture("dispatch-work"), None, &[]).unwrap();
+    assert_eq!(report.workers.len(), 200);
+    for worker in &report.workers {
+        let queue = worker.queue_name.as_deref().unwrap();
+        let (group, shape) = queue.rsplit_once('-').unwrap();
+        let external = group.contains("-external-") || group.contains("-destructured-");
+        let file = format!("{group}.ts");
+        let target = if external {
+            format!("{queue}.ts")
+        } else {
+            file.clone()
+        };
+        let job = format!("invoice-{shape}");
+        let node = format!("{file}#{job}");
+        let rejected = matches!(shape, "stop" | "log" | "throw" | "prepare" | "test");
+        let uncertain = matches!(shape, "conditional" | "opaque");
+        assert!(
+            report
+                .edges
+                .iter()
+                .any(|edge| edge.from == format!("{file}#send") && edge.to == target),
+            "{queue}"
+        );
+        assert_eq!(
+            report
+                .edges
+                .iter()
+                .any(|edge| edge.from == node && edge.to == target),
+            !rejected && !uncertain,
+            "{queue}"
+        );
+        assert_eq!(
+            report
+                .check
+                .iter()
+                .any(|row| row.queue_name == worker.queue_name
+                    && row.job.as_deref() == Some(&job)
+                    && row.kind == "unmatched-producer"),
+            rejected,
+            "{queue}"
+        );
+        assert_eq!(
+            report.diagnostics.iter().any(|note| note.file == file
+                && note.line == worker.line
+                && note.message.contains("not judged")),
+            uncertain,
+            "{queue}"
+        );
+    }
+}

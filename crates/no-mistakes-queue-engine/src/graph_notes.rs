@@ -154,10 +154,7 @@ pub(crate) fn abstentions(
         let Some(queue) = worker.queue.as_ref() else {
             continue;
         };
-        if !worker.site.wildcard
-            || scope.is_match(root, &worker.site.file)
-            || queues.get(queue).is_none_or(Vec::is_empty)
-        {
+        if !worker.site.wildcard || queues.get(queue).is_none_or(Vec::is_empty) {
             continue;
         }
         let unresolved = facts.get(&worker.site.file).is_some_and(|file| {
@@ -168,7 +165,9 @@ pub(crate) fn abstentions(
         if !unresolved && processor_warning(worker, facts).is_none() {
             continue;
         }
-        if crate::file_scope::worker_in_scope(root, worker, scope) {
+        if crate::file_scope::worker_in_scope(root, worker, scope)
+            && !scope.is_match(root, &worker.site.file)
+        {
             warn(&worker.site.file, worker.site.line);
         } else if excluded.insert(queue) {
             for producer in &queues[queue] {

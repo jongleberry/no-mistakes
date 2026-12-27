@@ -37,6 +37,10 @@ impl WorkerOwners {
         !self.stack.is_empty()
     }
 
+    pub(crate) fn shared_processor(&self) -> bool {
+        self.stack.last().is_some_and(|owners| owners.len() > 1)
+    }
+
     pub(crate) fn note_job(&mut self, job: String) {
         for &worker in self.stack.last().into_iter().flatten() {
             self.jobs.entry(worker).or_default().push(job.clone());

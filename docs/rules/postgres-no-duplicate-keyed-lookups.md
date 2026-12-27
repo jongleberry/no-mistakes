@@ -1,5 +1,8 @@
 # `postgres-no-duplicate-keyed-lookups`
 
+Embedded SQL is supported in JavaScript and TypeScript, and in Rust
+with the configured SQLx driver at maximum effort.
+
 ## Why and when
 
 Repeated joins and independently evaluated correlated scalar subqueries can

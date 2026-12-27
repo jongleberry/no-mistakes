@@ -33,6 +33,7 @@ mod kafka_topic_text;
 mod kotlin;
 pub(super) mod native_bases;
 pub(crate) mod native_syntax_gaps;
+pub(crate) mod package_scope;
 mod partition;
 mod php;
 pub(crate) mod pytest;
@@ -176,13 +177,10 @@ pub(crate) fn collect_all_lang_facts(
 }
 
 impl CollectedLangFacts {
-    pub(crate) fn php_subjects(
-        &self,
-        sources: &crate::codebase::ts_source::SourceStore,
-    ) -> &CorrespondenceFacts {
+    pub(crate) fn php_subjects(&self) -> &CorrespondenceFacts {
         self.correspondence.get().unwrap_or_else(|| {
             self.php_subjects
-                .get_or_init(|| CorrespondenceFacts::php_only(self, sources))
+                .get_or_init(|| CorrespondenceFacts::php_only(self))
         })
     }
 

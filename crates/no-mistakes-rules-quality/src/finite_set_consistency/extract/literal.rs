@@ -11,11 +11,15 @@ pub(super) fn extract(
     issues: &mut Vec<ExtractionIssue>,
 ) -> usize {
     let (target, expected) = (key.name(), key.expected());
+    let label = match &key {
+        Target::TypeProperty { property, .. } => format!("{target}.{property}"),
+        _ => target.to_owned(),
+    };
     let mut report = |line, reason: &str| {
         issues.push(ExtractionIssue {
             file: relative_slash_path(root, path),
             line,
-            message: format!("`{target}` is unanalyzable: {reason}. Provide a {expected}."),
+            message: format!("`{label}` is unanalyzable: {reason}. Provide a {expected}."),
             target: Some(target.to_string()),
         });
     };
@@ -27,7 +31,7 @@ pub(super) fn extract(
                 file: relative_slash_path(root, path),
                 line: 1,
                 message: format!(
-                    "`{target}` is unanalyzable: only TypeScript and JavaScript files are read. Move the declaration to such a file and point `file` at it."
+                    "`{label}` is unanalyzable: only TypeScript and JavaScript files are read. Move the declaration to such a file and point `file` at it."
                 ),
                 target: Some(target.to_string()),
             });
@@ -46,7 +50,11 @@ pub(super) fn extract(
         return 1;
     };
     for line in &set.unsupported {
-        report(*line, "unsupported computed or non-literal member");
+        let reason = match key {
+            Target::TypeProperty { .. } => "missing or unsupported property",
+            _ => "unsupported computed or non-literal member",
+        };
+        report(*line, reason);
     }
     values.extend(set.values.iter().cloned());
     set.line

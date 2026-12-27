@@ -4,6 +4,10 @@ Requires every tracked `tsconfig.json` or `tsconfig.*.json` outside
 `node_modules` to be registered in both a configured GitHub Actions workflow
 and a local whole-project typecheck command.
 
+A setup script sourced after an install step can still change how the runner
+finds `tsc`. A possible write to `GITHUB_PATH` or `GITHUB_ENV` in a tolerated
+setup step makes subsequent checks in that job uncertain.
+
 A bare `bun check` selects the nearest tracked tsconfig above or in the working
 directory. Build mode also covers referenced projects whose source changes
 trigger the workflow. Passing individual source files leaves the project uncovered.

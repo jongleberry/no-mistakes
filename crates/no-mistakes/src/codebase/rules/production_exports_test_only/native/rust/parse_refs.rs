@@ -137,10 +137,7 @@ impl<'ast> Visit<'ast> for RefVisitor<'_> {
         let (pt, pc) = (self.in_cfg_test, self.in_cfg_gated);
         if is_test_item(&node.attrs) { self.in_cfg_test = true; }
         if has_non_test_cfg(&node.attrs) { self.in_cfg_gated = true; }
-        self.visit_generics(&node.generics);
-        if let Some((path, _)) = &node.trait_ { self.visit_type_positioned_path(path); }
-        self.visit_type(&node.self_ty);
-        for item in &node.items { self.visit_impl_item(item); }
+        self.with_type_params(&node.generics, |this| this.visit_impl_body(node));
         (self.in_cfg_test, self.in_cfg_gated) = (pt, pc);
     }
 

@@ -16,6 +16,11 @@ expression: "serde_json::to_string_pretty(&summary).unwrap()"
       "type": "cargo-target-unresolved",
       "message": "No unambiguous enabled Cargo test target could be established from visible manifests for `shared/tests/disabled.rs`; no execution command was generated. Check its owning Cargo.toml and target entrypoints; shared source directories and disabled targets do not establish ownership.",
       "file": "shared/tests/disabled.rs"
+    },
+    {
+      "type": "unconfigured-language",
+      "message": "Language dependencies are incomplete for this file. Add its containing project to tests.rust.packages",
+      "file": "shared/tests/unrelated.rs"
     }
   ]
 }

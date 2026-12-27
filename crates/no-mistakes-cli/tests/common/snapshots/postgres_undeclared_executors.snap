@@ -1690,7 +1690,9 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         }
       ],
       "unprovenMemberQuerySql": 19,
-      "warnings": []
+      "warnings": [
+        "postgres-require-query-annotation: include [\"undeclared-executor-types.ts\"] matches no supported source files. Check the paths and the languages supported by postgres-require-query-annotation."
+      ]
     }
   },
   "missing_types_advise": {

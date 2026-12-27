@@ -4,7 +4,6 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { pathModuleFiles } from "./standalone-shard-modules.mts";
 
 // Workspace-wide CI and config files must always fail open to all crates even when
 // a test reads them with include_str!.
@@ -817,6 +816,75 @@ function resolveBareFixtureRoots(ctx) {
   }
 }
 
+const MODULE_RULES = `id: module
+language: rust
+rule:
+  kind: mod_item
+  has:
+    field: name
+    pattern: $NAME
+  any:
+    - follows:
+        kind: attribute_item
+        has:
+          kind: attribute
+          all:
+            - has:
+                kind: identifier
+                regex: "^path$"
+            - has:
+                kind: string_literal
+                pattern: $VAL
+        stopBy:
+          not:
+            kind: attribute_item
+    - kind: mod_item`;
+
+// Parse only files reached by a cross-crate #[path], in batches by depth.
+// Explicit paths reset the module directory. Ordinary foo.rs and foo/mod.rs
+// both resolve their children under foo/.
+function recordNestedModules(ctx) {
+  const seen = new Set();
+  while (ctx.modules.length) {
+    const batch = ctx.modules.splice(0).filter(({ file, dir, owner }) => {
+      const key = JSON.stringify([file, dir, owner]);
+      if (seen.has(key) || !fs.existsSync(path.join(ctx.repoRoot, file))) return false;
+      seen.add(key);
+      return true;
+    });
+    if (!batch.length) break;
+    const files = [...new Set(batch.map(({ file }) => file))];
+    const stdout = execFileSync(
+      "ast-grep",
+      ["scan", "--inline-rules", MODULE_RULES, "--json=compact", ...files],
+      { cwd: ctx.repoRoot, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, timeout: 30_000 },
+    );
+    const matches = Map.groupBy(JSON.parse(stdout || "[]"), (m) => m.file.replaceAll("\\", "/"));
+    for (const entry of batch) {
+      const parents = [];
+      const items = matches.get(entry.file) ?? [];
+      items.sort((a, b) => a.range.byteOffset.start - b.range.byteOffset.start);
+      for (const item of items) {
+        while (parents.length && !isWithinRange(item, parents.at(-1).item)) parents.pop();
+        const dir = parents.at(-1)?.dir ?? entry.dir;
+        const { NAME, VAL } = item.metaVariables.single;
+        const name = NAME.text.replace(/^r#/, "");
+        const base = resolveRepoRelative(dir, VAL ? unquoteRustString(VAL.text) : name);
+        if (!base) continue;
+        if (!item.text.endsWith(";")) {
+          parents.push({ item, dir: base });
+          continue;
+        }
+        const candidates = VAL ? [base] : [`${base}.rs`, `${base}/mod.rs`];
+        for (const file of candidates) {
+          recordOwnerPath(ctx, file, entry.owner, { compile: true });
+          ctx.modules.push({ file, dir: VAL ? path.posix.dirname(file) : base, owner: entry.owner });
+        }
+      }
+    }
+  }
+}
+
 function handleAstMatch(ctx, match) {
   const file = match.file.replace(/\\/g, "/");
   const member = memberForFile(file, ctx.members);
@@ -828,11 +896,7 @@ function handleAstMatch(ctx, match) {
     if (resolved) {
       recordOwnerPath(ctx, resolved, member.name, { compile: true });
       if (match.ruleId === "path-attr" && isOutsideMember(resolved, member)) {
-        const entry = path.join(ctx.repoRoot, resolved);
-        for (const child of pathModuleFiles(ctx.repoRoot, entry)) {
-          const relative = path.relative(ctx.repoRoot, child).split(path.sep).join("/");
-          recordOwnerPath(ctx, relative, member.name, { compile: true });
-        }
+        ctx.modules.push({ file: resolved, dir: path.posix.dirname(resolved), owner: member.name });
       }
     }
   } else if (match.ruleId === "include-manifest-concat") {
@@ -885,12 +949,14 @@ function derivePathOwners(repoRoot, graph, expandReverseDeps, { targetPaths } = 
     members: graph.members,
     exactOwners,
     prefixOwners,
+    modules: [],
     bareRootFiles: new Map(),
     candidateFiles,
     targetPaths,
     deferredBareOwners: new Map(),
   };
   for (const match of matches) handleAstMatch(ctx, match);
+  recordNestedModules(ctx);
   resolveBareFixtureRoots(ctx);
   collectInstaSnapshots(matches, graph.members, snapshotOwners);
   pruneSharedContainers(exactOwners, prefixOwners, dynamicBases, graph, expandReverseDeps);

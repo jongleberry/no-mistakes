@@ -353,11 +353,6 @@ function libraryShardCoverage(root, options = {}) {
         modPath[2] === "source";
 
   function walkFile(file, shards, inPgSource, modPath, childDir, included) {
-    if (options.pathModule) {
-      const rel = relative(root, file);
-      if (rel.startsWith("..") || isAbsolute(rel) || options.pathModule.has(file)) return;
-      options.pathModule.add(file);
-    }
     if (!existsSync(file)) {
       unresolved.push(file);
       return;
@@ -578,10 +573,7 @@ function libraryShardCoverage(root, options = {}) {
   for (const crate of roots) {
     currentCrate = crate.crateName;
     currentSrcDir = crate.srcDir;
-    for (const entry of crate.entries) {
-      walkFile(entry, ALL, true, [], options.pathModule ? dirname(entry) : null, false);
-    }
-    if (options.pathModule) continue;
+    for (const entry of crate.entries) walkFile(entry, ALL, true, [], null, false);
     plainTestCount += countPlainTests(
       crate.srcDir,
       crate.crateName === "no-mistakes-core" ? excluded : new Set(),
@@ -621,13 +613,6 @@ function countPlainTests(srcDir, excluded) {
     }
   }
   return count;
-}
-
-// A #[path] module resolves its children beside the named file, even for a flat entry.
-export function pathModuleFiles(root, entry) {
-  const files = new Set();
-  libraryShardCoverage(root, { srcDir: dirname(entry), entry, pathModule: files });
-  return files;
 }
 
 export { libraryShardCoverage };

@@ -1,4 +1,8 @@
 import {
+  collectDiagnostics,
+  type ServerRouteListOptions,
+  type ServerRouteEdgesOptions,
+  type ServerRouteRelatedOptions,
   serverRouteList,
   serverRouteEdges,
   serverRouteRelated,
@@ -24,3 +28,26 @@ declare const includeDiagnostics: boolean;
 const dynamic: ServerRoute[] | ServerRouteListReport = await serverRouteList({
   includeDiagnostics,
 });
+
+declare const listOptions: ServerRouteListOptions;
+declare const edgeOptions: ServerRouteEdgesOptions;
+declare const relatedOptions: ServerRouteRelatedOptions;
+const typedList: ServerRoute[] = await serverRouteList(listOptions);
+const typedEdges: GraphEdge[] = await serverRouteEdges(edgeOptions);
+const typedRelated: GraphEdge[] = await serverRouteRelated(relatedOptions);
+const collectedList: ServerRoute[] = (await collectDiagnostics("serverRouteList", { root: "." }))
+  .result;
+const collectedEdges: GraphEdge[] = (await collectDiagnostics("serverRouteEdges", edgeOptions))
+  .result;
+const collectedRelated: GraphEdge[] = (
+  await collectDiagnostics("serverRouteRelated", relatedOptions)
+).result;
+const collectedReport: ServerRouteListReport = (
+  await collectDiagnostics("serverRouteList", { includeDiagnostics: true })
+).result;
+const collectedEdgeReport: ServerRouteEdgesReport = (
+  await collectDiagnostics("serverRouteEdges", { includeDiagnostics: true })
+).result;
+const collectedRelatedReport: ServerRouteEdgesReport = (
+  await collectDiagnostics("serverRouteRelated", { files, includeDiagnostics: true })
+).result;

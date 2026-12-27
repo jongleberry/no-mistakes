@@ -347,12 +347,12 @@ it.
 | --- | --- | --- |
 | `queues`, `serverRoutes` | `ProjectOptions` | `root`, `tsconfig`, `config`, `filters` |
 | `queueCheck` | `QueueCheckOptions` | those of `queues`, `includeDiagnostics` |
-| `serverRouteList` | `ServerRouteListOptions` | those of `queues`, `files`, `roots`, `includeDiagnostics` |
+| `serverRouteList` | `ServerRouteListOptions & ServerRouteDiagnosticsOptions` | those of `queues`, `files`, `roots`, `includeDiagnostics` |
 | `serverContracts` | `ServerContractsOptions` | those of `queues`, `files`, `roots` |
 | `queueEdges` | `QueueEdgesOptions` | those of `queues`, `files`, `roots`, `depth` |
-| `serverRouteEdges` | `ServerRouteEdgesOptions` | those of `queues`, `files`, `roots`, `depth`, `includeDiagnostics` |
+| `serverRouteEdges` | `ServerRouteEdgesOptions & ServerRouteDiagnosticsOptions` | those of `queues`, `files`, `roots`, `depth`, `includeDiagnostics` |
 | `queueRelated` | `QueueRelatedOptions` | those of `queues`, `files`, `roots`, `direction` |
-| `serverRouteRelated` | `ServerRouteRelatedOptions` | those of `queues`, `files`, `roots`, `direction`, `includeDiagnostics` |
+| `serverRouteRelated` | `ServerRouteRelatedOptions & ServerRouteDiagnosticsOptions` | those of `queues`, `files`, `roots`, `direction`, `includeDiagnostics` |
 | `reactAnalyze` | `ReactAnalyzeOptions` | `root`, `tsconfig`, `config`, `targets`, `files`, `includeDiagnostics` |
 | `reactCheck` | `ReactCheckOptions` | those of `reactAnalyze`, `assertNoFetch` |
 | `reactUsages` | `ReactUsagesOptions` | `root`, `tsconfig`, `config`, `targets`, `files`, `target`, `include` |

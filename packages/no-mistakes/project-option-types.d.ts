@@ -48,21 +48,19 @@ export interface ServerRouteDiagnosticsOptions {
 }
 
 /** Options for `serverRouteList()`. */
-export type ServerRouteListOptions = ProjectFilesOptions & ServerRouteDiagnosticsOptions;
+export type ServerRouteListOptions = ProjectFilesOptions;
 
 /** Options for `serverContracts()`. */
 export type ServerContractsOptions = ProjectFilesOptions;
 
 /** Options for `serverRouteEdges()`. */
-export interface ServerRouteEdgesOptions
-  extends ProjectFilesOptions, ServerRouteDiagnosticsOptions {
+export interface ServerRouteEdgesOptions extends ProjectFilesOptions {
   /** Defaults to 1 with `files` or `roots`, and to every edge without them. */
   depth?: number;
 }
 
 /** Options for `serverRouteRelated()`. */
-export type ServerRouteRelatedOptions = ProjectOptions &
-  ServerRouteDiagnosticsOptions & { direction?: TraversalDirection } & (
+export type ServerRouteRelatedOptions = ProjectOptions & { direction?: TraversalDirection } & (
     | { files: string[]; roots?: string[] }
     | { files?: string[]; roots: string[] }
   );

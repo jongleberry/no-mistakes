@@ -4,6 +4,7 @@ import type {
   ServerContractsOptions,
   ServerContractsReport,
   ServerRoute,
+  ServerRouteDiagnosticsOptions,
   ServerRouteEdgesOptions,
   ServerRouteListOptions,
   ServerRouteRelatedOptions,
@@ -39,7 +40,7 @@ export function serverRouteList(
   options?: WithInvocationOptions<ServerRouteListOptions & { includeDiagnostics?: false }>,
 ): Promise<ServerRoute[]>;
 export function serverRouteList(
-  options?: WithInvocationOptions<ServerRouteListOptions>,
+  options?: WithInvocationOptions<ServerRouteListOptions & ServerRouteDiagnosticsOptions>,
 ): Promise<ServerRoute[] | WithInvocationResult<ServerRouteListReport>>;
 export function serverRouteEdges(
   options: WithInvocationOptions<ServerRouteEdgesOptions & { includeDiagnostics: true }>,
@@ -48,7 +49,7 @@ export function serverRouteEdges(
   options?: WithInvocationOptions<ServerRouteEdgesOptions & { includeDiagnostics?: false }>,
 ): Promise<GraphEdge[]>;
 export function serverRouteEdges(
-  options?: WithInvocationOptions<ServerRouteEdgesOptions>,
+  options?: WithInvocationOptions<ServerRouteEdgesOptions & ServerRouteDiagnosticsOptions>,
 ): Promise<GraphEdge[] | WithInvocationResult<ServerRouteEdgesReport>>;
 export function serverRouteRelated(
   options: WithInvocationOptions<ServerRouteRelatedOptions & { includeDiagnostics: true }>,
@@ -57,7 +58,7 @@ export function serverRouteRelated(
   options: WithInvocationOptions<ServerRouteRelatedOptions & { includeDiagnostics?: false }>,
 ): Promise<GraphEdge[]>;
 export function serverRouteRelated(
-  options: WithInvocationOptions<ServerRouteRelatedOptions>,
+  options: WithInvocationOptions<ServerRouteRelatedOptions & ServerRouteDiagnosticsOptions>,
 ): Promise<GraphEdge[] | WithInvocationResult<ServerRouteEdgesReport>>;
 export function serverContracts(
   options?: WithInvocationOptions<ServerContractsOptions>,

@@ -84,7 +84,7 @@ fn shared_filter_checks_each_registration_against_its_own_queue() {
             (f.queue_name.as_deref().unwrap(), f.job.as_deref().unwrap())
         })
         .collect();
-    findings.sort();
+    findings.sort_unstable();
     assert_eq!(findings, [("a", "two"), ("b", "one")]);
     let mut edges: Vec<_> = report
         .edges
@@ -92,7 +92,7 @@ fn shared_filter_checks_each_registration_against_its_own_queue() {
         .filter(|e| e.kind == EdgeKind::QueueWorker)
         .map(|e| (e.from.as_str(), e.to.as_str()))
         .collect();
-    edges.sort();
+    edges.sort_unstable();
     assert_eq!(
         edges,
         [

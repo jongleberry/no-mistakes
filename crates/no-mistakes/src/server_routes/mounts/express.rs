@@ -40,6 +40,7 @@ pub(in crate::server_routes) fn routes<'a>(
             routes.push(site);
         } else {
             diagnostics.push(Diagnostic {
+                affected_files: Default::default(),
                 severity: Severity::Warning,
                 file: relative_string(root, path),
                 line: site.line,

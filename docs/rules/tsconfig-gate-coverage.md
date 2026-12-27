@@ -138,9 +138,10 @@ step starts a fresh shell. Writes to `GITHUB_ENV` or `GITHUB_PATH` can
 affect later steps. When those writes or an unreadable or unresolved
 script prevent verification, the affected registration is unanalyzable.
 
-A source can appear anywhere in a final `&&` chain. A custom `PATH` can
-shadow a bare script name. Even the default runner `PATH` can shadow an
-entry without a file extension, such as `env`, including in nested scripts. Use `./env`
+A source can appear anywhere in a final `&&` chain. A custom `PATH`,
+a self-hosted runner or a job container can shadow a bare script name.
+Even the default hosted runner `PATH` can shadow a name without a file
+extension, such as `env`, including in nested scripts. Use `./env`
 to select the file directly. A tolerated unresolved source leaves its
 outcome uncertain and allows later enforcing steps to count.
 

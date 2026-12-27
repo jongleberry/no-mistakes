@@ -252,3 +252,27 @@ jobs:
         continue-on-error: false
         run: source "$NVM_DIR/nvm.sh"
       - run: tsc --noEmit -p strict/tsconfig.json
+  hostbare:
+    runs-on: [self-hosted, linux]
+    steps:
+      - uses: actions/checkout@v7
+      - run: source chime.sh
+      - run: tsc --noEmit -p hostbare/tsconfig.json
+  hostdirect:
+    runs-on: [self-hosted, linux]
+    steps:
+      - uses: actions/checkout@v7
+      - run: source ./chime.sh
+      - run: tsc --noEmit -p hostdirect/tsconfig.json
+  prefixok:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: echo ready && source ./chime.sh
+      - run: tsc --noEmit -p prefixok/tsconfig.json
+  prefixfail:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: echo ready && source ./crash.sh
+      - run: tsc --noEmit -p prefixfail/tsconfig.json

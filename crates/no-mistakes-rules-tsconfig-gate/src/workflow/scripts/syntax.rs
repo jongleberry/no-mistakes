@@ -53,6 +53,21 @@ pub(super) fn commands(text: &str, workflow: bool) -> Option<Vec<Command>> {
     Some(commands)
 }
 
+// A proven print before a source cannot change its outcome. Fold just
+// those prefixes so the failure scanner sees a leading exit or false.
+pub(super) fn source_start(text: &str, nodes: &[Command], index: usize) -> usize {
+    let mut start = nodes[index].span.start;
+    for previous in nodes[..index].iter().rev() {
+        if !matches!(previous.effect, Effect::Print)
+            || text[previous.span.end..start].trim() != "&&"
+        {
+            break;
+        }
+        start = previous.span.start;
+    }
+    start
+}
+
 fn command(node: Node<'_>, text: &str) -> Command {
     let raw = &text[node.byte_range()];
     let effect = match node.kind() {

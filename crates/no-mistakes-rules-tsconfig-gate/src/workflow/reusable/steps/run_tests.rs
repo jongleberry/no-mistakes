@@ -58,6 +58,7 @@ fn invoke(
             condition,
             continue_on_error,
             checked_out: false,
+            hosted_path: false,
             credit_projects: true,
         },
         &mut run::RunStepState {

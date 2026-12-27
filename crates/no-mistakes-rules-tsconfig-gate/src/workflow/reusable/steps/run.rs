@@ -21,6 +21,7 @@ pub(super) struct RunStepConfiguration<'a, 'context> {
     pub(super) condition: StaticBool,
     pub(super) continue_on_error: bool,
     pub(super) checked_out: bool,
+    pub(super) hosted_path: bool,
     pub(super) credit_projects: bool,
 }
 
@@ -134,7 +135,7 @@ pub(super) fn run_step_stops_job(
                 &cwd,
                 shell.as_deref(),
                 configuration.checked_out,
-                configuration.environment.value("PATH").is_some(),
+                !configuration.hosted_path || configuration.environment.value("PATH").is_some(),
                 &configuration.context.visible_paths,
             )
         },

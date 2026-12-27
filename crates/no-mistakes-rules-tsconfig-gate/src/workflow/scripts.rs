@@ -78,7 +78,7 @@ impl<'a> Scripts<'a> {
                 known_cwd &= matches!(node.effect, Effect::Print);
                 continue;
             };
-            result.push_str(&run[offset..node.span.start]);
+            result.push_str(&run[offset..syntax::source_start(run, &nodes, index)]);
             offset = node.span.end;
             let raw = &run[node.span.clone()];
             let summary = path

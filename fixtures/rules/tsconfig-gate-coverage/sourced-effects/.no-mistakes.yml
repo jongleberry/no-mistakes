@@ -160,6 +160,22 @@ checks:
       command: [tsc, --noEmit, -p, strict/tsconfig.json]
       always: true
       fileArgs: none
+    - name: hostbare
+      command: [tsc, --noEmit, -p, hostbare/tsconfig.json]
+      always: true
+      fileArgs: none
+    - name: hostdirect
+      command: [tsc, --noEmit, -p, hostdirect/tsconfig.json]
+      always: true
+      fileArgs: none
+    - name: prefixok
+      command: [tsc, --noEmit, -p, prefixok/tsconfig.json]
+      always: true
+      fileArgs: none
+    - name: prefixfail
+      command: [tsc, --noEmit, -p, prefixfail/tsconfig.json]
+      always: true
+      fileArgs: none
 rules:
   - rule: tsconfig-gate-coverage
     scope: repository

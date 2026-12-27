@@ -1,12 +1,35 @@
 use super::super::super::Collector;
 use super::super::member_path::is_transparent_wrapper;
+use super::key::MAX_CONDITION_DEPTH;
+use super::relation::LiteralKey;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{BindingPattern, Expression};
 use oxc_ast::AstKind;
 use oxc_semantic::SymbolId;
 use oxc_span::GetSpan;
+use oxc_syntax::operator::UnaryOperator;
 
 mod params;
+
+fn is_non_env_expr(expr: &Expression<'_>) -> bool {
+    matches!(
+        expr,
+        Expression::BigIntLiteral(_)
+            | Expression::FunctionExpression(_)
+            | Expression::ArrowFunctionExpression(_)
+            | Expression::ClassExpression(_)
+            | Expression::ObjectExpression(_)
+            | Expression::ArrayExpression(_)
+            | Expression::RegExpLiteral(_)
+    ) || matches!(
+        expr,
+        Expression::UnaryExpression(u)
+            if matches!(
+                u.operator,
+                UnaryOperator::UnaryNegation | UnaryOperator::UnaryPlus | UnaryOperator::BitwiseNot
+            )
+    )
+}
 
 fn is_non_empty_string_array(expr: &Expression<'_>) -> bool {
     matches!(
@@ -51,6 +74,36 @@ impl<'ast> Collector<'_, 'ast> {
             AstKind::Class(class) => !class.declare,
             _ => false,
         }
+    }
+
+    pub(super) fn is_known_non_env_value(
+        &self,
+        expression: &'ast Expression<'ast>,
+        depth: usize,
+    ) -> bool {
+        if depth > MAX_CONDITION_DEPTH {
+            return false;
+        }
+        let expr = unwrap_ts_wrappers(expression);
+        if self
+            .const_literal(expr, depth)
+            .is_some_and(|lit| !matches!(lit, LiteralKey::String(_) | LiteralKey::Undefined))
+        {
+            return true;
+        }
+        if is_non_env_expr(expr) || self.is_bare_env_object(expr, depth) {
+            return true;
+        }
+        let Expression::Identifier(id) = expr else {
+            return false;
+        };
+        let Some(sym) = self.bindings.symbol(id) else {
+            return matches!(id.name.as_str(), "NaN" | "Infinity");
+        };
+        (self.is_immutable_symbol(sym) && self.is_always_truthy_decl(sym))
+            || self
+                .immutable_const_init(id)
+                .is_some_and(|init| self.is_known_non_env_value(init, depth + 1))
     }
 
     pub(super) fn is_unknown_runtime_binding(&self, symbol: SymbolId) -> bool {

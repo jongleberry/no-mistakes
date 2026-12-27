@@ -122,7 +122,7 @@ impl<'ast> Collector<'_, 'ast> {
         None
     }
 
-    fn const_literal(
+    pub(super) fn const_literal(
         &self,
         expression: &'ast Expression<'ast>,
         depth: usize,

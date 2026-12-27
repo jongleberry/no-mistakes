@@ -160,3 +160,34 @@ fn exported_project_lists_observe_post_export_const_mutations() {
         .iter()
         .any(|l| matches!(l.shape, Shape::Retry(_, Some(0)))));
 }
+
+#[test]
+fn env_comparisons_against_non_string_const_aliases_are_unanalyzable() {
+    let base = "const expected = 1; test.describe.configure({ mode: process.env.CI === expected ? \"serial\" : \"parallel\", retries: process.env.CI === expected ? 2 : 0 });";
+    let (locs, _, _) = collect_stats(&format!(
+        "import {{ test }} from \"@playwright/test\";\n{base}\n"
+    ));
+    assert!(locs
+        .iter()
+        .any(|l| matches!(l.shape, Shape::UnreadSerial(..))));
+    assert!(locs
+        .iter()
+        .any(|l| matches!(l.shape, Shape::UnreadRetry(..))));
+    assert!(!locs
+        .iter()
+        .any(|l| matches!(l.shape, Shape::Serial(_) | Shape::Retry(_, Some(2)))));
+
+    for decl in [
+        "const v = -1;",
+        "const v = {};",
+        "const v = NaN;",
+        "function v() {}",
+        "const v = process.env;",
+    ] {
+        let body =
+            format!("{decl} test.describe.configure({{ retries: process.env.CI === v ? 2 : 0 }});");
+        assert_eq!(retry_flags(&body), (false, true), "{decl}");
+    }
+    let ok = "const expected = \"true\"; test.describe.configure({ retries: process.env.CI === expected ? 2 : 0 });";
+    assert_eq!(retry_flags(ok), (true, false));
+}

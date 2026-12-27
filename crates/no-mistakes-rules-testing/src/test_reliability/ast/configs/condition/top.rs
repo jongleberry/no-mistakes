@@ -60,7 +60,7 @@ impl<'ast> Collector<'_, 'ast> {
         }
     }
 
-    fn is_bare_env_object(&self, expr: &'ast Expression<'ast>, depth: usize) -> bool {
+    pub(super) fn is_bare_env_object(&self, expr: &'ast Expression<'ast>, depth: usize) -> bool {
         matches!(
             self.comparable_member(expr, depth),
             Some(ConditionKey::Member(MemberRoot::Process | MemberRoot::ImportMeta, props))
@@ -84,6 +84,7 @@ impl<'ast> Collector<'_, 'ast> {
             _ => return false,
         };
         self.is_known_boolean(other, depth)
+            || self.is_known_non_env_value(other, depth)
             || (self.is_literal_container_iter_binding(other)
                 && !self.is_string_literal_iter_binding(other))
     }

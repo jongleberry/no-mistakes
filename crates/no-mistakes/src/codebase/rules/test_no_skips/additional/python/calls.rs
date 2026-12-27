@@ -11,26 +11,29 @@ fn self_skip(expr: &Expr) -> bool {
 impl<'a> Visitor<'a> for Reader<'_> {
     fn visit_stmt(&mut self, stmt: &'a Stmt) {
         self.bind(stmt);
-        match stmt {
+        let skip = match stmt {
             Stmt::FunctionDef(_) | Stmt::ClassDef(_) => return,
-            Stmt::Expr(e) => {
-                if let Expr::Call(call) = &*e.value {
-                    let name = if self.unittest && self_skip(&call.func) {
-                        "self.skipTest".to_owned()
-                    } else {
-                        self.name(&call.func)
-                    };
-                    if matches!(name.as_str(), "pytest.skip" | "self.skipTest") {
-                        let kind = if self.guarded {
-                            AllowKind::Conditional
-                        } else {
-                            AllowKind::Skip
-                        };
-                        self.cases.skip(self.line(stmt), kind, &name);
-                    }
+            Stmt::Expr(e) => e.value.as_call_expr().and_then(|call| {
+                if self.unittest && self_skip(&call.func) {
+                    Some("self.skipTest")
+                } else {
+                    (self.name(&call.func) == "pytest.skip").then_some("pytest.skip")
                 }
-            }
-            _ => {}
+            }),
+            Stmt::Raise(raise) if self.unittest => raise
+                .exc
+                .as_deref()
+                .filter(|exc| self.name(exc) == "unittest.SkipTest")
+                .map(|_| "unittest.SkipTest"),
+            _ => None,
+        };
+        if let Some(name) = skip {
+            let kind = if self.guarded {
+                AllowKind::Conditional
+            } else {
+                AllowKind::Skip
+            };
+            self.cases.skip(self.line(stmt), kind, name);
         }
         let saved = self.guarded;
         self.guarded |= matches!(

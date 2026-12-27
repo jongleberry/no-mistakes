@@ -244,6 +244,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "conditional"
         },
         {
+          "file": "test_edges.py",
+          "line": 81,
+          "message": "test disabled by `unittest.SkipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "raise unittest.SkipTest(\"offline\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_edges.py",
+          "line": 85,
+          "message": "test disabled by `unittest.SkipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "raise Offline",
+          "target": "conditional"
+        },
+        {
           "file": "test_math.py",
           "line": 14,
           "message": "Identical test bodies: \"test_compound_first\" at test_math.py:14, \"test_compound_second\" at test_math.py:18. Merge these cases into one test or make each assert something different.",
@@ -477,6 +493,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "test disabled by `unittest.skip`",
           "rule": "test-no-skips",
           "sourceLine": "@unittest.skip(\"later\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_edges.py",
+          "line": 81,
+          "message": "test disabled by `unittest.SkipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "raise unittest.SkipTest(\"offline\")",
           "target": "skip"
         },
         {

@@ -51,3 +51,39 @@ class TestTemplate:
 
     def test_b(self):
         assert template()
+
+@pt.mark.skip(reason="never collected")
+class TestConstructor:
+    def __init__(self, data):
+        self.data = data
+
+    def test_a(self):
+        assert construction()
+
+    def test_b(self):
+        assert construction()
+
+class TestFactory:
+    def __new__(cls):
+        return object.__new__(cls)
+
+    @pt.mark.skip
+    def test_helper(self):
+        assert construction()
+
+from unittest import SkipTest as Offline
+
+class TestExceptions(unittest.TestCase):
+    def __init__(self, methodName):
+        super().__init__(methodName)
+
+    def test_raise(self):
+        raise unittest.SkipTest("offline")
+
+    def test_guarded(self):
+        if offline:
+            raise Offline
+
+    def test_shadow(self):
+        Offline = RuntimeError
+        raise Offline

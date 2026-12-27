@@ -12,7 +12,7 @@ pub(super) fn field<'s>(node: Node<'_>, key: &str, source: &'s str) -> &'s str {
         .map_or("", |n| &source[n.byte_range()])
 }
 
-pub(super) fn collect(root: Node<'_>, source: &str) -> Cases {
+pub(super) fn collect(root: Node<'_>, source: &str, is_php: bool) -> Cases {
     let mut cases = Cases::default();
     let imports = children(root)
         .filter(|n| matches!(n.kind(), "import" | "import_declaration"))
@@ -23,19 +23,18 @@ pub(super) fn collect(root: Node<'_>, source: &str) -> Cases {
                 .trim_end_matches(';')
         })
         .collect::<Vec<_>>();
+    let classes = if is_php {
+        crate::codebase::lang_frontends::phpunit_classes(root, source)
+    } else {
+        Default::default()
+    };
     let mut stack = vec![(root, false, None)];
     while let Some((node, php, rspec)) = stack.pop() {
         let mut php = php;
         let mut rspec = rspec;
         match node.kind() {
             "class_declaration" => {
-                php = children(node).any(|n| {
-                    n.kind() == "base_clause" && {
-                        let base = source[n.byte_range()].trim_start_matches("extends").trim();
-                        (base == "TestCase" && imports_test_case(node, source))
-                            || base.trim_start_matches('\\') == "PHPUnit\\Framework\\TestCase"
-                    }
-                });
+                php = classes.contains(&node.start_byte());
                 junit(node, source, &imports, &mut cases);
             }
             "method_declaration" if php => {
@@ -46,6 +45,7 @@ pub(super) fn collect(root: Node<'_>, source: &str) -> Cases {
                 junit(node, source, &imports, &mut cases);
                 continue;
             }
+            "method" | "singleton_method" | "lambda" => continue,
             "call" => {
                 let method = field(node, "method", source);
                 let receiver = field(node, "receiver", source);
@@ -57,7 +57,7 @@ pub(super) fn collect(root: Node<'_>, source: &str) -> Cases {
                 }
                 if rspec.is_some()
                     && receiver.is_empty()
-                    && matches!(method, "before" | "after" | "around")
+                    && matches!(method, "before" | "after" | "around" | "let!" | "subject!")
                 {
                     if let Some(body) = node
                         .child_by_field_name("block")
@@ -85,6 +85,11 @@ pub(super) fn collect(root: Node<'_>, source: &str) -> Cases {
                             .extend(native::block_body(body, source, line, title, rspec));
                         calls(body, source, false, &mut cases);
                     }
+                    continue;
+                }
+                // A block registered with let, subject or another helper
+                // may never run. Only descend into known suite blocks.
+                if rspec.is_some() && !matches!(method, "describe" | "context") {
                     continue;
                 }
             }
@@ -171,15 +176,4 @@ pub(super) fn calls(root: Node<'_>, source: &str, php: bool, cases: &mut Cases) 
         stack.extend(children(node).map(|n| (n, guarded)));
         stack[start..].reverse();
     }
-}
-
-// Braced namespaces have a compound statement as parent. Unbraced
-// namespaces share a parent, so stop at the previous namespace boundary.
-fn imports_test_case(class: Node<'_>, source: &str) -> bool {
-    std::iter::successors(class.prev_named_sibling(), Node::prev_named_sibling)
-        .take_while(|node| node.kind() != "namespace_definition")
-        .any(|node| {
-            node.kind() == "namespace_use_declaration"
-                && source[node.byte_range()].trim() == "use PHPUnit\\Framework\\TestCase;"
-        })
 }

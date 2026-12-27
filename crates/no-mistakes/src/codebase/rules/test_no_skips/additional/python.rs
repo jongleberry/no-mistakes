@@ -47,9 +47,10 @@ pub(super) fn collect(module: &ModModule, source: &str) -> Cases {
                     .bases()
                     .iter()
                     .any(|b| reader.name(b) == "unittest.TestCase");
-                if (reader.unittest || class.name.starts_with("Test"))
-                    && !imports::excluded(&class.body)
-                {
+                let pytest = class.name.starts_with("Test") && !class.body.iter().any(|stmt| {
+                    matches!(stmt, Stmt::FunctionDef(f) if matches!(f.name.as_str(), "__init__" | "__new__"))
+                });
+                if (reader.unittest || pytest) && !imports::excluded(&class.body) {
                     let mut params = parametrized;
                     for d in &class.decorator_list {
                         params |= reader.mark(&d.expression);

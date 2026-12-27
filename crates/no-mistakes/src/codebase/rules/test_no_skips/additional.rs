@@ -56,5 +56,9 @@ pub(in crate::codebase::rules) fn collect(
     if tree.root_node().has_error() {
         return Err("incomplete or invalid test syntax".into());
     }
-    Ok(trees::collect(tree.root_node(), &source))
+    Ok(trees::collect(
+        tree.root_node(),
+        &source,
+        path.extension().is_some_and(|e| e == "php"),
+    ))
 }

@@ -4,7 +4,9 @@ Reports repeated JavaScript, TypeScript, Rust, C#, Swift, Go, Python, PHP, Ruby,
 within the configured scope.
 
 Python compares pytest functions and test methods in `Test*` or unittest
-classes, excluding parametrized tests and modules or classes with `__test__ = False`. PHP compares PHPUnit `test*` methods
+classes, excluding parametrized tests and modules or classes with `__test__ = False`.
+Pytest classes that define `__init__` or `__new__` are excluded unless they inherit
+from `unittest.TestCase`. PHP compares PHPUnit `test*` methods
 without parameters. Ruby compares RSpec example blocks and checks statement prefixes within each suite. Java and Kotlin
 compare JUnit `@Test` bodies, excluding repeated and parameterized cases.
 

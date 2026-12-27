@@ -10,6 +10,19 @@ pub(super) fn collect(
     source: &str,
     symbols: &mut SubjectSymbols,
 ) {
+    each_parent(nodes, namespace, source, |node, parent| {
+        if let Some(class) = class(node, namespace, source, parent) {
+            symbols.php_classes.push(class);
+        }
+    });
+}
+
+pub(super) fn each_parent(
+    nodes: &[Node<'_>],
+    namespace: &str,
+    source: &str,
+    mut visit: impl FnMut(Node<'_>, String),
+) {
     let mut imports = BTreeMap::new();
     for &node in nodes {
         match node.kind() {
@@ -33,8 +46,8 @@ pub(super) fn collect(
                 });
             }
             "class_declaration" => {
-                if let Some(class) = class(node, namespace, source, &imports) {
-                    symbols.php_classes.push(class);
+                if let Some(parent) = resolve_parent(node, namespace, source, &imports) {
+                    visit(node, parent);
                 }
             }
             _ => {}
@@ -42,13 +55,12 @@ pub(super) fn collect(
     }
 }
 
-fn class(
+fn resolve_parent(
     node: Node<'_>,
     namespace: &str,
     source: &str,
     imports: &BTreeMap<String, String>,
-) -> Option<PhpClass> {
-    let name = qualified(namespace, text(node.child_by_field_name("name")?, source));
+) -> Option<String> {
     let base = children(node).find(|n| n.kind() == "base_clause")?;
     let raw = text(children(base).next()?, source);
     let (first, rest) = raw.split_once('\\').unwrap_or((raw, ""));
@@ -63,6 +75,11 @@ fn class(
     } else {
         qualified(namespace, raw.trim_start_matches("namespace\\"))
     };
+    Some(parent)
+}
+
+fn class(node: Node<'_>, namespace: &str, source: &str, parent: String) -> Option<PhpClass> {
+    let name = qualified(namespace, text(node.child_by_field_name("name")?, source));
     let mut mocks = BTreeSet::new();
     walk(node, |call| {
         if call.kind() != "member_call_expression" {

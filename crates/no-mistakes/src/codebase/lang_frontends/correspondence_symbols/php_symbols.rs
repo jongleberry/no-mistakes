@@ -12,6 +12,25 @@ pub(crate) fn php(source: &str) -> Option<SubjectSymbols> {
 
 fn php_symbols(root: Node<'_>, source: &str) -> SubjectSymbols {
     let mut symbols = SubjectSymbols::default();
+    each_namespace(root, source, |nodes, namespace| {
+        collect_namespace(nodes, namespace, source, &mut symbols);
+    });
+    symbols
+}
+
+pub(crate) fn phpunit_classes(root: Node<'_>, source: &str) -> std::collections::BTreeSet<usize> {
+    let mut classes = std::collections::BTreeSet::new();
+    each_namespace(root, source, |nodes, namespace| {
+        phpunit::each_parent(nodes, namespace, source, |node, parent| {
+            if parent == "phpunit.framework.testcase" {
+                classes.insert(node.start_byte());
+            }
+        });
+    });
+    classes
+}
+
+fn each_namespace(root: Node<'_>, source: &str, mut visit: impl FnMut(&[Node<'_>], &str)) {
     let mut namespace = String::new();
     let mut statements = Vec::new();
     for node in children(root) {
@@ -19,26 +38,20 @@ fn php_symbols(root: Node<'_>, source: &str) -> SubjectSymbols {
             statements.push(node);
             continue;
         }
-        collect_namespace(&statements, &namespace, source, &mut symbols);
+        visit(&statements, &namespace);
         statements.clear();
         let name = node
             .child_by_field_name("name")
             .map_or("", |name| text(name, source))
             .replace('\\', ".");
         if let Some(body) = node.child_by_field_name("body") {
-            collect_namespace(
-                &children(body).collect::<Vec<_>>(),
-                &name,
-                source,
-                &mut symbols,
-            );
+            visit(&children(body).collect::<Vec<_>>(), &name);
             namespace.clear();
         } else {
             namespace = name;
         }
     }
-    collect_namespace(&statements, &namespace, source, &mut symbols);
-    symbols
+    visit(&statements, &namespace);
 }
 
 fn collect_namespace(
@@ -134,10 +147,11 @@ fn resolve_qualified(
 }
 
 fn qualified(namespace: &str, name: &str) -> String {
-    let name = name.replace('\\', ".");
-    if namespace.is_empty() {
-        name.to_ascii_lowercase()
+    let full = if namespace.is_empty() {
+        name.to_owned()
     } else {
-        format!("{namespace}.{name}").to_ascii_lowercase()
-    }
+        format!("{namespace}.{name}")
+    };
+    // A grouped use declaration supplies its prefix in PHP source notation.
+    full.replace('\\', ".").to_ascii_lowercase()
 }

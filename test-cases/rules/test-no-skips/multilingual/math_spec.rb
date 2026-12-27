@@ -41,3 +41,12 @@ RSpec.describe 'totals' do
     expect(deferred).to be_a(Proc)
   end
 end
+
+RSpec.describe 'helpers' do
+  let(:unused) { skip('unused') }
+  subject { pending('unused') }
+  def helper
+    skip('unused')
+  end
+  it('works') { expect(ready).to be(true) }
+end

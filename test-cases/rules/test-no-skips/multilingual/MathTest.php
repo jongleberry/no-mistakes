@@ -1,7 +1,7 @@
 <?php
-use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\TestCase as BaseTest;
 
-class MathTest extends TestCase {
+class MathTest extends BaseTest {
     public function testFirst() { $this->assertSame(42, score()); }
     public function testSecond() { $this->assertSame(42, score()); }
     public function testLater() { $this->markTestSkipped('pending'); }
@@ -10,7 +10,7 @@ class MathTest extends TestCase {
     public function helper() { $this->markTestSkipped(); }
 }
 
-class SetupTest extends TestCase {
+class SetupTest extends BaseTest {
     protected function setUp(): void { $this->markTestSkipped("offline"); }
     public function testReady() { $this->assertTrue(ready()); }
 }

@@ -41,11 +41,14 @@ still reported; aliases depending on that child stay unresolved.
 require `skip`, including skips in the fuzz callback.
 
 Python recognizes pytest and unittest skips on test functions, methods and
-classes, including `pytestmark`, `xfail`, `skipTest` and `pytest.skip()`.
-A direct `__test__ = False` excludes a Python module or class.
+classes, including `pytestmark`, `xfail`, `self.skipTest()`, `raise unittest.SkipTest`
+and `pytest.skip()`.
+A direct `__test__ = False` excludes a Python module or class. Pytest classes
+that define `__init__` or `__new__` are excluded unless they inherit from `unittest.TestCase`.
 Conditional decorators and guarded calls follow `allow: [conditional]`.
 PHPUnit tests and setup or teardown hooks can call `markTestSkipped` or `markTestIncomplete`. RSpec
-examples can use `xit`, `skip` or `pending`. Java and Kotlin JUnit classes
+examples can use `xit`, `skip` or `pending`. Lazy RSpec helpers like `let` and
+`subject` do not establish a skip. Java and Kotlin JUnit classes
 and tests can carry `@Disabled` or `@Ignore`.
 
 ### Swift base classes

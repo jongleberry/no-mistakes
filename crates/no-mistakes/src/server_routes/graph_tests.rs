@@ -71,7 +71,7 @@ fn hono_willow_indexes_imports_once_across_local_and_repeated_mounts() {
     assert_eq!(mounts.iter().filter(|m| m.parent == "router").count(), 1);
 }
 
-#[path = "hono_builder_tests.rs"]
+#[path = "hono_imports_tests.rs"]
 mod hono_builder_tests;
 
 #[test]

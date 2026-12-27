@@ -15,6 +15,7 @@ pub type LiteralTokens = BTreeMap<(u32, u32), String>;
 pub enum Driver {
     Psycopg,
     Psycopg2,
+    Django,
 }
 
 #[derive(Clone, Debug)]
@@ -27,6 +28,9 @@ pub fn driver(profile: &EmbeddedSqlOptions) -> Option<Driver> {
     match profile.import_specifier.as_str() {
         "psycopg" if profile.executor_names.iter().any(|name| name == "execute") => {
             Some(Driver::Psycopg)
+        }
+        "django.db" if profile.executor_names.iter().any(|name| name == "execute") => {
+            Some(Driver::Django)
         }
         "psycopg2"
             if profile

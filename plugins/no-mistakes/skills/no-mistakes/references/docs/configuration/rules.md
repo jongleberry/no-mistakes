@@ -1283,10 +1283,18 @@ receiver proof. An assertion preserves unchanged bindings while its expressions
 are visited. The analyzer visits calls inside expressions, including
 comprehensions and Python 3.12 f-string interpolations. It visits statement
 headers, including conditions, iterables, context expressions, exception types,
-match guards, decorators, defaults, and annotations. Import the driver inside
-each function or method to analyze its body. Calls on arbitrary parameters,
-module-global imports used from a function, shadowed driver or cursor bindings,
-and receivers reassigned to an unknown value have no executor proof.
+match guards, decorators, defaults, and annotations. A function can use a visible driver import from the module, including
+`import psycopg2` or `from psycopg2 import connect` and their aliases.
+A parameter with the same name hides that import. Calls on arbitrary parameters,
+shadowed driver or cursor bindings and receivers reassigned to an unknown value
+have no executor proof.
+
+For Django, select `importSpecifier: django.db` and `executorNames: [execute]`.
+Use `from django.db import connection` and `with connection.cursor() as cursor:`
+or assign the cursor directly. An alias for the imported connection also works.
+Pass SQL by position or as `sql=`. With `unanalyzableSql: fail`, a dynamic query
+on the proven cursor is reported. Other objects with a `cursor()` method are
+outside this profile.
 
 The analyzer visits function and class definitions inside `if`, `try`, `with`,
 `for`, `while`, and `match` bodies. It starts with a fresh scope in a branching

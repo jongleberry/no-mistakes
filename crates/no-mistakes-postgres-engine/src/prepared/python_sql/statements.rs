@@ -6,6 +6,7 @@ struct BindingVisitor<'walk, 'source> {
     collector: &'walk mut Collector<'source>,
     names: &'walk mut Scope,
     incoming: Option<Scope>,
+    function: Option<Scope>,
 }
 
 impl Collector<'_> {
@@ -15,7 +16,21 @@ impl Collector<'_> {
                 Stmt::With(statement) if !statement.is_async => Some(names.clone()),
                 _ => None,
             };
+            // Imports can be shared with a function. A live connection or cursor
+            // from the enclosing scope has no such lifetime guarantee.
+            let function = if let Stmt::FunctionDef(def) = statement {
+                let mut local = names.clone();
+                names::retain_factories(&mut local);
+                local.remove(def.name.as_str());
+                for param in def.parameters.as_ref() {
+                    local.remove(param.name().as_str());
+                }
+                Some(local)
+            } else {
+                None
+            };
             let mut walk = BindingVisitor {
+                function,
                 collector: self,
                 names,
                 incoming,
@@ -32,7 +47,9 @@ impl<'ast> Visitor<'ast> for BindingVisitor<'_, '_> {
     }
 
     fn visit_body(&mut self, body: &'ast [Stmt]) {
-        if self.incoming.is_some() {
+        if let Some(local) = &mut self.function {
+            self.collector.statements(body, local);
+        } else if self.incoming.is_some() {
             self.collector.statements(body, self.names);
         } else {
             self.collector.statements(body, &mut Scope::new());

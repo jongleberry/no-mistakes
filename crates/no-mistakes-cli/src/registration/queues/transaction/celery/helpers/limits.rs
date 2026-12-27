@@ -1,4 +1,4 @@
-use super::{Effects, FindingKind, Violation};
+use super::{FindingKind, Violation};
 
 // Acyclic helpers can still expand exponentially when each calls two more.
 // Bound both the total replays for one source and the Rust call stack.
@@ -25,11 +25,5 @@ impl Budget {
         }
         self.visits += 1;
         true
-    }
-}
-
-impl Effects {
-    pub(in super::super) fn stopped(&self) -> bool {
-        self.budget.exhausted.is_some()
     }
 }

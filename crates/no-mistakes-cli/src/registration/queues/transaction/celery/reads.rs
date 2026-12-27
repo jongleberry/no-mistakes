@@ -134,31 +134,55 @@ impl<'ast> Visitor<'ast> for Reads<'_> {
 // Every alias shares the cursor. A wrapping generator also advances its
 // captured first input, even when the input name has since been rebound.
 pub(super) fn advance(expr: &Expr, scope: &mut Scope, exhausted: bool) {
-    let mut source = resolve_expr(expr, scope);
-    while let Some(Binding::Deferred(body)) = source {
-        let updated = if exhausted {
-            Binding::Local
-        } else {
-            Binding::Deferred(body.clone()).combine_uncertain(Binding::Local)
-        };
-        for value in scope.values_mut() {
-            if matches!(value, Binding::Deferred(other) if *other == body) {
-                *value = updated.clone();
+    let Some(source) = resolve_expr(expr, scope) else {
+        return;
+    };
+    let mut pending = vec![(&source, exhausted)];
+    let mut seen = HashSet::new();
+    while let Some((binding, full)) = pending.pop() {
+        match binding {
+            Binding::Deferred(body) => {
+                advance_body(body, scope, full);
+                if let Some(first) = body.first.as_deref() {
+                    pending.push((first, full));
+                }
             }
-        }
-        source = body.first.as_deref().cloned();
-    }
-    if let Some(Binding::Uncertain(origin)) = source {
-        if exhausted && !origin.deferred.is_empty() {
-            // Separate adapters can share candidate bodies but have distinct
-            // cursors. Only clear actual aliases of the drained binding.
-            for value in scope.values_mut() {
-                if let Binding::Uncertain(alias) = value {
-                    if Rc::ptr_eq(&origin.deferred, &alias.deferred) {
-                        alias.deferred = Default::default();
+            Binding::Uncertain(origin) => {
+                // Draining an adapter proves nothing about which input ran
+                // out first. Only the adapter's own aliases are exhausted.
+                if full && !origin.deferred.is_empty() {
+                    for value in scope.values_mut() {
+                        if let Binding::Uncertain(alias) = value {
+                            if Rc::ptr_eq(&origin.deferred, &alias.deferred) {
+                                alias.deferred = Default::default();
+                            }
+                        }
+                    }
+                }
+                for body in origin.deferred.values() {
+                    advance_body(body, scope, false);
+                    if let Some(first) = &body.first {
+                        // Branches may share a whole chain of captured inputs.
+                        if seen.insert(Rc::as_ptr(first)) {
+                            pending.push((first, false));
+                        }
                     }
                 }
             }
+            _ => {}
+        }
+    }
+}
+
+fn advance_body(body: &super::generators::Deferred, scope: &mut Scope, exhausted: bool) {
+    let updated = if exhausted {
+        Binding::Local
+    } else {
+        Binding::Deferred(body.clone()).combine_uncertain(Binding::Local)
+    };
+    for value in scope.values_mut() {
+        if matches!(value, Binding::Deferred(other) if other == body) {
+            *value = updated.clone();
         }
     }
 }

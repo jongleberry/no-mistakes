@@ -1,0 +1,16 @@
+projects:
+  app:
+    type: server
+    root: .
+    queues:
+      cluster: tasks
+      enqueues: ["app/**/*.py"]
+      workers: ["app/**/*.py"]
+    routes: ["app/**/*.py"]
+tests:
+  python: { packages: [app] }
+rules:
+  - rule: route-consistency
+    scope: repository
+    options:
+      backendPrefixes: ["/"]

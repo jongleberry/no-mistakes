@@ -35,5 +35,6 @@ accompany a partial result when only literal job names could be linked.
 
 For queue-wide links use a file path or default import and a default
 function that reads `job.data` or `job.id` directly. Destructuring or
-forwarding the whole job can hide a name filter. Named imports do not
-use the default function to infer queue-wide links.
+forwarding the whole job can hide a name filter. Use `processors.default`
+to select the default function through a namespace import. Named imports
+cannot inherit links from an unrelated default export.

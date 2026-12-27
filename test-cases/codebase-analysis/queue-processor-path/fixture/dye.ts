@@ -24,3 +24,5 @@ new Worker("linen", local);
 const inline = (job) => job.id;
 new Worker("linen", inline);
 new Worker("linen", path.join(__dirname, dynamicFile));
+import * as processors from "./namespace";
+new Worker("linen", processors.default);

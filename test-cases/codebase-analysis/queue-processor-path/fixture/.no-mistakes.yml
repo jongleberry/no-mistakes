@@ -17,4 +17,5 @@ projects:
           "factory.ts",
           "join.ts",
           "filtered.ts",
+          "namespace.ts",
         ]

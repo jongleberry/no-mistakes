@@ -58,23 +58,31 @@ impl<'a> QueueVisitor<'a> {
                 }) {
                     return None;
                 }
-                let import = self
+                if let Some(import) = self
                     .facts
                     .imports
                     .iter()
-                    .find(|i| i.local == id.name.as_str())?;
+                    .find(|i| i.local == id.name.as_str())
+                {
+                    return Some(ProcessorModule {
+                        source: import.source.clone(),
+                        default_export: import.imported == "default",
+                    });
+                }
                 return Some(ProcessorModule {
-                    source: import.source.clone(),
-                    default_export: import.imported == "default",
+                    source: self.namespace_imports.get(id.name.as_str())?.clone(),
+                    default_export: false,
                 });
             }
             _ => {
-                return processor_specifier(expr, &self.namespace_imports).map(|source| {
-                    ProcessorModule {
-                        source,
-                        default_export: false,
-                    }
-                })
+                let source = processor_specifier(expr, &self.namespace_imports)?;
+                let default_export = matches!(expr, Expression::StaticMemberExpression(member)
+                    if member.property.name == "default"
+                        && matches!(member.object.get_inner_expression(), Expression::Identifier(_)));
+                return Some(ProcessorModule {
+                    source,
+                    default_export,
+                });
             }
         };
         Some(ProcessorModule {

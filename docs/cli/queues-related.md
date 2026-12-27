@@ -6,8 +6,9 @@ change in a producer can affect a worker in another project.
 A BullMQ worker can point to a file with `` `${__dirname}/worker.js` ``
 or `path.join(__dirname, "worker.js")`, directly or through a local
 `const`. A file processor or default import with a tracked, unfiltered
-default function receives all observed jobs on its queue. A named import
-cannot inherit that behavior from an unrelated default export.
+default function receives all observed jobs on its queue. A direct namespace
+access such as `processors.default` also selects the default function.
+Named imports cannot inherit links from an unrelated default export.
 
 The CLI warns on stderr when a processor cannot be followed or its
 dispatch is uncertain. If a processor compares `job.name` with a literal

@@ -311,7 +311,7 @@ fn queue_processor_path_links_only_the_resolved_processor() {
         assert!(output.status.success());
         let edges = json(&output);
         let edges = edges.as_array().unwrap();
-        assert_eq!(edges.len(), 5);
+        assert_eq!(edges.len(), 6);
         assert_eq!(edges[0]["kind"], "queue-enqueue");
         let workers: Vec<_> = edges
             .iter()
@@ -324,6 +324,7 @@ fn queue_processor_path_links_only_the_resolved_processor() {
                 ("loom.ts#bleach", "finish.ts"),
                 ("loom.ts#bleach", "join.ts"),
                 ("loom.ts#bleach", "mixed.ts"),
+                ("loom.ts#bleach", "namespace.ts"),
                 ("loom.ts#bleach", "vat.ts"),
             ]
         );
@@ -338,5 +339,6 @@ fn queue_processor_path_links_only_the_resolved_processor() {
         assert!(!warnings.contains("dynamic or unresolved queue producer"));
         assert!(!warnings.contains("dye.ts:23 "));
         assert!(!warnings.contains("dye.ts:25 "));
+        assert!(!warnings.contains("dye.ts:28 "));
     }
 }

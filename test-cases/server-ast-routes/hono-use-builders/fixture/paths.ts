@@ -51,3 +51,20 @@ export default function defaultPath() {
   return "/stale";
 }
 defaultPath = () => "/changed";
+export const selfHandler = function BASE() {
+  return BASE;
+};
+function makeHandler() {
+  return function BASE() {
+    return BASE;
+  };
+}
+export const nestedHandler = makeHandler();
+const handlerFactory = function BASE() {
+  return () => BASE;
+};
+export const outerHandler = handlerFactory();
+export const otherPath = function BASE() {
+  return FIXED;
+};
+export const passHandler = (BASE: unknown) => BASE;

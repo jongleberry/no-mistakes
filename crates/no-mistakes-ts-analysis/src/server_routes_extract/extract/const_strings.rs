@@ -1,5 +1,5 @@
 use super::helpers::{binding_names, const_string};
-use super::hono::builders::{collect_constants, hoisted, Callable, Constants};
+use super::hono::builders::{collect_constants, hoisted, lookup, Callable, Constants};
 use crate::server_routes_extract::model::HonoExport;
 use crate::ts_resources::assignment_targets::assignment_target_names;
 use oxc_ast::ast::{AssignmentTarget, BindingPattern, Expression, FormalParameters};
@@ -57,12 +57,12 @@ impl ConstStringScopes {
     }
 
     pub(super) fn bind_function(&mut self, name: &str, function: &oxc_ast::ast::Function<'_>) {
-        let constants = self.module_scope().then_some(&self.constants);
+        let constants = lookup(self.module_scope().then_some(&self.constants));
         if let Some(scope) = self.scopes.last_mut() {
             // Visiting a hoisted declaration does not execute another assignment.
             scope
                 .entry(name.to_owned())
-                .or_insert_with(|| LocalValue::Function(Callable::function(function, constants)));
+                .or_insert_with(|| LocalValue::Function(Callable::function(function, &constants)));
         }
     }
 
@@ -147,13 +147,13 @@ impl ConstStringScopes {
         let BindingPattern::BindingIdentifier(id) = pattern else {
             return self.clear_pattern(pattern);
         };
-        let constants = self.module_scope().then_some(&self.constants);
+        let constants = lookup(self.module_scope().then_some(&self.constants));
         let value = match init.map(Expression::get_inner_expression) {
             Some(Expression::FunctionExpression(function)) => {
-                LocalValue::Function(Callable::function(function, constants))
+                LocalValue::Function(Callable::function(function, &constants))
             }
             Some(Expression::ArrowFunctionExpression(arrow)) => {
-                LocalValue::Function(Callable::arrow(arrow, constants))
+                LocalValue::Function(Callable::arrow(arrow, &constants))
             }
             Some(Expression::CallExpression(call)) => match call.callee.get_inner_expression() {
                 Expression::Identifier(id) => match self.lookup(id.name.as_str()) {

@@ -142,6 +142,11 @@ fn hono_use_namespace_builders_and_reassigned_exports() {
                 (30, "all", "/fixed"),
                 (31, "all", "/checked"),
                 (33, "all", "/users"),
+                (35, "all", "/*"),
+                (36, "all", "/*"),
+                (37, "all", "/*"),
+                (38, "all", "/fixed"),
+                (39, "all", "/*"),
             ]
         );
         let warnings: Vec<_> = report

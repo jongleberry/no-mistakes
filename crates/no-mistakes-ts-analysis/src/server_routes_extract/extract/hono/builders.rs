@@ -9,6 +9,17 @@ use std::collections::HashMap;
 // A dynamic template still identifies a path builder, even without a concrete path.
 pub(in crate::server_routes_extract::extract) type Constants = HashMap<String, Option<String>>;
 
+pub(in crate::server_routes_extract::extract) fn lookup(
+    constants: Option<&Constants>,
+) -> impl Fn(&str) -> HonoExport + '_ {
+    move |name| {
+        constants
+            .and_then(|values| values.get(name))
+            .cloned()
+            .map_or(HonoExport::Handler, HonoExport::PathBuilder)
+    }
+}
+
 fn declaration<'a>(statement: &'a Statement<'a>) -> Option<&'a Declaration<'a>> {
     match statement {
         Statement::ExportDeclaration(export) => Some(&export.declaration),
@@ -59,18 +70,25 @@ pub(in crate::server_routes_extract::extract) enum Callable {
 impl Callable {
     pub(in crate::server_routes_extract::extract) fn function(
         function: &Function<'_>,
-        constants: Option<&Constants>,
+        lookup: &dyn Fn(&str) -> HonoExport,
     ) -> Self {
         if function.r#async || function.generator {
             return Self::Direct(HonoExport::Handler);
         }
         let result = function.body.as_deref().and_then(single_return);
-        Self::result(result, constants.filter(|_| function.params.is_empty()))
+        // A named expression binds its own name inside any function it returns.
+        Self::result(result, &|name| {
+            if function.params.is_empty() && function.id.as_ref().is_none_or(|id| id.name != name) {
+                lookup(name)
+            } else {
+                HonoExport::Handler
+            }
+        })
     }
 
     pub(in crate::server_routes_extract::extract) fn arrow(
         arrow: &ArrowFunctionExpression<'_>,
-        constants: Option<&Constants>,
+        lookup: &dyn Fn(&str) -> HonoExport,
     ) -> Self {
         if arrow.r#async {
             return Self::Direct(HonoExport::Handler);
@@ -79,26 +97,26 @@ impl Callable {
             ArrowFunctionBody::FunctionBody(body) => single_return(body),
             body => Some(body.to_expression()),
         };
-        Self::result(result, constants.filter(|_| arrow.params.is_empty()))
+        Self::result(result, &|name| {
+            if arrow.params.is_empty() {
+                lookup(name)
+            } else {
+                HonoExport::Handler
+            }
+        })
     }
 
-    fn result(expr: Option<&Expression<'_>>, constants: Option<&Constants>) -> Self {
+    fn result(expr: Option<&Expression<'_>>, lookup: &dyn Fn(&str) -> HonoExport) -> Self {
         match expr.map(Expression::get_inner_expression) {
             Some(value @ (Expression::StringLiteral(_) | Expression::TemplateLiteral(_))) => {
                 Self::Direct(HonoExport::PathBuilder(const_string(value)))
             }
-            Some(Expression::Identifier(id)) => {
-                let path = constants.and_then(|values| values.get(id.name.as_str()));
-                Self::Direct(
-                    path.cloned()
-                        .map_or(HonoExport::Handler, HonoExport::PathBuilder),
-                )
-            }
+            Some(Expression::Identifier(id)) => Self::Direct(lookup(id.name.as_str())),
             Some(Expression::ArrowFunctionExpression(arrow)) => {
-                Self::Factory(Self::arrow(arrow, constants).export())
+                Self::Factory(Self::arrow(arrow, lookup).export())
             }
             Some(Expression::FunctionExpression(function)) => {
-                Self::Factory(Self::function(function, constants).export())
+                Self::Factory(Self::function(function, lookup).export())
             }
             _ => Self::Direct(HonoExport::Handler),
         }
@@ -124,12 +142,12 @@ impl HonoExport {
     pub(in crate::server_routes_extract::extract) fn from_function(
         function: &Function<'_>,
     ) -> Self {
-        Callable::function(function, None).export()
+        Callable::function(function, &lookup(None)).export()
     }
 
     pub(in crate::server_routes_extract::extract) fn from_arrow(
         arrow: &ArrowFunctionExpression<'_>,
     ) -> Self {
-        Callable::arrow(arrow, None).export()
+        Callable::arrow(arrow, &lookup(None)).export()
     }
 }

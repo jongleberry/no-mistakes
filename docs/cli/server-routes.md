@@ -41,7 +41,8 @@ For `app.use(paths.fromBase(), handler)`, the report follows imported
 helpers to a literal path, including one returned by a factory-built
 function. A helper can return a top-level string constant wrapped in
 `as const` or `satisfies`. A nested `declare module` block leaves those
-constants in scope.
+constants in scope. A named function that returns itself still counts as
+middleware, even if a module constant has the same name.
 
 TypeScript overloads use the implementation. An imported builder can
 supply the path directly. A same-file builder call warns and clears the

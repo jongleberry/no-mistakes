@@ -32,3 +32,8 @@ app.use(trails.checked(), handler);
 app.use(trails.dynamic(), handler);
 app.use(trails.afterModule(), handler);
 app.use(defaultPath(), handler);
+app.use(trails.selfHandler(), handler);
+app.use(trails.nestedHandler(), handler);
+app.use(trails.outerHandler(), handler);
+app.use(trails.otherPath(), handler);
+app.use(trails.passHandler(handler), handler);

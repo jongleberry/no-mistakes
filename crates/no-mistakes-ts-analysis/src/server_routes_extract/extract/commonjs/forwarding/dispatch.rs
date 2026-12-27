@@ -28,6 +28,12 @@ impl<'a> Calls<'a> {
                     (expr, apply)
                 }
             };
+            if spread {
+                if let Origin::Arguments(arguments) = self.origin(expr) {
+                    values.extend(arguments);
+                    continue;
+                }
+            }
             let flow = self.flow(expr);
             if spread && flow == Flow::Pair {
                 values.extend([Flow::Request, Flow::Response]);
@@ -48,7 +54,7 @@ impl<'a> Calls<'a> {
         if let Some(member) = target.get_inner_expression().as_member_expression() {
             let object = member.object().get_inner_expression();
             if matches!(self.flow(object), Flow::Request | Flow::Response)
-                || matches!(object, Expression::Identifier(id) if id.name == "console")
+                || matches!(object, Expression::Identifier(id) if id.name == "console" && self.lookup("console").is_none())
             {
                 return;
             }

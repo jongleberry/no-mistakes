@@ -32,9 +32,13 @@ impl Helper<'_> {
     }
 }
 
+// Captures depend on the arguments of the enclosing invocation, not just
+// the position of the declaration. Detect recursion separately by declaration site.
+pub(super) type Invocation = (u32, Vec<Flow>);
+
 pub(super) enum Step<'a> {
     Enter(Helper<'a>, Vec<Flow>),
-    Leave((u32, Vec<Flow>, Option<u32>)),
+    Leave((Invocation, Option<Invocation>)),
 }
 
 impl<'a> Calls<'a> {
@@ -80,20 +84,25 @@ impl<'a> Calls<'a> {
         while let Some(step) = self.pending.pop() {
             let (helper, request) = match step {
                 Step::Leave(start) => {
-                    active.remove(&start);
+                    let ((site, _), _) = &start;
+                    active.remove(site);
                     finished.insert(start);
                     continue;
                 }
                 Step::Enter(helper, request) => (helper, request),
             };
-            let (start, scope) = helper.location();
+            let (site, scope) = helper.location();
             // A helper can be read as a closure and again with request
             // parameters. Its nested closures capture different bindings.
-            let start = (start, request.clone(), self.scopes[scope].request_owner);
+            let start = (
+                (site, request.clone()),
+                self.scopes[scope].request_owner.clone(),
+            );
             if finished.contains(&start) {
                 continue;
             }
-            if !active.insert(start.clone()) {
+            // A recursive spread can grow its argument vector without bound.
+            if !active.insert(site) {
                 self.forwarded |= Flow::collect(&request) == Flow::Pair;
                 continue;
             }

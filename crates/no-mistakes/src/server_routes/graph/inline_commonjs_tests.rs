@@ -79,3 +79,61 @@ fn inline_commonjs_router_warns_for_a_dynamic_source_after_middleware() {
     assert_eq!(warning.line, 5);
     assert_eq!(warning.message, "Cannot resolve CommonJS mount source");
 }
+
+#[test]
+fn inline_commonjs_router_requires_a_proven_middleware_export_to_skip_the_warning() {
+    for case in [
+        "recursive-spread",
+        "index-arguments",
+        "index-rest",
+        "field-chain",
+        "indexed-alias",
+        "error-apply",
+        "context",
+        "next-choice",
+        "next-first",
+        "error-spread",
+        "closure-calls",
+        "local-console",
+        "unknown-expression",
+        "await-input",
+        "indexed-fields",
+        "context-field",
+        "opaque-auth",
+        "factory-auth",
+        "array-auth",
+        "esm-auth",
+        "cors-prefix",
+    ] {
+        for count in [2, 3] {
+            let name = format!("inline-proof-{case}-{count}");
+            let root = fixture(&name);
+            for filtered in [false, true] {
+                let filters = filtered
+                    .then(|| "goods.js".into())
+                    .into_iter()
+                    .collect::<Vec<_>>();
+                let report = analyze_project(&root, None, &filters).unwrap();
+                let path = if count == 3 && case != "cors-prefix" {
+                    "/market/bolts"
+                } else {
+                    "/bolts"
+                };
+                assert_eq!(report.routes.len(), 1, "{name} {filtered}");
+                assert_eq!(report.routes[0].route, path, "{name} {filtered}");
+                let expected = match case {
+                    "field-chain" | "indexed-fields" | "context-field" | "opaque-auth" => None,
+                    "factory-auth" | "array-auth" | "esm-auth" if filtered => None,
+                    "cors-prefix" => Some("Cannot resolve CommonJS mount prefix"),
+                    _ => Some("Cannot resolve CommonJS router export"),
+                };
+                let warnings: Vec<_> = report
+                    .diagnostics
+                    .iter()
+                    .map(|warning| warning.message.as_str())
+                    .collect();
+                assert_eq!(warnings, expected.as_slice(), "{name} {filtered}");
+            }
+        }
+    }
+}

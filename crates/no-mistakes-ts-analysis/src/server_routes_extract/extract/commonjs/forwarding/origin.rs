@@ -7,6 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 pub(super) enum Origin<'a> {
     Value(Flow),
     Arguments(Vec<Flow>),
+    Fields(BTreeMap<String, Flow>, Flow),
     #[default]
     Unknown,
     Targets(Targets<'a>),
@@ -35,7 +36,7 @@ impl<'a> Origin<'a> {
         Self::Targets(targets)
     }
 
-    fn derived(self) -> Self {
+    pub(super) fn derived(self) -> Self {
         match self {
             Self::Targets(mut targets) if !targets.modules.is_empty() => {
                 targets.helpers.clear();
@@ -68,17 +69,21 @@ impl<'a> Origin<'a> {
 }
 
 impl<'a> Calls<'a> {
+    pub(super) fn lookup(&self, name: &str) -> Option<&Origin<'a>> {
+        std::iter::successors(Some(self.current), |index| self.scopes[*index].parent)
+            .find_map(|index| self.scopes[index].bindings.get(name))
+    }
+
     pub(super) fn origin(&self, expr: &'a Expression<'a>) -> Origin<'a> {
         let expr = expr.get_inner_expression();
         match expr {
             Expression::Identifier(id) => {
-                std::iter::successors(Some(self.current), |index| self.scopes[*index].parent)
-                    .find_map(|index| self.scopes[index].bindings.get(id.name.as_str()))
-                    .cloned()
-                    .unwrap_or_default()
+                self.lookup(id.name.as_str()).cloned().unwrap_or_default()
             }
-            Expression::ArrayExpression(_) | Expression::ObjectExpression(_) => {
-                Origin::Value(self.flow(expr))
+            Expression::ObjectExpression(object) => self.fields(object),
+            Expression::ArrayExpression(array) => self.elements(array),
+            Expression::ChainExpression(chain) if chain.expression.is_member_expression() => {
+                self.member_origin(chain.expression.to_member_expression())
             }
             Expression::ArrowFunctionExpression(arrow) => {
                 Origin::local(Helper::Arrow(arrow, self.current))
@@ -88,7 +93,14 @@ impl<'a> Calls<'a> {
             }
             Expression::CallExpression(call) => server_module_from_require(expr)
                 .map(|source| Origin::module(source.into_owned()))
-                .unwrap_or_else(|| self.origin(&call.callee).derived()),
+                .unwrap_or_else(|| match self.origin(&call.callee).derived() {
+                    Origin::Unknown => Origin::Value(self.flow(expr)),
+                    Origin::Targets(mut targets) => {
+                        targets.flow = self.flow(expr);
+                        Origin::Targets(targets)
+                    }
+                    target => target,
+                }),
             Expression::ConditionalExpression(choice) => self
                 .origin(&choice.consequent)
                 .either(self.origin(&choice.alternate)),
@@ -97,8 +109,8 @@ impl<'a> Calls<'a> {
             }
             _ => expr
                 .as_member_expression()
-                .map(|member| self.origin(member.object()).derived())
-                .unwrap_or_default(),
+                .map(|member| self.member_origin(member))
+                .unwrap_or_else(|| Origin::Value(self.flow(expr))),
         }
     }
 }

@@ -1,13 +1,14 @@
 mod dispatch;
 mod flow;
 mod helper;
+mod members;
 mod origin;
 mod patterns;
 
 use super::super::helpers::binding_names;
 use crate::server_routes_extract::model::FileFacts;
 use flow::Flow;
-use helper::{Helper, Step};
+use helper::{Helper, Invocation, Step};
 use origin::Origin;
 use oxc_ast::ast::{
     ArrowFunctionExpression, AssignmentExpression, CallExpression, Expression, ForOfStatement,
@@ -54,7 +55,7 @@ pub(super) fn sources<'a>(
 #[derive(Default)]
 struct Scope<'a> {
     parent: Option<usize>,
-    request_owner: Option<u32>,
+    request_owner: Option<Invocation>,
     bindings: HashMap<String, Origin<'a>>,
 }
 
@@ -71,7 +72,7 @@ struct Calls<'a> {
 impl<'a> Calls<'a> {
     fn push_scope(&mut self) {
         let parent = Some(self.current);
-        let request_owner = self.scopes[self.current].request_owner;
+        let request_owner = self.scopes[self.current].request_owner.clone();
         self.current = self.scopes.len();
         self.scopes.push(Scope {
             parent,

@@ -103,3 +103,18 @@ fn top_level_help_points_agents_at_the_skills() {
     let subcommand = help_text(&["skill", "--help"]);
     assert!(!subcommand.contains("Are you an AI?"), "{subcommand}");
 }
+
+#[test]
+fn graph_help_lists_the_additional_test_filters() {
+    let help = help_text(&["dependents", "--help"]);
+    for framework in ["jest", "java", "kotlin", "elixir", "dart"] {
+        assert!(help.contains(framework), "{framework}: {help}");
+    }
+}
+
+#[test]
+fn plan_help_distinguishes_generic_and_framework_entrypoints() {
+    let help = help_text(&["tests", "plan", "--help"]);
+    assert!(help.contains("Generic plans require --symbols"), "{help}");
+    assert!(help.contains("Named framework plans warn"), "{help}");
+}

@@ -5,7 +5,7 @@
 Functions with high McCabe cyclomatic complexity hide control-flow branches, make
 unit testing expensive, and increase agent edit mistakes. Enable `complexity`
 when you want deterministic, AST-based per-function complexity limits across
-TypeScript/JavaScript, Rust, C#, Swift, PHP, Go and Python with folder-level caps and a committed baseline
+TypeScript/JavaScript, Rust, C#, Swift, PHP, Ruby, Go and Python with folder-level caps and a committed baseline
 ratchet for legacy hotspots.
 
 TS/JS files are walked from the shared `oxc` AST already parsed during the
@@ -55,6 +55,11 @@ not inflate the outer function):
   `&&`, `||`, `and`, `or`, `??` and `??=` each add one. Grouped values in a
   single `match` arm count once. Abstract methods have no body to score.
   Callable names include the enclosing namespace, for example `Billing::Service::route`.
+- **Ruby (tree-sitter)**: Methods, singleton methods, lambdas and blocks own
+  separate counts. Each `if`, `elsif`, `unless`, ternary, loop, `rescue`, `when`
+  or pattern-matching `in` clause adds one, including modifier forms. Pattern
+  guards add one more. The short-circuit operators `and`, `or`, `&&`, `||`,
+  `&&=` and `||=` each add one. An unconditional `else` adds zero.
 - **Rust (`syn`)**:
   - `if` / `else if` (including `if let`) and `let ... else` diverging branches
   - `while` (including `while let`), `for`, and `loop`

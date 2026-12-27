@@ -59,6 +59,8 @@ pub struct SqlCreateIndexMetadata {
     pub include_columns: Vec<String>,
     pub access_method: String,
     pub unique: bool,
+    /// An existing column skips the whole addition, including its constraint.
+    pub conditional_column: bool,
     pub has_predicate: bool,
     pub not_null_predicate_column: Option<String>,
     pub predicate_key: Option<String>,
@@ -78,6 +80,7 @@ impl Default for SqlCreateIndexMetadata {
             include_columns: Vec::new(),
             access_method: "btree".to_string(),
             unique: false,
+            conditional_column: false,
             has_predicate: false,
             not_null_predicate_column: None,
             predicate_key: None,

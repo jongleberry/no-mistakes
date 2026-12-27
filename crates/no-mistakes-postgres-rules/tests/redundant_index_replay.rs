@@ -236,3 +236,18 @@ fn identical_indexes_survive_repeated_definition_resets() {
         }
     }
 }
+
+#[test]
+fn only_executed_column_constraints_cover_equal_keys() {
+    use redundant_index::{RunnerSession::Shared, RunnerTransaction::PerFile};
+    assert_eq!(
+        runner_targets("conditional-column", Shared, PerFile),
+        BTreeSet::from(["things.code_plain".into(), "things.id_plain".into()])
+    );
+}
+
+#[test]
+fn wider_index_does_not_make_an_attached_partition_index_droppable() {
+    use redundant_index::{RunnerSession::Shared, RunnerTransaction::PerFile};
+    assert!(runner_targets("attached-prefix", Shared, PerFile).is_empty());
+}

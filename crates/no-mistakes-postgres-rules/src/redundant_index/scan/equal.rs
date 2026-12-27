@@ -126,7 +126,7 @@ pub(super) fn compare<'s>(
 pub(super) struct Resolved<'a> {
     relation: Option<(&'a str, &'a str)>,
     proven: bool,
-    protected: bool,
+    pub(super) protected: bool,
 }
 
 // SQL replay binds an unqualified statement to its active search path.

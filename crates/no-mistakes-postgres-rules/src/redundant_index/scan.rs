@@ -111,7 +111,8 @@ fn scan_table<'s>(
                 if candidate.index.columns.len() > shorter.index.columns.len() {
                     return (!dropped
                         && !candidate_dropped
-                        && is_redundant_prefix(shorter, candidate))
+                        && is_redundant_prefix(shorter, candidate)
+                        && !resolve(shorter).is_some_and(|index| index.protected))
                     .then_some((Comparison::Known(Coverage::Prefix), candidate));
                 }
                 equal::compare(shorter, candidate, resolve).map(|relation| (relation, candidate))

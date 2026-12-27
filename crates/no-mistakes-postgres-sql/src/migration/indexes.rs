@@ -25,6 +25,7 @@ pub(super) fn from_create_index(
         include_columns: index.include.iter().map(ident_key).collect(),
         access_method: access_method(index.using.as_ref()),
         unique: index.unique,
+        conditional_column: false,
         has_predicate: index.predicate.is_some(),
         not_null_predicate_column: index
             .predicate
@@ -97,8 +98,14 @@ pub(super) fn alter_columns(
     order: usize,
 ) -> impl Iterator<Item = SqlCreateIndexMetadata> + '_ {
     alter.operations.iter().filter_map(move |op| match op {
-        sqlparser::ast::AlterTableOperation::AddColumn { column_def, .. } => {
-            covering_from_column(&alter.name, column_def, line, order)
+        sqlparser::ast::AlterTableOperation::AddColumn {
+            column_def,
+            if_not_exists,
+            ..
+        } => {
+            let mut index = covering_from_column(&alter.name, column_def, line, order)?;
+            index.conditional_column = *if_not_exists;
+            Some(index)
         }
         _ => None,
     })

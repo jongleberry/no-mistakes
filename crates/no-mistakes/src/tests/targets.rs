@@ -1,4 +1,4 @@
-use super::prepared_plan::test_runner as runner_for;
+use super::prepared_plan::{javascript_dependency_framework, test_runner as runner_for};
 use crate::tests::{TargetsArgs, TargetsFormat, TestFramework};
 use anyhow::{bail, Context, Result};
 use no_mistakes::codebase::test_discovery::{discover_tests, TestExecutionTarget};
@@ -116,6 +116,15 @@ pub fn generate_targets(args: &TargetsArgs) -> Result<TestsTargetsReport> {
                 test_file: rel,
                 targets: targets.clone(),
             });
+        } else if !config.filesystem.follow_build_output
+            && javascript_dependency_framework(Some(args.framework))
+            && crate::codebase::ts_source::build_output_candidate(&root, &abs, &config.filesystem)
+        {
+            warnings.push(TargetWarning {
+                r#type: "build-output-imports-skipped".into(),
+                message: crate::codebase::ts_source::BUILD_OUTPUT_SKIPPED.into(),
+                file: rel,
+            });
         } else if !discovered.failed_projects.is_empty() {
             unowned.push(rel);
         } else {
@@ -169,14 +178,12 @@ use commands::target_command;
 pub use commands::{commands_for_plan, ensure_plan_commands_available, shell_join};
 
 fn resolve_input_file(root: &Path, raw: &Path) -> PathBuf {
-    let path = no_mistakes::config::resolve(root, raw);
-    no_mistakes::codebase::ts_resolver::normalize_path(&path)
+    crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(root, raw))
 }
 
 fn relative_slash(root: &Path, path: &Path) -> String {
-    no_mistakes_invocation::RepoPath::slash_portable_display(
-        path.strip_prefix(root).unwrap_or(path),
-    )
+    let rel = path.strip_prefix(root).unwrap_or(path);
+    no_mistakes_invocation::RepoPath::slash_portable_display(rel)
 }
 
 fn framework_name(framework: TestFramework) -> &'static str {

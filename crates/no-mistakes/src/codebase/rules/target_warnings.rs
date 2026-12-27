@@ -11,9 +11,13 @@ pub fn prepare_runner_projects(
     root: &Path,
     config: &mut NoMistakesConfig,
     visible: &[PathBuf],
-    sources: &SourceStore,
+    sources: &std::sync::Arc<SourceStore>,
+    tsconfig: &crate::codebase::ts_resolver::TsConfig,
 ) {
-    config.runner_projects = integration_test_no_mocks::runner_projects(root, config, visible);
+    config.runner_projects = crate::integration_tests::runner_config::with_request_sources(
+        std::sync::Arc::clone(sources),
+        || integration_test_no_mocks::runner_projects(root, config, visible, tsconfig),
+    );
     let mut warnings = Vec::new();
     for (index, rule) in config.rule_application_entries(integration_test_no_mocks::RULE_ID) {
         let entry = ConfigPath::default().key("rules").index(index);

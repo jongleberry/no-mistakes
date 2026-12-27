@@ -8,6 +8,7 @@ pub(crate) use module_paths::{module_from_path, rust_module_from_path};
 pub(crate) struct LangFileFacts {
     pub path: PathBuf,
     pub go_types: Option<Box<super::go_interfaces::Types>>,
+    pub php_names: Option<Box<SubjectSymbols>>,
     pub go_names: Option<Box<SubjectSymbols>>,
     pub package: Option<String>,
     pub module: Option<String>,
@@ -51,6 +52,7 @@ pub(crate) struct PhpClass {
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct SubjectSymbols {
+    pub php_imports: BTreeSet<String>,
     pub php_classes: Vec<PhpClass>,
     pub namespace: String,
     pub declarations: BTreeSet<String>,

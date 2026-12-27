@@ -21,13 +21,23 @@ const UNRESOLVED_MESSAGE: &str = "An import.meta.glob() pattern, exclusion or ba
                                   reverse results may omit its target";
 
 impl QueryDiagnostics {
-    /// Marks each scanned file whose computed load may name `target`.
+    /// Marks missing build-output readers and computed loads that may name `target`.
     pub(crate) fn record_computed_loads(
         &mut self,
         inputs: &GlobMatchInputs<'_>,
         facts: &TsFactMap,
         target: &Path,
     ) {
+        if crate::codebase::ts_source::build_output_source(inputs.root, target)
+            && inputs.graph_files.unscanned_build_output()
+        {
+            self.record_gap(
+                target,
+                inputs.root,
+                Reason::BuildOutputImportsSkipped,
+                crate::codebase::ts_source::UNSCANNED_BUILD_READERS.into(),
+            );
+        }
         let files = inputs.graph_files.indexable().iter();
         for file in files.filter(|file| file.as_path() != target) {
             let gap = facts.get(file).and_then(|facts| {

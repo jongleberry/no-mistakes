@@ -2,7 +2,6 @@ use super::super::imports::literal_require_binding;
 use super::super::{shared, Ctx, ImportBinding};
 use super::static_members::member_chain;
 use crate::codebase::ts_source::unwrap_ts_wrappers;
-use crate::integration_tests::test_config::vitest::merge::default_include;
 use anyhow::Result;
 use oxc_ast::ast::{ArrayExpressionElement, Expression, StaticMemberExpression};
 use oxc_span::GetSpan;
@@ -12,7 +11,7 @@ mod imports;
 pub(super) mod sources;
 mod static_objects;
 use imports::resolve_imported_pattern;
-use static_objects::{is_default_include, static_local_member};
+use static_objects::{default_patterns, static_local_member};
 
 /// The patterns of one list, and whether it spreads a list that was not read.
 #[derive(Default)]
@@ -150,9 +149,9 @@ fn resolve_member_pattern(
     if ctx.reassigned.contains(&root) {
         return Ok(None);
     }
-    if is_default_include(&root, &chain, ctx) {
+    if let Some(values) = default_patterns(&root, &chain, ctx) {
         return Ok(Some(Patterns {
-            values: default_include(),
+            values,
             ..Patterns::default()
         }));
     }

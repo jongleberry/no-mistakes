@@ -2,6 +2,7 @@ include!("rust_ref_query.rs");
 
 pub(crate) enum ReferenceFacts<'a> {
     Lang(&'a LangFactMap, EdgeKind, EdgeKind),
+    Php(&'a crate::codebase::lang_frontends::CollectedLangFacts),
     Swift(&'a crate::codebase::swift::SwiftFactMap),
     Dotnet(&'a crate::codebase::dotnet::DotnetFactMap),
 }
@@ -13,23 +14,27 @@ impl ReferenceFacts<'_> {
     ) -> HashMap<PathBuf, BTreeSet<PathBuf>> {
         let mut edges = Vec::new();
         let interner = PathInterner::new();
-        let kind = match self {
+        let kinds: &[EdgeKind] = match self {
             Self::Lang(facts, import_kind, ref_kind) => {
                 emit_lang_edges(facts, *import_kind, *ref_kind, &mut edges, &interner, None);
-                *ref_kind
+                std::slice::from_ref(ref_kind)
             }
             Self::Swift(facts) => {
                 collect_swift_reference_edges(facts, &mut edges, &interner);
-                EdgeKind::SwiftReference
+                &[EdgeKind::SwiftReference]
+            }
+            Self::Php(facts) => {
+                emit_php_edges(facts, &mut edges, &interner, None);
+                &[EdgeKind::PhpUse, EdgeKind::PhpReference]
             }
             Self::Dotnet(facts) => {
                 collect_dotnet_reference_edges(facts, &mut edges, &interner);
-                EdgeKind::DotnetReference
+                &[EdgeKind::DotnetReference]
             }
         };
         let mut by_target: HashMap<PathBuf, BTreeSet<PathBuf>> = HashMap::new();
         for (from, to, edge_kind) in edges {
-            if edge_kind == kind {
+            if kinds.contains(&edge_kind) {
                 if let (Some(src), Some(dst)) = (from.as_file(), to.as_file()) {
                     by_target
                         .entry(dst.to_path_buf())
@@ -57,6 +62,7 @@ impl ReferenceFacts<'_> {
             Self::Lang(facts, _, ref_kind) => {
                 lang_name_files(facts, *ref_kind, declaration, name, linked)
             }
+            Self::Php(facts) => php_name_files(facts, declaration, name, linked),
             Self::Swift(facts) => swift_name_files(facts, declaration, name, linked),
             Self::Dotnet(facts) => dotnet_name_files(facts, declaration, name, linked),
         }
@@ -76,6 +82,7 @@ impl ReferenceFacts<'_> {
                 collect_swift_import_edges(facts, &mut edges, &interner);
                 collect_swift_reference_edges(facts, &mut edges, &interner);
             }
+            Self::Php(facts) => emit_php_edges(facts, &mut edges, &interner, None),
             Self::Dotnet(facts) => {
                 collect_dotnet_using_edges(facts, &mut edges, &interner);
                 collect_dotnet_reference_edges(facts, &mut edges, &interner);

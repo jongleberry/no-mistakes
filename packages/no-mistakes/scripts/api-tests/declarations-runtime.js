@@ -170,3 +170,11 @@ test("JSON asset key reasons expose a named impact detail", () => {
     /json-asset-key-fallback/,
   );
 });
+
+test("duplication exposes the generated file override", () => {
+  const declarations = readFileSync(join(packageRoot, "duplication-types.d.ts"), "utf8");
+  assert.match(
+    declarations,
+    /export interface DuplicationRuleOptions \{[^}]*includeGenerated\?: boolean;/,
+  );
+});

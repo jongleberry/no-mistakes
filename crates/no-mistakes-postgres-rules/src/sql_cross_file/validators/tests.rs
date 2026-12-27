@@ -149,3 +149,70 @@ fn local_named_callees_without_facts_or_with_parse_errors_are_not_finite() {
         &named("schemaOf")
     ));
 }
+
+#[test]
+#[cfg(feature = "test-instrumentation")]
+fn helper_summaries_are_built_once_for_hits_and_misses() {
+    let file = PathBuf::from("lookup.ts");
+    let graph = crate::sql_cross_file::fixtures::DepGraph::default();
+    let mut facts = CheckFactMap::default();
+    facts.ts.insert(
+        file.clone(),
+        Arc::new(CheckFileFacts {
+            ts: Arc::new(TsFileFacts {
+                callable_bindings: vec![(0, "column".into(), CallableId(1))],
+                value_flow: no_mistakes_ts_facts::extract::ValueFlowFacts {
+                    returns: vec![(CallableId(1), ValueExpression::Unknown)],
+                    ..Default::default()
+                },
+                ..Default::default()
+            }),
+            ..Default::default()
+        }),
+    );
+    let routes = RegistryRoutes::new(&facts);
+    for _ in 0..100 {
+        assert!(is_finite_validator(
+            &graph,
+            &facts,
+            &routes,
+            &file,
+            &named("column")
+        ));
+        assert_eq!(
+            super::forwarded_argument(&graph, &facts, &routes, &file, &named("missing"), false),
+            None
+        );
+    }
+    assert_eq!(routes.helper_builds.get(), 1);
+}
+
+#[test]
+fn repeated_record_hits_and_misses_scan_each_fact_once() {
+    use crate::sql_cross_file::fixtures::{collect_ts_facts, rule_fixture_root};
+    let file = rule_fixture_root("postgres-no-unbounded-sql-identifier")
+        .join("helper-closed-returns/query.ts");
+    let mut facts = collect_ts_facts(std::slice::from_ref(&file));
+    let flow = &mut facts.get_mut(&file).unwrap().value_flow;
+    for position in 0..100 {
+        let name = if position % 2 == 0 {
+            "tables"
+        } else {
+            "changed"
+        };
+        flow.identifiers
+            .record_returns
+            .insert(position, (0, name.to_owned()));
+    }
+    let mut visits = 0;
+    let records = super::finite::closed_records(flow, || visits += 1);
+    assert!(records.contains(&(0, "tables")));
+    assert!(!records.contains(&(0, "changed")));
+    assert_eq!(
+        visits,
+        flow.parameters.len()
+            + flow.bindings.len()
+            + flow.closed_string_registries.len()
+            + flow.registry_mutations.len()
+    );
+}

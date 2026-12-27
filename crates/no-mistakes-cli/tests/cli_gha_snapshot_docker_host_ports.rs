@@ -75,3 +75,15 @@ fn github_actions_docker_host_ports_json_matches_snapshot() {
         ],
     );
 }
+
+#[test]
+fn matrix_shell_and_locations_json_matches_snapshot() {
+    let root = rules_path(RULE, "fixture", "matrix");
+    assert_saved_fixture(
+        "github_actions_matrix_shell_and_locations",
+        &[
+            ("defaults", root.clone(), root.join(".no-mistakes.yml")),
+            ("workspace", root.clone(), root.join("workspace.yml")),
+        ],
+    );
+}

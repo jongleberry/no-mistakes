@@ -7,21 +7,33 @@ mod table_parents;
 mod temporaries;
 mod transactions;
 
-use super::{findings::finding, Options};
+use super::{findings::finding, redundancy::LiveIndex, Options};
 use no_mistakes_postgres_sql::{
     migration_order::sort_sql_files, types::SqlMigrationDefinition, SqlSchemaFileFacts,
 };
 use no_mistakes_rule_kernel::{finding::RuleFinding, paths::relative_slash_path};
-use std::path::Path;
+use std::{collections::BTreeMap, path::Path};
+
+#[derive(Default)]
+pub(super) struct Analysis {
+    pub findings: Vec<RuleFinding>,
+    indexes: BTreeMap<(String, usize), bool>,
+}
+
+impl Analysis {
+    pub(super) fn creation_proven(&self, candidate: &LiveIndex<'_>) -> Option<bool> {
+        self.indexes
+            .get(&(candidate.rel.clone(), candidate.index.source_order))
+            .copied()
+    }
+}
 
 pub(super) fn scan(
     root: &Path,
     schema: &[&SqlSchemaFileFacts],
     opts: &Options,
-) -> Vec<RuleFinding> {
-    if !opts.detect_repeated_definitions {
-        return Vec::new();
-    }
+    projected: bool,
+) -> Analysis {
     let mut files: Vec<_> = schema
         .iter()
         .map(|file| (relative_slash_path(root, &file.path), *file))
@@ -31,14 +43,25 @@ pub(super) fn scan(
     let mut findings = Vec::new();
     for (rel, file) in &files {
         session.start_file(opts.migration_runner);
-        let analysis = file_analysis::FileAnalysis::prepare(file, &mut session);
+        let analysis = file_analysis::FileAnalysis::prepare(file, &mut session, projected);
         for event in &file.definition_events {
-            findings.extend(events::apply(&mut session, &analysis, rel, event));
+            let repeated = events::apply(&mut session, &analysis, rel, event);
+            if !projected {
+                findings.extend(repeated);
+            }
         }
         file_analysis::FileAnalysis::finish(file, &mut session);
         session.finish_file(opts.migration_runner);
     }
-    findings
+    if projected {
+        session.disconnect();
+    }
+    let indexes = session
+        .origins
+        .iter()
+        .map(|((file, order), proven)| (((*file).to_owned(), *order), *proven))
+        .collect();
+    Analysis { findings, indexes }
 }
 
 fn repeated(

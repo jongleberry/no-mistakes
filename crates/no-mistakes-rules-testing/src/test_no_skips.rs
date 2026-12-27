@@ -59,7 +59,7 @@ impl AllowKind {
 pub fn is_native_source(path: &Path) -> bool {
     matches!(
         path.extension().and_then(|ext| ext.to_str()),
-        Some("rs" | "cs" | "swift" | "go")
+        Some("rs" | "cs" | "swift" | "go" | "py" | "php" | "rb" | "java" | "kt" | "kts")
     )
 }
 
@@ -124,7 +124,7 @@ fn filter_findings(raw: Vec<(AllowKind, RuleFinding)>, options: &Options) -> Vec
 #[cfg(test)]
 mod tests;
 
-pub(super) fn make_finding(
+pub fn make_finding(
     display: &str,
     line: usize,
     kind: AllowKind,

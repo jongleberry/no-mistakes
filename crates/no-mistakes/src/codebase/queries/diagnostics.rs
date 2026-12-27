@@ -6,14 +6,14 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
 /// Collection gaps in the requested files or scan, not a soundness guarantee.
-#[derive(Clone, Default, Serialize)]
+#[derive(Debug, PartialEq, Eq, Clone, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct QueryDiagnostics {
     partial: bool,
     incomplete_files: Vec<QueryIncompleteFile>,
 }
 
-#[derive(Clone, Serialize)]
+#[derive(Debug, PartialEq, Eq, Clone, Serialize)]
 struct QueryIncompleteFile {
     file: String,
     reason: Reason,

@@ -9,6 +9,21 @@ fn intersect(common: &mut Scope, path: &Scope) {
 impl<'ast> BindingVisitor<'_, '_, 'ast> {
     pub(super) fn walk(&mut self, statement: &'ast Stmt) {
         match statement {
+            Stmt::For(node) => {
+                // The iterable runs once, before any loop target or body write.
+                self.visit_expr(&node.iter);
+                self.visit_expr(&node.target);
+                super::names::hide_target(self.names, &node.target);
+                super::Writes::collect(&node.body).exclude_writes(self.names);
+                self.visit_body(&node.body);
+                self.visit_body(&node.orelse);
+            }
+            Stmt::While(node) => {
+                let mut writes = super::Writes::collect(&node.body);
+                writes.visit_expr(&node.test);
+                writes.exclude_writes(self.names);
+                visitor::walk_stmt(self, statement);
+            }
             Stmt::If(node) => self.conditional(node),
             Stmt::Match(node) => self.cases(node),
             Stmt::Try(node) => self.attempt(node),
@@ -40,10 +55,12 @@ impl<'ast> BindingVisitor<'_, '_, 'ast> {
         self.visit_expr(&node.subject);
         let mut common = self.names.clone();
         for case in &node.cases {
-            let saved = self.names.clone();
+            let mut saved = self.names.clone();
             self.visit_pattern(&case.pattern);
             if let Some(guard) = &case.guard {
                 self.visit_expr(guard);
+                // A successful pattern keeps its captures even when its guard fails.
+                intersect(&mut saved, self.names);
             }
             intersect(&mut common, &self.branch(&case.body));
             *self.names = saved;

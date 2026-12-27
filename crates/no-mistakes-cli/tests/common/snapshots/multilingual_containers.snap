@@ -1,0 +1,312 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "default": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "Aliases.kt",
+          "line": 35,
+          "message": "Cannot determine whether this skip affects tests because the base class is unresolved. Check the base declaration and test framework.",
+          "rule": "test-no-skips",
+          "sourceLine": "@Disabled",
+          "target": "disabled"
+        },
+        {
+          "file": "Containers.java",
+          "line": 12,
+          "message": "Cannot determine whether this skip affects tests because the base class is unresolved. Check the base declaration and test framework.",
+          "rule": "test-no-skips",
+          "sourceLine": "@Disabled class Unknown extends External {}",
+          "target": "disabled"
+        },
+        {
+          "file": "test_cases.py",
+          "line": 25,
+          "message": "Cannot resolve the base class. Test bodies in this class were not compared. Check the base declaration.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "class TestExternal(TestCase):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_cases.py",
+          "line": 26,
+          "message": "Cannot determine whether this skip affects tests because the base class is unresolved. Check the base declaration and test framework.",
+          "rule": "test-no-skips",
+          "sourceLine": "@unittest.skip(\"offline\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_cases.py",
+          "line": 28,
+          "message": "Cannot determine whether this skip affects tests because the base class is unresolved. Check the base declaration and test framework.",
+          "rule": "test-no-skips",
+          "sourceLine": "self.skipTest(\"offline\")",
+          "target": "skip"
+        },
+        {
+          "file": "tests/GroupedTest.php",
+          "line": 12,
+          "message": "Cannot resolve the base class. Test bodies in this class were not compared. Check the base declaration.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "class RemoteTest extends Tests\\TestCase {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/GroupedTest.php",
+          "line": 13,
+          "message": "Cannot determine whether this skip affects tests because the base class is unresolved. Check the base declaration and test framework.",
+          "rule": "test-no-skips",
+          "sourceLine": "public function testLater() { $this->markTestSkipped(); }",
+          "target": "skip"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Aliases.kt",
+          "line": 10,
+          "message": "test disabled by `Ignore`",
+          "rule": "test-no-skips",
+          "sourceLine": "@org.junit.Ignore",
+          "target": "ignore"
+        },
+        {
+          "file": "Aliases.kt",
+          "line": 12,
+          "message": "test disabled by `Ignore`",
+          "rule": "test-no-skips",
+          "sourceLine": "@Test @org.junit.Ignore fun later() { checkLater() }",
+          "target": "ignore"
+        },
+        {
+          "file": "Aliases.kt",
+          "line": 15,
+          "message": "test disabled by `Ignore`",
+          "rule": "test-no-skips",
+          "sourceLine": "@Ignore",
+          "target": "ignore"
+        },
+        {
+          "file": "Aliases.kt",
+          "line": 17,
+          "message": "test disabled by `Ignore`",
+          "rule": "test-no-skips",
+          "sourceLine": "@org.junit.jupiter.api.Test @Ignore fun ignored() { checkReverse() }",
+          "target": "ignore"
+        },
+        {
+          "file": "Aliases.kt",
+          "line": 24,
+          "message": "test disabled by `Disabled`",
+          "rule": "test-no-skips",
+          "sourceLine": "@Disabled",
+          "target": "disabled"
+        },
+        {
+          "file": "Aliases.kt",
+          "line": 27,
+          "message": "test disabled by `Disabled`",
+          "rule": "test-no-skips",
+          "sourceLine": "@Disabled",
+          "target": "disabled"
+        },
+        {
+          "file": "Aliases.kt",
+          "line": 5,
+          "message": "test disabled by `Disabled`",
+          "rule": "test-no-skips",
+          "sourceLine": "@Disabled",
+          "target": "disabled"
+        },
+        {
+          "file": "Aliases.kt",
+          "line": 7,
+          "message": "test disabled by `Disabled`",
+          "rule": "test-no-skips",
+          "sourceLine": "@Test @Disabled fun offline() { verify() }",
+          "target": "disabled"
+        },
+        {
+          "file": "Containers.java",
+          "line": 11,
+          "message": "test disabled by `Disabled`",
+          "rule": "test-no-skips",
+          "sourceLine": "@Disabled class Child extends Parent {}",
+          "target": "disabled"
+        },
+        {
+          "file": "Containers.java",
+          "line": 19,
+          "message": "test disabled by `Disabled`",
+          "rule": "test-no-skips",
+          "sourceLine": "@Disabled @TestTemplate void template() { runTemplate(); }",
+          "target": "disabled"
+        },
+        {
+          "file": "Containers.java",
+          "line": 20,
+          "message": "test disabled by `Disabled`",
+          "rule": "test-no-skips",
+          "sourceLine": "@Disabled @TestFactory java.util.List<DynamicTest> generated() { return tests(); }",
+          "target": "disabled"
+        },
+        {
+          "file": "Containers.java",
+          "line": 3,
+          "message": "test disabled by `Disabled`",
+          "rule": "test-no-skips",
+          "sourceLine": "@Disabled class Outer {",
+          "target": "disabled"
+        },
+        {
+          "file": "groups_spec.rb",
+          "line": 1,
+          "message": "test disabled by `xdescribe`",
+          "rule": "test-no-skips",
+          "sourceLine": "RSpec.xdescribe \"offline\" do",
+          "target": "skip"
+        },
+        {
+          "file": "groups_spec.rb",
+          "line": 13,
+          "message": "test disabled by `skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "context \"service\", :skip do",
+          "target": "skip"
+        },
+        {
+          "file": "groups_spec.rb",
+          "line": 2,
+          "message": "test disabled by `xcontext`",
+          "rule": "test-no-skips",
+          "sourceLine": "xcontext \"later\" do",
+          "target": "skip"
+        },
+        {
+          "file": "groups_spec.rb",
+          "line": 3,
+          "message": "Identical test bodies: \"(/\"first/\")\" at groups_spec.rb:3, \"(/\"second/\")\" at groups_spec.rb:4. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "xexample(\"first\") { expect(active).to be(true) }"
+        },
+        {
+          "file": "groups_spec.rb",
+          "line": 3,
+          "message": "test disabled by `xexample`",
+          "rule": "test-no-skips",
+          "sourceLine": "xexample(\"first\") { expect(active).to be(true) }",
+          "target": "skip"
+        },
+        {
+          "file": "groups_spec.rb",
+          "line": 4,
+          "message": "test disabled by `xspecify`",
+          "rule": "test-no-skips",
+          "sourceLine": "xspecify(\"second\") { expect(active).to be(true) }",
+          "target": "skip"
+        },
+        {
+          "file": "groups_spec.rb",
+          "line": 7,
+          "message": "test disabled by `pending`",
+          "rule": "test-no-skips",
+          "sourceLine": "RSpec.describe \"examples\", :pending do",
+          "target": "skip"
+        },
+        {
+          "file": "groups_spec.rb",
+          "line": 8,
+          "message": "Identical test bodies: \"(/\"offline/\", :skip)\" at groups_spec.rb:8, \"(/\"later/\", :pending)\" at groups_spec.rb:9. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "it(\"offline\", :skip) { check_service }"
+        },
+        {
+          "file": "groups_spec.rb",
+          "line": 8,
+          "message": "test disabled by `skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "it(\"offline\", :skip) { check_service }",
+          "target": "skip"
+        },
+        {
+          "file": "groups_spec.rb",
+          "line": 9,
+          "message": "test disabled by `pending`",
+          "rule": "test-no-skips",
+          "sourceLine": "example(\"later\", :pending) { check_service }",
+          "target": "skip"
+        },
+        {
+          "file": "test_cases.py",
+          "line": 14,
+          "message": "test disabled by `unittest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@unittest.skip(\"later\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_cases.py",
+          "line": 15,
+          "message": "Identical test bodies: \"test_first\" at test_cases.py:15, \"test_second\" at test_cases.py:18. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_first(self):"
+        },
+        {
+          "file": "test_cases.py",
+          "line": 23,
+          "message": "test disabled by `self.skipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "self.skipTest(\"later\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_cases.py",
+          "line": 49,
+          "message": "test disabled by `self.skipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "self.skipTest(\"network\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_cases.py",
+          "line": 53,
+          "message": "test disabled by `pytest.mark.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytestmark: list = [pytest.mark.skip]",
+          "target": "skip"
+        },
+        {
+          "file": "tests/GroupedTest.php",
+          "line": 5,
+          "message": "test disabled by `markTestSkipped`",
+          "rule": "test-no-skips",
+          "sourceLine": "#[Test] public function offline() { $this->markTestSkipped(); }",
+          "target": "skip"
+        },
+        {
+          "file": "tests/GroupedTest.php",
+          "line": 6,
+          "message": "Identical test bodies: \"first\" at tests/GroupedTest.php:6, \"second\" at tests/GroupedTest.php:7. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "#[Check] public function first() { $this->assertTrue(active()); }"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-duplicate-bodies",
+            "test-no-skips"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

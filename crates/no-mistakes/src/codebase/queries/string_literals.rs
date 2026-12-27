@@ -58,6 +58,12 @@ pub struct StringLiteralsReport {
     diagnostics: QueryDiagnostics,
 }
 
+impl AsRef<QueryDiagnostics> for StringLiteralsReport {
+    fn as_ref(&self) -> &QueryDiagnostics {
+        &self.diagnostics
+    }
+}
+
 impl Report for StringLiteralsReport {
     fn write_human(&self, w: &mut dyn Write) -> io::Result<()> {
         self.diagnostics.write_human(w)?;
@@ -78,6 +84,7 @@ fn compute(args: &StringLiteralsArgs) -> Result<StringLiteralsReport> {
     let prepared = PreparedStringLiterals::new(args, &cwd)?;
     let session =
         crate::codebase::analysis_session::AnalysisSession::new(crate::diagnostics::current());
+    session.prepare_source_config(prepared.root(), None)?;
     let plan = TsFactPlan {
         string_literals: true,
         ..TsFactPlan::default()

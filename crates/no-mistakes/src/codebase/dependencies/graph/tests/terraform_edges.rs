@@ -10,6 +10,7 @@ fn terraform_edge_collector_covers_empty_config_branches() {
         &root,
         &all_files,
         None,
+        None,
         &crate::codebase::analysis_session::PathInterner::new()
     )
     .is_empty());
@@ -21,6 +22,7 @@ fn terraform_edge_collector_covers_empty_config_branches() {
         &root,
         &all_files,
         Some(&options),
+        None,
         &crate::codebase::analysis_session::PathInterner::new()
     )
     .is_empty());
@@ -31,6 +33,7 @@ fn terraform_edge_collector_covers_empty_config_branches() {
         &root,
         &[],
         Some(&options),
+        None,
         &crate::codebase::analysis_session::PathInterner::new()
     )
     .is_empty());
@@ -46,6 +49,7 @@ fn terraform_edges_emit_reference_module_and_output_kinds() {
         &root,
         &all_files,
         Some(&options),
+        None,
         &crate::codebase::analysis_session::PathInterner::new(),
     );
 

@@ -14,6 +14,7 @@ pub(crate) struct PlaywrightRouteEdges {
 #[derive(Default)]
 pub(crate) struct PlaywrightNavigations {
     pub(crate) config_warnings: std::collections::BTreeMap<PathBuf, String>,
+    pub(crate) uncertain_suites: std::collections::BTreeSet<(PathBuf, u32, String)>,
     pub(crate) unread: Vec<UnreadNavigation>,
     /// Each spec with a URL it opens, also one that no page answers any more.
     pub(crate) opened: Vec<(PathBuf, String)>,
@@ -43,6 +44,7 @@ impl PlaywrightNavigations {
 
     pub(crate) fn extend(&mut self, other: Self) {
         self.config_warnings.extend(other.config_warnings);
+        self.uncertain_suites.extend(other.uncertain_suites);
         self.unread.extend(other.unread);
         self.opened.extend(other.opened);
         self.browser_setting_uses.extend(other.browser_setting_uses);

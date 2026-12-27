@@ -22,8 +22,10 @@ impl Barriers {
         &mut self,
         statement: &Statement,
         position: Location,
-        out: &mut Vec<Event>,
+        ordinal: usize,
+        facts: &mut crate::SqlSchemaFileFacts,
     ) {
+        let out = &mut facts.definition_events;
         let mut crossed = false;
         while let Some(span) = self.pending.next_if(|span| span.start <= position) {
             self.active_end = Some(span.end);
@@ -35,7 +37,24 @@ impl Barriers {
             });
         }
         if self.active_end.is_none_or(|end| position >= end) {
-            record(statement, position.line.max(1) as usize, out);
+            record(statement, position.line.max(1) as usize, ordinal, out);
+            // One event per statement covers all implicit indexes it creates.
+            if facts.indexes.last().is_some_and(|index| {
+                index.source_order == ordinal && index.unique && index.name.is_none()
+            }) {
+                let name = match statement {
+                    Statement::CreateTable(t) if !t.temporary => &t.name,
+                    Statement::AlterTable(t) => &t.name,
+                    _ => return,
+                };
+                if let Some(table) = super::qualified_name(name) {
+                    out.push(Event::ConstraintIndex {
+                        table,
+                        qualified: name.0.len() == 2,
+                        source_order: ordinal,
+                    });
+                }
+            }
         }
     }
 

@@ -41,6 +41,9 @@ fn resolve_named_files(
         .map(|file| normalize_input_path(file, root, cwd))
         .collect();
     let base = crate::config::resolve(cwd, root);
+    for file in &files {
+        crate::config::require_in_root(&base, file, "input file")?;
+    }
     let classified = missing_paths::classify_missing_paths(&base, files.iter().cloned(), None)?;
     if let Some((raw, _)) = args
         .files

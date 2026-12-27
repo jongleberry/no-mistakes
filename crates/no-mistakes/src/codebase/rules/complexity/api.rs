@@ -5,7 +5,7 @@ use crate::codebase::check_facts::{
 };
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::{
-    deduplicate_analysis_paths, relative_slash_path, FileInventory, SourceStore,
+    deduplicate_analysis_paths, discover_files_from_visible, relative_slash_path,
 };
 use no_mistakes_rule_kernel::path_filter::GlobMatcher;
 use serde::Deserialize;
@@ -34,8 +34,12 @@ pub fn analyze_complexity(options: &ComplexityApiOptions) -> anyhow::Result<Comp
     );
     let include = GlobMatcher::new(&options.include, "complexity include")?;
     let exclude = GlobMatcher::new(&options.exclude, "complexity exclude")?;
+    let session = AnalysisSession::new(crate::diagnostics::current());
+    session.prepare_source_config(&root, None)?;
+    let dataset = session.dataset(&root);
+    let sources = dataset.sources_for(&root);
     let raw_files = if options.files.is_empty() {
-        crate::codebase::ts_source::discover_files(&root, &[])
+        discover_files_from_visible(&root, &[], &dataset.paths_for(&root))
     } else {
         options
             .files
@@ -48,11 +52,6 @@ pub fn analyze_complexity(options: &ComplexityApiOptions) -> anyhow::Result<Comp
         let rel = relative_slash_path(&root, path);
         (include.is_empty() || include.is_match(&rel)) && !exclude.is_match(&rel)
     });
-    let session = AnalysisSession::new(crate::diagnostics::current());
-    let sources = Arc::new(SourceStore::new_observed(
-        Arc::new(FileInventory::from_paths(&files)),
-        session.observer().cloned(),
-    ));
     let demand = ComplexityDemand::for_optional_chaining(options.count_optional_chaining);
     let mut ts_demand = BTreeMap::new();
     for path in &files {

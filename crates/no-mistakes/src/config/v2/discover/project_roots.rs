@@ -14,10 +14,39 @@ pub(super) fn validate(
     config: &NoMistakesConfig,
     documents: &[ConfigDocument],
 ) -> Result<()> {
+    let tests = &config.tests;
+    for (setting, folders) in [
+        ("tests.go.modules", &tests.go.modules),
+        ("tests.python.packages", &tests.python.packages),
+        ("tests.php.apps", &tests.php.apps),
+        ("tests.rails.apps", &tests.rails.apps),
+        ("tests.rust.packages", &tests.rust.packages),
+        ("tests.java.packages", &tests.java.packages),
+        ("tests.kotlin.packages", &tests.kotlin.packages),
+        ("tests.elixir.apps", &tests.elixir.apps),
+        ("tests.dart.packages", &tests.dart.packages),
+        ("tests.swift.packages", &tests.swift.packages),
+    ] {
+        for folder in folders {
+            crate::config::require_in_root(root, Path::new(folder), setting)?;
+        }
+    }
     for (name, project) in &config.projects {
         let Some(folder) = project.root.as_deref().map(str::trim) else {
             continue;
         };
+        if !project.routes.is_empty()
+            && project
+                .type_
+                .as_ref()
+                .is_none_or(|kind| kind == &crate::config::v2::schema::ProjectType::Server)
+        {
+            crate::config::require_in_root(
+                root,
+                Path::new(folder),
+                &format!("projects.{name}.root"),
+            )?;
+        }
         if !folder.contains(['*', '?', '[', ']', '{', '}'])
             || RepoPath::resolve_os_path(root, folder).is_dir()
         {

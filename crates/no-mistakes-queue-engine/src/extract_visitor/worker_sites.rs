@@ -103,6 +103,8 @@ impl<'a> QueueVisitor<'a> {
             sweep_calls: Vec::new(),
             wildcard: true,
             jobs: Vec::new(),
+            job_imports: Vec::new(),
+            dynamic_dispatch: false,
             processor_specifier,
             processor_file: None,
             class_worker,

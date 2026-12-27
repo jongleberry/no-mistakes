@@ -117,6 +117,7 @@ fn serialized_edge_kinds_are_documented() {
         EdgeKind::RubyRequire,
         EdgeKind::RubyReference,
         EdgeKind::PhpUse,
+        EdgeKind::PhpReference,
         EdgeKind::PhpPackage,
         EdgeKind::JavaImport,
         EdgeKind::JavaReference,
@@ -194,6 +195,7 @@ fn serialized_edge_kinds_are_documented() {
             | EdgeKind::RubyRequire
             | EdgeKind::RubyReference
             | EdgeKind::PhpUse
+            | EdgeKind::PhpReference
             | EdgeKind::PhpPackage
             | EdgeKind::JavaImport
             | EdgeKind::JavaReference

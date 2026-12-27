@@ -424,7 +424,7 @@ use the same finding-based accounting:
 | `postgres-object-naming` | `plural.ignorePatterns` | Plural checks are enabled and the applicable catalog is complete. Only otherwise reportable pluralization findings use each overlapping pattern. |
 | `postgres-sql-shape-policy` | `shapeOptions.keysetOnlySweep.ignoreTables` | The configured SQL and embedded-executor domain is fully checked. Only otherwise reportable full-table sweeps use matching selectors; partial, failed, or unrecoverable analysis cannot prove staleness. |
 | `dependabot-cooldown-policy` | `exemptEcosystems` | Every in-scope Dependabot config was checked successfully. |
-| `duplication` | `exceptions`, `baselineFile` | The clone scope was fully checked, including both sides of potential clone pairs, or one of the two files was deleted. The scope of `baselineFile` is the application's `include`. For `exceptions`, files outside `include` count as unchecked. |
+| `duplication` | `exceptions`, `baselineFile` | The clone scope was fully checked, including every member of the clone group or both sides of a pair, or any member file was deleted. The scope of `baselineFile` is the application's `include`. For `exceptions`, files outside `include` count as unchecked. |
 | `coverage-patch` | `exceptions`, `baselineFile` | The entry's file was deleted. For `exceptions`, complete LCOV evidence for a changed file is enough too. |
 | `no-cross-package-relative-imports` | `allow` | Candidate importers for the package pair were checked successfully. |
 | `postgres-held-client-imported-calls` | `allowModules` | The scope has a TypeScript or JavaScript file, and every file in it was read, also those in other languages. |

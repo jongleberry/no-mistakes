@@ -1,0 +1,6 @@
+version: 2
+rules:
+  - rule: duplication
+    scope: repository
+    include: ["**/*.go"]
+    options: { includeGenerated: true, baselineFile: baseline.json }

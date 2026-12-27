@@ -1,0 +1,103 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "all": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "SetupTest.php",
+          "line": 10,
+          "message": "test disabled by `markTestSkipped`",
+          "rule": "test-no-skips",
+          "sourceLine": "static::markTestSkipped('offline');",
+          "target": "conditional"
+        },
+        {
+          "file": "SetupTest.php",
+          "line": 24,
+          "message": "test disabled by `markTestIncomplete`",
+          "rule": "test-no-skips",
+          "sourceLine": "parent::markTestIncomplete('offline');",
+          "target": "conditional"
+        },
+        {
+          "file": "SetupTest.php",
+          "line": 6,
+          "message": "test disabled by `markTestSkipped`",
+          "rule": "test-no-skips",
+          "sourceLine": "self::markTestSkipped('offline');",
+          "target": "skip"
+        },
+        {
+          "file": "setup_spec.rb",
+          "line": 2,
+          "message": "test disabled by `skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "before { skip 'offline' }",
+          "target": "skip"
+        },
+        {
+          "file": "test_setup.py",
+          "line": 8,
+          "message": "test disabled by `unittest.SkipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "raise unittest.SkipTest(\"offline\")",
+          "target": "conditional"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-skips"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "allowed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "SetupTest.php",
+          "line": 6,
+          "message": "test disabled by `markTestSkipped`",
+          "rule": "test-no-skips",
+          "sourceLine": "self::markTestSkipped('offline');",
+          "target": "skip"
+        },
+        {
+          "file": "setup_spec.rb",
+          "line": 2,
+          "message": "test disabled by `skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "before { skip 'offline' }",
+          "target": "skip"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-skips"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

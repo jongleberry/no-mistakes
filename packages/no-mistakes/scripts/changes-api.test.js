@@ -1,3 +1,4 @@
+const { withSizeFixture } = require("./api-tests/size-fixture");
 const assert = require("node:assert/strict");
 const { join } = require("node:path");
 const test = globalThis.test || require("node:test").test;
@@ -83,4 +84,16 @@ test(
     );
     assert.equal(plan.fallbackTriggered, false);
   },
+);
+
+test(
+  "changesDiff applies the head size limit to both trees",
+  { skip: !compiled },
+  withSizeFixture(async (size) => {
+    const api = require("../index.js");
+    const root = join(size, "unlimited");
+    const report = await api.changesDiff({ baseRoot: root, headRoot: root });
+    assert.equal(report.complete, true);
+    assert.deepEqual(report.unclassified, []);
+  }),
 );

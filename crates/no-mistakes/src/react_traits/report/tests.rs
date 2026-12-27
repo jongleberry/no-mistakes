@@ -11,6 +11,7 @@ fn into_file_config_no_react_traits_section() {
 #[test]
 fn into_file_config_top_level_fields() {
     let root = RootConfig {
+        filesystem: Default::default(),
         frontend_root: Some("components".into()),
         assert_no_fetch: Some(true),
         react_traits: None,
@@ -65,6 +66,7 @@ fn into_file_config_full_override() {
 #[test]
 fn into_file_config_react_traits_section_overrides_top_level_fields() {
     let root = RootConfig {
+        filesystem: Default::default(),
         frontend_root: Some("components".into()),
         assert_no_fetch: Some(false),
         react_traits: Some(FileConfig {

@@ -113,6 +113,7 @@ fn report_with(test: TerraformTestConvention, files: Vec<PathBuf>) -> InfraRepor
             ],
             ..Default::default()
         },
+        None,
     );
     let test_globset = compile_test_globs(&test.test_globs).expect("valid test globs");
     InfraReport {

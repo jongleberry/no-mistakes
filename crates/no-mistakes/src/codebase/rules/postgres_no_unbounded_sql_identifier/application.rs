@@ -8,6 +8,7 @@ pub(super) fn check(
     root: &Path,
     config: &NoMistakesConfig,
     application: &RuleDef,
+    index: usize,
     graph: &DepGraph,
     facts: &CheckFactMap,
     sources: Option<&SourceStore>,
@@ -18,7 +19,13 @@ pub(super) fn check(
     let mut calls = sql_calls(root, &opts, facts);
     calls.sort_by(|left, right| (&left.file, left.span).cmp(&(&right.file, right.span)));
     let returns = closed::configured::prepare(&opts, graph, facts);
-    let mut findings = scan(root, &opts, graph, facts, &calls, &returns, &filter);
+    let context = facts.for_sql_application_with_advice(index, application.name.as_deref());
+    let analysis = Analysis {
+        filter: &filter,
+        policy: config.effective_rule_analysis(application)?.unanalyzable,
+        context: &context,
+    };
+    let mut findings = scan(root, &opts, graph, facts, &calls, &returns, analysis);
     if opts.identifier_sources.is_empty() {
         return Ok(findings);
     }
@@ -74,3 +81,50 @@ pub(super) fn check(
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 #[path = "application_usage_tests.rs"]
 mod tests;
+
+use crate::codebase::check_facts::SqlFactContext;
+use crate::config::v2::Unanalyzable;
+use no_mistakes_postgres_engine::{SqlObligationVerdict, SqlVerdictStatus};
+
+pub(super) struct Analysis<'a> {
+    pub(super) filter: &'a super::super::path_filter::RulePathFilter,
+    policy: Unanalyzable,
+    context: &'a dyn SqlFactContext,
+}
+
+impl Analysis<'_> {
+    pub(super) fn unresolved(
+        &self,
+        root: &Path,
+        opts: &super::super::postgres_sql_cross_file::CompiledOptions,
+        call: &super::SqlCall<'_>,
+        findings: &mut Vec<RuleFinding>,
+    ) {
+        let reason = "Cannot verify the helper's SQL identifier. Return only literal names or pass data as bind values.";
+        if self.policy == Unanalyzable::Report {
+            findings.push(super::finding(
+                root, RULE_ID, &call.file, call.call.line, reason.into(), None,
+                Some("identifier-provenance".into()),
+            ));
+        }
+        let verdict = SqlObligationVerdict {
+            profile: opts.embedded.clone(),
+            rule: RULE_ID.into(),
+            application: None,
+            subcheck: "identifier-provenance".into(),
+            file: relative_slash_path(root, &call.file),
+            span: call.span,
+            status: SqlVerdictStatus::Abstain,
+            advisory: self.policy == Unanalyzable::Advise,
+            evidence: None,
+            known_prefix: None,
+            helper_lines: Vec::new(),
+            residual_reasons: vec![reason.to_string()],
+        };
+        if verdict.advisory {
+            self.context.record_sql_advisory(verdict);
+        } else {
+            self.context.record_sql_verdict(verdict);
+        }
+    }
+}

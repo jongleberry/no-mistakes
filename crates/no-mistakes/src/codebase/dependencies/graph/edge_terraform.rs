@@ -4,6 +4,7 @@ fn collect_terraform_edges(
     root: &Path,
     all_files: &[PathBuf],
     config_options: Option<&GraphConfigOptions>,
+    sources: Option<&SourceStore>,
     interner: &PathInterner,
 ) -> Vec<Edge> {
     let Some(config_options) = config_options else {
@@ -16,6 +17,7 @@ fn collect_terraform_edges(
         root,
         all_files,
         &config_options.terraform,
+        sources,
     );
     if facts.files.is_empty() {
         return Vec::new();

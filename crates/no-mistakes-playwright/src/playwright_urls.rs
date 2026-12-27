@@ -9,7 +9,7 @@ mod visitor;
 pub mod visits;
 
 /// Both direct extraction and fixture evaluation need a proven project page.
-pub(crate) fn overrides_project_page(name: &str) -> bool {
+pub fn overrides_project_page(name: &str) -> bool {
     matches!(
         name,
         "baseURL" | "page" | "context" | "contextOptions" | "browser"
@@ -33,4 +33,4 @@ pub fn extract_playwright_urls(source: &str) -> Vec<String> {
 }
 
 pub use constants::static_templates_from_semantic;
-pub use visitor::extract_with_static_templates;
+pub use visitor::{extract_with_static_templates, SuiteUse};

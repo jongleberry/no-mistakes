@@ -65,6 +65,16 @@ fn container_image_policy_check_json_snapshot() {
                 rules_path(RULE, "configs", "default.yml"),
             ),
             (
+                "github_env_daemon",
+                rules_path(RULE, "fixture", "github-env-daemon"),
+                rules_path(RULE, "fixture", "github-env-daemon").join("evidence-config.yml"),
+            ),
+            (
+                "github_env_daemon_clean",
+                rules_path(RULE, "fixture", "github-env-daemon-clean"),
+                rules_path(RULE, "fixture", "github-env-daemon-clean").join("evidence-config.yml"),
+            ),
+            (
                 "shell_entrypoint",
                 rules_path(RULE, "fixture", "shell-entrypoint"),
                 rules_path(RULE, "configs", "default.yml"),

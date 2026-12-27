@@ -16,7 +16,17 @@ pub(super) fn invalidate(env: &mut FxHashMap<String, String>, name: &str) {
     }
 }
 
-fn docker_target_name(name: &str) -> bool {
+/// Invalidate a name written through `GITHUB_ENV`. A nonempty revision is a
+/// symbolic value: two steps after the same write batch still select one
+/// daemon, whatever value the write produced.
+pub(super) fn invalidate_exported(env: &mut FxHashMap<String, String>, name: &str, revision: u64) {
+    env.remove(name);
+    if docker_target_name(name) {
+        env.insert(unknown_key(name), revision.to_string());
+    }
+}
+
+pub(super) fn docker_target_name(name: &str) -> bool {
     matches!(name, "DOCKER_CONFIG" | "DOCKER_CONTEXT" | "DOCKER_HOST")
 }
 
@@ -24,13 +34,19 @@ fn unknown_key(name: &str) -> String {
     format!("\0docker-target-unknown:{name}")
 }
 
-pub(super) fn docker_target_unknown(env: &FxHashMap<String, String>, name: &str) -> bool {
-    env.contains_key(&unknown_key(name))
+pub(super) fn docker_target_unknown<'a>(
+    env: &'a FxHashMap<String, String>,
+    name: &str,
+) -> Option<&'a str> {
+    env.get(&unknown_key(name)).map(String::as_str)
 }
 
-pub(super) fn invalidate_docker_targets(env: &mut FxHashMap<String, String>) {
+pub(super) fn invalidate_exported_docker_targets(
+    env: &mut FxHashMap<String, String>,
+    revision: u64,
+) {
     for name in ["DOCKER_CONFIG", "DOCKER_CONTEXT", "DOCKER_HOST"] {
-        invalidate(env, name);
+        invalidate_exported(env, name, revision);
     }
 }
 

@@ -1,6 +1,7 @@
 // no-mistakes-disable-file test-correspondence: child module of workflow/run/tests.rs
 use super::scan;
 
+mod github_env;
 mod ordering;
 mod regressions;
 mod review_round;

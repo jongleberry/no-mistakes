@@ -88,9 +88,11 @@ container builds.
   invalidates the inherited value. A `for` loop variable does so both in the
   loop and after it. A statically named `printf -v` destination invalidates the
   inherited binding. A readable write to `GITHUB_ENV`, including the multiline
-  `NAME<<delimiter` form, invalidates that name in the workflow and job
-  layers of later steps before the step's own `env` is overlaid, and an
-  unreadable write invalidates the inherited environment.
+  `NAME<<delimiter` form, invalidates only that name in the workflow and job
+  layers of later steps before the step's own `env` is overlaid. The name is
+  still readable when its value is dynamic, as in `TAG=$(date +%s)` or a
+  grouped multiline write. An unreadable write invalidates the inherited
+  environment.
   A literal assignment inside `eval` or a verified `source`/`.` script fed
   from standard input updates the caller's binding after that script when the
   builtin itself runs in the calling shell, while a conditional or unreadable
@@ -157,8 +159,15 @@ container builds.
   use` changes that default persistently, so default-target image identity
   after one is unknown across later commands and steps; explicit selectors
   still name their target. The Docker configuration location is part of that
-  identity, and an unknown target receives no exemption. A reference without an
-  explicit tag is the same
+  identity. A target unreadable for another reason receives no exemption, but
+  an unreadable `GITHUB_ENV` write produces one opaque inherited environment:
+  builds and uses that both inherit it with no intervening write that could
+  change Docker selection still select one daemon. A readable write naming a
+  Docker selector also leaves that value opaque at the same revision. When
+  such a write may
+  intervene, a violating use is uncertain and follows `options.unanalyzable`
+  rather than ordinary registry or digest findings; an image no step built is
+  still judged ordinarily. A reference without an explicit tag is the same
   local image as its `:latest` spelling.
 - The BuildKit images of `docker/setup-buildx-action` steps: every `image=` in
   `driver-opts` and in the `driver-opts` of `append` nodes. With no `image=`,

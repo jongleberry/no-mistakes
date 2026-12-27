@@ -8,33 +8,48 @@ use rustc_hash::{FxHashMap, FxHashSet};
 pub(crate) struct ExportedEnv {
     names: FxHashSet<String>,
     unknown: bool,
+    target_revision: u64,
+    context_use_unknown: bool,
 }
 
 impl ExportedEnv {
     pub(crate) fn invalidate(&self, env: &mut FxHashMap<String, String>) {
         if self.unknown {
             env.clear();
-            target_env::invalidate_docker_targets(env);
-            return;
+            target_env::invalidate_exported_docker_targets(env, self.target_revision);
+        } else {
+            for name in &self.names {
+                target_env::invalidate_exported(env, name, self.target_revision);
+            }
         }
-        for name in &self.names {
-            target_env::invalidate(env, name);
+        if self.context_use_unknown {
+            target_env::invalidate(env, "DOCKER_CONTEXT");
         }
     }
 
     pub(crate) fn record(&mut self, writes: &[EnvWrite]) {
         for write in writes {
+            if write.unknown
+                || write
+                    .names
+                    .iter()
+                    .any(|name| target_env::docker_target_name(name))
+            {
+                self.target_revision += 1;
+            }
             self.unknown |= write.unknown;
             self.names.extend(write.names.iter().cloned());
         }
     }
 
     pub(crate) fn invalidate_docker_context(&mut self) {
-        self.names.insert("DOCKER_CONTEXT".to_owned());
+        self.context_use_unknown = true;
     }
 
     pub(crate) fn merge(&mut self, other: &Self) {
         self.unknown |= other.unknown;
+        self.target_revision = self.target_revision.max(other.target_revision);
+        self.context_use_unknown |= other.context_use_unknown;
         self.names.extend(other.names.iter().cloned());
     }
 }

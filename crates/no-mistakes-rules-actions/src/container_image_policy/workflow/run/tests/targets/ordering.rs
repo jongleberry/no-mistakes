@@ -227,7 +227,7 @@ fn exact_allowed_exemptions_apply_before_uncertain_local_handling() {
 }
 
 #[test]
-fn exported_docker_target_writes_do_not_reuse_the_default_daemon_exemption() {
+fn exported_docker_target_writes_make_crossing_daemon_use_uncertain() {
     let source = concat!(
         "on: push\njobs:\n  test:\n    steps:\n",
         "      - run: docker build -t redis:exported-target .\n",
@@ -238,7 +238,7 @@ fn exported_docker_target_writes_do_not_reuse_the_default_daemon_exemption() {
     assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
     assert_eq!(
         diagnostics.findings[0].target.as_deref(),
-        Some("redis:exported-target")
+        Some("unanalyzable")
     );
 }
 

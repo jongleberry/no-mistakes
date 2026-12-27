@@ -32,7 +32,7 @@ pub(super) use fact::{Fact, ImageUse, Reference};
 pub(super) use invocation::context_use;
 use invocation::Invocation;
 use operand_reference::reference;
-pub(super) use target::DockerTarget;
+pub(super) use target::{DockerTarget, ENV_UNKNOWN_KEY_PART};
 
 pub(super) fn target_from_environment(env: &FxHashMap<String, String>) -> DockerTarget {
     globals::target_from_environment(env)

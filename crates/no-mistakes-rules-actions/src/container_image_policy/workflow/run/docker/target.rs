@@ -18,7 +18,11 @@ enum Selector {
     Unset,
     Named(String),
     Unknown,
+    UnknownEnvironment(String),
 }
+
+pub(in crate::container_image_policy::workflow::run) const ENV_UNKNOWN_KEY_PART: &str =
+    "\u{0}env-unknown\u{0}";
 
 impl DockerTarget {
     pub(super) fn select(self, option: &str, value: Option<&str>) -> Self {
@@ -53,6 +57,15 @@ impl DockerTarget {
         self.context = Selector::Unknown;
     }
 
+    pub(super) fn unknown_environment(&mut self, option: &str, revision: &str) {
+        let selector = match option {
+            "--context" => &mut self.context,
+            "--config" => &mut self.config,
+            _ => &mut self.host,
+        };
+        *selector = Selector::UnknownEnvironment(revision.to_owned());
+    }
+
     pub(super) fn unknown(&mut self, option: &str) {
         match option {
             "--context" => self.context = Selector::Unknown,
@@ -83,6 +96,9 @@ impl DockerTarget {
             match selector {
                 Selector::Unset => {}
                 Selector::Named(value) => parts.push(format!("{kind}={value}")),
+                Selector::UnknownEnvironment(revision) => {
+                    parts.push(format!("{kind}{ENV_UNKNOWN_KEY_PART}{revision}"));
+                }
                 Selector::Unknown => return None,
             }
         }

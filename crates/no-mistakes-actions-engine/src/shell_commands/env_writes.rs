@@ -2,11 +2,12 @@
 
 use super::env_write_redirects::{stdout_write, StdoutWrite};
 use super::nested::executable;
-use super::stdin::{echo_stdout, Stdout};
+use super::stdin::{echo_stdout, printf_stdout, Stdout};
 use super::{word, Script, Text, Word};
 use crate::redirect_words::command_words;
 use tree_sitter::Node;
 
+mod group;
 mod tee;
 pub(super) use tee::{write as tee_write, TeeWrite};
 
@@ -18,51 +19,38 @@ pub struct EnvWrite {
 }
 
 pub(super) fn read_redirected(source: &Text, node: Node<'_>, script: &mut Script) {
-    let mut command = None;
-    for child in node.named_children(&mut node.walk()) {
-        if child.kind() == "command" {
-            command = Some(child);
-        }
-    }
     match stdout_write(source, node) {
         StdoutWrite::Env => {}
         StdoutWrite::Other => return,
         StdoutWrite::Unknown => {
-            script.env_writes.push(EnvWrite {
-                names: Vec::new(),
-                unknown: true,
-            });
+            script.env_writes.push(unknown_write());
             return;
         }
     }
-    let Some(command) = command else {
-        script.env_writes.push(EnvWrite {
-            names: Vec::new(),
-            unknown: true,
-        });
-        return;
+    let write = match node.child_by_field_name("body") {
+        Some(body) if body.kind() == "command" => command_write(source, body),
+        Some(body) if matches!(body.kind(), "compound_statement" | "subshell") => {
+            group::write(source, body)
+        }
+        _ => unknown_write(),
     };
+    if write.unknown || !write.names.is_empty() {
+        script.env_writes.push(write);
+    }
+}
+
+fn command_write(source: &Text, command: Node<'_>) -> EnvWrite {
     let words: Vec<_> = command_words(command)
         .into_iter()
         .map(|child| word::decode(source, child))
         .collect();
     let Some(executable) = executable(&words, 0) else {
-        script.env_writes.push(EnvWrite {
-            names: Vec::new(),
-            unknown: true,
-        });
-        return;
+        return unknown_write();
     };
-    let write = match words.get(executable).map(Word::base_name) {
+    match words.get(executable).map(Word::base_name) {
         Some("echo") => echo_write(&words[executable + 1..]),
         Some("printf") => printf_write(&words[executable + 1..]),
-        _ => EnvWrite {
-            names: Vec::new(),
-            unknown: true,
-        },
-    };
-    if write.unknown || !write.names.is_empty() {
-        script.env_writes.push(write);
+        _ => unknown_write(),
     }
 }
 
@@ -87,10 +75,6 @@ fn echo_write(words: &[Word]) -> EnvWrite {
         names: Vec::new(),
         unknown: false,
     };
-    if words.iter().any(|word| !word.literal) {
-        out.unknown = true;
-        return out;
-    }
     match echo_stdout(words) {
         Some(Stdout::Parsed(text)) => names_in_text(&text.text, &mut out),
         Some(Stdout::Unread(_)) => out.unknown = true,
@@ -104,44 +88,12 @@ fn printf_write(words: &[Word]) -> EnvWrite {
         names: Vec::new(),
         unknown: false,
     };
-    let Some(format) = words
-        .iter()
-        .find(|word| !matches!(word.text(), "-v" | "--"))
-    else {
-        out.unknown = true;
-        return out;
-    };
-    if !format.literal || format.text().contains('%') {
-        out.unknown = true;
-        return out;
+    match printf_stdout(words) {
+        Some(Stdout::Parsed(text)) => names_in_text(&text.text, &mut out),
+        Some(Stdout::Unread(_)) => out.unknown = true,
+        None => {}
     }
-    let Some(output) = printf_output(format.text()) else {
-        out.unknown = true;
-        return out;
-    };
-    names_in_text(&output, &mut out);
     out
-}
-
-fn printf_output(text: &str) -> Option<String> {
-    let mut out = String::new();
-    let mut chars = text.chars();
-    while let Some(ch) = chars.next() {
-        if ch != '\\' {
-            out.push(ch);
-            continue;
-        }
-        match chars.next()? {
-            'n' => out.push('\n'),
-            'r' => out.push('\r'),
-            't' => out.push('\t'),
-            'f' => out.push('\x0c'),
-            'v' => out.push('\x0b'),
-            '\\' => out.push('\\'),
-            _ => return None,
-        }
-    }
-    Some(out)
 }
 
 fn names_in_text(text: &str, out: &mut EnvWrite) {
@@ -155,6 +107,9 @@ fn names_in_text(text: &str, out: &mut EnvWrite) {
             continue;
         }
         let Some((name, _)) = token.split_once('=') else {
+            if token.contains('$') || token.contains('`') {
+                out.unknown = true;
+            }
             continue;
         };
         if valid_name(name) {

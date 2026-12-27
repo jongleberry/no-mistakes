@@ -18,7 +18,7 @@ use super::{word, Text, Word};
 use crate::launchers::wrappers::{read_wrappers, WrapperOutcome, WrapperWord};
 use crate::redirect_words::command_words;
 pub(super) use display::{printer_is_harmless, stdout_is_just_printed};
-pub(in crate::shell_commands) use format::{echo_stdout, Stdout};
+pub(in crate::shell_commands) use format::{echo_stdout, printf_stdout, Stdout};
 pub(super) use input::{drain, Input};
 pub(super) use pipeline::read_pipeline;
 pub(super) use shell_input::read_redirect;

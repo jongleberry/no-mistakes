@@ -20,8 +20,12 @@ pub(super) fn target_from_environment(process_env: &FxHashMap<String, String>) -
         ("DOCKER_HOST", "--host"),
         ("DOCKER_CONTEXT", "--context"),
     ] {
-        if docker_target_unknown(process_env, name) {
-            target.unknown(option);
+        if let Some(revision) = docker_target_unknown(process_env, name) {
+            if revision.is_empty() {
+                target.unknown(option);
+            } else {
+                target.unknown_environment(option, revision);
+            }
         } else if let Some(value) = process_env.get(name).filter(|value| !value.is_empty()) {
             target = target.select_environment(option, Some(value));
         }

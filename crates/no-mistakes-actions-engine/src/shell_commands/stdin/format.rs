@@ -65,7 +65,7 @@ pub(in crate::shell_commands) fn echo_stdout(args: &[Word]) -> Option<Stdout> {
     })
 }
 
-pub(super) fn printf_stdout(args: &[Word]) -> Option<Stdout> {
+pub(in crate::shell_commands) fn printf_stdout(args: &[Word]) -> Option<Stdout> {
     let args = match args.first() {
         Some(word) if word.text() == "--" => &args[1..],
         Some(word) if word.text().starts_with("-v") => return None,

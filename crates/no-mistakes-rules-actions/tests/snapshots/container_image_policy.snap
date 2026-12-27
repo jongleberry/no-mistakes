@@ -625,6 +625,151 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "github_env_daemon": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 126,
+          "message": ".github/workflows/matrix.yml:126: `run` step docker run/create image `registry.example.test/ge-sha-control:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run registry.example.test/ge-sha-control:1",
+          "target": "registry.example.test/ge-sha-control:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 126,
+          "message": ".github/workflows/matrix.yml:126: `run` step docker run/create image `registry.example.test/ge-sha-control:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run registry.example.test/ge-sha-control:1",
+          "target": "registry.example.test/ge-sha-control:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 167,
+          "message": ".github/workflows/matrix.yml:167: `run` step docker run/create image `registry.example.test/ge-heredoc-control:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run registry.example.test/ge-heredoc-control:1",
+          "target": "registry.example.test/ge-heredoc-control:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 167,
+          "message": ".github/workflows/matrix.yml:167: `run` step docker run/create image `registry.example.test/ge-heredoc-control:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run registry.example.test/ge-heredoc-control:1",
+          "target": "registry.example.test/ge-heredoc-control:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 199,
+          "message": ".github/workflows/matrix.yml:199: `run` step docker run/create image `registry.example.test/ge-catfile-between:1` may be local only if an earlier conditional or otherwise uncertain Docker build or tag command runs; cannot verify whether registry or digest policy applies. Make the build and its local output unconditional and statically readable, or use an allowed pinned image.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run registry.example.test/ge-catfile-between:1",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 208,
+          "message": ".github/workflows/matrix.yml:208: `run` step docker run/create image `registry.example.test/ge-catfile-control:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run registry.example.test/ge-catfile-control:1",
+          "target": "registry.example.test/ge-catfile-control:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 208,
+          "message": ".github/workflows/matrix.yml:208: `run` step docker run/create image `registry.example.test/ge-catfile-control:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run registry.example.test/ge-catfile-control:1",
+          "target": "registry.example.test/ge-catfile-control:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 240,
+          "message": ".github/workflows/matrix.yml:240: `run` step docker run/create image `registry.example.test/ge-script-between:1` may be local only if an earlier conditional or otherwise uncertain Docker build or tag command runs; cannot verify whether registry or digest policy applies. Make the build and its local output unconditional and statically readable, or use an allowed pinned image.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run registry.example.test/ge-script-between:1",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 249,
+          "message": ".github/workflows/matrix.yml:249: `run` step docker run/create image `registry.example.test/ge-script-control:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run registry.example.test/ge-script-control:1",
+          "target": "registry.example.test/ge-script-control:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 249,
+          "message": ".github/workflows/matrix.yml:249: `run` step docker run/create image `registry.example.test/ge-script-control:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run registry.example.test/ge-script-control:1",
+          "target": "registry.example.test/ge-script-control:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 44,
+          "message": ".github/workflows/matrix.yml:44: `run` step docker run/create image `registry.example.test/ge-literal-control:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run registry.example.test/ge-literal-control:1",
+          "target": "registry.example.test/ge-literal-control:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 44,
+          "message": ".github/workflows/matrix.yml:44: `run` step docker run/create image `registry.example.test/ge-literal-control:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run registry.example.test/ge-literal-control:1",
+          "target": "registry.example.test/ge-literal-control:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 85,
+          "message": ".github/workflows/matrix.yml:85: `run` step docker run/create image `registry.example.test/ge-date-control:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run registry.example.test/ge-date-control:1",
+          "target": "registry.example.test/ge-date-control:1"
+        },
+        {
+          "file": ".github/workflows/matrix.yml",
+          "line": 85,
+          "message": ".github/workflows/matrix.yml:85: `run` step docker run/create image `registry.example.test/ge-date-control:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "docker run registry.example.test/ge-date-control:1",
+          "target": "registry.example.test/ge-date-control:1"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "container-image-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "github_env_daemon_clean": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "launcher_matrix": {
     "exitCode": 1,
     "report": {
@@ -1471,18 +1616,10 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/run-images.yml",
           "line": 220,
-          "message": ".github/workflows/run-images.yml:220: `run` step docker run/create image `registry.example.test/exported-target:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "message": ".github/workflows/run-images.yml:220: `run` step docker run/create image `registry.example.test/exported-target:1` may be local only if an earlier conditional or otherwise uncertain Docker build or tag command runs; cannot verify whether registry or digest policy applies. Make the build and its local output unconditional and statically readable, or use an allowed pinned image.",
           "rule": "container-image-policy",
           "sourceLine": "run: docker run registry.example.test/exported-target:1",
-          "target": "registry.example.test/exported-target:1"
-        },
-        {
-          "file": ".github/workflows/run-images.yml",
-          "line": 220,
-          "message": ".github/workflows/run-images.yml:220: `run` step docker run/create image `registry.example.test/exported-target:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
-          "rule": "container-image-policy",
-          "sourceLine": "run: docker run registry.example.test/exported-target:1",
-          "target": "registry.example.test/exported-target:1"
+          "target": "unanalyzable"
         },
         {
           "file": ".github/workflows/run-images.yml",

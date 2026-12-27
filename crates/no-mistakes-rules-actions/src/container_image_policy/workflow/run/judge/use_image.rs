@@ -135,8 +135,14 @@ fn local_presence(
     current_step: usize,
     success_correlated: bool,
 ) -> Option<BuildCertainty> {
-    let key = identity.and_then(|reference| docker::built_image_key(target, reference))?;
-    built.presence(&key, current_step, success_correlated)
+    let reference = identity?;
+    let key = docker::built_image_key(target, reference)?;
+    built.presence_across_unknown_targets(
+        &key,
+        &docker::local_image_key(reference),
+        current_step,
+        success_correlated,
+    )
 }
 
 fn compliant(image: &str, opts: &CompiledOptions) -> bool {

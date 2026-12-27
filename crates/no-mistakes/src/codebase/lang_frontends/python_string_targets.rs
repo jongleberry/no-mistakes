@@ -93,8 +93,24 @@ fn visible_guards(
         })
 }
 
-impl Names {
-    pub(super) fn retain_fixtures(&mut self, keep: impl Fn(&str) -> bool) {
-        self.flow.fixtures.retain(|_, (_, name)| keep(name));
-    }
+type FixtureFiles = BTreeMap<PathBuf, super::super::pytest::Fixtures>;
+pub(super) type PythonScopes<'a, 'b> = (&'a BTreeMap<PathBuf, Names>, &'b FixtureFiles);
+
+fn imported_fixture(
+    source: &Path,
+    local: &str,
+    facts: &LangFactMap,
+    modules: &Modules,
+    names: &BTreeMap<PathBuf, Names>,
+) -> Option<(PathBuf, String)> {
+    let (module, name) = names.get(source)?.bindings.get(local)?;
+    declaration(
+        facts,
+        names,
+        modules,
+        source,
+        std::slice::from_ref(module),
+        name,
+        false,
+    )
 }

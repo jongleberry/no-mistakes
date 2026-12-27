@@ -37,11 +37,22 @@ pub(super) fn receivers<'a>(
     facts: &LangFactMap,
     modules: &Modules,
     names: &'a BTreeMap<PathBuf, Names>,
+    fixtures: &FixtureFiles,
 ) -> Receivers<'a> {
     let mut pending = Vec::new();
     let mut forwarding = BTreeMap::<_, Vec<_>>::new();
     for (source, scope) in names {
         for (marker, (offset, name)) in &scope.flow.fixtures {
+            if super::super::pytest::overrides_fixture(
+                name,
+                *offset,
+                |path| imported_fixture(path, name, facts, modules, names),
+                source,
+                fixtures,
+                facts,
+            ) {
+                continue;
+            }
             if let Some(args) = scope.mock_args.get(offset) {
                 let count = args
                     .injected

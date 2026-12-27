@@ -62,7 +62,9 @@ impl Reader<'_> {
             }
         });
         if let Some(owner) = owner.filter(|name| Self::valid_module(name)) {
-            if matches!(origin, super::Origin::Direct | super::Origin::Monkey) {
+            let direct_monkey = matches!(&origin, super::Origin::Parameter(id)
+                if self.file.flow.fixtures.get(id).is_some_and(|(_, name)| name == "monkeypatch"));
+            if direct_monkey || matches!(origin, super::Origin::Direct | super::Origin::Monkey) {
                 self.file.absolute.insert(owner.to_owned());
             }
             let target = self.string_dependency(&call.func, owner.to_owned(), origin);

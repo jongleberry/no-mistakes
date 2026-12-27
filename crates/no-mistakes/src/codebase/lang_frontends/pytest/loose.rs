@@ -26,7 +26,8 @@ impl<'a> Visitor<'a> for Loose<'_> {
         if let Stmt::FunctionDef(function) = stmt {
             let loose = self.may_request(function);
             let offset = function.name.range.start().to_u32();
-            let pytest_parameter = self.names.declared(function).is_some()
+            let declared = self.names.declared(function);
+            let pytest_parameter = declared.is_some()
                 || matches!(self.facts.kind, super::Kind::Test(true))
                     && (self.renamed || function.name.starts_with("test"));
             if pytest_parameter {
@@ -37,6 +38,7 @@ impl<'a> Visitor<'a> for Loose<'_> {
                     .chain(&function.parameters.kwonlyargs)
                 {
                     let name = arg.parameter.name.as_str();
+                    let extension = declared.as_ref().and_then(|d| d.name.as_deref()) == Some(name);
                     if arg.default.is_none()
                         && super::parameters::patch_fixture(name)
                         && !self.facts.module.direct_params.contains(name)
@@ -47,12 +49,20 @@ impl<'a> Visitor<'a> for Loose<'_> {
                         && !self.facts.classes.iter().any(|class| {
                             class.methods.contains(&offset)
                                 && (class.direct_params.contains(name)
-                                    || class.definitions.contains_key(name))
+                                    || !extension && class.definitions.contains_key(name))
                         })
                     {
-                        self.facts
-                            .patch_params
-                            .insert(arg.parameter.name.range.start().to_u32());
+                        let param = arg.parameter.name.range.start().to_u32();
+                        self.facts.patch_params.insert(param);
+                        if extension
+                            && !self
+                                .facts
+                                .classes
+                                .iter()
+                                .any(|class| class.methods.contains(&offset))
+                        {
+                            self.facts.extensions.insert(param);
+                        }
                     }
                 }
             }

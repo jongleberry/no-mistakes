@@ -1,4 +1,45 @@
 impl Reader<'_> {
+    fn mock_default(&self, expr: &Expr) -> bool {
+        matches!(
+            self.qualified(expr).as_deref(),
+            Some("mock.DEFAULT" | "unittest.mock.DEFAULT")
+        )
+    }
+
+    // patch.multiple supplies named arguments, including keyword-only ones.
+    fn keyword_mocks(
+        &mut self,
+        function: &ruff_python_ast::StmtFunctionDef,
+        call: &ruff_python_ast::ExprCall,
+    ) {
+        for arg in function
+            .parameters
+            .args
+            .iter()
+            .chain(&function.parameters.kwonlyargs)
+        {
+            let offset = arg.parameter.name.range.start().to_u32();
+            if !self.patch_params.contains(&offset) {
+                continue;
+            }
+            let name = arg.parameter.name.as_str();
+            if call
+                .arguments
+                .keywords
+                .iter()
+                .any(|kw| kw.arg.as_deref() == Some(name) && self.mock_default(&kw.value))
+            {
+                self.file.mock_args.insert(
+                    offset,
+                    super::MockArgs {
+                        index: 0,
+                        injected: vec![self.star_guards(&call.func)],
+                    },
+                );
+            }
+        }
+    }
+
     // patch decorators without an explicit replacement supply leading mock
     // arguments before pytest assigns fixtures. Methods also receive self.
     fn record_mock_arguments(&mut self, function: &ruff_python_ast::StmtFunctionDef) {
@@ -16,11 +57,15 @@ impl Reader<'_> {
                 let position = match path.as_str() {
                     "mock.patch" | "unittest.mock.patch" => 1,
                     "mock.patch.object" | "unittest.mock.patch.object" => 2,
+                    "mock.patch.multiple" | "unittest.mock.patch.multiple" => {
+                        self.keyword_mocks(function, call);
+                        return None;
+                    }
                     _ => return None,
                 };
                 call.arguments
                     .find_argument_value("new", position)
-                    .is_none()
+                    .is_none_or(|expr| self.mock_default(expr))
                     .then(|| self.star_guards(&call.func))
             })
             .collect();

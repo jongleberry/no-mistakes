@@ -101,12 +101,6 @@ pub(crate) fn collect_python_facts(
     facts.template_users = super::pytest::templates::users(&fixtures, &roots);
 
     let absolute = absolute.into_iter().collect();
-    for mut entry in bindings.iter_mut() {
-        let (path, names) = entry.pair_mut();
-        names.retain_fixtures(|name| {
-            !super::pytest::overrides_fixture(name, path, &fixtures, &facts)
-        });
-    }
     let bindings = bindings.into_iter().collect();
     let roots::Resolution {
         modules,
@@ -118,7 +112,7 @@ pub(crate) fn collect_python_facts(
         all_files,
         (&roots, packages),
         &absolute,
-        &bindings,
+        (&bindings, &fixtures),
         &mut facts,
         &sources.inventory().paths(),
     );

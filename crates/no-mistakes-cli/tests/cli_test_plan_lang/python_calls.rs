@@ -257,3 +257,19 @@ fn python_pytest_mock_warns_per_file() {
             && w["message"].as_str().unwrap().contains(detail)), "{warnings:?}");
     }
 }
+
+#[test]
+fn python_pytest_mock_resolves_upstream_and_imported_fixtures() {
+    let extension = fixture("python-10126").with_file_name("extension");
+    assert_eq!(paths(&extension, DEFAULT, "dependents", "luma/rates.py"),
+        ["tests/extended/conftest.py", "tests/extended/test_extend.py"]);
+    let report = plan(&extension, DEFAULT, "luma/rates.py", &[]);
+    assert_eq!(selected(&report), ["tests/extended/test_extend.py"]);
+    let root = fixture("python-10126").with_file_name("review");
+    assert_traced(&root, DEFAULT, "luma/rates.py", &[
+        "tests/test_namespace.py", "tests/test_replacement.py",
+    ]);
+    let report = plan(&root, DEFAULT, "luma/rates.py", &[]);
+    assert!(report["warnings"].as_array().unwrap().iter().any(|w|
+        w["file"] == "luma/test_bare.py" && w["message"].as_str().unwrap().contains("or a library")));
+}

@@ -30,6 +30,8 @@ enum Kind {
 
 #[derive(Debug, Default)]
 pub(super) struct Fixtures {
+    /// Same-name requests start outside the defining fixture scope.
+    extensions: BTreeSet<u32>,
     /// Parameter offsets supplied by pytest patch fixtures.
     pub(super) patch_params: BTreeSet<u32>,
     pub(super) plugins: BTreeSet<String>,
@@ -155,6 +157,8 @@ pub(super) fn extract(
 
 pub(super) fn overrides_fixture(
     name: &str,
+    offset: u32,
+    imported: impl Fn(&Path) -> Option<(std::path::PathBuf, String)>,
     path: &Path,
     files: &resolve::Files,
     facts: &LangFactMap,
@@ -164,9 +168,21 @@ pub(super) fn overrides_fixture(
     };
     std::iter::once(path.to_owned())
         .chain(path.ancestors().skip(1).map(|dir| dir.join("conftest.py")))
+        .filter(|provider| {
+            provider != path
+                || !files
+                    .get(path)
+                    .is_some_and(|f| f.extensions.contains(&offset))
+        })
         .any(|provider| {
             files.get(&provider).is_some_and(|file| {
-                file.module.definitions.contains_key(name)
+                (file.module.definitions.contains_key(name)
+                    || file.imported.contains_key(name)
+                        && imported(&provider).is_some_and(|(path, original)| {
+                            files
+                                .get(&path)
+                                .is_some_and(|f| f.module.definitions.contains_key(&original))
+                        }))
                     && facts
                         .files
                         .get(&provider)

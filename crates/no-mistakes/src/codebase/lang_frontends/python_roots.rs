@@ -36,7 +36,7 @@ pub(super) fn resolve<'a>(
     all_files: &[PathBuf],
     (roots, names): (&[PathBuf], &[String]),
     absolute: &FxHashSet<String>,
-    bindings: &'a BTreeMap<PathBuf, super::Names>,
+    (bindings, fixtures): super::names::PythonScopes<'a, '_>,
     facts: &mut LangFactMap,
     inventory: &[PathBuf],
 ) -> Resolution<'a> {
@@ -148,7 +148,7 @@ pub(super) fn resolve<'a>(
     // Ordinary import-root advice is shared. A missing patch needs a
     // location in every file that refers to the target.
     let mut missing_patches = BTreeSet::new();
-    let active = super::names::receivers(facts, &resolved, bindings);
+    let active = super::names::receivers(facts, &resolved, bindings, fixtures);
     let mut calls = super::names::Modules::new();
     // Star providers can be in a later file. Validate the call only after
     // ordinary imports have resolved, without making its string a binding.

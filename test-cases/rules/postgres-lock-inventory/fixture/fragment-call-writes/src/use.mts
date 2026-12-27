@@ -46,3 +46,38 @@ export async function plainRead() {
   const page = config.page;
   await query(helper(config.page)); // CLEAN
 }
+
+export async function loopLocal() {
+  const config = { strict: sql`FOR SHARE`, lock: 1 };
+  const alias = config;
+  for (let i = 0; i < 2; i++) {
+    await query(helper(config.lock)); // GAP
+    replace(alias);
+  }
+}
+
+export async function loopMember(items) {
+  const config = { strict: sql`FOR SHARE`, lock: 1 };
+  for (const item of items) {
+    await query(helper(config.lock)); // GAP
+    Object.assign(config, { lock: sql`FOR UPDATE` });
+  }
+}
+
+function Writer(options) { options.lock = sql`FOR UPDATE`; }
+export async function loopConstructor(n) {
+  const config = { strict: sql`FOR SHARE`, lock: 1 };
+  while (n-- > 0) {
+    await query(helper(config.lock)); // GAP
+    new Writer(config);
+  }
+}
+
+function writeTag(strings, options) { options.lock = sql`FOR UPDATE`; }
+export async function loopTag(n) {
+  const config = { strict: sql`FOR SHARE`, lock: 1 };
+  do {
+    await query(helper(config.lock)); // GAP
+    writeTag`${config}`;
+  } while (--n > 0);
+}

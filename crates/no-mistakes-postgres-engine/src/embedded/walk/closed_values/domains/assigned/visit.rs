@@ -7,6 +7,7 @@ use oxc_ast::ast::{
 };
 use oxc_ast::AstKind;
 use oxc_ast_visit::{walk, Visit};
+use oxc_span::GetSpan;
 use oxc_syntax::scope::{ScopeFlags, ScopeId};
 use std::cell::Cell;
 
@@ -40,20 +41,10 @@ impl<'a> Visit<'a> for Assigned {
     }
 
     fn enter_node(&mut self, kind: AstKind<'a>) {
-        // Record completion, so a projection's own map call cannot invalidate
-        // its receiver. Static blocks and namespaces run at module evaluation.
-        if matches!(
-            kind,
-            AstKind::CallExpression(_)
-                | AstKind::AwaitExpression(_)
-                | AstKind::NewExpression(_)
-                | AstKind::TaggedTemplateExpression(_)
-        ) && !self.scopes[self.current].deferred
-            && self.deferred_inits == 0
-        {
-            use oxc_span::GetSpan;
-            self.effects.insert(kind.span().end);
+        if kind.is_iteration_statement() && self.outer_loop.is_none() {
+            self.outer_loop = Some(kind.span());
         }
+        self.note_effect(kind);
         let position = match kind {
             AstKind::CallExpression(call) => call.span.start,
             AstKind::NewExpression(expression) => expression.span.start,
@@ -69,6 +60,12 @@ impl<'a> Visit<'a> for Assigned {
             _ => return,
         };
         self.sites.insert(position, self.current);
+    }
+
+    fn leave_node(&mut self, kind: AstKind<'a>) {
+        if kind.is_iteration_statement() && self.outer_loop == Some(kind.span()) {
+            self.outer_loop = None;
+        }
     }
 
     fn visit_assignment_expression(&mut self, assign: &AssignmentExpression<'a>) {

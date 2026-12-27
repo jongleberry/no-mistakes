@@ -52,6 +52,9 @@ impl Assigned {
     }
 
     fn note_escapes(&mut self, callee: &Expression<'_>, expressions: &[&Expression<'_>], end: u32) {
+        // On a later iteration, even a read at the top of the outermost
+        // enclosing loop may observe this call. Reads before it stay ordered.
+        let end = self.outer_loop.map_or(end, |span| span.start);
         let callee = unwrap_ts_wrappers(callee);
         if let Expression::Identifier(callee) = callee {
             for expression in expressions {
@@ -131,6 +134,26 @@ impl Assigned {
             target.mutated.insert(root.clone());
             let first = target.escaped.entry(root).or_insert(start);
             *first = (*first).min(start);
+        }
+    }
+}
+
+impl Assigned {
+    pub(super) fn note_effect(&mut self, kind: oxc_ast::AstKind<'_>) {
+        use oxc_ast::AstKind;
+        // Record completion, so a projection's own map call cannot invalidate
+        // its receiver. Static blocks and namespaces run at module evaluation.
+        if matches!(
+            kind,
+            AstKind::CallExpression(_)
+                | AstKind::AwaitExpression(_)
+                | AstKind::NewExpression(_)
+                | AstKind::TaggedTemplateExpression(_)
+        ) && !self.scopes[self.current].deferred
+            && self.deferred_inits == 0
+        {
+            use oxc_span::GetSpan;
+            self.effects.insert(kind.span().end);
         }
     }
 }

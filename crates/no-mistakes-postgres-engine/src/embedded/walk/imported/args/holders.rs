@@ -111,7 +111,9 @@ pub(super) fn member(
     let read = crate::embedded::tags::fragments::Read::of(expression);
     if visitor.functions.imported_sql_tags().writes_fragments()
         && read.as_ref().is_some_and(|read| {
-            visitor.call_may_write(read.root.name.as_str(), read.root.span.start)
+            let root = read.root.name.as_str();
+            visitor.call_may_write(root, read.root.span.start)
+                && super::capture_guard::has_fragment_holder(visitor, root)
         })
     {
         return None;

@@ -45,6 +45,7 @@ pub(in crate::embedded::walk) struct Assigned {
     sites: FxHashMap<u32, usize>,
     current: usize,
     deferred_inits: usize,
+    outer_loop: Option<oxc_span::Span>,
     /// Expression names bind in their own scope on entry.
     pending_self_name: Option<String>,
     pending: Vec<(usize, String)>,

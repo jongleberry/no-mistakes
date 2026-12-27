@@ -21,7 +21,7 @@ pub(super) fn registrations(
     mut unresolved: impl FnMut(&Path, &PluginMount),
 ) -> Vec<Registration> {
     let mut pending = Vec::new();
-    for (path, file) in files.iter() {
+    for (path, file) in files {
         for plugin in &file.plugin_mounts {
             if plugin.bound
                 || (owned.contains(path) && file.plugin_receiver.as_ref() == Some(&plugin.parent))

@@ -31,11 +31,16 @@ fn bind(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>) -> Option<SiteArg> {
         Expression::TemplateLiteral(_)
         | Expression::BinaryExpression(_)
         | Expression::UnaryExpression(_) => Some(SiteArg::ProvenScalar),
-        Expression::NewExpression(new)
-            if matches!(unwrap_ts_wrappers(&new.callee),
-            Expression::Identifier(id) if id.name == "Date" && visitor.binding("Date").is_none() && !visitor.imported_names.contains("Date")) =>
-        {
-            Some(SiteArg::ProvenScalar)
+        // Global constructors with plain inputs cannot forward a project
+        // fragment. A local or imported constructor can return arbitrary SQL.
+        Expression::NewExpression(new) => {
+            let Expression::Identifier(id) = unwrap_ts_wrappers(&new.callee) else {
+                return None;
+            };
+            (visitor.binding(id.name.as_str()).is_none()
+                && plain(visitor, &new.callee)
+                && plain_arguments(visitor, &new.arguments))
+            .then_some(SiteArg::ProvenScalar)
         }
         Expression::CallExpression(call) if !call.optional => {
             match unwrap_ts_wrappers(&call.callee) {
@@ -50,9 +55,7 @@ fn bind(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>) -> Option<SiteArg> {
                 // Reject imported receivers and arguments that could forward SQL.
                 Expression::StaticMemberExpression(member)
                     if plain(visitor, &member.object)
-                        && call.arguments.iter().all(|arg| {
-                            arg.as_expression().is_some_and(|arg| plain(visitor, arg))
-                        })
+                        && plain_arguments(visitor, &call.arguments)
                         && !holds_fragment(
                             expr,
                             false,
@@ -98,4 +101,9 @@ fn plain(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>) -> bool {
                 | SiteArg::Undefined
         )
     )
+}
+
+fn plain_arguments(visitor: &ScopeVisitor<'_>, args: &[oxc_ast::ast::Argument<'_>]) -> bool {
+    args.iter()
+        .all(|arg| arg.as_expression().is_some_and(|arg| plain(visitor, arg)))
 }

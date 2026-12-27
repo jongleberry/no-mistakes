@@ -17,6 +17,7 @@ export async function read(input: { id?: number; date: string; pending: Promise<
   await query(byId(input.id ?? DEFAULT_ID));
   await query(byId(input.id || DEFAULT_ID));
   await query(byDate(DEFAULT_ID, new Date()));
+  await query(byDate(DEFAULT_ID, new URL(input.date)));
   await query(byDate(DEFAULT_ID, await input.pending));
   await query(byDate(DEFAULT_ID, `day-${input.id}`));
   await query(byDate(DEFAULT_ID, localId()));
@@ -26,5 +27,6 @@ export async function read(input: { id?: number; date: string; pending: Promise<
   await query(byId(input.id ?? LOCKED)); // LOCK
   await query(byId(input.id || LOCKED)); // LOCK
   await query(byDate(LOCKED, new Date())); // LOCK
+  await query(byDate(LOCKED, new URL(input.date))); // LOCK
   await query(byId(LOCKED)); // LOCK
 }

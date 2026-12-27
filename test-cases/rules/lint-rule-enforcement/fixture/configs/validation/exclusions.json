@@ -1,0 +1,10 @@
+{
+  "rules": {"no-var": "error", "no-eval": "error", "no-with": "error"},
+  "overrides": [
+    {"files": ["*.{js,ts}"], "rules": {"no-eval": "off"}},
+    {"files": ["**/*.ts"], "excludeFiles": ["**/{a,b}.ts"], "rules": {"no-with": "off"}},
+    {"files": ["**/*.ts"], "excludeFiles": ["vendor/**", "*.made.ts", "./task.ts", "src/*.ts"], "rules": {"eslint/no-var": "off"}},
+    {"files": ["vendor/manual.ts"], "rules": {"no-var": "warn"}},
+    {"files": ["*.js"], "excludeFiles": ["vendor/**"], "rules": {"no-proto": "error"}}
+  ]
+}

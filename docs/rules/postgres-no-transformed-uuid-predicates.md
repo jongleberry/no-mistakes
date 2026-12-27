@@ -123,7 +123,14 @@ observed state, the rule skips the finding and emits an `abstain` SQL verdict.
 The comparison must match the entire cast or function operand against a literal
 or bind bound. In a positive `WHERE` equality, qualified columns from an outer
 query supply fixed values only when the opposite operand of that equality
-reads a column of the inner query. A separate correlation such as
+reads a qualified column of the inner query. For example, with outer
+`reefs r` and inner `corals c`, the equality
+`(c.reef_id, c.hue)::reef_key = (r.id, r.hue)::reef_key` ties the indexed
+expression on `c` to fixed values from `r`. The rule cannot prove the same
+lookup for `(reef_id, hue)::reef_key = (r.id, r.hue)::reef_key` because an
+unqualified name can resolve to an outer column.
+
+A separate correlation such as
 `i.post_id = r.id` cannot make `r.id::text = $1` an inner lookup. Comparing
 that outer cast to a literal or another outer column also leaves it subject
 to the rule. For example, an index on

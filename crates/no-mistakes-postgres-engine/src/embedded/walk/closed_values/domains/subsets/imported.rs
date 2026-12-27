@@ -50,21 +50,38 @@ fn filter(call: &CallExpression<'_>) -> Option<(String, String)> {
 // Any additional use can constrain which subsets reach the query, including
 // early returns, switch cases, tests on aliases, or compound conditions.
 #[derive(Default)]
-struct OtherReads(crate::fx::FxHashSet<String>);
+struct OtherReads {
+    names: crate::fx::FxHashSet<String>,
+    filters: Vec<(String, String)>,
+}
 
 impl<'a> Visit<'a> for OtherReads {
     fn visit_variable_declarator(&mut self, d: &VariableDeclarator<'a>) {
         if let Some(Expression::CallExpression(call)) = d.init.as_ref().map(unwrap_ts_wrappers) {
-            if let Some((list, _)) = filter(call) {
-                self.0.insert(list);
+            if let (Some((list, selector)), super::BindingPattern::BindingIdentifier(id)) =
+                (filter(call), &d.id)
+            {
+                self.filters.push((selector, id.name.to_string()));
+                self.names.insert(list);
                 self.visit_binding_pattern(&d.id);
                 return;
             }
         }
         walk::walk_variable_declarator(self, d);
     }
+    // Only the receiver in a joined interpolation is consumed by the
+    // expansion. Reads in the callback still count as other uses.
+    fn visit_template_literal(&mut self, template: &oxc_ast::ast::TemplateLiteral<'a>) {
+        for expr in &template.expressions {
+            if let Some((_, callback, _, _)) = crate::embedded::walk::variants::mapped_join(expr) {
+                self.visit_argument(callback);
+            } else {
+                self.visit_expression(expr);
+            }
+        }
+    }
     fn visit_identifier_reference(&mut self, id: &IdentifierReference<'a>) {
-        self.0.insert(id.name.to_string());
+        self.names.insert(id.name.to_string());
     }
 }
 
@@ -92,9 +109,15 @@ impl ScopeVisitor<'_> {
             let other = reads.get_or_insert_with(|| {
                 let mut visitor = OtherReads::default();
                 visitor.visit_function_body(body);
+                // A guard on any copy can constrain all copies of that selector.
+                for (selector, result) in &visitor.filters {
+                    if visitor.names.contains(result) {
+                        visitor.names.insert(selector.clone());
+                    }
+                }
                 visitor
             });
-            if !other.0.contains(id.name.as_str()) {
+            if !other.names.contains(id.name.as_str()) {
                 self.note_local_value(id, Local::OptionalString(id.span.start));
             }
         }

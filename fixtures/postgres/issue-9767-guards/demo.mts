@@ -37,3 +37,8 @@ export function guardedSelection(name?:string){
  const selected=names.filter(n=>!name||n===name)
  return read(`SELECT * FROM ${selected.map(n=>`${n}`).join(',')}`)
 }
+export function guardedLength(name?:string){
+ const selected=names.filter(n=>!name||n===name)
+ if(selected.length!==1)return
+ return read(`SELECT * FROM ${selected.map(n=>`${n}`).join(',')}`)
+}

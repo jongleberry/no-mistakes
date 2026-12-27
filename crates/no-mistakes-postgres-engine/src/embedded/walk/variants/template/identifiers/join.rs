@@ -6,7 +6,7 @@ use crate::embedded::walk::closed_values::domains::deferred::List;
 use crate::embedded::walk::closed_values::domains::subsets::Local;
 use crate::embedded::ImportedLiterals;
 use oxc_ast::ast::Argument;
-pub(in crate::embedded::walk) use paster::Paster;
+pub(in crate::embedded::walk) use paster::{mapped_join, Paster};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct Join {

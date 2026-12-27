@@ -134,7 +134,7 @@ fn finite_queries_filter_lookup_rows_before_projection() {
             .map(|(k, table)| [("".into(), k.into()), ("table".into(), table.into())].into())
             .collect(),
     );
-    assert_eq!(facts.calls.len(), 7);
+    assert_eq!(facts.calls.len(), 8);
     imports.insert(
         &ImportRequest {
             specifier: "../issue-9767/data.mts".into(),
@@ -144,8 +144,10 @@ fn finite_queries_filter_lookup_rows_before_projection() {
         },
         vec!["red".into(), "blue".into()],
     );
-    facts.calls[6].resolve_imports(&imports);
-    assert!(facts.calls[6].variants.is_empty());
+    for call in &mut facts.calls[6..] {
+        call.resolve_imports(&imports);
+        assert!(call.variants.is_empty());
+    }
     let copies = &mut facts.calls[5];
     copies.resolve_imports(&imports);
     let mut texts: Vec<_> = copies

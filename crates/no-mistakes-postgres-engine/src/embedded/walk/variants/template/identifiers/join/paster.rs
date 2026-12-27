@@ -15,7 +15,7 @@ pub(in crate::embedded::walk) struct Paster {
 }
 
 /// `list.map(callback).join('sep')` as `(list, callback, sep, start)`.
-pub(super) fn mapped_join<'e, 'a>(
+pub(in crate::embedded::walk) fn mapped_join<'e, 'a>(
     expr: &'e Expression<'a>,
 ) -> Option<(&'e str, &'e Argument<'a>, String, u32)> {
     let Expression::CallExpression(join) = unwrap_ts_wrappers(expr) else {

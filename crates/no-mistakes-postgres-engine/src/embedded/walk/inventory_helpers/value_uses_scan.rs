@@ -11,6 +11,7 @@ use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::ScopeFlags;
 
 pub(super) struct Scan<'r> {
+    pub(super) errors: &'r mut FxHashSet<u32>,
     pub(super) reassigned: &'r FxHashSet<String>,
     pub(super) shadowed_types: &'r FxHashSet<String>,
     pub(super) scopes: Vec<FxHashMap<String, BindingKind>>,
@@ -20,10 +21,12 @@ pub(super) struct Scan<'r> {
 
 impl<'r> Scan<'r> {
     pub(super) fn new(
+        errors: &'r mut FxHashSet<u32>,
         reassigned: &'r FxHashSet<String>,
         shadowed_types: &'r FxHashSet<String>,
     ) -> Self {
         Self {
+            errors,
             reassigned,
             shadowed_types,
             scopes: vec![FxHashMap::default()],
@@ -185,6 +188,10 @@ impl<'a> Visit<'a> for Scan<'_> {
         walk::walk_variable_declaration(self, decl);
     }
 
+    fn visit_new_expression(&mut self, expr: &oxc_ast::ast::NewExpression<'a>) {
+        self.record_builtin_error(expr);
+        walk::walk_new_expression(self, expr);
+    }
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         self.record_call_value_uses(call);
         walk::walk_call_expression(self, call);

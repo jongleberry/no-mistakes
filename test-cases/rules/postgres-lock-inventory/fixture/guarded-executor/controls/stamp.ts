@@ -76,3 +76,11 @@ export async function returned(box: Parcel & { query: Pen }) {
   const ink = box.query ?? write
   await ink(sql`SELECT id FROM seals WHERE id = ${1} FOR UPDATE`)
 }
+
+import { localShadow } from './guards'
+
+export async function parameterShadow(box: Parcel & { query: Pen }) {
+  try { localShadow(box) } catch {}
+  const ink = box.query ?? write
+  await ink(sql`SELECT id FROM seals WHERE id = ${1} FOR UPDATE`)
+}

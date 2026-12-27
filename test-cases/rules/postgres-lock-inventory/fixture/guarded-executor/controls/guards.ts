@@ -12,3 +12,7 @@ export function keepParcel(value: unknown) {
   if (!value) throw new Error()
   held = value
 }
+
+export function localShadow(Error: any) {
+  if (Error) throw new Error()
+}

@@ -22,3 +22,15 @@ export async function shadowedError(box: Parcel & { query: Pen }) {
   const ink = box.query ?? write
   await ink(sql`SELECT id FROM seals WHERE id = ${1} FOR UPDATE`)
 }
+
+import TypeError = require('opaque-kit')
+
+function imported(value: unknown) {
+  if (value) throw new TypeError()
+}
+
+export async function importedError(box: Parcel & { query: Pen }) {
+  try { imported(box) } catch {}
+  const ink = box.query ?? write
+  await ink(sql`SELECT id FROM seals WHERE id = ${1} FOR UPDATE`)
+}

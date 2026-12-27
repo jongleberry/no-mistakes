@@ -35,9 +35,12 @@ pub(super) enum BindingKind {
     Shadowed,
 }
 
-pub(super) fn value_uses(program: &Program<'_>) -> (FxHashSet<(u32, u32)>, FxHashSet<String>) {
+pub(super) fn value_uses(
+    program: &Program<'_>,
+    errors: &mut FxHashSet<u32>,
+) -> (FxHashSet<(u32, u32)>, FxHashSet<String>) {
     let prescan = PreScan::run(program);
-    let mut scan = Scan::new(&prescan.reassigned, &prescan.shadowed_types);
+    let mut scan = Scan::new(errors, &prescan.reassigned, &prescan.shadowed_types);
     scan.visit_program(program);
     scan.finish()
 }

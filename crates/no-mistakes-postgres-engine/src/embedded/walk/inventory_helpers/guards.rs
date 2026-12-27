@@ -12,7 +12,7 @@ impl InventoryHelper {
     pub(super) fn prove_guard(
         params: &FormalParameters<'_>,
         body: &BodySource<'_, '_>,
-        names: &super::SqlNames,
+        errors: &crate::fx::FxHashSet<u32>,
     ) -> bool {
         params.rest.is_none()
             && params.items.iter().all(|p| {
@@ -20,7 +20,7 @@ impl InventoryHelper {
             })
             && match body {
                 BodySource::Block(stmts) => {
-                    !stmts.is_empty() && stmts.iter().all(|stmt| guard_statement(stmt, names))
+                    !stmts.is_empty() && stmts.iter().all(|stmt| guard_statement(stmt, errors))
                 }
                 BodySource::Expression(expr) => boolean_result(expr),
             }
@@ -37,26 +37,23 @@ impl InventoryHelpers {
     }
 }
 
-fn guard_statement(stmt: &Statement<'_>, names: &super::SqlNames) -> bool {
+fn guard_statement(stmt: &Statement<'_>, errors: &crate::fx::FxHashSet<u32>) -> bool {
     match stmt {
         Statement::BlockStatement(block) => {
-            block.body.iter().all(|stmt| guard_statement(stmt, names))
+            block.body.iter().all(|stmt| guard_statement(stmt, errors))
         }
         Statement::IfStatement(branch) => {
             test(&branch.test)
-                && guard_statement(&branch.consequent, names)
+                && guard_statement(&branch.consequent, errors)
                 && branch
                     .alternate
                     .as_ref()
-                    .is_none_or(|stmt| guard_statement(stmt, names))
+                    .is_none_or(|stmt| guard_statement(stmt, errors))
         }
         Statement::ReturnStatement(ret) => ret.argument.as_ref().is_none_or(boolean_result),
         Statement::ThrowStatement(thrown) => match unwrap_ts_wrappers(&thrown.argument) {
             Expression::NewExpression(error) => {
-                matches!(&error.callee, Expression::Identifier(id)
-                    if matches!(id.name.as_str(), "Error" | "TypeError" | "RangeError" | "ReferenceError" | "SyntaxError" | "URIError" | "EvalError")
-                        && !names.imports.contains(id.name.as_str())
-                        && !names.summaries.contains_key(id.name.as_str()))
+                errors.contains(&error.span.start)
                     && error.arguments.iter().all(|arg| {
                         matches!(arg.as_expression(), Some(Expression::StringLiteral(_)))
                     })
@@ -118,6 +115,31 @@ impl super::super::ScopeVisitor<'_> {
             self.inventory_helpers
                 .guard_candidates
                 .insert((call.span.start, call.span.end), callee);
+        }
+    }
+}
+
+// Keep the lexical decision at the constructor site. SQL name summaries
+// intentionally combine bindings from unrelated scopes.
+impl super::value_uses_scan::Scan<'_> {
+    pub(super) fn record_builtin_error(&mut self, expr: &oxc_ast::ast::NewExpression<'_>) {
+        let Expression::Identifier(id) = &expr.callee else {
+            return;
+        };
+        let name = id.name.as_str();
+        if matches!(
+            name,
+            "Error"
+                | "TypeError"
+                | "RangeError"
+                | "ReferenceError"
+                | "SyntaxError"
+                | "URIError"
+                | "EvalError"
+        ) && self.lookup(name).is_none()
+            && !self.reassigned.contains(name)
+        {
+            self.errors.insert(expr.span.start);
         }
     }
 }

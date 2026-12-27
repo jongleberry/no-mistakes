@@ -188,10 +188,10 @@ fn guarded_executor_requires_a_read_only_body_before_the_property_copy() {
     );
     let controls = check_report(&root, "controls.yml");
     let mut findings = finding_tuples(&controls["rules"]);
-    let stamp = findings.split_off(2);
+    let stamp = findings.split_off(3);
     assert_eq!(
         findings,
-        [17, 23].map(|line| (
+        [17, 23, 35].map(|line| (
             "controls/constructors.ts".to_owned(),
             line,
             "unanalyzable".to_owned()
@@ -208,6 +208,7 @@ fn guarded_executor_requires_a_read_only_body_before_the_property_copy() {
         (62, "unanalyzable"),
         (71, "for-update"),
         (77, "unanalyzable"),
+        (85, "unanalyzable"),
     ];
     assert_eq!(
         stamp,

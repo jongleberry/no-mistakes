@@ -1,0 +1,13 @@
+rules:
+  - rule: postgres-json-relation-ids
+    scope: repository
+    options: { schemaCatalogPath: nope.json }
+  - rule: postgres-lock-written-rows-only
+    scope: repository
+    options: { executorNames: [], schemaCatalogPath: nope.json }
+  - rule: postgres-required-predicates
+    scope: repository
+    options: { executorNames: [], schemaCatalogPath: nope.json }
+  - rule: postgres-sql-shape-policy
+    scope: repository
+    options: { executorNames: [], schemaCatalogPath: nope.json }

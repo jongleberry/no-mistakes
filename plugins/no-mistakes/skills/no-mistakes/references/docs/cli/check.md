@@ -204,6 +204,9 @@ comments are redacted. `error` makes conflicting evidence fail the check.
 conflicted object. The default `sql` keeps judging proven migration facts.
 `skip` withholds disputed facts, `both` judges each source and tags its
 findings, and `database` uses the supplied database or catalog.
+See the [checks that follow this option](../postgres-facts/generated-schema-catalogs.md#migration-backed-query-and-index-checks).
+Shape and naming checks always use proven migration values. With any treatment
+other than `sql`, their conflict messages say so.
 
 When database-only evidence is unavailable, affected checks skip that work and
 warn once with the input that enables it. Regenerate an incompatible saved catalog with

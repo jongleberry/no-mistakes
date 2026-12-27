@@ -249,7 +249,9 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
-      "warnings": []
+      "warnings": [
+        "postgres-json-relation-ids ignores options.schemaCatalogPath schema.json because neither idKeyPattern nor fingerprintNamePattern is configured. Remove the path or enable a catalog check."
+      ]
     }
   },
   "column_lists": {
@@ -1069,7 +1071,9 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
-      "warnings": []
+      "warnings": [
+        "postgres-json-relation-ids ignores options.schemaCatalogPath schema.json because neither idKeyPattern nor fingerprintNamePattern is configured. Remove the path or enable a catalog check."
+      ]
     }
   },
   "mapped_fk": {

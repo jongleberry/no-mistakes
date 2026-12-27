@@ -20,8 +20,10 @@ rules:
       allowedIndexes: []
 ```
 
-Set `useSchemaCatalog: true` to check replayed schema facts. Select migrations
-with `postgresCatalog.sqlInclude` or project PostgreSQL `sqlInclude`. The
+Set `useSchemaCatalog: true` to check replayed schema facts.
+A rule-local `schemaCatalogPath` requires this setting. For SQL-file checks,
+remove the local path. A shared project path can remain in place.
+Select migrations with `postgresCatalog.sqlInclude` or project PostgreSQL `sqlInclude`. The
 rule can find a vacuous partial-index predicate from these definitions. Checks
 for redundant live indexes and narrower partial twins need observed index
 state. Supply `schemaCatalogPath` pointing to a complete catalog or use

@@ -100,4 +100,5 @@ export const getterPaths: ServerRequireNullableFetchWrapperOptions = {
   getterCalleePatterns: ["^serverApi\\.get$"],
   requiredWrapperCallee: "nullableEntity",
   getterPathPatterns: ["**/things/{}"],
+  getterPathPatternsOnlyForInferred: true,
 };

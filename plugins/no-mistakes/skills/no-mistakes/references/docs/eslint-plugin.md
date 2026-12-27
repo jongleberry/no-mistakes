@@ -543,8 +543,12 @@ instead of passing silently. `require("react")` and
 `includePathPatterns?: string[]`, `excludePathPatterns?: string[]`,
 `getterCalleePatterns: string[]`, `requiredWrapperCallee: string`,
 `nullableReturnTypeNames?: string[]`, `inferNullableFromTopLevelEntityPath?: boolean`
-(default `false`), `topLevelEntityPathPatterns?: string[]`, `getterPathPatterns?: string[]`, and
-`unanalyzable?: "finding" | "ignore"` (default `"finding"`). Exported functions
+(default `false`), `topLevelEntityPathPatterns?: string[]`, `getterPathPatterns?: string[]`,
+`getterPathPatternsOnlyForInferred?: boolean` (default `false`), and
+`unanalyzable?: "finding" | "ignore"` (default `"finding"`). Set
+`getterPathPatternsOnlyForInferred` to `true` to apply URL patterns only when
+the file path implies nullability. A nullable return annotation then requires
+the wrapper even for a dynamic or unmatched URL. Exported functions
 passed to `cache` from `"react"` (including aliased, namespace, default, and
 CommonJS imports, plus transparent TypeScript wrappers and `.call`/`.apply`) are
 checked using the inner function's nullable return type.

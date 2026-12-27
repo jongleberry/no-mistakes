@@ -178,7 +178,18 @@ fn accessor_member_reads_and_destructuring_invalidate_alias_containers() {
         "const opts = { retries: 2 }; const box = { opts, get reset() { this.opts.retries = 0; return true; } }; const { reset } = box; test.describe.configure(opts);",
         "const opts = { retries: 2 }; const box = { opts, get reset() { this.opts.retries = 0; return true; } }; const v = box.reset; test.describe.configure(opts);",
         "const opts = { retries: 2 }; if (({ opts, get reset() { this.opts.retries = 0; return true; } }).reset) {} test.describe.configure(opts);",
+        "const opts = { retries: 2 }; const box = { opts, get reset() { this.opts.retries = 0; return true; } }; const alias = box; if (alias.reset) {} test.describe.configure(opts);",
     ] {
         assert_eq!(retry_flags(body), (false, true), "{body}");
+    }
+}
+
+#[test]
+fn env_and_plain_object_aliases_allow_depth_one_reads() {
+    for body in [
+        "const { env } = process; test.describe.configure({ mode: env.CI ? 'parallel' : (env.CI ? 'serial' : 'parallel') });",
+        "const flags = { ci: Boolean(process.env.CI) }; const alias = flags; test.describe.configure({ mode: flags.ci ? 'parallel' : (alias.ci ? 'serial' : 'parallel') });",
+    ] {
+        assert_eq!(retry_flags(body), (false, false), "{body}");
     }
 }

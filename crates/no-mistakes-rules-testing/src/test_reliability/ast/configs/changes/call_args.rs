@@ -13,6 +13,7 @@ mod assign;
 mod exports;
 mod primitive;
 mod readonly;
+mod safe_read;
 pub(in super::super) use exports::is_statement_parent;
 pub(in super::super) use readonly::{
     is_commonjs_escaped_member, is_destructuring_or_loop_write, is_readonly_condition_parent,
@@ -158,7 +159,7 @@ impl<'ast> Collector<'_, 'ast> {
         in_nested_fn: bool,
     ) -> bool {
         let allow_console = self.is_plain_primitive_symbol(symbol);
-        let plain_obj = allow_console || self.is_plain_object_symbol(symbol);
+        let plain_obj = allow_console || self.is_safe_member_read_symbol(symbol);
         if path.has_member() && !(allow_console || (path.depth() == 1 && plain_obj)) {
             return false;
         }

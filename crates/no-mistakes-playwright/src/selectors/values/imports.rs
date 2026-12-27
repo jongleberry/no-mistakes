@@ -117,6 +117,9 @@ pub(in super::super) fn resolve<'a>(
     raw: &str,
 ) -> Vec<StaticValue> {
     let read = |specifier: &str, exported: &str, access: &Access| {
+        if let Some(visible) = imports.visible_files.filter(|_| imports.defer) {
+            file.track_map_writes(visible);
+        }
         imports.read(specifier, exported, access, file.map_writes.get())
     };
     let mut values = Resolver::new(file, &read).expression(expression, &Access::Value);
@@ -139,10 +142,11 @@ fn imported(
     let payload = marker.strip_prefix(PENDING_PREFIX)?;
     let pending: Pending = serde_json::from_str(payload).ok()?;
     let file = exports.get(&pending.path)?;
+    let mut values = file.read(&pending.exported, &pending.access);
     if super::map_writes::changed(file, &pending.exported, &pending.writes) {
-        return Some(Vec::new());
+        super::origin::at_most(&mut values, Certainty::Partial);
     }
-    Some(file.read(&pending.exported, &pending.access))
+    Some(values)
 }
 
 /// Where an imported string was evaluated: the importer's place, and the

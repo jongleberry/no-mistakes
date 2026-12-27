@@ -230,6 +230,8 @@ When a Playwright setup spec changes, `tests plan` without a framework and
 name or dependency list cannot be read statically. The report warns with
 `playwright-project-dependency-unresolved`. Projects without dependencies
 stay out of this expansion.
+A spec shared by two projects can pull in dependents of either project,
+even when only one project runs the changed prerequisite.
 
 For Playwright, a changed Next.js page selects specs that navigate to it — including
 specs whose navigation path interpolates an unresolvable value (e.g.

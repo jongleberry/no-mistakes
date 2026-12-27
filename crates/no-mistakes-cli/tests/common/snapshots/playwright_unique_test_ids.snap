@@ -88,6 +88,35 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "alias_escape": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/app/page.tsx",
+          "line": 11,
+          "message": "selector [data-testid=\"save\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid={controls.save}>Submit</button>",
+          "target": "data-testid=save"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-unique-test-ids"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "component_report": {
     "exitCode": 1,
     "report": {

@@ -278,9 +278,11 @@ phoenix-routes/lib/my_app/app.ex	phoenix-routes/lib/my_app/role.ex	ElixirImport
 phoenix-routes/lib/my_app/app.ex	phoenix-routes/lib/my_app/role.ex	ElixirReference
 phoenix-routes/lib/my_app/app.ex	phoenix-routes/lib/my_app/user.ex	ElixirImport
 phoenix-routes/lib/my_app/app.ex	phoenix-routes/lib/my_app/user.ex	ElixirReference
+phoenix-routes/lib/my_app_web/router.ex	phoenix-routes/lib/my_app_web/user_controller.ex	ElixirReference
 phoenix-routes/lib/my_app_web/router.ex	phoenix-routes/lib/my_app_web/user_controller.ex	RouteRef
 phoenix-routes/test/my_app/user_test.exs	phoenix-routes/lib/my_app/user.ex	ElixirImport
 phoenix-routes/test/my_app/user_test.exs	phoenix-routes/lib/my_app/user.ex	ElixirReference
+phoenix-routes/test/my_app/user_test.exs	phoenix-routes/lib/my_app_web/user_controller.ex	ElixirReference
 php-laravel/app/Http/Controllers/UserController.php	php-laravel/app/Http/Controllers/UserController.php#orders:App.Http.Controllers.SomeJob	QueueEnqueue
 php-laravel/app/Http/Controllers/UserController.php	php-laravel/app/Http/Controllers/UserController.php#orders:App.Jobs.SomeJob	QueueEnqueue
 php-laravel/app/Http/Controllers/UserController.php	php-laravel/app/Http/Controllers/UserController.php#orders:SomeJob	QueueEnqueue

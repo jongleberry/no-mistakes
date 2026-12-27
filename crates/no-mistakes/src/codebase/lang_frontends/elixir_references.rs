@@ -32,6 +32,7 @@ fn bind_prefix(call: Node<'_>, source: &str, end: usize, prefixes: &mut Prefixes
         return;
     };
     let path: String = source[module.byte_range()].split_whitespace().collect();
+    let path = path.strip_prefix("Elixir.").unwrap_or(&path);
     let renamed = child_of_kind(args, "keywords").and_then(|keywords| {
         let mut cursor = keywords.walk();
         let mut pairs = keywords.named_children(&mut cursor);
@@ -42,15 +43,19 @@ fn bind_prefix(call: Node<'_>, source: &str, end: usize, prefixes: &mut Prefixes
                 .then(|| &source[value.byte_range()])
         })
     });
-    let short = renamed.unwrap_or_else(|| path.rsplit('.').next().unwrap_or(&path));
+    let short = renamed.unwrap_or_else(|| path.rsplit('.').next().unwrap_or(path));
     prefixes
         .entry(short.to_owned())
         .or_default()
-        .push((end, path));
+        .push((end, path.to_owned()));
 }
 
 fn expand(name: &str, position: usize, prefixes: &mut Prefixes) -> String {
     let name: String = name.split_whitespace().collect();
+    // An explicit Elixir root bypasses any local alias for the first segment.
+    if let Some(absolute) = name.strip_prefix("Elixir.") {
+        return absolute.to_owned();
+    }
     let Some((head, tail)) = name.split_once('.') else {
         return name;
     };

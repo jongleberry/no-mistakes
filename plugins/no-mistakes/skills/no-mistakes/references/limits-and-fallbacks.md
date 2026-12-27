@@ -196,8 +196,9 @@ For Elixir, a full module name works in a call, capture, struct or a
 module argument such as `apply(Shop.Price, :of, [1])` without an import. `alias Shop` followed by `Shop.Price.of(1)` still
 selects `Shop.Price`. A literal prefix alias such as `alias Company.Shop`
 or `alias Company.Store, as: Shop` redirects the reference within its
-block. A branch-local alias ends before the next branch. Check chained and
-grouped prefix aliases separately.
+block. A branch-local alias ends before the next branch. Use
+`Elixir.Shop.Price` to bypass local aliases and name `Shop.Price` directly.
+Check chained and grouped prefix aliases separately.
 
 A Rust method call (`store.read()`) does not always lead to the file that holds
 the `impl` block, and neither does a name inside most macro arguments. Before

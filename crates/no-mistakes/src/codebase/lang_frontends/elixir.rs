@@ -115,7 +115,7 @@ fn elixir_pascal_case(stem: &str) -> String {
 pub(super) fn extract_elixir_imports(source: &str) -> Vec<String> {
     let mut values = Vec::new();
     for cap in elixir_import_re().captures_iter(source) {
-        let path = &cap[1];
+        let path = cap[1].strip_prefix("Elixir.").unwrap_or(&cap[1]);
         let rest = source[cap.get(1).expect("module path").end()..].trim_start_matches([' ', '\t']);
         if rest.starts_with('*') {
             continue;

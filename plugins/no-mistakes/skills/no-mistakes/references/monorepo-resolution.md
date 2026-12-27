@@ -171,8 +171,9 @@ For directory imports (no file suffix), it appends `/index.<ext>` in the same or
 3. npm workspace package by `name`
 4. Non-workspace bare npm specifier → **terminal module node**. An edge _is_
    created, so the dependency shows up; the node is terminal because
-   `node_modules` is never traversed. Node built-ins (`node:*`) and subpath
-   imports (`#*`) produce no node at all.
+   `node_modules` is never traversed. Node built-ins (`node:*`) produce no node.
+
+Package `imports` can resolve a `#` specifier to a workspace file.
 
 ## Common patterns
 

@@ -104,7 +104,7 @@ pub fn project_report(
     projection: PreparedCallSitesProjection<'_>,
 ) -> Result<CallSitesReport> {
     let export = find_export(symbols, export_name);
-    // A star has no per-name syntax row. Require a unique callable in the
+    // A star has no per-name syntax row. Require a unique value in the
     // prepared graph, and never fall through an explicit type-only binding.
     let is_value = export.map_or_else(
         || {
@@ -112,10 +112,14 @@ pub fn project_report(
                 .exports
                 .iter()
                 .any(|row| row.name == "*" && !row.is_type_only)
-                && projection
+                && (projection
                     .graph
-                    .resolve_exported_callable_root(file, export_name)
-                    .is_some_and(|nodes| !nodes.is_empty())
+                    .resolve_exported_value_binding(file, export_name)
+                    .is_some()
+                    || projection
+                        .graph
+                        .resolve_exported_callable_root(file, export_name)
+                        .is_some_and(|nodes| !nodes.is_empty()))
         },
         |row| !row.is_type_only,
     );

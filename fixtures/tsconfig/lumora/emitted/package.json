@@ -1,0 +1,1 @@
+{"name":"pkg","type":"module","exports":{"./feature":{"alpha":"./src/feature.js"}}}

@@ -109,7 +109,10 @@ A static `include("shop.inner_urls")` mounts the child routes under the
 parent prefix. Each route points at its declaration in the child file.
 HTTP dependency queries use the same mounted paths. A local list or tuple
 can supply patterns by name. Reassigning `urlpatterns` replaces earlier
-entries unless the new expression includes them.
+entries unless the new expression includes them. A copy such as
+`copy = [*urlpatterns]` keeps the entries present at the time of the copy.
+A Django `<uuid:id>` matches a lowercase, hyphenated UUID, including in a
+filename such as `<uuid:id>.json`.
 Literal `path` entries and simple anchored `re_path` patterns keep their
 source lines. Unresolved includes, dynamic paths and regular expressions
 that cannot be reduced to a literal generate diagnostics.
@@ -135,3 +138,9 @@ tests of its parent. Format suffixes and language prefixes can add more
 URLs than the literal paths show. The report flags those variants and
 unanchored regular expressions as unresolved. HTTP dependency queries
 and test plans warn when route coverage is incomplete.
+
+When a parent includes a known module under a computed prefix, the child
+report names the unreadable mount. A readable mount in another parent
+still contributes its routes. A change to the child triggers the same
+test fallback as an untraced change because the readable mount accounts
+for only some callers.

@@ -170,12 +170,12 @@ impl<'a> Reader<'a> {
             return;
         }
         let previous = std::mem::take(&mut self.result);
-        if main {
-            self.lists.insert(key, previous);
-            self.patterns(value, "");
-            self.lists.remove(key);
-        } else {
-            self.patterns(value, "");
+        // Evaluate the RHS against the old bindings, including a starred
+        // copy of urlpatterns assigned to a different name.
+        self.lists.insert("urlpatterns", previous);
+        self.patterns(value, "");
+        let previous = self.lists.remove("urlpatterns").expect("saved patterns");
+        if !main {
             self.lists
                 .insert(key, std::mem::replace(&mut self.result, previous));
         }

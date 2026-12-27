@@ -17,7 +17,7 @@ pub(crate) fn normalize_route_pattern(raw: &str) -> String {
             .and_then(|part| part.strip_suffix('>'))
             .filter(|part| !part.is_empty() && !part.contains(['<', '>']))
         {
-            if rocket.starts_with("path:") {
+            if rocket.starts_with("path:") || rocket.starts_with("uuid:") {
                 // Keep the converter for the shared matcher, including mid-route captures.
                 normalized.push_str(segment);
             } else if rocket.ends_with("..") {

@@ -187,8 +187,8 @@ impl Reader<'_> {
             let (identity, guards) = self.assignment_identity(value)?;
             return Some((targets, identity, guards));
         };
-        (self.router_constructor(call) || self.router_factory(call))
-            .then(|| (targets, "<router>".into(), vec![]))
+        self.route_receiver(call)
+            .map(|tag| (targets, tag.into(), vec![]))
     }
 }
 

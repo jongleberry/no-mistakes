@@ -1,4 +1,15 @@
 impl Reader<'_> {
+    fn route_receiver(&self, call: &ruff_python_ast::ExprCall) -> Option<&'static str> {
+        if self.router_constructor(call) || self.router_factory(call) {
+            return Some("<router>");
+        }
+        // An imported factory can return a router, but the call alone
+        // cannot establish an HTTP edge.
+        self.qualified(&call.func)
+            .filter(|name| !name.starts_with('<'))
+            .map(|_| "<factory-result>")
+    }
+
     fn router_constructor(&self, call: &ruff_python_ast::ExprCall) -> bool {
         matches!(
             self.qualified(&call.func).as_deref(),

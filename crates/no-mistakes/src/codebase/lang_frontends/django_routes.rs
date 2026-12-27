@@ -23,9 +23,12 @@ pub(crate) fn project(
         ..Default::default()
     };
     let mut prefixes = BTreeSet::new();
+    // Shared includes can reach the same module with the same suffix
+    // exponentially often. Distinct suffixes still need distinct routes.
+    let mut visited = BTreeSet::new();
     let mut pending = vec![(file, String::new(), BTreeSet::new())];
     while let Some((node, suffix, mut seen)) = pending.pop() {
-        if !seen.insert(&node.path) {
+        if !seen.insert(&node.path) || !visited.insert((&node.path, suffix.clone())) {
             continue;
         }
         let mut mounted = false;
@@ -38,7 +41,17 @@ pub(crate) fn project(
                         .push((*line, "Unresolved cyclic Django include".into()));
                     continue;
                 }
-                pending.push((&files[parent], format!("{prefix}{suffix}"), seen.clone()));
+                if let Some(prefix) = prefix {
+                    pending.push((&files[parent], format!("{prefix}{suffix}"), seen.clone()));
+                } else {
+                    // Keep the gap visible when only this child is requested.
+                    let source = parent.file_name().unwrap_or_default().to_string_lossy();
+                    let site = file.routes.first().map_or(1, |route| route.line);
+                    let message = format!(
+                        "Unresolved Django mount in {source}:{line}. HTTP callers may be missing."
+                    );
+                    projected.route_diagnostics.push((site, message));
+                }
             }
         }
         if !mounted {

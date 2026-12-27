@@ -26,7 +26,7 @@ pub(crate) struct LangFileFacts {
     pub re_exports: Vec<super::declaration_lines::ReExportAlias>,
     pub references: Vec<String>,
     pub route_diagnostics: Vec<(usize, String)>,
-    pub route_parents: Vec<(PathBuf, String, usize)>,
+    pub route_parents: Vec<(PathBuf, Option<String>, usize)>,
     pub route_targets: BTreeSet<PathBuf>,
     pub route_handlers: Vec<(String, String)>,
     pub routes: Vec<super::http_evidence::NativeRouteFact>,
@@ -45,7 +45,6 @@ pub(crate) struct LangFileFacts {
     pub runtime_dirs: Vec<PathBuf>,
 }
 pub(crate) use super::rust_members::RustMembers;
-
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct PhpClass {
     pub name: String,

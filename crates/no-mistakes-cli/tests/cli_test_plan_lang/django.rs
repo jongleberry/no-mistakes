@@ -331,3 +331,117 @@ fn python_route_gaps_keep_callers_without_inventing_http_edges() {
     assert!(!edges.contains("private"), "{edges}");
     assert!(paths(&root, DEFAULT, "dependencies", "app/test_control.py").is_empty());
 }
+
+#[test]
+fn unreadable_second_mount_widens_the_plan_and_warns_on_the_child() {
+    let root = fixture("python-mounts");
+    let report = plan(&root, DEFAULT, "app/child.py", &[]);
+    let tests = selected(&report);
+    assert!(tests.contains(&"app/test_public.py"), "{report}");
+    assert!(tests.contains(&"app/test_private.py"), "{report}");
+    assert!(!tests.contains(&"other/test_outside.py"), "{report}");
+    assert_eq!(report["fallback_triggered"], true, "{report}");
+
+    let output = run(&[
+        "server",
+        "routes",
+        "app/child.py",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success());
+    let routes: Vec<Value> = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(routes.len(), 1);
+    assert_eq!(routes[0]["route"], "/public/users");
+    let warnings = String::from_utf8_lossy(&output.stderr);
+    assert!(warnings.contains("other.py:3"), "{warnings}");
+    assert!(!warnings.contains("errors.py"), "{warnings}");
+}
+
+#[test]
+fn copied_patterns_and_uuid_converters_trace_only_matching_clients() {
+    let root = fixture("python-mounts");
+    for (file, expected) in [
+        (
+            "app/copied.py",
+            vec!["app/test_anchor.py", "app/test_copied.py"],
+        ),
+        (
+            "app/ids.py",
+            vec![
+                "app/test_anchor.py",
+                "app/test_embedded.py",
+                "app/test_valid.py",
+            ],
+        ),
+    ] {
+        let report = plan(&root, DEFAULT, file, &[]);
+        assert_eq!(selected(&report), expected, "{report}");
+        assert_eq!(report["fallback_triggered"], false, "{report}");
+    }
+    let edges = query(&root, DEFAULT, &["server", "edges", "--format", "json"]);
+    let links: Vec<Value> = serde_json::from_str(&edges).unwrap();
+    let mut clients: Vec<_> = links
+        .iter()
+        .filter(|link| link["kind"] == "client-call")
+        .map(|link| link["from"].as_str().unwrap())
+        .collect();
+    clients.sort_unstable();
+    assert_eq!(
+        clients,
+        [
+            "app/client_copied.py",
+            "app/client_embedded.py",
+            "app/client_public.py",
+            "app/client_valid.py"
+        ],
+        "{edges}"
+    );
+}
+
+#[test]
+fn impacted_checks_keep_both_pattern_lines() {
+    let root = fixture("python-mounts");
+    let report: Value = serde_json::from_str(&query(
+        &root,
+        DEFAULT,
+        &["impacted-checks", "app/errors.py", "--format", "json"],
+    ))
+    .unwrap();
+    let lines: Vec<_> = report["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|w| w["file"] == "app/errors.py" && w["type"] == "django-route-unresolved")
+        .map(|w| w["line"].as_u64().unwrap())
+        .collect();
+    assert_eq!(lines, [4, 5], "{report}");
+    let plan = plan(&root, DEFAULT, "app/errors.py", &[]);
+    for caller in ["app/test_first.py", "app/test_second.py"] {
+        assert!(selected(&plan).contains(&caller), "{plan}");
+    }
+}
+
+#[test]
+fn imported_factory_warns_for_literal_and_constant_paths() {
+    let root = fixture("python-factory");
+    for changed in ["app/literal.py", "app/constant.py"] {
+        let report = plan(&root, DEFAULT, changed, &[]);
+        let warnings = report["warnings"].as_array().unwrap();
+        assert!(
+            warnings.iter().any(|w| w["file"] == changed
+                && w["message"]
+                    .as_str()
+                    .unwrap()
+                    .contains("HTTP callers may be missing")),
+            "{report}"
+        );
+        assert!(
+            !warnings.iter().any(|w| w["file"] == "app/control.py"),
+            "{report}"
+        );
+    }
+    assert!(paths(&root, DEFAULT, "dependencies", "app/client_factory.py").is_empty());
+}

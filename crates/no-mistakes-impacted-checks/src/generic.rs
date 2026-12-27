@@ -113,10 +113,12 @@ pub fn dedupe_warnings<W: WarningRecord>(warnings: Vec<W>) -> Vec<W> {
                 warning.warning_type().to_string(),
                 warning.file().to_string(),
                 warning.message().to_string(),
+                warning.line(),
             ))
         })
         .collect();
-    unique.sort_by(|a, b| (a.file(), a.message()).cmp(&(b.file(), b.message())));
+    unique
+        .sort_by(|a, b| (a.file(), a.message(), a.line()).cmp(&(b.file(), b.message(), b.line())));
     unique
 }
 

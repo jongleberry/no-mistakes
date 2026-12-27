@@ -1,11 +1,9 @@
 use rustc_hash::FxHashSet;
 
 /// Returns `true` if `reference` matches `defined_pattern`.
-///
 /// Preprocessing for `reference`:
 /// - Strip trailing `/` (unless it IS `/`)
 /// - Split at `?` and `#` and take the first part
-///
 /// Segment comparison:
 /// - If `defined_pattern` segment starts with `:` → matches any single non-empty segment
 ///   (including `:param` substituted references)
@@ -70,7 +68,9 @@ impl SegmentMatcher {
             }
             (["**"], _) => true,
             (["*"], [segment]) => {
-                is_dynamic_definition_segment(segment) || segment.starts_with("<path:")
+                is_dynamic_definition_segment(segment)
+                    || segment.starts_with("<path:")
+                    || segment.starts_with("<uuid:")
             }
             (["*"], _) => false,
             (reference, ["**", def_rest @ ..]) => {
@@ -143,6 +143,16 @@ impl SegmentMatcher {
             "slug" => value
                 .bytes()
                 .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_')),
+            "uuid" => {
+                value.len() == 36
+                    && value.bytes().enumerate().all(|(i, b)| {
+                        if matches!(i, 8 | 13 | 18 | 23) {
+                            b == b'-'
+                        } else {
+                            b.is_ascii_hexdigit() && !b.is_ascii_uppercase()
+                        }
+                    })
+            }
             "str" => true,
             _ => false,
         };

@@ -66,7 +66,7 @@ impl Reader<'_> {
             for guards in paths {
                 self.file.unreadable_paths.push((
                     super::Router {
-                        literal_path: false,
+                        warn_unverified: false,
                         receiver: receiver.into(),
                         guards,
                     },
@@ -97,7 +97,8 @@ impl Reader<'_> {
         for guards in paths {
             self.file.imported_routes.push((
                 super::Router {
-                    literal_path: matches!(argument, Some(Expr::StringLiteral(_))),
+                    warn_unverified: receiver == "<factory-result>"
+                        || matches!(argument, Some(Expr::StringLiteral(_))),
                     receiver: receiver.into(),
                     guards,
                 },

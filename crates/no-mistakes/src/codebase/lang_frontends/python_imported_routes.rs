@@ -1,7 +1,7 @@
 struct Router {
     receiver: String,
     guards: StarGuard,
-    literal_path: bool,
+    warn_unverified: bool,
 }
 
 fn local_router(receiver: &str) -> bool {
@@ -85,7 +85,7 @@ fn link_routes(
     for (receiver, route) in &scope.imported_routes {
         if imported_router(facts, names, modules, source, receiver).is_some() {
             routes.push(route.clone());
-        } else if receiver.literal_path {
+        } else if receiver.warn_unverified {
             unresolved.insert(route.line, &route.handler);
         }
     }

@@ -76,3 +76,12 @@ assuming a child is reachable without a prefix.
 Use a literal or an imported string constant for a mount prefix. An opaque
 property or call such as `config.apiPrefix` or `getPrefix()` can also be
 middleware. Without path evidence, `use()` keeps the child at `/` silently.
+
+For a Django child with an unresolved mount, inspect the parent named in
+the warning. Use a literal prefix in `path()` so callers can be traced.
+Check `impacted-checks` warnings by file and line. Two entries in the same
+URL configuration can need separate fixes.
+
+An imported factory result can produce a receiver warning with either a
+literal decorator path or a same-file string constant. Run the package
+tests when the receiver cannot be verified.

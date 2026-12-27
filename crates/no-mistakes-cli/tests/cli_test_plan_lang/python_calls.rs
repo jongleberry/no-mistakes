@@ -125,3 +125,20 @@ fn python_external_patch_targets_are_quiet() {
     let warnings = report["warnings"].as_array().unwrap();
     assert!(!warnings.iter().any(|warning| warning["file"] == "tests/test_external.py"), "{warnings:?}");
 }
+
+#[test]
+fn python_patch_transfers_follow_visible_helpers_and_contexts() {
+    let root = fixture("python-10073").with_file_name("guards");
+    let report = plan(&root, DEFAULT, "shop/pricing.py", &[]);
+    assert_eq!(report["fallback_triggered"], false);
+    assert_eq!(selected(&report), [
+        "tests/test_anchor.py",
+        "tests/test_facade.py",
+        "tests/test_retained.py",
+        "tests/test_same.py",
+    ]);
+    let warnings = report["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 1, "{warnings:?}");
+    assert_eq!(warnings[0]["file"], "helpers.py");
+    assert!(warnings[0]["message"].as_str().unwrap().contains("computed monkeypatch.delattr"));
+}

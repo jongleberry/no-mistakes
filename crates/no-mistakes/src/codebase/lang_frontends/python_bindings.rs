@@ -58,8 +58,12 @@ include!("python_targets.rs");
 
 impl<'a> Visitor<'a> for Reader<'a> {
     fn visit_with_item(&mut self, item: &'a ruff_python_ast::WithItem) {
+        // Evaluate the receiver before the as-target can shadow it.
+        let context = self.context_binding(item);
         ruff_python_ast::visitor::walk_with_item(self, item);
-        self.context_binding(item);
+        if let Some((name, marker, guards)) = context {
+            self.bind_marker(name, &marker, &guards);
+        }
     }
 
     fn visit_body(&mut self, body: &'a [Stmt]) {

@@ -10,6 +10,7 @@ struct PatchFlow {
 struct Transfer {
     argument: StringTarget,
     callee: String,
+    callee_guards: Vec<StarGuard>,
     position: Option<usize>,
     keyword: Option<String>,
 }
@@ -33,37 +34,14 @@ pub(super) fn receivers<'a>(
     let mut forwarding = BTreeMap::<_, Vec<_>>::new();
     for (source, scope) in names {
         for call in &scope.flow.transfers {
-            if !call.argument.unshadowed(modules, names, source) {
+            if !call.argument.unshadowed(modules, names, source)
+                || !visible_guards(&call.callee_guards, modules, names, source)
+            {
                 continue;
             }
-            let (path, name) = match call.callee.rsplit_once('.') {
-                Some((module, name)) => {
-                    let Some(path) = imported_file(facts, modules, names, source, module)
-                        .and_then(|path| names.get_key_value(path))
-                    else {
-                        continue;
-                    };
-                    (path.0, name)
-                }
-                None => (source, call.callee.as_str()),
-            };
-            let provider = &names[path];
-            let Some(params) = provider
-                .functions
-                .get(name)
-                .or_else(|| provider.flow.nested.get(name))
-                .and_then(|id| provider.flow.parameters.get(id))
-            else {
+            let Some(destination) = call.destination(facts, modules, names, source) else {
                 continue;
             };
-            let parameter = match &call.keyword {
-                Some(key) => params.iter().find(|(name, _)| name == key),
-                None => call.position.and_then(|i| params.get(i)),
-            };
-            let Some((_, marker)) = parameter else {
-                continue;
-            };
-            let destination = (path.as_path(), marker.as_str());
             if let Origin::Parameter(id) = &call.argument.origin {
                 forwarding
                     .entry((source.as_path(), id.as_str()))
@@ -81,6 +59,44 @@ pub(super) fn receivers<'a>(
         }
     }
     active
+}
+
+impl Transfer {
+    fn destination<'a>(
+        &self,
+        facts: &LangFactMap,
+        modules: &Modules,
+        names: &'a BTreeMap<PathBuf, Names>,
+        source: &'a Path,
+    ) -> Option<(&'a Path, &'a str)> {
+        // Resolve imported helpers through the same re-exports as symbol references.
+        let (path, provider, id) = if let Some((module, name)) = self.callee.rsplit_once('.') {
+            let (target, original) = declaration(
+                facts,
+                names,
+                modules,
+                source,
+                &[module.to_owned()],
+                name,
+                false,
+            )?;
+            let (path, scope) = names.get_key_value(&target)?;
+            (path.as_path(), scope, scope.functions.get(&original)?)
+        } else {
+            let scope = names.get(source)?;
+            let id = scope
+                .functions
+                .get(&self.callee)
+                .or_else(|| scope.flow.nested.get(&self.callee))?;
+            (source, scope, id)
+        };
+        let params = provider.flow.parameters.get(id)?;
+        let (_, marker) = match &self.keyword {
+            Some(key) => params.iter().find(|(name, _)| name == key),
+            None => params.get(self.position?),
+        }?;
+        Some((path, marker))
+    }
 }
 
 fn exported_patch<'a>(
@@ -107,6 +123,13 @@ fn exported_patch<'a>(
         let Some(alias) = scope.aliases.get(name) else {
             break;
         };
+        if scope
+            .alias_guards
+            .get(name)
+            .is_some_and(|guards| !visible_guards(guards, modules, names, provider))
+        {
+            break;
+        }
         api = alias;
         source = provider;
     }

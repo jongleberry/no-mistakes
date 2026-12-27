@@ -96,29 +96,35 @@ impl Reader<'_> {
         self.file.flow.transfers.push(super::Transfer {
             argument,
             callee,
+            callee_guards: self.star_guards(&call.func),
             position,
             keyword: keyword.map(str::to_owned),
         });
     }
 
-    fn context_binding(&mut self, item: &ruff_python_ast::WithItem) {
+    fn context_binding<'a>(
+        &self,
+        item: &'a ruff_python_ast::WithItem,
+    ) -> Option<(&'a str, String, Vec<super::StarGuard>)> {
         let Expr::Call(call) = &item.context_expr else {
-            return;
+            return None;
         };
         let Some(Expr::Name(name)) = item.optional_vars.as_deref() else {
-            return;
+            return None;
         };
-        let Some(api) = self.patch_qualified(&call.func) else {
-            return;
-        };
+        let api = self.patch_qualified(&call.func)?;
         // A scoped receiver has the same fixture or parameter provenance as
         // its parent. Only the pytest class establishes a new direct origin.
         let marker = match api.strip_suffix(".context") {
             Some("pytest.MonkeyPatch" | "<context>") => "<context>",
             Some("<monkeypatch>") => "<monkeypatch>",
             Some(receiver) if Self::patch_parameter(receiver) => receiver,
-            _ => return,
+            _ => return None,
         };
-        self.bind_marker(name.id.as_str(), marker, &self.star_guards(&call.func));
+        Some((
+            name.id.as_str(),
+            marker.to_owned(),
+            self.star_guards(&call.func),
+        ))
     }
 }

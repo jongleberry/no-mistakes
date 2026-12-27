@@ -96,9 +96,30 @@ pub(super) fn unquote(token: &str) -> Option<String> {
                 let ch = char::from_u32(u32::from_str_radix(&value[1..], 16).ok()?)?;
                 bytes.extend_from_slice(ch.encode_utf8(&mut [0; 4]).as_bytes());
             }
-            // Control characters and quotes cannot occur in a Go module filename.
+            // Runtime filenames can contain characters forbidden by go:embed.
+            Some("a") => bytes.push(7),
+            Some("b") => bytes.push(8),
+            Some("f") => bytes.push(12),
+            Some("n") => bytes.push(b'\n'),
+            Some("r") => bytes.push(b'\r'),
+            Some("t") => bytes.push(b'\t'),
+            Some("v") => bytes.push(11),
+            Some("\"") => bytes.push(b'"'),
             Some(value) => bytes.push(u8::from_str_radix(value, 8).ok()?),
         }
     }
     String::from_utf8(bytes).ok()
+}
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+#[test]
+fn runtime_paths_keep_escaped_filename_characters() {
+    let path = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/codebase-analysis/native-runtime-reads/escapes.txt"
+    ));
+    assert_eq!(
+        unquote(path.trim()).as_deref(),
+        Some("a\tb\r\n\x07\x08\x0c\x0b\".txt")
+    );
 }

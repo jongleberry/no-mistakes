@@ -255,9 +255,11 @@ file and the plan found only tests of the file's own package or of a program,
 it keeps them and adds the tests of the whole module, and of the program's
 module when that is another one and has tests. A library that no program uses stays narrow.
 
-Changing a file embedded with `//go:embed` changes the compiled Go package,
-so its own tests and tests that import it can both run. A file embedded only
-by a test changes that test without changing the library its consumers use.
+Changing or deleting a file embedded with `//go:embed` changes the compiled
+Go package. Its own tests and tests that import it can both run. If a program
+uses the package, the same module fallback applies as for the embedding source.
+An embed in a test changes only that test. Deleting a runtime input also selects
+the Go tests that read it.
 
 One test of a third package is enough to keep a Go plan narrow, even when it
 uses only an unexported function there. For example, `cmd/server` imports

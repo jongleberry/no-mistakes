@@ -23,7 +23,7 @@ pub(super) fn extract(path: &Path, tree: Option<&Tree>, source: &str) -> Reads {
     let mut shadow = None;
     loop {
         let node = cursor.node();
-        if shadow.is_some_and(|end| node.start_byte() >= end) {
+        if shadow.is_some_and(|(_, end)| node.start_byte() >= end) {
             shadow = None;
         }
         match node.kind() {
@@ -65,10 +65,10 @@ pub(super) fn extract(path: &Path, tree: Option<&Tree>, source: &str) -> Reads {
                                     | "func_literal"
                             )
                         })
-                        .map(|p| p.end_byte());
+                        .map(|p| (node.end_byte(), p.end_byte()));
                 }
             }
-            "call_expression" if shadow.is_none() => {
+            "call_expression" if shadow.is_none_or(|(start, _)| node.start_byte() < start) => {
                 if let Some((method, name)) = package.and_then(|pkg| read(node, source, pkg)) {
                     let target = normalize_path(&path.with_file_name(name));
                     if method == "ReadDir" {

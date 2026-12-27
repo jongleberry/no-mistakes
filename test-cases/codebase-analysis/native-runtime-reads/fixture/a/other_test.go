@@ -15,3 +15,11 @@ func TestOther(t *testing.T) {
 func shadowed(files interface{ ReadFile(string) }) {
 	files.ReadFile("unknown.txt")
 }
+
+func TestInit(t *testing.T) {
+	files, err := files.Open("initializer.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer files.Close()
+}

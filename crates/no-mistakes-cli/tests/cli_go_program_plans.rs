@@ -242,3 +242,70 @@ fn go_embed_resource_edges_follow_go_list() {
         assert_eq!(paths, expected, "{file}");
     }
 }
+
+#[test]
+fn go_embed_program_uses_the_declaring_package_for_fallback() {
+    // A test in the embedding library is inside its package, even though
+    // the asset itself lives in a different directory.
+    assert_eq!(
+        selected("imported/internal/price/rates/default.txt"),
+        selected("imported/internal/price/price.go")
+    );
+    let asset = "program/cmd/server/assets/greeting.txt";
+    assert_eq!(
+        selected(asset),
+        [
+            "program/cmd/server/greeting_test.go",
+            "program/e2e/run_test.go"
+        ]
+    );
+    let reason = fallback(&[asset]).unwrap();
+    assert!(reason.contains(asset), "{reason}");
+    assert!(
+        reason.contains("start the program in `program/cmd/server`"),
+        "{reason}"
+    );
+    let test_only = "program/cmd/server/assets/want.txt";
+    assert_eq!(selected(test_only), ["program/cmd/server/greeting_test.go"]);
+    assert_eq!(fallback(&[test_only]), None);
+}
+
+#[test]
+fn go_embed_and_directory_read_follow_deleted_inputs() {
+    for (name, deleted, expected) in [
+        (
+            "go-embed",
+            "store/queries/Gone.sql",
+            vec!["consumer/consumer_test.go", "store/store_test.go"],
+        ),
+        (
+            "native-runtime-reads",
+            "a/entries/gone.txt",
+            vec!["a/other_test.go"],
+        ),
+    ] {
+        let root = fixture(name);
+        let diff = root.parent().unwrap().join("deleted-input.diff");
+        let output = run(&[
+            "tests",
+            "plan",
+            "go",
+            "--root",
+            root.to_str().unwrap(),
+            "--diff",
+            diff.to_str().unwrap(),
+            "--format",
+            "json",
+        ]);
+        assert!(output.status.success(), "{output:?}");
+        let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+        let selected = report["selected_tests"].as_array().unwrap();
+        assert_eq!(selected.len(), expected.len(), "{report}");
+        for (test, path) in selected.iter().zip(expected) {
+            assert_eq!(test["test_file"], path);
+            let reason = &test["reasons"][0];
+            assert_eq!(reason["changed_file"], deleted);
+            assert_eq!(reason["via"][0], "resource");
+        }
+    }
+}

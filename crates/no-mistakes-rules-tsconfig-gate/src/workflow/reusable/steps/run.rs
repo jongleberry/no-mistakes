@@ -55,6 +55,17 @@ fn resolved_shell(step: &Value, configuration: &RunStepConfiguration<'_, '_>) ->
     }
 }
 
+fn unresolved_step_stops_job(
+    configuration: &RunStepConfiguration<'_, '_>,
+    state: &mut RunStepState<'_>,
+) -> bool {
+    if configuration.continue_on_error {
+        return false;
+    }
+    *state.indeterminate |= configuration.condition != StaticBool::False;
+    true
+}
+
 pub(super) fn run_step_stops_job(
     step: &Value,
     configuration: &RunStepConfiguration<'_, '_>,
@@ -66,11 +77,7 @@ pub(super) fn run_step_stops_job(
         configuration.environment,
         configuration.job_cwd,
     ) else {
-        if !configuration.continue_on_error {
-            *state.indeterminate |= configuration.condition != StaticBool::False;
-            return true;
-        }
-        return false;
+        return unresolved_step_stops_job(configuration, state);
     };
     if !working_directory::working_directory_exists(&cwd, &configuration.context.visible_paths) {
         if configuration.condition == StaticBool::True {
@@ -102,20 +109,12 @@ pub(super) fn run_step_stops_job(
         configuration.inputs,
         configuration.environment,
     ) else {
-        if !configuration.continue_on_error {
-            *state.indeterminate |= configuration.condition != StaticBool::False;
-            return true;
-        }
-        return false;
+        return unresolved_step_stops_job(configuration, state);
     };
     let shell = match resolved_shell(step, configuration) {
         ShellResolution::Resolved(shell) => shell,
         ShellResolution::UnsupportedImplicit | ShellResolution::Unresolved => {
-            if !configuration.continue_on_error {
-                *state.indeterminate |= configuration.condition != StaticBool::False;
-                return true;
-            }
-            return false;
+            return unresolved_step_stops_job(configuration, state);
         }
     };
     let Some(failure_enforced) = shell_failure_enforced(shell.as_deref()) else {
@@ -142,11 +141,7 @@ pub(super) fn run_step_stops_job(
             *state.indeterminate = true;
             return true;
         }
-        if !configuration.continue_on_error {
-            *state.indeterminate |= configuration.condition != StaticBool::False;
-            return true;
-        }
-        return false;
+        return unresolved_step_stops_job(configuration, state);
     }
     let pipefail_enforced = shell_pipefail_enforced(shell.as_deref());
     let reachable_run =

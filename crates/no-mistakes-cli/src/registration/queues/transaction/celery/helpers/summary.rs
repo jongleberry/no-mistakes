@@ -45,6 +45,8 @@ impl Effects {
 pub(in super::super) struct Calls {
     pub(in super::super) initializing: Option<Rc<Scope>>,
     pub(in super::super) summarizing: bool,
+    pub(in super::super) iterating: BTreeSet<u32>,
+    pub(in super::super) iterations: usize,
     pub(in super::super) closures: Vec<ClosureCall>,
     pub(in super::super) findings: Vec<Violation>,
     pub(in super::super) helpers: Vec<(usize, u32, Option<FindingKind>)>,

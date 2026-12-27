@@ -88,11 +88,12 @@ impl CallFinder<'_, '_, '_> {
                         );
                     }
                 } else if let Some((gens, key, value)) = as_comprehension(expr) {
-                    self.walk_comp(gens, key.into_iter().chain([value]));
+                    self.walk_comp(gens, key.into_iter().chain([value]), false);
                 }
             }
             ExprKind::Call => {
                 if let Expr::Call(call) = expr {
+                    self.consumers(call);
                     self.check_call(call);
                 }
             }
@@ -114,7 +115,12 @@ impl CallFinder<'_, '_, '_> {
                     }
                 }
             }
-            ExprKind::Name | ExprKind::BoolOp | ExprKind::If | ExprKind::Container => {}
+            ExprKind::Container => match expr {
+                Expr::Starred(s) => self.consume(&s.value, true),
+                Expr::YieldFrom(y) => self.consume(&y.value, true),
+                _ => {}
+            },
+            ExprKind::Name | ExprKind::BoolOp | ExprKind::If => {}
             ExprKind::Leaf => {}
         }
     }
@@ -130,6 +136,7 @@ pub(super) enum FindingKind {
     UnanalyzableArgument,
     UnanalyzableInitialization,
     UnanalyzableGlobal,
+    UnanalyzableConsumption,
     UnanalyzableBind,
     UnanalyzableRecursive,
     UnanalyzableCallable,
@@ -137,21 +144,30 @@ pub(super) enum FindingKind {
 }
 
 impl CallFinder<'_, '_, '_> {
-    fn walk_comp<'a>(
+    pub(super) fn walk_comp<'a>(
         &mut self,
         generators: &'a [Comprehension],
         elts: impl IntoIterator<Item = &'a Expr>,
+        deferred: bool,
     ) {
         let mut inner = self.scope.clone();
-        for gen in generators {
-            find_calls(
-                self.source,
-                self.targets,
-                &gen.iter,
-                &inner,
-                self.in_tx,
-                self.out,
-            );
+        for (index, gen) in generators.iter().enumerate() {
+            CallFinder {
+                scope: &inner,
+                out: self.out,
+                ..*self
+            }
+            .consume(&gen.iter, true);
+            if !deferred || index != 0 {
+                find_calls(
+                    self.source,
+                    self.targets,
+                    &gen.iter,
+                    &inner,
+                    self.in_tx,
+                    self.out,
+                );
+            }
             hide_target(&gen.target, &mut inner);
             for cond in &gen.ifs {
                 find_calls(

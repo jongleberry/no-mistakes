@@ -10,6 +10,7 @@ impl CallFinder<'_, '_, '_> {
         let line = || line_number(self.source, call.range().start().to_u32());
         let Expr::Attribute(attr) = call.func.as_ref() else {
             match resolve_expr(&call.func, self.scope) {
+                Some(Binding::Helper(helper)) if helper.generator => {}
                 Some(Binding::Helper(helper)) => self.record_helper(
                     call,
                     line(),
@@ -18,7 +19,7 @@ impl CallFinder<'_, '_, '_> {
                         .then_some(FindingKind::UnanalyzableReboundTx),
                 ),
                 Some(Binding::Uncertain(u)) => {
-                    for helper in u.helpers {
+                    for helper in u.helpers.into_iter().filter(|h| !h.generator) {
                         self.record_helper(
                             call,
                             line(),
@@ -145,7 +146,7 @@ impl CallFinder<'_, '_, '_> {
         }
     }
 
-    fn record_helper(
+    pub(super) fn record_helper(
         &mut self,
         call: &ExprCall,
         line: usize,

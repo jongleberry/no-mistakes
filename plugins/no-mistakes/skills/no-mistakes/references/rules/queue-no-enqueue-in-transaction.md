@@ -382,7 +382,12 @@ when a task’s `bind` option cannot be resolved, when a nested helper recurses,
 when module bindings change after a helper
 call during initialization, or when a file exceeds 1,024 nested helper calls
 or 24 levels of expansion. Creating a generator expression evaluates its
-first iterable immediately and defers the body.
+first iterable immediately. Iterating a generator expression or a same-file
+generator function inside the transaction can publish before commit. The
+check follows iteration through a `for` loop, a comprehension or consumers
+such as `list`, `any`, `sum` and string `join`. Passing a generator to an
+unknown consumer uses the `unanalyzable` policy. To defer the publish, start
+iteration after commit.
 
 The check inspects `with` / `async with` blocks and functions decorated with a
 configured transaction boundary. Unreadable or unparseable Python files are

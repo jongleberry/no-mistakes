@@ -10,12 +10,14 @@ pub(super) type Scope = BTreeMap<String, Binding>;
 pub(super) struct Helper {
     pub(super) id: u32,
     pub(super) nested: bool,
+    pub(super) generator: bool,
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum Binding {
     Local,
     Argument,
     ModuleArgument,
+    Deferred(super::generators::Deferred),
     CeleryModule,
     CeleryCls,
     SharedTask,
@@ -132,6 +134,7 @@ pub(super) fn resolve_expr(expr: &Expr, scope: &Scope) -> Option<Binding> {
             b if b.is_external() => Some(Binding::External),
             _ => None,
         },
+        Expr::Generator(_) => super::generators::defer(expr, None),
         Expr::Call(call) => resolve_call(call, scope),
         _ => None,
     }
@@ -139,6 +142,9 @@ pub(super) fn resolve_expr(expr: &Expr, scope: &Scope) -> Option<Binding> {
 
 fn resolve_call(call: &ruff_python_ast::ExprCall, scope: &Scope) -> Option<Binding> {
     match call.func.as_ref() {
+        Expr::Name(n) if !scope.contains_key(n.id.as_str()) => {
+            super::generators::wrapped(n.id.as_str(), call, scope)
+        }
         Expr::Name(n) if scope.get(n.id.as_str()) == Some(&Binding::CeleryCls) => {
             Some(Binding::CeleryApp)
         }
@@ -149,6 +155,9 @@ fn resolve_call(call: &ruff_python_ast::ExprCall, scope: &Scope) -> Option<Bindi
             Some(Binding::CeleryApp)
         }
         func => match resolve_expr(func, scope) {
+            Some(Binding::Helper(h)) if h.generator => {
+                super::generators::defer(&Expr::Call(call.clone()), Some(h))
+            }
             Some(Binding::Uncertain(u)) => resolve_uncertain_call(&u),
             Some(b) if b.is_external() => Some(Binding::External),
             _ => None,

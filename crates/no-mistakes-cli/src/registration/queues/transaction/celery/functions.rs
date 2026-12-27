@@ -9,13 +9,7 @@ use ruff_python_ast::{Decorator, Expr, StmtFunctionDef};
 use ruff_text_size::Ranged;
 
 fn helper_id(node: &StmtFunctionDef) -> Option<u32> {
-    // A generator or coroutine does not execute its body when called.
-    (node.decorator_list.is_empty()
-        && !node.is_async
-        && !ruff_python_ast::helpers::any_over_body(&node.body, |expr| {
-            matches!(expr, Expr::Yield(_) | Expr::YieldFrom(_))
-        }))
-    .then(|| node.start().to_u32())
+    (node.decorator_list.is_empty() && !node.is_async).then(|| node.start().to_u32())
 }
 
 fn task_decorator_binding(
@@ -158,6 +152,7 @@ impl Walker<'_, '_> {
                 Binding::Helper(b::Helper {
                     id,
                     nested: self.in_function,
+                    generator: super::generators::yields(&node.body),
                 })
             })
         }) {

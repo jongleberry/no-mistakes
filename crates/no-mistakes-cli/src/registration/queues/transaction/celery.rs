@@ -2,6 +2,7 @@ mod bindings;
 mod blocks;
 mod calls;
 mod functions;
+mod generators;
 mod helpers;
 mod publish;
 mod roots;
@@ -87,6 +88,7 @@ pub(crate) fn collect(
                     | calls::FindingKind::UnanalyzableRebound
                     | calls::FindingKind::UnanalyzableInitialization
                     | calls::FindingKind::UnanalyzableGlobal
+                    | calls::FindingKind::UnanalyzableConsumption
                     | calls::FindingKind::UnanalyzableBind
                     | calls::FindingKind::UnanalyzableRecursive
                     | calls::FindingKind::UnanalyzableCallable
@@ -104,6 +106,7 @@ pub(crate) fn collect(
                             calls::FindingKind::UnanalyzableInitialization => "Cannot verify Celery enqueues through this helper because module bindings change after the call. Call the helper after module initialization or move the enqueue after commit.".to_owned(),
                             calls::FindingKind::UnanalyzableBind => format!("Cannot verify Celery `.{method}(...)` inside transaction because the task decorator has a dynamic `bind` option. Use a literal boolean or move the call after commit."),
                             calls::FindingKind::UnanalyzableRecursive => "Cannot verify Celery enqueues through a recursive nested helper. Check its recursive calls or move the enqueue after commit.".to_owned(),
+                            calls::FindingKind::UnanalyzableConsumption => "Cannot verify whether this generator publishes a Celery task before commit. Consume it after the transaction or make iteration explicit.".to_owned(),
                             calls::FindingKind::UnanalyzableGlobal => format!("Cannot verify Celery `.{method}(...)` inside transaction because a function can rebind the global receiver. Keep the binding stable or move the call after commit."),
                             calls::FindingKind::UnanalyzableCallable => "Cannot verify Celery enqueues because an earlier call can replace the helper. Keep the callable binding unambiguous or move the call after commit.".to_owned(),
                             calls::FindingKind::UnanalyzableLimit => "Cannot finish checking Celery enqueues because nested helper expansion reached its limit. Simplify the helper call chain or check the remaining calls manually.".to_owned(),

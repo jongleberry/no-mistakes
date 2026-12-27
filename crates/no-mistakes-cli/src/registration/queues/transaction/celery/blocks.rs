@@ -76,6 +76,18 @@ impl Walker<'_, '_> {
     }
 
     pub(super) fn visit_for(&mut self, node: &StmtFor, scope: &mut Scope, in_tx: TxState) -> bool {
+        if !self.collect_only {
+            if let Some((in_tx, out)) = self.effects.destination(in_tx) {
+                super::calls::CallFinder {
+                    source: self.source,
+                    targets: self.targets,
+                    scope,
+                    in_tx,
+                    out,
+                }
+                .consume(&node.iter, true);
+            }
+        }
         self.eval_expr(&node.iter, scope, in_tx, false);
         let non_empty = is_non_empty_iter(&node.iter);
         self.eval_target(&node.target, scope, in_tx, !non_empty);

@@ -1,6 +1,7 @@
 use super::bindings::{Binding, Scope};
 use no_mistakes_dynamodb_engine::python::scope_flow::{hide_target, ScopeBinding};
 use ruff_python_ast::Expr;
+use ruff_text_size::Ranged;
 use std::collections::BTreeSet;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -39,6 +40,7 @@ pub(super) struct CeleryUncertain {
     pub(super) module_argument: bool,
     pub(super) mutable_global: bool,
     pub(super) dynamic_bind: bool,
+    pub(super) deferred: std::collections::BTreeMap<u32, super::generators::Deferred>,
 }
 
 impl CeleryUncertain {
@@ -50,6 +52,7 @@ impl CeleryUncertain {
             && !self.shared_task
             && !self.celery_app
             && self.helpers.is_empty()
+            && self.deferred.is_empty()
             && !self.task
             && !self.external
             && !self.module_argument
@@ -63,6 +66,7 @@ impl CeleryUncertain {
         self.shared_task |= other.shared_task;
         self.celery_app |= other.celery_app;
         self.helpers.extend(other.helpers);
+        self.deferred.extend(other.deferred);
         self.task |= other.task;
         self.bound_task |= other.bound_task;
         self.external |= other.external;
@@ -77,6 +81,9 @@ impl ScopeBinding for Binding {
         let mut u = CeleryUncertain::default();
         match self {
             Self::Local => {}
+            Self::Deferred(body) => {
+                u.deferred.insert(body.0.start().to_u32(), body.clone());
+            }
             Self::ModuleArgument => u.module_argument = true,
             Self::CeleryModule => u.celery_module = true,
             Self::CeleryCls => u.celery_cls = true,

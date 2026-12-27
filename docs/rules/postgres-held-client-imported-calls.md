@@ -407,6 +407,12 @@ identity; each pool constructor creates a distinct pool. Querying the held
 connection handle stays quiet, while a second acquisition or query on the same
 pool, a same-file helper or alias that acquires from that pool, or a call to a
 configured external module while the client may still be held is reported.
+
+In Go, `db.Conn(ctx)` on a `*sql.DB` checks out a connection. Calling `Conn()`
+on a `pgx.Tx`, `*pgxpool.Tx` or `*pgxpool.Conn` returns the connection already
+in use. For example, `tx.Conn().PgConn().CopyFrom(...)` streams data on the
+transaction's connection. A nested `tx.Begin(ctx)` uses a savepoint.
+
 One-arm releases, wrong-pool releases, and releases through an ambiguous handle
 never clear a possible hold. A release that may not run, such as
 `flag and await pool.release(conn)`, leaves the connection held too, unless the test is

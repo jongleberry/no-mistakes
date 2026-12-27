@@ -642,6 +642,12 @@ So are the fields of a variable that shows its struct type, such as
 `db.Pool.Acquire(ctx)` from another package, `pool := getPool()` and
 `s := NewStore()` are not. Pass the pool as a parameter instead:
 `func Load(ctx context.Context, pool *pgxpool.Pool)`.
+
+In Go, `db.Conn(ctx)` on a `*sql.DB` checks out a connection. Calling `Conn()`
+on a `pgx.Tx`, `*pgxpool.Tx` or `*pgxpool.Conn` returns the connection already
+in use. For example, `tx.Conn().PgConn().CopyFrom(...)` streams data on the
+transaction's connection. A nested `tx.Begin(ctx)` uses a savepoint.
+
 After `s := pick()`, where the new Go variable hides an outer `s`, `s.pool` may be
 the pool of the outer one. For "Could not prove pool identity" on `s.pool`, or on
 a call to a function that uses it, run the query on the held connection, or

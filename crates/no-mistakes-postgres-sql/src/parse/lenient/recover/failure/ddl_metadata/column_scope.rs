@@ -11,7 +11,7 @@ const OWN_TABLE_ACTIONS: [&str; 6] = ["ADD", "ALTER", "CLUSTER", "DROP", "RESET"
 
 pub(in super::super) fn column_scope(tokens: &[TokenWithSpan]) -> SqlUnreadColumnScope {
     let code = strip_tokens(tokens);
-    if matches_grammar(&code, regress_alter::storage::parse_column_storage)
+    if super::column_storage(&code)
         || matches_grammar(&code, regress_alter::storage::parse_sequence_values)
     {
         return SqlUnreadColumnScope::Nothing;

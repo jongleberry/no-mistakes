@@ -84,6 +84,9 @@ pub struct FileFacts {
     pub plugin_receiver: Option<String>,
     pub plugin_prefixes: HashMap<String, Option<String>>,
     pub autoloads: Vec<Autoload>,
+    pub express_paths: Vec<(String, RouteSite)>,
+    pub express_mounts: HashMap<usize, ExpressMount>,
+    pub express_factories: HashMap<String, ExpressFactory>,
     pub commonjs_export: Option<String>,
     pub commonjs_mounts: Vec<CommonJsMount>,
     pub evidence_only: bool,
@@ -100,6 +103,19 @@ pub struct FileFacts {
     pub client_calls: Vec<String>,
     pub mounts: Vec<MountSite>,
     pub diagnostics: Vec<(usize, String)>,
+}
+
+#[derive(Debug, Default, Clone)]
+pub struct ExpressFactory {
+    pub returned: Option<String>,
+    pub routers: Vec<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct ExpressMount {
+    pub line: usize,
+    pub factory: bool,
+    pub imported_prefix: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -152,42 +168,5 @@ impl FileFacts {
     }
 }
 
-#[derive(Debug, Clone)]
-pub struct Autoload {
-    pub parent: String,
-    pub line: usize,
-    pub dir: Option<PathBuf>,
-    pub options: Option<DirectoryOptions>,
-}
-
-#[derive(Debug, Clone)]
-pub struct DirectoryOptions {
-    pub prefix: Option<String>,
-    pub outer: String,
-    pub encapsulate: bool,
-    pub append: bool,
-    pub directories: bool,
-    pub params: bool,
-}
-
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-pub enum PluginScope {
-    #[default]
-    Encapsulated,
-    Parent,
-    Unknown,
-}
-
-impl Autoload {
-    pub fn mount_under(&mut self, child: &str, parent: &str, prefix: Option<&str>) {
-        if self.parent != child {
-            return;
-        }
-        self.parent = parent.to_owned();
-        if let (Some(path), Some(opts)) = (prefix, &mut self.options) {
-            opts.outer = super::normalize::join_paths_for_matching(path, &opts.outer);
-        } else {
-            self.options = None;
-        }
-    }
-}
+mod autoload;
+pub use autoload::{Autoload, DirectoryOptions, PluginScope};

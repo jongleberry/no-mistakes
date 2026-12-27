@@ -9,8 +9,7 @@ pub struct DepGraph {
     /// Base canonical graph built from source facts. Vitest setup edges stay
     /// compact until a graph traversal requests adjacency.
     edges: EdgeIndex<NodeId, EdgeKind>,
-    /// Per-file callable roots avoid rescanning the whole callable catalog for
-    /// every selected file/Vitest root.
+    /// Per-file callable roots avoid rescanning the catalog for each Vitest root.
     callable_nodes_by_file: FxHashMap<PathBuf, Vec<NodeId>>,
     callable_export_resolutions: FxHashMap<(PathBuf, String), ExportedCallableResolution>,
     module_files: FxHashMap<String, FxHashSet<PathBuf>>,
@@ -32,6 +31,7 @@ pub struct DepGraph {
     playwright_owners: OnceLock<playwright_ownership::NestedOwners>,
     effective_edges: OnceLock<crate::edge_index::SetupEdgeOverlay<NodeId, EdgeKind>>,
     test_runtime: OnceLock<TestRuntimeEdges>,
+    pub(crate) implicit_initializers: std::collections::BTreeMap<PathBuf, std::collections::BTreeSet<PathBuf>>,
     pub(crate) go: go_graph_facts::GoGraphFacts,
     /// What the Swift facts behind these edges could not read.
     pub(crate) swift_warnings: Vec<crate::swift_api::SwiftWarning>,

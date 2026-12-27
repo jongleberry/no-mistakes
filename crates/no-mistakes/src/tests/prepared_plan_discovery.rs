@@ -35,12 +35,32 @@ impl PreparedTestPlanRequest {
     pub(crate) fn planning_changed_files(&self, framework: Option<TestFramework>) -> Vec<PathBuf> {
         // Prepared resource candidates already include deleted files. Trace their
         // graph nodes even though the files no longer pass the existence check.
-        let removed = self.collected.deleted.iter().filter(|path| {
-            framework == Some(TestFramework::Python)
-                && !path.extension().is_some_and(|ext| ext == "py")
+        let removed = self
+            .collected
+            .deleted
+            .iter()
+            .filter(|path| match framework {
+                Some(TestFramework::Python) => !path.extension().is_some_and(|ext| ext == "py"),
+                Some(TestFramework::Go) => {
+                    !path.extension().is_some_and(|ext| ext == "go")
+                        && !path.file_name().is_some_and(|name| name == "go.mod")
+                }
+                _ => false,
+            });
+        // Manual inputs normally trace the canonical target. A reader can
+        // depend on the link itself, e.g. resolve().with_name("sibling").
+        let links = self.collected.inventory_files.iter().filter(|path| {
+            matches!(
+                framework,
+                None | Some(TestFramework::Python | TestFramework::Go)
+            ) && !self.collected.manual_aliases.is_empty()
+                && self.collected.manual_aliases.contains_key(
+                    &no_mistakes::codebase::ts_source::relative_slash_path(&self.root, path),
+                )
         });
         self.changed_files
             .iter()
+            .chain(links)
             .chain(removed)
             .filter(|path| {
                 let swift_handled = matches!(framework, None | Some(TestFramework::Swift))

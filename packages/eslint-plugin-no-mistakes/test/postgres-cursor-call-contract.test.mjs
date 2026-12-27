@@ -336,6 +336,19 @@ const suite = {
     ),
   ],
   invalid: [
+    cursorCase(fixture(`${RULE}/member-tag.js`), "src/member-tag.js", {
+      ...OPTIONS,
+      trustedSqlTags: [
+        "sql.unsafe",
+        "sql.tools.unsafe",
+        "sql.replaced",
+        "sql.changed",
+        "sql.extra.unsafe",
+      ].map((name) => ({
+        module: "@example/db",
+        name,
+      })),
+    }),
     // reports the configured cursor contract.
     ...invalid.map(({ file, code }) => cursorCase(code, file)),
     // reports TypeScript import-equals cursor calls, dynamic members, and destructures.

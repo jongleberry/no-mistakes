@@ -10,7 +10,7 @@ pub(crate) fn dialect_for(tokens: &[TokenWithSpan]) -> &'static dyn Dialect {
     if tokens.iter().any(|token| {
         matches!(&token.token, Token::Word(word)
             if word.quote_style.is_none()
-                && matches!(word.keyword, Keyword::GENERATED | Keyword::PARTITION))
+                && matches!(word.keyword, Keyword::GENERATED | Keyword::PARTITION | Keyword::ALTER))
     }) {
         &PostgresGeneratedDialect
     } else {
@@ -20,6 +20,13 @@ pub(crate) fn dialect_for(tokens: &[TokenWithSpan]) -> &'static dyn Dialect {
 
 impl Dialect for PostgresGeneratedDialect {
     postgres_common!();
+
+    fn parse_statement(
+        &self,
+        parser: &mut Parser,
+    ) -> Option<Result<sqlparser::ast::Statement, ParserError>> {
+        crate::parse::ddl_compat::column_settings(parser)
+    }
 
     fn get_next_precedence(&self, parser: &Parser) -> Option<Result<u8, ParserError>> {
         PostgreSqlDialect {}.get_next_precedence(parser)

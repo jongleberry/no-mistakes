@@ -33,7 +33,8 @@ fn emit_lang_edges(
         correspondence,
     };
     for (source, file) in facts.files.values().enumerate() {
-        for import in &file.imports {
+        let imports = if import_kind == EdgeKind::PhpUse { &file.path_modules } else { &file.imports };
+        for import in imports {
             let modules = imported_modules(facts, file, import, import_kind).into_iter();
             for targets in modules.filter_map(|module| facts.files_by_module.get(module)) {
                 let scoped: std::collections::BTreeSet<_> = targets
@@ -71,12 +72,11 @@ fn emit_lang_edges(
                 let targets: BTreeSet<_> = names.values().flatten().collect();
                 push_file_edges(edges, &file.path, targets, ref_kind, interner);
             }
-        } else {
+        } else if ref_kind != EdgeKind::PhpUse {
             references.emit(source, edges);
         }
     }
 }
-
 include!("reference_targets.rs");
 
 fn emit_go_package_edges(facts: &LangFactMap, edges: &mut Vec<Edge>, interner: &PathInterner) {
@@ -86,11 +86,7 @@ fn emit_go_package_edges(facts: &LangFactMap, edges: &mut Vec<Edge>, interner: &
             PackageLink::Tested => EdgeKind::GoImport,
             PackageLink::Used => EdgeKind::GoReference,
         };
-        edges.push((
-            NodeId::file_in(interner, source),
-            NodeId::file_in(interner, target),
-            kind,
-        ));
+        edges.push((NodeId::file_in(interner, source), NodeId::file_in(interner, target), kind));
     });
 }
 

@@ -129,6 +129,7 @@
             playwright_owners: Default::default(),
             effective_edges: OnceLock::new(),
             test_runtime: OnceLock::new(),
+            implicit_initializers: fact_diagnostics.implicit_initializers,
             go: fact_diagnostics.go,
             swift_warnings: edge_inputs.swift_facts.map_or_else(Vec::new, |facts| crate::swift_api::collect_warnings(root, facts)),
             route_gaps: edge_inputs.route_projection.finish(),

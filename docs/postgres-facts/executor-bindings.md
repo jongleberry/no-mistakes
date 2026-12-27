@@ -30,7 +30,7 @@ finding.
 | `executorNames`        | Empty without a module; `query`, `read`, `write` with a module                          |
 | `executorFactoryNames` | Empty; factory imports whose call result bound to a local is an executor in its block   |
 | `executorTypeNames`    | Empty; imported types proving annotated parameters and guarded delayed locals        |
-| `trustedSqlTags`       | Empty; named imports of `name` from `module` or its subpaths are parameterized SQL tags |
+| `trustedSqlTags`       | Empty; named exports or exact member paths such as `sql.unsafe` from `module` or its subpaths are parameterized SQL tags |
 
 Without a module, only explicitly configured names match named imports from
 any module. `executorFactoryNames` and `executorTypeNames` add executors that are

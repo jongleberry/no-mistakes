@@ -167,6 +167,9 @@ job. That job can declare `needs:` on the tolerated setup job.
 
 After an intervening action or command that
 could change the checkout, the original script contents are uncertain.
+The rule still checks the original file for possible runner writes after
+steps such as `actions/setup-node` or `npm ci`. It cannot use that file to
+prove a subsequent check runs.
 
 An implicit shell does not count for statically Windows-labeled runners
 (`windows-*` or a self-hosted `windows` label), because GitHub Actions defaults

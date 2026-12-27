@@ -4,6 +4,7 @@ use crate::server_routes::route_paths::RoutePaths;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
+pub(super) mod express;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 pub(super) mod test_support;
 
@@ -50,11 +51,14 @@ pub(super) fn resolve_mounts_with_resolver<'a>(
                 requires_parent: false,
             });
         }
-        if file.evidence_only {
-            continue;
-        }
+
         for (index, mount) in file.mounts.iter().enumerate() {
-            if visited.contains(&(path, index)) {
+            if let Some(site) = file.express_mounts.get(&index) {
+                let input = (path, mount, site);
+                express::resolve_mount(input, facts, imports, resolver, &mut mounts, &mut warn);
+                continue;
+            }
+            if file.evidence_only || visited.contains(&(path, index)) {
                 continue;
             }
             if let Some((child_file, child)) =
@@ -79,8 +83,8 @@ pub(super) fn prefixes_for(
     facts: &HashMap<PathBuf, FileFacts>,
     mounts: &[ResolvedMount],
 ) -> Vec<RoutePaths> {
-    let own_prefixes = facts
-        .get(&site.file)
+    let file = facts.get(&site.file);
+    let own_prefixes = file
         .and_then(|file| file.bindings.get(&site.binding))
         .map(|binding| binding.prefixes.clone())
         .filter(|prefixes| !prefixes.is_empty())
@@ -164,18 +168,10 @@ impl MountPrefixWalk<'_> {
                 Some(path) => prefix.prepend(path),
                 None => prefix,
             };
-            let exported_parent =
-                owner.and_then(|facts| facts.commonjs_export.as_ref()) == Some(&mount.parent);
-            let nested = exported_parent
-                || mount.requires_parent
+            let nested = mount.requires_parent
                 || koa.is_some()
                 || parent.is_some_and(|p| p.framework == super::Framework::Hono);
-            if !nested
-                || !self
-                    .mounts
-                    .iter()
-                    .any(|m| m.child_file == mount.parent_file && m.child == mount.parent)
-            {
+            if child::emits_prefix(owner, mount, self.mounts, nested) {
                 self.out.push(prefix.clone());
             }
             if let Some(parent) = parent.filter(|_| koa.is_none()) {

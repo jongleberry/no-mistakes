@@ -2,6 +2,7 @@ use super::{prepared_plan::PreparedTestPlanRequest, PlanArgs, TestFramework, Tes
 use crate::config::v2::schema::UnresolvedTestConfig;
 use anyhow::Result;
 use no_mistakes::codebase::ts_resolver::TsConfigDiagnosticKind;
+use no_mistakes_invocation::RepoPath;
 use std::collections::BTreeSet;
 
 pub(super) fn warning_type(kind: TsConfigDiagnosticKind) -> &'static str {
@@ -15,6 +16,7 @@ pub(super) fn warning_type(kind: TsConfigDiagnosticKind) -> &'static str {
         TsConfigDiagnosticKind::UnanalyzableGoSource => "unanalyzable-go-source",
         TsConfigDiagnosticKind::UnreadableSource => "unreadable-source",
         TsConfigDiagnosticKind::UnreadRustInclude => "unread-rust-include",
+        TsConfigDiagnosticKind::UnconfiguredLanguage => "unconfigured-language",
         TsConfigDiagnosticKind::UnreadableLaunchFolder => "unreadable-launch-folder",
         TsConfigDiagnosticKind::ComputedImport => "computed-import",
         TsConfigDiagnosticKind::OmittedServerRoute => "omitted-server-route",
@@ -70,6 +72,14 @@ pub(super) fn apply(
     plan: &mut TestPlan,
 ) -> Result<()> {
     jest::apply(args, prepared, plan);
+    plan.warnings.extend(package_warnings(
+        &prepared.root,
+        &prepared.config,
+        &prepared.visible_paths.source_store_for(&prepared.root),
+        Some(prepared),
+        args.framework == Some(TestFramework::Cargo),
+        &plan.changed_files,
+    )?);
     if args.direct_test_owner {
         return Ok(());
     }
@@ -144,4 +154,47 @@ impl PreparedTestPlanRequest {
             .map(|(file, line, message)| warning(file, line, message))
             .collect())
     }
+}
+
+pub(crate) fn package_warnings(
+    root: &std::path::Path,
+    config: &crate::config::v2::NoMistakesConfig,
+    sources: &crate::codebase::ts_source::SourceStore,
+    prepared: Option<&PreparedTestPlanRequest>,
+    discovers_cargo: bool,
+    files: &[String],
+) -> Result<Vec<Warning>> {
+    let mut warnings = Vec::new();
+    for file in files {
+        let path = crate::config::resolve(root, std::path::Path::new(file));
+        let mut cargo = None;
+        if file.ends_with(".rs") {
+            let packages = &config.tests.rust.packages;
+            if discovers_cargo
+                && packages.is_empty()
+                && sources
+                    .inventory()
+                    .id_for_path(&RepoPath::resolve_os_path(root, "Cargo.toml"))
+                    .is_some()
+            {
+                continue;
+            }
+            if !packages.is_empty() {
+                if let Some(request) = prepared {
+                    cargo = Some(request.graph()?.rust_test_facts());
+                }
+            }
+        }
+        if let Some(message) =
+            crate::codebase::lang_frontends::package_scope::gap(root, config, &path, sources, cargo)
+        {
+            warnings.push(Warning {
+                r#type: warning_type(TsConfigDiagnosticKind::UnconfiguredLanguage).into(),
+                file: file.clone(),
+                message,
+                line: None,
+            });
+        }
+    }
+    Ok(warnings)
 }

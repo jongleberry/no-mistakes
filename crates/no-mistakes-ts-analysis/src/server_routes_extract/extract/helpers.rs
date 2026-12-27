@@ -18,6 +18,9 @@ impl<'a> ServerRouteVisitor<'a> {
             self.record_commonjs_module(name, source);
         }
         if let Some(binding) = self.binding_from_expr(init) {
+            if binding.framework == Framework::Express {
+                self.const_strings.mark_router(name);
+            }
             self.facts.bindings.insert(name.to_owned(), binding);
         }
         self.bind_hono_chain(name, init);

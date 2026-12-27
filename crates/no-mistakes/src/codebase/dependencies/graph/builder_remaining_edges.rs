@@ -1,3 +1,5 @@
+mod native_resources;
+
 include!("builder_workflow_topology.rs");
 
 fn with_observer_and_timing<T>(
@@ -155,6 +157,9 @@ fn collect_remaining_edges(
     })?;
     crate::invocation::check_timeout()?;
     crate::perf_trace::trace("graph.language_frontends", || {
+        if plan.resources {
+            native_resources::merge(edge_inputs, session, sources, forward);
+        }
         if edge_inputs.plan.collects_language_frontends() {
             merge_language_frontend_edges(edge_inputs, session, sources, forward, supplemental_references);
         }

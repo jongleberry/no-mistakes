@@ -1,0 +1,6 @@
+filesystem:
+  followBuildOutput: true
+  skipDirectories: [coverage]
+tests:
+  vitest:
+    configs: [runner.config.ts]

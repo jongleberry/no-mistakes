@@ -9,7 +9,7 @@ fn build_report_with_session(
 ) -> ProjectReport {
     let visible = facts.keys().cloned().collect::<crate::fx::PathSet>();
     let resolver = ImportResolver::new_in_session(&prepared.tsconfig, Some(&visible), &prepared.session);
-    build_report_with_resolver_and_calls(
+    build_report_and_relationships(
         &prepared.root,
         facts,
         native_calls,
@@ -19,7 +19,7 @@ fn build_report_with_session(
             prepared: &prepared.client_relationships,
         }),
         &resolver,
-    )
+    ).0
 }
 
 pub(super) fn build_report_with_resolver(
@@ -29,17 +29,7 @@ pub(super) fn build_report_with_resolver(
     resolver: &dyn ImportResolution,
 ) -> ProjectReport {
     let empty = HashMap::new();
-    build_report_with_resolver_and_calls(root, facts, &empty, client_inputs, resolver)
-}
-
-fn build_report_with_resolver_and_calls(
-    root: &Path,
-    facts: &HashMap<PathBuf, FileFacts>,
-    native_calls: &HashMap<PathBuf, Vec<crate::codebase::lang_frontends::NativeHttpCallFact>>,
-    client_inputs: Option<ClientRelationshipInputs<'_>>,
-    resolver: &dyn ImportResolution,
-) -> ProjectReport {
-    build_report_and_relationships(root, facts, native_calls, client_inputs, resolver).0
+    build_report_and_relationships(root, facts, &empty, client_inputs, resolver).0
 }
 
 pub(super) fn build_prepared_report(
@@ -113,7 +103,10 @@ fn build_report_and_relationships(
         let imported = super::hono_imports::imported_routes(
             root, path, file_facts, facts, &mut imports, resolver, &mut diagnostics,
         );
-        for site in file_facts.routes.iter().chain(&imported) {
+        let express = super::mounts::express::routes(
+            root, path, file_facts, facts, &mut imports, resolver, &mut diagnostics,
+        );
+        for site in file_facts.routes.iter().chain(&imported).chain(&express) {
             for route in expand_site(root, site, facts, &mounts) {
                 let relationship = RelationshipEdge {
                     from: RelationshipNode::File(crate::config::resolve(

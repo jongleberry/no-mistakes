@@ -1,5 +1,5 @@
 use super::super::helpers::const_string;
-use super::{lookup, Callable, ConstStringScopes, LocalValue};
+use super::{lookup, Callable, ConstStringScopes, HonoExport, LocalValue};
 use oxc_ast::ast::{BindingPattern, Expression};
 
 impl ConstStringScopes {
@@ -29,10 +29,16 @@ impl ConstStringScopes {
                     Some(LocalValue::Function(Callable::Factory(value))) => {
                         LocalValue::Function(Callable::Direct(value.clone()))
                     }
-                    _ => LocalValue::Unknown,
+                    Some(LocalValue::Function(Callable::Direct(HonoExport::PathBuilder(_)))) => {
+                        LocalValue::DynamicPath
+                    }
+                    _ => LocalValue::SavedCall(id.name.to_string()),
                 },
                 _ => LocalValue::Unknown,
             },
+            Some(Expression::TemplateLiteral(t)) if !t.expressions.is_empty() => {
+                LocalValue::DynamicPath
+            }
             Some(Expression::NewExpression(new)) if matches!(&new.callee, Expression::Identifier(ctor) if ctor.name == "URLSearchParams") => {
                 LocalValue::SearchParams
             }

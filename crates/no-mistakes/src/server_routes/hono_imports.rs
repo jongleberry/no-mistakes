@@ -15,7 +15,7 @@ pub(super) struct ImportIndex<'a> {
 }
 
 impl<'a> ImportIndex<'a> {
-    fn get(
+    pub(super) fn get(
         &mut self,
         path: &'a Path,
         file: &'a FileFacts,
@@ -94,7 +94,7 @@ pub(super) fn imported_routes<'a>(
 
 // Keep the exported name with its module. A barrel can forward several
 // distinct names through the same file, including back through itself.
-fn resolve_export<'a>(
+pub(super) fn resolve_export<'a>(
     path: &Path,
     import: &'a ImportBinding,
     member: Option<&'a str>,

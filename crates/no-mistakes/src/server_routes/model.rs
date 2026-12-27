@@ -109,6 +109,8 @@ pub(super) fn mount_evidence(routes: &FileFacts) -> FileFacts {
         plugin_assignments: routes.plugin_assignments.clone(),
         plugin_receiver: routes.plugin_receiver.clone(),
         plugin_prefixes: routes.plugin_prefixes.clone(),
+        express_factories: routes.express_factories.clone(),
+        express_mounts: routes.express_mounts.clone(),
         commonjs_mounts: routes.commonjs_mounts.clone(),
         commonjs_export: super::mounts::child::commonjs_export(routes),
         route_bindings: routes.route_bindings.clone(),

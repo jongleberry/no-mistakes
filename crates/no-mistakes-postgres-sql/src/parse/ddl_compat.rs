@@ -15,6 +15,7 @@ mod merge_default;
 pub(crate) use materialized_view::suffix_start as data_suffix;
 pub(crate) use merge_default::{is_default_values, prepare_merge_defaults};
 mod metadata;
+pub(crate) use metadata::column_settings;
 mod sequence;
 mod set_schema;
 pub(crate) use index_only::has_only as create_index_has_only;

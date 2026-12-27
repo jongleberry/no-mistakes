@@ -1,0 +1,30 @@
+rules:
+  - name: Inventory
+    rule: finite-set-consistency
+    scope: repository
+    options:
+      sets:
+        - {name: Ticket, file: Ticket.mts, kind: ts-literal-union, target: Ticket, property: state}
+        - {name: Response, file: Response.mts, kind: ts-literal-union, target: Response, property: state}
+        - {name: Expected, file: Expected.mts, kind: ts-literal-union, target: Expected}
+        - {name: Missing, file: Missing.mts, kind: ts-literal-union, target: Missing, property: state}
+        - {name: Optional, file: Optional.mts, kind: ts-literal-union, target: Optional, property: state}
+        - {name: Computed, file: Computed.mts, kind: ts-literal-union, target: Computed, property: state}
+        - {name: Nested, file: Nested.mts, kind: ts-literal-union, target: Nested, property: state}
+        - {name: Mixed, file: Mixed.mts, kind: ts-literal-union, target: Mixed, property: state}
+        - {name: Duplicate, file: Duplicate.mts, kind: ts-literal-union, target: Duplicate, property: state}
+        - {name: Generic, file: Generic.mts, kind: ts-literal-union, target: Generic, property: state}
+        - {name: Urgency, file: Ticket.mts, kind: ts-literal-union, target: Ticket, property: urgency}
+        - {name: Named, file: Response.mts, kind: ts-literal-union, target: Named, property: state}
+      comparisons:
+        - {left: Named, right: Expected}
+        - {left: Urgency, right: Expected}
+        - {left: Ticket, right: Expected}
+        - {left: Response, right: Expected}
+        - {left: Missing, right: Expected}
+        - {left: Optional, right: Expected}
+        - {left: Computed, right: Expected}
+        - {left: Nested, right: Expected}
+        - {left: Mixed, right: Expected}
+        - {left: Duplicate, right: Expected}
+        - {left: Generic, right: Expected}

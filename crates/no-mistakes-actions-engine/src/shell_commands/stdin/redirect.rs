@@ -20,7 +20,10 @@ pub(super) struct RedirectState {
     pub(super) unsafe_file: bool,
 }
 
-fn redirect_parts<'a>(source: &'a Text, redirect: Node<'a>) -> (Option<&'a str>, Option<&'a str>) {
+pub(super) fn redirect_parts<'a>(
+    source: &'a Text,
+    redirect: Node<'a>,
+) -> (Option<&'a str>, Option<&'a str>) {
     let (mut fd, mut op) = (None, None);
     for child in redirect.children(&mut redirect.walk()) {
         match child.kind() {

@@ -317,3 +317,17 @@ fn postgres_python_psycopg_binds_lookup_check_json_snapshot() {
     assert_eq!(findings[0]["line"], 7);
     assert_eq!(findings[0]["target"], "offset");
 }
+
+#[test]
+fn python_sql_files_check_json_snapshot() {
+    let root = rules_path("postgres-no-offset", "fixture", "python-files");
+    let cases = [
+        ("default", ".no-mistakes.yml"),
+        ("ignore", ".ignore.yml"),
+        ("advise", ".advise.yml"),
+    ];
+    super::check_json_snapshot::assert_saved_fixture(
+        "python_sql_files",
+        &cases.map(|(label, file)| (label, root.clone(), root.join(file))),
+    );
+}

@@ -26,7 +26,8 @@ impl Recovery {
     pub fn parse<'a>(
         &mut self,
         source: &str,
-        prepared: PreparedSql<'a>,
+        translated: &'a mut String,
+        mut prepared: PreparedSql<'a>,
         plan: &SqlDemand,
         schema_selected: bool,
         dml_selected: bool,
@@ -38,7 +39,16 @@ impl Recovery {
             complete_utility_recovery,
             complete_standalone_utility_recovery,
         } = self;
-        let parsed = prepared.parse_policy_with_locations(Some(statement_locations));
+        // Prefer native SQL so a modulo expression such as id%s stays intact.
+        let mut parsed = prepared.parse_policy_with_locations(Some(statement_locations));
+        if parsed.is_err() {
+            if let Some(sql) = super::super::python_sql::file_parameters(source) {
+                *translated = sql;
+                prepared = PreparedSql::new(translated);
+                statement_locations.clear();
+                parsed = prepared.parse_policy_with_locations(Some(statement_locations));
+            }
+        }
         let failed = parsed.is_err();
         let (statements, functions, failures, statement_sources, statement_complete) = match parsed
         {

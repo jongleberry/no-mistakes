@@ -58,7 +58,7 @@ impl<'a> ServerRouteVisitor<'a> {
             );
         if !binding.map_or(callback, |b| b.framework == Framework::Fastify) {
             return false;
-        };
+        }
         match member.property.name.as_str() {
             "route" => {
                 if let Some((method, url)) = route_options(call) {

@@ -838,7 +838,31 @@ rule:
         stopBy:
           not:
             kind: attribute_item
-    - kind: mod_item`;
+    - kind: mod_item
+---
+id: conditional-path
+language: rust
+rule:
+  kind: string_literal
+  follows:
+    regex: '^=$'
+    follows:
+      kind: identifier
+      regex: '^path$'
+  inside:
+    kind: attribute_item
+    stopBy: end
+    has:
+      kind: attribute
+      has:
+        kind: identifier
+        regex: '^cfg_attr$'
+    precedes:
+      kind: mod_item
+      pattern: $MOD
+      stopBy:
+        not:
+          kind: attribute_item`;
 
 // Parse only files reached by a cross-crate #[path], in batches by depth.
 // Explicit paths reset the module directory. Ordinary foo.rs and foo/mod.rs
@@ -861,27 +885,44 @@ function recordNestedModules(ctx) {
     );
     const matches = Map.groupBy(JSON.parse(stdout || "[]"), (m) => m.file.replaceAll("\\", "/"));
     for (const entry of batch) {
-      const parents = [];
-      const items = matches.get(entry.file) ?? [];
-      items.sort((a, b) => a.range.byteOffset.start - b.range.byteOffset.start);
-      for (const item of items) {
-        while (parents.length && !isWithinRange(item, parents.at(-1).item)) parents.pop();
-        const dir = parents.at(-1)?.dir ?? entry.dir;
-        const { NAME, VAL } = item.metaVariables.single;
-        const name = NAME.text.replace(/^r#/, "");
-        const base = resolveRepoRelative(dir, VAL ? unquoteRustString(VAL.text) : name);
+      enqueueChildren(ctx, entry, matches.get(entry.file) ?? []);
+    }
+  }
+}
+
+function enqueueChildren(ctx, entry, items) {
+  const parents = [];
+  // CI must cover both outcomes of cfg_attr, including multiple alternatives.
+  const conditional = Map.groupBy(
+    items.filter((m) => m.ruleId === "conditional-path"),
+    (m) => m.metaVariables.single.MOD.range.byteOffset.start,
+  );
+  items.sort((a, b) => a.range.byteOffset.start - b.range.byteOffset.start);
+  for (const item of items) {
+    if (item.ruleId !== "module") continue;
+    while (parents.length && !isWithinRange(item, parents.at(-1).item)) parents.pop();
+    const { NAME, VAL } = item.metaVariables.single;
+    const name = NAME.text.replace(/^r#/, "");
+    const overrides = conditional.get(item.range.byteOffset.start) ?? [];
+    const dirs = new Set();
+    for (const attr of [VAL, ...overrides]) {
+      // Outside inline modules, explicit paths are relative to the source file,
+      // whereas ordinary children of foo.rs live under foo/.
+      const roots = parents.at(-1)?.dirs ?? [attr ? path.posix.dirname(entry.file) : entry.dir];
+      for (const dir of roots) {
+        const base = resolveRepoRelative(dir, attr ? unquoteRustString(attr.text) : name);
         if (!base) continue;
         if (!item.text.endsWith(";")) {
-          parents.push({ item, dir: base });
+          dirs.add(base);
           continue;
         }
-        const candidates = VAL ? [base] : [`${base}.rs`, `${base}/mod.rs`];
-        for (const file of candidates) {
+        for (const file of attr ? [base] : [`${base}.rs`, `${base}/mod.rs`]) {
           recordOwnerPath(ctx, file, entry.owner, { compile: true });
-          ctx.modules.push({ file, dir: VAL ? path.posix.dirname(file) : base, owner: entry.owner });
+          ctx.modules.push({ file, dir: attr ? path.posix.dirname(file) : base, owner: entry.owner });
         }
       }
     }
+    if (dirs.size) parents.push({ item, dirs });
   }
 }
 

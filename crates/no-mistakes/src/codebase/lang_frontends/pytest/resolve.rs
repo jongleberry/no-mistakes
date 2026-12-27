@@ -78,7 +78,7 @@ pub(in crate::codebase::lang_frontends) fn link(
     // Pytest imports each regular package up to the first missing initializer.
     let test_packages = files
         .iter()
-        .filter(|(_, file)| matches!(file.kind, Kind::Test(_)))
+        .filter(|(_, file)| matches!(file.kind, Kind::Test(_) | Kind::Conftest))
         .flat_map(|(path, _)| {
             path.ancestors()
                 .skip(1)

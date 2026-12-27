@@ -36,11 +36,35 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "offset"
         },
         {
+          "file": "app/atomic.py",
+          "line": 6,
+          "message": "app/atomic.py:6: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cursor.execute(\"SELECT id FROM a LIMIT 10 OFFSET 20\")",
+          "target": "offset"
+        },
+        {
           "file": "app/driver.py",
           "line": 6,
           "message": "app/driver.py:6: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
           "rule": "postgres-no-offset",
           "sourceLine": "cursor.execute(\"SELECT id FROM a ORDER BY id LIMIT 10 OFFSET 20\")",
+          "target": "offset"
+        },
+        {
+          "file": "app/flow.py",
+          "line": 11,
+          "message": "app/flow.py:11: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cursor.execute(query)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "app/flow.py",
+          "line": 13,
+          "message": "app/flow.py:13: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cursor.execute(\"SELECT id FROM a LIMIT 10 OFFSET 20\")",
           "target": "offset"
         },
         {

@@ -37,7 +37,7 @@ impl Collector<'_> {
     ) {
         for statement in body {
             let incoming = match statement {
-                Stmt::With(statement) if !statement.is_async => Some(names.clone()),
+                Stmt::With(_) => Some(names.clone()),
                 _ => None,
             };
             let mut walk = BindingVisitor {
@@ -72,8 +72,22 @@ impl<'ast> Visitor<'ast> for BindingVisitor<'_, '_, 'ast> {
                 self.collector
                     .block(body, &mut Scope::new(), Some(outer), self.deferred);
             }
-            _ if self.incoming.is_some() => self.collector.statements(body, self.names),
-            _ => self.collector.statements(body, &mut Scope::new()),
+            Stmt::With(_) => {
+                self.collector
+                    .block(body, self.names, self.class_outer, self.deferred)
+            }
+            _ => {
+                if let Stmt::For(loop_) = self.statement {
+                    names::hide_target(self.names, &loop_.target);
+                }
+                // A branch may never run. Its new bindings cannot escape, but
+                // a possible replacement invalidates the old proof.
+                let mut branch = self.names.clone();
+                self.collector
+                    .block(body, &mut branch, self.class_outer, self.deferred);
+                self.names
+                    .retain(|name, proof| branch.get(name) == Some(proof));
+            }
         }
     }
 
@@ -89,20 +103,22 @@ impl<'ast> Visitor<'ast> for BindingVisitor<'_, '_, 'ast> {
             Some(names::Binding::Connection(_) | names::Binding::Cursor(_)) => {
                 names::retain_factories(incoming);
             }
-            _ => {
-                self.names.clear();
-                incoming.clear();
-            }
+            _ => {}
         }
         if let Some(target) = &item.optional_vars {
             names::assign(self.names, target, binding);
         }
     }
 
-    fn visit_match_case(&mut self, case: &'ast ruff_python_ast::MatchCase) {
-        let saved = self.names.clone();
-        visitor::walk_match_case(self, case);
-        *self.names = saved;
+    fn visit_except_handler(&mut self, handler: &'ast ruff_python_ast::ExceptHandler) {
+        let ruff_python_ast::ExceptHandler::ExceptHandler(handler) = handler;
+        if let Some(exception) = &handler.type_ {
+            self.visit_expr(exception);
+        }
+        if let Some(name) = &handler.name {
+            self.names.remove(name.as_str());
+        }
+        self.visit_body(&handler.body);
     }
 
     fn visit_pattern(&mut self, pattern: &'ast Pattern) {
@@ -137,12 +153,12 @@ impl BindingVisitor<'_, '_, '_> {
                     names::assign(self.names, &assign.target, binding);
                 }
             }
-            Stmt::With(_) => match &self.incoming {
-                Some(incoming) => self
-                    .names
-                    .retain(|name, proof| incoming.get(name) == Some(proof)),
-                None => self.names.clear(),
-            },
+            Stmt::With(_) => {
+                if let Some(incoming) = &self.incoming {
+                    self.names
+                        .retain(|name, proof| incoming.get(name) == Some(proof));
+                }
+            }
             Stmt::ClassDef(class) => {
                 self.names.remove(class.name.as_str());
             }
@@ -155,8 +171,8 @@ impl BindingVisitor<'_, '_, '_> {
                     names::hide_target(self.names, target);
                 }
             }
-            Stmt::Assert(_) | Stmt::Expr(_) | Stmt::Pass(_) => {}
-            _ => self.names.clear(),
+            Stmt::TypeAlias(alias) => names::hide_target(self.names, &alias.name),
+            _ => {}
         }
     }
 }

@@ -1,6 +1,20 @@
 use super::check_json_snapshot::{assert_saved_fixture_report, rules_path};
 
 #[test]
+fn python_imported_cursor_profiles() {
+    let root = rules_path("postgres-no-offset", "fixture", "python-imports");
+    let report = assert_saved_fixture_report(
+        "python_imported_cursors",
+        &[("imports", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let rows = report["imports"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(rows.len(), 9, "{rows:?}");
+    assert!(rows.iter().all(|row| row["file"] != "app/other.py"));
+}
+
+#[test]
 fn postgres_python_psycopg_check_json_snapshot() {
     let root = rules_path("postgres-no-offset", "fixture", "python-psycopg");
     let report = assert_saved_fixture_report(
@@ -316,18 +330,4 @@ fn postgres_python_psycopg_binds_lookup_check_json_snapshot() {
     assert_eq!(findings.len(), 1, "{findings:?}");
     assert_eq!(findings[0]["line"], 7);
     assert_eq!(findings[0]["target"], "offset");
-}
-
-#[test]
-fn python_imported_cursor_profiles() {
-    let root = rules_path("postgres-no-offset", "fixture", "python-imports");
-    let report = assert_saved_fixture_report(
-        "python_imported_cursors",
-        &[("imports", root.clone(), root.join(".no-mistakes.yml"))],
-        &[],
-        &[],
-    );
-    let rows = report["imports"]["report"]["rules"].as_array().unwrap();
-    assert_eq!(rows.len(), 6, "{rows:?}");
-    assert!(rows.iter().all(|row| row["file"] != "app/other.py"));
 }

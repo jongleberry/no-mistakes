@@ -1298,8 +1298,10 @@ on the proven cursor is reported. Other objects with a `cursor()` method are
 outside this profile.
 
 The analyzer visits function and class definitions inside `if`, `try`, `with`,
-`for`, `while`, and `match` bodies. It starts with a fresh scope in a branching
-body and derives proof from imports and assignments inside it.
+`for`, `while`, and `match` bodies. Visible bindings carry into these bodies,
+including a Django cursor inside `with transaction.atomic():`. A possible
+reassignment removes the affected proof after the block. Local re-exports
+and custom factories need a direct driver import to establish a receiver.
 
 For `execute`, pass a literal SQL string by position or as `query=`. Bind
 arguments go second or by name: `params=` for `psycopg`, `vars=` for

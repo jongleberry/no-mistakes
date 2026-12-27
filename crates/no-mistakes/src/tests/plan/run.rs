@@ -1,6 +1,7 @@
 use super::{generate_plan_and_request, PlanArgs};
 use crate::tests::PlanFormat;
 use anyhow::Result;
+use std::io;
 use std::process::ExitCode;
 
 pub(crate) fn run(args: PlanArgs) -> Result<ExitCode> {
@@ -16,7 +17,7 @@ pub(crate) fn run(args: PlanArgs) -> Result<ExitCode> {
         args.format.unwrap_or(PlanFormat::Json)
     };
     let output = crate::perf_trace::trace("tests_plan.render", || {
-        super::super::plan_output::render(&plan, format, "tests plan")
+        super::super::plan_output::prepare(&plan, format, "tests plan")
     });
     crate::invocation::commit_timeout()?;
     // Before a failed render: the warning can name the tests that made it fail.
@@ -27,8 +28,7 @@ pub(crate) fn run(args: PlanArgs) -> Result<ExitCode> {
         if matches!(format, PlanFormat::Commands | PlanFormat::Paths) {
             crate::tests::stderr_warnings::print(&plan.warnings);
         }
-        print!("{}", output?);
-        anyhow::Ok(())
+        output?.write(io::BufWriter::new(io::stdout().lock()))
     })?;
     Ok(ExitCode::SUCCESS)
 }

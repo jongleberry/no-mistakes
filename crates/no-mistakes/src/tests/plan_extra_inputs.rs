@@ -7,7 +7,8 @@ pub(crate) fn trace_deleted_files(
     warnings: &mut Vec<Warning>,
     warnings_seen: &mut HashSet<WarningKey>,
 ) {
-    for deleted in &import_deletions(prepared) {
+    let deletions = import_deletions(prepared);
+    for deleted in &deletions {
         crate::tests::storage_candidates::select(root, graph, test_filter, deleted, selected_map);
         let start_node = NodeId::file(deleted.clone());
         let rel_deleted = relative_path(root, deleted);
@@ -17,8 +18,21 @@ pub(crate) fn trace_deleted_files(
                     continue;
                 };
                 let hooks = &mut deleted_imports::HookScope::Generic;
-                trace_deleted_importer(neighbor_path, &rel_deleted, graph, test_filter, root, selected_map, hooks);
+                trace_deleted_importer(
+                    neighbor_path,
+                    &rel_deleted,
+                    graph,
+                    test_filter,
+                    root,
+                    selected_map,
+                    hooks,
+                );
             }
+        }
+    }
+    if !deletions.is_empty() {
+        for test in selected_map.values_mut() {
+            test.dedup_reasons_from(0);
         }
     }
     // A manual input has no diff status, even when its tracked file is missing.
@@ -51,42 +65,7 @@ fn trace_deleted_importer(
     add_deleted_transitive(importer, deleted, graph, test_filter, root, selected, hooks);
 }
 
-fn owner_widened_neighbor_allowed(
-    root: &Path,
-    test_filter: &TestFileFilter,
-    graph: &DepGraph,
-    (owner, neighbor): (&NodeId, &NodeId),
-    neighbors: crate::codebase::dependencies::graph::DepNeighbors<'_>,
-) -> bool {
-    let (NodeId::File(declaration), NodeId::File(path)) = (owner, neighbor) else {
-        return false;
-    };
-    // An intermediate declaration may re-export the changed symbol. Its
-    // possible reader has only a file link, even when it exports a function.
-    test_filter.is_match(root, path)
-        || graph.may_read_versioned_declaration(path, declaration)
-        || (!has_symbol_neighbor_for_file(path, neighbors) && !file_has_owned_symbol(graph, path))
-}
-
-fn has_symbol_neighbor_for_file(
-    path: &Path,
-    neighbors: crate::codebase::dependencies::graph::DepNeighbors<'_>,
-) -> bool {
-    neighbors.iter().any(
-        |(candidate, _)| matches!(candidate, NodeId::Symbol { file, .. } if file.as_ref() == path),
-    )
-}
-
-fn file_has_owned_symbol(graph: &DepGraph, path: &Path) -> bool {
-    let file = path.to_path_buf();
-    graph
-        .dependencies_of_node(&NodeId::file(file.clone()))
-        .is_some_and(|deps| {
-            deps.iter().any(|(candidate, _)| {
-                matches!(candidate, NodeId::Symbol { file: symbol_file, .. } if symbol_file.as_ref() == file.as_path())
-            })
-        })
-}
+include!("plan_extra_inputs/neighbors.rs");
 
 fn add_deleted_direct(
     neighbor_path: &Path,
@@ -95,12 +74,12 @@ fn add_deleted_direct(
     selected_map: &mut HashMap<PathBuf, SelectedTest>,
 ) {
     let rel_test = relative_path(root, neighbor_path);
-    let reason = ImpactReason {
-        changed_file: rel_deleted.to_string(),
-        path: vec![rel_deleted.to_string(), rel_test.clone()],
-        via: vec!["deleted-dependency".to_string()],
-        via_details: Vec::new(),
-    };
+    let reason = ImpactReason::new(
+        rel_deleted.to_string(),
+        vec![rel_deleted.to_string(), rel_test.clone()],
+        vec!["deleted-dependency".to_string()],
+        Vec::new(),
+    );
     let entry = selected_map
         .entry(neighbor_path.to_path_buf())
         .or_insert_with(|| SelectedTest {
@@ -111,9 +90,7 @@ fn add_deleted_direct(
             targets: Vec::new(),
             reasons: Vec::new(),
         });
-    if !entry.reasons.contains(&reason) {
-        entry.reasons.push(reason);
-    }
+    entry.reasons.push(reason);
 }
 
 fn add_deleted_transitive(
@@ -127,16 +104,26 @@ fn add_deleted_transitive(
 ) {
     let start = NodeId::file(neighbor_path);
     let (reachable, parents) = bfs_path_find(graph, &start, test_filter, root);
-    let trace = crate::tests::setup_candidates::Trace::from_node(&start, &parents, rel_deleted).deleted();
+    let trace =
+        crate::tests::setup_candidates::Trace::from_node(&start, &parents, rel_deleted).deleted();
     use deleted_imports::HookScope;
     match hooks {
-        HookScope::Generic | HookScope::Recover(..) => { trace.merge(root, graph, test_filter, selected_map); }
-        HookScope::Playwright(discovered, targeted, ..) => targeted.extend(trace.candidates(root, graph, Some(discovered), None)),
+        HookScope::Generic | HookScope::Recover(..) => {
+            trace.merge(root, graph, test_filter, selected_map);
+        }
+        HookScope::Playwright(discovered, targeted, ..) => {
+            targeted.extend(trace.candidates(root, graph, Some(discovered), None))
+        }
         HookScope::Other => {}
     }
-    if let HookScope::Recover(possible, seeds) | HookScope::Playwright(_, _, possible, seeds) = hooks {
-        for test in std::iter::once(neighbor_path).chain(parents.keys().filter_map(NodeId::as_file)) {
-            if seeds.contains(test) { add_deleted_direct(test, rel_deleted, root, possible); }
+    if let HookScope::Recover(possible, seeds) | HookScope::Playwright(_, _, possible, seeds) =
+        hooks
+    {
+        for test in std::iter::once(neighbor_path).chain(parents.keys().filter_map(NodeId::as_file))
+        {
+            if seeds.contains(test) {
+                add_deleted_direct(test, rel_deleted, root, possible);
+            }
         }
     }
     for (test_node, edge_path) in reachable {
@@ -160,12 +147,12 @@ fn add_deleted_transitive(
                     .map(|k| impact_reason_label(*k).to_string()),
             )
             .collect();
-        let reason = ImpactReason {
-            changed_file: rel_deleted.to_string(),
-            path: node_chain,
-            via: via_strings,
-            via_details: deleted_transitive_via_details(&edge_path),
-        };
+        let reason = ImpactReason::new(
+            rel_deleted.to_string(),
+            node_chain,
+            via_strings,
+            deleted_transitive_via_details(&edge_path),
+        );
         let entry = selected_map
             .entry(test_path.to_path_buf())
             .or_insert_with(|| SelectedTest {
@@ -179,9 +166,7 @@ fn add_deleted_transitive(
         if path_conf > entry.confidence {
             entry.confidence = path_conf;
         }
-        if !entry.reasons.contains(&reason) {
-            entry.reasons.push(reason);
-        }
+        entry.reasons.push(reason);
     }
 }
 

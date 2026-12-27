@@ -36,9 +36,7 @@ pub(super) fn select(
                 continue;
             }
             let mut reason = prefix.clone();
-            reason.path.push(test_file.clone());
-            reason.via.push(POSSIBLE.into());
-            reason.via_details.resize(reason.via.len(), None);
+            reason.append_hop(test_file.clone(), POSSIBLE.into());
             plan::merge_selected_by_test_file(
                 root,
                 selected,
@@ -76,12 +74,7 @@ fn setup_seeds(
         let changed = plan::relative_path(root, file);
         seeds.insert(
             (changed.clone(), file.clone()),
-            ImpactReason {
-                changed_file: changed.clone(),
-                path: vec![changed],
-                via: Vec::new(),
-                via_details: Vec::new(),
-            },
+            ImpactReason::new(changed.clone(), vec![changed], Vec::new(), Vec::new()),
         );
     }
     for (path, test) in selected {

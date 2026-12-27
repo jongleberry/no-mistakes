@@ -30,7 +30,7 @@ pub(super) fn collect_traced_changed_files<'a>(
 ) -> Traced {
     let mut traced = HashSet::new();
     let possible = &facts.computed_fixture_readers;
-    let resolve = |file: &String| crate::config::resolve(root, Path::new(file));
+    let resolve = |file: &str| crate::config::resolve(root, Path::new(file));
     let targets = &view.filtered_discovered.targets_by_path;
     let runnable_candidates: HashSet<_> = view
         .candidate_test_set
@@ -56,7 +56,7 @@ pub(super) fn collect_traced_changed_files<'a>(
                 let first_uncertain = reason
                     .path
                     .get(1)
-                    .map(resolve)
+                    .map(|file| resolve(file))
                     .is_none_or(|p| computed.contains(&p));
                 if first_uncertain
                     && !confirmed_reachability(
@@ -73,11 +73,12 @@ pub(super) fn collect_traced_changed_files<'a>(
                 traced.insert(reason.changed_file.clone());
             }
             if let Some(test) = selected_map.get_mut(&path) {
-                if !test.reasons.contains(&reason) {
-                    test.reasons.push(reason);
-                }
+                test.reasons.push(reason);
             }
         }
+    }
+    for test in selected_map.values_mut() {
+        test.dedup_reasons_from(0);
     }
     traced.extend(view.disabled_changes.iter().cloned());
     let tests = &view.candidate_test_set;
@@ -90,7 +91,7 @@ pub(super) fn collect_traced_changed_files<'a>(
     for (test_path, test) in selected_map.iter() {
         for reason in &test.reasons {
             if let Some(readers) = possible.get(&resolve(&reason.changed_file)) {
-                let reader = reason.path.get(1).map(resolve);
+                let reader = reason.path.get(1).map(|file| resolve(file));
                 let first_uncertain = reader.is_none_or(|file| readers.contains(&file));
                 if targets.get(test_path).is_none_or(Vec::is_empty)
                     || (first_uncertain

@@ -134,8 +134,6 @@ fn replace_asset_reason(
     path.reverse();
     via.reverse();
     details.reverse();
-    reason.path = path;
-    reason.via = via;
-    reason.via_details = details;
+    *reason = ImpactReason::new(reason.changed_file.clone(), path, via, details);
     true
 }

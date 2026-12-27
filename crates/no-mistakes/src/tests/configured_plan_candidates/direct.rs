@@ -26,12 +26,12 @@ fn direct_candidates(
                         test_file: rel.clone(),
                         confidence: Confidence::High,
                         targets: Vec::new(),
-                        reasons: vec![ImpactReason {
-                            changed_file: rel.clone(),
-                            path: vec![rel.clone()],
-                            via: vec!["self".to_string()],
-                            via_details: Vec::new(),
-                        }],
+                        reasons: vec![ImpactReason::new(
+                            rel.clone(),
+                            vec![rel.clone()],
+                            vec!["self".to_string()],
+                            Vec::new(),
+                        )],
                     });
                 if let Some(hop) = hop_selected.remove(&rel) {
                     merge_selected(self_selected.get_mut(&rel).expect("just inserted"), &hop);
@@ -72,14 +72,14 @@ fn direct_candidates(
                 test_file: rel_test.clone(),
                 confidence: path_confidence(&[*kind]),
                 targets: Vec::new(),
-                reasons: vec![ImpactReason {
-                    changed_file: rel_changed.clone(),
-                    path: vec![rel_changed.clone(), rel_test.clone()],
-                    via: vec![impact_reason_label(*kind).to_string()],
-                    via_details: vec![crate::tests::plan::resource_edge_detail(
+                reasons: vec![ImpactReason::new(
+                    rel_changed.clone(),
+                    vec![rel_changed.clone(), rel_test.clone()],
+                    vec![impact_reason_label(*kind).to_string()],
+                    vec![crate::tests::plan::resource_edge_detail(
                         graph, dependent, &start, *kind, root,
                     )],
-                }],
+                )],
             };
             if let Some(existing) = self_selected.get_mut(&rel_test) {
                 merge_selected(existing, &next);

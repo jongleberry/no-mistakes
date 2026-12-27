@@ -583,12 +583,15 @@ YAML imports within the configured inventory and includes `when@test`.
 It keeps both base and test definitions. Other environments and custom
 kernel loading logic are outside this scope.
 
-Use literal PHP class names in `class:` or as service IDs. A PSR-4 namespace
-ending in a backslash can register a relative directory with `resource:`.
+Use literal PHP class names in `class:` or as service IDs, including IDs with
+a list of constructor arguments. Empty sections and null options are ignored.
+A PSR-4 namespace ending in a backslash can register a relative directory
+with `resource:`.
 Use a relative path or a list of paths or globs for `exclude:`, relative
 to the declaring YAML file. Aliases, parameterized class names, abstract
-and synthetic definitions supply no class edge. For an unreadable-source
-diagnostic, check YAML syntax, the namespace and the configured app roots.
+and synthetic definitions supply no class edge. When a service analysis
+warning names an import or class, other resolvable entries still contribute
+edges. Check YAML syntax, the namespace and the configured app roots.
 Replace dynamic resources, resource globs or directory imports with explicit
 directories for PSR-4 and individual files for imports.
 

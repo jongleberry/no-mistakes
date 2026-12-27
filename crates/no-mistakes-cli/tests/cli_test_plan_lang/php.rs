@@ -255,11 +255,21 @@ fn symfony_partial_lists_keep_later_imports_and_classes() {
         ["tests/MailerTest.php", "tests/OrderTest.php"]
     );
     let root = fixture("issue-9929-review").join("partial");
-    let files = paths(&root, DEFAULT, "dependencies", "config/services.yaml");
-    assert!(files.contains(&"config/extra.yml".to_owned()), "{files:?}");
-    assert!(
-        files.contains(&"config/directory.yml".to_owned()),
-        "{files:?}"
+    let direct = query(
+        &root,
+        DEFAULT,
+        &[
+            "dependencies",
+            "config/services.yaml",
+            "--depth",
+            "1",
+            "--format",
+            "paths",
+        ],
+    );
+    assert_eq!(
+        direct.lines().collect::<Vec<_>>(),
+        ["config/directory.yml", "config/extra.yml", "src/Order.php"]
     );
     let warnings = services["warnings"].as_array().unwrap();
     assert_eq!(warnings.len(), 2, "{services}");

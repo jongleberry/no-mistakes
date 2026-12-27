@@ -276,3 +276,30 @@ jobs:
       - uses: actions/checkout@v7
       - run: echo ready && source ./crash.sh
       - run: tsc --noEmit -p prefixfail/tsconfig.json
+  inherit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - shell: bash {0}
+        run: |
+          source ./nonzero.sh
+          source ./inherit.sh
+      - run: tsc --noEmit -p inherit/tsconfig.json
+  resume:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - shell: bash {0}
+        run: |
+          source ./nonzero.sh
+          source ./resume.sh
+      - run: tsc --noEmit -p resume/tsconfig.json
+  zero:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - shell: bash {0}
+        run: |
+          source ./nonzero.sh
+          source ./mute.sh
+      - run: tsc --noEmit -p zero/tsconfig.json

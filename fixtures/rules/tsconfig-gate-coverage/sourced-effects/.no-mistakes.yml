@@ -176,6 +176,18 @@ checks:
       command: [tsc, --noEmit, -p, prefixfail/tsconfig.json]
       always: true
       fileArgs: none
+    - name: inherit
+      command: [tsc, --noEmit, -p, inherit/tsconfig.json]
+      always: true
+      fileArgs: none
+    - name: resume
+      command: [tsc, --noEmit, -p, resume/tsconfig.json]
+      always: true
+      fileArgs: none
+    - name: zero
+      command: [tsc, --noEmit, -p, zero/tsconfig.json]
+      always: true
+      fileArgs: none
 rules:
   - rule: tsconfig-gate-coverage
     scope: repository

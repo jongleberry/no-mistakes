@@ -1341,6 +1341,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "inherit/tsconfig.json",
+          "line": 1,
+          "message": "inherit/tsconfig.json: cannot verify CI typecheck registration because a sourced script may affect the check; make the script and its effects static or run the check in an independent job",
+          "rule": "tsconfig-gate-coverage",
+          "sourceLine": "{}",
+          "target": "unanalyzable"
+        },
+        {
           "file": "innerbare/tsconfig.json",
           "line": 1,
           "message": "innerbare/tsconfig.json: cannot verify CI typecheck registration because a sourced script may affect the check; make the script and its effects static or run the check in an independent job",
@@ -1408,6 +1416,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "replaced/tsconfig.json",
           "line": 1,
           "message": "replaced/tsconfig.json: cannot verify CI typecheck registration because a sourced script may affect the check; make the script and its effects static or run the check in an independent job",
+          "rule": "tsconfig-gate-coverage",
+          "sourceLine": "{}",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "resume/tsconfig.json",
+          "line": 1,
+          "message": "resume/tsconfig.json: cannot verify CI typecheck registration because a sourced script may affect the check; make the script and its effects static or run the check in an independent job",
           "rule": "tsconfig-gate-coverage",
           "sourceLine": "{}",
           "target": "unanalyzable"

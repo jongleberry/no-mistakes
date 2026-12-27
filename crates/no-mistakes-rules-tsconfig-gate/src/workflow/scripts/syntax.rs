@@ -130,8 +130,8 @@ fn classify(raw: &str) -> Effect {
         }
         "false" => Effect::False,
         "exit" | "return" => {
+            // An omitted status depends on the caller, so only cache explicit statuses.
             let failed = match args {
-                [] => false,
                 [status] => match status.parse::<u8>() {
                     Ok(n) => n != 0,
                     Err(_) => return Effect::Unknown,

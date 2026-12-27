@@ -1,0 +1,13 @@
+use super::check_json_snapshot::{assert_saved_fixture, rules_path};
+
+#[test]
+fn identifier_helper_returns_snapshot() {
+    let root = rules_path(
+        "postgres-no-unbounded-sql-identifier",
+        "fixture",
+        "helper-returns",
+    );
+    let cases = ["check", "report", "ignore"]
+        .map(|name| (name, root.clone(), root.join(format!("{name}.yml"))));
+    assert_saved_fixture("postgres_identifier_helper_returns", &cases);
+}

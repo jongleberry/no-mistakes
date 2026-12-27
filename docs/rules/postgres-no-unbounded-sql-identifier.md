@@ -8,6 +8,13 @@ identifier as a closed set.
 
 ## What it catches
 
+At maximum effort, a helper in an identifier position can return a finite
+set of names. For example, a switch returning only `"id"` or `"email"` passes.
+A helper that returns an input unchanged preserves the source of that input,
+so an unchecked request parameter still produces a finding. Wrapping the
+input in quotes leaves the result uncertain because the input can close the
+quote. Other unproven transformations also follow the `unanalyzable` policy.
+
 A configured executor interpolates `process.env.*` (including
 `process.env["SCHEMA"]`, `import { env } from "node:process"`, and `import {
 process } from "node:process"`), a local alias of it, a uniquely imported export

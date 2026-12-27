@@ -4,6 +4,13 @@ Use a runtime membership check for input names. A literal union helps statement
 checks enumerate possible SQL, but cannot validate external input. Avoid
 unchecked keyed record access, which can return inherited properties.
 
+At maximum effort, a helper in an identifier position can return a finite
+set of names. For example, a switch returning only `"id"` or `"email"` passes.
+A helper that returns an input unchanged preserves the source of that input,
+so an unchecked request parameter still produces a finding. Wrapping the
+input in quotes leaves the result uncertain because the input can close the
+quote. Other unproven transformations also follow the `unanalyzable` policy.
+
 The Node declaration types the legacy `unanalyzableSql` option as
 `PostgresLegacyUnanalyzableSql` (`"fail"`, `"advise"`, or `"ignore"`).
 The current `unanalyzable` option spells the failing policy `"report"`.

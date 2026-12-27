@@ -25,6 +25,31 @@ pub(super) fn with_context(
     {
         return;
     }
+    if bindings.identifier_returns.is_some()
+        && matches!(usage, IdentifierUse::Identifier)
+        && matches!(value_call.callee, ValueExpression::Named { .. })
+        && !facts.get_ts_facts(file).is_some_and(|ts| {
+            ts.value_flow
+                .tagged_templates
+                .contains_key(&(value_call.offset, value_call.end))
+        })
+    {
+        let forwarded = super::super::validators::forwarded_argument(
+            graph,
+            facts,
+            &bindings.routes,
+            file,
+            &value_call.callee,
+        )
+        .filter(|_| value_call.spread_at.is_none())
+        .and_then(|index| value_call.arguments.get(index));
+        if let Some(argument) = forwarded {
+            super::classify(graph, facts, file, argument, out, bindings);
+        } else {
+            out.insert(Provenance::UnresolvedHelper);
+        }
+        return;
+    }
     classify_value(graph, facts, file, &value_call.callee, out, bindings);
     for argument in value_call.arguments.iter() {
         classify_value(graph, facts, file, argument, out, bindings);

@@ -71,3 +71,82 @@ fn returns_literals(ts: FileFacts<'_>, id: CallableId) -> bool {
 
 #[cfg(test)]
 mod tests;
+
+/// Only a direct read of the same unmodified parameter on every return
+/// transfers that argument's provenance to the SQL identifier.
+pub(super) fn forwarded_argument(
+    graph: &dyn Graph,
+    facts: &dyn Facts,
+    routes: &RegistryRoutes<'_>,
+    file: &Path,
+    callee: &ValueExpression,
+) -> Option<usize> {
+    let ValueExpression::Named { name, scope, .. } = callee else {
+        return None;
+    };
+    let ts = facts.get_ts_facts(file)?;
+    if let Some(index) = forwarded(ts, scope.unwrap_or(0), name) {
+        return Some(index);
+    }
+    if scope.unwrap_or(0) != 0 {
+        return None;
+    }
+    let export = unique_export(graph, facts, routes, file, name)?;
+    forwarded(facts.get_ts_facts(&export.producer)?, 0, &export.exported)
+}
+
+fn forwarded(ts: FileFacts<'_>, scope: usize, name: &str) -> Option<usize> {
+    let mut ids = ts
+        .callable_bindings
+        .iter()
+        .filter_map(|(s, n, id)| (*s == scope && n == name).then_some(*id))
+        .chain(
+            ts.value_flow
+                .bindings
+                .iter()
+                .filter_map(|binding| match binding.value {
+                    ValueExpression::Callable(id)
+                        if binding.immutable && binding.scope == scope && binding.name == name =>
+                    {
+                        Some(id)
+                    }
+                    _ => None,
+                }),
+        );
+    let id = ids.next()?;
+    if ids.any(|other| other != id) {
+        return None;
+    }
+    let mut result = None;
+    for (_, value) in ts
+        .value_flow
+        .returns
+        .iter()
+        .filter(|(owner, _)| *owner == id)
+    {
+        let ValueExpression::Named {
+            name,
+            scope: Some(scope),
+            ..
+        } = value
+        else {
+            return None;
+        };
+        let parameter = ts.value_flow.parameters.iter().find(|param| {
+            param.owner == id
+                && param.name == *name
+                && param.scope == *scope
+                && param.projection.is_empty()
+                && !param.has_default
+                && param.invalidated_at.is_none()
+                && param.mutation_contexts.is_empty()
+        })?;
+        if result
+            .replace(parameter.index)
+            .is_some_and(|old| old != parameter.index)
+        {
+            return None;
+        }
+    }
+    result
+}

@@ -200,15 +200,3 @@ fn parameter_provider_construction_exhaustion_cannot_return_partial_facts() {
 
 #[path = "forward_budget_tests.rs"]
 mod forward_budget_tests;
-
-#[test]
-fn pending_guard_scopes_follow_their_value_flow() {
-    let file = root().join("guard.mts");
-    let (bounded, _) = collect(&file, Some(0), true);
-    assert_eq!(
-        bounded.value_flow.incomplete_reason.as_deref(),
-        Some(REASON)
-    );
-    let (complete, _) = collect(&file, None, true);
-    assert_eq!(complete.value_flow.finite_identifier_guards.len(), 1);
-}

@@ -17,18 +17,20 @@ impl Reader<'_> {
             return;
         };
         let local = receiver.id.as_str();
-        let mut job = self
-            .lookup_binding(local)
-            .0
-            .cloned()
-            .unwrap_or_else(|| local.to_owned());
+        let (binding, owner) = self.lookup_binding(local);
+        // A parameter or local assignment is not a reference to a module task.
+        if owner != 0 && binding.is_none() {
+            return;
+        }
+        let imported = binding.is_some();
+        let mut job = binding.cloned().unwrap_or_else(|| local.to_owned());
         for part in parts.into_iter().rev() {
             job.push('.');
             job.push_str(part);
         }
         let offset = call.start().to_usize();
         let line = self.file.newlines.partition_point(|end| *end < offset) + 1;
-        self.file.enqueues.insert(offset, (job, line));
+        self.file.enqueues.insert(offset, (job, line, imported));
     }
 
     fn worker(&mut self, function: &ruff_python_ast::StmtFunctionDef) {
@@ -58,9 +60,16 @@ impl Reader<'_> {
                     .and_then(|root| super::super::super::facts::module_from_path(root, self.path))
                     .map_or_else(|| local.clone(), |module| format!("{module}.{local}"))
             });
-            // A class method registers a task but does not bind a module name.
-            if self.scopes.len() == 1 {
-                self.file.task_names.insert(local, job.clone());
+            if self.scopes.len() == self.file.classes.len() + 1 {
+                let key = self
+                    .file
+                    .classes
+                    .iter()
+                    .map(String::as_str)
+                    .chain([local.as_str()])
+                    .collect::<Vec<_>>()
+                    .join(".");
+                self.file.task_names.insert(key, job.clone());
             }
             self.file.workers.insert(offset, (job, line));
             break;

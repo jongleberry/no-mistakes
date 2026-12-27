@@ -10,7 +10,7 @@ mod exports;
 
 #[derive(Default)]
 pub(super) struct Names {
-    enqueues: BTreeMap<usize, (String, usize)>,
+    enqueues: BTreeMap<usize, (String, usize, bool)>,
     workers: BTreeMap<usize, (String, usize)>,
     task_names: BTreeMap<String, String>,
     incomplete_calls: bool,
@@ -61,16 +61,11 @@ pub(super) fn link(
         let jobs = scope
             .enqueues
             .values()
-            .map(|(job, line)| {
-                let worker = match job.rsplit_once('.') {
-                    Some((module, name)) => {
-                        let providers = [module.to_owned()];
-                        declaration(facts, names, modules, source, &providers, name, false)
-                            .and_then(|(path, original)| {
-                                names.get(&path)?.task_names.get(&original)
-                            })
-                    }
-                    None => scope.task_names.get(job),
+            .map(|(job, line, imported)| {
+                let worker = if *imported {
+                    imported_task(facts, names, modules, source, job)
+                } else {
+                    scope.task_names.get(job)
                 };
                 (worker.unwrap_or(job).clone(), *line)
             })
@@ -195,3 +190,5 @@ fn declaration(
 }
 
 include!("python_modules.rs");
+
+include!("python_tasks.rs");

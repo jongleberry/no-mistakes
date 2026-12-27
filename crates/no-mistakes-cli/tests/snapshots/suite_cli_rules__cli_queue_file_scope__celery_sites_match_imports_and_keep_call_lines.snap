@@ -22,6 +22,16 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "kind": "queue-enqueue"
     },
     {
+      "from": "app/shop/reminder.py",
+      "to": "default#stock.sync",
+      "kind": "queue-enqueue"
+    },
+    {
+      "from": "app/shop/unmatched.py",
+      "to": "default#invoices.sync",
+      "kind": "queue-enqueue"
+    },
+    {
       "from": "app/shop/unmatched.py",
       "to": "default#mail.send",
       "kind": "queue-enqueue"
@@ -32,8 +42,18 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "kind": "queue-enqueue"
     },
     {
+      "from": "default#invoices.sync",
+      "to": "app/shop/unmatched.py",
+      "kind": "queue-worker"
+    },
+    {
       "from": "default#mail.send",
       "to": "app/shop/tasks.py",
+      "kind": "queue-worker"
+    },
+    {
+      "from": "default#stock.sync",
+      "to": "app/shop/unmatched.py",
       "kind": "queue-worker"
     }
   ],
@@ -63,24 +83,6 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "queueFile": "default",
       "queueName": "default",
       "job": "shop.unmatched.refresh",
-      "message": "static queue worker has no matching producer"
-    },
-    {
-      "kind": "unmatched-worker",
-      "file": "app/shop/unmatched.py",
-      "line": 20,
-      "queueFile": "default",
-      "queueName": "default",
-      "job": "invoices.sync",
-      "message": "static queue worker has no matching producer"
-    },
-    {
-      "kind": "unmatched-worker",
-      "file": "app/shop/unmatched.py",
-      "line": 26,
-      "queueFile": "default",
-      "queueName": "default",
-      "job": "stock.sync",
       "message": "static queue worker has no matching producer"
     }
   ]

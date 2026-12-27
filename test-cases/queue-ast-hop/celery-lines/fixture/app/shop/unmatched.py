@@ -25,3 +25,9 @@ class StockSync:
     @shared_task(name="stock.sync")
     def run():
         pass
+
+def schedule():
+    InvoiceSync.run.delay()
+
+def dispatch(refresh):
+    refresh.delay()

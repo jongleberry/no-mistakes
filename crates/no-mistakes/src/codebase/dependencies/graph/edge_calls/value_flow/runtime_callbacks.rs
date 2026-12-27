@@ -12,19 +12,21 @@ pub(super) fn runtime_callbacks(
 ) {
     let mut incoming =
         refine::incoming_inputs(&pass.sites, &pass.constructor_routes, indexes, facts);
-    let mut bodies = fx_map();
+    let mut runtime = RuntimeBodies::default();
     for call in &pass.sites {
-        bodies
+        runtime
+            .bodies
             .entry(super::site_source_node(call))
             .or_insert_with(Vec::new)
             .push(call);
     }
     // Both candidate bodies can be needed by different runner alias policies.
     // The load overlay decides which of the prepared sites can be reached.
-    let mut entries = fx_map();
+
     let mut groups = fx_map();
     for (site, target) in &requests {
-        entries
+        runtime
+            .entries
             .entry((&site.file, site.offset))
             .or_insert_with(Vec::new)
             .push(target);
@@ -80,7 +82,7 @@ pub(super) fn runtime_callbacks(
             if !seen.insert(node) {
                 continue;
             }
-            for &call in bodies.get(node).into_iter().flatten() {
+            for &call in runtime.body(node) {
                 // Probe each physical callee expression once without evaluating
                 // parameters. Ordinary calls require no per-occurrence work.
                 let location = (&call.file, call.offset, &call.source_callee);
@@ -90,12 +92,7 @@ pub(super) fn runtime_callbacks(
                 {
                     candidates.push(call);
                 }
-                let nested = entries
-                    .get(&(&call.file, call.offset))
-                    .into_iter()
-                    .flatten()
-                    .copied();
-                for child in call.target_nodes().chain(nested) {
+                for child in call.target_nodes().chain(runtime.entries_for(call)) {
                     let helper = constructors::invocation_target(
                         &pass.constructor_routes,
                         call.invocation,
@@ -138,7 +135,7 @@ pub(super) fn runtime_callbacks(
                 &mut incoming,
                 &candidates,
                 &project,
-                |node| bodies.get(node).map(Vec::as_slice).unwrap_or_default(),
+                &runtime,
                 &pass.constructor_routes,
                 indexes,
                 facts,

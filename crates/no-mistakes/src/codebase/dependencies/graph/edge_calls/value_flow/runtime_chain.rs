@@ -1,3 +1,22 @@
+// Both initial and subsequently discovered calls need the same runner entries.
+#[derive(Default)]
+struct RuntimeBodies<'a> {
+    bodies: FxHashMap<NodeId, Vec<&'a ResolvedCallSite>>,
+    entries: FxHashMap<(&'a std::path::PathBuf, u32), Vec<&'a NodeId>>,
+}
+impl<'a> RuntimeBodies<'a> {
+    fn body(&self, node: &NodeId) -> &[&'a ResolvedCallSite] {
+        self.bodies.get(node).map(Vec::as_slice).unwrap_or_default()
+    }
+    fn entries_for(&self, call: &'a ResolvedCallSite) -> impl Iterator<Item = &'a NodeId> + '_ {
+        self.entries
+            .get(&(&call.file, call.offset))
+            .into_iter()
+            .flatten()
+            .copied()
+    }
+}
+
 // A projected callback can itself invoke a parameter. Feed newly discovered
 // argument occurrences back into refinement until no target gains an input.
 // Restore canonical buckets before projecting the next workspace call.
@@ -10,7 +29,7 @@ fn runtime_chain<'a>(
         &ParameterCache,
         bool,
     ) -> (ResolvedCallSite, bool),
-    body: impl Fn(&NodeId) -> &'a [&'a ResolvedCallSite],
+    runtime: &RuntimeBodies<'a>,
     routes: &ConstructorRoutes,
     indexes: &CallableResolutionIndexes,
     facts: &dyn TsFactLookup,
@@ -26,9 +45,9 @@ fn runtime_chain<'a>(
             // A fixed callee can still forward a changing argument. Its
             // canonical edge stays in place while its inputs are propagated.
             let resolved = if dependent { &projected } else { call };
-            for node in resolved.target_nodes() {
+            for node in resolved.target_nodes().chain(runtime.entries_for(call)) {
                 let target = constructors::invocation_target(routes, resolved.invocation, node);
-                if !body(target).is_empty() {
+                if !runtime.body(target).is_empty() {
                     added.push((target.clone(), call));
                 }
             }
@@ -58,7 +77,7 @@ fn runtime_chain<'a>(
             }
         }
         for target in changed {
-            pending.extend_from_slice(body(&target));
+            pending.extend_from_slice(runtime.body(&target));
         }
     }
     for (key, previous) in restore {

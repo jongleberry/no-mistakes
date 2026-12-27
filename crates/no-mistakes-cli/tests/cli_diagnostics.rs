@@ -407,11 +407,12 @@ fn progress_command_error_reaches_normal_stderr_when_the_progress_queue_is_occup
     use wait_timeout::ChildExt;
     let root = fixture("react-traits-config", "invalid");
     let base = ["check", "--root", root.to_str().unwrap(), "--json"];
-    let plain = run(&base);
-    let expected = stderr(&plain);
+    let locks = tempfile::tempdir().unwrap();
     let mut command = Command::new(bin());
+    command.args(base).env("NO_MISTAKES_LOCK_DIR", locks.path());
+    let plain = command.output().unwrap();
+    let expected = stderr(&plain);
     command
-        .args(base)
         .args(["--progress", "--progress-interval", "3600000"])
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());

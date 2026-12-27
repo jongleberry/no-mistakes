@@ -155,7 +155,7 @@ fn ruby_captures_qualified_constants() {
 
 #[test]
 fn django_shared_mounts_expand_each_module_once_for_one_suffix() {
-    let root = fixture("django-shared");
+    let root = fixture("../../test-cases/codebase-analysis/django-shared/fixture");
     let files = all_files(&root);
     let facts = collect_python_facts(&root, &files, &["app".into()], &store_for(&files));
     let child = &facts.files[&root.join("app/child.py")];

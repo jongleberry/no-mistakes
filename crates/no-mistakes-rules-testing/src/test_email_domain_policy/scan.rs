@@ -45,17 +45,17 @@ pub fn scan_email_lines(
 ) -> Vec<RuleFinding> {
     let mut findings = Vec::new();
     for (index, line) in content.lines().enumerate() {
-        let decoded = encoding::decode(line);
-        let mut hosts = url_hosts(&decoded.text).peekable();
+        let mut decoded = encoding::decode(line);
+        // Break the match at the credential separator before scanning. Replacing
+        // one ASCII byte preserves the offsets used to recover original text.
+        let separators: Vec<_> = credential_separators(&decoded.text).collect();
+        for offset in separators {
+            decoded.text.to_mut().replace_range(offset..offset + 1, " ");
+        }
         for found in opts.email.find_iter(&decoded.text) {
-            while hosts.next_if(|&start| start <= found.start()).is_some() {}
             let matched = decoded.original(line, found.range());
             let domain = email_domain(found.as_str());
-            if !opts.banned_domains.contains(&domain)
-                || hosts
-                    .peek()
-                    .is_some_and(|&start| start < found.end() && found.as_str().contains('@'))
-            {
+            if !opts.banned_domains.contains(&domain) {
                 continue;
             }
             let mut allowed_matches = opts.allowed.iter().map(|allowed| allowed.is_match(matched));
@@ -109,7 +109,7 @@ fn contains_any_ascii_ignore_case(haystack: &[u8], needles: &[Box<[u8]>]) -> boo
 
 // Match the final userinfo separator in the complete authority. An earlier
 // address may itself be the username, even when it has the same domain.
-fn url_hosts(line: &str) -> impl Iterator<Item = usize> + '_ {
+fn credential_separators(line: &str) -> impl Iterator<Item = usize> + '_ {
     line.match_indices("://").filter_map(|(colon, _)| {
         let scheme = line[..colon]
             .rsplit(|c: char| !c.is_ascii_alphanumeric() && !matches!(c, '+' | '-' | '.'))
@@ -117,19 +117,24 @@ fn url_hosts(line: &str) -> impl Iterator<Item = usize> + '_ {
         let start = colon + 3;
         // A single quote can occur inside credentials. Strip surrounding prose
         // punctuation only at the end of the URL token, before parsing the URL.
+        // Stop before the path so nested URLs never rescan the rest of the line.
         let token = line[start..]
-            .split(|c: char| c.is_whitespace() || matches!(c, '"' | '`' | '<' | '>'))
+            .split(|c: char| {
+                c.is_whitespace() || matches!(c, '/' | '?' | '#' | '"' | '`' | '<' | '>')
+            })
             .next()?
             .trim_end_matches(['\'', ')', ']', ',', ';', '.']);
         let candidate = &line[colon - scheme.len()..start + token.len()];
         let url = url::Url::parse(candidate).ok()?;
-        let authority = token
-            .split(|c| matches!(c, '/' | '?' | '#') || (c == '\\' && url.is_special()))
-            .next()?;
+        let authority = if url.is_special() {
+            token.split('\\').next()?
+        } else {
+            token
+        };
         let separator = authority.rfind('@')?;
         (url.scheme() != "mailto"
             && url.has_host()
             && (!url.username().is_empty() || url.password().is_some()))
-        .then_some(start + separator + 1)
+        .then_some(start + separator)
     })
 }

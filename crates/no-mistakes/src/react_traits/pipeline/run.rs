@@ -40,6 +40,7 @@ pub fn run_analyze_with_tsconfig(
     let stems = [".no-mistakes"];
     let root_config: RootConfig =
         crate::config::load_config_from_visible(&root, config_path, &stems, &visible_paths)?;
+    sources.configure_reads(&root, &root_config.filesystem)?;
     let file_config = root_config.into_file_config();
     run_analyze_inner_from_visible(
         &root,

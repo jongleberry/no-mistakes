@@ -58,6 +58,8 @@ pub fn analyze_typescript_modules(
         Arc::new(FileInventory::from_paths(&files)),
         session.observer().cloned(),
     );
+    let config = crate::config::v2::load_v2_config(&context.root, None)?;
+    sources.configure_reads(&context.root, &config.filesystem)?;
     let map = collect_ts_facts_with_context_sources_and_session(
         &session,
         &files,

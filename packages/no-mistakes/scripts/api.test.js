@@ -50,6 +50,13 @@ const {
   assertFixturesCompile,
 } = require("./api-tests/context");
 
+test("declared filesystem settings expose source selection", () => {
+  const types = readFileSync(join(packageRoot, "resolve-config-types.d.ts"), "utf8");
+  assert.match(types, /skipFiles\?: string\[\];/);
+  assert.match(types, /maxFileSize\?: number;/);
+  assert.match(types, /skipMinified\?: boolean;/);
+});
+
 test("cache setup policy exports both workflow selectors", () => {
   const options = readFileSync(
     join(packageRoot, "github-actions-cache-setup-policy-types.d.ts"),

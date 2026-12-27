@@ -397,3 +397,50 @@ fn fixtures_path_before_dist_is_not_counted_as_skipped_build_output() {
         "{second_imp_json}"
     );
 }
+
+fn source_policy(args: &[&str]) -> serde_json::Value {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/source-policy/fixture");
+    let mut argv = args.to_vec();
+    argv.extend(["--root", ".", "--format", "json"]);
+    let output = run(env!("CARGO_BIN_EXE_no-mistakes"), &root, &argv);
+    serde_json::from_slice(&output.stdout).expect("JSON report")
+}
+
+#[test]
+fn source_policy_keeps_only_the_short_handwritten_caller() {
+    let report = source_policy(&["call-sites", "helper.ts", "helper"]);
+    assert_eq!(report["partial"], true);
+    assert_eq!(report["callSites"].as_array().unwrap().len(), 1);
+    assert_eq!(report["callSites"][0]["file"], "control.ts");
+    let gaps = report["incompleteFiles"].as_array().unwrap();
+    assert_eq!(gaps.len(), 3);
+    for (gap, (file, setting)) in gaps.iter().zip([
+        ("app.min.js", "skipMinified"),
+        ("large.ts", "maxFileSize"),
+        ("vendor/listed.ts", "skipFiles"),
+    ]) {
+        assert_eq!(gap["file"], file);
+        assert!(gap["message"].as_str().unwrap().contains(setting));
+    }
+}
+
+#[test]
+fn source_policy_preserves_changed_import_targets_and_incomplete_checks() {
+    let report = source_policy(&["dependencies", "vendor.test.ts"]);
+    assert_eq!(report["files"][0]["path"], "vendor/listed.ts");
+    let plan = source_policy(&[
+        "tests",
+        "plan",
+        "vitest",
+        "--changed-file",
+        "vendor/listed.ts",
+    ]);
+    assert_eq!(plan["selected_tests"][0]["test_file"], "vendor.test.ts");
+    let check = source_policy(&["check"]);
+    assert_eq!(
+        check["incomplete"][0]["consumer"],
+        "unconstructed-error-class"
+    );
+    assert_eq!(check["warnings"].as_array().unwrap().len(), 2);
+}

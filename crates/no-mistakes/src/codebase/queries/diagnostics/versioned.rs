@@ -2,6 +2,20 @@ use super::{QueryDiagnostics, QueryIncompleteFile, Reason};
 use crate::codebase::queries::shared::{rel_str, ReversePrepared, Target};
 
 impl QueryDiagnostics {
+    pub(crate) fn warn_source_skips(&self) {
+        for gap in &self.incomplete_files {
+            if gap.reason == Reason::OperationalError
+                && (gap.message.contains("filesystem.maxFileSize")
+                    || gap.message.contains("filesystem.skipMinified"))
+            {
+                crate::diagnostics::print_stderr(format_args!(
+                    "warning: {}: {}",
+                    gap.file, gap.message
+                ));
+            }
+        }
+    }
+
     pub(crate) fn warn_versioned_readers(&self) {
         for gap in &self.incomplete_files {
             if gap.reason == Reason::UnknownTypesVersion {

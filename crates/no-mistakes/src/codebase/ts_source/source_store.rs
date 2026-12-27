@@ -19,6 +19,7 @@ mod ports;
 mod positional_yaml;
 mod python;
 pub(crate) use python::parse_python;
+mod policy;
 mod read;
 mod regular_paths;
 mod roots;
@@ -37,6 +38,8 @@ type YamlDocumentSlots = DashMap<(PathBuf, yaml::YamlProjection), Arc<OnceLock<y
 /// Request-local inventory retaining successful reads and failures until drop.
 #[doc(hidden)]
 pub struct SourceStore {
+    skipped: Arc<OnceLock<DashMap<PathBuf, String>>>,
+    policy: Arc<OnceLock<policy::ReadPolicy>>,
     python_diagnostics: python::Diagnostics,
     pub(crate) unread_sources: OnceLock<DashMap<(PathBuf, SourceLanguage), String>>,
     inventory: Arc<FileInventory>,
@@ -85,6 +88,8 @@ impl SourceStore {
         observer: Option<Arc<crate::diagnostics::InvocationObserver>>,
     ) -> Self {
         Self {
+            skipped: Arc::default(),
+            policy: Arc::default(),
             reads: (0..inventory.len()).map(|_| OnceLock::new()).collect(),
             inventory,
             python_diagnostics: Default::default(),

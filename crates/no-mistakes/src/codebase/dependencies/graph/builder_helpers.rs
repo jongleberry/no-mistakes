@@ -183,14 +183,14 @@ fn merge_language_frontend_edges(
     merge_seeded_edges(forward, edges);
 }
 
-fn collect_terraform_edges_for_plan(inputs: &GraphEdgeBuildInputs<'_>) -> Vec<Edge> {
+fn collect_terraform_edges_for_plan(inputs: &GraphEdgeBuildInputs<'_>, sources: &SourceStore) -> Vec<Edge> {
     if !inputs.plan.terraform {
         return Vec::new();
     }
     collect_terraform_edges(
         inputs.root,
         inputs.graph_files.all(),
-        inputs.config_options,
+        inputs.config_options, Some(sources),
         &inputs.interner,
     )
 }

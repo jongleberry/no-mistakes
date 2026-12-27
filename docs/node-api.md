@@ -164,6 +164,11 @@ and `analyzeProject()` reports with the same findings as CLI `check`. The
 exported `EntrypointEffectBarrierOptions`, `EntrypointEffectBarrierBarrier`,
 and `EntrypointEffectBarrierAllowEntry` types describe its YAML options.
 
+The CLI and Node share [source selection](configuration/filesystem.md).
+`DeclaredFilesystemConfig` exposes `skipFiles`, `maxFileSize` and `skipMinified`.
+For example, `callSites()` returns `partial: true` and names omitted callers
+in `incompleteFiles`. Dependency reports retain edges to those paths.
+
 The asynchronous `check()` API reads `valueFlowExclude` from the selected
 configuration. A skipped graph prerequisite appears in `CheckReport.incomplete`
 with its file, consumer and reason, alongside a warning. Import findings remain

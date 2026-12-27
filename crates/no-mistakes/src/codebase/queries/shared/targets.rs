@@ -71,6 +71,7 @@ pub(crate) fn resolve_targets_with_session(
     ));
     let abs_files = resolve_input_files_checked(files, &root)?;
     let dataset = session.dataset(&root);
+    dataset.config(config)?;
     let snapshot = dataset.visible_paths_arc();
     let sources = dataset.sources_for(&root);
     let explicit_tsconfig =

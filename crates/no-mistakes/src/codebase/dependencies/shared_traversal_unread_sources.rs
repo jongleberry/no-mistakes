@@ -26,7 +26,7 @@ fn unread_source_diagnostics(
         EdgeKind::QueueEnqueue,
         EdgeKind::QueueWorker,
     ]);
-    let unread = sources.unread_sources(|path, language| {
+    let mut unread = sources.unread_sources(|path, language| {
         let relationship = match language {
             SourceLanguage::Go
                 if follows(&[EdgeKind::GoImplements])
@@ -47,6 +47,7 @@ fn unread_source_diagnostics(
         };
         shared || language_relationship_edges(&relationship).is_some_and(follows)
     });
+    unread.extend(sources.skipped_sources());
     unread
         .into_iter()
         .map(

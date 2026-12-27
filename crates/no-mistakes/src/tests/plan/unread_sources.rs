@@ -18,7 +18,7 @@ pub(crate) fn for_plan(
     prepared: &PreparedTestPlanRequest,
     plan: &TestPlan,
 ) -> Vec<Warning> {
-    match args.framework {
+    let mut warnings = match args.framework {
         None => language_warnings(
             &prepared.root,
             None,
@@ -34,7 +34,23 @@ pub(crate) fn for_plan(
             ),
             None => cross::warnings(args, prepared, plan, framework),
         },
+    };
+    for (path, reason) in prepared.source_store().skipped_sources() {
+        let file = relative_path(&prepared.root, &path);
+        if !warnings
+            .iter()
+            .chain(&plan.warnings)
+            .any(|w| w.file == file && w.r#type == "unreadable-source")
+        {
+            warnings.push(Warning {
+                r#type: "unreadable-source".to_owned(),
+                file,
+                line: None,
+                message: format!("The plan can miss tests connected through this source: {reason}"),
+            });
+        }
     }
+    warnings
 }
 
 /// One warning for each file a frontend could not read, for the language of

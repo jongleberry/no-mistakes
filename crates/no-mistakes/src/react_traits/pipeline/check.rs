@@ -46,6 +46,7 @@ pub fn run_check_with_tsconfig(
     let stems = [".no-mistakes"];
     let root_config: RootConfig =
         crate::config::load_config_from_visible(root, config_path, &stems, &visible_paths)?;
+    sources.configure_reads(root, &root_config.filesystem)?;
     // A missing or invalid tsconfig fails even while the check is off.
     if let Some(path) = tsconfig {
         session.tsconfig(root, Some(path))?;

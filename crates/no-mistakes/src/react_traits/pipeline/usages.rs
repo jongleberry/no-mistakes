@@ -72,6 +72,7 @@ pub fn run_usages_with_tsconfig(
         &visible_paths,
     );
     let root_config: RootConfig = root_config?;
+    sources.configure_reads(&root, &root_config.filesystem)?;
     let file_config = root_config.into_file_config();
     let session = AnalysisSession::new(crate::diagnostics::current());
     session.insert_visible_paths(&root, Arc::clone(&snapshot));

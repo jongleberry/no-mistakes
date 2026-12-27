@@ -6,7 +6,8 @@ use crate::codebase::dependencies::extract::{
     ExportedBinding, ImportedBinding, ImportedBindingKind,
 };
 use crate::codebase::postgres::{
-    Callee, Callees, EmbeddedSqlOptions, ImportedSite, Outcome, RecoveredSql, Ret, MAX_CALL_DEPTH,
+    Callee, Callees, EmbeddedSqlOptions, ImportedSite, Outcome, RecoveredSql, Ret, SiteKind,
+    MAX_CALL_DEPTH,
 };
 use crate::codebase::ts_source::FileIdMap;
 use std::path::PathBuf;
@@ -52,17 +53,28 @@ fn plain_clause_requires_a_source_mapped_string() {
         ret: Ret::Str("orders".into(), Some(sql("orders"))),
         suffixes: Vec::new(),
     };
-    assert_eq!(clause_text(mapped).unwrap().sql, "orders");
+    assert_eq!(
+        clause_text(mapped, SiteKind::PlainClause).unwrap().sql,
+        "orders"
+    );
+    let multiline = Outcome {
+        ret: Ret::Str("orders\r\n".into(), Some(sql("orders\r\n"))),
+        suffixes: Vec::new(),
+    };
+    assert!(clause_text(multiline, SiteKind::ParameterizedMember).is_none());
     for ret in [
         Ret::Str("orders".into(), None),
         Ret::Str("orders".into(), Some(sql("accounts"))),
-        Ret::Str("orders\n".into(), Some(sql("orders\n"))),
+        Ret::Str("orders\0".into(), Some(sql("orders\0"))),
         Ret::Sql(sql("orders")),
     ] {
-        assert!(clause_text(Outcome {
-            ret,
-            suffixes: Vec::new()
-        })
+        assert!(clause_text(
+            Outcome {
+                ret,
+                suffixes: Vec::new()
+            },
+            SiteKind::PlainClause
+        )
         .is_none());
     }
 }

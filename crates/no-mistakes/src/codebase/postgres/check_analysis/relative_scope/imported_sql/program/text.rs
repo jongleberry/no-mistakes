@@ -1,14 +1,19 @@
 //! The SQL text one outcome of a helper contributes at its call.
 
-use crate::codebase::postgres::{Outcome, RecoveredSql, Ret};
+use crate::codebase::postgres::{Outcome, RecoveredSql, Ret, SiteKind};
 
 /// An ordinary-template interpolation is text only after every helper path
 /// returns one source-mapped, marker-free string.
-pub(super) fn clause_text(outcome: Outcome) -> Option<RecoveredSql> {
+pub(super) fn clause_text(outcome: Outcome, kind: SiteKind) -> Option<RecoveredSql> {
     let Ret::Str(value, Some(text)) = outcome.ret else {
         return None;
     };
-    if text.sql != value || value.contains(['\n', '\r', '\0', '\u{10FFFE}', '\u{10FFFF}']) {
+    // Plain interpolation copies the whole string, including line breaks that
+    // terminate SQL comments. Keep the single-line limit for member holes.
+    if kind != SiteKind::PlainClause && value.contains(['\n', '\r']) {
+        return None;
+    }
+    if text.sql != value || value.contains(['\0', '\u{10FFFE}', '\u{10FFFF}']) {
         return None;
     }
     Some(text)

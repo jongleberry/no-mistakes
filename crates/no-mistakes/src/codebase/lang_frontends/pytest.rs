@@ -3,6 +3,7 @@
 mod conftest;
 mod loose;
 pub(crate) mod names;
+mod parameters;
 mod reader;
 mod resolve;
 mod shared;
@@ -58,6 +59,7 @@ pub(super) struct Fixtures {
 
 #[derive(Debug, Default)]
 struct Scope {
+    direct_monkeypatch: bool,
     overridden: BTreeSet<u32>,
     definitions: BTreeMap<String, Vec<String>>,
     autouse: BTreeSet<String>,

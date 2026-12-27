@@ -1,6 +1,9 @@
 from shop.instance import app as store
 
 
-@store.get("/products")
+router = store
+
+
+@router.get("/products")
 def products():
     return []

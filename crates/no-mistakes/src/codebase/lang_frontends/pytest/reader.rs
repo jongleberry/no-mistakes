@@ -56,11 +56,13 @@ impl Reader {
 
     fn class(&mut self, class: &StmtClassDef) {
         let mut scope = Scope::default();
+        scope.direct_monkeypatch =
+            expressions(&class.decorator_list).any(|mark| self.names.direct_monkeypatch(mark));
         self.marks(expressions(&class.decorator_list), &mut scope);
         for stmt in &class.body {
             self.member(stmt, true, &mut scope);
         }
-        if scope.definitions.contains_key("monkeypatch") {
+        if scope.direct_monkeypatch || scope.definitions.contains_key("monkeypatch") {
             for stmt in &class.body {
                 if let Stmt::FunctionDef(method) = stmt {
                     scope.overridden.insert(method.name.range.start().to_u32());
@@ -87,6 +89,8 @@ impl Reader {
             _ => return,
         };
         if matches!(target, Some(Expr::Name(name)) if name.id.as_str() == "pytestmark") {
+            scope.direct_monkeypatch |=
+                value.is_some_and(|expr| self.names.direct_monkeypatch(expr));
             match value {
                 Some(Expr::List(marks)) => self.marks(marks.elts.iter(), scope),
                 Some(Expr::Tuple(marks)) => self.marks(marks.elts.iter(), scope),
@@ -131,7 +135,7 @@ impl Reader {
 
     /// Records the fixtures that `usefixtures` marks name for `scope`.
     fn marks<'e>(&mut self, marks: impl Iterator<Item = &'e Expr>, scope: &mut Scope) {
-        for call in marks.filter_map(|mark| self.names.usefixtures(mark)) {
+        for call in marks.filter_map(|mark| self.names.mark(".usefixtures", mark)) {
             let names = call.arguments.args.iter().map(|name| match name {
                 Expr::StringLiteral(name) => Some(name.value.to_str().to_owned()),
                 _ => None,

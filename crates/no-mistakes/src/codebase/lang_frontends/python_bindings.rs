@@ -110,7 +110,7 @@ impl<'a> Visitor<'a> for Reader<'a> {
             walk_stmt(self, stmt);
             for target in targets {
                 if let Expr::Name(name) = target {
-                    self.bind(name.id.as_str(), Some(marker.into()));
+                    self.bind(name.id.as_str(), Some(marker.clone()));
                 }
             }
             return;

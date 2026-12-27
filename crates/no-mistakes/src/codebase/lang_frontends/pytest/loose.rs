@@ -27,6 +27,11 @@ impl<'a> Visitor<'a> for Loose<'_> {
             let loose = self.may_request(function);
             let offset = function.name.range.start().to_u32();
             if (loose || self.known.contains(&offset))
+                && !self.facts.module.direct_monkeypatch
+                && !function
+                    .decorator_list
+                    .iter()
+                    .any(|d| self.names.direct_monkeypatch(&d.expression))
                 && !self
                     .facts
                     .classes

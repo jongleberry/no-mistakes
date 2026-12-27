@@ -118,7 +118,7 @@ impl Reader<'_> {
         target
     }
 
-    fn marked_targets<'s>(&self, stmt: &'s Stmt) -> Option<(&'s [Expr], &'static str)> {
+    fn marked_targets<'s>(&self, stmt: &'s Stmt) -> Option<(&'s [Expr], String)> {
         let (value, targets) = match stmt {
             Stmt::Assign(assign) => (assign.value.as_ref(), assign.targets.as_slice()),
             Stmt::AnnAssign(assign) => (
@@ -128,14 +128,10 @@ impl Reader<'_> {
             _ => return None,
         };
         if value.is_dict_expr() {
-            return Some((targets, "<mapping>"));
+            return Some((targets, "<mapping>".into()));
         }
-        self.router(value).then_some((targets, "<router>"))
-    }
-
-    fn router(&self, value: &Expr) -> bool {
         let Expr::Call(call) = value else {
-            return self.qualified(value).as_deref() == Some("<router>");
+            return Some((targets, self.qualified(value)?));
         };
         matches!(
             self.qualified(&call.func).as_deref(),
@@ -149,6 +145,7 @@ impl Reader<'_> {
                     | "starlette.routing.Router"
             )
         )
+        .then(|| (targets, "<router>".into()))
     }
 
     fn route(&mut self, expr: &Expr, handler: &str) {

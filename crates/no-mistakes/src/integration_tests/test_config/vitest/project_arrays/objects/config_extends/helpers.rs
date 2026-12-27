@@ -10,12 +10,3 @@ pub(super) fn normalize_inherited_root(inherited: &mut Options, path: &Path) {
         ));
     }
 }
-
-pub(super) fn combine_excludes(
-    inherited: Option<Vec<String>>,
-    local: Option<Vec<String>>,
-) -> Option<Vec<String>> {
-    let mut excludes = inherited.unwrap_or_default();
-    excludes.extend(local.unwrap_or_default());
-    (!excludes.is_empty()).then_some(excludes)
-}

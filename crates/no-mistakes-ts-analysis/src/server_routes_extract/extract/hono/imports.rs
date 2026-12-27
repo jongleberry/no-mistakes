@@ -160,7 +160,10 @@ impl ServerRouteVisitor<'_> {
 use oxc_ast::ast::{Argument, CallExpression};
 
 impl ServerRouteVisitor<'_> {
-    pub(super) fn path_builder(&self, call: &CallExpression<'_>) -> bool {
+    pub(in crate::server_routes_extract::extract) fn path_builder(
+        &self,
+        call: &CallExpression<'_>,
+    ) -> bool {
         let oxc_ast::ast::Expression::Identifier(id) = call.callee.get_inner_expression() else {
             return false;
         };

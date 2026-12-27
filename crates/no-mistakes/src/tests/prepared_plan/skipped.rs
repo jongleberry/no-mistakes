@@ -10,10 +10,15 @@ use std::sync::Arc;
 
 pub(super) fn discovery_lookup(request: &PreparedTestPlanRequest) -> GraphFiles {
     if !request.seed_inventory.needs_import_closure {
-        let mut files = super::closure_repo::build_final_graph_files(
-            request,
-            request.seed_inventory.seed_files.clone(),
-        );
+        // Runner seeds are starting points, not ordinary import targets.
+        // Keep the resolver's first pass identical to repository discovery.
+        let mut ordinary = request.seed_inventory.seed_files.clone();
+        if request.config.filesystem.follow_build_output {
+            ordinary.retain(|path| {
+                !crate::codebase::ts_source::build_output_source(&request.root, path)
+            });
+        }
+        let mut files = super::closure_repo::build_final_graph_files(request, ordinary);
         configure(request, &mut files);
         return files;
     }
@@ -70,8 +75,35 @@ pub(super) fn warning(
 }
 
 impl PreparedTestPlanRequest {
-    pub(crate) fn skipped_warning(&self) -> Option<&Warning> {
-        self.graph.get()?.as_ref().ok()?.skipped_warning.as_ref()
+    pub(crate) fn skipped_warnings(&self) -> Vec<Warning> {
+        if let Some(warning) = self
+            .graph
+            .get()
+            .and_then(|graph| graph.as_ref().ok())
+            .and_then(|graph| graph.skipped_warning.as_ref())
+        {
+            return vec![warning.clone()];
+        }
+        if self.config.filesystem.follow_build_output
+            || !super::javascript_dependency_framework(self.args.framework)
+        {
+            return Vec::new();
+        }
+        use crate::codebase::ts_source::{
+            build_output_candidates, relative_slash_path, BUILD_OUTPUT_SKIPPED,
+        };
+        build_output_candidates(
+            &self.root,
+            &self.changed_files,
+            &self.config.filesystem.skip_directories,
+        )
+        .map(|path| Warning {
+            r#type: "build-output-imports-skipped".into(),
+            file: relative_slash_path(&self.root, path),
+            message: BUILD_OUTPUT_SKIPPED.into(),
+            line: None,
+        })
+        .collect()
     }
 }
 

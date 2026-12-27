@@ -164,3 +164,13 @@ to get the edge.
 Run `server routes --format json` to locate a registration made through
 `gin.IRouter` or `gin.IRoutes`. For an inline handler on any supported Go router,
 inspect the reported file and line. There is no separate handler name to look up.
+
+### PHP class imports
+
+For `use DateTime;`, check for a global declaration of `DateTime`. To import a
+project class in a namespace, write its full name, for example
+`use App\Utils\DateTime;`. An alias changes the name used locally.
+
+An alias applies to subsequent declarations. If several files in the app
+declare the same full class name, the graph lists all possible targets.
+Check the bootstrap to determine which one loads.

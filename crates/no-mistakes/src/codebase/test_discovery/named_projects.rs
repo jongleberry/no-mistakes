@@ -1,7 +1,10 @@
-use super::projects::runner_projects_lossy_from_visible;
+mod ownership;
+use super::projects;
 use super::types::TestRunner;
 use super::{compile_project_filter, resolve_tsconfig_lossy, ProjectTestFilter};
 use crate::codebase::testing_analysis::integration::DirectoryFallback;
+use crate::codebase::ts_resolver::{resolve_tsconfig_from_visible_and_sources, TsConfig};
+use crate::codebase::ts_source::VisiblePathSnapshot;
 use crate::config::v2::schema::NoMistakesConfig;
 use crate::integration_tests::runner_config::with_unresolved_vitest_projects;
 use std::collections::BTreeMap;
@@ -32,34 +35,90 @@ impl std::fmt::Debug for RunnerProjects {
 
 /// The projects of one runner that rule entries select by name.
 pub(crate) struct NamedProjects {
-    projects: Vec<(String, ProjectFiles)>,
+    projects: Vec<(Option<String>, ProjectFiles)>,
     /// Vitest configs that were not fully read, with the line of the first gap.
     unresolved: BTreeMap<PathBuf, u32>,
+    ownership: ownership::Index,
+}
+
+pub(crate) enum Ownership {
+    Confirmed,
+    Possible,
+    Excluded,
 }
 
 enum ProjectFiles {
-    Filter(Box<ProjectTestFilter>),
+    Filter {
+        filter: Box<ProjectTestFilter>,
+        explicit: bool,
+    },
     Directory(Box<DirectoryFallback>),
 }
 
 impl NamedProjects {
+    pub(crate) fn from_snapshot(
+        root: &Path,
+        config: &NoMistakesConfig,
+        runner: TestRunner,
+        snapshot: &VisiblePathSnapshot,
+    ) -> Self {
+        let visible = snapshot.paths_for(root);
+        let sources = snapshot.source_store_for(root);
+        let tsconfig =
+            resolve_tsconfig_from_visible_and_sources(None, root, &visible, sources.as_ref())
+                .unwrap_or_else(|_| resolve_tsconfig_lossy(root, &[]));
+        crate::integration_tests::runner_config::with_request_sources(sources, || {
+            Self::load(root, config, runner, &visible, &tsconfig)
+        })
+    }
+
     pub(crate) fn load(
         root: &Path,
         config: &NoMistakesConfig,
         runner: TestRunner,
         visible: &[PathBuf],
+        tsconfig: &TsConfig,
     ) -> Self {
-        let tsconfig = resolve_tsconfig_lossy(root, visible);
+        let selection = std::cell::RefCell::new(
+            crate::codebase::testing_analysis::integration::PlaywrightSelection {
+                root: root.to_owned(),
+                ..Default::default()
+            },
+        );
         let (projects, unresolved) = with_unresolved_vitest_projects(|| {
-            runner_projects_lossy_from_visible(root, config, runner, visible, &tsconfig)
+            if runner != TestRunner::Playwright
+                || !config
+                    .rule_configured(no_mistakes_rules_testing::vitest_project_mapping::RULE_ID)
+            {
+                return projects::runner_projects_lossy_from_visible(
+                    root, config, runner, visible, tsconfig,
+                );
+            }
+            let catalog =
+                crate::codebase::ts_resolver::TsConfigCatalog::forced(root, tsconfig.clone(), None);
+            projects::scopes_with_policy(
+                root,
+                config,
+                runner,
+                visible,
+                &catalog,
+                crate::integration_tests::project_config::DirectoryPolicy::Ownership(&selection),
+            )
+            .unwrap_or_else(|_| {
+                selection.borrow_mut().unknown = true;
+                projects::explicit_policy_projects(root, config, runner)
+            })
         });
         let projects = projects
             .into_iter()
             .filter_map(|project| {
-                let name = project.policy_name.clone()?;
+                let name = project.policy_name.clone();
                 let files = match &project.directory_fallback {
                     Some(directory) => ProjectFiles::Directory(directory.clone()),
-                    None => ProjectFiles::Filter(Box::new(compile_project_filter(&project).ok()?)),
+                    None => ProjectFiles::Filter {
+                        filter: Box::new(compile_project_filter(&project).ok()?),
+                        explicit: project.scope.is_none(),
+                    },
                 };
                 Some((name, files))
             })
@@ -67,6 +126,7 @@ impl NamedProjects {
         Self {
             projects,
             unresolved,
+            ownership: ownership::Index::new(selection.into_inner(), config),
         }
     }
 
@@ -75,7 +135,9 @@ impl NamedProjects {
     }
 
     pub(crate) fn contains(&self, name: &str) -> bool {
-        self.projects.iter().any(|(project, _)| project == name)
+        self.projects
+            .iter()
+            .any(|(project, _)| project.as_deref() == Some(name))
     }
 
     pub(crate) fn is_match(
@@ -91,7 +153,7 @@ impl NamedProjects {
         for (_, files) in self
             .projects
             .iter()
-            .filter(|(name, _)| names.contains(name))
+            .filter(|(name, _)| name.as_ref().is_some_and(|name| names.contains(name)))
         {
             selected = true;
             let matches = match files {
@@ -99,7 +161,7 @@ impl NamedProjects {
                     incomplete |= !directory.names_complete;
                     fallback && directory.patterns.may_match(path)
                 }
-                ProjectFiles::Filter(filter) => filter.is_match(rel),
+                ProjectFiles::Filter { filter, .. } => filter.is_match(rel),
             };
             if matches {
                 return true;

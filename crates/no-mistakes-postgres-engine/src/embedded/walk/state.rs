@@ -10,8 +10,10 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::num::NonZeroU32;
 mod collect;
 pub(crate) use collected::CollectedCalls;
+mod forwarded;
 mod fragment;
 pub(crate) use collect::collect_calls;
+use forwarded::ForwardedState;
 #[derive(Clone)]
 pub(super) struct FrozenAlias {
     pub(super) scope: usize,
@@ -38,42 +40,6 @@ pub(crate) struct BindingState {
     /// Forms limit hit on this binding; re-noted when reused.
     pub(super) variants_limit: bool,
     pub(crate) sql_source_positions: Vec<super::super::EmbeddedSqlSourcePosition>,
-}
-
-#[derive(Default)]
-pub(super) struct ForwardedState {
-    pub(super) functions: FxHashMap<String, crate::forwarding::ForwardedSummary>,
-    pub(super) inner_calls: FxHashMap<crate::forwarding::Span, String>,
-    pub(super) obligation_spans: FxHashMap<crate::forwarding::Span, crate::forwarding::Span>,
-    pub(super) written: FxHashSet<String>,
-    pub(super) external: FxHashSet<String>,
-    pub(super) wrappers: FxHashSet<String>,
-    pub(super) unproven: FxHashSet<String>,
-    /// Forwarded outer call span to SQL and optional bind-array index.
-    pub(super) sql_slots: FxHashMap<crate::forwarding::Span, (usize, Option<usize>)>,
-}
-
-impl ForwardedState {
-    /// Outer call span to SQL argument index or the rejected-shape sentinel.
-    pub(super) fn sql_index_slots(&self) -> FxHashMap<(u32, u32), usize> {
-        self.sql_slots
-            .iter()
-            .map(|(span, (sql, _))| (*span, *sql))
-            .collect()
-    }
-}
-
-impl From<crate::forwarding::ForwardedFunctions> for ForwardedState {
-    fn from(collected: crate::forwarding::ForwardedFunctions) -> Self {
-        Self {
-            functions: collected.functions,
-            inner_calls: collected.inner_calls,
-            written: collected.written,
-            external: collected.external,
-            wrappers: collected.wrappers,
-            ..Default::default()
-        }
-    }
 }
 
 pub(crate) struct ScopeVisitor<'a> {
@@ -189,6 +155,7 @@ pub(crate) struct ScopeVisitor<'a> {
     pub(super) set_intrinsic_safe: bool,
     pub(super) declaring_const: bool,
     pub(super) declaring_plain_const: bool,
+    pub(super) declaring_var: bool,
     pub(super) clause_unions: FxHashSet<(usize, String)>,
     pub(crate) exported_constants: FxHashMap<String, super::super::helpers::ExportedConstant>,
     pub(crate) exported_const_records:

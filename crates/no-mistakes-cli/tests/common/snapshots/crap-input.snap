@@ -1,0 +1,97 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "empty": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "empty.yml",
+          "line": 6,
+          "message": "no usable LCOV line coverage; run coverage before check and set lcovFiles (paths tried: empty.lcov, missing.lcov)",
+          "rule": "crap",
+          "sourceLine": "lcovFiles: [empty.lcov, missing.lcov]",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "none": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "line": 2,
+          "message": "no usable LCOV line coverage; run coverage before check and set lcovFiles (paths tried: none configured)",
+          "rule": "crap",
+          "sourceLine": "rules: [{ rule: crap, scope: repository }]",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "partial": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/pair.ts",
+          "line": 1,
+          "message": "function `one` has no usable LCOV line coverage in its source span",
+          "rule": "crap",
+          "sourceLine": "export function one() { return 1; }",
+          "target": "one"
+        },
+        {
+          "file": "src/pair.ts",
+          "line": 2,
+          "message": "function `two` has no usable LCOV line coverage in its source span",
+          "rule": "crap",
+          "sourceLine": "export function two() { return 2; }",
+          "target": "two"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "valid": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/pair.ts",
+          "line": 2,
+          "message": "function `two` has no usable LCOV line coverage in its source span",
+          "rule": "crap",
+          "sourceLine": "export function two() { return 2; }",
+          "target": "two"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

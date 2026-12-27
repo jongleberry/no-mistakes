@@ -18,12 +18,20 @@ impl<'a> ServerRouteVisitor<'a> {
             self.record_commonjs_module(name, source);
         }
         if let Some(binding) = self.binding_from_expr(init) {
+            if binding.framework == Framework::Express {
+                self.const_strings.mark_router(name);
+            }
             self.facts.bindings.insert(name.to_owned(), binding);
         }
         self.bind_hono_chain(name, init);
     }
 
     pub(super) fn record_export_variables(&mut self, export: &oxc_ast::ast::ExportDeclaration<'_>) {
+        if let oxc_ast::ast::Declaration::FunctionDeclaration(function) = &export.declaration {
+            if let Some(id) = self.exported_factory(function) {
+                self.facts.exports.insert(id.clone(), id);
+            }
+        }
         if let oxc_ast::ast::Declaration::VariableDeclaration(var_decl) = &export.declaration {
             for decl in &var_decl.declarations {
                 if let Some(name) = binding_name(&decl.id) {
@@ -31,19 +39,6 @@ impl<'a> ServerRouteVisitor<'a> {
                 }
             }
         }
-    }
-
-    pub(super) fn record_default_export(
-        &mut self,
-        export: &oxc_ast::ast::ExportDefaultDeclaration<'_>,
-    ) {
-        self.hono_default(&export.declaration);
-        let local =
-            default_export_name(&export.declaration).unwrap_or_else(|| "default".to_string());
-        if let Some(expr) = export.declaration.as_expression() {
-            self.bind_hono_chain(&local, expr);
-        }
-        self.facts.exports.insert("default".to_string(), local);
     }
 
     pub(super) fn new(

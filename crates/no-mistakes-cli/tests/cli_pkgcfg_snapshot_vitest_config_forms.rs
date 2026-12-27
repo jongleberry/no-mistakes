@@ -62,3 +62,124 @@ fn every_vitest_package_config_json_matches_snapshot() {
 fn every_unread_vitest_config_part_json_matches_snapshot() {
     assert_forms("vitest_config_unread_parts", "vitest-config-unread-parts");
 }
+
+#[test]
+fn vitest_mapping_skips_playwright_ownership_and_test_imports() {
+    let case = super::check_json_case::case(
+        "mixed",
+        "test-cases/rules/vitest-project-mapping/playwright",
+        ".no-mistakes.yml",
+    );
+    let reports = super::check_json_snapshot::assert_saved_fixture_report(
+        "vitest_project_mapping_playwright",
+        &[case],
+        &[],
+        &[],
+    );
+    let unmatched = reports["mixed"]["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| row["file"].as_str().unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(unmatched, ["e2e/ignored.spec.ts", "src/orphan.spec.ts"]);
+}
+
+#[test]
+fn vitest_mapping_distinguishes_playwright_globs_and_unknown_selection() {
+    use super::check_json_case::case;
+    assert_saved_fixture(
+        "vitest_project_mapping_playwright_patterns",
+        &[
+            case(
+                "ranges",
+                "test-cases/rules/vitest-project-mapping/playwright-ranges",
+                ".no-mistakes.yml",
+            ),
+            case(
+                "extglob",
+                "test-cases/rules/vitest-project-mapping/playwright-extglob",
+                ".no-mistakes.yml",
+            ),
+            case(
+                "replacement",
+                "test-cases/rules/vitest-project-mapping/playwright-replacement",
+                ".no-mistakes.yml",
+            ),
+            case(
+                "addition",
+                "test-cases/rules/vitest-project-mapping/playwright-addition",
+                ".no-mistakes.yml",
+            ),
+            case(
+                "case",
+                "test-cases/rules/vitest-project-mapping/playwright-case",
+                ".no-mistakes.yml",
+            ),
+            case(
+                "shared",
+                "test-cases/rules/vitest-project-mapping/playwright-shared",
+                ".no-mistakes.yml",
+            ),
+            case(
+                "empty",
+                "test-cases/rules/vitest-project-mapping/playwright-empty",
+                ".no-mistakes.yml",
+            ),
+            case(
+                "prefix",
+                "test-cases/rules/vitest-project-mapping/playwright-prefix",
+                ".no-mistakes.yml",
+            ),
+            case(
+                "globs",
+                "test-cases/rules/vitest-project-mapping/playwright-globs",
+                ".no-mistakes.yml",
+            ),
+            case(
+                "overrides",
+                "test-cases/rules/vitest-project-mapping/playwright-overrides",
+                ".no-mistakes.yml",
+            ),
+            case(
+                "opaque",
+                "test-cases/rules/vitest-project-mapping/playwright-opaque",
+                ".no-mistakes.yml",
+            ),
+            case(
+                "unknown",
+                "test-cases/rules/vitest-project-mapping/playwright-unknown",
+                ".no-mistakes.yml",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn vitest_mapping_prepares_playwright_in_the_shared_store() {
+    use no_mistakes::codebase::{rules, ts_resolver, ts_source::VisiblePathSnapshot};
+    let (_, root, path) = super::check_json_case::case(
+        "mixed",
+        "test-cases/rules/vitest-project-mapping/playwright",
+        ".no-mistakes.yml",
+    );
+    let mut config = no_mistakes::config::v2::load_v2_config(&root, Some(&path)).unwrap();
+    let snapshot = VisiblePathSnapshot::new(&root);
+    let visible = snapshot.paths_for(&root);
+    let sources = snapshot.source_store_for(&root);
+    let tsconfig = ts_resolver::resolve_tsconfig_from_visible_and_sources(
+        None,
+        &root,
+        &visible,
+        sources.as_ref(),
+    )
+    .unwrap();
+    rules::prepare_runner_projects(&root, &mut config, &visible, &sources, &tsconfig);
+    let reads = sources.physical_read_count();
+    let playwright = visible
+        .iter()
+        .find(|file| file.ends_with("playwright.config.ts"))
+        .unwrap();
+    sources.read_source_path(playwright).unwrap();
+    assert_eq!(sources.physical_read_count(), reads);
+}

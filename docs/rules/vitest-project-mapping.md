@@ -18,6 +18,20 @@ normalization; matching none or several projects is a finding. A script file
 under `__tests__/` without a test name (`.test.` or `.spec.`) can be a helper: it
 is a finding only when several projects match it.
 
+A spec can belong to Playwright even when it has the same suffix as a Vitest
+test. Files selected by a Playwright project and files that import the
+`test` function from `@playwright/test` are skipped. Importing only
+`expect` or a type leaves the file subject to the rule. A Playwright
+`testIgnore` pattern can therefore leave a spec without an owner.
+Playwright matches string globs without regard to case at any depth below
+`testDir`. A single star only matches within one path segment. An explicit
+`projects: []` selects no specs. If an extended glob, a brace range such as
+`{1..3}` in `testMatch` or `testIgnore`, or a dynamic setting could change
+a finding, the check reports incomplete selection for that file. A computed
+project list or a spread that might replace the list can make ownership
+uncertain. A project's own `testIgnore` replaces the root value, so an
+empty list can restore a spec excluded by the root.
+
 ## Valid example
 
 ```ts

@@ -134,7 +134,11 @@ impl Engine for Direct<'_> {
                     } else {
                         st.deferred.mark_uncertain(id);
                     }
-                } else if st.handles.contains_key(pool) {
+                } else if st.handles.contains_key(pool)
+                    || (matches!(lang, NativeLang::Go)
+                        && callee.ends_with(".Begin")
+                        && st.non_pools.contains(pool))
+                {
                     if let Some(name) = binding {
                         st.clear_binding(name);
                         st.non_pools.insert(name.clone());

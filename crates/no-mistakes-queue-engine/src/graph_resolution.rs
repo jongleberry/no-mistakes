@@ -53,7 +53,7 @@ pub(super) fn resolve_workers<R: ImportResolverFacade>(
             site.processor_file = site
                 .processor_specifier
                 .as_ref()
-                .and_then(|spec| resolver.resolve(spec, path))
+                .and_then(|spec| resolver.resolve(&spec.source, path))
                 .and_then(|path| remapper.remap(&path));
             resolve_sweep_modules(root, path, &mut site, facts, resolver, remapper);
             adopt_processor_jobs(&mut site, facts);
@@ -175,10 +175,18 @@ fn adopt_processor_jobs(
     };
     // `processor_file` is remapped from `facts.keys()`.
     let processor = &facts[file];
+    let Some(module) = &site.processor_specifier else {
+        return;
+    };
+    if processor.has_default_function && !module.selects_default(processor) {
+        return;
+    }
     let jobs = processor.referenced_jobs.clone();
     if jobs.is_empty() {
         return;
     }
     site.jobs = jobs;
-    site.wildcard = processor.referenced_jobs_dynamic;
+    // Unknown dispatch prevents unmatched-producer findings without
+    // inventing worker edges for jobs outside the literal set.
+    site.wildcard = module.uncertain_dispatch(processor);
 }

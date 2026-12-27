@@ -12,7 +12,7 @@ const DEFAULT_EXECUTOR_NAMES: &[&str] = &["query", "read", "write"];
 
 /// A named import the user asserts is a parameterized SQL tag.
 ///
-/// Matching is syntactic: `name` imported from `module` or a subpath of it.
+/// The name is a named export followed by an optional exact dotted member path.
 /// Empty `module` or `name` matches nothing.
 #[derive(Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

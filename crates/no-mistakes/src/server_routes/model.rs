@@ -68,6 +68,8 @@ pub(super) fn mount_evidence(routes: &FileFacts) -> FileFacts {
         evidence_only: true,
         commonjs_middleware: routes.commonjs_middleware,
         commonjs_forwards: routes.commonjs_forwards.clone(),
+        express_factories: routes.express_factories.clone(),
+        express_mounts: routes.express_mounts.clone(),
         commonjs_mounts: routes.commonjs_mounts.clone(),
         commonjs_export: super::mounts::child::commonjs_export(routes),
         route_bindings: routes.route_bindings.clone(),

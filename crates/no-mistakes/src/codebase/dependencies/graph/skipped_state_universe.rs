@@ -1,9 +1,26 @@
 impl GraphFiles {
     /// Keep the project closure narrow, but preserve ordinary-first resolution
     /// when its imports admitted files from the discovery fallback tier.
-    pub(crate) fn project_skipped_imports(&mut self, discovery: &GraphFiles) {
+    pub(crate) fn project_skipped_imports(
+        &mut self,
+        discovery: &GraphFiles,
+        session: &crate::codebase::analysis_session::AnalysisSession,
+    ) {
         if discovery.initialized_tiers().is_none() {
-            return;
+            // A runner can seed output tests without any import missing its
+            // ordinary target. Keep those tests in the fallback tier too.
+            if !discovery.has_skipped_candidates()
+                || !self.iter_visible().any(|path| {
+                    !discovery.contains_visible(path)
+                        && crate::codebase::ts_source::build_output_source(
+                            discovery.skipped_root(),
+                            path,
+                        )
+                })
+            {
+                return;
+            }
+            discovery.get_or_init_tiers(session);
         }
         let mut ordinary = self.unadmitted_copy();
         let mut admitted = Vec::new();

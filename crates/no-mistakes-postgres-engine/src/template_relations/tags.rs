@@ -24,6 +24,7 @@ pub(super) struct Bindings<'s, 'a> {
     pub(super) tags: &'s [TrustedSqlTag],
     /// Whether the file imports a tag module, asked once per file.
     pub(super) imports: OnceCell<bool>,
+    pub(super) writes: std::collections::HashSet<String>,
 }
 
 impl<'a> Bindings<'_, 'a> {
@@ -55,6 +56,9 @@ impl<'a> Bindings<'_, 'a> {
         match unwrap_ts_wrappers(expression) {
             ast::Expression::Identifier(name) => self.identifier(name, depth),
             ast::Expression::StaticMemberExpression(member) => {
+                if let Some(trust) = self.configured_member(expression) {
+                    return trust;
+                }
                 let name = member.property.name.as_str();
                 match self.namespace(&member.object) {
                     Some(source) if self.configured(source, name) => Trust::Trusted,

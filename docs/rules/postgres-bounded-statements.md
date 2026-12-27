@@ -1,5 +1,8 @@
 # `postgres-bounded-statements`
 
+Embedded SQL is supported in JavaScript and TypeScript. At maximum effort,
+configured drivers also support Rust, Python, C# and Swift.
+
 A limited page can identify rows across partitions or inheritance children
 with `target.tableoid = page.tableoid AND target.ctid = page.ctid`.
 A tuple address can repeat in different physical tables, so matching only

@@ -1,5 +1,4 @@
-use super::super::LocatedStatement;
-use super::queries;
+use super::{super::LocatedStatement, queries};
 use crate::erased_visit_fn::visit_statements;
 use crate::parse::fingerprint_text;
 mod ddl_foreign;
@@ -7,6 +6,7 @@ pub(crate) use ddl_foreign::{
     schema_change as foreign_server_schema_change, table_move as foreign_table_schema_move,
 };
 mod ddl_metadata;
+pub(in crate::parse) use ddl_metadata::column_storage;
 pub(crate) mod keywords;
 mod owned;
 mod source;
@@ -49,15 +49,7 @@ pub(super) fn guarded_action(
 ) -> Option<LocatedStatement> {
     let start = queries::guarded_action_start(tokens)?;
     let suffix = original?.get(start..)?;
-    let mut marker = LocatedStatement::functions(
-        Statement::Discard {
-            object_type: DiscardObject::ALL,
-        },
-        false,
-    );
-    marker.recovery_failure = unrecoverable_chunk(suffix, 0);
-    marker.recovery_failure.as_mut()?.source_order.clear();
-    Some(marker)
+    rejected_chunk(suffix, false)
 }
 /// A compatibility AST rejected by validation is a failed schema action,
 /// even when a preceding IF condition was recovered for function calls.
@@ -70,13 +62,11 @@ pub(super) fn rejected_schema(
         matches!(&token.token, Token::Word(word)
             if word.quote_style.is_none() && word.keyword == Keyword::CREATE)
     })?;
-    let mut marker = LocatedStatement::functions(
-        Statement::Discard {
-            object_type: DiscardObject::ALL,
-        },
-        false,
-    );
-    marker.recovery_failure = unrecoverable_chunk(&tokens[start..], 0);
+    rejected_chunk(&tokens[start..], procedural_body)
+}
+
+fn rejected_chunk(tokens: &[TokenWithSpan], procedural_body: bool) -> Option<LocatedStatement> {
+    let mut marker = failed_chunk(tokens, 0);
     let failure = marker.recovery_failure.as_mut()?;
     failure.procedural_body = procedural_body;
     failure.source_order.clear();
@@ -126,6 +116,13 @@ pub(super) fn unrecoverable_chunk(
     })
 }
 
+fn failed_chunk(tokens: &[TokenWithSpan], ordinal: usize) -> LocatedStatement {
+    let object_type = DiscardObject::ALL;
+    let mut marker = LocatedStatement::functions(Statement::Discard { object_type }, false);
+    marker.recovery_failure = unrecoverable_chunk(tokens, ordinal);
+    marker
+}
+
 /// Schema uncertainty belongs to the routine wrapper when its body cannot be lexed.
 /// Statement consumers retain the exact lexical child captured by fallback instead.
 pub(super) fn marker(
@@ -135,13 +132,7 @@ pub(super) fn marker(
     produced: &[LocatedStatement],
     error_line: Option<usize>,
 ) -> LocatedStatement {
-    let mut marker = LocatedStatement::functions(
-        Statement::Discard {
-            object_type: DiscardObject::ALL,
-        },
-        false,
-    );
-    marker.recovery_failure = unrecoverable_chunk(tokens, ordinal);
+    let mut marker = failed_chunk(tokens, ordinal);
     if let Some(failure) = &mut marker.recovery_failure {
         failure.procedural_body = recognized.is_some();
         failure.schema_unanalyzable &= recognized != Some(true);

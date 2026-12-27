@@ -28,6 +28,7 @@ fn package_prefix(package: &str) -> Option<Option<&str>> {
 
 pub(super) fn prefix_package(package: Option<&str>, module: String) -> String {
     match package.and_then(|name| package_prefix(name).flatten()) {
+        Some(package) if module.is_empty() => package.to_owned(),
         Some(package) => format!("{package}.{module}"),
         None => module,
     }
@@ -67,9 +68,7 @@ pub(super) fn extract_python_imports(
         let names = cap.get(2).map(|m| m.as_str()).unwrap_or("");
         if let Some(resolved) = resolve_relative(module, path, package_root) {
             let resolved = prefix_package(package, resolved);
-            if module.chars().all(|ch| ch == '.') {
-                push_imported_members(&mut relative, &resolved, names);
-            } else {
+            if !resolved.is_empty() {
                 relative.push(resolved.clone());
                 push_imported_members(&mut relative, &resolved, names);
             }
@@ -141,6 +140,9 @@ pub(super) fn resolve_relative(
         }
         target
     };
+    if target == package_root {
+        return Some(String::new());
+    }
     match module_from_path(package_root, &target.with_extension("py")) {
         Some(module) => Some(module),
         None => module_from_path(package_root, &target.join("__init__.py")),

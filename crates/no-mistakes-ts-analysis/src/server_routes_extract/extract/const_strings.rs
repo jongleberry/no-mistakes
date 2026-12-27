@@ -1,13 +1,16 @@
-use super::helpers::{binding_names, const_string};
+use super::helpers::const_string;
 use super::hono::builders::{collect_constants, hoisted, lookup, Callable, Constants};
 use crate::server_routes_extract::model::HonoExport;
-use crate::ts_resources::assignment_targets::assignment_target_names;
-use oxc_ast::ast::{AssignmentTarget, BindingPattern, Expression, FormalParameters};
+mod patterns;
+use oxc_ast::ast::{BindingPattern, Expression};
 use std::collections::HashMap;
 
 enum LocalValue {
     Text(String),
     SearchParams,
+    DynamicPath,
+    Router,
+    SavedCall(String),
     Hono(usize),
     Function(Callable),
     ReassignedBuilder,
@@ -74,20 +77,15 @@ impl ConstStringScopes {
             _ => None,
         }
     }
-
     pub(super) fn bind_handler(&mut self, name: &str) {
         if let Some(scope) = self.scopes.last_mut() {
-            scope.insert(
-                name.to_owned(),
-                LocalValue::Function(Callable::Direct(HonoExport::Handler)),
-            );
+            let handler = Callable::Direct(HonoExport::Handler);
+            scope.insert(name.to_owned(), LocalValue::Function(handler));
         }
     }
-
     pub(super) fn is_handler(&self, name: &str) -> bool {
         matches!(self.lookup(name), Some(LocalValue::Function(_)))
     }
-
     pub(super) fn is_unbound(&self, name: &str) -> bool {
         self.lookup(name).is_none()
     }
@@ -109,35 +107,29 @@ impl ConstStringScopes {
         self.scopes.len() == 1
     }
 
+    pub(super) fn dynamic_path(&self, name: &str) -> bool {
+        matches!(self.lookup(name), Some(LocalValue::DynamicPath))
+    }
+
+    pub(super) fn mark_router(&mut self, name: &str) {
+        if let Some(scope) = self.scopes.last_mut() {
+            scope.insert(name.to_owned(), LocalValue::Router);
+        }
+    }
+
+    pub(super) fn is_router(&self, name: &str) -> bool {
+        matches!(self.lookup(name), Some(LocalValue::Router))
+    }
+
+    pub(super) fn saved_call(&self, name: &str) -> Option<&str> {
+        match self.lookup(name)? {
+            LocalValue::SavedCall(callee) => Some(callee),
+            _ => None,
+        }
+    }
+
     pub(super) fn is_search_params(&self, name: &str) -> bool {
         matches!(self.lookup(name), Some(LocalValue::SearchParams))
-    }
-
-    pub(super) fn clear_binding(&mut self, name: &str) {
-        if let Some(scope) = self.scopes.last_mut() {
-            scope.insert(name.to_string(), LocalValue::Unknown);
-        }
-    }
-
-    pub(super) fn clear_pattern(&mut self, pattern: &BindingPattern<'_>) {
-        for name in binding_names(pattern) {
-            self.clear_binding(&name);
-        }
-    }
-
-    pub(super) fn clear_params(&mut self, params: &FormalParameters<'_>) {
-        for param in &params.items {
-            self.clear_pattern(&param.pattern);
-        }
-        if let Some(rest) = &params.rest {
-            self.clear_pattern(&rest.rest.argument);
-        }
-    }
-
-    pub(super) fn clear_assignment_target(&mut self, target: &AssignmentTarget<'_>) {
-        for name in assignment_target_names(target) {
-            self.clear_reassigned(&name);
-        }
     }
 
     pub(super) fn record_declarator(
@@ -161,10 +153,16 @@ impl ConstStringScopes {
                     Some(LocalValue::Function(Callable::Factory(value))) => {
                         LocalValue::Function(Callable::Direct(value.clone()))
                     }
-                    _ => LocalValue::Unknown,
+                    Some(LocalValue::Function(Callable::Direct(HonoExport::PathBuilder(_)))) => {
+                        LocalValue::DynamicPath
+                    }
+                    _ => LocalValue::SavedCall(id.name.to_string()),
                 },
                 _ => LocalValue::Unknown,
             },
+            Some(Expression::TemplateLiteral(t)) if !t.expressions.is_empty() => {
+                LocalValue::DynamicPath
+            }
             Some(Expression::NewExpression(new)) if matches!(&new.callee, Expression::Identifier(ctor) if ctor.name == "URLSearchParams") => {
                 LocalValue::SearchParams
             }
@@ -177,24 +175,6 @@ impl ConstStringScopes {
             if init.is_some() || !scope.contains_key(id.name.as_str()) {
                 scope.insert(id.name.to_string(), value);
             }
-        }
-    }
-
-    fn clear_reassigned(&mut self, name: &str) {
-        if let Some(value) = self
-            .scopes
-            .iter_mut()
-            .rev()
-            .find_map(|scope| scope.get_mut(name))
-        {
-            // A call still needs a path warning, but the binding may no longer be callable.
-            *value = match value {
-                LocalValue::Function(Callable::Direct(HonoExport::PathBuilder(_)))
-                | LocalValue::ReassignedBuilder => LocalValue::ReassignedBuilder,
-                _ => LocalValue::Unknown,
-            };
-        } else {
-            self.clear_binding(name);
         }
     }
 }

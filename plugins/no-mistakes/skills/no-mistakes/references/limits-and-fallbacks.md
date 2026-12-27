@@ -8,8 +8,10 @@ Tracked TS/JS files in `fixtures` join a dependency query whenever an analyzed
 TS/JS file imports them. Tracked files in build-output folders (`build`,
 `coverage`, `dist`, `target`) are followed only when
 `filesystem.followBuildOutput: true` is set (default `false`); while off,
-queries that report gaps emit one `build-output-imports-skipped` diagnostic with
-the count and setting name without reading those files or changing exit codes.
+queries that report gaps emit `build-output-imports-skipped`. Check
+`partial` before relying on an unused export report for an output file.
+Enable the setting to let `tests plan` and `tests targets` include JS/TS tests
+in those folders under the runner's own rules.
 `tests plan`, `tests impact`, `impacted-checks` and the `testImpact` field of
 `importers --tests` follow these chains. `tests plan` warns about omitted
 build-output imports. `tests impact` omits them silently. The CLI commands
@@ -135,10 +137,10 @@ the call runs, and `conditional-require` in a test or hook callback, a `module.e
 function, a class method, or another scope that only an outside caller runs. An
 unproven `require()` of a workspace package or a JSON file has only the
 `conditional-require` edge, not `workspace` or `asset`. TypeScript
-`import x = require("./mod")` is a `require` edge. For relative JSON paths, a
-`const` loader from Node's `createRequire` uses its own base. Use
-`--relationship asset` for reads and `--relationship import-require` for
-`.resolve()` lookups. Bases include `import.meta.url`, unshadowed
+`import x = require("./mod")` is a `require` edge. Node's `createRequire`
+uses its own base for relative source and JSON paths. Use a direct call or
+bind the loader with `const`. Use `--relationship asset` for JSON reads and
+`--relationship import-require` for source loads and `.resolve()` lookups. Bases include `import.meta.url`, unshadowed
 `__filename` and static file URLs. Check `importers` for
 `computed-created-require` when the base or target is unknown.
 A shadowing local function or reassigned binding gives no loader edge.
@@ -191,6 +193,22 @@ with `dependents --relationship python` (or `go`, `rust`, `ruby`, `php`,
 Use the graph first. Keep `rg` for unsupported dynamic forms those
 frontends skip, such as `importlib.import_module(module_name)` or a
 computed Flask/FastAPI route.
+
+For Elixir, a full module name works in a call, capture, struct or a
+module argument such as `apply(Shop.Price, :of, [1])` without an import. `alias Shop` followed by `Shop.Price.of(1)` still
+selects `Shop.Price`. A literal prefix alias such as `alias Company.Shop`
+or `alias Company.Store, as: Shop` redirects the reference within its
+block. A branch-local alias ends before the next branch. Use
+`Elixir.Shop.Price` to bypass local aliases and name `Shop.Price` directly.
+A later alias can use an earlier alias as its target. Parentheses preserve
+the surrounding scope. In a group such as `alias Company.{Shop, Warehouse}`,
+each member binds its own prefix in the same scope. A generator alias
+in `with` or `for` reaches the body and ends before `else` or the next
+expression. `as: Elixir.Store` binds the short name `Store`. A `require`
+directive binds a prefix only with an explicit `as:`. Branch bodies have
+their own scope, including an explicit `[do: ...]` branch on `if`. Ordinary
+keyword values share the surrounding scope. Custom macros can introduce
+scopes that syntax alone cannot identify.
 
 A Rust method call (`store.read()`) does not always lead to the file that holds
 the `impl` block, and neither does a name inside most macro arguments. Before

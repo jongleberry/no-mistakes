@@ -6,6 +6,7 @@ mod functions;
 mod generators;
 mod helpers;
 mod publish;
+mod reads;
 mod roots;
 mod scope;
 mod walk;

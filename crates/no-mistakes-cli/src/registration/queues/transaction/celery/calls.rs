@@ -89,7 +89,7 @@ impl CallFinder<'_, '_, '_> {
                         );
                     }
                 } else if let Some((gens, key, value)) = as_comprehension(expr) {
-                    self.walk_comp(gens, key.into_iter().chain([value]), false);
+                    self.walk_comp(gens, key.into_iter().chain([value]), None);
                 }
             }
             ExprKind::Call => {
@@ -150,17 +150,17 @@ impl CallFinder<'_, '_, '_> {
         &mut self,
         generators: &'a [Comprehension],
         elts: impl IntoIterator<Item = &'a Expr>,
-        deferred: bool,
+        deferred: Option<Consumption>,
     ) {
         let mut inner = self.scope.clone();
         for (index, gen) in generators.iter().enumerate() {
-            if !deferred || index != 0 {
+            if deferred.is_none() || index != 0 {
                 CallFinder {
                     scope: &inner,
                     out: self.out,
                     ..*self
                 }
-                .consume(&gen.iter, Consumption::Full);
+                .consume(&gen.iter, deferred.unwrap_or(Consumption::Full));
                 find_calls(
                     self.source,
                     self.targets,

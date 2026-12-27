@@ -43,6 +43,7 @@ impl Walker<'_, '_> {
                     .any(|target| matches!(target, Expr::Tuple(_) | Expr::List(_)))
                 {
                     self.iteration(&node.value, scope, in_tx, Consumption::Partial);
+                    super::reads::advance(&node.value, scope, true);
                 }
                 self.eval_expr(&node.value, scope, in_tx, false);
                 for target in &node.targets {
@@ -62,6 +63,7 @@ impl Walker<'_, '_> {
             Stmt::AugAssign(node) => {
                 // An overloaded update such as += can iterate its operand.
                 self.iteration(&node.value, scope, in_tx, Consumption::Unknown);
+                super::reads::advance(&node.value, scope, false);
                 self.eval_expr(&node.value, scope, in_tx, false);
                 self.eval_target(&node.target, scope, in_tx, false);
                 hide_target(&node.target, scope);
@@ -105,7 +107,7 @@ impl Walker<'_, '_> {
         self.iteration(&node.iter, scope, in_tx, mode);
         self.eval_expr(&node.iter, scope, in_tx, false);
         // The body can read the same iterator before the loop finishes.
-        super::consumers::advance(&node.iter, scope, false);
+        super::reads::advance(&node.iter, scope, false);
         let non_empty = is_non_empty_iter(&node.iter);
         self.eval_target(&node.target, scope, in_tx, !non_empty);
         let mut target_scope = scope.clone();

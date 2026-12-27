@@ -158,6 +158,7 @@ fn resolve_call(call: &ruff_python_ast::ExprCall, scope: &Scope) -> Option<Bindi
             Some(Binding::Helper(h)) if h.generator => {
                 super::generators::defer(&Expr::Call(call.clone()), Some(h), scope)
             }
+            Some(Binding::Helper(_)) => super::consumers::helper_result(call, scope),
             Some(Binding::Uncertain(u)) => {
                 resolve_uncertain_call(&u, super::consumers::deferred_arguments(call, scope))
             }

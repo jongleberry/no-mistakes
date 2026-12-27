@@ -130,3 +130,66 @@ def conditional_adapter(items, flag):
     view = adapter(jobs, 1)
     with transaction.atomic():
         list(view)
+
+
+def drained_in_expression(items, flag):
+    printed = schedule(items)
+    starred = schedule(items)
+    comp = schedule(items)
+    pair = schedule(items)
+    wrapped = schedule(items)
+    nested = schedule(items)
+    maybe = schedule(items)
+    untouched = schedule(items)
+    print(list(printed))
+    [*starred]
+    [x for x in comp]
+    a, b = pair
+    list(x for x in wrapped)
+    (1, tuple(nested))
+    flag and list(maybe)
+    lazy = (list(untouched) for _ in items)
+    with transaction.atomic():
+        list(printed)
+        list(starred)
+        list(comp)
+        list(pair)
+        list(wrapped)
+        list(nested)
+        list(maybe)
+        list(untouched)
+
+
+def partial_wrappers(items):
+    with transaction.atomic():
+        next(x for x in step(items))
+        any(x for x in step(items))
+        next(x for _ in items for x in step(items))
+        list(x for x in step(items))
+        list(x for _ in items for x in step(items))
+
+
+def identity(source):
+    return source
+
+
+def local_view(items):
+    view = identity(send_receipt.delay(i) for i in items)
+    with transaction.atomic():
+        list(view)
+
+
+def conditional_reads(items, flag):
+    from_lambda = schedule(items)
+    deferred = lambda: list(from_lambda)
+    changed = schedule(items)
+    (list(changed), (changed := schedule(items)))
+    hidden = schedule(items)
+    [list(hidden) for hidden in items]
+    conditional = schedule(items)
+    print(list(conditional) if flag else None)
+    with transaction.atomic():
+        list(from_lambda)
+        list(changed)
+        list(hidden)
+        list(conditional)

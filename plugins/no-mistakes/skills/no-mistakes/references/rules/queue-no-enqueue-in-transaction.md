@@ -387,19 +387,22 @@ the app is a Celery instance. An imported decorator such as `@task(bind=True)`
 can also be a re-export of `shared_task`.
 
 A generator expression captures its first iterator immediately. Reassigning
-the source name later leaves that iterator in place. Iterating a generator expression or a same-file
-generator function inside the transaction can publish before commit. The
-check follows iteration through loops, comprehensions, unpacking, membership
+the source name later leaves that iterator in place. Iterating a generator
+expression or a same-file generator function inside the transaction can
+publish before commit. The check follows iteration through loops,
+comprehensions, unpacking, membership
 tests and consumers such as `list`, `any`, `sum` and string `join`. Lazy adapters
 such as `map` and `zip` carry their inputs until iteration. When an input may
 run out first, a generator function may stop at an earlier `yield`, or an
 operator such as `+=` may consume its operand, the rule uses the
-`unanalyzable` policy. The same policy applies when an imported or conditionally
-bound adapter may return a lazy iterator, or when a previous read may have
-exhausted the generator.
-After a direct call such as `list(jobs)` drains a generator, another read of
-`jobs` or its alias stays clean. To defer the publish, start iteration after
-commit.
+`unanalyzable` policy. A partial read such as `next(x for x in jobs)` may
+stop before a generator function publishes. The same policy applies when
+an imported adapter or local helper may return a generator argument, or
+when a conditional read may have exhausted the generator.
+
+After `print(list(jobs))`, `[*jobs]`, a comprehension or unpacking drains
+a generator, another read of `jobs` or its alias stays clean. To defer the
+publish, start iteration after commit.
 
 The check inspects `with` / `async with` blocks and functions decorated with a
 configured transaction boundary. Unreadable or unparseable Python files are

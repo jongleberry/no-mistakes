@@ -66,7 +66,7 @@ impl Walker<'_, '_> {
         } else {
             self.inspect_expr(expr, scope, in_tx, cond);
         }
-        super::consumers::after_call(expr, scope, cond);
+        super::reads::record(expr, scope, cond);
     }
 
     fn inspect_expr(&mut self, expr: &Expr, scope: &mut Scope, in_tx: TxState, cond: bool) {

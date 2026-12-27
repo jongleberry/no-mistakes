@@ -39,7 +39,7 @@ impl CallFinder<'_, '_, '_> {
     }
 }
 
-fn consumption(call: &ExprCall, scope: &Scope) -> Option<Consumption> {
+pub(super) fn consumption(call: &ExprCall, scope: &Scope) -> Option<Consumption> {
     Some(match call.func.as_ref() {
         Expr::Name(name) if !scope.contains_key(name.id.as_str()) => match name.id.as_str() {
             "iter" | "enumerate" | "map" | "filter" | "zip" | "repr" | "print" => return None,
@@ -59,50 +59,6 @@ fn consumption(call: &ExprCall, scope: &Scope) -> Option<Consumption> {
         }
         _ => Consumption::Unknown,
     })
-}
-
-// Every alias of a generator shares its cursor. Move a definitely drained
-// generator out of the deferred set. Branch joins and partial reads retain
-// possible publishes through the analysis policy.
-pub(super) fn after_call(expr: &Expr, scope: &mut Scope, conditional: bool) {
-    let Expr::Call(call) = expr else {
-        return;
-    };
-    let Some(mode) = consumption(call, scope) else {
-        return;
-    };
-    if let Expr::Attribute(attr) = call.func.as_ref() {
-        if attr.attr.as_str() == "__next__" {
-            advance(&attr.value, scope, false);
-            return;
-        }
-    }
-    for (idx, arg) in call.arguments.args.iter().enumerate() {
-        let exhausted = !conditional && idx == 0 && matches!(mode, Consumption::Full);
-        advance(arg, scope, exhausted);
-    }
-    for kw in &call.arguments.keywords {
-        advance(&kw.value, scope, false);
-    }
-}
-
-pub(super) fn advance(expr: &Expr, scope: &mut Scope, exhausted: bool) {
-    use no_mistakes_dynamodb_engine::python::scope_flow::ScopeBinding;
-    let Expr::Name(name) = expr else {
-        return;
-    };
-    let Some(Binding::Deferred(body)) = scope.get(name.id.as_str()).cloned() else {
-        return;
-    };
-    for value in scope.values_mut() {
-        if matches!(value, Binding::Deferred(other) if *other == body) {
-            *value = if exhausted {
-                Binding::Local
-            } else {
-                value.clone().combine_uncertain(Binding::Local)
-            };
-        }
-    }
 }
 
 // Adapters are lazy. Multi-input map and zip can stop when any input runs
@@ -135,6 +91,12 @@ pub(super) fn deferred_arguments(call: &ExprCall, scope: &Scope) -> CeleryUncert
         .iter()
         .chain(call.arguments.keywords.iter().map(|kw| &kw.value));
     deferred_inputs(args, scope)
+}
+
+// The helper can return an argument, even without yielding itself.
+pub(super) fn helper_result(call: &ExprCall, scope: &Scope) -> Option<Binding> {
+    let joined = deferred_arguments(call, scope);
+    (!joined.deferred.is_empty()).then_some(Binding::Uncertain(joined))
 }
 
 pub(super) fn external_result(call: &ExprCall, scope: &Scope) -> Binding {

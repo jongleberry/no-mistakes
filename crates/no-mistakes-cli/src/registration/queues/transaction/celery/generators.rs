@@ -15,7 +15,7 @@ use std::rc::Rc;
 pub(super) struct Deferred {
     pub(super) expr: Rc<Expr>,
     helper: Option<Helper>,
-    first: Option<Rc<Binding>>,
+    pub(super) first: Option<Rc<Binding>>,
 }
 
 // Within a file the source range identifies this generator expression or
@@ -62,20 +62,21 @@ impl CallFinder<'_, '_, '_> {
             Some(Binding::Deferred(body)) => body,
             Some(Binding::Uncertain(u)) if !u.deferred.is_empty() => {
                 for body in u.deferred.values() {
-                    self.iterate(body, expr, false);
+                    self.iterate(body, expr, Consumption::Unknown);
                 }
                 return;
             }
             _ => return,
         };
+        self.iterate(&deferred, expr, mode);
+    }
+
+    fn iterate(&mut self, deferred: &Deferred, site: &Expr, mode: Consumption) {
         let proven = self.in_tx == TxState::Definite
             && !matches!(mode, Consumption::Unknown)
             && !(matches!(mode, Consumption::Partial) && deferred.helper.is_some())
-            && !(matches!(expr, Expr::Name(_)) && deferred.expr.start() > expr.start());
-        self.iterate(&deferred, expr, proven);
-    }
+            && !(matches!(site, Expr::Name(_)) && deferred.expr.start() > site.start());
 
-    fn iterate(&mut self, deferred: &Deferred, site: &Expr, proven: bool) {
         let line = line_number(self.source, site.start().to_u32());
         let id = deferred.expr.start().to_u32();
         if self.out.iterating.len() >= 24
@@ -101,7 +102,7 @@ impl CallFinder<'_, '_, '_> {
                     let mode = if resolve_expr(&first.iter, self.scope).as_ref()
                         == Some(origin.as_ref())
                     {
-                        Consumption::Full
+                        mode
                     } else {
                         // Without a live reference we cannot prove that the
                         // original iterator has not already been drained.
@@ -109,7 +110,7 @@ impl CallFinder<'_, '_, '_> {
                     };
                     self.consume_binding(&first.iter, mode, Some(origin.as_ref().clone()));
                 }
-                self.walk_comp(&g.generators, [g.elt.as_ref()], true);
+                self.walk_comp(&g.generators, [g.elt.as_ref()], Some(mode));
             }
             (Expr::Call(call), Some(helper)) => self.record_helper(call, line, helper, None),
             _ => {}

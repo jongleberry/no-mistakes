@@ -57,7 +57,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "line": 15,
           "message": "function `Case::price::<closure>` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
           "rule": "complexity",
-          "sourceLine": "Runnable log = () -> { if (items.length > 0) System.out.println(items[0]); };",
           "target": "Case::price::<closure>"
         },
         {
@@ -65,7 +64,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "line": 3,
           "message": "function `Case::Case` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
           "rule": "complexity",
-          "sourceLine": "Case(int value) {",
           "target": "Case::Case"
         },
         {
@@ -73,7 +71,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "line": 6,
           "message": "function `Case::price` has cyclomatic complexity 4 which exceeds threshold 1; split into smaller helpers or simplify branching",
           "rule": "complexity",
-          "sourceLine": "int price(int[] items) {",
           "target": "Case::price"
         }
       ],

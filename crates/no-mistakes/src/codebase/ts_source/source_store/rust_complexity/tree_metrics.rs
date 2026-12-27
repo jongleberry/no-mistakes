@@ -55,7 +55,9 @@ pub(super) fn collect(
             Event::Namespace(prefix) => namespace = prefix,
             Event::Enter(name) => {
                 scope.push(name);
-                owner = None;
+                if node.kind() != "singleton_class" {
+                    owner = None;
+                }
             }
             Event::Callable(name) => {
                 scope.push(name);

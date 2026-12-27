@@ -13,6 +13,7 @@ class Case {
             }
         }
         Runnable log = () -> { if (items.length > 0) System.out.println(items[0]); };
+        Runnable quiet = () -> {};
         return result;
     }
 }
@@ -33,3 +34,5 @@ class LocalScope {
         return 1;
     }
 }
+
+// café

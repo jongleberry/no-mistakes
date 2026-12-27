@@ -36,10 +36,13 @@ fn elixir_qualified_modules_trace_without_an_import() {
         [
             "test/shop/alias_test.exs",
             "test/shop/capture_test.exs",
+            "test/shop/conditional_test.exs",
             "test/shop/full_test.exs",
             "test/shop/prefix_test.exs",
             "test/shop/scoped_test.exs",
+            "test/shop/space_test.exs",
             "test/shop/struct_test.exs",
+            "test/shop/value_test.exs",
         ]
     );
     let graph = report(&[

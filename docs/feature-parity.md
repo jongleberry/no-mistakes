@@ -1392,8 +1392,9 @@ Exact `alias`/`import`/`use MyApp.User` statements and brace aliases
 `alias MyApp.{Foo.{Bar}}` and wildcard imports are non-edges.
 Calls such as `Shop.Price.of(1)`, captures such as `&Shop.Price.of/1` and
 structs such as `%Shop.Price{}` emit `elixir-ref` for the declared module
-`Shop.Price` even without an alias. A test that uses the full name stays
-in the plan alongside a test that aliases that module. A short name alone
+`Shop.Price` even without an alias. The same holds for the module as a
+value, as in `apply(Shop.Price, :of, [1])`. A test that uses the full name
+stays in the plan alongside a test that aliases that module. A short name alone
 does not establish a dependency on a sibling module.
 
 Phoenix HTTP v1 matches literal `get "/users", Controller, :index` (and

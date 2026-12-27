@@ -192,11 +192,12 @@ Use the graph first. Keep `rg` for unsupported dynamic forms those
 frontends skip, such as `importlib.import_module(module_name)` or a
 computed Flask/FastAPI route.
 
-For Elixir, use the full module name in a call, capture or struct to trace
-it without an import. `alias Shop` followed by `Shop.Price.of(1)` still
+For Elixir, a full module name works in a call, capture, struct or a
+module argument such as `apply(Shop.Price, :of, [1])` without an import. `alias Shop` followed by `Shop.Price.of(1)` still
 selects `Shop.Price`. A literal prefix alias such as `alias Company.Shop`
 or `alias Company.Store, as: Shop` redirects the reference within its
-block. Check chained and grouped prefix aliases separately.
+block. A branch-local alias ends before the next branch. Check chained and
+grouped prefix aliases separately.
 
 A Rust method call (`store.read()`) does not always lead to the file that holds
 the `impl` block, and neither does a name inside most macro arguments. Before

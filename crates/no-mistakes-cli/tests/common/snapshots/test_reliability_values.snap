@@ -24,7 +24,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "values.mts",
-          "line": 13,
+          "line": 17,
           "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it inside that project.",
           "rule": "test-no-retries",
           "sourceLine": "{ test: { name: \"unknown\", retry: process.env.RETRY } },",
@@ -32,10 +32,50 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "values.mts",
-          "line": 16,
+          "line": 20,
           "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it inside that project.",
           "rule": "test-no-retries",
           "sourceLine": "{ test: { name: \"getter\", retry: { get count() { return 2; } } } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "values.mts",
+          "line": 21,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it inside that project.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"unknown-first\", retry: process.env.CI ? process.env.RETRY : 0 } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "values.mts",
+          "line": 22,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it inside that project.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"unknown-last\", retry: process.env.CI ? 0 : process.env.RETRY } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "values.mts",
+          "line": 23,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it inside that project.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"unknown-off\", retry: process.env.CI ? process.env.RETRY : undefined } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "values.mts",
+          "line": 24,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it inside that project.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"written\", retry } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "values.mts",
+          "line": 33,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it inside that project.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"alias\", retry: { ...retry } } },",
           "target": "unanalyzable"
         }
       ],
@@ -93,6 +133,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "Jest retryTimes"
         },
         {
+          "file": "projects.mts",
+          "line": 6,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"mixed\", retry: process.env.X || 2 } },",
+          "target": "Vitest test.retry"
+        },
+        {
           "file": "serial.mts",
           "line": 2,
           "message": "Playwright workers: 1 limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
@@ -102,7 +150,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "values.mts",
-          "line": 10,
+          "line": 14,
           "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
           "rule": "test-no-retries",
           "sourceLine": "{ test: { name: \"ci\", retry: process.env.CI ? 2 : undefined } },",
@@ -110,7 +158,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "values.mts",
-          "line": 11,
+          "line": 15,
           "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
           "rule": "test-no-retries",
           "sourceLine": "{ test: { name: \"object\", retry: { count: 2 } } },",
@@ -118,10 +166,58 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "values.mts",
-          "line": 12,
+          "line": 16,
           "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
           "rule": "test-no-retries",
           "sourceLine": "{ test: { name: \"mixed\", retry: process.env.CI ? process.env.RETRY : 2 } },",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "values.mts",
+          "line": 25,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"conditional\", retry: { count: process.env.CI ? 2 : 0 } } },",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "values.mts",
+          "line": 26,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"spread\", retry: { ...base, count: 2 } } },",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "values.mts",
+          "line": 27,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"fallback\", retry: process.env.X ?? options.retries } },",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "values.mts",
+          "line": 28,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"override\", retry: { count: 2, ...process.env.options } } },",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "values.mts",
+          "line": 31,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"retain\", retry: { count: 2, ...base } } },",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "values.mts",
+          "line": 32,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"nested\", retry: { ...{ count: 2 && Number(+2) } } } },",
           "target": "Vitest test.retry"
         }
       ],
@@ -208,6 +304,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "projects.mts",
+          "line": 6,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"mixed\", retry: process.env.X || 2 } },",
+          "target": "Vitest test.retry"
+        },
+        {
           "file": "serial.mts",
           "line": 2,
           "message": "Playwright workers: 1 limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
@@ -225,7 +329,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "values.mts",
-          "line": 10,
+          "line": 14,
           "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
           "rule": "test-no-retries",
           "sourceLine": "{ test: { name: \"ci\", retry: process.env.CI ? 2 : undefined } },",
@@ -233,7 +337,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "values.mts",
-          "line": 11,
+          "line": 15,
           "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
           "rule": "test-no-retries",
           "sourceLine": "{ test: { name: \"object\", retry: { count: 2 } } },",
@@ -241,7 +345,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "values.mts",
-          "line": 12,
+          "line": 16,
           "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
           "rule": "test-no-retries",
           "sourceLine": "{ test: { name: \"mixed\", retry: process.env.CI ? process.env.RETRY : 2 } },",
@@ -249,7 +353,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "values.mts",
-          "line": 13,
+          "line": 17,
           "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it inside that project.",
           "rule": "test-no-retries",
           "sourceLine": "{ test: { name: \"unknown\", retry: process.env.RETRY } },",
@@ -257,10 +361,98 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "values.mts",
-          "line": 16,
+          "line": 20,
           "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it inside that project.",
           "rule": "test-no-retries",
           "sourceLine": "{ test: { name: \"getter\", retry: { get count() { return 2; } } } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "values.mts",
+          "line": 21,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it inside that project.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"unknown-first\", retry: process.env.CI ? process.env.RETRY : 0 } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "values.mts",
+          "line": 22,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it inside that project.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"unknown-last\", retry: process.env.CI ? 0 : process.env.RETRY } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "values.mts",
+          "line": 23,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it inside that project.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"unknown-off\", retry: process.env.CI ? process.env.RETRY : undefined } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "values.mts",
+          "line": 24,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it inside that project.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"written\", retry } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "values.mts",
+          "line": 25,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"conditional\", retry: { count: process.env.CI ? 2 : 0 } } },",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "values.mts",
+          "line": 26,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"spread\", retry: { ...base, count: 2 } } },",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "values.mts",
+          "line": 27,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"fallback\", retry: process.env.X ?? options.retries } },",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "values.mts",
+          "line": 28,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"override\", retry: { count: 2, ...process.env.options } } },",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "values.mts",
+          "line": 31,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"retain\", retry: { count: 2, ...base } } },",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "values.mts",
+          "line": 32,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"nested\", retry: { ...{ count: 2 && Number(+2) } } } },",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "values.mts",
+          "line": 33,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it inside that project.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"alias\", retry: { ...retry } } },",
           "target": "unanalyzable"
         }
       ],
@@ -339,6 +531,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "Jest retryTimes"
         },
         {
+          "file": "projects.mts",
+          "line": 6,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"mixed\", retry: process.env.X || 2 } },",
+          "target": "Vitest test.retry"
+        },
+        {
           "file": "serial.mts",
           "line": 2,
           "message": "Playwright workers: 1 limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
@@ -348,7 +548,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "values.mts",
-          "line": 10,
+          "line": 14,
           "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
           "rule": "test-no-retries",
           "sourceLine": "{ test: { name: \"ci\", retry: process.env.CI ? 2 : undefined } },",
@@ -356,7 +556,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "values.mts",
-          "line": 11,
+          "line": 15,
           "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
           "rule": "test-no-retries",
           "sourceLine": "{ test: { name: \"object\", retry: { count: 2 } } },",
@@ -364,10 +564,58 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "values.mts",
-          "line": 12,
+          "line": 16,
           "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
           "rule": "test-no-retries",
           "sourceLine": "{ test: { name: \"mixed\", retry: process.env.CI ? process.env.RETRY : 2 } },",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "values.mts",
+          "line": 25,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"conditional\", retry: { count: process.env.CI ? 2 : 0 } } },",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "values.mts",
+          "line": 26,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"spread\", retry: { ...base, count: 2 } } },",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "values.mts",
+          "line": 27,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"fallback\", retry: process.env.X ?? options.retries } },",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "values.mts",
+          "line": 28,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"override\", retry: { count: 2, ...process.env.options } } },",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "values.mts",
+          "line": 31,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"retain\", retry: { count: 2, ...base } } },",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "values.mts",
+          "line": 32,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"nested\", retry: { ...{ count: 2 && Number(+2) } } } },",
           "target": "Vitest test.retry"
         }
       ],
@@ -378,6 +626,140 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
             "playwright-no-serial"
           ]
         },
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-retries"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "values-limit": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "projects.mts",
+          "line": 6,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 2 in it would pass unseen. Write it as an object literal in this file, or set the count after it inside that project.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"mixed\", retry: process.env.X || 2 } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "values.mts",
+          "line": 16,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 2 in it would pass unseen. Write it as an object literal in this file, or set the count after it inside that project.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"mixed\", retry: process.env.CI ? process.env.RETRY : 2 } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "values.mts",
+          "line": 17,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 2 in it would pass unseen. Write it as an object literal in this file, or set the count after it inside that project.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"unknown\", retry: process.env.RETRY } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "values.mts",
+          "line": 20,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 2 in it would pass unseen. Write it as an object literal in this file, or set the count after it inside that project.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"getter\", retry: { get count() { return 2; } } } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "values.mts",
+          "line": 21,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 2 in it would pass unseen. Write it as an object literal in this file, or set the count after it inside that project.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"unknown-first\", retry: process.env.CI ? process.env.RETRY : 0 } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "values.mts",
+          "line": 22,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 2 in it would pass unseen. Write it as an object literal in this file, or set the count after it inside that project.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"unknown-last\", retry: process.env.CI ? 0 : process.env.RETRY } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "values.mts",
+          "line": 23,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 2 in it would pass unseen. Write it as an object literal in this file, or set the count after it inside that project.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"unknown-off\", retry: process.env.CI ? process.env.RETRY : undefined } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "values.mts",
+          "line": 24,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 2 in it would pass unseen. Write it as an object literal in this file, or set the count after it inside that project.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"written\", retry } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "values.mts",
+          "line": 27,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 2 in it would pass unseen. Write it as an object literal in this file, or set the count after it inside that project.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"fallback\", retry: process.env.X ?? options.retries } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "values.mts",
+          "line": 28,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 2 in it would pass unseen. Write it as an object literal in this file, or set the count after it inside that project.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"override\", retry: { count: 2, ...process.env.options } } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "values.mts",
+          "line": 33,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 2 in it would pass unseen. Write it as an object literal in this file, or set the count after it inside that project.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"alias\", retry: { ...retry } } },",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "counts.test.ts",
+          "line": 2,
+          "message": "Jest retryTimes configures an unverified retry count. Keep retries at or below 2 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "jest.retryTimes(process.env.CI ? 2 : undefined);",
+          "target": "Jest retryTimes"
+        },
+        {
+          "file": "counts.test.ts",
+          "line": 3,
+          "message": "Jest retryTimes configures an unverified retry count. Keep retries at or below 2 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "jest.retryTimes({ count: 2 });",
+          "target": "Jest retryTimes"
+        },
+        {
+          "file": "counts.test.ts",
+          "line": 4,
+          "message": "Jest retryTimes configures an unverified retry count. Keep retries at or below 2 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "jest.retryTimes(process.env.CI ? process.env.RETRY : 2);",
+          "target": "Jest retryTimes"
+        }
+      ],
+      "skills": [
         {
           "name": "testing-rules",
           "rules": [

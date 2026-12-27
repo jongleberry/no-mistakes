@@ -459,7 +459,13 @@ fn test_no_retries_same_file_constants() {
 
 #[test]
 fn test_no_retries_constant_values() {
-    let cases = ["values-error", "values-advise", "values-ignore"].map(|name| {
+    let cases = [
+        "values-error",
+        "values-advise",
+        "values-ignore",
+        "values-limit",
+    ]
+    .map(|name| {
         (
             name,
             rules_path("test-no-retries", "fixture", "values"),

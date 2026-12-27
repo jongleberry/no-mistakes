@@ -69,6 +69,8 @@ pub struct SettingsImport {
 
 #[derive(Clone, Copy)]
 pub enum Shape {
+    /// Maximum readable Vitest count alongside an unreadable alternative.
+    PartialRetry(&'static str, u64),
     Retry(&'static str, Option<u64>),
     /// A count that another value of the configuration may replace. Only one
     /// above the cap needs a finding, and which one applies is not known.
@@ -82,6 +84,17 @@ pub enum Shape {
     UnreadSerial(&'static str),
     /// A factory function whose configurations are all read.
     ReadFactory,
+}
+
+impl Shape {
+    /// Only the rule knows whether the readable alternative suffices to report.
+    pub fn at_retry_limit(self, limit: u64) -> Self {
+        match self {
+            Self::PartialRetry(target, n) if n > limit => Self::Retry(target, Some(n)),
+            Self::PartialRetry(target, _) => Self::UnreadRetry(target, Position::Test),
+            other => other,
+        }
+    }
 }
 
 /// Where an unread part stands in a configuration.

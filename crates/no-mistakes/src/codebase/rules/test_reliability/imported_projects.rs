@@ -53,7 +53,7 @@ impl Resolved<'_> {
         id: &str,
         max: u64,
     ) -> Option<UnreadSite<'a>> {
-        match entry.shape {
+        match entry.shape.at_retry_limit(max) {
             Shape::UnreadRetry(..) | Shape::UnreadSerial(..) => {
                 Some(UnreadSite::Source(source, entry))
             }
@@ -104,8 +104,12 @@ pub(super) fn findings(
                 let entry_excused = ctx.suppress(&entry_relative, project);
                 let config_excused = ctx.suppress_path(config_relative);
                 if !entry_excused && !config_excused {
-                    out.findings
-                        .push(ctx.finding(&entry_relative, &entry.location, target, message));
+                    out.findings.push(ctx.finding(
+                        &entry_relative,
+                        &entry.location,
+                        target,
+                        message,
+                    ));
                 }
             }
         }

@@ -148,19 +148,19 @@ impl<'ast> Collector<'_, 'ast> {
 
     /// Records a count, as unverified when another value may replace it.
     fn setting_retry(&mut self, runner: Runner, setting: Setting<'ast>, project: Option<&str>) {
-        let vitest = runner == Runner::Vitest;
-        let target = if vitest {
-            "Vitest test.retry"
-        } else {
-            "Playwright retries"
-        };
+        if runner == Runner::Vitest {
+            let shape =
+                self.vitest_value(setting.property.value, &setting.choices, setting.certain);
+            self.record(shape, setting.property.key_span, project);
+            return;
+        }
+        let target = "Playwright retries";
         let eval = setting.property.value.map_or(RetryEval::Unverified, |v| {
-            self.config_retry_count(v, &setting.choices, vitest)
+            self.config_retry_count(v, &setting.choices)
         });
         let shape = match eval {
             RetryEval::Known(count) if setting.certain => Shape::Retry(target, Some(count)),
             RetryEval::Known(count) => Shape::ReplaceableRetry(target, Some(count)),
-            RetryEval::Unverified if vitest => Shape::UnreadRetry(target, Position::Test),
             RetryEval::Unverified if setting.certain => Shape::Retry(target, None),
             RetryEval::Unverified => Shape::ReplaceableRetry(target, None),
             RetryEval::Unanalyzable => Shape::UnreadRetry(target, Position::Condition),

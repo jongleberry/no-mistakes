@@ -6,6 +6,7 @@ use oxc_ast::ast::{CallExpression, Expression};
 use oxc_syntax::operator::UnaryOperator;
 
 mod retry_bounds;
+mod vitest;
 use retry_bounds::RetryBounds;
 pub(in super::super) use retry_bounds::RetryEval;
 
@@ -41,12 +42,11 @@ impl<'ast> Collector<'_, 'ast> {
         &self,
         value: &'ast Expression<'ast>,
         choices: &Choices<'ast>,
-        vitest: bool,
     ) -> RetryEval {
         let Some(uncertain) = self.enclosing_uncertainty(choices) else {
             return RetryEval::Known(0);
         };
-        let mut bounds = RetryBounds::new(vitest);
+        let mut bounds = RetryBounds::default();
         let mut budget = MAX_CONDITIONAL_BRANCHES;
         self.retry_walk(value, choices, uncertain, &mut budget, &mut bounds);
         bounds.finish()
@@ -120,7 +120,6 @@ impl<'ast> Collector<'_, 'ast> {
                 }
                 None => bounds.record(None, uncertain.0),
             },
-            leaf if bounds.vitest => bounds.record(self.vitest_count(leaf), uncertain.0),
             leaf => bounds.record(literal_retry_count(leaf), uncertain.0),
         }
     }

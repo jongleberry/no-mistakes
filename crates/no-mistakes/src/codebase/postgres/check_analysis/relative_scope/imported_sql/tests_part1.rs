@@ -134,13 +134,44 @@ fn the_request_pass_parses_each_file_once_and_locates_each_export_once() {
         1,
         "three call sites, one (module, export) resolution"
     );
+    let owner = facts.embedded_sql(&paths[3], &options).expect("helper");
+    assert!(owner.exported_programs.is_empty());
+    assert!(owner.exported_helpers.is_empty());
     for path in &paths[..2] {
-        let calls = &facts.embedded_sql(path, &options).expect("facts").calls;
-        assert!(!calls.is_empty());
-        assert!(calls
-            .iter()
-            .all(|call| call.kind == EmbeddedSqlKind::Composed));
+        let caller = facts.embedded_sql(path, &options).expect("facts");
+        assert!(caller.pending_imported.is_empty());
+        assert!(!caller.calls.is_empty());
+        for call in &caller.calls {
+            assert_eq!(call.kind, EmbeddedSqlKind::Composed);
+            assert!(call
+                .sql_text
+                .as_deref()
+                .unwrap()
+                .contains("FROM view_active_plans"));
+            assert!(call
+                .sql_source_positions
+                .iter()
+                .any(|position| { position.source_path.as_deref() == Some(paths[3].as_path()) }));
+        }
     }
+}
+
+#[test]
+fn release_keeps_shared_profiles_in_place() {
+    let mut files = prepared("imported-shared-export");
+    let path = variant_root("imported-shared-export").join("src/visibility-sql.mts");
+    let profiles = &mut files.get_mut(&path).unwrap().postgres_mut().embedded_sql;
+    assert!(
+        !profiles[0].1.exported_programs.is_empty() || !profiles[0].1.exported_helpers.is_empty()
+    );
+    let original = Arc::as_ptr(&profiles[0].1);
+    profiles.push((EmbeddedSqlOptions::default(), Arc::clone(&profiles[0].1)));
+    super::super::package_roots::release_projection_inputs(&mut files);
+    let profiles = &files.get(&path).unwrap().postgres().embedded_sql;
+    assert_eq!(original, Arc::as_ptr(&profiles[0].1));
+    assert!(Arc::ptr_eq(&profiles[0].1, &profiles[1].1));
+    assert!(profiles[0].1.exported_programs.is_empty());
+    assert!(profiles[0].1.exported_helpers.is_empty());
 }
 
 #[test]

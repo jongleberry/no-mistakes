@@ -149,24 +149,50 @@ fn local_factory(
         })
 }
 
-/// Every file keeps its declared types per profile because any importer's proof
-/// may need them. Projection was the last reader, so later phases do not hold them.
-pub(super) fn release_receiver_types(files: &mut FileIdMap<CheckFileFacts>) {
+/// Importers can read any module's declarations and helper bodies until the
+/// last projection. Keep the resolved calls and their provenance for rules.
+pub(super) fn release_projection_inputs(files: &mut FileIdMap<CheckFileFacts>) {
+    use std::sync::Arc;
+    let vacant = Arc::new(crate::codebase::postgres::EmbeddedSqlFileFacts::default());
     for (_, facts) in &mut *files {
         let Some(postgres) = facts.postgres_if_present_mut() else {
             continue;
         };
+        // Export trust and literal imports have consumed this evidence.
+        postgres.importer_evidence = None;
         for index in 0..postgres.embedded_sql.len() {
             let (prior, rest) = postgres.embedded_sql.split_at_mut(index);
-            let embedded = &mut rest[0].1;
-            if *embedded.pending_relative.typed.module != Default::default() {
-                std::sync::Arc::make_mut(embedded)
-                    .pending_relative
-                    .typed
-                    .module = Default::default();
+            let (first, later) = rest.split_at_mut(1);
+            let embedded = &mut first[0].1;
+            if prior
+                .iter()
+                .any(|(_, record)| Arc::ptr_eq(record, embedded))
+            {
+                continue;
             }
+            // Temporarily detach aliases in this file so make_mut can release
+            // large programs in place. A separate owner still gets isolation.
+            for (_, record) in &mut *later {
+                if Arc::ptr_eq(record, embedded) {
+                    *record = Arc::clone(&vacant);
+                }
+            }
+            let facts = Arc::make_mut(embedded);
+            facts.pending_relative.typed.module = Arc::clone(&vacant.pending_relative.typed.module);
+            facts.exported_programs = Default::default();
+            facts.exported_helpers = Default::default();
+            facts.silent_functions = Default::default();
+            facts.exported_constants = Default::default();
+            facts.exported_const_records = Default::default();
+            facts.imported_record_escapes = Vec::new();
+            facts.pending_imported = Vec::new();
             if let Some((_, equal)) = prior.iter().find(|(_, facts)| facts == embedded) {
-                *embedded = std::sync::Arc::clone(equal);
+                *embedded = Arc::clone(equal);
+            }
+            for (_, record) in later {
+                if Arc::ptr_eq(record, &vacant) {
+                    *record = Arc::clone(embedded);
+                }
             }
         }
     }

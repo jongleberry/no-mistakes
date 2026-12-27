@@ -181,7 +181,7 @@ fn resolve_scoped_workspace(
 }
 
 fn finish_projection(files: &mut FileIdMap<CheckFileFacts>) -> u32 {
-    package_roots::release_receiver_types(files);
+    package_roots::release_projection_inputs(files);
     let count = unproven::count_unproven_member_queries(files.values());
     unproven::note_unproven_member_queries(count);
     count

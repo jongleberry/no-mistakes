@@ -38,12 +38,26 @@ fn sql_importer_evidence_shares_graph_and_supplemental_programs() {
         playwright: None,
         integration_discovery: FamilyPathScope::All,
     };
+    let requests = std::slice::from_ref(&request);
+    let mut demands = demands_by_path(requests);
+    for path in [&graph, &supplemental] {
+        let (_, _, files) = super::collect_demand(
+            &session,
+            requests,
+            path.clone(),
+            demands.remove(path).unwrap(),
+        )
+        .unwrap();
+        let file = files[0].as_ref().unwrap();
+        assert!(file.postgres().importer_evidence.is_some());
+        assert!(file.postgres().embedded_sql.is_empty());
+    }
     let maps = super::collect_check_fact_batch_with_session(&session, vec![request]);
     let facts = &maps[0].ts;
     assert!(!facts[&graph].ts.imports.is_empty());
     for path in [graph, supplemental] {
         let postgres = facts[&path].postgres();
-        assert!(postgres.importer_evidence.is_some());
+        assert!(postgres.importer_evidence.is_none());
         assert!(postgres.embedded_sql.is_empty());
     }
 }

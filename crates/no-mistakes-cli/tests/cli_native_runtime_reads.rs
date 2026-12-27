@@ -112,10 +112,15 @@ fn relative_imports_can_replace_builtin_open() {
 
 #[test]
 fn readers_respect_deferred_imports_and_local_bindings() {
+    plan("go", "a/restored.txt", &["a/other_test.go"]);
     plan("go", "a/initializer.txt", &["a/other_test.go"]);
     plan("python", "tests/late.txt", &["tests/test_late.py"]);
     let root = fixture("native-runtime-reads");
     if root.join("tests/link.txt").is_symlink() {
-        plan("python", "shared/linked.txt", &["tests/test_link.py"]);
+        plan(
+            "python",
+            "shared/linked.txt",
+            &["tests/test_link.py", "tests/test_resolved.py"],
+        );
     }
 }

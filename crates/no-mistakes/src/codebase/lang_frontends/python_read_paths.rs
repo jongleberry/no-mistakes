@@ -52,7 +52,17 @@ impl Reads<'_, '_> {
                 let args = call.arguments.args.as_ref();
                 if let Expr::Attribute(a) = call.func.as_ref() {
                     if a.attr.as_str() == "resolve" {
-                        return self.path(&a.value);
+                        let path = self.path(&a.value)?;
+                        // A following parent or with_name must see the target
+                        // directory. Keep ordinary paths on the inventory fast path.
+                        if self
+                            .inventory
+                            .classification_for_path(&path)
+                            .is_some_and(|kind| kind.is_lexical_symlink())
+                        {
+                            return std::fs::canonicalize(path).ok();
+                        }
+                        return Some(normalize_path(&path));
                     }
                     if a.attr.as_str() == "with_name" {
                         let [Expr::StringLiteral(name)] = args else {

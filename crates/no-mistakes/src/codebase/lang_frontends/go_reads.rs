@@ -20,12 +20,10 @@ pub(super) fn extract(path: &Path, tree: Option<&Tree>, source: &str) -> Reads {
     };
     let mut package = None;
     let mut cursor = tree.walk();
-    let mut shadow = None;
+    let mut shadows = Vec::<std::ops::Range<usize>>::new();
     loop {
         let node = cursor.node();
-        if shadow.is_some_and(|(_, end)| node.start_byte() >= end) {
-            shadow = None;
-        }
+        shadows.retain(|scope| node.start_byte() < scope.end);
         match node.kind() {
             "import_spec" => {
                 if node
@@ -40,35 +38,23 @@ pub(super) fn extract(path: &Path, tree: Option<&Tree>, source: &str) -> Reads {
                     );
                 }
             }
-            "short_var_declaration" | "var_spec" | "parameter_declaration" | "const_spec"
-                if shadow.is_none() && package.is_some() =>
-            {
-                let names = node.child_by_field_name("left").unwrap_or(node);
-                let value = node
-                    .child_by_field_name("value")
-                    .map_or(node.end_byte(), |v| v.start_byte());
-                if names.named_children(&mut names.walk()).any(|child| {
-                    child.end_byte() <= value
-                        && child.kind() == "identifier"
-                        && Some(&source[child.byte_range()]) == package
-                }) {
-                    shadow = std::iter::successors(node.parent(), |p| p.parent())
-                        .find(|p| {
-                            matches!(
-                                p.kind(),
-                                "block"
-                                    | "if_statement"
-                                    | "for_statement"
-                                    | "expression_switch_statement"
-                                    | "function_declaration"
-                                    | "method_declaration"
-                                    | "func_literal"
-                            )
-                        })
-                        .map(|p| (node.end_byte(), p.end_byte()));
+            "short_var_declaration"
+            | "var_spec"
+            | "parameter_declaration"
+            | "const_spec"
+            | "range_clause"
+            | "receive_statement"
+            | "type_switch_statement"
+            | "variadic_parameter_declaration" => {
+                if let Some(scope) = package.and_then(|pkg| shadow(node, source, pkg)) {
+                    shadows.push(scope);
                 }
             }
-            "call_expression" if shadow.is_none_or(|(start, _)| node.start_byte() < start) => {
+            "call_expression"
+                if !shadows
+                    .iter()
+                    .any(|scope| scope.contains(&node.start_byte())) =>
+            {
                 if let Some((method, name)) = package.and_then(|pkg| read(node, source, pkg)) {
                     let target = normalize_path(&path.with_file_name(name));
                     if method == "ReadDir" {
@@ -119,4 +105,51 @@ fn literal(node: Node<'_>, source: &str) -> Option<String> {
         ),
         _ => None,
     }
+}
+
+// A new binding starts after its initializer. Keep nested scopes separate:
+// a function literal inside the initializer can also shadow the import.
+fn shadow(node: Node<'_>, source: &str, package: &str) -> Option<std::ops::Range<usize>> {
+    let (names, start, end) = match node.kind() {
+        "type_switch_statement" => (
+            node.child_by_field_name("alias")?,
+            node.child_by_field_name("value")?.end_byte(),
+            node.end_byte(),
+        ),
+        _ => {
+            let scope =
+                std::iter::successors(node.parent(), |parent| parent.parent()).find(|p| {
+                    matches!(
+                        p.kind(),
+                        "block"
+                            | "if_statement"
+                            | "for_statement"
+                            | "expression_switch_statement"
+                            | "type_switch_statement"
+                            | "type_case"
+                            | "communication_case"
+                            | "expression_case"
+                            | "default_case"
+                            | "function_declaration"
+                            | "method_declaration"
+                            | "func_literal"
+                    )
+                })?;
+            (
+                node.child_by_field_name("left").unwrap_or(node),
+                node.end_byte(),
+                scope.end_byte(),
+            )
+        }
+    };
+    let value = node
+        .child_by_field_name("value")
+        .map_or(node.end_byte(), |v| v.start_byte());
+    let mut cursor = names.walk();
+    let found = names.named_children(&mut cursor).any(|child| {
+        child.end_byte() <= value
+            && child.kind() == "identifier"
+            && &source[child.byte_range()] == package
+    });
+    found.then_some(start..end)
 }

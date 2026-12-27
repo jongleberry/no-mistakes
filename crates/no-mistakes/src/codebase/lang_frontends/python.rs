@@ -45,8 +45,11 @@ pub(crate) fn collect_python_facts(
         {
             fixtures.insert(path.to_owned(), parsed);
         }
-        let (file, names, scope) =
+        let (mut file, names, scope) =
             parse_python_file(root, path, &roots, packages, source, tree.as_deref());
+        if let Some(tree) = tree.as_deref() {
+            file.runtime_files = reads::extract(path, tree, sources.inventory());
+        }
         if let Some(scope) = scope {
             bindings.insert(path.to_owned(), scope);
         }
@@ -102,9 +105,6 @@ fn parse_python_file(
     let declaration_lines = named_declarations(&symbols, python_decl_re());
     let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
     let file = LangFileFacts {
-        runtime_files: tree
-            .map(|tree| reads::extract(path, tree))
-            .unwrap_or_default(),
         path: path.to_path_buf(),
         package,
         module,

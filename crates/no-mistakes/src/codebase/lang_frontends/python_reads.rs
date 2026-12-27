@@ -1,6 +1,7 @@
 //! Only paths anchored at the source file have a known base independently
 //! of the directory from which Python starts.
 use crate::codebase::ts_resolver::normalize_path;
+use crate::codebase::ts_source::FileInventory;
 use ruff_python_ast::visitor::{walk_expr, walk_parameter, walk_stmt, Visitor};
 use ruff_python_ast::{
     Expr, ExprCall, ExprContext, ModModule, Operator, Parameter, Stmt, StmtFunctionDef,
@@ -8,9 +9,10 @@ use ruff_python_ast::{
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-pub(super) fn extract(file: &Path, tree: &ModModule) -> Vec<PathBuf> {
+pub(super) fn extract(file: &Path, tree: &ModModule, inventory: &FileInventory) -> Vec<PathBuf> {
     let mut reads = Reads {
         file,
+        inventory,
         imports: BTreeMap::new(),
         files: Vec::new(),
         deferred: Vec::new(),
@@ -22,6 +24,7 @@ pub(super) fn extract(file: &Path, tree: &ModModule) -> Vec<PathBuf> {
 struct Reads<'a, 'ast> {
     deferred: Vec<&'ast StmtFunctionDef>,
     file: &'a Path,
+    inventory: &'a FileInventory,
     imports: BTreeMap<String, String>,
     files: Vec<PathBuf>,
 }
@@ -33,7 +36,7 @@ impl<'a> Reads<'_, 'a> {
         self.visit_body(body);
         for func in std::mem::take(&mut self.deferred) {
             let outer = self.imports.clone();
-            for parameter in func.parameters.iter() {
+            for parameter in &func.parameters {
                 self.hide(parameter.name().as_str());
             }
             self.scope(&func.body);

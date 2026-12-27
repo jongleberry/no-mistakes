@@ -1216,6 +1216,10 @@ A `concerns` folder under `app/models` or `app/controllers` is an autoload
 root, so its name adds no namespace.
 A matching filename in another app or text such as `"a Price"` provides no evidence.
 
+Go production files cannot depend on test declarations. Only tests in the
+same directory can refer to another `_test.go` file. Tests still depend on
+production files in their own package and packages they import.
+
 A `go-ref` edge stays in the file's own package or leads to a package that an
 import path names. The import path of a configured folder is the module line of
 the nearest `go.mod` at or above it, plus the folder below that file. An import

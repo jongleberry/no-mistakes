@@ -182,6 +182,11 @@ impl<'a> ReferenceEmitter<'a> {
         reference: &str,
         reachable: bool,
     ) -> bool {
+        if self.kind == EdgeKind::GoReference
+            && !crate::codebase::lang_frontends::go_packages::visible_from(&file.path, &other.path)
+        {
+            return false;
+        }
         if let Some(allowed) = resolved_target(self.kind, self.targets.facts, file, other, reference) {
             return allowed;
         }

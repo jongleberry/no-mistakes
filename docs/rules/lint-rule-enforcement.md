@@ -1,5 +1,9 @@
 # `lint-rule-enforcement`
 
+An unsupported override pattern leaves the rules it sets unproven. The finding
+names the pattern so a route group like `app/(marketing)/**` can be distinguished
+from a brace expansion like `*.{js,ts}`.
+
 ## Why and when
 
 This opt-in check verifies that required JavaScript and TypeScript lint rules

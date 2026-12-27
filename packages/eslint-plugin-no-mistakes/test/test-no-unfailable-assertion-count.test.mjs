@@ -34,16 +34,22 @@ it("preserves nested assertion counts and still fixes a separate test on both ho
   const cases = [];
   const scratch = mkdtempSync(join(tmpdir(), "finch-count-"));
   try {
-    for (const name of ["count-block.test.ts", "count-block-clean.test.ts"]) {
+    for (const name of [
+      "count-block.test.ts",
+      "count-block-clean.test.ts",
+      "helper.test.ts",
+      "helper-any.test.ts",
+    ]) {
       const file = join(scratch, name);
       copyFileSync(join(directory, name), file);
       let text = readFileSync(file, "utf8");
       const clean = name.includes("clean");
-      const lines = clean ? [] : [8, 14];
+      const helper = name.startsWith("helper");
+      const lines = clean ? [] : helper ? [5] : [8, 14];
       for (const pass of [1, 2]) {
         const result = getLinter(directory).verifyAndFix(text, config, { filename: name });
         expect(result.messages.map((finding) => finding.line)).toEqual(lines);
-        expect(result.fixed).toBe(!clean && pass === 1);
+        expect(result.fixed).toBe(!clean && !helper && pass === 1);
         expect(fixWithOxlint(file).sort((a, b) => a - b)).toEqual(lines);
         expect(readFileSync(file, "utf8")).toBe(result.output);
         if (pass === 1) {
@@ -55,7 +61,18 @@ it("preserves nested assertion counts and still fixes a separate test on both ho
         }
         text = result.output;
       }
-      expect(text).toContain('  screen.getByText("Lark");');
+      if (helper) {
+        expect(text).toBe(readFileSync(join(directory, name), "utf8"));
+        const retain = {
+          ...config,
+          rules: { [`no-mistakes/${rule}`]: ["error", { jestDomSetup: true }] },
+        };
+        expect(
+          getLinter(directory).verifyAndFix(text, retain, { filename: name }).output,
+        ).toContain('expect(screen.getByText("Save")).toBeInTheDocument();');
+      } else {
+        expect(text).toContain('  screen.getByText("Lark");');
+      }
     }
     await expect(snapshotDocument(cases)).toMatchFileSnapshot("snapshots/unfailable-count.snap");
   } finally {

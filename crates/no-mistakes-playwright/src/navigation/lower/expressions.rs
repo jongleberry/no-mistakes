@@ -127,6 +127,11 @@ impl<'a> Lowerer<'_> {
     fn call(&mut self, call: &CallExpression<'a>) -> ExprId {
         let callee = self.expression(&call.callee);
         let arguments = self.arguments(&call.arguments);
+        if crate::property_writes::mutates(call, "page") {
+            if let Some(&target) = self.file.list(arguments).first() {
+                self.effect(Expr::FixturePageWrite(target));
+            }
+        }
         let id = self.effect(Expr::Call(callee, arguments));
         // Counting lines costs a scan, so only a possible navigation pays it.
         if let Expr::Member(_, name) = self.file.expressions[callee as usize] {

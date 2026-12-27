@@ -1,10 +1,11 @@
+use rust_test_facts::UnreadInclude;
 // What code that compiles an unknown file could add to the uses of a name.
 /// Whether `file` could reach a declaration of `target` once `include` takes it.
 /// Where the file ends up is not known then, so neither is what its names mean:
 /// a re-export, a glob or the code around an `include!` can bring each one in.
 fn unread_use_can_be(
     facts: &LangFactMap,
-    include: &rust_test_facts::UnreadInclude,
+    include: &UnreadInclude,
     file: &LangFileFacts,
     target: Option<&[&str]>,
 ) -> bool {
@@ -21,7 +22,7 @@ fn unread_use_can_be(
 /// calls such an item by its bare name, and so can a package that uses it.
 fn unread_declaration_can_be(
     facts: &LangFactMap,
-    include: &rust_test_facts::UnreadInclude,
+    include: &UnreadInclude,
     file: &LangFileFacts,
     declaration: &Path,
 ) -> bool {
@@ -31,14 +32,62 @@ fn unread_declaration_can_be(
     include.names.is_empty()
         && !anything
         && include.can_take(declaration)
-        && name_match(facts, user.as_deref(), package.as_ref().map(std::slice::from_ref))
-            != NameMatch::Never
+        && name_match(
+            facts,
+            user.as_deref(),
+            package.as_ref().map(std::slice::from_ref),
+        ) != NameMatch::Never
 }
 
 /// The files that use each name.
 pub(crate) type FilesByName<'a> = crate::fx::FxHashMap<&'a str, Vec<&'a LangFileFacts>>;
 
+fn unrestricted(one: &UnreadInclude) -> bool {
+    one.ends_with.is_none() && one.names.is_empty()
+}
+
+/// Once every unrestricted include is in the warning union, only a restricted
+/// include can add a new warning. Index the endpoints it could take.
+#[derive(Default)]
+pub(crate) struct RestrictedUses<'a> {
+    #[cfg(feature = "test-instrumentation")]
+    pub(crate) probes: std::cell::Cell<usize>,
+    targets: BTreeSet<&'a Path>,
+    users: FilesByName<'a>,
+}
+
 impl<'a> ReferenceFacts<'a> {
+    pub(crate) fn restricted_uses(
+        &self,
+        reported: impl Fn(&UnreadInclude) -> bool,
+    ) -> Option<RestrictedUses<'a>> {
+        let Self::Lang(facts, ..) = self else {
+            return None;
+        };
+        let unread = facts
+            .unread_includes
+            .iter()
+            .filter(|one| one.failure.is_none());
+        let mut restricted = Vec::new();
+        for one in unread {
+            if !unrestricted(one) {
+                restricted.push(one);
+            } else if !reported(one) {
+                return None;
+            }
+        }
+        let mut index = RestrictedUses::default();
+        for file in facts.files.values() {
+            if restricted.iter().any(|one| one.can_take(&file.path)) {
+                index.targets.insert(&file.path);
+                for name in &file.references {
+                    index.users.entry(name).or_default().push(file);
+                }
+            }
+        }
+        Some(index)
+    }
+
     /// For `possible_uses`. Empty when no include is unread.
     pub(crate) fn files_by_name(&self) -> FilesByName<'a> {
         let mut found = FilesByName::default();
@@ -65,7 +114,8 @@ impl<'a> ReferenceFacts<'a> {
         name: &str,
         known: &BTreeSet<PathBuf>,
         by_name: &FilesByName<'_>,
-    ) -> Vec<&rust_test_facts::UnreadInclude> {
+        restricted: Option<&RestrictedUses<'_>>,
+    ) -> Vec<&UnreadInclude> {
         let Self::Lang(facts, _, kind) = self else {
             return Vec::new();
         };
@@ -81,15 +131,27 @@ impl<'a> ReferenceFacts<'a> {
         if !target.declarations.iter().any(|item| item == name) {
             return Vec::new();
         }
-        let other = |file: &&&LangFileFacts| {
-            file.path != declaration && !known.contains(&file.path)
-        };
-        let users: Vec<_> = named.iter().filter(other).collect();
-        let used = |by_user: &[rust_test_facts::UnreadInclude],
-                    by_target: &[rust_test_facts::UnreadInclude]| {
+        let other =
+            |file: &&&LangFileFacts| file.path != declaration && !known.contains(&file.path);
+        let candidates = restricted.filter(|index| !index.targets.contains(declaration));
+        let limited = candidates.map(|index| index.users.get(name).map_or(&[][..], Vec::as_slice));
+        if !known.is_empty() && limited.is_some_and(|users| users.is_empty()) {
+            return Vec::new();
+        }
+        let used = |by_user: &[UnreadInclude], by_target: &[UnreadInclude]| {
+            #[cfg(feature = "test-instrumentation")]
+            if let Some(index) = restricted {
+                index.probes.set(index.probes.get() + 1);
+            }
             let packages = compiling_packages(*kind, facts, target, by_target);
             let taken = by_target.iter().any(|one| one.can_take(declaration));
-            users.iter().any(|file| {
+            let broad = by_user.iter().chain(by_target).any(unrestricted);
+            let users = if broad {
+                named.as_slice()
+            } else {
+                limited.unwrap_or(named)
+            };
+            users.iter().filter(other).any(|file| {
                 let mut declaring = by_target.iter();
                 if declaring.any(|one| unread_declaration_can_be(facts, one, file, declaration)) {
                     return true;
@@ -110,10 +172,8 @@ impl<'a> ReferenceFacts<'a> {
         };
         // One that can take any file says little about a name that is used anyway:
         // then it must not have to take both the user and the declaration.
-        let vague = |one: &rust_test_facts::UnreadInclude| {
-            !known.is_empty() && one.ends_with.is_none() && one.names.is_empty()
-        };
-        let alone = |one: &&rust_test_facts::UnreadInclude| {
+        let vague = |one: &UnreadInclude| !known.is_empty() && unrestricted(one);
+        let alone = |one: &&UnreadInclude| {
             let one = std::slice::from_ref(*one);
             if vague(&one[0]) {
                 used(one, &[]) || used(&[], one)
@@ -121,14 +181,18 @@ impl<'a> ReferenceFacts<'a> {
                 used(one, one)
             }
         };
-        let found: Vec<_> = unread.iter().copied().filter(alone).collect();
+        let check = |one: &&UnreadInclude| restricted.is_none() || !unrestricted(one);
+        let found: Vec<_> = unread.iter().copied().filter(check).filter(alone).collect();
         if !found.is_empty() {
             return found;
         }
         // Two of them can be needed: for the declaration and for the user.
-        let clear: Vec<_> = unread.into_iter().filter(|one| !vague(one)).collect();
+        // A single match suppresses the combined fallback, even when that
+        // include has already been reported for another name.
+        let reported = || unread.iter().any(|one| unrestricted(one) && alone(one));
+        let clear: Vec<_> = unread.iter().copied().filter(|one| !vague(one)).collect();
         let both: Vec<_> = clear.iter().copied().cloned().collect();
-        if used(&both, &both) {
+        if used(&both, &both) && (restricted.is_none() || !reported()) {
             return clear;
         }
         Vec::new()

@@ -1,4 +1,4 @@
-use crate::url::{comparable_origin, is_local_origin, normalize_url, split_origin};
+use crate::url::{comparable_origin, is_local_origin, split_origin};
 use std::path::{Path, PathBuf};
 
 #[derive(Clone)]
@@ -48,15 +48,18 @@ impl UnreadableBrowserSetting {
     /// config spells that origin out, or its host is local. Any other origin is
     /// another site.
     pub fn app_path(&self, url: &str) -> Option<String> {
-        normalize_url(url, &self.written_urls).or_else(|| {
-            let (origin, path) = split_origin(url)?;
-            let origin = comparable_origin(origin);
-            let written = |known: &String| {
-                split_origin(known).is_some_and(|(known, _)| comparable_origin(known) == origin)
-            };
-            (is_local_origin(&origin) || self.written_urls.iter().any(written))
-                .then(|| path.to_owned())
-        })
+        crate::url::navigation_paths(url, &self.written_urls)
+            .into_iter()
+            .next()
+            .or_else(|| {
+                let (origin, path) = split_origin(url)?;
+                let origin = comparable_origin(origin);
+                let written = |known: &String| {
+                    split_origin(known).is_some_and(|(known, _)| comparable_origin(known) == origin)
+                };
+                (is_local_origin(&origin) || self.written_urls.iter().any(written))
+                    .then(|| path.to_owned())
+            })
     }
 }
 

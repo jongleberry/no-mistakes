@@ -45,7 +45,13 @@ pub fn scan_email_lines(
 ) -> Vec<RuleFinding> {
     let mut findings = Vec::new();
     for (index, line) in content.lines().enumerate() {
-        let decoded = encoding::decode(line);
+        let mut decoded = encoding::decode(line);
+        // Break the match at the credential separator before scanning. Replacing
+        // one ASCII byte preserves the offsets used to recover original text.
+        let separators: Vec<_> = credential_separators(&decoded.text).collect();
+        for offset in separators {
+            decoded.text.to_mut().replace_range(offset..=offset, " ");
+        }
         for found in opts.email.find_iter(&decoded.text) {
             let matched = decoded.original(line, found.range());
             let domain = email_domain(found.as_str());
@@ -98,5 +104,34 @@ fn contains_any_ascii_ignore_case(haystack: &[u8], needles: &[Box<[u8]>]) -> boo
             offset = start + 1;
         }
         false
+    })
+}
+
+// Match the final userinfo separator in the complete authority. An earlier
+// address may itself be the username, even when it has the same domain.
+fn credential_separators(line: &str) -> impl Iterator<Item = usize> + '_ {
+    line.match_indices("://").filter_map(|(colon, _)| {
+        let scheme = line[..colon]
+            .rsplit(|c: char| !c.is_ascii_alphanumeric() && !matches!(c, '+' | '-' | '.'))
+            .next()?;
+        let start = colon + 3;
+        // Keep internal apostrophes, but stop at Markdown and CSV boundaries
+        // even in ambiguous passwords so adjacent addresses stay visible.
+        let token = line[start..]
+            .split(|c: char| c.is_whitespace() || r#"/?#"`<>,;|[]()"#.contains(c))
+            .next()?
+            .trim_end_matches(['\'', '.']);
+        let candidate = &line[colon - scheme.len()..start + token.len()];
+        let url = url::Url::parse(candidate).ok()?;
+        let authority = if url.is_special() {
+            token.split('\\').next()?
+        } else {
+            token
+        };
+        let separator = authority.rfind('@')?;
+        (url.scheme() != "mailto"
+            && url.has_host()
+            && (!url.username().is_empty() || url.password().is_some()))
+        .then_some(start + separator)
     })
 }

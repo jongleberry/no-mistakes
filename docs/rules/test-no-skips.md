@@ -43,16 +43,21 @@ Python recognizes pytest and unittest skips on test functions, methods and
 classes, including `pytestmark`, `xfail`, `self.skipTest()`, `raise unittest.SkipTest`
 and calls to `pytest.skip()` or `pytest.xfail()`. A missing dependency check with
 `pytest.importorskip()` counts as conditional. A raised `SkipTest` counts in
-pytest functions and plain test classes too. Unittest hooks are checked even
+module code, pytest functions and plain test classes too. The collector
+inspects `setUpModule` and `tearDownModule`, and pytest setup and teardown
+for modules, functions, classes and methods. Unittest hooks are checked even
 on shared bases or subclasses with no local tests. This includes asynchronous
 setup and teardown on `IsolatedAsyncioTestCase`.
 
-Nested pytest classes inherit outer marks. A group skip appears once at its
+Nested pytest classes inherit outer marks. A local base can contribute marks,
+test methods and hooks even if its name does not start with `Test`. Method
+lookup respects overrides, including in unittest mixins. A group skip appears once at its
 declaration. A same-file alias such as `offline = pytest.mark.skip` works
 as a decorator or in `pytestmark`. Conflicting mark bindings and dynamic
-`pytestmark` values produce an analysis gap. The last direct assignment to
-`pytestmark` wins in each module or class. For example, assigning `[]` clears
-a previous skip. The collector follows local subclasses of `unittest.TestCase`
+`pytestmark` values produce an analysis gap. A conditional write inside
+`if` or `try` can change an earlier value. When the final mark is uncertain
+the rule reports an analysis gap. A later unconditional `pytestmark = []`
+clears an earlier skip. The collector follows local subclasses of `unittest.TestCase`
 and `IsolatedAsyncioTestCase`. It does not trace skips re-exported through
 helper modules such as `from helpers import skip` or `from .helpers import disabled`.
 A direct `__test__ = False` excludes a Python module or class. Pytest classes
@@ -68,21 +73,33 @@ These tests and their `setUp`, `setUpBeforeClass`, `tearDown` and
 A skip in a selected trait used directly by a PHPUnit class produces an
 analysis gap because the consuming class may replace that method.
 
-The check does not simulate pytest fixture selection, individual parameter
-marks, custom collection, unittest suite construction or PHPUnit requirement
-attributes, hook attributes and dependency outcomes.
+The check does not run pytest fixtures, per-parameter marks, empty parameter
+policies, custom collection or selection filters. It does not expand unittest
+suite loaders, cleanup callbacks or custom decorators. An expected failure
+still executes. PHPUnit requirement attributes, attribute-based hooks, empty
+providers and dependency outcomes are outside the check.
 
-RSpec
-groups can use `xdescribe` or `xcontext`. Examples include `it`, `example`,
-`specify`, their `x` variants, `skip` and `pending`. Groups and examples accept
-bare `:skip` and `:pending` metadata. A literal `true` or string assigned to
-`skip:` or `pending:` on an example or group also counts. Lazy helpers like `let` and
-`subject` do not establish a skip. Java and Kotlin JUnit classes
+RSpec groups can use `xdescribe` or `xcontext`. A described `it`, `example` or
+`specify` without a block is pending unless a block is forwarded. The rule
+reports their `x` variants and direct `skip` and `pending` calls in examples
+and hooks. A pending example with a block still runs.
+
+Group and example metadata accepts `:skip`, `:pending` and truthy values such
+as `skip: :offline` and `pending: 0`. False and nil leave the flag off.
+Expressions, computed keys and hash expansion go through `unanalyzable`
+when the final flags remain uncertain. RSpec filters (`if`, `unless`, focus
+and exclusions), global configuration, shared example expansion and lazy
+helpers are outside the check.
+
+Java and Kotlin JUnit classes
 and tests use `@Disabled` for Jupiter or `@Ignore` for JUnit 4. Class checks include Jupiter
 `@Nested` suites, inherited tests in the same file, `@TestFactory` and
 `@TestTemplate`. Kotlin's `kotlin.test.Test` accepts either runner's disable
 annotation, and `kotlin.test.Ignore` applies to either runner's tests.
 A Jupiter disable on a JUnit 4 test alone leaves it enabled.
+The JVM check does not evaluate assumptions, runtime aborts, custom runners,
+tag filters or composed annotations. Jupiter environment conditions, custom
+execution conditions and non-JVM Kotlin runners are outside its scope.
 When a skip depends on an unresolved Python, PHP or JVM base class, the
 rule reports it as `unanalyzable`.
 

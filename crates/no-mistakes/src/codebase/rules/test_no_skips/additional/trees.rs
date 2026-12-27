@@ -94,6 +94,8 @@ pub(super) fn collect(
                     let line = node.start_position().row + 1;
                     if matches!(method, "xit" | "xexample" | "xspecify" | "pending" | "skip") {
                         cases.skip(line, AllowKind::Skip, method);
+                    } else if metadata::blockless(node) {
+                        cases.skip(line, AllowKind::Skip, "pending");
                     } else {
                         metadata::inspect(node, source, &mut cases);
                     }

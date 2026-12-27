@@ -5,7 +5,24 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
   "all": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "math_spec.rb",
+          "line": 65,
+          "message": "Cannot determine RSpec skip or pending metadata. Check the final values after hash expansion.",
+          "rule": "test-no-skips",
+          "sourceLine": "it('computed', skip: offline) { check_dynamic }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "math_spec.rb",
+          "line": 66,
+          "message": "Cannot determine RSpec skip or pending metadata. Check the final values after hash expansion.",
+          "rule": "test-no-skips",
+          "sourceLine": "it('overridden', skip: true, **flags) { check_override }",
+          "target": "unanalyzable"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -568,7 +585,24 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
   "allowed": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "math_spec.rb",
+          "line": 65,
+          "message": "Cannot determine RSpec skip or pending metadata. Check the final values after hash expansion.",
+          "rule": "test-no-skips",
+          "sourceLine": "it('computed', skip: offline) { check_dynamic }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "math_spec.rb",
+          "line": 66,
+          "message": "Cannot determine RSpec skip or pending metadata. Check the final values after hash expansion.",
+          "rule": "test-no-skips",
+          "sourceLine": "it('overridden', skip: true, **flags) { check_override }",
+          "target": "unanalyzable"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],

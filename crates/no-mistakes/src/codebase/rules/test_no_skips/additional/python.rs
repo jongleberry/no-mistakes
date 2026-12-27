@@ -4,7 +4,9 @@ mod calls;
 mod classes;
 mod expressions;
 mod imports;
+mod lineage;
 mod marks;
+mod suite_marks;
 mod tokens;
 use ruff_python_ast::{Expr, ModModule, Stmt, StmtFunctionDef};
 use ruff_text_size::Ranged;
@@ -22,7 +24,7 @@ struct Reader<'a> {
 }
 
 pub(super) fn collect(module: &ModModule, source: &str) -> Cases {
-    if imports::excluded(&module.body) {
+    if imports::excluded(&module.body) == Some(true) {
         return Cases::default();
     }
     let mut reader = Reader {
@@ -38,24 +40,15 @@ pub(super) fn collect(module: &ModModule, source: &str) -> Cases {
         in_function: false,
     };
     // A module mark also applies to tests defined before the assignment.
-    let mark = imports::last_mark(&module.body);
-    let mut parametrized = false;
-    for stmt in &module.body {
-        if let Some((_, expr)) = mark.filter(|(s, _)| std::ptr::eq(*s, stmt)) {
-            parametrized = reader.mark(expr, true);
-        }
-        reader.bind_global(stmt);
-    }
+    let parametrized = reader.suite_marks(&module.body);
     let globals = std::mem::take(&mut reader.imports);
+    let mut classes = lineage::Classes::default();
     for stmt in &module.body {
         match stmt {
+            Stmt::FunctionDef(f) if calls::module_hook(f) => reader.visit_calls(f, &globals),
             Stmt::FunctionDef(f) => reader.function(f, parametrized, &globals, None),
             Stmt::ClassDef(class) => {
-                let base = reader.base(class.bases());
-                reader.class(class, base, parametrized, &globals, None);
-                reader
-                    .imports
-                    .insert(class.name.to_string(), base.unwrap_or("<unknown>").into());
+                reader.class(class, &mut classes, parametrized, &globals, None);
                 continue;
             }
             Stmt::Try(_) | Stmt::If(_) => {
@@ -71,6 +64,14 @@ pub(super) fn collect(module: &ModModule, source: &str) -> Cases {
         }
         reader.bind(stmt);
     }
+    // Multiple selected subclasses can run the very same source declaration.
+    let mut bodies = std::collections::BTreeSet::new();
+    reader.cases.bodies.retain(|body| bodies.insert(body.line));
+    let mut skips = std::collections::BTreeSet::new();
+    reader
+        .cases
+        .skips
+        .retain(|(line, _, message)| skips.insert((*line, message.clone())));
     reader.cases
 }
 

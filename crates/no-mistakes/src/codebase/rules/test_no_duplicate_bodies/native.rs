@@ -55,8 +55,8 @@ pub(super) fn record_failure(
 #[derive(Default)]
 pub(super) struct NativeFiles {
     pub(super) entries: Vec<NativeEntry>,
-    /// Swift types that could not be judged, without the suppressed ones
-    /// unless suppression is deferred.
+    /// Types and test bodies that could not be judged, excluding suppressed
+    /// diagnostics unless suppression is deferred.
     pub(super) unknown: Vec<RuleFinding>,
     pub(super) incomplete: bool,
 }

@@ -60,18 +60,15 @@ impl Reader<'_> {
 }
 
 /// The last direct assignment determines pytest's collection flag.
-pub(super) fn excluded(body: &[Stmt]) -> bool {
-    body.iter()
-        .rev()
-        .find_map(|stmt| {
-            let value = match stmt {
-                Stmt::Assign(a) if a.targets.iter().any(test_flag) => a.value.as_ref(),
-                Stmt::AnnAssign(a) if test_flag(&a.target) => a.value.as_deref()?,
-                _ => return None,
-            };
-            Some(matches!(value, Expr::BooleanLiteral(literal) if !literal.value))
-        })
-        .unwrap_or(false)
+pub(super) fn excluded(body: &[Stmt]) -> Option<bool> {
+    body.iter().rev().find_map(|stmt| {
+        let value = match stmt {
+            Stmt::Assign(a) if a.targets.iter().any(test_flag) => a.value.as_ref(),
+            Stmt::AnnAssign(a) if test_flag(&a.target) => a.value.as_deref()?,
+            _ => return None,
+        };
+        Some(matches!(value, Expr::BooleanLiteral(literal) if !literal.value))
+    })
 }
 
 fn test_flag(expr: &Expr) -> bool {
@@ -123,33 +120,5 @@ impl Reader<'_> {
         for stmt in body {
             self.bind_global(stmt);
         }
-    }
-}
-
-pub(super) fn last_mark(body: &[Stmt]) -> Option<(&Stmt, &Expr)> {
-    let mark = |e: &Expr| e.as_name_expr().is_some_and(|n| n.id == "pytestmark");
-    body.iter().rev().find_map(|s| match s {
-        Stmt::Assign(a) if a.targets.iter().any(mark) => Some((s, a.value.as_ref())),
-        Stmt::AnnAssign(a) if mark(&a.target) => Some((s, a.value.as_deref()?)),
-        _ => None,
-    })
-}
-
-impl Reader<'_> {
-    pub(super) fn base(&self, bases: &[Expr]) -> Option<&'static str> {
-        let mut result = Some("<local>");
-        for base in bases {
-            match self.name(base).as_str() {
-                "unittest.IsolatedAsyncioTestCase" if !base.is_call_expr() => {
-                    return Some("unittest.IsolatedAsyncioTestCase");
-                }
-                "unittest.TestCase" if !base.is_call_expr() => result = Some("unittest.TestCase"),
-                "<local>" => {}
-                "" if base.as_name_expr().is_some_and(|n| n.id == "object") => {}
-                _ if result != Some("unittest.TestCase") => result = None,
-                _ => {}
-            }
-        }
-        result
     }
 }

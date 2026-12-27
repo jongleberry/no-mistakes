@@ -246,3 +246,16 @@ fn multilingual_discovery_and_analysis_gaps() {
         ],
     );
 }
+
+#[test]
+fn multilingual_inherited_tests_and_hooks() {
+    let root = rules_path("test-no-skips", "inheritance", "");
+    assert_saved_fixture(
+        "multilingual_inherited",
+        &[("python", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+    assert_saved_fixture(
+        "multilingual_metadata",
+        &[("ruby_and_jvm", root.clone(), root.join("other.yml"))],
+    );
+}

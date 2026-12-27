@@ -1,6 +1,25 @@
 use super::{AllowKind, BTreeMap, Expr, Reader, Stmt, StmtFunctionDef, Visitor};
 use ruff_python_ast::visitor::walk_stmt;
 
+pub(super) fn module_hook(f: &StmtFunctionDef) -> bool {
+    matches!(
+        f.name.as_str(),
+        "setUpModule"
+            | "tearDownModule"
+            | "setup_module"
+            | "teardown_module"
+            | "setup_function"
+            | "teardown_function"
+    )
+}
+
+pub(super) fn pytest_hook(f: &StmtFunctionDef) -> bool {
+    matches!(
+        f.name.as_str(),
+        "setup_class" | "teardown_class" | "setup_method" | "teardown_method"
+    )
+}
+
 // Hooks execute for the suite but are not independent test bodies.
 pub(super) fn lifecycle(f: &StmtFunctionDef, asynchronous: bool) -> bool {
     matches!(
@@ -53,6 +72,10 @@ impl<'a> Visitor<'a> for Reader<'_> {
                     }
                 }
             }
+            Stmt::Try(_) => {
+                self.guarded = true;
+                walk_stmt(self, stmt);
+            }
             Stmt::While(branch) => {
                 self.visit_expr(&branch.test);
                 self.guarded = true;
@@ -74,11 +97,10 @@ impl<'a> Visitor<'a> for Reader<'_> {
             }
             _ => {
                 if let Stmt::Raise(raise) = stmt {
-                    if self.in_function
-                        && raise
-                            .exc
-                            .as_deref()
-                            .is_some_and(|exc| self.name(exc) == "unittest.SkipTest")
+                    if raise
+                        .exc
+                        .as_deref()
+                        .is_some_and(|exc| self.name(exc) == "unittest.SkipTest")
                     {
                         self.record(self.line(stmt), "unittest.SkipTest");
                     }

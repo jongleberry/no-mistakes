@@ -30,11 +30,33 @@ fn piece(scope: &Scope<'_, '_>, quasi: &TemplateElement<'_>, raw_mode: bool) -> 
 }
 
 pub(super) fn untagged(scope: &mut Scope<'_, '_>, template: &TemplateLiteral<'_>) -> Expr {
-    let pieces = template
+    let pieces: Vec<_> = template
         .quasis
         .iter()
         .map(|quasi| piece(scope, quasi, false))
         .collect();
+    // Compose literal module text with its own source positions. Runtime
+    // interpolation still goes through the restricted scalar evaluator.
+    let constants = template
+        .expressions
+        .iter()
+        .map(|hole| {
+            let oxc_ast::ast::Expression::Identifier(id) = hole else {
+                return None;
+            };
+            scope.ctx.tags.module_text(id.span.start).cloned()
+        })
+        .collect::<Option<Vec<_>>>();
+    if let Some(constants) = constants {
+        let mut parts = pieces.into_iter();
+        let first = parts.next();
+        let rest = constants
+            .into_iter()
+            .zip(parts)
+            .flat_map(|(text, tail)| [text, tail]);
+        return crate::embedded::helpers::split::compose(first.into_iter().chain(rest))
+            .map_or(Expr::Opaque, Expr::Lit);
+    }
     let holes = template
         .expressions
         .iter()

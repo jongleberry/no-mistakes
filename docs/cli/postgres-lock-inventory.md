@@ -7,6 +7,10 @@ owns the scan scope and baseline location. Its site list covers the complete cur
 inventory for successfully scanned files, including sites already allowed by
 the baseline.
 
+Paged SELECTs can reuse module-local SQL fragments across queries. The inventory
+checks each finite combination of optional filters, cursor predicates and locking
+suffixes. A lock on one path counts even when the other pages take no lock.
+
 With reason tracking enabled, the report also counts declared
 order-only and user-experience locks separately from SQL lock types. Order-only
 sites identify the upstream lock when named. Reason changes leave baseline

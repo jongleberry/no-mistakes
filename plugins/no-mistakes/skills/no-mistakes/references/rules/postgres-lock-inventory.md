@@ -1,5 +1,10 @@
 # `postgres-lock-inventory`
 
+For paged reads, keep shared SQL fragments in module-local constants and use
+them only as arguments to `.append()`. Build each page on a fresh SQL tag.
+Keep optional predicates and lock suffixes explicit. Check `unanalyzed` for
+dynamic SQL and for paths beyond the variant limit.
+
 ## Setup
 
 Enable `postgres-lock-inventory` only for explicitly selected executors, helper

@@ -1,4 +1,4 @@
-<!-- cspell:ignore psycopg pgxpool Npgsql npgsql asyncpg executemany postgresnio xcstrings stringsdict resx xcodeproj xcworkspace xctestplan -->
+<!-- cspell:ignore psycopg pgxpool Npgsql npgsql asyncpg executemany postgresnio xcstrings stringsdict resx xcodeproj xcworkspace xctestplan noqa nolint -->
 
 # Feature Parity
 
@@ -1853,14 +1853,15 @@ CLI and async Node checks.
 CLI and async Node [ephemeral port checks](rules/no-raw-ephemeral-port.md)
 also cover Rust TCP and UDP binds, C# TCP listeners and Swift host/port binds.
 
-TS/JS, C#, and Swift [forbidden lint suppression checks](rules/forbidden-lint-suppressions.md)
+TS/JS, C#, Swift, Python and Go [forbidden lint suppression checks](rules/forbidden-lint-suppressions.md)
 use AST comment/attribute facts (`eslint-disable*`, `oxlint-disable*`, opt-in
 `@ts-ignore`/`@ts-expect-error`, C# `#pragma warning disable` and
-`[SuppressMessage]`, and Swift `swiftlint:disable*`) through CLI and async Node
+`[SuppressMessage]`, Swift `swiftlint:disable*`, Python `noqa`, `ruff: noqa`,
+`type: ignore` and Go `nolint` and `lint:ignore`) through CLI and async Node
 `check()`/`analyzeProject()`. Rust inline allowances are handled by
 [`rust-no-inline-allows`](rules/rust-no-inline-allows.md). Configured file
 globs, exact rule IDs, literal rule prefixes, and opt-in blanket or TypeScript
-directive bans have the same finding locations and targets; C# and Swift syntax
+directive bans have the same finding locations and targets. C#, Swift, Python and Go syntax
 errors and dynamic `SuppressMessage` `checkId` expressions fail closed in
 `incomplete`.
 

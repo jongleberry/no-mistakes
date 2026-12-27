@@ -93,3 +93,114 @@ fn computed_suite_options_resolve_routes_without_narrowing_plans() {
         assert_eq!(warnings, expected);
     }
 }
+
+#[test]
+fn readable_overrides_win_and_opaque_calls_require_a_test_receiver() {
+    let root = fixture("playwright-use-guards");
+    let output = run(&[
+        "playwright",
+        "check",
+        "--root",
+        root.to_str().unwrap(),
+        "--json",
+    ]);
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    let coverage: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let routes = coverage["routes"].as_array().unwrap();
+    let warnings = coverage["warnings"].as_array().unwrap();
+    // Check each spec independently so an extra warning cannot mask a missing one.
+    for (name, route, warning_line) in [
+        ("branch", None, None),
+        ("constant", None, None),
+        ("device-factory", Some("cart"), None),
+        ("devices", Some("photo"), None),
+        ("held-branch", None, None),
+        ("held-constant", None, None),
+        ("held-spread", None, None),
+        ("import-spread", Some("photo"), Some(5)),
+        ("known", Some("cart"), None),
+        ("let", Some("photo"), Some(6)),
+        ("literal", None, None),
+        ("logical", Some("photo"), Some(5)),
+        ("mixed-baseURL", None, None),
+        ("mixed-browser", None, None),
+        ("mixed-context", None, None),
+        ("mixed-contextOptions", None, None),
+        ("mixed-page", None, None),
+        ("mock-known", Some("photo"), Some(4)),
+        ("plain-branch", Some("photo"), None),
+        ("plain-spread", Some("photo"), None),
+        ("property", Some("photo"), Some(6)),
+        ("reassigned", Some("photo"), Some(7)),
+        ("test-conditional", Some("photo"), Some(5)),
+        ("test-held", Some("photo"), Some(7)),
+        ("test-imported", Some("photo"), Some(5)),
+        ("test-local", Some("photo"), Some(6)),
+        ("test-member", Some("photo"), Some(5)),
+        ("test-spread", Some("photo"), Some(5)),
+    ] {
+        let spec = format!("specs/{name}.spec.ts");
+        let covered: Vec<_> = routes
+            .iter()
+            .filter(|r| {
+                r["tests"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|test| test == &spec)
+            })
+            .map(|r| r["file"].as_str().unwrap())
+            .collect();
+        assert_eq!(
+            covered,
+            route
+                .map(|dir| format!("app/{dir}/tools/page.tsx"))
+                .into_iter()
+                .collect::<Vec<_>>(),
+            "{spec}"
+        );
+        let messages: Vec<_> = warnings
+            .iter()
+            .map(|w| w.as_str().unwrap())
+            .filter(|message| message.contains(&format!("{spec}:")))
+            .collect();
+        assert_eq!(
+            messages.len(),
+            usize::from(warning_line.is_some()),
+            "{spec}: {messages:?}"
+        );
+        if let Some(line) = warning_line {
+            let receiver = if name == "mock-known" {
+                "mockApi"
+            } else {
+                "cartTest"
+            };
+            assert!(
+                messages[0].contains(&format!(
+                    "{spec}:{line}: cannot determine whether {receiver}.use"
+                )),
+                "{messages:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn opaque_middleware_calls_leave_a_passing_project_quiet() {
+    let coverage = report_for("playwright-mock-use", &["playwright", "check", "--json"]);
+    assert!(coverage["warnings"].is_null(), "{coverage}");
+    assert_eq!(coverage["routes"][0]["route"], "/photo/tools");
+    assert_eq!(
+        coverage["routes"][0]["tests"],
+        serde_json::json!([
+            "specs/mock-conditional.spec.ts",
+            "specs/mock-held.spec.ts",
+            "specs/mock-imported.spec.ts",
+            "specs/mock-local.spec.ts",
+            "specs/mock-locale.spec.ts",
+            "specs/mock-member.spec.ts",
+            "specs/mock-spread.spec.ts",
+            "specs/package.spec.ts",
+        ])
+    );
+}

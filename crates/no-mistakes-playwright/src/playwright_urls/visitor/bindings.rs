@@ -168,6 +168,11 @@ impl super::UrlVisitor<'_, '_> {
         let receiver = stable_symbol(member.object(), self.scope)?;
         let value = call.arguments.first()?.as_expression()?;
         let bindings = &mut self.test_bindings;
+        // Let may_override_base withhold visits even when another spread or
+        // conditional branch would otherwise claim this as a factory result.
+        if bindings.has_options(value, self.scope) {
+            return None;
+        }
         if bindings.option_receivers.contains(&receiver) {
             let argument = bindings.computed.options(value, self.scope).or_else(|| {
                 let id = stable_symbol(value, self.scope)?;

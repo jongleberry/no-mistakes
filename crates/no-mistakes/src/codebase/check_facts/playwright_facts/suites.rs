@@ -118,7 +118,8 @@ pub(super) fn link(
             options => options.clone(),
         };
         match (receiver, options) {
-            (_, SuiteOptions::Inherit) => {}
+            // An opaque call alone is no evidence that middleware sets page options.
+            (_, SuiteOptions::Inherit) | (None, SuiteOptions::Unknown) => {}
             (Some(Value::Test), SuiteOptions::Replace) => {
                 if matches!(usage.argument, SuiteOptions::Imported(_)) {
                     overrides.push(usage.suite_path.clone());

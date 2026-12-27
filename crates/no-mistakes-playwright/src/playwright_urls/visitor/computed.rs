@@ -1,7 +1,7 @@
 use super::project_base::stable_symbol;
+use no_mistakes_ts_facts::fx::FxHashMap;
 use oxc_ast::ast::{Expression, Function, FunctionBody, ObjectPropertyKind, Statement};
 use oxc_semantic::{Scoping, SymbolId};
-use std::collections::HashMap;
 
 #[derive(Clone, PartialEq, Eq)]
 pub enum SuiteOptions {
@@ -31,6 +31,8 @@ fn literal(value: &Expression<'_>) -> SuiteOptions {
             continue;
         };
         if key == "baseURL" {
+            // A final explicit base wins over earlier spreads, including
+            // Playwright device presets. A later spread can still change it.
             result = match prop.value.get_inner_expression() {
                 Expression::StringLiteral(s) => {
                     s.value.as_str().map_or(Unknown, |s| Base(s.to_owned()))
@@ -71,8 +73,8 @@ pub fn factory_options(value: &Expression<'_>) -> Option<SuiteOptions> {
 
 #[derive(Default)]
 pub(super) struct Computed {
-    functions: HashMap<SymbolId, SuiteOptions>,
-    values: HashMap<SymbolId, SuiteOptions>,
+    functions: FxHashMap<SymbolId, SuiteOptions>,
+    values: FxHashMap<SymbolId, SuiteOptions>,
 }
 
 impl Computed {
@@ -98,6 +100,9 @@ impl Computed {
 
     pub(super) fn remember(&mut self, id: SymbolId, value: &Expression<'_>, scope: &Scoping) {
         if !scope.symbol_flags(id).is_const_variable() {
+            if self.options(value, scope).is_some() {
+                self.values.insert(id, Unknown);
+            }
             return;
         }
         if let Some(options) = factory_options(value) {
@@ -124,7 +129,12 @@ impl Computed {
                 for prop in &obj.properties {
                     match prop {
                         ObjectPropertyKind::SpreadProperty(spread) => {
-                            let options = self.options(&spread.argument, scope);
+                            let options = self.options(&spread.argument, scope).or_else(|| {
+                                let id = stable_symbol(&spread.argument, scope)?;
+                                scope.symbol_flags(id).is_import().then(|| {
+                                    SuiteOptions::Imported(scope.symbol_name(id).to_string())
+                                })
+                            });
                             mixed |= result.is_some() || options.is_none();
                             result = options.or(result);
                         }
@@ -150,7 +160,17 @@ impl Computed {
                     Some(Unknown)
                 }
             }
-            _ => self.values.get(&stable_symbol(value, scope)?).cloned(),
+            Expression::Identifier(id) => {
+                // Mutable initializers only store Unknown, even after a write.
+                let symbol = scope.get_reference(id.reference_id.get()?).symbol_id()?;
+                self.values.get(&symbol).cloned()
+            }
+            Expression::StaticMemberExpression(_) => Some(Unknown),
+            Expression::LogicalExpression(expr) => self
+                .options(&expr.left, scope)
+                .or_else(|| self.options(&expr.right, scope))
+                .map(|_| Unknown),
+            _ => None,
         }
     }
 }

@@ -188,3 +188,51 @@ fn specialization_arguments_keep_callers_across_spellings() {
         assert_eq!(impact["productionCallers"][0]["file"], caller, "{impact}");
     }
 }
+
+#[test]
+fn projected_alias_keeps_the_caller_of_the_associated_type_specialization() {
+    let query = |args: &[&str]| query_fixture("rust-alias-forwarding", args);
+    let file = "src/methods.rs";
+    let deps = query(&["dependents", "src/methods.rs#open"]);
+    let sites = query(&["call-sites", file, "open"]);
+    let impact = query(&[
+        "symbols",
+        file,
+        "--mode",
+        "signature-impact",
+        "--symbol",
+        "open",
+    ]);
+    assert_eq!(deps["files"][0]["path"], "src/calls.rs", "{deps}");
+    assert_eq!(sites["callSites"][0]["file"], "src/calls.rs", "{sites}");
+    assert_eq!(
+        impact["productionCallers"][0]["file"], "src/calls.rs",
+        "{impact}"
+    );
+}
+
+#[test]
+fn only_unchanged_alias_arguments_exclude_a_known_mismatch() {
+    let sites = query_fixture(
+        "rust-alias-forwarding",
+        &["call-sites", "src/methods.rs", "check"],
+    );
+    let calls = sites["callSites"].as_array().expect("call sites");
+    let files: Vec<_> = calls.iter().map(|c| c["file"].as_str().unwrap()).collect();
+    // Rust reports one reference per caller file. Identity<String> is the
+    // only caller here known to differ from Container<u8>.
+    assert_eq!(
+        files,
+        [
+            "src/borrowed.rs",
+            "src/chained.rs",
+            "src/defaulted.rs",
+            "src/list.rs",
+            "src/repeated.rs",
+            "src/reverse.rs",
+            "src/swapped.rs",
+            "src/two.rs",
+        ],
+        "{sites}"
+    );
+}

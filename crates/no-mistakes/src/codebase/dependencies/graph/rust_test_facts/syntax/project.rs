@@ -19,6 +19,13 @@ pub(in super::super) fn project(syntax: &syn::File) -> Parsed {
     parsed
 }
 
+// An unknown replacement must erase any specialization from an earlier hop.
+#[derive(Clone, Copy)]
+pub(in super::super) enum AliasArgument<T> {
+    Forward,
+    Replace(Option<T>),
+}
+
 impl Parsed {
     pub(super) fn visit_item_scoped(&mut self, item: &syn::Item) {
         use syn::ext::IdentExt;
@@ -66,7 +73,7 @@ impl Parsed {
                         self.type_aliases.push((
                             alias.ident.unraw().to_string(),
                             self.owner_path(ty),
-                            self.specialization(ty),
+                            self.alias_argument(alias, ty),
                         ));
                     }
                 }
@@ -104,21 +111,53 @@ impl Parsed {
             .push((self.owner_path(owner), members, self.specialization(owner)));
     }
 
-    // A bare const parameter also parses as a type path. Neither kind of
-    // parameter identifies a fixed specialization.
-    fn specialization(&self, owner: &syn::TypePath) -> Option<String> {
-        use syn::ext::IdentExt;
+    fn alias_argument(
+        &self,
+        alias: &syn::ItemType,
+        owner: &syn::TypePath,
+    ) -> AliasArgument<String> {
+        if owner
+            .path
+            .segments
+            .last()
+            .is_some_and(|s| s.arguments.is_none())
+        {
+            return AliasArgument::Forward;
+        }
+        // We track one argument. With several parameters even a bare name
+        // may refer to a different position, including a defaulted one.
+        if alias.generics.params.len() == 1 {
+            if let Some(syn::GenericParam::Type(param)) = alias.generics.params.first() {
+                if Self::single_argument(owner).is_some_and(|arg| arg == &param.ident) {
+                    return AliasArgument::Forward;
+                }
+            }
+        }
+        AliasArgument::Replace(self.specialization(owner))
+    }
+
+    fn single_argument(owner: &syn::TypePath) -> Option<&syn::Ident> {
         let syn::PathArguments::AngleBracketed(args) = &owner.path.segments.last()?.arguments
         else {
             return None;
         };
-        if self.block.is_some() || args.args.len() != 1 {
-            return None;
-        }
         let syn::GenericArgument::Type(syn::Type::Path(arg)) = args.args.first()? else {
             return None;
         };
-        let name = arg.path.get_ident()?.unraw().to_string();
+        if args.args.len() != 1 || arg.qself.is_some() {
+            return None;
+        }
+        arg.path.get_ident()
+    }
+
+    // A bare const parameter also parses as a type path. Neither kind of
+    // parameter identifies a fixed specialization.
+    fn specialization(&self, owner: &syn::TypePath) -> Option<String> {
+        use syn::ext::IdentExt;
+        if self.block.is_some() {
+            return None;
+        }
+        let name = Self::single_argument(owner)?.unraw().to_string();
         (!self.generic_types.contains(&name) && !self.locals.contains(&name)).then_some(name)
     }
 

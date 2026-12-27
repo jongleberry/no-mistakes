@@ -1,4 +1,4 @@
-use super::super::super::syntax::DeclKind;
+use super::super::super::syntax::{AliasArgument, DeclKind};
 use super::super::names::Names;
 use super::{Found, Kind, Trace};
 use crate::fx::{fx_map, fx_set, FxHashMap, FxHashSet};
@@ -9,7 +9,7 @@ pub(super) type Instance<'a> = (Owner<'a>, Option<&'a str>);
 #[derive(Default)]
 struct Alternatives<'a> {
     concrete: bool,
-    targets: Vec<Instance<'a>>,
+    targets: Vec<(Owner<'a>, AliasArgument<&'a str>)>,
 }
 
 pub(super) struct Aliases<'a>(FxHashMap<Owner<'a>, Alternatives<'a>>);
@@ -46,7 +46,12 @@ impl<'a> Aliases<'a> {
                     continue;
                 }
                 for &node in mounts.get(&path.scope).into_iter().flatten() {
-                    let fixed = known_argument(names, node, argument.as_deref());
+                    let step = match argument {
+                        AliasArgument::Forward => AliasArgument::Forward,
+                        AliasArgument::Replace(name) => {
+                            AliasArgument::Replace(known_argument(names, node, name.as_deref()))
+                        }
+                    };
                     let hits = Trace::new(names).resolve(node, file, path, Kind::Other);
                     for hit in hits.into_iter().flatten() {
                         if let Found::Item(_, name, owner) = hit {
@@ -54,7 +59,7 @@ impl<'a> Aliases<'a> {
                                 .entry((node, alias))
                                 .or_default()
                                 .targets
-                                .push(((owner, name), fixed));
+                                .push(((owner, name), step));
                         }
                     }
                 }
@@ -104,12 +109,14 @@ impl<'a> Iterator for Walk<'_, 'a> {
                 return Some((owner, arg));
             };
             if self.seen.insert((owner, arg)) {
-                self.pending.extend(
-                    entry
-                        .targets
-                        .iter()
-                        .map(|&(next, fixed)| (next, fixed.or(arg))),
-                );
+                self.pending
+                    .extend(entry.targets.iter().map(|&(next, step)| {
+                        let argument = match step {
+                            AliasArgument::Forward => arg,
+                            AliasArgument::Replace(value) => value,
+                        };
+                        (next, argument)
+                    }));
                 if entry.concrete {
                     return Some((owner, arg));
                 }

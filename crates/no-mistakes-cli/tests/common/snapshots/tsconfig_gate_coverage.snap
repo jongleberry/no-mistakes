@@ -1261,6 +1261,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "bare/tsconfig.json",
+          "line": 1,
+          "message": "bare/tsconfig.json: cannot verify CI typecheck registration because a sourced script may affect the check; make the script and its effects static or run the check in an independent job",
+          "rule": "tsconfig-gate-coverage",
+          "sourceLine": "{}",
+          "target": "unanalyzable"
+        },
+        {
           "file": "blocked/tsconfig.json",
           "line": 1,
           "message": "blocked/tsconfig.json: tsconfig has no CI typecheck registration; add a static `tsc --noEmit --project blocked/tsconfig.json` command to a configured workflow, or add a reasoned `allowProjects` entry",
@@ -1293,6 +1301,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "ended/tsconfig.json",
+          "line": 1,
+          "message": "ended/tsconfig.json: tsconfig has no CI typecheck registration; add a static `tsc --noEmit --project ended/tsconfig.json` command to a configured workflow, or add a reasoned `allowProjects` entry",
+          "rule": "tsconfig-gate-coverage",
+          "sourceLine": "{}",
+          "target": "ci-typecheck"
+        },
+        {
           "file": "env/tsconfig.json",
           "line": 1,
           "message": "env/tsconfig.json: cannot verify CI typecheck registration because a sourced script may affect the check; make the script and its effects static or run the check in an independent job",
@@ -1309,6 +1325,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "ci-typecheck"
         },
         {
+          "file": "guarded/tsconfig.json",
+          "line": 1,
+          "message": "guarded/tsconfig.json: cannot verify CI typecheck registration because a sourced script may affect the check; make the script and its effects static or run the check in an independent job",
+          "rule": "tsconfig-gate-coverage",
+          "sourceLine": "{}",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "innerbare/tsconfig.json",
+          "line": 1,
+          "message": "innerbare/tsconfig.json: cannot verify CI typecheck registration because a sourced script may affect the check; make the script and its effects static or run the check in an independent job",
+          "rule": "tsconfig-gate-coverage",
+          "sourceLine": "{}",
+          "target": "unanalyzable"
+        },
+        {
           "file": "looped/tsconfig.json",
           "line": 1,
           "message": "looped/tsconfig.json: cannot verify CI typecheck registration because a sourced script may affect the check; make the script and its effects static or run the check in an independent job",
@@ -1323,6 +1355,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "tsconfig-gate-coverage",
           "sourceLine": "{}",
           "target": "unanalyzable"
+        },
+        {
+          "file": "middleexit/tsconfig.json",
+          "line": 1,
+          "message": "middleexit/tsconfig.json: tsconfig has no CI typecheck registration; add a static `tsc --noEmit --project middleexit/tsconfig.json` command to a configured workflow, or add a reasoned `allowProjects` entry",
+          "rule": "tsconfig-gate-coverage",
+          "sourceLine": "{}",
+          "target": "ci-typecheck"
         },
         {
           "file": "missing/tsconfig.json",
@@ -1373,6 +1413,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "ci-typecheck"
         },
         {
+          "file": "strict/tsconfig.json",
+          "line": 1,
+          "message": "strict/tsconfig.json: cannot verify CI typecheck registration because a sourced script may affect the check; make the script and its effects static or run the check in an independent job",
+          "rule": "tsconfig-gate-coverage",
+          "sourceLine": "{}",
+          "target": "unanalyzable"
+        },
+        {
           "file": "trailing/tsconfig.json",
           "line": 1,
           "message": "trailing/tsconfig.json: tsconfig has no CI typecheck registration; add a static `tsc --noEmit --project trailing/tsconfig.json` command to a configured workflow, or add a reasoned `allowProjects` entry",
@@ -1414,6 +1462,18 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
     }
   },
   "tolerated_failure_needs": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "tolerated_source": {
     "exitCode": 0,
     "report": {
       "advisories": [],

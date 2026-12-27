@@ -140,14 +140,8 @@ pub(super) fn run_step_stops_job(
         },
     );
     if !command_scan::shell_body_has_safe_static_shape(&run) {
-        if persistent {
-            *state.indeterminate = true;
-            return true;
-        }
         return unresolved_step_stops_job(configuration, state);
     }
-    *state.pristine =
-        configuration.checked_out && super::super::super::scripts::preserves_checkout(&run);
     let pipefail_enforced = shell_pipefail_enforced(shell.as_deref());
     let reachable_run =
         command_scan::shell_body_before_static_failure(&run, failure_enforced, pipefail_enforced);
@@ -160,10 +154,13 @@ pub(super) fn run_step_stops_job(
             configuration.context,
         ));
     }
+    // A tolerated unresolved source can continue, but its placeholder
+    // cannot prove a successful outcome or an unchanged checkout.
     if persistent {
-        *state.indeterminate = true;
-        return true;
+        return unresolved_step_stops_job(configuration, state);
     }
+    *state.pristine =
+        configuration.checked_out && super::super::super::scripts::preserves_checkout(&run);
     let pipeline_failure = pipefail_enforced
         && command_scan::shell_body_has_static_pipeline_failure(&run, failure_enforced);
     let static_failure = pipeline_failure

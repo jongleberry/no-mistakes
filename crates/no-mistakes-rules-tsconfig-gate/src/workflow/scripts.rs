@@ -118,7 +118,13 @@ impl<'a> Scripts<'a> {
         visible: &BTreeSet<String>,
         depth: usize,
     ) -> Option<Summary> {
-        if depth >= 32 || (!lookup.bare && !path.contains('/')) || path.ends_with('/') {
+        // Even a default runner PATH can shadow an extensionless name such as env.
+        let bare = !path.contains('/');
+        if depth >= 32
+            || (bare
+                && (!lookup.bare || Path::new(path).extension().is_none_or(|ext| ext.is_empty())))
+            || path.ends_with('/')
+        {
             return None;
         }
         let relative = normalize_repo_relative(path)?;

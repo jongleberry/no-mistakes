@@ -35,10 +35,17 @@ pub(super) fn commands(text: &str, workflow: bool) -> Option<Vec<Command>> {
         match node.kind() {
             "comment" | ";" => continue,
             "&" => return None,
-            "list" if workflow && node.child(1)?.kind() == "&&" => {
-                let first = node.child(0)?;
-                commands.push(command(first, text));
-                commands.push(command(node.child(2)?, text));
+            "list" if workflow => {
+                // Bash lists associate to the left. Walk the spine iteratively
+                // so a long chain cannot exhaust the stack.
+                let start = commands.len();
+                let mut left = node;
+                while left.kind() == "list" && left.child(1)?.kind() == "&&" {
+                    commands.push(command(left.child(2)?, text));
+                    left = left.child(0)?;
+                }
+                commands.push(command(left, text));
+                commands[start..].reverse();
             }
             _ => commands.push(command(node, text)),
         }

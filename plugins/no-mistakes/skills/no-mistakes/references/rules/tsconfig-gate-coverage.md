@@ -153,8 +153,13 @@ Runtime shell-state changes such as `set`, `trap`, `export`, `hash`, and
 variable-mutating builtins are outside the supported subset; declare failure
 semantics in the static `shell:` template instead. Unquoted shell redirections
 are also unsupported because their setup can fail before the command runs.
-A custom `PATH` can shadow a bare script name. Use `./lantern.sh` to
-select the file directly. After an intervening action or command that
+A source can appear anywhere in a final `&&` chain. A custom `PATH` can
+shadow a bare script name. Even the default runner `PATH` can shadow an
+entry without a file extension, such as `env`, including in nested scripts. Use `./env`
+to select the file directly. A tolerated unresolved source leaves its
+outcome uncertain and allows later enforcing steps to count.
+
+After an intervening action or command that
 could change the checkout, the original script contents are uncertain.
 
 An implicit shell does not count for statically Windows-labeled runners

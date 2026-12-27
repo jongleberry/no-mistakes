@@ -116,6 +116,50 @@ checks:
       command: [tsc, --noEmit, -p, intact/tsconfig.json]
       always: true
       fileArgs: none
+    - name: long
+      command: [tsc, --noEmit, -p, long/tsconfig.json]
+      always: true
+      fileArgs: none
+    - name: ended
+      command: [tsc, --noEmit, -p, ended/tsconfig.json]
+      always: true
+      fileArgs: none
+    - name: middle
+      command: [tsc, --noEmit, -p, middle/tsconfig.json]
+      always: true
+      fileArgs: none
+    - name: middleexit
+      command: [tsc, --noEmit, -p, middleexit/tsconfig.json]
+      always: true
+      fileArgs: none
+    - name: bare
+      command: [tsc, --noEmit, -p, bare/tsconfig.json]
+      always: true
+      fileArgs: none
+    - name: direct
+      command: [tsc, --noEmit, -p, direct/tsconfig.json]
+      always: true
+      fileArgs: none
+    - name: innerbare
+      command: [tsc, --noEmit, -p, innerbare/tsconfig.json]
+      always: true
+      fileArgs: none
+    - name: innerdirect
+      command: [tsc, --noEmit, -p, innerdirect/tsconfig.json]
+      always: true
+      fileArgs: none
+    - name: unsafe
+      command: [tsc, --noEmit, -p, unsafe/tsconfig.json]
+      always: true
+      fileArgs: none
+    - name: guarded
+      command: [tsc, --noEmit, -p, guarded/tsconfig.json]
+      always: true
+      fileArgs: none
+    - name: strict
+      command: [tsc, --noEmit, -p, strict/tsconfig.json]
+      always: true
+      fileArgs: none
 rules:
   - rule: tsconfig-gate-coverage
     scope: repository

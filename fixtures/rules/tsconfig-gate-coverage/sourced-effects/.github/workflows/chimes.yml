@@ -187,3 +187,68 @@ jobs:
       - run: |
           source ./chime.sh
           tsc --noEmit -p intact/tsconfig.json
+  long:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: source chime.sh && echo ready && tsc --noEmit -p long/tsconfig.json
+  ended:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: source mute.sh && echo ready && tsc --noEmit -p ended/tsconfig.json
+  middle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: echo ready && . ./chime.sh && tsc --noEmit -p middle/tsconfig.json
+  middleexit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: echo ready && . ./mute.sh && tsc --noEmit -p middleexit/tsconfig.json
+  bare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: source date && tsc --noEmit -p bare/tsconfig.json
+  direct:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: source ./date && tsc --noEmit -p direct/tsconfig.json
+  innerbare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: source bare.sh && tsc --noEmit -p innerbare/tsconfig.json
+  innerdirect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: source direct.sh && tsc --noEmit -p innerdirect/tsconfig.json
+  unsafe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - id: setup
+        continue-on-error: true
+        run: set +e; source "$NVM_DIR/nvm.sh"
+      - run: tsc --noEmit -p unsafe/tsconfig.json
+  guarded:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - id: setup
+        continue-on-error: true
+        run: source "$NVM_DIR/nvm.sh"
+      - if: steps.setup.outcome == 'success'
+        run: tsc --noEmit -p guarded/tsconfig.json
+  strict:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - id: setup
+        continue-on-error: false
+        run: source "$NVM_DIR/nvm.sh"
+      - run: tsc --noEmit -p strict/tsconfig.json

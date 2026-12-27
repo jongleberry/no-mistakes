@@ -138,8 +138,13 @@ step starts a fresh shell. Writes to `GITHUB_ENV` or `GITHUB_PATH` can
 affect later steps. When those writes or an unreadable or unresolved
 script prevent verification, the affected registration is unanalyzable.
 
-A custom `PATH` can shadow a bare script name. Use `./lantern.sh` to
-select the file directly. After an intervening action or command that
+A source can appear anywhere in a final `&&` chain. A custom `PATH` can
+shadow a bare script name. Even the default runner `PATH` can shadow an
+entry without a file extension, such as `env`, including in nested scripts. Use `./env`
+to select the file directly. A tolerated unresolved source leaves its
+outcome uncertain and allows later enforcing steps to count.
+
+After an intervening action or command that
 could change the checkout, the original script contents are uncertain.
 
 An implicit shell does not count for statically Windows-labeled runners

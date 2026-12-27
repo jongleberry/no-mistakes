@@ -32,6 +32,10 @@ pub(super) fn expand(
         .replace('\\', ".")
         .to_ascii_lowercase();
     let folder = normalize_path(&RepoPath::resolve_os_path(dir, raw));
+    ensure!(
+        !facts.files.contains_key(&folder),
+        "expected a resource directory, got file {raw}"
+    );
     let excludes = exclusions(dir, present(definition.get("exclude")))?;
     let mut found = false;
     let mut result = Ok(());

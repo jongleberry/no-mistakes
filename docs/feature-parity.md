@@ -1344,7 +1344,10 @@ test dependency.
 A service file depends on classes named by `class:`, class-name IDs and
 PSR-4 directories after exclusions. Changing the file selects tests that
 reach those classes. Changing one class exposes the service file as a
-dependent without selecting tests for sibling services.
+dependent without selecting tests for sibling services. If a definition or
+import cannot be analyzed, the plan keeps the tests it found. The changed
+service file and any changed YAML importers remain unaccounted for, so the
+configured fallback can select the remaining tests.
 
 ## Java, Spring
 

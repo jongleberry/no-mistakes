@@ -65,6 +65,10 @@ pub(super) fn apply(
         accounted.insert(&test.test_file);
         accounted.extend(test.reasons.iter().map(|reason| &reason.changed_file));
     }
+    if args.framework == Some(crate::tests::TestFramework::Php) && prepared.graph_is_initialized() {
+        let incomplete = super::symfony::incomplete_services(prepared.graph()?, prepared);
+        accounted.retain(|file| !incomplete.contains(*file));
+    }
     for (alias, target) in &prepared.collected.manual_aliases {
         if accounted.contains(target) {
             accounted.insert(alias);

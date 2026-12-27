@@ -384,3 +384,104 @@ fn php_call_sites_choose_the_app_per_class() {
     ];
     assert_eq!(query(&root, DEFAULT, &args).trim(), "tests/CallerTest.php");
 }
+
+fn ci_service_plan(root: &std::path::Path, config: &str, file: &str) -> Value {
+    let output = query(
+        root,
+        config,
+        &[
+            "tests",
+            "plan",
+            "php",
+            "--environment",
+            "ci",
+            "--changed-file",
+            file,
+            "--format",
+            "json",
+        ],
+    );
+    serde_json::from_str(&output).unwrap()
+}
+
+#[test]
+fn symfony_incomplete_services_preserve_picks_and_widen_importers() {
+    let root = fixture("issue-9929-review").join("matrix");
+    let transitive = ci_service_plan(&root, DEFAULT, "config/services.yaml");
+    assert_eq!(transitive["fallback_triggered"], true, "{transitive}");
+    for case in [
+        "unsupported",
+        "missing",
+        "entry",
+        "resource",
+        "declaration",
+        "exclusion",
+        "file",
+        "environment",
+        "complete",
+    ] {
+        for file in [
+            format!("config/{case}.yml"),
+            format!("config/via-{case}.yaml"),
+        ] {
+            let plan = ci_service_plan(&root, DEFAULT, &file);
+            let incomplete = case != "complete";
+            assert_eq!(plan["fallback_triggered"], incomplete, "{file}: {plan}");
+            if incomplete {
+                assert_eq!(
+                    super::selected(&plan),
+                    ["tests/MailerTest.php", "tests/OrderTest.php"],
+                    "{file}"
+                );
+                assert_eq!(
+                    plan["groups"].as_array().unwrap().last().unwrap()["selected"],
+                    serde_json::json!(["tests/MailerTest.php"]),
+                    "{file}: {plan}"
+                );
+            } else {
+                assert_eq!(super::selected(&plan), ["tests/OrderTest.php"], "{file}");
+                assert!(!plan["warnings"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|w| w["file"] == "config/complete.yml"));
+            }
+        }
+    }
+}
+
+#[test]
+fn symfony_partial_lists_only_add_the_unrelated_test_by_fallback() {
+    let root = fixture("issue-9929-review").join("partial");
+    for file in ["config/services.yaml", "config/directory.yml"] {
+        let plan = ci_service_plan(&root, "ci.yml", file);
+        assert_eq!(plan["fallback_triggered"], true, "{plan}");
+        assert_eq!(
+            plan["groups"][1]["selected"],
+            serde_json::json!(["tests/OtherTest.php"])
+        );
+        assert_eq!(super::selected(&plan).len(), 3);
+    }
+}
+
+#[test]
+fn symfony_symbol_gaps_report_service_errors() {
+    let root = fixture("issue-9929-review").join("matrix");
+    let output = query(
+        &root,
+        DEFAULT,
+        &["call-sites", "src/Order.php", "Order", "--format", "json"],
+    );
+    let result: Value = serde_json::from_str(&output).unwrap();
+    assert_eq!(result["partial"], true);
+    let gaps = result["incompleteFiles"].as_array().unwrap();
+    assert_eq!(gaps.len(), 8, "{result}");
+    for (name, detail) in [
+        ("file", "got file ../src/Order.php"),
+        ("missing", "absent.yaml"),
+    ] {
+        let file = format!("config/{name}.yml");
+        let gap = gaps.iter().find(|g| g["file"] == file).unwrap();
+        assert!(gap["message"].as_str().unwrap().contains(detail), "{gap}");
+    }
+}

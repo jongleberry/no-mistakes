@@ -14,10 +14,7 @@ pub(in crate::tests) fn seed_services(
         let NodeId::File(path) = &current else {
             continue;
         };
-        if !matches!(
-            path.extension().and_then(|s| s.to_str()),
-            Some("yaml" | "yml")
-        ) {
+        if !yaml(path) {
             continue;
         }
         for (target, kind) in graph.dependencies_of_node(&current).into_iter().flatten() {
@@ -27,4 +24,39 @@ pub(in crate::tests) fn seed_services(
             }
         }
     }
+}
+
+/// A retained class edge proves reachability, but cannot rule out missing
+/// tests. Propagate gaps only through YAML importers, including import cycles.
+pub(super) fn incomplete_services(
+    graph: &DepGraph,
+    prepared: &crate::tests::prepared_plan::PreparedTestPlanRequest,
+) -> HashSet<String> {
+    use crate::codebase::lang_frontends::source_text::SourceLanguage;
+    let mut pending = prepared
+        .source_store()
+        .unread_sources(|path, lang| lang == SourceLanguage::Php && yaml(path))
+        .into_keys()
+        .map(NodeId::file)
+        .collect::<Vec<_>>();
+    let mut incomplete = HashSet::new();
+    while let Some(node) = pending.pop() {
+        let Some(path) = node.as_file() else { continue };
+        if !incomplete.insert(super::relative_path(&prepared.root, path)) {
+            continue;
+        }
+        for (reader, kind) in graph.dependents_of_node(&node).into_iter().flatten() {
+            if *kind == EdgeKind::PhpUse && reader.as_file().is_some_and(yaml) {
+                pending.push(reader.clone());
+            }
+        }
+    }
+    incomplete
+}
+
+fn yaml(path: &std::path::Path) -> bool {
+    matches!(
+        path.extension().and_then(|s| s.to_str()),
+        Some("yaml" | "yml")
+    )
 }

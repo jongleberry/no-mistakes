@@ -113,10 +113,22 @@ impl Services {
         ensure!(
             !Path::new(raw).is_absolute()
                 && present(item.get("exclude")).is_none()
-                && present(item.get("type")).is_none_or(|v| v == "yaml"),
+                && present(item.get("type")).is_none_or(|v| v == "yaml" || v == "yml"),
             "unsupported import {raw}"
         );
         let target = normalize_path(&RepoPath::resolve_os_path(dir, raw));
+        let optional = item
+            .get("ignore_errors")
+            .is_some_and(|v| v.as_bool() == Some(true) || v == "not_found");
+        // A file outside the configured inventory can still exist. Only a
+        // missing literal path is safe to ignore, never a glob or parameter.
+        if optional
+            && !facts.files.contains_key(&target)
+            && !raw.contains(['%', '*', '?', '[', '{'])
+            && matches!(target.try_exists(), Ok(false))
+        {
+            return Ok(());
+        }
         ensure!(
             matches!(
                 target.extension().and_then(|s| s.to_str()),

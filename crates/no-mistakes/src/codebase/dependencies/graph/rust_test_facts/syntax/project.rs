@@ -35,7 +35,7 @@ impl Parsed {
                         .iter()
                         .map(|s| s.ident.unraw().to_string())
                         .collect();
-                    self.self_ty = Some((owner.path.leading_colon.is_some(), segments));
+                    self.self_ty = Some((self.block, owner.path.leading_colon.is_some(), segments));
                 }
             }
         }

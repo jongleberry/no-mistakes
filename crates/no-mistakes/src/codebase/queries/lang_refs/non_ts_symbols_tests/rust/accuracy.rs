@@ -64,7 +64,22 @@ fn rust_queries_do_not_invent_std_generic_or_unrelated_callers() {
     let internal_new_calls = call_val(&root, "src/badge.rs", "internal_new");
     assert_eq!(
         caller_files(&internal_new_calls["callSites"]),
-        vec!["src/consumer.rs", "src/qualified_internal_caller.rs"]
+        vec![
+            "src/consumer.rs",
+            "src/qualified_internal_caller.rs",
+            "src/split_impl.rs"
+        ]
+    );
+
+    let other_new_calls = call_val(&root, "src/other_badge.rs", "internal_new");
+    assert!(
+        caller_files(&other_new_calls["callSites"]).is_empty(),
+        "shadowing import inside method must not redirect Self::internal_new() to other_badge::Badge"
+    );
+    let other_new_impact = impact_val(&root, "src/other_badge.rs", "internal_new");
+    assert!(
+        caller_files(&other_new_impact["productionCallers"]).is_empty(),
+        "shadowing import inside method must not redirect Self::internal_new() impact to other_badge::Badge"
     );
 }
 

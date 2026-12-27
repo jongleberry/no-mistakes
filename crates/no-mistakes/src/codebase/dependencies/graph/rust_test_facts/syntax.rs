@@ -76,7 +76,7 @@ pub(super) struct Parsed {
     pub(super) used_bindings: crate::fx::FxHashSet<(Vec<String>, String)>,
     single_names: singles::SingleNames,
     locals: Vec<String>,
-    self_ty: Option<(bool, Vec<String>)>,
+    self_ty: Option<(Option<usize>, bool, Vec<String>)>,
 }
 
 impl<'ast> Visit<'ast> for Parsed {

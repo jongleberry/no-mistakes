@@ -35,11 +35,11 @@ impl Parsed {
 
     fn push_resolved_path(&mut self, absolute: bool, macro_call: bool, mut segments: Vec<String>) {
         if !absolute && segments.first().is_some_and(|s| s == "Self") {
-            if let Some((self_abs, self_segs)) = &self.self_ty {
+            if let Some((self_block, self_abs, self_segs)) = &self.self_ty {
                 let mut expanded = self_segs.clone();
                 expanded.extend(segments.drain(1..));
                 self.paths.push(ScopedPath {
-                    block: self.block,
+                    block: *self_block,
                     scope: self.scope.clone(),
                     absolute: *self_abs,
                     import: Some(false),

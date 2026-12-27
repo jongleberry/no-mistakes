@@ -5,6 +5,7 @@ pub mod faults;
 pub mod joiner;
 pub mod nested_macro_caller;
 pub mod nested_shadowed_caller;
+pub mod other_badge;
 pub mod qualified_internal_caller;
 pub mod shadowed_macro_caller;
 pub mod split_impl;

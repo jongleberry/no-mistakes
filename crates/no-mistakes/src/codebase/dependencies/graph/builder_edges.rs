@@ -138,6 +138,7 @@ fn collect_import_edges_for_core(
         edge_inputs.graph_files,
         &edge_inputs.interner,
     );
+    append_possible_module_urls(edge_inputs, parsed_imports, resolver, workspace, &mut pass);
     if edge_inputs.plan.imports {
         append_glob_edges(edge_inputs, parsed_imports, &mut pass);
     } else {
@@ -181,7 +182,6 @@ fn collect_workspace_edges_for_core(
         &edge_inputs.interner,
     )
 }
-
 fn collect_package_edges_for_core(
     edge_inputs: &GraphEdgeBuildInputs<'_>,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,

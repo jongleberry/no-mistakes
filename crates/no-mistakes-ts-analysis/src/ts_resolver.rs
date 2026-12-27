@@ -40,7 +40,7 @@ include!("ts_resolver/project_resolver.rs");
 
 #[path = "ts_resolver/module_urls.rs"]
 mod module_urls;
-pub use module_urls::module_url_candidates;
+pub use module_urls::{module_url_candidates, possible_module_url_paths};
 
 #[path = "ts_resolver/node_builtins.rs"]
 mod node_builtins;

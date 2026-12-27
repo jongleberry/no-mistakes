@@ -38,12 +38,19 @@ fn lumora_conditions_unconfirmed_in_check_exports_and_graph_until_settled() {
             }
         }
         let check = fixture_report("conditions", &check_args, 1);
-        assert_eq!(check["unresolved"], json!(["lumora-pkg/only"]), "{config:?}");
+        assert_eq!(
+            check["unresolved"],
+            json!(["lumora-pkg/only"]),
+            "{config:?}"
+        );
         assert_eq!(check["imports"][1]["resolved"], "fallback.ts", "{config:?}");
 
         let exports = fixture_report("conditions", &exports_args, 0);
         assert!(exports["exports"][0]["resolved"].is_null(), "{config:?}");
-        assert_eq!(exports["exports"][1]["resolved"], "fallback.ts", "{config:?}");
+        assert_eq!(
+            exports["exports"][1]["resolved"], "fallback.ts",
+            "{config:?}"
+        );
 
         assert_eq!(
             fixture_report("conditions", &dependents_args, 0)["files"],
@@ -179,8 +186,51 @@ fn lumora_deleted_conditioned_target_reaches_importing_test() {
     );
     let plan = fixture_report(
         "conditions-deleted",
-        &["tests", "plan", "vitest", "--diff", diff, "--format", "json"],
+        &[
+            "tests", "plan", "vitest", "--diff", diff, "--format", "json",
+        ],
         0,
     );
     assert_eq!(plan["selected_tests"][0]["test_file"], "prism.test.ts");
+}
+
+#[test]
+fn lumora_computed_paths_keep_unconfirmed_conditions_only_in_plans() {
+    let query = fixture_report(
+        "computed",
+        &["dependents", "alpha.ts", "--format", "json"],
+        0,
+    );
+    assert_eq!(query["files"], json!([]));
+    let all = ["branch.test.ts", "template.test.ts", "url.test.ts"];
+    for (config, changed, expected) in [
+        (None, "alpha.ts", &all[..]),
+        (Some("before-missing.json"), "alpha.ts", &all[..]),
+        (Some("settled-bundler.json"), "alpha.ts", &all[..]),
+        (Some("settled-node10.json"), "alpha.ts", &[]),
+        (Some("before-missing-cleared.json"), "alpha.ts", &[]),
+        (None, "fallback.ts", &all[..2]),
+    ] {
+        let mut args = vec![
+            "tests",
+            "plan",
+            "vitest",
+            "--changed-file",
+            changed,
+            "--format",
+            "json",
+        ];
+        if let Some(config) = config {
+            args.extend(["--tsconfig", config]);
+        }
+        let plan = fixture_report("computed", &args, 0);
+        assert_eq!(plan["fallback_triggered"], false);
+        let selected: Vec<_> = plan["selected_tests"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|test| test["test_file"].as_str().unwrap())
+            .collect();
+        assert_eq!(selected, expected, "{config:?} {changed}");
+    }
 }

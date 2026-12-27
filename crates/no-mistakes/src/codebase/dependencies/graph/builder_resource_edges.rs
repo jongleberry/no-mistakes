@@ -76,3 +76,47 @@ fn merge_resource_edge_details(into: &mut ResourceEdgeDetails, source: ResourceE
         entry.dedup();
     }
 }
+
+/// Keep alternate exports out of confirmed resource sites, and apply the
+/// same inventory and symlink checks to the paths a plan might follow.
+fn append_possible_module_urls(
+    inputs: &GraphEdgeBuildInputs<'_>,
+    parsed: &ParsedImports<'_>,
+    resolver: &dyn ImportResolution,
+    workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
+    pass: &mut ImportPass,
+) {
+    if !inputs.plan.resources {
+        return;
+    }
+    let candidates = inputs.graph_files.resource_candidates();
+    let matches: Vec<_> = parsed
+        .par_iter()
+        .filter_map(|(path, facts, _)| {
+            let paths: Vec<_> = facts
+                .resource_calls
+                .iter()
+                .flat_map(|call| {
+                    crate::codebase::ts_resolver::possible_module_url_paths(
+                        call, path, resolver, workspace,
+                    )
+                })
+                .flat_map(|place| emitted_targets(&place, candidates))
+                .collect();
+            if paths.is_empty() {
+                return None;
+            }
+            Some((*path, safe_resource_candidates(inputs.root, &paths)))
+        })
+        .collect();
+    for (reader, files) in matches {
+        let imports = pass.targets.entry(reader.clone()).or_default();
+        for file in files {
+            imports.possible_edges.push((
+                NodeId::file_in(&inputs.interner, reader),
+                NodeId::file_in(&inputs.interner, &file),
+                EdgeKind::Resource,
+            ));
+        }
+    }
+}

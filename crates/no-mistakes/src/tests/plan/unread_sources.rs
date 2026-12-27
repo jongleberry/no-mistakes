@@ -2,7 +2,7 @@
 mod cross;
 
 use super::relative_path;
-use crate::codebase::lang_frontends::source_text::SourceLanguage;
+use crate::codebase::lang_frontends::source_text::{SourceLanguage, SERVICE_ANALYSIS};
 use crate::codebase::ts_source::SourceStore;
 use crate::tests::prepared_plan::PreparedTestPlanRequest;
 use crate::tests::{PlanArgs, TestFramework, TestPlan, Warning};
@@ -99,9 +99,11 @@ fn to_warnings(
             r#type: "unreadable-source".to_owned(),
             file: relative_path(root, &path),
             line: None,
-            message: format!(
-                "Could not read this source, so the plan can miss tests connected through it: {error}. Fix the file's encoding or permissions."
-            ),
+            message: if error.starts_with(SERVICE_ANALYSIS) {
+                format!("{error}. Check the YAML definition, import paths and PSR-4 mappings. The plan may miss tests for unresolved services.")
+            } else {
+                format!("Could not read this source, so the plan can miss tests connected through it: {error}. Fix the file's encoding or permissions.")
+            },
         })
         // The pytest warning already names an unread Python file and its error.
         .filter(|warning| {

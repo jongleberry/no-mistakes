@@ -224,3 +224,85 @@ fn symfony_dynamic_resource_reports_the_service_file() {
         .contains("unsupported resource"));
     assert_eq!(result["files"], serde_json::json!([]));
 }
+
+// Run in place so the literal brackets in the project path reach the matcher.
+fn service_plan(app: &str, file: &str) -> Value {
+    let root = fixture("issue-9929-review").join(app);
+    let output = super::run(&[
+        "tests",
+        "plan",
+        "php",
+        "--root",
+        root.to_str().unwrap(),
+        "--changed-file",
+        file,
+        "--format",
+        "json",
+    ]);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    serde_json::from_slice(&output.stdout).unwrap()
+}
+
+#[test]
+fn symfony_partial_lists_keep_later_imports_and_classes() {
+    let services = service_plan("partial", "config/services.yaml");
+    assert_eq!(
+        super::selected(&services),
+        ["tests/MailerTest.php", "tests/OrderTest.php"]
+    );
+    let root = fixture("issue-9929-review").join("partial");
+    let files = paths(&root, DEFAULT, "dependencies", "config/services.yaml");
+    assert!(files.contains(&"config/extra.yml".to_owned()), "{files:?}");
+    assert!(
+        files.contains(&"config/directory.yml".to_owned()),
+        "{files:?}"
+    );
+    let warnings = services["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 2, "{services}");
+    for (file, reason) in [
+        ("config/services.yaml", "parameters.php"),
+        ("config/directory.yml", "app.bad"),
+    ] {
+        let warning = warnings
+            .iter()
+            .find(|warning| warning["file"] == file)
+            .unwrap();
+        let message = warning["message"].as_str().unwrap();
+        assert!(message.contains(reason), "{message}");
+        assert!(message.contains("PSR-4"), "{message}");
+        assert!(!message.contains("encoding or permissions"), "{message}");
+    }
+    let directory = service_plan("partial", "config/directory.yml");
+    assert_eq!(
+        super::selected(&directory),
+        ["tests/MailerTest.php", "tests/OrderTest.php"]
+    );
+    assert_eq!(directory["fallback_triggered"], false);
+}
+
+#[test]
+fn symfony_empty_sections_null_options_arguments_and_literal_checkout_path() {
+    for (file, expected) in [
+        ("config/empty.yml", vec![]),
+        ("config/arguments.yml", vec!["tests/MailerTest.php"]),
+        ("config/flags.yml", vec!["tests/OrderTest.php"]),
+        ("config/glob.yml", vec!["tests/OrderTest.php"]),
+        (
+            "config/services_test.yaml",
+            vec!["tests/MailerTest.php", "tests/OrderTest.php"],
+        ),
+        (
+            "config/services.yaml",
+            vec!["tests/MailerTest.php", "tests/OrderTest.php"],
+        ),
+    ] {
+        let plan = service_plan("valid[1]", file);
+        assert_eq!(plan["warnings"], serde_json::json!([]), "{plan}");
+        assert_eq!(super::selected(&plan), expected, "{plan}");
+        assert_eq!(plan["fallback_triggered"], false);
+    }
+}

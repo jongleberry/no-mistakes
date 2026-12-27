@@ -1,5 +1,6 @@
 //! Symfony loads the base container and then the environment-specific file.
 //! Retain both registrations for recall, without evaluating the container.
+use super::super::source_text::SERVICE_ANALYSIS;
 use super::{LangFactMap, SourceLanguage, SourceStore};
 use crate::codebase::ts_resolver::normalize_path;
 use anyhow::{ensure, Context, Result};
@@ -46,7 +47,7 @@ pub(super) fn link(facts: &mut LangFactMap, roots: &[PathBuf], sources: &SourceS
         if let Err(error) = services.parse(&path, &source, facts) {
             let error = std::io::Error::new(
                 std::io::ErrorKind::InvalidData,
-                format!("Symfony services not analyzed: {error:#}"),
+                format!("{SERVICE_ANALYSIS}{error:#}"),
             );
             sources.record_unread_source(&path, SourceLanguage::Php, &error);
             facts.unread_files.insert(path.clone());
@@ -71,7 +72,7 @@ impl Services {
         let top = doc.as_mapping().context("expected a YAML mapping")?;
         let dir = path.parent().context("missing config directory")?;
         let base = self.block(top, dir, facts);
-        if let Some(test) = top.get("when@test") {
+        if let Some(test) = present(top.get("when@test")) {
             self.block(test.as_mapping().context("invalid when@test")?, dir, facts)?;
         }
         base
@@ -79,12 +80,15 @@ impl Services {
 
     fn block(&mut self, block: &Mapping, dir: &Path, facts: &LangFactMap) -> Result<()> {
         let mut result = self.imports(block, dir, facts);
-        if let Some(entries) = block.get("services") {
+        if let Some(entries) = present(block.get("services")) {
             for (key, value) in entries.as_mapping().context("expected services mapping")? {
-                let id = key.as_str().context("expected string service id")?;
-                let entry = self
-                    .entry(id, value, dir, facts)
-                    .with_context(|| format!("service {id}"));
+                let entry = key
+                    .as_str()
+                    .context("expected string service id")
+                    .and_then(|id| {
+                        self.entry(id, value, dir, facts)
+                            .with_context(|| format!("service {id}"))
+                    });
                 result = result.and(entry);
             }
         }
@@ -92,37 +96,42 @@ impl Services {
     }
 
     fn imports(&mut self, block: &Mapping, dir: &Path, facts: &LangFactMap) -> Result<()> {
-        if let Some(imports) = block.get("imports") {
+        let mut result = Ok(());
+        if let Some(imports) = present(block.get("imports")) {
             for item in imports.as_sequence().context("expected imports list")? {
-                let raw = item
-                    .get("resource")
-                    .unwrap_or(item)
-                    .as_str()
-                    .context("invalid import")?;
-                ensure!(
-                    !Path::new(raw).is_absolute()
-                        && item.get("exclude").is_none()
-                        && item.get("type").is_none_or(|v| v == "yaml"),
-                    "unsupported import {raw}"
-                );
-                let target = normalize_path(&RepoPath::resolve_os_path(dir, raw));
-                ensure!(
-                    matches!(
-                        target.extension().and_then(|s| s.to_str()),
-                        Some("yaml" | "yml")
-                    ) && facts.files.contains_key(&target),
-                    "unresolved YAML import {raw}"
-                );
-                self.imports.push(target);
+                result = result.and(self.import(item, dir, facts));
             }
         }
+        result
+    }
+
+    fn import(&mut self, item: &Value, dir: &Path, facts: &LangFactMap) -> Result<()> {
+        let raw = present(item.get("resource"))
+            .unwrap_or(item)
+            .as_str()
+            .context("invalid import")?;
+        ensure!(
+            !Path::new(raw).is_absolute()
+                && present(item.get("exclude")).is_none()
+                && present(item.get("type")).is_none_or(|v| v == "yaml"),
+            "unsupported import {raw}"
+        );
+        let target = normalize_path(&RepoPath::resolve_os_path(dir, raw));
+        ensure!(
+            matches!(
+                target.extension().and_then(|s| s.to_str()),
+                Some("yaml" | "yml")
+            ) && facts.files.contains_key(&target),
+            "unresolved YAML import {raw}"
+        );
+        self.imports.push(target);
         Ok(())
     }
 
     fn entry(&mut self, id: &str, value: &Value, dir: &Path, facts: &LangFactMap) -> Result<()> {
         if matches!(id, "_defaults" | "_instanceof")
             || value.as_str().is_some_and(|v| v.starts_with('@'))
-            || value.get("alias").is_some()
+            || present(value.get("alias")).is_some()
         {
             return Ok(());
         }
@@ -131,27 +140,35 @@ impl Services {
             "unsupported definition"
         );
         for flag in ["synthetic", "abstract"] {
-            if let Some(v) = value.get(flag) {
+            if let Some(v) = present(value.get(flag)) {
                 if v.as_bool().context("expected boolean service flag")? {
                     return Ok(());
                 }
             }
         }
-        if let Some(resource) = value.get("resource") {
+        if let Some(resource) = present(value.get("resource")) {
             return resource::expand(id, resource, value, dir, facts, &mut self.classes);
         }
-        let name = match value.get("class") {
+        let name = match present(value.get("class")) {
             Some(class) => class.as_str().context("expected class name")?,
             None => id,
         };
         let name = name.strip_prefix('\\').unwrap_or(name);
-        if name
-            .split('\\')
-            .all(|part| !part.is_empty() && part.chars().all(|c| c == '_' || c.is_alphanumeric()))
-        {
+        if name.split('\\').all(identifier) {
             self.names
                 .insert(name.replace('\\', ".").to_ascii_lowercase());
         }
         Ok(())
     }
+}
+
+fn present(value: Option<&Value>) -> Option<&Value> {
+    value.filter(|v| !v.is_null())
+}
+
+fn identifier(part: &str) -> bool {
+    !part.is_empty()
+        && part.bytes().enumerate().all(|(i, b)| {
+            b == b'_' || b.is_ascii_alphabetic() || !b.is_ascii() || (i > 0 && b.is_ascii_digit())
+        })
 }

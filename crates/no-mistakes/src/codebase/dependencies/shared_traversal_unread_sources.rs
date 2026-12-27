@@ -13,7 +13,7 @@ fn unread_source_diagnostics(
     sources: &crate::codebase::ts_source::SourceStore,
     allowed: Option<&std::collections::HashSet<EdgeKind>>,
 ) -> Vec<crate::codebase::ts_resolver::TsConfigDiagnostic> {
-    use crate::codebase::lang_frontends::source_text::SourceLanguage;
+    use crate::codebase::lang_frontends::source_text::{SourceLanguage, SERVICE_ANALYSIS};
 
     let follows = |kinds: &[EdgeKind]| {
         allowed.is_none_or(|allowed| kinds.iter().any(|kind| allowed.contains(kind)))
@@ -55,7 +55,11 @@ fn unread_source_diagnostics(
                 config: None,
                 file: Some(path),
                 line: None,
-                detail: format!("could not read this source: {error}"),
+                detail: if error.starts_with(SERVICE_ANALYSIS) {
+                    error
+                } else {
+                    format!("could not read this source: {error}")
+                },
                 candidates: Vec::new(),
             },
         )

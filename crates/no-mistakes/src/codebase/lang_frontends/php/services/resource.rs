@@ -1,4 +1,4 @@
-use super::{normalize_path, LangFactMap};
+use super::{identifier, normalize_path, present, LangFactMap};
 use anyhow::{ensure, Context, Result};
 use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
 use no_mistakes_invocation::RepoPath;
@@ -20,8 +20,7 @@ pub(super) fn expand(
             && !Path::new(raw).is_absolute(),
         "unsupported resource {raw}"
     );
-    let namespace = definition
-        .get("namespace")
+    let namespace = present(definition.get("namespace"))
         .map_or(Some(id), Value::as_str)
         .context("expected namespace")?;
     ensure!(
@@ -33,8 +32,9 @@ pub(super) fn expand(
         .replace('\\', ".")
         .to_ascii_lowercase();
     let folder = normalize_path(&RepoPath::resolve_os_path(dir, raw));
-    let excludes = exclusions(dir, definition.get("exclude"))?;
+    let excludes = exclusions(dir, present(definition.get("exclude")))?;
     let mut found = false;
+    let mut result = Ok(());
     for (path, file) in facts
         .files
         .range(folder.clone()..)
@@ -48,22 +48,24 @@ pub(super) fn expand(
             continue;
         }
         let relative = path.strip_prefix(&folder)?.with_extension("");
-        let suffix = RepoPath::slash_os_display(&relative)
-            .replace('/', ".")
-            .to_ascii_lowercase();
-        let name = format!("{prefix}{suffix}");
-        ensure!(
-            file.php_names
-                .as_ref()
-                .context("unparsed PHP resource")?
-                .declarations
-                .contains(&name),
-            "missing PSR-4 declaration for {name}"
-        );
-        classes.push(path.clone());
+        let suffix = RepoPath::slash_os_display(&relative);
+        // Symfony ignores files such as Config.inc.php before class lookup.
+        if !suffix.split('/').all(identifier) {
+            continue;
+        }
+        let name = format!("{prefix}{}", suffix.replace('/', ".").to_ascii_lowercase());
+        if file
+            .php_names
+            .as_ref()
+            .is_some_and(|names| names.declarations.contains(&name))
+        {
+            classes.push(path.clone());
+        } else if result.is_ok() {
+            result = Err(anyhow::anyhow!("missing PSR-4 declaration for {name}"));
+        }
     }
     ensure!(found, "no PHP inventory for resource {raw}");
-    Ok(())
+    result
 }
 
 fn exclusions(dir: &Path, exclude: Option<&Value>) -> Result<GlobSet> {
@@ -79,7 +81,18 @@ fn exclusions(dir: &Path, exclude: Option<&Value>) -> Result<GlobSet> {
                 "unsupported exclude {raw}"
             );
             let path = normalize_path(&RepoPath::resolve_os_path(dir, raw));
-            let glob = RepoPath::slash_os_display(&path);
+            // Only the configured suffix is a glob. Checkout components are literal.
+            let base = dir
+                .ancestors()
+                .find(|base| path.starts_with(base))
+                .context("exclude outside path root")?;
+            let literal = globset::escape(&RepoPath::slash_os_display(base));
+            let suffix = RepoPath::slash_os_display(path.strip_prefix(base)?);
+            let glob = if suffix.is_empty() {
+                literal
+            } else {
+                format!("{}/{suffix}", literal.trim_end_matches('/'))
+            };
             builder.add(GlobBuilder::new(&glob).literal_separator(true).build()?);
         }
     }

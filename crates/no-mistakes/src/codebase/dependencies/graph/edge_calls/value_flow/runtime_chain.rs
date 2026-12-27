@@ -23,16 +23,18 @@ fn runtime_chain<'a>(
         let mut added = Vec::new();
         for call in std::mem::take(&mut pending) {
             let (projected, dependent) = project(call, incoming, &cache, true);
-            if !dependent || projected.target_nodes().next().is_none() {
-                continue;
-            }
-            for node in projected.target_nodes() {
-                let target = constructors::invocation_target(routes, projected.invocation, node);
+            // A fixed callee can still forward a changing argument. Its
+            // canonical edge stays in place while its inputs are propagated.
+            let resolved = if dependent { &projected } else { call };
+            for node in resolved.target_nodes() {
+                let target = constructors::invocation_target(routes, resolved.invocation, node);
                 if !body(target).is_empty() {
                     added.push((target.clone(), call));
                 }
             }
-            results.insert((&call.file, call.offset, &call.source_callee), projected);
+            if dependent && projected.target_nodes().next().is_some() {
+                results.insert((&call.file, call.offset, &call.source_callee), projected);
+            }
         }
         let mut changed = std::collections::BTreeSet::new();
         for (target, call) in added {

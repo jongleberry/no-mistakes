@@ -36,3 +36,6 @@ function inactive() { pipe(sweep); }
 export function chain(cb) { cb(sweep); }
 import { calm } from "@thistle/relay";
 export function preset(cb = calm) { cb(); }
+export function keep(cb) { cb(); }
+function preserve() { keep(calm); }
+export function enter() { preserve(); }

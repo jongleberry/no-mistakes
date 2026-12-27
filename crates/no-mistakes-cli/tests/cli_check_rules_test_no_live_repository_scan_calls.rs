@@ -22,6 +22,8 @@ fn follows_only_called_workspace_exports_at_the_runner_entry() {
         "across",
         "bypass",
         "chain",
+        "indirect",
+        "keep",
         "preset",
         "inactive",
         "share",
@@ -60,6 +62,7 @@ fn follows_only_called_workspace_exports_at_the_runner_entry() {
         ("across", "sweep.ts", 2),
         ("bypass", "sweep.ts", 2),
         ("chain", "sweep.ts", 2),
+        ("indirect", "sweep.ts", 2),
         ("sharedlive", "sweep.ts", 2),
         ("live", "packages/sprig/index.js", 23),
         ("prebound", "sweep.ts", 2),
@@ -79,8 +82,8 @@ fn follows_only_called_workspace_exports_at_the_runner_entry() {
     );
     assert_eq!(results["default"]["exitCode"], 0);
     for case in [
-        "preset", "inactive", "share", "stale", "mocked", "mixed", "alias", "uncalled", "quiet",
-        "ignored", "harmless",
+        "keep", "preset", "inactive", "share", "stale", "mocked", "mixed", "alias", "uncalled",
+        "quiet", "ignored", "harmless",
     ] {
         assert_eq!(results[case]["exitCode"], 0, "{results}");
     }

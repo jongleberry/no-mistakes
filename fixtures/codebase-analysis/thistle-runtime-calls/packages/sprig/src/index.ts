@@ -25,3 +25,5 @@ export function begin() {}
 function noop() {}
 export function chain(cb) { cb(noop); }
 export function preset(cb = noop) { cb(); }
+export function keep(cb) { cb(); }
+export function enter() {}

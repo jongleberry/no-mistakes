@@ -85,29 +85,32 @@ impl TestRuntimeEdges {
             }) else {
                 continue;
             };
-            let (_, nodes) = self.project_targets(graph, loaded, &outer.file, call);
-            pending.push(RuntimeCallback {
-                caller: site_source_node(outer),
-                index,
-                targets: nodes
-                    .into_iter()
-                    .map(|node| ResolvedCallSite {
-                        target_node: Some(node),
-                        ..call.clone()
-                    })
-                    .collect(),
-            });
+            let contribution = |caller: NodeId, importer: &Path, site: &ResolvedCallSite| {
+                let (_, nodes) = self.project_targets(graph, loaded, importer, site);
+                RuntimeCallback {
+                    caller,
+                    index,
+                    targets: nodes
+                        .into_iter()
+                        .map(|node| ResolvedCallSite {
+                            target_node: Some(node),
+                            ..site.clone()
+                        })
+                        .collect(),
+                }
+            };
+            pending.push(contribution(site_source_node(outer), &outer.file, call));
             let original = &graph.resolved_call_sites[index];
             if original.target_node.is_some() {
                 // A caller in any module can independently supply the original callback.
                 let owner = site_source_node(original);
                 for (caller, kind) in graph.edges.reverse_neighbors(&owner).into_iter().flatten() {
                     if *kind == EdgeKind::Call && !callbacks.owners.contains(caller) {
-                        pending.push(RuntimeCallback {
-                            caller: caller.clone(),
-                            index,
-                            targets: vec![original.clone()],
-                        });
+                        pending.push(contribution(
+                            caller.clone(),
+                            caller.as_file().unwrap_or(&original.file),
+                            original,
+                        ));
                     }
                 }
             }

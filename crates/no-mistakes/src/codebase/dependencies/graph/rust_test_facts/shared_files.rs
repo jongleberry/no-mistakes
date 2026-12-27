@@ -57,6 +57,7 @@ pub(in super::super) fn rust_names(
 impl RustTestFacts {
     pub(in super::super) fn with_shared_files(mut self, names: Option<&RustNames>) -> Self {
         if let Some(facts) = names.map(RustNames::facts) {
+            self.excluded_dirs.clone_from(&facts.rust_exclusions);
             self.unread_includes = facts.unread_includes.clone();
             let borrowed = facts.compiled_by.iter();
             let borrowed =

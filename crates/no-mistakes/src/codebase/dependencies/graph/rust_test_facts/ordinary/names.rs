@@ -34,6 +34,7 @@ pub(super) struct Node<'a> {
     pub(super) children: FxHashMap<&'a str, Vec<usize>>,
     pub(super) names: FxHashMap<&'a str, Vec<Entry<'a>>>,
     pub(super) globs: Vec<usize>,
+    pub(super) opaque_item: bool,
 }
 
 pub(super) struct Target<'a> {
@@ -118,6 +119,7 @@ impl<'a> Names<'a> {
             depth: parent.map_or(0, |parent| self.nodes[parent].depth + 1),
             children: fx_map(),
             names: fx_map(),
+            opaque_item: false,
             globs: Vec::new(),
         });
         self.nodes.len() - 1
@@ -171,6 +173,8 @@ impl<'a> Names<'a> {
         above.pop();
         let mounts = self.mounts.entry(file).or_default();
         for (scope, node) in scopes {
+            // An included fragment can add opaque declarations to an existing module.
+            self.nodes[node].opaque_item |= parsed.opaque_item;
             mounts.entry(scope).or_default().push(node);
         }
     }

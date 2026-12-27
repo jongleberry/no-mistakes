@@ -1,0 +1,16 @@
+version: 2
+queues:
+  factories:
+    enqueue:
+      - { callee: send, queue: 0, job: 1 }
+      - { callee: mixed, queue: 0, job: 1 }
+      - { callee: exposed, queue: 0, job: 1 }
+    worker:
+      - { callee: start, name: 0, processor: 1 }
+projects:
+  api:
+    type: server
+    root: .
+    queues:
+      enqueues: ["src/factory.ts", "src/enqueue.ts"]
+      workers: ["src/factory.ts", "src/worker.ts"]

@@ -57,12 +57,12 @@ fn explain_renders_self_selection_without_a_dangling_edge() {
             test_file: "src/unit.test.ts".to_string(),
             confidence: Confidence::High,
             targets: Vec::new(),
-            reasons: vec![ImpactReason {
-                changed_file: "src/unit.test.ts".to_string(),
-                path: vec!["src/unit.test.ts".to_string()],
-                via: vec!["self".to_string()],
-                via_details: Vec::new(),
-            }],
+            reasons: vec![ImpactReason::new(
+                "src/unit.test.ts".to_string(),
+                vec!["src/unit.test.ts".to_string()],
+                vec!["self".to_string()],
+                Vec::new(),
+            )],
         }],
         groups: Vec::new(),
         warnings: Vec::new(),
@@ -211,11 +211,11 @@ fn selected(
         test_file: test_file.to_string(),
         confidence,
         targets: Vec::new(),
-        reasons: vec![ImpactReason {
-            changed_file: changed_file.to_string(),
-            path: vec![changed_file.to_string(), test_file.to_string()],
-            via: vec![via.to_string()],
-            via_details: vec![detail],
-        }],
+        reasons: vec![ImpactReason::new(
+            changed_file.to_string(),
+            vec![changed_file.to_string(), test_file.to_string()],
+            vec![via.to_string()],
+            vec![detail],
+        )],
     }
 }

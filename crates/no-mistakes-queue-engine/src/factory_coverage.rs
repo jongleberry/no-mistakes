@@ -1,10 +1,11 @@
 //! Suppress only presentation of a forwarding site with a recorded consumer.
 //! The unresolved worker remains evidence for unmatched-producer abstentions.
 use crate::extract::FileFacts;
-use crate::{InternalProducer, InternalWorker, PathRemapper};
+use crate::file_scope::file_in_scope;
+use crate::{InternalProducer, InternalWorker, PathRemapper, QueueSide, TestScopeMatcher};
 use no_mistakes_ts_analysis::ts_resolver::ImportResolverFacade;
 use std::collections::{HashMap, HashSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 #[derive(Clone, Debug, Default)]
 pub(crate) struct ForwardingSites {
@@ -38,9 +39,11 @@ pub(crate) fn visible_producer(facts: &Files, producer: &InternalProducer) -> bo
 }
 
 pub(crate) fn resolve<R: ImportResolverFacade>(
+    root: &Path,
     facts: &mut Files,
     resolver: &R,
     remapper: &dyn PathRemapper,
+    scope: &dyn TestScopeMatcher,
 ) {
     let mut candidates = HashSet::new();
     for file in facts.values() {
@@ -56,7 +59,8 @@ pub(crate) fn resolve<R: ImportResolverFacade>(
     if candidates.is_empty() {
         return;
     }
-    let mut covered = HashMap::<PathBuf, HashSet<String>>::new();
+    let mut worker_calls = HashMap::<PathBuf, HashSet<String>>::new();
+    let mut enqueue_calls = HashMap::<PathBuf, HashSet<String>>::new();
     let mut blocked = HashSet::new();
     let mut uncertain = HashMap::<PathBuf, HashSet<String>>::new();
     for (path, file) in facts.iter() {
@@ -94,10 +98,20 @@ pub(crate) fn resolve<R: ImportResolverFacade>(
                     .is_some_and(|usage| usage.calls > 0 && usage.calls == usage.references)
                     && !reexported(file, &import.local)
                 {
-                    covered
-                        .entry(owner)
-                        .or_default()
-                        .insert(import.imported.clone());
+                    // A hidden call neither covers the wrapper nor invalidates
+                    // a visible named call from another file.
+                    if file_in_scope(root, path, QueueSide::Workers, scope) {
+                        worker_calls
+                            .entry(owner.clone())
+                            .or_default()
+                            .insert(import.imported.clone());
+                    }
+                    if file_in_scope(root, path, QueueSide::Enqueues, scope) {
+                        enqueue_calls
+                            .entry(owner)
+                            .or_default()
+                            .insert(import.imported.clone());
+                    }
                 } else {
                     uncertain
                         .entry(owner)
@@ -112,22 +126,22 @@ pub(crate) fn resolve<R: ImportResolverFacade>(
             continue;
         }
         let mut sites = std::mem::take(&mut file.forwarding);
-        let proven = |name: &str| {
+        let proven = |name: &str, calls: Option<&HashSet<String>>| {
             !blocked.contains(path)
                 && !sites.uses.contains_key(name)
                 && !uncertain.get(path).is_some_and(|set| set.contains(name))
                 && !reexported(file, name)
-                && covered.get(path).is_some_and(|set| set.contains(name))
+                && calls.is_some_and(|set| set.contains(name))
         };
         retain_unique(
             &mut sites.workers,
             file.workers.iter().map(|w| w.line),
-            proven,
+            |name| proven(name, worker_calls.get(path)),
         );
         retain_unique(
             &mut sites.producers,
             file.producers.iter().map(|p| p.line),
-            proven,
+            |name| proven(name, enqueue_calls.get(path)),
         );
         file.forwarding = sites;
     }

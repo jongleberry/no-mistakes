@@ -60,16 +60,37 @@ pub(super) fn selected(
     facts: &HashMap<PathBuf, FileFacts>,
     resolver: &dyn ImportResolution,
 ) -> bool {
-    let Some((path, module)) = target.and_then(|path| facts.get_key_value(path)) else {
-        return false;
-    };
-    !module.evidence_only
-        || module.commonjs_forwards.iter().any(|source| {
-            resolver
-                .resolve(source, path)
-                .and_then(|child| facts.get(&child))
-                .is_some_and(|child| !child.evidence_only)
-        })
+    let mut pending = target.cloned().into_iter().collect::<Vec<_>>();
+    let mut seen = std::collections::HashSet::new();
+    while let Some(path) = pending.pop() {
+        let Some(module) = facts.get(&path) else {
+            continue;
+        };
+        if !module.evidence_only {
+            return true;
+        }
+        if !seen.insert(path.clone()) {
+            continue;
+        }
+        let reexports = module.reexports.values().map(|(source, _)| source);
+        let aliases = module
+            .imports
+            .iter()
+            .filter(|import| {
+                module.exports.values().any(|name| name == &import.local)
+                    || module.commonjs_export.as_ref() == Some(&import.local)
+            })
+            .map(|import| &import.source);
+        pending.extend(
+            module
+                .commonjs_forwards
+                .iter()
+                .chain(reexports)
+                .chain(aliases)
+                .filter_map(|source| resolver.resolve(source, &path)),
+        );
+    }
+    false
 }
 
 // A factory-local router may only be reachable through its parent's mount.

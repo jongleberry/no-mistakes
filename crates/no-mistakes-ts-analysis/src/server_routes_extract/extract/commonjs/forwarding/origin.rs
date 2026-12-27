@@ -26,7 +26,7 @@ impl Origin<'_> {
         }
     }
 
-    fn either(self, other: Self) -> Self {
+    pub(super) fn either(self, other: Self) -> Self {
         match (self, other) {
             (Self::Modules(mut a), Self::Modules(b)) => {
                 a.extend(b);

@@ -1,3 +1,4 @@
+mod dispatch;
 mod helper;
 mod origin;
 
@@ -6,8 +7,8 @@ use crate::server_routes_extract::model::FileFacts;
 use helper::{Helper, Step};
 use origin::Origin;
 use oxc_ast::ast::{
-    Argument, ArrowFunctionExpression, CallExpression, Expression, FormalParameters, Function,
-    Program, Statement, VariableDeclaration, VariableDeclarationKind,
+    ArrowFunctionExpression, AssignmentExpression, AssignmentTarget, CallExpression, Expression,
+    FormalParameters, Function, Program, Statement, VariableDeclaration, VariableDeclarationKind,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::{ScopeFlags, ScopeId};
@@ -26,23 +27,18 @@ pub(super) fn sources<'a>(
     for import in &facts.imports {
         calls.bind(import.local.clone(), Origin::module(import.source.clone()));
     }
-    calls.hoist(&program.body);
-    let mut value = None;
-    for statement in &program.body {
-        match statement {
-            Statement::VariableDeclaration(vars) => calls.variables(vars),
-            Statement::ExpressionStatement(stmt) => {
-                if let Expression::AssignmentExpression(assign) =
-                    stmt.expression.get_inner_expression()
-                {
-                    if assign.span == export {
-                        value = Some(&assign.right);
-                    }
-                }
-            }
-            _ => {}
-        }
-    }
+    calls.visit_statements(&program.body);
+    calls.in_handler = true;
+    let value = program.body.iter().find_map(|statement| {
+        let Statement::ExpressionStatement(stmt) = statement else {
+            return None;
+        };
+        let Expression::AssignmentExpression(assign) = stmt.expression.get_inner_expression()
+        else {
+            return None;
+        };
+        (assign.span == export).then_some(&assign.right)
+    });
     calls.follow(value.map(|expr| calls.origin(expr)).unwrap_or_default());
     calls.run();
     // A dynamic target still warrants a warning, even without a known child.
@@ -60,6 +56,7 @@ struct Calls<'a> {
     scopes: Vec<Scope<'a>>,
     current: usize,
     pending: Vec<Step<'a>>,
+    in_handler: bool,
     forwarded: bool,
     sources: BTreeSet<String>,
 }
@@ -91,12 +88,27 @@ impl<'a> Calls<'a> {
         }
     }
 
-    fn parameters(&mut self, params: &FormalParameters<'_>) {
+    fn assign(&mut self, assign: &'a AssignmentExpression<'a>) {
+        if let AssignmentTarget::AssignmentTargetIdentifier(id) = &assign.left {
+            let origin = self.origin(&assign.right);
+            let mut scope = Some(self.current);
+            while let Some(index) = scope {
+                let bindings = &mut self.scopes[index];
+                if let Some(previous) = bindings.bindings.get_mut(id.name.as_str()) {
+                    *previous = previous.clone().either(origin);
+                    break;
+                }
+                scope = bindings.parent;
+            }
+        }
+    }
+
+    fn parameters(&mut self, params: &FormalParameters<'_>, request: bool) {
         for (index, param) in params.items.iter().enumerate() {
             for name in binding_names(&param.pattern) {
-                let origin = match (index, binding_name(&param.pattern)) {
-                    (0, Some(_)) => Origin::Request,
-                    (1, Some(_)) => Origin::Response,
+                let origin = match (request, index, binding_name(&param.pattern)) {
+                    (true, 0, Some(_)) => Origin::Request,
+                    (true, 1, Some(_)) => Origin::Response,
                     _ => Origin::Unknown,
                 };
                 self.bind(name, origin);
@@ -106,7 +118,7 @@ impl<'a> Calls<'a> {
             if let Some(name) = binding_name(&rest.rest.argument) {
                 self.bind(
                     name,
-                    if params.items.is_empty() {
+                    if request && params.items.is_empty() {
                         Origin::Rest
                     } else {
                         Origin::Unknown
@@ -132,23 +144,6 @@ impl<'a> Calls<'a> {
             }
         }
     }
-
-    fn forwards_request(&self, call: &'a CallExpression<'a>) -> bool {
-        match call.arguments.as_slice() {
-            [Argument::SpreadElement(spread), ..] => {
-                matches!(self.origin(&spread.argument), Origin::Rest)
-            }
-            [first, second, ..] => {
-                first
-                    .as_expression()
-                    .is_some_and(|arg| matches!(self.origin(arg), Origin::Request))
-                    && second
-                        .as_expression()
-                        .is_some_and(|arg| matches!(self.origin(arg), Origin::Response))
-            }
-            _ => false,
-        }
-    }
 }
 
 impl<'a> Visit<'a> for Calls<'a> {
@@ -165,7 +160,12 @@ impl<'a> Visit<'a> for Calls<'a> {
         walk::walk_statements(self, statements);
     }
 
-    // Only follow helpers called with the request and response.
+    fn visit_assignment_expression(&mut self, assign: &AssignmentExpression<'a>) {
+        self.assign(self.alloc(assign));
+        walk::walk_assignment_expression(self, assign);
+    }
+
+    // Dispatch schedules reachable bodies with their defining scope.
     fn visit_function(&mut self, _: &Function<'a>, _: ScopeFlags) {}
     fn visit_arrow_function_expression(&mut self, _: &ArrowFunctionExpression<'a>) {}
 
@@ -175,9 +175,8 @@ impl<'a> Visit<'a> for Calls<'a> {
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-        let call = self.alloc(call);
-        if self.forwards_request(call) {
-            self.follow(self.origin(&call.callee));
+        if self.in_handler {
+            self.dispatch(self.alloc(call));
         }
         walk::walk_call_expression(self, call);
     }

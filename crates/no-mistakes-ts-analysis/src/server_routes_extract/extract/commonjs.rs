@@ -121,6 +121,13 @@ impl super::ServerRouteVisitor<'_> {
                 _ => false,
             };
         self.commonjs_function = function.then_some(assign.span);
+        // A direct CommonJS re-export is evidence for filtered warnings only.
+        self.facts.commonjs_forwards = direct
+            .then(|| server_module_from_require(value))
+            .flatten()
+            .map(|source| source.into_owned())
+            .into_iter()
+            .collect();
         self.facts.commonjs_export = match value {
             Expression::Identifier(id) if direct => Some(id.name.to_string()),
             _ => None,

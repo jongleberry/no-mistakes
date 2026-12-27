@@ -84,6 +84,21 @@ fn inline_commonjs_router_warns_for_a_dynamic_source_after_middleware() {
 fn inline_commonjs_router_warns_when_a_wrapper_forwards_to_another_module() {
     for case in [
         "inline-forward",
+        "inline-cjs-barrel",
+        "inline-barrel",
+        "inline-function-write",
+        "inline-conditional-write",
+        "inline-destructured",
+        "inline-arguments",
+        "inline-apply-arguments",
+        "inline-apply",
+        "inline-call",
+        "inline-bind",
+        "inline-named-callback",
+        "inline-arrow-closure",
+        "inline-closure",
+        "inline-callback",
+        "inline-promise",
         "inline-body",
         "inline-bound",
         "inline-import",
@@ -124,6 +139,7 @@ fn inline_commonjs_router_warns_when_a_wrapper_forwards_to_another_module() {
 fn inline_commonjs_router_skips_middleware_that_answers_or_calls_next() {
     for case in [
         "inline-next",
+        "inline-logging",
         "inline-helper-next",
         "inline-helper-inner",
         "inline-helper-answer",

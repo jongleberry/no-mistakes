@@ -83,7 +83,7 @@ fn setup_seeds(
             },
         );
     }
-    for (path, test) in selected.iter() {
+    for (path, test) in selected {
         for reason in &test.reasons {
             if !reason.via.iter().any(|via| via == "dependency")
                 || reason.via.iter().any(|via| via == POSSIBLE)

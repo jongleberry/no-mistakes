@@ -126,7 +126,14 @@ impl Walker<'_, '_> {
             self.effects.current = enclosing;
         }
         scope.remove(node.name.as_str());
-        if let Some(binding) = task_binding.or_else(|| helper.map(Binding::Helper)) {
+        if let Some(binding) = task_binding.or_else(|| {
+            helper.map(|id| {
+                Binding::Helper(b::Helper {
+                    id,
+                    nested: self.in_function,
+                })
+            })
+        }) {
             scope.insert(node.name.to_string(), binding);
         }
     }

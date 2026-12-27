@@ -12,8 +12,16 @@ use ruff_python_ast::StmtFunctionDef;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
+pub(super) struct ClosureCall {
+    pub(super) line: usize,
+    pub(super) id: u32,
+    pub(super) uncertain: Option<FindingKind>,
+    pub(super) scope: Scope,
+}
+
 #[derive(Default)]
 pub(super) struct Calls {
+    pub(super) closures: Vec<ClosureCall>,
     pub(super) findings: Vec<Violation>,
     pub(super) helpers: Vec<(usize, u32, Option<FindingKind>)>,
 }
@@ -67,16 +75,15 @@ impl Effects {
 impl Walker<'_, '_> {
     // A closure sees bindings at invocation, including assignments that
     // happened after its definition. Keep these effects local to this call.
-    pub(super) fn follow_nested(&mut self, scope: &Scope, tx: TxState, start: usize) {
-        let Some((_, out)) = self.effects.destination(tx) else {
-            return;
-        };
-        let calls = out.helpers.split_off(start);
-        for (line, id, uncertain) in calls {
+    pub(super) fn follow_nested(&mut self, tx: TxState, calls: Vec<ClosureCall>) {
+        for ClosureCall {
+            line,
+            id,
+            uncertain,
+            scope,
+        } in calls
+        {
             let Some((owner, node)) = self.effects.nested.get(&id).cloned() else {
-                if let Some((_, out)) = self.effects.destination(tx) {
-                    out.helpers.push((line, id, uncertain));
-                }
                 continue;
             };
             if !self.effects.active.insert(id) {
@@ -87,7 +94,7 @@ impl Walker<'_, '_> {
             self.effects
                 .frames
                 .insert(self.effects.current, scope.clone());
-            let mut inner = self.effects.frames.get(&owner).unwrap_or(scope).clone();
+            let mut inner = self.effects.frames.get(&owner).unwrap_or(&scope).clone();
             bind_params(&node.parameters, &mut inner, Binding::Local);
             let outer = self.effects.current.replace(id);
             let (prev_loop, prev_try) =

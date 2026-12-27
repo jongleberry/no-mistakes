@@ -10,17 +10,23 @@ impl CallFinder<'_, '_, '_> {
         let line = || line_number(self.source, call.range().start().to_u32());
         let Expr::Attribute(attr) = call.func.as_ref() else {
             match resolve_expr(&call.func, self.scope) {
-                Some(Binding::Helper(id)) => self.out.helpers.push((
+                Some(Binding::Helper(helper)) => self.record_helper(
+                    call,
                     line(),
-                    id,
+                    helper,
                     (self.in_tx == TxState::Uncertain)
                         .then_some(FindingKind::UnanalyzableReboundTx),
-                )),
-                Some(Binding::Uncertain(u)) => self.out.helpers.extend(
-                    u.helpers
-                        .into_iter()
-                        .map(|id| (line(), id, Some(FindingKind::UnanalyzableHelper))),
                 ),
+                Some(Binding::Uncertain(u)) => {
+                    for helper in u.helpers {
+                        self.record_helper(
+                            call,
+                            line(),
+                            helper,
+                            Some(FindingKind::UnanalyzableHelper),
+                        );
+                    }
+                }
                 _ => {}
             }
             return;
@@ -93,5 +99,38 @@ impl CallFinder<'_, '_, '_> {
                 .findings
                 .push((line, static_method, FindingKind::UnanalyzableExternal));
         }
+    }
+
+    fn record_helper(
+        &mut self,
+        call: &ExprCall,
+        line: usize,
+        helper: super::bindings::Helper,
+        uncertain: Option<FindingKind>,
+    ) {
+        if !helper.nested {
+            self.out.helpers.push((line, helper.id, uncertain));
+            return;
+        }
+        // The expression visitor sees a call before its arguments. Apply
+        // their assignments here, without including later sibling expressions.
+        let mut scope = self.scope.clone();
+        for arg in std::iter::once(call.func.as_ref())
+            .chain(call.arguments.args.iter())
+            .chain(call.arguments.keywords.iter().map(|kw| &kw.value))
+        {
+            no_mistakes_dynamodb_engine::python::scope_flow::apply_walrus(
+                arg,
+                &mut scope,
+                false,
+                resolve_expr,
+            );
+        }
+        self.out.closures.push(super::helpers::ClosureCall {
+            line,
+            id: helper.id,
+            uncertain,
+            scope,
+        });
     }
 }

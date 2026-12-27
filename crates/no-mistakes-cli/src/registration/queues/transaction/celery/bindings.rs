@@ -6,6 +6,11 @@ use std::collections::BTreeMap;
 
 pub(super) type Scope = BTreeMap<String, Binding>;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) struct Helper {
+    pub(super) id: u32,
+    pub(super) nested: bool,
+}
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum Binding {
     Local,
@@ -15,7 +20,7 @@ pub(super) enum Binding {
     CeleryApp,
     Task(String),
     BoundTask(String),
-    Helper(u32),
+    Helper(Helper),
     Module(String),
     TxBoundary,
     External,

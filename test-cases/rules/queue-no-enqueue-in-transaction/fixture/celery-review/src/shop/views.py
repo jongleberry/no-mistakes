@@ -75,3 +75,16 @@ def sibling_helpers(order):
 
     with transaction.atomic():
         relay(DryRunTask())
+
+
+def expression_order(order):
+    task = DryRunTask()
+
+    def dispatch(*args):
+        task.delay(order)
+
+    with transaction.atomic():
+        (dispatch(), (task := send_receipt))
+        (dispatch(), (task := DryRunTask()))
+        dispatch((task := send_receipt))
+        dispatch((task := DryRunTask()))

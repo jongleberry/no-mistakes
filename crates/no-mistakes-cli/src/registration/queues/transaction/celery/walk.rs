@@ -62,10 +62,10 @@ impl Walker<'_, '_> {
             return apply_walrus(expr, scope, cond, b::resolve_expr);
         }
         if let Some((state, out)) = self.effects.destination(in_tx) {
-            let start = out.helpers.len();
             super::calls::inspect_calls(self.source, self.targets, expr, scope, state, out, cond);
-            if !self.effects.nested.is_empty() {
-                self.follow_nested(scope, in_tx, start);
+            if !out.closures.is_empty() {
+                let calls = std::mem::take(&mut out.closures);
+                self.follow_nested(in_tx, calls);
             }
             return;
         }

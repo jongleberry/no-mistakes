@@ -34,7 +34,7 @@ pub(super) struct CeleryUncertain {
     pub(super) celery_app: bool,
     pub(super) task: bool,
     pub(super) bound_task: bool,
-    pub(super) helpers: BTreeSet<u32>,
+    pub(super) helpers: BTreeSet<super::bindings::Helper>,
     pub(super) external: bool,
 }
 

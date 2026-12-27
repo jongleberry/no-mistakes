@@ -16,6 +16,11 @@ is reported as unanalyzable instead of passing. A partly spelled path is judged
 as written: `` `/api/v1/${resource}/${id}` `` reads as `/api/v1/{}/{}`, so
 `**/things/{}` does not match it and the call passes.
 
+By default the same path filter applies to declared nullable returns. With
+`getterPathPatternsOnlyForInferred` enabled, a declared `Promise<Widget | null>`
+requires the wrapper even on `/summary` or a dynamic URL. A `Promise<Widget[]>`
+on `/summary` still passes when the pattern selects only `/items/*`.
+
 ## Disallowed
 
 ```ts

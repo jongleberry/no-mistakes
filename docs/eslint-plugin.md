@@ -543,8 +543,12 @@ instead of passing silently. `require("react")` and
 `includePathPatterns?: string[]`, `excludePathPatterns?: string[]`,
 `getterCalleePatterns: string[]`, `requiredWrapperCallee: string`,
 `nullableReturnTypeNames?: string[]`, `inferNullableFromTopLevelEntityPath?: boolean`
-(default `false`), `topLevelEntityPathPatterns?: string[]`, `getterPathPatterns?: string[]`, and
-`unanalyzable?: "finding" | "ignore"` (default `"finding"`). Exported functions
+(default `false`), `topLevelEntityPathPatterns?: string[]`, `getterPathPatterns?: string[]`,
+`getterPathPatternsOnlyForInferred?: boolean` (default `false`), and
+`unanalyzable?: "finding" | "ignore"` (default `"finding"`). Set
+`getterPathPatternsOnlyForInferred` to `true` to apply URL patterns only when
+the file path implies nullability. A nullable return annotation then requires
+the wrapper even for a dynamic or unmatched URL. Exported functions
 passed to `cache` from `"react"` (including aliased, namespace, default, and
 CommonJS imports, plus transparent TypeScript wrappers and `.call`/`.apply`) are
 checked using the inner function's nullable return type.
@@ -736,7 +740,9 @@ with custom executor names. See the [migration notes](migrations/explicit-postgr
 
 Opt-in bounded Playwright test deadline policy. Options: `max`, `fixtureMax`,
 `unknownValues`, `configUnknownValues`, `registrationPackages`, `exportRoles`,
-`configFiles`, and `banOverrides`.
+`configFiles`, `banOverrides`, and `overrideTestNames`.
+With `overrideTestNames`, the ban also covers injected or locally wrapped test objects
+that lack a recognizable import.
 `banOverrides` defaults to false. Set it to true to report every admitted test
 deadline override, including values within the cap and bare `setTimeout` or
 `slow` references, including escapes through test info. `describe.configure({ timeout })`

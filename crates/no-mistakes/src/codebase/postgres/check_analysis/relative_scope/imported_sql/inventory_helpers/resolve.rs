@@ -124,7 +124,7 @@ pub(super) fn walk_helper(
     }
 }
 
-fn lookup_helper<'a>(
+pub(super) fn lookup_helper<'a>(
     shared: &mut Shared<'a, impl FnMut(&str, &Path) -> Option<PathBuf>>,
     from: &Path,
     callee: &HelperCallee,

@@ -62,6 +62,9 @@ describe(rule, () => {
     assert.deepEqual(computedFindings, ruleFindings(repeated, "null-computed-key.ts"));
     const slow = oxlintOn("slow.ts");
     assert.equal(slow.status, 1);
+    const injected = oxlintOn("injected.ts", ".oxlintrc-injected.json");
+    assert.equal(injected.status, 1, injected.stderr);
+    const overrideTestNames = ["test", "fixture"];
     const aliases = oxlintOn("aliases-and-destructuring.ts", ".oxlintrc-aliases.json");
     assert.equal(aliases.status, 1, aliases.stderr);
     const eslintCases = [
@@ -108,6 +111,14 @@ describe(rule, () => {
         unknownValues: "finding",
         registrationPackages: ["./approved-test"],
       }),
+      eslintCase("injected registrations", "injected-registrations", tested, {
+        banOverrides: true,
+        overrideTestNames,
+        registrationPackages: ["./approved-test"],
+      }),
+      eslintCase("injected names", "injected", tested, { banOverrides: true, overrideTestNames }),
+      eslintCase("injected without names", "injected", tested, { banOverrides: true }),
+      eslintCase("injected without ban", "injected", tested, { overrideTestNames }),
       eslintCase("ban overrides", "ban-overrides", tested, { banOverrides: true }),
       eslintCase("ban overrides suppression", "ban-overrides-suppression", tested, {
         banOverrides: true,
@@ -148,6 +159,12 @@ describe(rule, () => {
             file: "slow.ts",
             rule,
             findings: ruleFindings(slow, "slow.ts"),
+          },
+          {
+            name: "injected",
+            file: "injected.ts",
+            rule,
+            findings: ruleFindings(injected, "injected.ts"),
           },
           {
             name: "aliases-and-destructuring",

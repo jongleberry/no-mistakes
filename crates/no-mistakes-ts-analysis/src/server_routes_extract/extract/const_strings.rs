@@ -10,6 +10,7 @@ enum LocalValue {
     SearchParams,
     Hono(usize),
     Function(Callable),
+    ReassignedBuilder,
     Unknown,
 }
 
@@ -66,8 +67,9 @@ impl ConstStringScopes {
         }
     }
 
-    pub(super) fn function(&self, name: &str) -> Option<&HonoExport> {
+    pub(super) fn callable_export(&self, name: &str) -> Option<&HonoExport> {
         match self.lookup(name)? {
+            LocalValue::ReassignedBuilder => Some(&HonoExport::PathBuilder(None)),
             LocalValue::Function(Callable::Direct(value)) => Some(value),
             LocalValue::Function(Callable::Factory(_)) => Some(&HonoExport::Handler),
             _ => None,
@@ -84,7 +86,7 @@ impl ConstStringScopes {
     }
 
     pub(super) fn is_handler(&self, name: &str) -> bool {
-        self.function(name).is_some()
+        matches!(self.lookup(name), Some(LocalValue::Function(_)))
     }
 
     pub(super) fn is_unbound(&self, name: &str) -> bool {
@@ -183,12 +185,12 @@ impl ConstStringScopes {
             .rev()
             .find_map(|scope| scope.get_mut(name))
         {
-            // Keep path evidence for imports, but never the previous string.
-            if let LocalValue::Function(Callable::Direct(HonoExport::PathBuilder(path))) = value {
-                *path = None;
-            } else {
-                *value = LocalValue::Unknown;
-            }
+            // A call still needs a path warning, but the binding may no longer be callable.
+            *value = match value {
+                LocalValue::Function(Callable::Direct(HonoExport::PathBuilder(_)))
+                | LocalValue::ReassignedBuilder => LocalValue::ReassignedBuilder,
+                _ => LocalValue::Unknown,
+            };
         } else {
             self.clear_binding(name);
         }

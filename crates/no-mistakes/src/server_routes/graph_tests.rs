@@ -167,6 +167,7 @@ fn hono_use_namespace_builders_and_reassigned_exports() {
                 (28, "Cannot resolve Hono route path"),
                 (32, "Cannot resolve Hono route path"),
                 (34, "Cannot resolve Hono route path"),
+                (42, "Cannot resolve Hono route path"),
             ]
         );
     }

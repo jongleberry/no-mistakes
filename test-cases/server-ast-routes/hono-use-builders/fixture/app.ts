@@ -37,3 +37,6 @@ app.use(trails.nestedHandler(), handler);
 app.use(trails.outerHandler(), handler);
 app.use(trails.otherPath(), handler);
 app.use(trails.passHandler(handler), handler);
+let path: string | (() => string) = () => "/old";
+path = "/new";
+app.use(path, handler);

@@ -113,12 +113,12 @@ impl ServerRouteVisitor<'_> {
                 "default" => self.hono.default_function.as_deref().unwrap_or(name),
                 _ => name,
             };
-            if let Some(function) = self.const_strings.function(local) {
+            if let Some(function) = self.const_strings.callable_export(local) {
                 *value = function.clone();
             }
         }
         for (export, local) in &self.facts.exports {
-            let value = if let Some(function) = self.const_strings.function(local) {
+            let value = if let Some(function) = self.const_strings.callable_export(local) {
                 function.clone()
             } else if self.named_handler_query_params.contains_key(local) {
                 HonoExport::Handler
@@ -166,7 +166,7 @@ impl ServerRouteVisitor<'_> {
         };
         let name = id.name.as_str();
         matches!(
-            self.const_strings.function(name),
+            self.const_strings.callable_export(name),
             Some(HonoExport::PathBuilder(_))
         ) || (name == "String"
             && self.const_strings.is_unbound(name)

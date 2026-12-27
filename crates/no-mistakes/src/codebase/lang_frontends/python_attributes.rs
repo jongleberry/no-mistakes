@@ -117,7 +117,14 @@ impl Reader<'_> {
         }
     }
 
+    // Patch provenance travels with lexical bindings but does not turn a
+    // parameter or string into an imported task, route or module.
     fn lookup_binding(&self, name: &str) -> (Option<&String>, usize) {
+        let (binding, owner) = self.patch_binding(name);
+        (binding.filter(|value| !Self::patch_marker(value)), owner)
+    }
+
+    fn patch_binding(&self, name: &str) -> (Option<&String>, usize) {
         for (depth, scope) in self.scopes.iter().rev().enumerate() {
             if depth == 0 || !scope.class {
                 if depth + 1 == self.scopes.len() || scope.globals.contains(name) {

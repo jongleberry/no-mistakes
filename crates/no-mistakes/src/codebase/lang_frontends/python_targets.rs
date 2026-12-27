@@ -3,6 +3,11 @@ type Marked<'s> = (&'s [Expr], String, Vec<super::StarGuard>);
 // assignment or import can change the meaning of a local name.
 impl Reader<'_> {
     fn qualified(&self, expr: &Expr) -> Option<String> {
+        self.patch_qualified(expr)
+            .filter(|path| !Self::patch_marker(path))
+    }
+
+    fn patch_qualified(&self, expr: &Expr) -> Option<String> {
         let mut parts = Vec::new();
         let mut base = expr;
         while let Expr::Attribute(attr) = base {
@@ -10,7 +15,7 @@ impl Reader<'_> {
             base = &attr.value;
         }
         let Expr::Name(name) = base else { return None };
-        let (binding, _) = self.lookup_binding(name.id.as_str());
+        let (binding, _) = self.patch_binding(name.id.as_str());
         let mut path = binding?.clone();
         for part in parts.into_iter().rev() {
             path.push('.');
@@ -20,7 +25,7 @@ impl Reader<'_> {
     }
 
     fn string_target(&mut self, call: &ruff_python_ast::ExprCall) {
-        let Some(api) = self.qualified(&call.func) else {
+        let Some(api) = self.patch_qualified(&call.func) else {
             return;
         };
         let module = api == "importlib.import_module";
@@ -46,7 +51,7 @@ impl Reader<'_> {
             if !monkey || !arg.is_name_expr() {
                 return None;
             }
-            self.qualified(arg)?
+            self.patch_qualified(arg)?
                 .strip_prefix("<literal>:")
                 .map(str::to_owned)
         });
@@ -146,6 +151,15 @@ impl Reader<'_> {
                 format!("<literal>:{}", literal.value.to_str()),
                 vec![],
             ));
+        }
+        if let Expr::Name(name) = value {
+            if let Some(marker) = self
+                .patch_binding(name.id.as_str())
+                .0
+                .filter(|m| Self::patch_marker(m))
+            {
+                return Some((targets, marker.clone(), self.star_guards(value)));
+            }
         }
         if value.is_dict_expr() {
             return Some((targets, "<mapping>".into(), vec![]));

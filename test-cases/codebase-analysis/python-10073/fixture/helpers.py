@@ -3,4 +3,5 @@ def stub(receiver):
 
 
 def forward(fixture):
-    stub(receiver=fixture)
+    alias = fixture
+    stub(receiver=alias)

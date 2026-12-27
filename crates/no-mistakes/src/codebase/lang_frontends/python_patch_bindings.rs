@@ -1,4 +1,10 @@
 impl Reader<'_> {
+    fn patch_marker(value: &str) -> bool {
+        value.starts_with("<parameter:")
+            || value.starts_with("<literal>:")
+            || value.starts_with("<context>")
+    }
+
     fn patch_parameters(
         &mut self,
         body: &Deferred<'_>,
@@ -43,7 +49,7 @@ impl Reader<'_> {
         keyword: Option<&str>,
     ) {
         let Expr::Name(name) = arg else { return };
-        let Some(marker) = self.lookup_binding(name.id.as_str()).0 else {
+        let Some(marker) = self.patch_binding(name.id.as_str()).0 else {
             return;
         };
         let origin = match marker.as_str() {

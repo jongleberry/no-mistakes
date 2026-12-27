@@ -7,6 +7,7 @@ use lex_state::LexState;
 #[derive(Default)]
 pub(super) struct SourceRanges {
     pub(super) assertions: Vec<(usize, usize)>,
+    pub(super) comments: Vec<(usize, usize)>,
     pub(super) regexes: Vec<(usize, usize)>,
     pub(super) non_code: Vec<(usize, usize)>,
 }
@@ -118,6 +119,7 @@ fn source_ranges_with_type_arguments(content: &str, allow_type_arguments: bool) 
     lex.finish_non_code(bytes.len(), &mut non_code_ranges);
     ranges.sort_unstable_by_key(|(start, _)| *start);
     SourceRanges {
+        comments: Vec::new(),
         regexes: lex.regexes,
         assertions: ranges,
         non_code: non_code_ranges,

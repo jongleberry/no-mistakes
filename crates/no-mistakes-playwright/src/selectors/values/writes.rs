@@ -9,7 +9,6 @@ use oxc_span::GetSpan;
 use oxc_syntax::node::NodeId;
 use oxc_syntax::operator::{AssignmentOperator, UnaryOperator};
 use oxc_syntax::symbol::SymbolId;
-
 mod escapes;
 pub(super) mod namespace;
 
@@ -19,14 +18,14 @@ pub(super) struct Writes<'a> {
     pub(super) assigned: Vec<Assigned<'a>>,
     /// `name.key = ...`, `delete name.key`, `name[key]++` or `Object.assign(name, ...)`.
     pub(super) member: bool,
+    pub(super) unknown_key: bool,
     pub(super) escaped: bool,
     /// The keys of those member writes that name one.
     pub(super) keys: FxHashSet<String>,
 }
 
 pub(super) struct Assigned<'a> {
-    /// The right side of a plain or logical assignment; `++`, `+=`,
-    /// destructuring and a loop head give none.
+    /// Right side of a plain or logical assignment, when present.
     pub(super) value: Option<&'a Expression<'a>>,
     pub(super) effect: Effect,
 }
@@ -35,6 +34,7 @@ pub(super) fn of<'a>(semantic: &Semantic<'a>, symbol: SymbolId) -> Writes<'a> {
     let mut writes = Writes {
         assigned: Vec::new(),
         member: false,
+        unknown_key: false,
         escaped: false,
         keys: FxHashSet::default(),
     };
@@ -72,7 +72,9 @@ pub(super) fn of<'a>(semantic: &Semantic<'a>, symbol: SymbolId) -> Writes<'a> {
         }
         if writes_member(semantic, node) {
             writes.member = true;
-            writes.keys.extend(member_key(semantic, node));
+            let key = member_key(semantic, node);
+            writes.unknown_key |= key.is_none();
+            writes.keys.extend(key);
         }
     }
     writes.assigned.append(&mut later);
@@ -194,6 +196,5 @@ fn writes_member(semantic: &Semantic<'_>, reference: NodeId) -> bool {
         _ => false,
     }
 }
-
 #[cfg(test)]
 mod tests;

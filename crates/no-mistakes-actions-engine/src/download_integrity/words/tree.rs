@@ -182,6 +182,7 @@ impl<'a> Walker<'a> {
             pipeline,
             pipes_to_next,
             words,
+            ..Command::default()
         });
     }
 }

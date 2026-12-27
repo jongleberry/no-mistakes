@@ -31,6 +31,7 @@ pub fn evaluate_with_diagnostic_filter(
     disabled: impl Fn(&str) -> bool,
 ) -> AnalysisDiagnostics {
     let mut output = AnalysisDiagnostics::default();
+    let missing_input = super::finding::report_missing_input(&request, &disabled, &mut output);
     let mut stale = BTreeMap::new();
     let mut analyzed: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
     for input in request.files {
@@ -58,6 +59,10 @@ pub fn evaluate_with_diagnostic_filter(
                 if saved.is_some() && input.unanalyzable.is_empty() {
                     stale.insert(key, None);
                 }
+                continue;
+            }
+            super::ceiling::check(&request, function, &mut output);
+            if missing_input {
                 continue;
             }
             let score = score_function(&request, function, saved, &mut output);
@@ -124,7 +129,6 @@ fn score_function(
     saved: Option<u32>,
     output: &mut AnalysisDiagnostics,
 ) -> Option<f64> {
-    super::ceiling::check(request, function, output);
     let known = request
         .coverage
         .line_hits(&function.file, function.start_line, function.end_line);

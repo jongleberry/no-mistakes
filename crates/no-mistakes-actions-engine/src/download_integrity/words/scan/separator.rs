@@ -30,6 +30,7 @@ impl Scan<'_> {
             && self.current.words.is_empty();
         self.current.pipeline |= pipe;
         self.current.pipes_to_next = pipe;
+        self.current.joins_next = double_ampersand || ch == '|';
         flush_command(&mut self.current, &mut self.commands, wordless_stage);
         self.current.pipeline = pipe || continuation;
         self.current.anchor = self.index + 1;

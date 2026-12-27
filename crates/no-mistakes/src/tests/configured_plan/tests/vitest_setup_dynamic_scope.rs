@@ -186,3 +186,41 @@ fn unknown_extends_keeps_possible_root_dependencies_but_false_does_not() {
         assert!(plan.warnings.is_empty() && !plan.fallback_triggered);
     }
 }
+
+#[test]
+fn conditional_module_writes_keep_local_and_possible_inherited_values() {
+    let all = [
+        "pkg/local.test.mts",
+        "pkg/maybe.test.mts",
+        "pkg/parent.test.mts",
+    ];
+    for spread in ["and", "ternary", "call", "known", "later"] {
+        let fixture = format!("vitest-module-{spread}");
+        for field in ["runner", "environment", "snapshotEnvironment"] {
+            let conditional = matches!(spread, "and" | "ternary" | "call");
+            for (prefix, expected) in [
+                ("early-", if conditional { &all[..1] } else { &[] }),
+                ("root-", if conditional { &all[1..] } else { &[] }),
+                ("pkg/ci-", if spread == "later" { &[] } else { &all[..] }),
+                ("last-", &all[..]),
+            ] {
+                if prefix == "last-" && spread != "later" {
+                    continue;
+                }
+                let changed = format!("{prefix}{field}.mts");
+                let plan = plan_for(&fixture, &changed);
+                assert_eq!(
+                    selected_files(&plan),
+                    expected,
+                    "{fixture} {changed}: {plan:#?}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn conditional_runner_keeps_the_config_relative_candidate_outside_the_project() {
+    let plan = plan_for("vitest-spread-root", "root.mts");
+    assert_eq!(selected_files(&plan), ["pkg/parent.test.mts"], "{plan:#?}");
+}

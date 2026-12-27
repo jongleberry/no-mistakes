@@ -110,7 +110,11 @@ pub(super) fn conditional_modules(
     for field in super::modules::FIELDS {
         let key = field.as_str();
         if may_set(value, &[key], &ctx.bindings) {
-            super::unread_module(options, Some(key), spread.span.start, ctx);
+            let line =
+                crate::codebase::ts_source::line_number(ctx.source, spread.span.start) as u32;
+            options
+                .modules
+                .conditional(super::modules::declaration(field, ctx.path, line, None));
         }
     }
 }

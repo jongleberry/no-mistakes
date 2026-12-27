@@ -24,7 +24,7 @@ pub(super) fn parse(object: &Map<String, Value>, path: &Path) -> Result<Options>
             suite.exclude = exclude.unwrap_or_default();
         }
     }
-    let mut modules = modules::Modules::new();
+    let mut modules = modules::Modules::default();
     for field in modules::FIELDS {
         if let Some(value) = object.get(field.as_str()) {
             let name = value.as_str().map(str::to_owned);

@@ -102,7 +102,9 @@ fn merge_inherited_options(options: &mut Options, mut inherited: Options, path: 
     options.unread_include |= inherited.unread_include;
     options.unread_exclude |= inherited.unread_exclude;
     options.exclude = combine_excludes(inherited.exclude, options.exclude.take());
-    inherited.modules.append(&mut options.modules);
+    inherited
+        .modules
+        .extend(std::mem::take(&mut options.modules));
     options.modules = inherited.modules;
     if !options.setup_files_cleared {
         options.setup_files =

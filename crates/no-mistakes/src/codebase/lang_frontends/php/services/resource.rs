@@ -1,6 +1,7 @@
 use super::{normalize_path, LangFactMap};
 use anyhow::{ensure, Context, Result};
 use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
+use no_mistakes_invocation::RepoPath;
 use serde_yaml::Value;
 use std::path::{Path, PathBuf};
 
@@ -31,7 +32,7 @@ pub(super) fn expand(
         .trim_start_matches('\\')
         .replace('\\', ".")
         .to_ascii_lowercase();
-    let folder = normalize_path(&dir.join(raw));
+    let folder = normalize_path(&RepoPath::resolve_os_path(dir, raw));
     let excludes = exclusions(dir, definition.get("exclude"))?;
     let mut found = false;
     for (path, file) in facts
@@ -47,7 +48,7 @@ pub(super) fn expand(
             continue;
         }
         let relative = path.strip_prefix(&folder)?.with_extension("");
-        let suffix = no_mistakes_invocation::RepoPath::slash_os_display(&relative)
+        let suffix = RepoPath::slash_os_display(&relative)
             .replace('/', ".")
             .to_ascii_lowercase();
         let name = format!("{prefix}{suffix}");
@@ -77,8 +78,8 @@ fn exclusions(dir: &Path, exclude: Option<&Value>) -> Result<GlobSet> {
                 !raw.is_empty() && !raw.contains(['%', '\\']) && !Path::new(raw).is_absolute(),
                 "unsupported exclude {raw}"
             );
-            let path = normalize_path(&dir.join(raw));
-            let glob = no_mistakes_invocation::RepoPath::slash_os_display(&path);
+            let path = normalize_path(&RepoPath::resolve_os_path(dir, raw));
+            let glob = RepoPath::slash_os_display(&path);
             builder.add(GlobBuilder::new(&glob).literal_separator(true).build()?);
         }
     }

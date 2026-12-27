@@ -3,6 +3,7 @@
 use super::{LangFactMap, SourceLanguage, SourceStore};
 use crate::codebase::ts_resolver::normalize_path;
 use anyhow::{ensure, Context, Result};
+use no_mistakes_invocation::RepoPath;
 use serde_yaml::{Mapping, Value};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -25,7 +26,7 @@ pub(super) fn link(facts: &mut LangFactMap, roots: &[PathBuf], sources: &SourceS
             "services_test.yaml",
             "services_test.yml",
         ] {
-            let path = root.join("config").join(name);
+            let path = RepoPath::resolve_os_path(root, &format!("config/{name}"));
             if facts.files.contains_key(&path) {
                 pending.push(path);
             }
@@ -103,7 +104,7 @@ impl Services {
                         && item.get("type").is_none_or(|v| v == "yaml"),
                     "unsupported import {raw}"
                 );
-                let target = normalize_path(&dir.join(raw));
+                let target = normalize_path(&RepoPath::resolve_os_path(dir, raw));
                 ensure!(
                     matches!(
                         target.extension().and_then(|s| s.to_str()),

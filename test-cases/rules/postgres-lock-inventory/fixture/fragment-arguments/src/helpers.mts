@@ -40,3 +40,6 @@ import { CREATED, CREATED_PAGE, INHERITED, OWN } from "./choices.mts";
 export function created() { return sql`SELECT id FROM members ${CREATED.lock}`; }
 export function inherited() { return sql`SELECT id FROM members ${INHERITED}`; }
 export function own() { return sql`SELECT id FROM members LIMIT ${OWN} OFFSET ${CREATED_PAGE}`; }
+
+import { FROM_METHOD } from "./choices.mts";
+export function viaMethod() { return sql`SELECT id FROM members ${FROM_METHOD.lock}`; }

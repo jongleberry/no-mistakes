@@ -69,3 +69,8 @@ export async function moreSelections() {
   await query(inherited()); // GAP
   await query(own()); // CLEAN
 }
+
+import { viaMethod } from "./helpers.mts";
+export async function methodResult() {
+  await query(viaMethod()); // GAP
+}

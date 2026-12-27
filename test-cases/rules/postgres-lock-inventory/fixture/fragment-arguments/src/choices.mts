@@ -70,3 +70,7 @@ export const CREATED_PAGE = byFactory.choice.page;
 const inherited = { sibling: sql`FOR SHARE`, __proto__: clauses, page: 4 };
 export const INHERITED = inherited.lock;
 export const OWN = inherited.page;
+
+const methods = { make };
+const byMethod = { sibling: sql`FOR SHARE`, choice: methods.make() };
+export const FROM_METHOD = byMethod.choice;

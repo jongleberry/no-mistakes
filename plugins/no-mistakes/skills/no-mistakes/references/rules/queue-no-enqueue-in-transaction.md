@@ -378,16 +378,23 @@ A nested helper sees captured variables at the call. A publish through a
 helper parameter, including one with a default, follows the rule’s
 `unanalyzable` policy. The same policy applies when control flow leaves the
 captured receiver uncertain, when a function declares the receiver `global`,
-when a task’s `bind` option cannot be resolved, when a nested helper recurses,
-when module bindings change after a helper
+when a nested helper recurses, when module bindings change after a helper
 call during initialization, or when a file exceeds 1,024 nested helper calls
-or 24 levels of expansion. Creating a generator expression evaluates its
+or 24 levels of expansion. A possible bound task with an unresolved decorator
+or `bind` option also uses that policy. For example, a task declared on an
+imported app can call `self.retry()` even when the rule cannot prove that
+the app is a Celery instance.
+
+Creating a generator expression evaluates its
 first iterable immediately. Iterating a generator expression or a same-file
 generator function inside the transaction can publish before commit. The
-check follows iteration through a `for` loop, a comprehension or consumers
-such as `list`, `any`, `sum` and string `join`. Passing a generator to an
-unknown consumer uses the `unanalyzable` policy. To defer the publish, start
-iteration after commit.
+check follows iteration through loops, comprehensions, unpacking, membership
+tests and consumers such as `list`, `any`, `sum` and string `join`. Lazy adapters
+such as `map` and `zip` carry their inputs until iteration. When an input may
+run out first, a generator function may stop at an earlier `yield`, or an
+operator such as `+=` may consume its operand, the rule uses the
+`unanalyzable` policy. Unknown consumers use the same policy. To defer the
+publish, start iteration after commit.
 
 The check inspects `with` / `async with` blocks and functions decorated with a
 configured transaction boundary. Unreadable or unparseable Python files are

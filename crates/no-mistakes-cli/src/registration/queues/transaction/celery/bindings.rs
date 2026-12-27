@@ -143,7 +143,7 @@ pub(super) fn resolve_expr(expr: &Expr, scope: &Scope) -> Option<Binding> {
 fn resolve_call(call: &ruff_python_ast::ExprCall, scope: &Scope) -> Option<Binding> {
     match call.func.as_ref() {
         Expr::Name(n) if !scope.contains_key(n.id.as_str()) => {
-            super::generators::wrapped(n.id.as_str(), call, scope)
+            super::consumers::wrapped(n.id.as_str(), call, scope)
         }
         Expr::Name(n) if scope.get(n.id.as_str()) == Some(&Binding::CeleryCls) => {
             Some(Binding::CeleryApp)

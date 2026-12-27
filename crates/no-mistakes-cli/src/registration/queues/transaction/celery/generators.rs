@@ -2,11 +2,12 @@
 //! runs on construction, but a stored generator reads free names on demand.
 use super::bindings::{resolve_expr, Binding, Helper};
 use super::calls::{CallFinder, FindingKind};
+use super::consumers::Consumption;
 use super::helpers::Action;
 use super::scope::TxState;
 use no_mistakes_dynamodb_engine::python::syntax::line_number;
 use ruff_python_ast::visitor::{self, Visitor};
-use ruff_python_ast::{Expr, ExprCall, Stmt};
+use ruff_python_ast::{Expr, Stmt};
 use ruff_text_size::Ranged;
 use std::rc::Rc;
 
@@ -48,32 +49,7 @@ impl<'ast> Visitor<'ast> for Yield {
 }
 
 impl CallFinder<'_, '_, '_> {
-    pub(super) fn consumers(&mut self, call: &ExprCall) {
-        let eager = match call.func.as_ref() {
-            Expr::Name(name) if !self.scope.contains_key(name.id.as_str()) => {
-                match name.id.as_str() {
-                    "iter" | "enumerate" | "map" | "filter" | "repr" | "print" => return,
-                    "list" | "tuple" | "dict" | "set" | "frozenset" | "any" | "all" | "sum"
-                    | "sorted" | "min" | "max" | "next" | "bytes" | "bytearray" => true,
-                    _ => false,
-                }
-            }
-            Expr::Attribute(attr) if attr.attr.as_str() == "join" => matches!(
-                attr.value.as_ref(),
-                Expr::StringLiteral(_) | Expr::BytesLiteral(_)
-            ),
-            _ => false,
-        };
-        for (idx, arg) in call.arguments.args.iter().enumerate() {
-            self.consume(arg, eager && idx == 0);
-        }
-        for kw in &call.arguments.keywords {
-            self.consume(&kw.value, false);
-        }
-    }
-
-    pub(super) fn consume(&mut self, expr: &Expr, eager: bool) {
-        let mut proven = eager && self.in_tx == TxState::Definite;
+    pub(super) fn consume(&mut self, expr: &Expr, mode: Consumption) {
         let deferred = match resolve_expr(expr, self.scope) {
             Some(Binding::Deferred(body)) => body,
             Some(Binding::Uncertain(u)) if !u.deferred.is_empty() => {
@@ -84,9 +60,10 @@ impl CallFinder<'_, '_, '_> {
             }
             _ => return,
         };
-        if matches!(expr, Expr::Name(_)) && deferred.0.start() > expr.start() {
-            proven = false;
-        }
+        let proven = self.in_tx == TxState::Definite
+            && !matches!(mode, Consumption::Unknown)
+            && !(matches!(mode, Consumption::Partial) && deferred.1.is_some())
+            && !(matches!(expr, Expr::Name(_)) && deferred.0.start() > expr.start());
         self.iterate(&deferred, expr, proven);
     }
 
@@ -146,25 +123,6 @@ impl CallFinder<'_, '_, '_> {
                 }
             }
         }
-    }
-}
-
-// These adapters defer iteration until the result is itself consumed.
-pub(super) fn wrapped(
-    name: &str,
-    call: &ExprCall,
-    scope: &super::bindings::Scope,
-) -> Option<Binding> {
-    let args = &call.arguments.args;
-    let input = match name {
-        "iter" | "enumerate" => args.first()?,
-        "filter" | "map" => args.get(1)?,
-        _ => return None,
-    };
-    match resolve_expr(input, scope)? {
-        value @ Binding::Deferred(_) => Some(value),
-        Binding::Uncertain(u) if !u.deferred.is_empty() => Some(Binding::Uncertain(u)),
-        _ => None,
     }
 }
 

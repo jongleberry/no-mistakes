@@ -180,8 +180,8 @@ fn celery_tasks_check_json_snapshot() {
         &[],
     );
     let review = &reports["review"]["report"];
-    assert_eq!(review["rules"].as_array().unwrap().len(), 32);
-    assert_eq!(review["advisories"].as_array().unwrap().len(), 19);
+    assert_eq!(review["rules"].as_array().unwrap().len(), 36);
+    assert_eq!(review["advisories"].as_array().unwrap().len(), 36);
     let report = &reports["tasks"]["report"];
     assert_eq!(report["rules"].as_array().unwrap().len(), 9);
     assert_eq!(report["advisories"].as_array().unwrap().len(), 2);

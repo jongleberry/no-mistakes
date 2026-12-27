@@ -18,20 +18,21 @@ fn task_decorator_binding(
     scope: &Scope,
 ) -> (Option<Binding>, Option<bool>) {
     let (mut unanalyzable, mut uncertain) = (false, false);
+    let mut possible_bind = false;
     for dec in decorators {
         let (target, exp) = match &dec.expression {
             Expr::Call(c) => (c.func.as_ref(), kwarg(c, "name").and_then(str_literal)),
             other => (other, None),
         };
+        let bound = match &dec.expression {
+            Expr::Call(c) => match kwarg(c, "bind") {
+                Some(value) => bool_literal(value),
+                None if c.arguments.keywords.iter().any(|kw| kw.arg.is_none()) => None,
+                None => Some(false),
+            },
+            _ => Some(false),
+        };
         let task = |e: Option<String>| {
-            let bound = match &dec.expression {
-                Expr::Call(c) => match kwarg(c, "bind") {
-                    Some(value) => bool_literal(value),
-                    None if c.arguments.keywords.iter().any(|kw| kw.arg.is_none()) => None,
-                    None => Some(false),
-                },
-                _ => Some(false),
-            };
             (
                 Some(Binding::Task(e.unwrap_or_else(|| fn_name.to_owned()))),
                 bound,
@@ -42,7 +43,7 @@ fn task_decorator_binding(
                 Some(Binding::SharedTask) => return task(exp),
                 Some(Binding::ExternalSharedTask) => unanalyzable = true,
                 Some(Binding::Uncertain(u)) if u.shared_task || u.external => uncertain = true,
-                _ => {}
+                _ => continue,
             },
             Expr::Attribute(a) => match (resolve_expr(&a.value, scope), a.attr.as_str()) {
                 (Some(Binding::CeleryApp), "task")
@@ -53,10 +54,12 @@ fn task_decorator_binding(
                     uncertain = true;
                 }
                 (Some(b), "task" | "shared_task") if b.is_external() => unanalyzable = true,
-                _ => {}
+                _ => continue,
             },
-            _ => {}
+            _ => continue,
         }
+        // Only a potential Celery decorator can affect the receiver.
+        possible_bind |= bound != Some(false);
     }
     let binding = if uncertain {
         Some(Binding::Uncertain(CeleryUncertain {
@@ -66,7 +69,7 @@ fn task_decorator_binding(
     } else {
         unanalyzable.then_some(Binding::External)
     };
-    (binding, Some(false))
+    (binding, (!possible_bind).then_some(false))
 }
 
 impl Walker<'_, '_> {
@@ -108,19 +111,19 @@ impl Walker<'_, '_> {
                 Binding::Local
             };
             bind_params(&node.parameters, &mut inner, parameter);
-            if let (Some(Binding::Task(name)), Some(param)) = (
+            if let (Some(task), Some(param)) = (
                 &task_binding,
                 node.parameters
                     .posonlyargs
                     .first()
                     .or_else(|| node.parameters.args.first()),
             ) {
-                match bound {
-                    Some(true) => {
+                match (task, bound) {
+                    (Binding::Task(name), Some(true)) => {
                         inner.insert(param.name().to_string(), Binding::BoundTask(name.clone()));
                     }
-                    Some(false) => {}
-                    None => {
+                    (_, Some(false)) => {}
+                    _ => {
                         inner.insert(
                             param.name().to_string(),
                             Binding::Uncertain(CeleryUncertain {

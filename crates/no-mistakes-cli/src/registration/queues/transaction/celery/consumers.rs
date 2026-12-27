@@ -1,0 +1,111 @@
+use super::bindings::{resolve_expr, Binding, Scope};
+use super::calls::CallFinder;
+use super::scope::CeleryUncertain;
+use ruff_python_ast::{CmpOp, Expr, ExprCall, ExprCompare};
+use ruff_text_size::Ranged;
+
+#[derive(Clone, Copy)]
+pub(super) enum Consumption {
+    Full,
+    Partial,
+    Unknown,
+}
+
+impl CallFinder<'_, '_, '_> {
+    pub(super) fn compare(&mut self, expr: &ExprCompare) {
+        for (op, rhs) in expr.ops.iter().zip(expr.comparators()) {
+            if matches!(op, CmpOp::In | CmpOp::NotIn) {
+                self.consume(rhs, Consumption::Partial);
+            }
+        }
+    }
+
+    pub(super) fn consumers(&mut self, call: &ExprCall) {
+        let mode = match call.func.as_ref() {
+            Expr::Name(name) if !self.scope.contains_key(name.id.as_str()) => {
+                match name.id.as_str() {
+                    "iter" | "enumerate" | "map" | "filter" | "zip" | "repr" | "print" => return,
+                    "any" | "all" | "next" => Consumption::Partial,
+                    "list" | "tuple" | "dict" | "set" | "frozenset" | "sum" | "sorted" | "min"
+                    | "max" | "bytes" | "bytearray" => Consumption::Full,
+                    _ => Consumption::Unknown,
+                }
+            }
+            Expr::Attribute(attr)
+                if attr.attr.as_str() == "join"
+                    && matches!(
+                        attr.value.as_ref(),
+                        Expr::StringLiteral(_) | Expr::BytesLiteral(_)
+                    ) =>
+            {
+                Consumption::Full
+            }
+            Expr::Attribute(attr) if attr.attr.as_str() == "__next__" => {
+                self.consume(&attr.value, Consumption::Partial);
+                return;
+            }
+            _ => Consumption::Unknown,
+        };
+        for (idx, arg) in call.arguments.args.iter().enumerate() {
+            self.consume(arg, if idx == 0 { mode } else { Consumption::Unknown });
+        }
+        for kw in &call.arguments.keywords {
+            self.consume(&kw.value, Consumption::Unknown);
+        }
+    }
+}
+
+// Adapters are lazy. Multi-input map and zip can stop when any input runs
+// out, so preserve every deferred body but do not assume it runs to completion.
+pub(super) fn wrapped(name: &str, call: &ExprCall, scope: &Scope) -> Option<Binding> {
+    let args = &call.arguments.args;
+    let inputs = match name {
+        "iter" | "enumerate" => args.get(..1)?,
+        "filter" | "map" => args.get(1..)?,
+        "zip" => args.as_ref(),
+        _ => return None,
+    };
+    if let [input] = inputs {
+        return match resolve_expr(input, scope)? {
+            value @ Binding::Deferred(_) => Some(value),
+            Binding::Uncertain(u) if !u.deferred.is_empty() => Some(Binding::Uncertain(u)),
+            _ => None,
+        };
+    }
+    let mut joined = CeleryUncertain::default();
+    for input in inputs {
+        match resolve_expr(input, scope) {
+            Some(Binding::Deferred(body)) => {
+                joined.deferred.insert(body.0.start().to_u32(), body);
+            }
+            Some(Binding::Uncertain(u)) => joined.deferred.extend(u.deferred),
+            _ => {}
+        }
+    }
+    (!joined.deferred.is_empty()).then_some(Binding::Uncertain(joined))
+}
+
+// An early exit can skip all work after a generator function's first yield.
+pub(super) fn loop_mode(body: &[ruff_python_ast::Stmt]) -> Consumption {
+    use ruff_python_ast::visitor::{self, Visitor};
+    use ruff_python_ast::Stmt;
+
+    struct Exit(bool);
+    impl<'ast> Visitor<'ast> for Exit {
+        fn visit_stmt(&mut self, stmt: &'ast Stmt) {
+            match stmt {
+                Stmt::Break(_) | Stmt::Return(_) | Stmt::Raise(_) => self.0 = true,
+                Stmt::FunctionDef(_) | Stmt::ClassDef(_) => {}
+                _ => visitor::walk_stmt(self, stmt),
+            }
+        }
+    }
+    let mut exit = Exit(false);
+    for stmt in body {
+        exit.visit_stmt(stmt);
+        if exit.0 {
+            return Consumption::Partial;
+        }
+    }
+    Consumption::Full
+}

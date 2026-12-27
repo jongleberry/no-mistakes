@@ -42,3 +42,36 @@ def via_iter(items):
     with transaction.atomic():
         iter(send_receipt.delay(i) for i in items)
         list(iter(send_receipt.delay(i) for i in items))
+
+
+def operators(items, combine):
+    results = []
+    with transaction.atomic():
+        map(combine, [1], (send_receipt.delay(i) for i in items))
+        list(map(combine, [1], (send_receipt.delay(i) for i in items)))
+        jobs = map(combine, [1], [2], schedule(items))
+        list(jobs)
+        list(zip([1], schedule(items)))
+        results += (send_receipt.delay(i) for i in items)
+        a, b = (send_receipt.delay(i) for i in (1, 2))
+        [c, d] = schedule(items)
+        a in (send_receipt.delay(i) for i in items)
+        b not in schedule(items)
+        pending = map(combine, schedule(items), schedule(items))
+    list(pending)
+
+
+def step(items):
+    yield 1
+    yield send_receipt.delay(items[0])
+
+
+def partial(items):
+    with transaction.atomic():
+        next(step(items))
+        any(step(items))
+        all(step(items))
+        list(step(items))
+        for value in step(items):
+            break
+        list(map(str, schedule(items)))

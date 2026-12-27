@@ -1,4 +1,5 @@
 use super::bindings::{resolve_expr, Scope};
+use super::consumers::Consumption;
 use super::helpers::Calls;
 use super::scope::TxState;
 use no_mistakes_dynamodb_engine::python::scope_flow::{
@@ -116,8 +117,9 @@ impl CallFinder<'_, '_, '_> {
                 }
             }
             ExprKind::Container => match expr {
-                Expr::Starred(s) => self.consume(&s.value, true),
-                Expr::YieldFrom(y) => self.consume(&y.value, true),
+                Expr::Compare(c) => self.compare(c),
+                Expr::Starred(s) => self.consume(&s.value, Consumption::Full),
+                Expr::YieldFrom(y) => self.consume(&y.value, Consumption::Full),
                 _ => {}
             },
             ExprKind::Name | ExprKind::BoolOp | ExprKind::If => {}
@@ -157,7 +159,7 @@ impl CallFinder<'_, '_, '_> {
                 out: self.out,
                 ..*self
             }
-            .consume(&gen.iter, true);
+            .consume(&gen.iter, Consumption::Full);
             if !deferred || index != 0 {
                 find_calls(
                     self.source,

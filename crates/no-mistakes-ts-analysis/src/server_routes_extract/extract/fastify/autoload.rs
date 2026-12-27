@@ -60,11 +60,12 @@ impl ServerRouteVisitor<'_> {
             return None;
         };
         let is_path = |name: &str, method: &str| {
-            self.facts.imports.iter().any(|i| {
-                matches!(i.source.as_str(), "node:path" | "path")
-                    && i.local == name
-                    && (i.imported == method || (method == "default" && i.imported == "*"))
-            })
+            !self.const_strings.shadows_module(name)
+                && self.facts.imports.iter().any(|i| {
+                    matches!(i.source.as_str(), "node:path" | "path")
+                        && i.local == name
+                        && (i.imported == method || (method == "default" && i.imported == "*"))
+                })
         };
         match &call.callee {
             Expression::StaticMemberExpression(m)

@@ -70,3 +70,56 @@ fn fastify_receiver_wrapper_requires_a_known_origin() {
         .iter()
         .any(|d| d.affected_files.len() == 2));
 }
+
+#[test]
+fn helper_parameters_keep_non_fastify_mounts_and_prefixes() {
+    use crate::server_routes::Framework::{Express, Hono, KoaRouter};
+    use std::fmt::Write;
+    let mut snapshot = String::new();
+    for (case, framework, paths) in [
+        (
+            "express-helper-mount",
+            Express,
+            vec!["/api/birds", "/saved"],
+        ),
+        ("koa-helper-prefix", KoaRouter, vec!["/v1/birds"]),
+        (
+            "hono-helper-mount",
+            Hono,
+            vec!["/api/birds", "/api/eggs", "/health"],
+        ),
+    ] {
+        let report = analyze_project(&fixture(case), None, &[]).unwrap();
+        assert!(report.diagnostics.is_empty(), "{case}");
+        let mut actual = Vec::new();
+        for route in report.routes {
+            assert_eq!(route.framework, framework, "{case}");
+            assert!(
+                report.edges.iter().any(|edge| edge.to == route.route),
+                "{case}"
+            );
+            actual.push(route.route.clone());
+            writeln!(snapshot, "{case} {} {}", route.method, route.route).unwrap();
+        }
+        actual.sort_unstable();
+        assert_eq!(actual, paths, "{case}");
+    }
+    insta::assert_snapshot!(snapshot);
+}
+
+#[test]
+fn fastify_path_imports_shadowed_by_a_parameter_or_local_are_unknown() {
+    use std::fmt::Write;
+    let report = analyze_project(&fixture("fastify-shadow-path"), None, &[]).unwrap();
+    assert!(report.routes.is_empty());
+    let mut warnings = String::new();
+    for diagnostic in report.diagnostics {
+        writeln!(
+            warnings,
+            "{}:{} {}",
+            diagnostic.file, diagnostic.line, diagnostic.message
+        )
+        .unwrap();
+    }
+    insta::assert_snapshot!(warnings);
+}

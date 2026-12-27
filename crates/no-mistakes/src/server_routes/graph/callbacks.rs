@@ -32,10 +32,21 @@ pub(super) fn resolve(
         }
     }
     for (path, file) in files {
-        if file.register_callbacks.is_empty() && file.plugin_routes.is_empty() {
-            continue;
-        }
         let owns = |parent: &String| owned.contains(&(path.clone(), parent.clone()));
+        if !file.route_parameters.is_empty() {
+            // A private helper sharing an anonymous plugin's parameter spelling
+            // must not inherit that plugin's mount without a direct call.
+            file.route_parameters
+                .retain(|key, name| !owns(key) && !owns(name));
+            for site in &mut file.routes {
+                if let Some(name) = file.route_parameters.get(&site.binding) {
+                    site.binding.clone_from(name);
+                    if let Some(binding) = file.bindings.get(name) {
+                        site.framework = binding.framework;
+                    }
+                }
+            }
+        }
         for (parent, line, site) in std::mem::take(&mut file.plugin_routes) {
             if owns(&parent) {
                 if let Some(mut site) = site {

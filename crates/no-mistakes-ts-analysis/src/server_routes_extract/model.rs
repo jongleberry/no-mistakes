@@ -94,6 +94,8 @@ pub struct FileFacts {
     pub mounted_receivers: std::collections::HashSet<String>,
     pub plugin_wrappers: HashMap<String, (String, String)>,
     pub plugin_scopes: HashMap<String, PluginScope>,
+    /// Written names for provisional Fastify receivers on ordinary routes.
+    pub route_parameters: HashMap<String, String>,
     pub plugin_functions: HashMap<String, String>,
     pub plugin_stars: Vec<String>,
     pub plugin_mounts: Vec<PluginMount>,

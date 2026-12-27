@@ -44,7 +44,15 @@ impl ServerRouteVisitor<'_> {
         let Some(binding) = object_identifier(object) else {
             return;
         };
-        let framework = self.framework_for(self.const_strings.receiver(&binding));
+        let receiver = self.const_strings.receiver(&binding);
+        let name = if receiver.starts_with("plugin@") {
+            binding.as_str()
+        } else {
+            receiver
+        };
+        let registered = self.facts.bindings.get(name);
+        let framework = registered.map_or(Framework::Heuristic, |b| b.framework);
+        let prefixed = registered.is_some_and(|b| !b.prefixes.is_empty());
         if self.const_strings.is_search_params(&binding) {
             return;
         }
@@ -71,13 +79,7 @@ impl ServerRouteVisitor<'_> {
         {
             return;
         }
-        if paths.is_empty()
-            && self
-                .facts
-                .bindings
-                .get(&binding)
-                .is_some_and(|binding| !binding.prefixes.is_empty())
-        {
+        if paths.is_empty() && prefixed {
             paths.push("/".to_string());
         }
         if framework == Framework::Express && paths.is_empty() && call.arguments.len() >= 2 {
@@ -150,8 +152,16 @@ impl ServerRouteVisitor<'_> {
         method: &str,
         path: &str,
     ) {
-        let binding = self.const_strings.receiver(binding);
-        let site = self.route_site(call, binding, method, path);
+        let receiver = self.const_strings.receiver(binding);
+        let site = self.route_site(call, receiver, method, path);
+        // Only the graph can confirm a registration from another module.
+        // Keep Hono's binding index aligned with mounts and prefixes meanwhile.
+        if receiver.starts_with("plugin@") && receiver != binding {
+            self.facts
+                .route_parameters
+                .entry(receiver.to_owned())
+                .or_insert_with(|| binding.to_owned());
+        }
         self.facts.route_bindings.insert(binding.to_owned());
         self.facts.routes.push(site);
     }

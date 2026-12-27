@@ -30,7 +30,10 @@ Use literal `dirNameRoutePrefix: false` to drop folder names, `routeParams: true
 for parameter folders such as `_id`, and `options.prefix` for a shared base.
 A plugin's `autoPrefix` replaces the folder part and `prefixOverride` replaces
 the whole prefix. Set `appendAutoPrefix: true` to keep the directory before
-the plugin prefix. An index file excludes sibling files. A computed prefix, options spread, custom file selection, or enabled `autoHooks`
+the plugin prefix. An index file excludes sibling files. A plugin exporting
+`autoload = false` contributes no routes. With `encapsulate: false`, routes
+inherit the parent scope directly. A bare relative directory depends on the
+runtime working directory, so use a module-relative path join. A computed prefix, options spread, custom file selection, or enabled `autoHooks`
 produces a warning at the registration. Check the runtime configuration for
 omitted endpoints before concluding a client has no matching server route.
 

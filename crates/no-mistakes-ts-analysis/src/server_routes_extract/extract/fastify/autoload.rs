@@ -45,7 +45,9 @@ impl ServerRouteVisitor<'_> {
     fn directory(&self, expr: &Expression<'_>) -> Option<PathBuf> {
         let base = self.path.parent()?;
         if let Some(dir) = const_string(expr) {
-            return Some(normalize_path(&base.join(dir)));
+            // A relative literal depends on the server process's working directory.
+            let path = PathBuf::from(dir);
+            return path.is_absolute().then(|| normalize_path(&path));
         }
         let Expression::CallExpression(call) = expr else {
             return None;
@@ -121,6 +123,7 @@ fn directory_options(obj: &ObjectExpression<'_>) -> Option<DirectoryOptions> {
     Some(DirectoryOptions {
         prefix,
         outer: String::new(),
+        encapsulate: boolean("encapsulate", true)?,
         append: boolean("appendAutoPrefix", false)?,
         directories: boolean("dirNameRoutePrefix", true)?,
         params: boolean("routeParams", false)?,

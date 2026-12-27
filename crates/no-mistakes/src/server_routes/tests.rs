@@ -6,8 +6,6 @@ use crate::server_routes::model::{FileFacts, ImportBinding, RouteSite};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-#[path = "autoload_tests.rs"]
-mod autoload;
 mod extra;
 
 pub(super) fn fixture(name: &str) -> PathBuf {

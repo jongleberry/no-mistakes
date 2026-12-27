@@ -33,11 +33,12 @@ pub(super) fn resolve(
                 .and_then(|dir| folder.strip_prefix(dir).ok());
             // An index excludes sibling modules. A mount without a path
             // also prevents the graph's unmounted local-path fallback.
-            let skipped = indexed.contains(folder) && !is_index(path);
+            let enabled = plugin_enabled(child);
+            let skipped = (indexed.contains(folder) && !is_index(path)) || enabled == Some(false);
             let prefix = load
                 .options
                 .as_ref()
-                .filter(|_| !skipped)
+                .filter(|_| !skipped && enabled.is_some())
                 .and_then(|opts| directory_prefix(relative?, opts, child));
             unknown |= !skipped && prefix.is_none();
             let bindings: std::collections::HashSet<_> = child
@@ -119,7 +120,23 @@ fn is_index(path: &Path) -> bool {
         )
 }
 
+fn plugin_enabled(child: &FileFacts) -> Option<bool> {
+    let mut enabled = Some(true);
+    for (owner, value) in &child.plugin_enabled {
+        if owner.is_none() || owner == &child.plugin_name {
+            if *value == Some(false) {
+                return Some(false);
+            }
+            enabled = enabled.and(*value);
+        }
+    }
+    enabled
+}
+
 fn directory_prefix(relative: &Path, opts: &DirectoryOptions, child: &FileFacts) -> Option<String> {
+    if !opts.encapsulate {
+        return Some(opts.outer.clone());
+    }
     let assigned = child
         .plugin_name
         .as_ref()

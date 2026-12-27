@@ -8,6 +8,16 @@ impl ServerRouteVisitor<'_> {
         name: &str,
         expr: &Expression<'_>,
     ) {
+        if name == "autoload" {
+            let enabled = match expr {
+                Expression::BooleanLiteral(value) => Some(value.value),
+                _ => None,
+            };
+            self.facts
+                .plugin_enabled
+                .insert(owner.map(str::to_owned), enabled);
+            return;
+        }
         let prefix = match (name, expr) {
             ("prefixOverride" | "autoPrefix", _) => const_string(expr),
             ("autoConfig", Expression::ObjectExpression(obj)) => match option(obj, "prefix") {

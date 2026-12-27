@@ -7,3 +7,4 @@ app.register(load, { dir: join(__dirname, 'api'), options: { prefix: '/v1' }, ro
 app.register(load, { dir: join(__dirname, 'custom'), dirNameRoutePrefix: (_, name) => name.toUpperCase() })
 app.register(load, { dir: join(__dirname, 'hooks'), autoHooks: true })
 app.register(load, { dir: join(__dirname, 'filtered'), ignoreFilter: /private/ })
+app.register(load, { dir: join(__dirname, 'shared'), encapsulate: false })

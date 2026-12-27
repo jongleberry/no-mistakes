@@ -52,6 +52,7 @@ pub struct ImportBinding {
 
 #[derive(Debug, Default, Clone)]
 pub struct FileFacts {
+    pub plugin_enabled: HashMap<Option<String>, Option<bool>>,
     pub plugin_name: Option<String>,
     pub plugin_assignments: HashMap<String, HashMap<String, Option<String>>>,
     pub plugin_receiver: Option<String>,
@@ -135,6 +136,7 @@ pub struct Autoload {
 pub struct DirectoryOptions {
     pub prefix: Option<String>,
     pub outer: String,
+    pub encapsulate: bool,
     pub append: bool,
     pub directories: bool,
     pub params: bool,

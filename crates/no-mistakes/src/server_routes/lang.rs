@@ -49,39 +49,38 @@ fn merge_configured_lang_routes(
     if lang_config_is_empty(&lang) {
         return;
     }
-    let dataset = prepared.session.dataset(&prepared.root);
-    let all_files = dataset.paths_for(&prepared.root);
-    let sources = dataset.sources_for(&prepared.root);
-    let collected =
-        prepared
-            .session
-            .lang_frontend_facts(&prepared.root, &all_files, &lang, &sources);
+    let root = &prepared.root;
+    let dataset = prepared.session.dataset(root);
+    let all_files = dataset.paths_for(root);
+    let sources = dataset.sources_for(root);
+    let collected = prepared
+        .session
+        .lang_frontend_facts(root, &all_files, &lang, &sources);
     let config_route_filter = build_filter(&ConfigView::new(config).server_route_globs())
         .ok()
         .flatten();
-    let test_filter = prepared.session.test_file_filter(&prepared.root, config);
+    let test_filter = prepared.session.test_file_filter(root, config);
     for (path, calls) in &collected.python.python_clients {
-        merge_http_clients(&prepared.root, path, calls, &[], facts, None, cli_filter, None);
+        merge_http_clients(root, path, calls, &[], facts, None, cli_filter, None);
     }
     let skipped = sources.skipped_sources();
     for map in crate::codebase::lang_frontends::each_lang_map(&collected) {
         let gap = |path| skipped.get_key_value(path);
         for (path, reason) in map.unread_files.iter().filter_map(gap) {
-            let rel = path.strip_prefix(&prepared.root).unwrap_or(path);
+            let rel = path.strip_prefix(root).unwrap_or(path);
             if config_route_filter.as_ref().is_none_or(|f| f.is_match(rel))
                 && cli_filter.is_none_or(|f| f.is_match(rel))
-                && !test_filter.is_match(&prepared.root, path)
+                && !test_filter.is_match(root, path)
             {
                 let entry = facts.entry(path.clone()).or_default();
                 entry.diagnostics.push((1, reason.clone()));
             }
         }
         for file in map.files.values() {
-            let projected = django::project(file, &map.files, |path| {
-                !test_filter.is_match(&prepared.root, path)
-            });
+            let projected =
+                django::project(file, &map.files, |path| !test_filter.is_match(root, path));
             merge_file_routes(
-                &prepared.root,
+                root,
                 projected.as_ref().unwrap_or(file),
                 facts,
                 cli_filter,
@@ -89,7 +88,7 @@ fn merge_configured_lang_routes(
                 Some(&test_filter),
             );
             merge_http_clients(
-                &prepared.root,
+                root,
                 &file.path,
                 &file.http_calls,
                 &file.http_call_facts,

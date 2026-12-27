@@ -192,6 +192,22 @@ Use the graph first. Keep `rg` for unsupported dynamic forms those
 frontends skip, such as `importlib.import_module(module_name)` or a
 computed Flask/FastAPI route.
 
+For Elixir, a full module name works in a call, capture, struct or a
+module argument such as `apply(Shop.Price, :of, [1])` without an import. `alias Shop` followed by `Shop.Price.of(1)` still
+selects `Shop.Price`. A literal prefix alias such as `alias Company.Shop`
+or `alias Company.Store, as: Shop` redirects the reference within its
+block. A branch-local alias ends before the next branch. Use
+`Elixir.Shop.Price` to bypass local aliases and name `Shop.Price` directly.
+A later alias can use an earlier alias as its target. Parentheses preserve
+the surrounding scope. In a group such as `alias Company.{Shop, Warehouse}`,
+each member binds its own prefix in the same scope. A generator alias
+in `with` or `for` reaches the body and ends before `else` or the next
+expression. `as: Elixir.Store` binds the short name `Store`. A `require`
+directive binds a prefix only with an explicit `as:`. Branch bodies have
+their own scope, including an explicit `[do: ...]` branch on `if`. Ordinary
+keyword values share the surrounding scope. Custom macros can introduce
+scopes that syntax alone cannot identify.
+
 A Rust method call (`store.read()`) does not always lead to the file that holds
 the `impl` block, and neither does a name inside most macro arguments. Before
 you treat an empty Rust `dependents` answer as complete, read its `diagnostics`

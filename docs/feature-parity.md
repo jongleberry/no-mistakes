@@ -1392,8 +1392,12 @@ Empty lists disable the extractor; there is no `mix.exs` inference.
 Exact `alias`/`import`/`use MyApp.User` statements and brace aliases
 `alias MyApp.{User, Role}` emit `elixir-import`. Nested braces
 `alias MyApp.{Foo.{Bar}}` and wildcard imports are non-edges.
-Module names plus capitalized identifiers emit `elixir-ref`. Same-package
-refs without an `alias`/`import`/`use` are non-edges.
+Calls such as `Shop.Price.of(1)`, captures such as `&Shop.Price.of/1` and
+structs such as `%Shop.Price{}` emit `elixir-ref` for the declared module
+`Shop.Price` even without an alias. The same holds for the module as a
+value, as in `apply(Shop.Price, :of, [1])`. A test that uses the full name
+stays in the plan alongside a test that aliases that module. A short name alone
+does not establish a dependency on a sibling module.
 
 Phoenix HTTP v1 matches literal `get "/users", Controller, :index` (and
 `post`/`put`/`patch`/`delete`) registrations, joins literal `scope "/api"`
@@ -1409,7 +1413,7 @@ it), stay non-edges.
 
 | Feature          | TS/JS reference     | Elixir equivalent                                                                                                            |
 | ---------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Module graph     | `import`            | exact `alias`/`import`/`use MyApp.User` and brace aliases `alias MyApp.{User, Role}`                                         |
+| Module graph     | `import`            | Exact and brace imports, qualified calls, captures and structs                                                               |
 | Package identity | workspace packages  | configured `tests.elixir.apps`                                                                                               |
 | Tests            | `tests plan vitest` | `tests plan elixir` over `*_test.exs`; `mix test <path>` from the Mix project root (umbrella child paths stay repo-relative) |
 | HTTP routes      | `server routes`     | Phoenix verb literals, literal `scope` prefixes, and static `resources` macros                                               |

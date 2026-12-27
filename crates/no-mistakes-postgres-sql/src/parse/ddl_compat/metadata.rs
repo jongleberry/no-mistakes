@@ -5,6 +5,10 @@ use sqlparser::parser::{Parser, ParserError};
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 
 pub(super) fn validate(code: &[TokenWithSpan]) -> bool {
+    if matches!(code, [first, second, ..] if super::word(first, "ALTER") && super::word(second, "TABLE"))
+    {
+        return super::super::lenient::column_storage(code);
+    }
     let mut parser = Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(code.to_vec());
     parse(&mut parser)
         .and_then(|()| expect_end(&mut parser))

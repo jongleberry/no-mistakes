@@ -403,3 +403,37 @@ fn set_schema_rewrites_to_search_path_and_rejects_malformed_forms() {
         assert!(parse_postgres_sql(invalid).is_err(), "{invalid}");
     }
 }
+
+#[test]
+fn dump_column_settings_and_grouping_aliases_parse_together() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/ddl-compat/dump-settings.sql"
+    ));
+    let statements = parse_postgres_sql(sql).unwrap();
+    assert_eq!(statements.len(), sql.lines().count());
+    assert!(matches!(statements[0], Statement::CreateExtension(_)));
+    assert!(crate::extract_migration_facts(sql)
+        .unanalyzable_statements
+        .is_empty());
+    for statement in parse_postgres_sql_with_function_sources(sql) {
+        assert!(statement.complete);
+        assert!(statement.recovery_failure.is_none());
+    }
+}
+
+#[test]
+fn malformed_settings_do_not_change_extension_or_qualified_column_recovery() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/ddl-compat/dump-settings-invalid.sql"
+    ));
+    let failures = crate::extract_migration_facts(sql).unanalyzable_statements;
+    assert_eq!(
+        failures
+            .iter()
+            .map(|failure| failure.line)
+            .collect::<Vec<_>>(),
+        [2, 3, 4, 5]
+    );
+}

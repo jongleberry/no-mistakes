@@ -217,19 +217,15 @@ fn postgres_sql_statement_policy_accepts_supported_forms_but_still_bans_create_t
             .contains("CREATE TABLE"),
         "{report}"
     );
-    let mut advisory_targets = report["advisories"]
+    let advisory_targets = report["advisories"]
         .as_array()
         .unwrap()
         .iter()
         .map(|advisory| advisory["target"].as_str().unwrap())
         .collect::<Vec<_>>();
-    advisory_targets.sort_unstable();
     assert_eq!(
         advisory_targets,
-        [
-            "CREATE EXTENSION IF NOT EXISTS vector SCHEMA public",
-            "CREATE USER supabase_auth_admin NOINHERIT CREATEROLE LOGIN NOREPLICATION",
-        ],
+        ["CREATE USER supabase_auth_admin NOINHERIT CREATEROLE LOGIN NOREPLICATION"],
         "{report}"
     );
 }
@@ -336,20 +332,20 @@ fn valid_schema_utility_compatibility_is_shared_by_both_rules() {
     assert!(output.status.success(), "{report}");
     assert_eq!(report["rules"], serde_json::json!([]));
     let advisories = report["advisories"].as_array().unwrap();
-    assert_eq!(advisories.len(), 4, "{report}");
+    assert_eq!(advisories.len(), 2, "{report}");
     for rule in [RULE, "postgres-require-named-constraints"] {
         let own: Vec<_> = advisories
             .iter()
             .filter(|finding| finding["rule"] == rule)
             .collect();
-        assert_eq!(own.len(), 2, "{report}");
-        for kind in ["CREATE EXTENSION", "CREATE USER"] {
-            assert!(
-                own.iter()
-                    .any(|finding| finding["target"].as_str().unwrap().starts_with(kind)),
-                "{report}"
-            );
-        }
+        assert_eq!(own.len(), 1, "{report}");
+        assert!(
+            own[0]["target"]
+                .as_str()
+                .unwrap()
+                .starts_with("CREATE USER"),
+            "{report}"
+        );
     }
     assert!(advisories
         .iter()

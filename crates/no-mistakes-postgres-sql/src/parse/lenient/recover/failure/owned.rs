@@ -10,6 +10,9 @@ use std::ops::ControlFlow;
 
 pub(super) fn reject(statement: &Statement, original: Option<&[TokenWithSpan]>) -> bool {
     grammar(statement)
+        // Keep a native extension AST only for a complete, valid source chunk.
+        || matches!(statement, Statement::CreateExtension(_))
+            && original.is_none_or(|tokens| !super::unsupported::valid(tokens))
         || matches!(statement, Statement::Vacuum(_))
             && original.is_some_and(|tokens| !super::unsupported::quiet(tokens))
         || reserved_name(statement)
@@ -34,10 +37,7 @@ pub(super) fn multi_row_fetch(statement: &Statement) -> bool {
 
 fn grammar(statement: &Statement) -> bool {
     match statement {
-        Statement::CreateAggregate(_)
-        | Statement::CreateRule(_)
-        | Statement::CreateExtension(_)
-        | Statement::CreateUser(_) => true,
+        Statement::CreateAggregate(_) | Statement::CreateRule(_) | Statement::CreateUser(_) => true,
         Statement::CreateRole(role) => role.keyword == RoleKeyword::Group,
         Statement::Drop {
             object_type: ObjectType::Group,

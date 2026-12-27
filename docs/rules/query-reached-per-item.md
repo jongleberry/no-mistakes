@@ -30,8 +30,12 @@ A comparator such as `store.Less` passed to
 `sort.Slice` still needs review when the call target is unknown. Python
 `map` and `filter` defer callbacks until iteration. Advancing an iterator can resume
 a generator that runs a query. Dynamic code passed to `eval` or `exec` can
-also hide a query. Unproven calls follow
-`options.unanalyzable`.
+also hide a query. Unproven calls follow `options.unanalyzable`.
+
+The rule identifies ordinary built-ins and formatting functions from the
+callee. It does not infer runtime methods on every argument. A query hidden
+inside a custom Python `__str__` or Go `String` method can go undetected
+when called implicitly by `str(item)` or `fmt.Sprint(item)`.
 
 A whole-chunk read can map each row to a label. Both `row.active ? "yes" : "no"`
 and an equivalent `if/else` with two direct returns preserve that relationship.

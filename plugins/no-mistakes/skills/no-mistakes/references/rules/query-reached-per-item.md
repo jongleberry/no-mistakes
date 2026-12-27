@@ -740,6 +740,9 @@ containing only clean calls also stays clean.
   construction, but defers its body. Explicit iterator advances (`next`,
   `anext`) can resume unknown generator code. These and dynamic `exec` and
   `eval` calls remain unproven. Lambda parameters can shadow imports.
+  Nested writes through `global` or `nonlocal` prevent a unique import
+  match. A callback that yields constructs a generator, so the callback
+  body stays unproven.
 - In Go, import paths identify supported standard library functions, including
   aliases such as `import f "fmt"` followed by `f.Sprint(item)`. A function
   or variable declared in another selected file of the same package can
@@ -750,6 +753,12 @@ containing only clean calls also stays clean.
   `options.unanalyzable`. JSON encoding and decoding can invoke custom
   methods. Calls such as `json.Marshal(value)` therefore need proof, while
   `json.Valid(data)` stays clean. Configured effect targets take priority.
+
+These bindings do not identify implicit calls to user code through ordinary
+formatting or conversion. When debugging a missing query, inspect custom
+Python `__str__` or `__len__` methods and Go `String`, `Format` or `Error`
+methods. To make a database effect visible, call the configured target
+explicitly before formatting the result.
 
 See the saved fixtures in
 `test-cases/rules/query-reached-per-item/language-call-policy/` and the unit

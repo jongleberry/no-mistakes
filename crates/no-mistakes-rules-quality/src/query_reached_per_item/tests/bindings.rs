@@ -231,3 +231,26 @@ fn go_shadowing_is_package_scoped() {
         serde_json::to_string_pretty(&findings).unwrap()
     );
 }
+
+#[test]
+fn nested_writes_and_generator_callbacks_cannot_prove_queries() {
+    let findings = analyze_fixture("python-scopes", "py/rebinding.py");
+    let rows: Vec<_> = findings
+        .iter()
+        .map(|f| (f.line, f.import.as_deref().unwrap(), f.target.is_some()))
+        .collect();
+    assert_eq!(
+        rows,
+        [
+            (19, "query", false),
+            (20, "kept", true),
+            (32, "lookup", false),
+            (36, "<callback>", false),
+            (37, "kept", true),
+        ]
+    );
+    insta::assert_snapshot!(
+        "python_rebinding",
+        serde_json::to_string_pretty(&findings).unwrap()
+    );
+}

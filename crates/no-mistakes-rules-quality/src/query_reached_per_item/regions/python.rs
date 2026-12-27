@@ -160,7 +160,7 @@ impl<'a> Visitor<'a> for PythonVisitor {
     fn visit_expr(&mut self, expr: &'a Expr) {
         match expr {
             Expr::Yield(_) | Expr::YieldFrom(_) => {
-                if let Some(name) = self.fn_stack.last() {
+                if let Some(name) = self.fn_stack.last().filter(|_| !self.deferred_body) {
                     self.scan.generators.insert(name.clone());
                 }
                 walk_expr(self, expr);

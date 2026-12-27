@@ -7,6 +7,8 @@ pub(super) fn shadows(body: &[Stmt], module: bool) -> Vec<String> {
         ..Bindings::default()
     };
     visitor.visit_body(body);
+    visitor.names.extend(visitor.globals);
+    visitor.names.extend(visitor.nonlocals);
     visitor.names
 }
 
@@ -15,9 +17,34 @@ struct Bindings {
     names: Vec<String>,
     module: bool,
     compound: bool,
+    globals: Vec<String>,
+    nonlocals: Vec<String>,
+    module_writes: Vec<String>,
+    enclosing_writes: Vec<String>,
 }
 
 impl Bindings {
+    // Only writes escape. A nested read-only global declaration leaves the
+    // module import usable elsewhere. Propagate writes through nested scopes.
+    fn nested(&mut self, body: &[Stmt]) {
+        let mut inner = Self::default();
+        inner.visit_body(body);
+        for name in inner.names {
+            if inner.globals.contains(&name) {
+                inner.module_writes.push(name);
+            } else if inner.nonlocals.contains(&name) {
+                inner.enclosing_writes.push(name);
+            }
+        }
+        if self.module {
+            self.names.extend(inner.module_writes);
+        } else {
+            self.module_writes.extend(inner.module_writes);
+            self.names.extend(inner.enclosing_writes.iter().cloned());
+            self.enclosing_writes.extend(inner.enclosing_writes);
+        }
+    }
+
     // An unaliased `import functools` or `from functools import reduce` binds
     // the stdlib reduce the scanner models, so it is not a shadow.
     fn import_binding(&mut self, alias: &Alias, stdlib: &str) {
@@ -43,11 +70,15 @@ impl<'a> Visitor<'a> for Bindings {
     fn visit_stmt(&mut self, statement: &'a Stmt) {
         match statement {
             Stmt::FunctionDef(def) => {
+                self.nested(&def.body);
                 if !self.module || self.compound || !def.decorator_list.is_empty() {
                     self.names.push(def.name.to_string());
                 }
             }
-            Stmt::ClassDef(def) => self.names.push(def.name.to_string()),
+            Stmt::ClassDef(def) => {
+                self.nested(&def.body);
+                self.names.push(def.name.to_string());
+            }
             Stmt::Import(stmt) => {
                 for alias in &stmt.names {
                     self.import_binding(alias, "functools");
@@ -68,10 +99,10 @@ impl<'a> Visitor<'a> for Bindings {
                 }
             }
             Stmt::Global(stmt) => self
-                .names
+                .globals
                 .extend(stmt.names.iter().map(ToString::to_string)),
             Stmt::Nonlocal(stmt) => self
-                .names
+                .nonlocals
                 .extend(stmt.names.iter().map(ToString::to_string)),
             _ => {
                 let outer = self.compound;
@@ -117,4 +148,21 @@ pub(super) fn target_names(target: &Expr) -> Vec<String> {
     let mut visitor = Bindings::default();
     visitor.visit_expr(target);
     visitor.names
+}
+
+pub(super) fn yields(body: &Expr) -> bool {
+    struct Probe(bool);
+    impl<'a> Visitor<'a> for Probe {
+        fn visit_expr(&mut self, expr: &'a Expr) {
+            match expr {
+                Expr::Yield(_) | Expr::YieldFrom(_) => self.0 = true,
+                Expr::Lambda(_) => {}
+                _ if !self.0 => walk_expr(self, expr),
+                _ => {}
+            }
+        }
+    }
+    let mut probe = Probe(false);
+    probe.visit_expr(body);
+    probe.0
 }

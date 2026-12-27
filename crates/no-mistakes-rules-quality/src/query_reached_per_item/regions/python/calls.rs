@@ -149,7 +149,7 @@ impl PythonVisitor {
         if let Some(lazy) = callback {
             self.loop_stack.push("each");
             let outer = self.deferred_body;
-            self.deferred_body |= lazy;
+            self.deferred_body |= lazy || super::bindings::yields(&lambda.body);
             self.visit_expr(&lambda.body);
             self.deferred_body = outer;
             self.loop_stack.pop();

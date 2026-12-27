@@ -66,6 +66,8 @@ pub(crate) fn load_projects_from_visible_with_catalog(
 pub(crate) enum DirectoryPolicy<'a> {
     Strict,
     KnownOnly(&'a std::cell::OnceCell<String>),
+    /// Only actual runner selections prove ownership. Flag opaque project lists.
+    Ownership(&'a std::cell::Cell<bool>),
 }
 
 pub(crate) fn load_with_directory_policy(

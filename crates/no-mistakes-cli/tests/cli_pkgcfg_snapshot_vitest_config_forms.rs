@@ -97,6 +97,16 @@ fn vitest_mapping_distinguishes_playwright_globs_and_unknown_selection() {
                 ".no-mistakes.yml",
             ),
             case(
+                "overrides",
+                "test-cases/rules/vitest-project-mapping/playwright-overrides",
+                ".no-mistakes.yml",
+            ),
+            case(
+                "opaque",
+                "test-cases/rules/vitest-project-mapping/playwright-opaque",
+                ".no-mistakes.yml",
+            ),
+            case(
                 "unknown",
                 "test-cases/rules/vitest-project-mapping/playwright-unknown",
                 ".no-mistakes.yml",

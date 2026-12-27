@@ -1,3 +1,4 @@
+use super::Options;
 use crate::codebase::playwright_facts::test_patterns::Patterns;
 use crate::integration_tests::project_config::prefix_globs;
 use std::path::Path;
@@ -15,8 +16,10 @@ pub(super) fn materialize_patterns(
         globs.insert(0, "**/*".to_string());
     }
     // Playwright matches a pattern as written, so "./x" matches nothing there.
-    // Remove these before prefix_globs strips "./" from either matcher.
-    globs.retain(|glob| !glob.starts_with("./"));
+    // An ignore must stay so here, or it drops specs that Playwright runs.
+    if !include {
+        globs.retain(|glob| !glob.starts_with("./"));
+    }
     let mut result = prefix_globs(root, test_dir, &globs);
     if patterns.regexes.is_empty() {
         return result;
@@ -37,16 +40,26 @@ pub(super) fn effective(
     test_ignore: Option<Patterns>,
     directory_unknown: bool,
     unproved_binding: bool,
+    ownership: bool,
 ) -> (Patterns, Patterns) {
     // Root discovery can recover the first argument of a merged defineConfig.
     // Later arguments may override either matcher, even in a named project.
     if directory_unknown && unproved_binding {
         return (super::projects::default_test_match(), Patterns::default());
     }
-    let include = test_match
+    let mut include = test_match
         .or_else(|| root.test_match.clone())
         .unwrap_or_else(super::projects::default_test_match);
-    let ignore = Patterns::project_ignore(root.test_ignore.clone(), test_ignore, directory_unknown);
+    if ownership {
+        // Discovery may widen a match, but prefix_globs stripping "./"
+        // must not turn a nonmatching include into proof.
+        include.globs.retain(|glob| !glob.starts_with("./"));
+    }
+    let ignore = Patterns::project_ignore(
+        root.test_ignore.clone(),
+        test_ignore,
+        directory_unknown || ownership,
+    );
     (include, ignore)
 }
 
@@ -100,3 +113,56 @@ pub(super) const DEFAULT_TEST_MATCH: &[&str] = &[
     "**/*.test.mjs",
     "**/*.test.cjs",
 ];
+
+pub(super) fn merge_project(
+    config_dir: &Path,
+    root: &Options,
+    project: Option<Options>,
+    directory_unknown: bool,
+    unproved_binding: bool,
+    ownership: bool,
+) -> PlaywrightProject {
+    let has_project = project.is_some();
+    let project = project.unwrap_or_default();
+    let runner_project_arg = project.name.clone();
+    let mut deadlines = if has_project { &project } else { root }.deadlines.clone();
+    if has_project {
+        let path = root
+            .deadlines
+            .case
+            .as_ref()
+            .map(|declaration| declaration.path.clone())
+            .unwrap_or_default();
+        deadlines.inherit_missing(
+            &root.deadlines,
+            crate::integration_tests::types::DeadlineInheritance {
+                path,
+                project: project.name.clone(),
+            },
+        );
+    }
+    let (test_match, test_ignore) = effective(
+        root,
+        project.test_match,
+        project.test_ignore,
+        directory_unknown,
+        unproved_binding,
+        ownership,
+    );
+    PlaywrightProject {
+        dependencies: project.dependencies.unwrap_or_default(),
+        policy_name: project.name.or_else(|| root.name.clone()),
+        runner_project_arg,
+        name_unresolved: project.name_unresolved,
+        storage_state: project.storage_state.effective(&root.storage_state),
+        deadlines,
+        config_dir: config_dir.to_path_buf(),
+        test_dir: project
+            .test_dir
+            .or_else(|| root.test_dir.clone())
+            .unwrap_or_else(|| ".".to_string()),
+        test_match,
+        test_ignore,
+        directory_unknown,
+    }
+}

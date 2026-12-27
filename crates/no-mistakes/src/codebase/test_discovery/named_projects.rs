@@ -1,4 +1,5 @@
-use super::projects::runner_projects_lossy_from_visible;
+mod ownership;
+use super::projects;
 use super::types::TestRunner;
 use super::{compile_project_filter, resolve_tsconfig_lossy, ProjectTestFilter};
 use crate::codebase::playwright_facts::paths::proof_globs;
@@ -39,6 +40,7 @@ pub(crate) struct NamedProjects {
     projects: Vec<(Option<String>, ProjectFiles)>,
     /// Vitest configs that were not fully read, with the line of the first gap.
     unresolved: BTreeMap<PathBuf, u32>,
+    unknown_projects: bool,
 }
 
 pub(crate) enum Ownership {
@@ -80,8 +82,30 @@ impl NamedProjects {
         visible: &[PathBuf],
         tsconfig: &TsConfig,
     ) -> Self {
+        let unknown = std::cell::Cell::new(false);
         let (projects, unresolved) = with_unresolved_vitest_projects(|| {
-            runner_projects_lossy_from_visible(root, config, runner, visible, tsconfig)
+            if runner != TestRunner::Playwright
+                || !config
+                    .rule_configured(no_mistakes_rules_testing::vitest_project_mapping::RULE_ID)
+            {
+                return projects::runner_projects_lossy_from_visible(
+                    root, config, runner, visible, tsconfig,
+                );
+            }
+            let catalog =
+                crate::codebase::ts_resolver::TsConfigCatalog::forced(root, tsconfig.clone(), None);
+            projects::scopes_with_policy(
+                root,
+                config,
+                runner,
+                visible,
+                &catalog,
+                crate::integration_tests::project_config::DirectoryPolicy::Ownership(&unknown),
+            )
+            .unwrap_or_else(|_| {
+                unknown.set(true);
+                projects::explicit_policy_projects(root, config, runner)
+            })
         });
         let projects = projects
             .into_iter()
@@ -110,6 +134,7 @@ impl NamedProjects {
         Self {
             projects,
             unresolved,
+            unknown_projects: unknown.get(),
         }
     }
 
@@ -121,38 +146,6 @@ impl NamedProjects {
         self.projects
             .iter()
             .any(|(project, _)| project.as_deref() == Some(name))
-    }
-
-    /// Unnamed projects own files too. A planning fallback alone is not proof
-    /// that the runner selects a file.
-    pub(crate) fn ownership(&self, path: &Path, rel: &str) -> Ownership {
-        let mut result = Ownership::Excluded;
-        for (_, files) in &self.projects {
-            match files {
-                ProjectFiles::Directory(directory) => {
-                    if directory.patterns.may_match(path) {
-                        result = Ownership::Possible;
-                    }
-                }
-                ProjectFiles::Filter {
-                    filter,
-                    confirmed,
-                    proof,
-                } => {
-                    let selected = match proof {
-                        Some(globs) => globs.0.is_match(rel) && !globs.1.is_match(rel),
-                        None => filter.is_match(rel),
-                    };
-                    if selected {
-                        if *confirmed || filter.matches_after_fallback(rel) {
-                            return Ownership::Confirmed;
-                        }
-                        result = Ownership::Possible;
-                    }
-                }
-            }
-        }
-        result
     }
 
     pub(crate) fn is_match(

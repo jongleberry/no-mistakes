@@ -25,7 +25,9 @@ test. Files selected by a Playwright project and files that import the
 `testIgnore` pattern can therefore leave a spec without an owner.
 A single star in a Playwright glob matches within one path segment. If a
 dynamic Playwright setting could change a finding, the check reports
-incomplete selection for that file.
+incomplete selection for that file. This includes a project list computed
+at runtime. A project's own `testIgnore` replaces the root value, so an
+empty list can restore a spec excluded by the root.
 
 ## Valid example
 

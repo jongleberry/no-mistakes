@@ -64,7 +64,7 @@ pub(crate) fn check_with_files_and_catalog(
             Ownership::Confirmed => {}
             Ownership::Excluded => confirmed.push(finding),
             Ownership::Possible => {
-                let message = "Cannot determine whether Playwright selects this file. Use static testDir, testMatch and testIgnore settings.".to_string();
+                let message = "Cannot determine whether Playwright selects this file. Use static projects, testDir, testMatch and testIgnore settings.".to_string();
                 if let Some(session) = session {
                     session.record_check_failure(CheckFailure {
                         consumer: RULE_ID.to_string(),

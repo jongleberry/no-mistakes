@@ -56,6 +56,7 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
     resolver: &dyn ImportResolution,
     policy: crate::integration_tests::project_config::DirectoryPolicy<'_>,
 ) -> Result<ParsedPlaywrightConfig> {
+    use crate::integration_tests::project_config::DirectoryPolicy;
     let bindings = shared::top_level_object_bindings(program);
     let Some(root_object) = shared::default_export_object(program, &bindings) else {
         // A missing import is an unresolved selection, not a default project.
@@ -65,6 +66,9 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
                 line,
                 UnresolvedPlaywrightCause::Import,
             );
+        }
+        if let DirectoryPolicy::Ownership(unknown) = policy {
+            unknown.set(true);
         }
         return Ok(ParsedPlaywrightConfig::default());
     };
@@ -79,8 +83,27 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
     if let Some((line, cause)) = unresolved {
         crate::integration_tests::runner_config::record_unresolved_projects(path, line, cause);
     }
-    let merge =
-        |project, known: bool| merge_project(config_dir, &root_options, project, !known, uncertain);
+    let ownership = matches!(policy, DirectoryPolicy::Ownership(_));
+    if let DirectoryPolicy::Ownership(unknown) = policy {
+        if uncertain || unresolved.is_some() {
+            unknown.set(true);
+            // An opaque list must not invent a root project. Known entries
+            // in a partly read array can still prove their own matches.
+            if uncertain || project_options.is_empty() {
+                return Ok(parsed);
+            }
+        }
+    }
+    let merge = |project, known: bool| {
+        patterns::merge_project(
+            config_dir,
+            &root_options,
+            project,
+            !known,
+            uncertain,
+            ownership,
+        )
+    };
     let mut any_unknown_dir = false;
     if project_options.is_empty() {
         let known = projects::effective_directory_known(
@@ -119,56 +142,6 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
     Ok(parsed)
 }
 
-fn merge_project(
-    config_dir: &Path,
-    root: &Options,
-    project: Option<Options>,
-    directory_unknown: bool,
-    unproved_binding: bool,
-) -> PlaywrightProject {
-    let has_project = project.is_some();
-    let project = project.unwrap_or_default();
-    let runner_project_arg = project.name.clone();
-    let mut deadlines = if has_project { &project } else { root }.deadlines.clone();
-    if has_project {
-        let path = root
-            .deadlines
-            .case
-            .as_ref()
-            .map(|declaration| declaration.path.clone())
-            .unwrap_or_default();
-        deadlines.inherit_missing(
-            &root.deadlines,
-            crate::integration_tests::types::DeadlineInheritance {
-                path,
-                project: project.name.clone(),
-            },
-        );
-    }
-    let (test_match, test_ignore) = patterns::effective(
-        root,
-        project.test_match,
-        project.test_ignore,
-        directory_unknown,
-        unproved_binding,
-    );
-    PlaywrightProject {
-        dependencies: project.dependencies.unwrap_or_default(),
-        policy_name: project.name.or_else(|| root.name.clone()),
-        runner_project_arg,
-        name_unresolved: project.name_unresolved,
-        storage_state: project.storage_state.effective(&root.storage_state),
-        deadlines,
-        config_dir: config_dir.to_path_buf(),
-        test_dir: project
-            .test_dir
-            .or_else(|| root.test_dir.clone())
-            .unwrap_or_else(|| ".".to_string()),
-        test_match,
-        test_ignore,
-        directory_unknown,
-    }
-}
 pub(crate) struct GraphProjectOptions {
     pub(crate) projects: Vec<Options>,
     pub(crate) unresolved: Option<(u32, UnresolvedPlaywrightCause)>,

@@ -736,8 +736,8 @@ with custom executor names. See the [migration notes](migrations/explicit-postgr
 
 Opt-in bounded Playwright test deadline policy. Options: `max`, `fixtureMax`,
 `unknownValues`, `configUnknownValues`, `registrationPackages`, `exportRoles`,
-`configFiles`, and `banOverrides`.
-The override ban can also cover injected or locally wrapped test objects
+`configFiles`, `banOverrides`, and `overrideTestNames`.
+With `overrideTestNames`, the ban also covers injected or locally wrapped test objects
 that lack a recognizable import.
 `banOverrides` defaults to false. Set it to true to report every admitted test
 deadline override, including values within the cap and bare `setTimeout` or

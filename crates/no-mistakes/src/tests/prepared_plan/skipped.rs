@@ -70,8 +70,33 @@ pub(super) fn warning(
 }
 
 impl PreparedTestPlanRequest {
-    pub(crate) fn skipped_warning(&self) -> Option<&Warning> {
-        self.graph.get()?.as_ref().ok()?.skipped_warning.as_ref()
+    pub(crate) fn skipped_warnings(&self) -> Vec<Warning> {
+        if let Some(warning) = self
+            .graph
+            .get()
+            .and_then(|graph| graph.as_ref().ok())
+            .and_then(|graph| graph.skipped_warning.as_ref())
+        {
+            return vec![warning.clone()];
+        }
+        if self.config.filesystem.follow_build_output
+            || !super::javascript_dependency_framework(self.args.framework)
+        {
+            return Vec::new();
+        }
+        use crate::codebase::ts_source::{
+            build_output_source, relative_slash_path, BUILD_OUTPUT_SKIPPED,
+        };
+        self.changed_files
+            .iter()
+            .filter(|path| build_output_source(&self.root, path))
+            .map(|path| Warning {
+                r#type: "build-output-imports-skipped".into(),
+                file: relative_slash_path(&self.root, path),
+                message: BUILD_OUTPUT_SKIPPED.into(),
+                line: None,
+            })
+            .collect()
     }
 }
 

@@ -8,8 +8,10 @@ Tracked TS/JS files in `fixtures` join a dependency query whenever an analyzed
 TS/JS file imports them. Tracked files in build-output folders (`build`,
 `coverage`, `dist`, `target`) are followed only when
 `filesystem.followBuildOutput: true` is set (default `false`); while off,
-queries that report gaps emit one `build-output-imports-skipped` diagnostic with
-the count and setting name without reading those files or changing exit codes.
+queries that report gaps emit `build-output-imports-skipped`. Check
+`partial` before relying on an unused export report for an output file.
+Enable the setting to let `tests plan` and `tests targets` include JS/TS tests
+in those folders under the runner's own rules.
 `tests plan`, `tests impact`, `impacted-checks` and the `testImpact` field of
 `importers --tests` follow these chains. `tests plan` warns about omitted
 build-output imports. `tests impact` omits them silently. The CLI commands

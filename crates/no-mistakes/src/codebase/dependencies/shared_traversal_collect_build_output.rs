@@ -50,15 +50,24 @@ fn build_output_skip_diagnostics(
                 .count_omitted_build_output_imports(expanded, &probe, with_facts)
         }
     };
-    if count == 0 {
+    let detail = if count > 0 {
+        graph::build_output_imports_skipped_message(count)
+    } else if matches!(direction, Direction::Dependents)
+        && roots
+            .iter()
+            .filter_map(NodeId::as_file)
+            .any(|path| crate::codebase::ts_source::build_output_source(&shared.root, path))
+    {
+        crate::codebase::ts_source::UNSCANNED_BUILD_READERS.into()
+    } else {
         return None;
-    }
+    };
     Some(crate::codebase::ts_resolver::TsConfigDiagnostic {
         kind: crate::codebase::ts_resolver::TsConfigDiagnosticKind::BuildOutputImportsSkipped,
         config: None,
         file: None,
         line: None,
-        detail: graph::build_output_imports_skipped_message(count),
+        detail,
         candidates: Vec::new(),
     })
 }

@@ -62,6 +62,7 @@ pub struct CommonJsMount {
 pub struct FileFacts {
     pub commonjs_export: Option<String>,
     pub commonjs_middleware: bool,
+    pub commonjs_forwards: Vec<String>,
     pub commonjs_mounts: Vec<CommonJsMount>,
     pub evidence_only: bool,
     pub reexports: HashMap<String, (String, String)>,

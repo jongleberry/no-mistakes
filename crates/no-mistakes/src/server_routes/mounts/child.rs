@@ -53,3 +53,21 @@ pub(in crate::server_routes) fn commonjs_export(module: &FileFacts) -> Option<St
             .any(|site| &site.parent == name);
     router.then(|| name.clone())
 }
+
+// Forwarding explains which child a warning concerns. It cannot prove a mount.
+pub(super) fn selected(
+    target: Option<&PathBuf>,
+    facts: &HashMap<PathBuf, FileFacts>,
+    resolver: &dyn ImportResolution,
+) -> bool {
+    let Some((path, module)) = target.and_then(|path| facts.get_key_value(path)) else {
+        return false;
+    };
+    !module.evidence_only
+        || module.commonjs_forwards.iter().any(|source| {
+            resolver
+                .resolve(source, path)
+                .and_then(|child| facts.get(&child))
+                .is_some_and(|child| !child.evidence_only)
+        })
+}

@@ -39,9 +39,9 @@ pub(super) fn resolve_mounts_with_resolver<'a>(
                 continue;
             }
             let child = module.and_then(child::commonjs_export);
-            let (Some(child_file), Some(child), Some(prefix)) = (target, child, &mount.prefix)
+            let (Some(child_file), Some(child), Some(prefix)) = (&target, child, &mount.prefix)
             else {
-                if !file.evidence_only || module.is_some_and(|child| !child.evidence_only) {
+                if !file.evidence_only || child::selected(target.as_ref(), facts, resolver) {
                     let message = match mount.prefix {
                         None => "Cannot resolve CommonJS mount prefix",
                         Some(_) => "Cannot resolve CommonJS router export",
@@ -53,7 +53,7 @@ pub(super) fn resolve_mounts_with_resolver<'a>(
             mounts.push(ResolvedMount {
                 parent_file: path.clone(),
                 parent: mount.parent.clone(),
-                child_file,
+                child_file: child_file.clone(),
                 child,
                 prefix: Some(prefix.clone()),
                 hono: false,

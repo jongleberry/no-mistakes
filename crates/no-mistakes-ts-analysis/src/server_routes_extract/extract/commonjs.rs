@@ -88,6 +88,8 @@ pub fn is_client_http_module(source: &str) -> bool {
     )
 }
 
+mod forwarding;
+
 impl super::ServerRouteVisitor<'_> {
     pub(super) fn record_commonjs_export(
         &mut self,
@@ -112,12 +114,13 @@ impl super::ServerRouteVisitor<'_> {
             && assign.operator.is_assign()
             && self.direct_statements.contains(&assign.span);
         let value = assign.right.get_inner_expression();
-        self.facts.commonjs_middleware = direct
+        let function = direct
             && match value {
                 Expression::FunctionExpression(_) | Expression::ArrowFunctionExpression(_) => true,
                 Expression::Identifier(id) => self.const_strings.is_handler(id.name.as_str()),
                 _ => false,
             };
+        self.commonjs_function = function.then_some(assign.span);
         self.facts.commonjs_export = match value {
             Expression::Identifier(id) if direct => Some(id.name.to_string()),
             _ => None,
@@ -126,8 +129,13 @@ impl super::ServerRouteVisitor<'_> {
 
     // A function export can wrap a router. Classify it after visiting the
     // entire file, before a parent-only query drops the child registrations.
-    pub(super) fn classify_commonjs_middleware(&mut self) {
-        self.facts.commonjs_middleware &= self.facts.routes.is_empty()
+    pub(super) fn classify_commonjs_middleware(&mut self, program: &oxc_ast::ast::Program<'_>) {
+        let Some(function) = self.commonjs_function else {
+            return;
+        };
+        self.facts.commonjs_forwards = forwarding::sources(program, function, &self.facts);
+        self.facts.commonjs_middleware = self.facts.commonjs_forwards.is_empty()
+            && self.facts.routes.is_empty()
             && self.facts.mounts.is_empty()
             && self.facts.commonjs_mounts.is_empty();
     }

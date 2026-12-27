@@ -33,8 +33,10 @@ Node API: `serverRouteEdges(options)`.
 
 For a top-level `app.use("/market", auth, require("./goods"), require("./tools"))`,
 check that each router module assigns its router directly to `module.exports`.
-A separate middleware module can export a function directly. If the module
-registers routes or mounts, export the router itself instead of a wrapper.
+A separate middleware module can export a function that calls `next()`.
+For `Cannot resolve CommonJS router export`, check for a wrapper that passes
+the request and response to an import or a `require` inside the function.
+Mount the router module directly to make the prefix visible.
 For `Cannot resolve CommonJS mount source`, pass a literal local module
 path to `require`, including when it follows middleware.
 Both routers inherit the first argument. A local function passed first as

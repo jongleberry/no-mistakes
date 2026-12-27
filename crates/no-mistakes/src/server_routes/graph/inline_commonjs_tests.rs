@@ -79,3 +79,43 @@ fn inline_commonjs_router_warns_for_a_dynamic_source_after_middleware() {
     assert_eq!(warning.line, 5);
     assert_eq!(warning.message, "Cannot resolve CommonJS mount source");
 }
+
+#[test]
+fn inline_commonjs_router_warns_when_a_wrapper_forwards_to_another_module() {
+    for case in [
+        "inline-forward",
+        "inline-body",
+        "inline-bound",
+        "inline-import",
+    ] {
+        let root = fixture(case);
+        let all = analyze_project(&root, None, &[]).unwrap();
+        assert_eq!(all.routes.len(), 1, "{case}");
+        assert_eq!(all.routes[0].route, "/bolts");
+        assert_eq!(all.diagnostics.len(), 1, "{case}");
+        let warning = &all.diagnostics[0];
+        assert_eq!(warning.file, "shop.js");
+        assert_eq!(warning.line, 3);
+        assert_eq!(warning.message, "Cannot resolve CommonJS router export");
+        for file in ["shop.js", "wrap.js", "goods.js"] {
+            let selected = analyze_project(&root, None, &[file.into()]).unwrap();
+            assert_eq!(selected.diagnostics, all.diagnostics, "{case} {file}");
+            if file == "goods.js" {
+                assert_eq!(selected.routes, all.routes);
+            } else {
+                assert!(selected.routes.is_empty());
+            }
+        }
+    }
+}
+
+#[test]
+fn inline_commonjs_router_ignores_unused_imports_in_next_only_middleware() {
+    let root = fixture("inline-next");
+    for filters in [vec![], vec!["goods.js".into()]] {
+        let report = analyze_project(&root, None, &filters).unwrap();
+        assert!(report.diagnostics.is_empty());
+        assert_eq!(report.routes.len(), 1);
+        assert_eq!(report.routes[0].route, "/market/bolts");
+    }
+}

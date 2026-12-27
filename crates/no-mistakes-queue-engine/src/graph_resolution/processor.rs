@@ -46,14 +46,13 @@ pub(super) fn resolve<R: ImportResolverFacade>(
         site.dispatch_read = true;
         let uncertain = module.uncertain_dispatch(processor);
         site.dispatch_uncertain |= uncertain;
-        if processor.referenced_jobs.is_empty() {
+        if processor.referenced_jobs.is_empty() || processor.processes_other_names {
             site.wildcard = true;
             if module.selects_default(processor) && processor.tracked_default_job && !uncertain {
-                result.all.push(file);
+                result.all.push(file.clone());
             } else {
                 site.dispatch_uncertain = true;
             }
-            continue;
         }
         for job in &processor.referenced_jobs {
             targets.entry(job.clone()).or_default().push(file.clone());
@@ -94,5 +93,5 @@ fn adopt_processor_jobs(site: &mut WorkerSite, facts: &HashMap<PathBuf, FileFact
     site.jobs = jobs;
     // Unknown dispatch prevents unmatched-producer findings without
     // inventing worker edges for jobs outside the literal set.
-    site.wildcard = module.uncertain_dispatch(processor);
+    site.wildcard = site.dispatch_uncertain || site.accepts_all_jobs(processor);
 }

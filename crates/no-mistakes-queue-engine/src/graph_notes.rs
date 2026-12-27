@@ -129,3 +129,39 @@ fn processor_warning(
         || (worker.site.jobs.is_empty() && !worker.site.accepts_all_jobs(processor)))
     .then_some("cannot determine job dispatch in queue worker processor")
 }
+
+/// Report once per uncertain worker, only if another name lacks a proven handler.
+pub(crate) fn abstentions(
+    root: &Path,
+    facts: &HashMap<PathBuf, FileFacts>,
+    workers: &[InternalWorker],
+    scope: &dyn crate::TestScopeMatcher,
+    queues: &std::collections::HashSet<crate::types::QueueKey>,
+) -> Vec<Diagnostic> {
+    workers
+        .iter()
+        .filter(|worker| {
+            worker.site.wildcard
+                && worker
+                    .queue
+                    .as_ref()
+                    .is_some_and(|queue| queues.contains(queue))
+                && crate::file_scope::worker_in_scope(root, worker, scope)
+                && !scope.is_match(root, &worker.site.file)
+                && (processor_warning(worker, facts).is_some()
+                    || facts.get(&worker.site.file).is_some_and(|file| {
+                        file.unresolved_processor_paths
+                            .iter()
+                            .any(|path| path.worker_line == worker.site.line)
+                    }))
+        })
+        .map(|worker| Diagnostic {
+            kind: DiagnosticKind::CheckAbstention,
+            severity: Severity::Warning,
+            file: relative_string(root, &worker.site.file),
+            line: worker.site.line,
+            message: "unmatched-producer was not judged because queue worker dispatch is uncertain"
+                .into(),
+        })
+        .collect()
+}

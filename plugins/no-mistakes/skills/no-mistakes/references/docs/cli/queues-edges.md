@@ -46,11 +46,12 @@ when a processor starts with a guard such as
 `if (job.name !== EMAIL) return` and `EMAIL` resolves to an imported
 string. Resolving that name leaves any other processor’s fallback intact.
 
-A literal filter limits the graph to the names it matches. The analyzer
-does not infer that a `default` branch processes other jobs or that code
-after an `if` runs for every name. A fallback that saves the job and one
-that immediately returns can therefore produce the same edges. Other
-names can appear unmatched even when the fallback processes them.
+An `else if` that compares another name adds a match. For other names the
+analyzer follows the final `else`, switch `default` (including fallthrough)
+and reachable common statements. For example, after
+`if (job.name === SEND) return send(job.data)`, a call to `save(job.data)`
+handles the remaining jobs. A throw, bare return or empty branch alone
+adds no handlers. A switch `break` can still reach common processing.
 
 Other uses of the name make dispatch uncertain. Examples include a lookup
 like `handlers[job.name]`, a computed key that could read the name, or

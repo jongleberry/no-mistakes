@@ -390,11 +390,11 @@ fn processor_scope_and_declaration_order_preserve_dispatch_coverage() {
             expected.push(format!("{source}-{form}"));
         }
     }
-    // Main uses the initial string even after reassignment or with fallback
-    // work (#10106). Only the new guard requires a stable binding.
+    // Every nested example ends in common processing. Only direct filters
+    // and external processors without a handling fallback exclude invoices.
     for source in ["stable", "variable", "changed"] {
-        for form in ["equal", "fallback", "cases", "handles", "throws"] {
-            for suffix in ["", "-named", "-callback", "-external"] {
+        for form in ["equal", "cases", "throws"] {
+            for suffix in ["", "-external"] {
                 expected.push(format!("{source}-{form}{suffix}"));
             }
         }

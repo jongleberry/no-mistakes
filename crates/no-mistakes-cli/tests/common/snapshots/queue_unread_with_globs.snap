@@ -40,7 +40,9 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "queues-check: src/orders.ts:9 unmatched-worker-unresolved-producers was not judged because src/job-names.ts, src/processors/labels.ts, src/processors/receipts.ts could not be read"
+        "queues-check: src/labels.ts:8 unmatched-producer was not judged because queue worker dispatch is uncertain",
+        "queues-check: src/orders.ts:9 unmatched-worker-unresolved-producers was not judged because src/job-names.ts, src/processors/labels.ts, src/processors/receipts.ts could not be read",
+        "queues-check: src/receipts.ts:7 unmatched-producer was not judged because queue worker dispatch is uncertain"
       ]
     }
   },

@@ -68,35 +68,92 @@ fn processor_body(visitor: &QueueVisitor<'_>) -> bool {
         || visitor.active_processor == visitor.function_stack.last().copied()
 }
 
-// A nested callable cannot establish coverage for its enclosing processor.
-// Only the processor body can rule out work for names outside the dispatch.
+// Follow a name different from every known comparison. A break resumes
+// after the switch, whereas a return also rules out later common work.
+#[derive(PartialEq)]
+enum Flow {
+    Next,
+    Break,
+    Exit,
+    Process,
+}
+
 pub(crate) fn has_fallback(visitor: &QueueVisitor<'_>, body: &FunctionBody<'_>) -> bool {
-    if !processor_body(visitor) {
-        return true;
-    }
-    body.statements.iter().any(|stmt| match stmt {
-        Statement::VariableDeclaration(vars) => {
-            vars.kind != oxc_ast::ast::VariableDeclarationKind::Const
-                || vars.declarations.iter().any(|decl| {
-                    !matches!(&decl.id, oxc_ast::ast::BindingPattern::BindingIdentifier(_))
-                        || !matches!(&decl.init, Some(Expression::StaticMemberExpression(member))
-                            if member.property.name == "data" && visitor.tracks_job_object(&member.object))
-                })
-        }
+    !visitor.job_frames.is_empty()
+        && processor_body(visitor)
+        && visitor.entry_guard.is_none()
+        && flow(visitor, &body.statements) == Flow::Process
+}
+
+fn flow(visitor: &QueueVisitor<'_>, statements: &[Statement<'_>]) -> Flow {
+    statements
+        .iter()
+        .map(|stmt| step(visitor, stmt))
+        .find(|result| *result != Flow::Next)
+        .unwrap_or(Flow::Next)
+}
+
+fn step(visitor: &QueueVisitor<'_>, stmt: &Statement<'_>) -> Flow {
+    match stmt {
+        Statement::BlockStatement(block) => flow(visitor, &block.body),
         Statement::IfStatement(branch) => {
-            !matches!(branch.test.get_inner_expression(), Expression::BinaryExpression(test)
+            if matches!(branch.test.get_inner_expression(), Expression::BinaryExpression(test)
                 if matches!(test.operator, BinaryOperator::Equality | BinaryOperator::StrictEquality)
                     && (visitor.tracks_job_name(&test.left) || visitor.tracks_job_name(&test.right)))
-                || branch.alternate.as_ref().is_some_and(|alt| !exits_without_work(visitor, alt))
+            {
+                branch
+                    .alternate
+                    .as_ref()
+                    .map_or(Flow::Next, |other| step(visitor, other))
+            } else {
+                // An unrelated condition can bypass the following statements.
+                Flow::Exit
+            }
         }
-        Statement::SwitchStatement(switch) => {
-            !visitor.tracks_job_name(&switch.discriminant)
-                || switch.cases.iter().any(|case| {
-                    case.test.is_none()
-                        && !matches!(case.consequent.as_slice(), [only]
-                            if exits_without_work(visitor, only) || matches!(only, Statement::BreakStatement(_)))
-                })
+        Statement::SwitchStatement(switch) if visitor.tracks_job_name(&switch.discriminant) => {
+            for case in switch.cases.iter().skip_while(|case| case.test.is_some()) {
+                match flow(visitor, &case.consequent) {
+                    Flow::Next => continue,
+                    Flow::Break => break,
+                    result => return result,
+                }
+            }
+            Flow::Next
         }
-        _ => !exits_without_work(visitor, stmt),
-    })
+        Statement::BreakStatement(_) => Flow::Break,
+        Statement::ThrowStatement(_) => Flow::Exit,
+        Statement::ReturnStatement(ret) => {
+            if ret
+                .argument
+                .as_ref()
+                .is_some_and(|expr| processes_data(visitor, expr))
+            {
+                Flow::Process
+            } else {
+                Flow::Exit
+            }
+        }
+        Statement::ExpressionStatement(expr) if processes_data(visitor, &expr.expression) => {
+            Flow::Process
+        }
+        _ => Flow::Next,
+    }
+}
+
+fn processes_data(visitor: &QueueVisitor<'_>, expr: &Expression<'_>) -> bool {
+    match expr.get_inner_expression() {
+        Expression::AwaitExpression(wait) => processes_data(visitor, &wait.argument),
+        Expression::CallExpression(call) => {
+            if matches!(&call.callee, Expression::StaticMemberExpression(member)
+                if matches!(&member.object, Expression::Identifier(id) if id.name == "console"))
+            {
+                return false;
+            }
+            call.arguments.iter().filter_map(|arg| arg.as_expression()).any(|value| {
+                matches!(value.get_inner_expression(), Expression::StaticMemberExpression(member)
+                    if member.property.name == "data" && visitor.tracks_job_object(&member.object))
+            })
+        }
+        _ => false,
+    }
 }

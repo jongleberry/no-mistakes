@@ -82,7 +82,7 @@ pub struct WorkerSite {
 
 impl WorkerSite {
     pub(crate) fn accepts_all_jobs(&self, processor: &super::FileFacts) -> bool {
-        self.jobs.is_empty()
+        (self.jobs.is_empty() || processor.processes_other_names)
             && self
                 .processor_specifier
                 .as_ref()

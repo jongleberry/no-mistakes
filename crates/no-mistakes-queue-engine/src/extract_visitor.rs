@@ -64,7 +64,6 @@ pub(super) struct QueueVisitor<'a> {
     pub wait_aliases: FxHashMap<SymbolId, u32>,
     pub current_case: Option<String>,
     pub entry_guard: Option<u32>,
-    pub dispatch_fallback: bool,
     pub sweep_labels: Vec<String>,
     pub single_flight: super::single_flight::State,
     pub namespace_imports: HashMap<String, String>,

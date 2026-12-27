@@ -9,6 +9,14 @@ complete list; structured output keeps one entry per finding.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/queues-check.md)
 
+## Processor dispatch
+
+A chain of job-name comparisons leaves other producers unmatched unless
+the processor also handles those names. An unreadable dispatch such as
+a whole-job handoff can hide a handler. When that uncertainty prevents
+a finding, the check warns that `unmatched-producer` was not judged.
+A processor that reads only the payload accepts all names without a warning.
+
 ## Shared processors
 
 Each queue that registers a shared local processor is checked against all

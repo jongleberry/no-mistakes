@@ -275,6 +275,9 @@ fn worker_dispatch_reads_distinguish_observations_from_escapes() {
     assert_eq!(warnings, expected);
 }
 
+const DISPATCH_ABSTENTION: &str =
+    "unmatched-producer was not judged because queue worker dispatch is uncertain";
+
 #[test]
 fn nested_job_escapes_warn_without_erasing_literal_edges() {
     let report = analyze_project(&fixture("nested-job-escape"), None, &[]).unwrap();
@@ -308,6 +311,12 @@ fn nested_job_escapes_warn_without_erasing_literal_edges() {
     let mut expected = files.map(|file| (file, dispatch)).to_vec();
     expected[..3].fill(("imports.ts", dispatch));
     expected.extend([("wrappers.ts", "cannot determine queue processor path"); 2]);
+    let abstentions: Vec<_> = expected
+        .iter()
+        .map(|(file, _)| (*file, DISPATCH_ABSTENTION))
+        .collect();
+    expected.extend(abstentions);
+    expected.sort_unstable();
     assert_eq!(warnings, expected);
 }
 
@@ -365,8 +374,10 @@ fn wrapped_callbacks_keep_literal_links_without_implying_queue_wide_dispatch() {
                 .collect::<Vec<_>>();
             let expected = if wrapper == "identity" {
                 vec![]
-            } else {
+            } else if filtered {
                 vec!["cannot determine queue processor path"]
+            } else {
+                vec!["cannot determine queue processor path", DISPATCH_ABSTENTION]
             };
             assert_eq!(warnings, expected, "{case}");
         }

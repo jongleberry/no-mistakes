@@ -39,10 +39,10 @@ pub fn build_report_and_relationships<S: TestScopeMatcher>(
     );
     let field_only = crate::factory_resolve::field_only_queue_names(facts);
     let mut relationships = Vec::new();
-    let (mut check, single_flight_diagnostics) =
+    let mut unjudged = std::collections::HashSet::new();
+    let (mut check, mut report_diagnostics) =
         crate::single_flight::findings(root, &producer_index, &workers, test_scope);
-    let mut report_diagnostics = diagnostics(root, facts, &producers, &workers, test_scope);
-    report_diagnostics.extend(single_flight_diagnostics);
+    report_diagnostics.extend(diagnostics(root, facts, &producers, &workers, test_scope));
     for (job, producers_for_job) in &producer_index {
         let workers_for_job = worker_index.get(job).cloned().unwrap_or_default();
         if workers_for_job.is_empty() && !wildcards.contains(&checks::queue_key(job)) {
@@ -64,6 +64,10 @@ pub fn build_report_and_relationships<S: TestScopeMatcher>(
             test_scope,
         );
         if let Some((producers_in, workers_in)) = scoped {
+            let live = |p: &&InternalProducer| !test_scope.is_match(root, &p.site.file);
+            if workers_in.is_empty() && producers_in.iter().any(live) {
+                unjudged.insert(checks::queue_key(job));
+            }
             add_matched_job(
                 root,
                 job,
@@ -74,6 +78,9 @@ pub fn build_report_and_relationships<S: TestScopeMatcher>(
             );
         }
     }
+    report_diagnostics.extend(crate::graph_notes::abstentions(
+        root, facts, &workers, test_scope, &unjudged,
+    ));
     check.extend(checks::unmatched_workers(
         root,
         &workers,

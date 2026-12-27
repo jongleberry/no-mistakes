@@ -12,7 +12,17 @@ use oxc_syntax::operator::UnaryOperator;
 const GLOBAL_PROCESS_ROOTS: [&str; 4] = ["globalThis", "global", "self", "window"];
 
 fn is_process_module(specifier: &str) -> bool {
-    matches!(specifier, "process" | "node:process")
+    matches!(
+        specifier,
+        "process" | "node:process" | "module" | "node:module"
+    )
+}
+
+fn may_load_process_module(expr: &Expression<'_>) -> bool {
+    match unwrap_ts_wrappers(expr) {
+        Expression::StringLiteral(lit) => is_process_module(&js_literal(lit)),
+        _ => true,
+    }
 }
 
 impl Collector<'_, '_> {
@@ -22,11 +32,21 @@ impl Collector<'_, '_> {
                 .other_imports()
                 .values()
                 .any(|imp| is_process_module(imp.specifier.as_ref()))
+                || self.has_dynamic_process_import()
                 || self.any_unresolved("process", |id| self.is_env_root_mutated(id))
                 || GLOBAL_PROCESS_ROOTS
                     .into_iter()
                     .any(|name| self.any_unresolved(name, |id| self.touches_global_process(id)))
                 || self.any_unresolved("require", |id| self.is_process_require(id))
+        })
+    }
+
+    fn has_dynamic_process_import(&self) -> bool {
+        self.bindings.semantic.nodes().iter().any(|node| {
+            matches!(
+                node.kind(),
+                AstKind::ImportExpression(imp) if may_load_process_module(&imp.source)
+            )
         })
     }
 
@@ -50,7 +70,10 @@ impl Collector<'_, '_> {
                 span = parent.span();
                 continue;
             }
-            return !(path.has_member() && path.first_property().is_some_and(|p| p != "process"));
+            return !(path.has_member()
+                && path
+                    .first_property()
+                    .is_some_and(|p| p != "process" && !GLOBAL_PROCESS_ROOTS.contains(&p)));
         }
         true
     }
@@ -63,21 +86,15 @@ impl Collector<'_, '_> {
                 span = parent.span();
                 continue;
             }
-            let AstKind::CallExpression(call) = parent else {
-                return false;
+            return match parent {
+                AstKind::CallExpression(call) if call.callee.span() == span => call
+                    .arguments
+                    .first()
+                    .and_then(|arg| arg.as_expression())
+                    .is_none_or(may_load_process_module),
+                AstKind::StaticMemberExpression(m) if m.object.span() == span => false,
+                _ => true,
             };
-            if call.callee.span() != span {
-                return false;
-            }
-            return call
-                .arguments
-                .first()
-                .and_then(|arg| arg.as_expression())
-                .map(unwrap_ts_wrappers)
-                .is_some_and(|expr| match expr {
-                    Expression::StringLiteral(lit) => is_process_module(&js_literal(lit)),
-                    _ => false,
-                });
         }
         false
     }

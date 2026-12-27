@@ -87,6 +87,30 @@ fn global_and_imported_process_writes_invalidate_correlation() {
 }
 
 #[test]
+fn dynamic_process_imports_escaped_require_and_chained_globals_fail_closed() {
+    let repro = "async function run() { const { env } = await import(\"node:process\"); const ci = Boolean(process.env.CI); env.CI = \"\"; if (ci) test.describe.configure({ mode: process.env.CI ? \"parallel\" : \"serial\", retries: process.env.CI ? 0 : 2 }); }";
+    assert_eq!(serial_flags(repro), (false, true));
+    assert_eq!(retry_flags(repro), (false, true));
+
+    for body in [
+        "async function run(mod: string) { await import(mod); const ci = Boolean(process.env.CI); if (ci) test.describe.configure({ mode: process.env.CI ? \"parallel\" : \"serial\" }); }",
+        "const r = require; r(\"node:process\"); const ci = Boolean(process.env.CI); if (ci) test.describe.configure({ mode: process.env.CI ? \"parallel\" : \"serial\" });",
+        "const m = \"node:process\"; require(m); const ci = Boolean(process.env.CI); if (ci) test.describe.configure({ mode: process.env.CI ? \"parallel\" : \"serial\" });",
+        "import { createRequire } from \"node:module\"; const ci = Boolean(process.env.CI); if (ci) test.describe.configure({ mode: process.env.CI ? \"parallel\" : \"serial\" });",
+        "const ci = Boolean(process.env.CI); globalThis.globalThis.process.env.CI = \"\"; if (ci) test.describe.configure({ mode: process.env.CI ? \"parallel\" : \"serial\" });",
+    ] {
+        assert_eq!(serial_flags(body), (false, true), "{body}");
+    }
+
+    for clean in [
+        "async function run() { await import(\"./helper\"); const ci = Boolean(process.env.CI); if (ci) test.describe.configure({ mode: process.env.CI ? \"parallel\" : \"serial\" }); }",
+        "const h = require(\"./helper\"); const ci = Boolean(process.env.CI); if (ci) test.describe.configure({ mode: process.env.CI ? \"parallel\" : \"serial\" });",
+    ] {
+        assert_eq!(serial_flags(clean), (false, false), "{clean}");
+    }
+}
+
+#[test]
 fn cjs_nested_arrays_are_cached_and_respect_last_duplicate_key() {
     let extras: String = (0..32).map(|i| format!("extra{i}: [], ")).collect();
     let pushes: String = (0..32)

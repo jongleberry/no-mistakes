@@ -166,7 +166,7 @@ fn pass5a_session_owned_queries_do_not_restart_discovery_or_source_reads() {
     let registry_prepared = function_body(registry, "pub(crate) fn run_with_session(");
     assert_eq!(registry_run.matches("AnalysisSession::new").count(), 1);
     assert!(!registry_run.contains("std::fs::read_to_string"));
-    assert!(registry_prepared.contains(".read_source(&path)"));
+    assert!(registry_prepared.contains(".read_named_source(root, &path)"));
     assert!(registry_prepared.contains(".with_program"));
 
     let fetches = include_str!("../../../fetches/pipeline/run.rs");

@@ -31,6 +31,59 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "array-append": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/build.yml",
+          "line": 10,
+          "message": ".github/workflows/build.yml:10: job `build` step 1 bind-mounts the workspace with `$GITHUB_WORKSPACE:/work` without a literal non-root Docker user. Add `--user` or `-u` with a literal non-root user so container writes do not create root-owned workspace files.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "docker run -v \"$GITHUB_WORKSPACE:/work\" image",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/build.yml",
+          "line": 11,
+          "message": ".github/workflows/build.yml:11: job `build` step 1 invokes a dynamic command, so a Docker workspace bind mount cannot be ruled out. Call Docker directly with a literal command name.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "\"tool+=($suffix)\" run image",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/build.yml",
+          "line": 12,
+          "message": ".github/workflows/build.yml:12: job `build` step 1 pins host port `4321` in `4321:80`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "labels+=(\"$(docker run -p 4321:80 image)\")",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/build.yml",
+          "line": 9,
+          "message": ".github/workflows/build.yml:9: job `build` step 1 invokes a dynamic command, so a Docker workspace bind mount cannot be ruled out. Call Docker directly with a literal command name.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "\"$engine\" run image",
+          "target": "build"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-docker-host-ports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "fail": {
     "exitCode": 1,
     "report": {

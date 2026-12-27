@@ -4,6 +4,7 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { pathModuleFiles } from "./standalone-shard-modules.mts";
 
 // Workspace-wide CI and config files must always fail open to all crates even when
 // a test reads them with include_str!.
@@ -543,6 +544,8 @@ function needlesForPaths(targetPaths) {
   if (!Array.isArray(targetPaths) || targetPaths.length === 0) return null;
   const needles = new Set();
   for (const filePath of targetPaths) {
+    // A parent #[path] names the entry file, never its nested module basenames.
+    if (filePath.endsWith(".rs")) needles.add("#[path");
     const base = path.posix.basename(filePath);
     if (base) needles.add(base.endsWith(".snap") ? base.slice(0, -5) : base);
     if (filePath.startsWith("fixtures/") || filePath.startsWith("test-cases/")) {
@@ -824,6 +827,13 @@ function handleAstMatch(ctx, match) {
     const resolved = resolveRepoRelative(path.posix.dirname(file), unquoteRustString(raw));
     if (resolved) {
       recordOwnerPath(ctx, resolved, member.name, { compile: true });
+      if (match.ruleId === "path-attr" && isOutsideMember(resolved, member)) {
+        const entry = path.join(ctx.repoRoot, resolved);
+        for (const child of pathModuleFiles(ctx.repoRoot, entry)) {
+          const relative = path.relative(ctx.repoRoot, child).split(path.sep).join("/");
+          recordOwnerPath(ctx, relative, member.name, { compile: true });
+        }
+      }
     }
   } else if (match.ruleId === "include-manifest-concat") {
     const lit = unquoteRustString(match.metaVariables?.single?.LIT?.text);

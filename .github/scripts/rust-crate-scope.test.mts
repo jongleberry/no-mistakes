@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import YAML from "yaml";
+import { derivePathOwners } from "./rust-path-owners.mts";
 import {
   CRATE_JOBS,
   buildGraph,
@@ -75,6 +76,21 @@ const runTestsGateCli = (results, extraEnv = {}) =>
   });
 const scopeFor = (...paths) => scopeOutput(paths.map((path) => ({ status: "M", path })));
 const fullScope = () => scopeOutput(null, { all: true });
+for (const relative of ["actions/shell_compatibility.rs", "queues/transaction.rs"]) {
+  test(`nested registration module selects core tests for ${relative}`, () => {
+    const file = `crates/no-mistakes-cli/src/registration/${relative}`;
+    const expected = ["no-mistakes", "no-mistakes-core", "no-mistakes-napi"];
+    assert.deepEqual([...select([file]).selectedCrates].sort(), expected);
+    const pathOwners = derivePathOwners(REPO_ROOT, graph, expandReverseDeps, {
+      targetPaths: [file],
+    });
+    const scoped = selectRustCrates([{ status: "M", path: file }], {
+      triggersRust,
+      graph: { ...graph, pathOwners },
+    });
+    assert.deepEqual([...scoped.selectedCrates].sort(), expected);
+  });
+}
 
 test("workspace graph loads Cargo manifests and transitive reverse dependencies", () => {
   const expectedMembers =

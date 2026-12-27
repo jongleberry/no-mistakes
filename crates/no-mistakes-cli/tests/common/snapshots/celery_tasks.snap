@@ -24,6 +24,24 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/shop/views.py",
           "import": "delay",
+          "line": 111,
+          "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "dispatch()  # enabled in the transaction",
+          "target": "send_receipt"
+        },
+        {
+          "file": "src/shop/views.py",
+          "import": "delay",
+          "line": 121,
+          "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "enable_and_dispatch()",
+          "target": "send_receipt"
+        },
+        {
+          "file": "src/shop/views.py",
+          "import": "delay",
           "line": 21,
           "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
           "rule": "queue-no-enqueue-in-transaction",

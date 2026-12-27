@@ -127,6 +127,7 @@ impl CallFinder<'_, '_, '_> {
             );
         }
         self.out.closures.push(super::helpers::ClosureCall {
+            offset: call.start().to_u32(),
             line,
             id: helper.id,
             uncertain,

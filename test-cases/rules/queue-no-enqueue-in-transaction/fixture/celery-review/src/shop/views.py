@@ -88,3 +88,34 @@ def expression_order(order):
         (dispatch(), (task := DryRunTask()))
         dispatch((task := send_receipt))
         dispatch((task := DryRunTask()))
+
+
+def change_task(order):
+    task = send_receipt
+
+    def dispatch():
+        task.delay(order)
+
+    def disable():
+        nonlocal task
+        task = DryRunTask()
+
+    def enable():
+        nonlocal task
+        task = send_receipt
+
+    disable()
+    with transaction.atomic():
+        dispatch()  # disabled before the transaction
+        enable()
+        dispatch()  # enabled in the transaction
+        disable()
+        dispatch()  # disabled again
+
+    def enable_and_dispatch():
+        nonlocal task
+        task = send_receipt
+        dispatch()
+
+    with transaction.atomic():
+        enable_and_dispatch()

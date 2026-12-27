@@ -7,6 +7,7 @@ use no_mistakes_dynamodb_engine::python::scope_flow::{
 };
 use no_mistakes_rules_queues::queue_no_enqueue_in_transaction::options::Targets;
 use ruff_python_ast::{Expr, ModModule, Stmt};
+use ruff_text_size::Ranged;
 
 pub(super) type Violation = (usize, &'static str, FindingKind);
 
@@ -61,11 +62,19 @@ impl Walker<'_, '_> {
         if self.collect_only {
             return apply_walrus(expr, scope, cond, b::resolve_expr);
         }
-        if let Some((state, out)) = self.effects.destination(in_tx) {
+        let mut discard = super::helpers::Calls::default();
+        let track_captures = self.in_function && !self.effects.nested.is_empty();
+        if let Some((state, out)) = self
+            .effects
+            .destination(in_tx)
+            .or_else(|| track_captures.then_some((TxState::Definite, &mut discard)))
+        {
             super::calls::inspect_calls(self.source, self.targets, expr, scope, state, out, cond);
             if !out.closures.is_empty() {
                 let calls = std::mem::take(&mut out.closures);
-                self.follow_nested(in_tx, calls);
+                let direct =
+                    (!cond && matches!(expr, Expr::Call(_))).then(|| expr.start().to_u32());
+                self.follow_nested(in_tx, calls, scope, direct);
             }
             return;
         }
@@ -111,10 +120,18 @@ impl Walker<'_, '_> {
                     self.eval_expr(msg, scope, in_tx, true);
                 }
             }
+            Stmt::Nonlocal(node) => {
+                if let Some(id) = self.effects.current.filter(|_| !self.collect_only) {
+                    self.effects
+                        .nonlocals
+                        .entry(id)
+                        .or_default()
+                        .extend(node.names.iter().map(ToString::to_string));
+                }
+            }
             Stmt::Break(_)
             | Stmt::Continue(_)
             | Stmt::Global(_)
-            | Stmt::Nonlocal(_)
             | Stmt::Pass(_)
             | Stmt::IpyEscapeCommand(_) => {}
         }

@@ -31,6 +31,7 @@ module.exports = {
               additionalProperties: false,
             },
           },
+          checkStandaloneArrays: { type: "boolean" },
           factoryWrappers: factorySchema,
           endpointMessage: { type: "string", minLength: 1 },
           methodMessage: { type: "string", minLength: 1 },
@@ -99,6 +100,34 @@ module.exports = {
         slot.parent?.type === "CallExpression" && resolveLauncherCall(slot.parent)?.argNode === slot
       );
     }
+    function checkArray(node, array, includesApi) {
+      if (suppressed(node)) return;
+      const result = inspectArgv(array, includesApi);
+      if (!result) return;
+      if (result.endpoint && !suppressed(result.endpoint))
+        context.report({
+          node: result.endpoint,
+          messageId: "endpointQuery",
+          data: {
+            message:
+              options.endpointMessage ||
+              "Use structured -f/-F fields instead of an endpoint query string.",
+          },
+        });
+      if (result.missingMethod)
+        context.report({
+          node,
+          messageId: "missingMethod",
+          data: {
+            message:
+              options.methodMessage ||
+              "Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          },
+        });
+    }
+    // Inline arrays follow their call in traversal order, const initializers can precede it.
+    // Give recognized calls priority even when their diagnostics are suppressed.
+    const standalone = options.checkStandaloneArrays ? new Map() : null;
     return {
       ...matcher.visitors,
       Program(node) {
@@ -121,30 +150,22 @@ module.exports = {
         const launch = resolveLauncherCall(node);
         if (!launch) return;
         const array = resolveArrayArg(launch.argNode, context, isLauncherArg);
-        if (suppressed(node)) return;
-        const result = inspectArgv(array, launch.includesApi);
-        if (!result) return;
-        if (result.endpoint && !suppressed(result.endpoint))
-          context.report({
-            node: result.endpoint,
-            messageId: "endpointQuery",
-            data: {
-              message:
-                options.endpointMessage ||
-                "Use structured -f/-F fields instead of an endpoint query string.",
-            },
-          });
-        if (result.missingMethod)
-          context.report({
-            node,
-            messageId: "missingMethod",
-            data: {
-              message:
-                options.methodMessage ||
-                "Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
-            },
-          });
+        if (!array) return;
+        standalone?.set(array, false);
+        checkArray(node, array, launch.includesApi);
       },
+      ...(standalone && {
+        ArrayExpression(node) {
+          if (!standalone.has(node) && token(node.elements[0]) === "api") {
+            standalone.set(node, true);
+          }
+        },
+        "Program:exit"() {
+          for (const [array, pending] of standalone) {
+            if (pending) checkArray(array, array, true);
+          }
+        },
+      }),
     };
   },
 };

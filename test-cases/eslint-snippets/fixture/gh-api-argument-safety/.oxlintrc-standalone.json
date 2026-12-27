@@ -1,0 +1,22 @@
+{
+  "jsPlugins": [
+    {
+      "name": "no-mistakes",
+      "specifier": "../../../../packages/eslint-plugin-no-mistakes/src/index.js"
+    }
+  ],
+  "rules": {
+    "no-mistakes/gh-api-argument-safety": [
+      "error",
+      {
+        "wrappers": [
+          {
+            "callee": "gh",
+            "argumentPosition": 1
+          }
+        ],
+        "checkStandaloneArrays": true
+      }
+    ]
+  }
+}

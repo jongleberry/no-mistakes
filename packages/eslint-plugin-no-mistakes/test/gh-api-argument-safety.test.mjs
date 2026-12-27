@@ -151,30 +151,56 @@ describe(id, () => {
       assert.equal(diagnostics.length, count, name);
     }
   });
-  it("consumes opaque field values in both lint engines", async () => {
-    const file = "opaque-field-values.ts";
-    const result = spawnSync(
-      process.execPath,
-      [
-        resolve(__dirname, "../../../node_modules/oxlint/bin/oxlint"),
-        "--config",
-        resolve(fixtureRoot, ".oxlintrc.json"),
-        "-A",
-        "no-sparse-arrays",
-        "--format",
-        "json",
-        resolve(fixtureRoot, file),
-      ],
-      { encoding: "utf8" },
-    );
-    assert.equal(result.status, 1, result.stderr);
-    await expect(
-      snapshotDocument({
-        eslint: eslintFindings(check(file, { wrappers }), file),
-        oxlint: oxlintFindings(JSON.parse(result.stdout).diagnostics, file),
-      }),
-    ).toMatchFileSnapshot("snapshots/gh-api-opaque-field-values.snap");
+  it("only checks standalone api arrays on request and keeps launcher reports", () => {
+    const file = "standalone.ts";
+    const calls = [
+      [13, "endpointQuery"],
+      [14, "missingMethod"],
+      [15, "missingMethod"],
+      [15, "endpointQuery"],
+    ];
+    const rows = (options) =>
+      check(file, { wrappers, ...options }).map((m) => [m.line, m.messageId]);
+    assert.deepEqual(rows({}), calls);
+    assert.deepEqual(rows({ checkStandaloneArrays: true }), [
+      [3, "endpointQuery"],
+      [4, "missingMethod"],
+      ...calls,
+    ]);
   });
+  for (const [file, config, options, snapshot] of [
+    ["opaque-field-values.ts", ".oxlintrc.json", { wrappers }, "gh-api-opaque-field-values"],
+    [
+      "standalone.ts",
+      ".oxlintrc-standalone.json",
+      { wrappers: wrappers.slice(0, 1), checkStandaloneArrays: true },
+      "gh-api-standalone",
+    ],
+  ]) {
+    it(`checks ${file} in both lint engines`, async () => {
+      const result = spawnSync(
+        process.execPath,
+        [
+          resolve(__dirname, "../../../node_modules/oxlint/bin/oxlint"),
+          "--config",
+          resolve(fixtureRoot, config),
+          "-A",
+          "no-sparse-arrays",
+          "--format",
+          "json",
+          resolve(fixtureRoot, file),
+        ],
+        { encoding: "utf8" },
+      );
+      assert.equal(result.status, 1, result.stderr);
+      await expect(
+        snapshotDocument({
+          eslint: eslintFindings(check(file, options), file),
+          oxlint: oxlintFindings(JSON.parse(result.stdout).diagnostics, file),
+        }),
+      ).toMatchFileSnapshot(`snapshots/${snapshot}.snap`);
+    });
+  }
   it("exports a non-recommended opt-in rule", () => {
     assert.ok(plugin.rules[id]);
     assert.equal(plugin.configs.recommended.rules[`no-mistakes/${id}`], undefined);

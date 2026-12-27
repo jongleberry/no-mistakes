@@ -807,7 +807,9 @@ See [the rule reference](eslint-rules/vitest-timeout-cap.md) for limits and
 
 ### `gh-api-argument-safety`
 
-Opt-in literal GitHub CLI API argv checks. `wrappers` entries select `callee`,
+Set `checkStandaloneArrays: true` to check array literals starting with
+`"api"` even when the launcher is unknown. This option defaults to false.
+`wrappers` entries select `callee`,
 `argumentPosition`, and `includesApi`; `factoryWrappers` entries select a
 `factory`, `method`, `argumentPosition`, and `includesApi` on an immediate
 `factory(...).method([...])` receiver; `endpointMessage` and `methodMessage`

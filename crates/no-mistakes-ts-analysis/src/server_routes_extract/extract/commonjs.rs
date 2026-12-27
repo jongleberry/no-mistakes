@@ -133,11 +133,12 @@ impl super::ServerRouteVisitor<'_> {
         let Some(function) = self.commonjs_function else {
             return;
         };
-        self.facts.commonjs_forwards = forwarding::sources(program, function, &self.facts);
-        self.facts.commonjs_middleware = self.facts.commonjs_forwards.is_empty()
+        let forwards = forwarding::sources(program, function, &self.facts);
+        self.facts.commonjs_middleware = forwards.is_none()
             && self.facts.routes.is_empty()
             && self.facts.mounts.is_empty()
             && self.facts.commonjs_mounts.is_empty();
+        self.facts.commonjs_forwards = forwards.unwrap_or_default();
     }
 
     pub(super) fn record_inline_require(&mut self, call: &oxc_ast::ast::CallExpression<'_>) {

@@ -87,6 +87,10 @@ fn inline_commonjs_router_warns_when_a_wrapper_forwards_to_another_module() {
         "inline-body",
         "inline-bound",
         "inline-import",
+        "inline-require-factory",
+        "inline-import-factory",
+        "inline-property",
+        "inline-shadow",
     ] {
         let root = fixture(case);
         let all = analyze_project(&root, None, &[]).unwrap();
@@ -118,4 +122,37 @@ fn inline_commonjs_router_ignores_unused_imports_in_next_only_middleware() {
         assert_eq!(report.routes.len(), 1);
         assert_eq!(report.routes[0].route, "/market/bolts");
     }
+}
+
+#[test]
+fn inline_commonjs_router_tracks_both_possible_children_of_a_wrapper() {
+    let root = fixture("inline-choice");
+    let all = analyze_project(&root, None, &[]).unwrap();
+    assert_eq!(all.routes.len(), 2);
+    assert_eq!(all.diagnostics.len(), 1);
+    assert_eq!(
+        all.diagnostics[0].message,
+        "Cannot resolve CommonJS router export"
+    );
+    for (file, path) in [("goods.js", "/bolts"), ("other.js", "/tools")] {
+        let selected = analyze_project(&root, None, &[file.into()]).unwrap();
+        assert_eq!(selected.routes.len(), 1);
+        assert_eq!(selected.routes[0].route, path);
+        assert_eq!(selected.diagnostics, all.diagnostics);
+    }
+}
+
+#[test]
+fn inline_commonjs_router_warns_without_guessing_an_unknown_target() {
+    let root = fixture("inline-unknown");
+    for filters in [vec![], vec!["shop.js".into()], vec!["wrap.js".into()]] {
+        let report = analyze_project(&root, None, &filters).unwrap();
+        assert_eq!(report.diagnostics.len(), 1);
+        assert_eq!(
+            report.diagnostics[0].message,
+            "Cannot resolve CommonJS router export"
+        );
+    }
+    let unrelated = analyze_project(&root, None, &["goods.js".into()]).unwrap();
+    assert!(unrelated.diagnostics.is_empty());
 }

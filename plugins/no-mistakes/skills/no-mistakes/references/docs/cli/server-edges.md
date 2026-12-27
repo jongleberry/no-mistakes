@@ -35,7 +35,9 @@ For a top-level `app.use("/market", auth, require("./goods"), require("./tools")
 check that each router module assigns its router directly to `module.exports`.
 A separate middleware module can export a function that calls `next()`.
 For `Cannot resolve CommonJS router export`, check for a wrapper that passes
-the request and response to an import or a `require` inside the function.
+the request and response to an imported or unknown handler. Follow factory
+calls, properties and conditional choices back to their imports or `require`
+calls. Each identifiable child keeps the warning under `--filter`.
 Mount the router module directly to make the prefix visible.
 For `Cannot resolve CommonJS mount source`, pass a literal local module
 path to `require`, including when it follows middleware.

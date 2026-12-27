@@ -13,9 +13,13 @@ produces no warning.
 
 The inventory warns at the mount when a module exports a function and
 registers routes or mounts of its own. It also warns when the exported
-function passes its request and response to an imported router. For example,
-a wrapper that calls `require("./goods")(req, res, next)` leaves the prefix
-unverified. Even a query for `goods.js` alone shows `/bolts` with the warning.
+function passes its request and response to a handler from another module
+or one whose origin is unknown. For example, calling a router built with
+`require("./goods")()` or selected from `require("./goods").router` leaves
+the prefix unverified. A query for `goods.js` alone shows `/bolts` with the
+warning when the wrapper can be traced to that file. If a conditional picks
+between two routers, either child query keeps the warning.
+
 A dynamic module name in `require(moduleName)` also triggers a warning,
 even after middleware.
 

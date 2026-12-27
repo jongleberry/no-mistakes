@@ -7,6 +7,8 @@ use oxc_ast_visit::Visit;
 mod array_shares;
 mod assignment_shares;
 mod escapes;
+mod facade;
+mod iterable_shares;
 mod pattern_shares;
 mod shares;
 mod target_defaults;
@@ -35,13 +37,14 @@ pub(in crate::embedded::walk) struct Assigned {
     current: usize,
     deferred_inits: usize,
     pending: Vec<(usize, String)>,
-    /// Member-write roots with the write's scope, resolved once every
-    /// declaration is known.
+    /// Member-write roots with the write's scope, resolved at the end.
     pending_mutations: Vec<(usize, String)>,
-    /// Sharing edges with the scope the declaration walks in, resolved once
-    /// every declaration is known.
+    /// Sharing edges with the walk's scope, resolved at the end.
     pending_shares: Vec<(usize, String, String)>,
-    /// Arguments to bare callees, resolved once every declaration is known.
+    /// Element sources a for-of head declaration shares, consumed by the
+    /// first declaration inside the statement — the head itself.
+    pub(super) iterable_shares: Option<Vec<String>>,
+    /// Arguments to bare callees, resolved at the end.
     pub(super) pending_escapes: Vec<(usize, String, String)>,
     /// Resolved share edges: the first binding's object is the second's,
     /// so a member write through either mutates both.
@@ -182,20 +185,5 @@ impl Assigned {
 
     fn write_pattern(&mut self, pattern: &oxc_ast::ast::BindingPattern<'_>) {
         crate::embedded::walk::resolve::for_each_bound_name(pattern, &mut |name| self.write(name));
-    }
-}
-
-impl ScopeVisitor<'_> {
-    /// Whether a nested function may change what `name` holds before the call
-    /// at `position` reads it.
-    pub(in crate::embedded::walk) fn is_captured(&self, name: &str, position: u32) -> bool {
-        self.domains().reassigned.is_captured(name, position)
-    }
-
-    /// Whether the binding of `name` at `position` is written anywhere after
-    /// its declarator. The scan is lexical, so a shadowed same spelling does not
-    /// write the binding.
-    pub(in crate::embedded::walk) fn is_written(&self, name: &str, position: u32) -> bool {
-        self.domains().reassigned.contains(name, position)
     }
 }

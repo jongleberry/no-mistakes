@@ -111,23 +111,39 @@ impl Assigned {
         // An inline array's elements share their own sources positionally
         // exactly as an inline object's properties do by key: `[copy] =
         // [options]` shares the one object behind `options`.
-        if let oxc_ast::ast::BindingPattern::ArrayPattern(pattern) = &declarator.id {
-            let Expression::ArrayExpression(array) = unwrap_ts_wrappers(init) else {
+        match (&declarator.id, unwrap_ts_wrappers(init)) {
+            (
+                oxc_ast::ast::BindingPattern::ArrayPattern(pattern),
+                Expression::ArrayExpression(array),
+            ) => {
+                super::array_shares::note_array_literal_shares(self, pattern, array);
                 return;
-            };
-            super::array_shares::note_array_literal_shares(self, pattern, array);
+            }
+            // An inline literal's properties share their own sources: the
+            // object behind `{ inner: copy } = { inner }` is the one behind
+            // `inner`, exactly as the walk-order alias edge records it.
+            (
+                oxc_ast::ast::BindingPattern::ObjectPattern(pattern),
+                Expression::ObjectExpression(object),
+            ) => {
+                super::pattern_shares::note_object_literal_shares(self, pattern, object);
+                return;
+            }
+            _ => {}
+        }
+        // Whatever else the initializer evaluates to — a member selection,
+        // a call — every name the pattern binds may hold what its shared
+        // sources hold: which part each position supplies is unproven.
+        let mut shared = Vec::new();
+        collect_shared(init, &mut shared);
+        if shared.is_empty() {
             return;
         }
-        // An inline literal's properties share their own sources: the object
-        // behind `{ inner: copy } = { inner }` is the one behind `inner`,
-        // exactly as the walk-order alias edge records it.
-        let oxc_ast::ast::BindingPattern::ObjectPattern(pattern) = &declarator.id else {
-            return;
-        };
-        let Expression::ObjectExpression(object) = unwrap_ts_wrappers(init) else {
-            return;
-        };
-        super::pattern_shares::note_object_literal_shares(self, pattern, object);
+        crate::embedded::walk::resolve::for_each_bound_name(&declarator.id, &mut |name| {
+            for source in &shared {
+                self.note_share(name, source);
+            }
+        });
     }
 }
 

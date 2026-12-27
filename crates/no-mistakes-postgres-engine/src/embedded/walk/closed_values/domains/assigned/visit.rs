@@ -94,6 +94,7 @@ impl<'a> Visit<'a> for Assigned {
         };
         for declarator in &declaration.declarations {
             self.bind(owner, &declarator.id);
+            self.note_iterable_declaration(declarator);
             if var && declarator.init.is_some() {
                 self.write_pattern(&declarator.id);
             }
@@ -130,6 +131,7 @@ impl<'a> Visit<'a> for Assigned {
 
     fn visit_for_of_statement(&mut self, statement: &ForOfStatement<'a>) {
         self.note_loop_target(&statement.left);
+        self.note_iterable_shares(&statement.left, &statement.right);
         walk::walk_for_of_statement(self, statement);
     }
 

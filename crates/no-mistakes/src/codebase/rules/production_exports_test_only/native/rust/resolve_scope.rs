@@ -1,4 +1,4 @@
-use super::parse::{ParsedRustFile, RustIdentRef};
+use super::parse::{ParsedRustFile, RustIdentRef, RustUse};
 use super::parse_bindings::{LocalShadow, RustNs};
 use super::resolve_exports::{module_exports, ModuleExports};
 use super::resolve_index::{DeclKey, ModIndex, ModKey};
@@ -36,7 +36,7 @@ pub(super) struct FileScopes {
     pub(super) test_explicit: NsScopedMap,
     /// `(mod_path, scope, name) -> has_unconditional_external_use`.
     pub(super) prod_external_uses: ScopedMap<bool>,
-    pub(super) external_uses: HashMap<(Vec<String>, Vec<usize>, String), bool>,
+    pub(super) external_uses: ScopedMap<bool>,
     pub(super) unresolved_globs: HashSet<(Vec<String>, Vec<usize>)>,
     pub(super) prod_mod_aliases: ScopedMap<Vec<ModKey>>,
     pub(super) test_mod_aliases: ScopedMap<Vec<ModKey>>,
@@ -44,12 +44,7 @@ pub(super) struct FileScopes {
     pub(super) globs: HashMap<(Vec<String>, Vec<usize>), GlobLevel>,
 }
 
-fn push_ns_binding(
-    map: &mut NsScopedMap,
-    loc: (&[String], &[usize], &str),
-    ns: RustNs,
-    entry: ScopedBinding,
-) {
+fn push_ns_binding(map: &mut NsScopedMap, loc: (&[String], &[usize], &str), ns: RustNs, entry: ScopedBinding) {
     for bit in [RustNs::TYPE, RustNs::VALUE] {
         if ns.contains(bit) {
             let key = (loc.0.to_vec(), loc.1.to_vec(), loc.2.to_owned(), bit);
@@ -69,11 +64,7 @@ impl FileScopes {
         mut on_use: impl FnMut(&DeclKey, &ModKey, bool, &ModIndex),
     ) -> Self {
         let mut scopes = Self::default();
-        for b in &pf.item_bindings {
-            let map = if file_is_test || b.in_cfg_test { &mut scopes.test_explicit } else { &mut scopes.prod_explicit };
-            let entry = ScopedBinding { binding: ExplicitBinding::ShadowOnly { is_pat_value: b.is_pat_value }, is_cfg_gated: b.is_cfg_gated };
-            push_ns_binding(map, (&b.mod_path, &b.scope, &b.name), b.ns, entry);
-        }
+        scopes.record_items(pf, file_is_test);
         let prefixes = ImportPrefixes::new(pf);
         for u in &pf.uses {
             let (segments, conditional) = prefixes.expand(u);
@@ -87,14 +78,7 @@ impl FileScopes {
                     scopes.globs.entry((u.mod_path.clone(), u.scope.clone())).or_default().push((is_test, conditional || *path_cfg, exports));
                 }
                 if targets.is_empty() {
-                    scopes.unresolved_globs.insert((u.mod_path.clone(), u.scope.clone()));
-                    if !u.is_reexport && !is_test && is_local_or_ws_path(&cur_mod, &u.segments, ws) {
-                        idx.unanalyzable.push((
-                            file.to_path_buf(), u.line,
-                            format!("unresolved Rust glob import `{}::*`", u.segments.join("::")),
-                        ));
-                        idx.broken_crates.insert(base_mod.crate_dir.clone());
-                    }
+                    scopes.unresolved_glob(u, is_test, &cur_mod, ws, idx, file);
                 }
                 continue;
             }
@@ -125,14 +109,33 @@ impl FileScopes {
                 push_ns_binding(map, (&u.mod_path, &u.scope, &local), RustNs::TYPE, entry);
             }
             if !resolved_any {
-                if !is_test && !conditional {
-                    scopes.prod_external_uses.insert((u.mod_path.clone(), u.scope.clone(), local.clone()), true);
-                }
-                let uncond = scopes.external_uses.entry((u.mod_path.clone(), u.scope.clone(), local)).or_insert(false);
-                if !conditional { *uncond = true; }
+                scopes.record_external((u.mod_path.clone(), u.scope.clone(), local), is_test, conditional);
             }
         }
         scopes
+    }
+
+    fn record_items(&mut self, pf: &ParsedRustFile, file_is_test: bool) {
+        for b in &pf.item_bindings {
+            let map = if file_is_test || b.in_cfg_test { &mut self.test_explicit } else { &mut self.prod_explicit };
+            let entry = ScopedBinding { binding: ExplicitBinding::ShadowOnly { is_pat_value: b.is_pat_value }, is_cfg_gated: b.is_cfg_gated };
+            push_ns_binding(map, (&b.mod_path, &b.scope, &b.name), b.ns, entry);
+        }
+    }
+
+    fn unresolved_glob(&mut self, u: &RustUse, is_test: bool, cur: &ModKey, ws: &OrdinaryWorkspace, idx: &mut ModIndex, file: &Path) {
+        self.unresolved_globs.insert((u.mod_path.clone(), u.scope.clone()));
+        if !u.is_reexport && !is_test && is_local_or_ws_path(cur, &u.segments, ws) {
+            idx.unanalyzable.push((
+                file.to_path_buf(), u.line, format!("unresolved Rust glob import `{}::*`", u.segments.join("::")),
+            ));
+            idx.broken_crates.insert(cur.crate_dir.clone());
+        }
+    }
+
+    fn record_external(&mut self, key: (Vec<String>, Vec<usize>, String), is_test: bool, conditional: bool) {
+        if !is_test && !conditional { self.prod_external_uses.insert(key.clone(), true); }
+        *self.external_uses.entry(key).or_default() |= !conditional;
     }
 
     pub(super) fn resolve_ident(

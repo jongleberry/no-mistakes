@@ -99,6 +99,28 @@ impl Names {
 include!("python_from.rs");
 include!("python_targets.rs");
 
+impl<'a> Reader<'a> {
+    fn annotated_assignment(&mut self, stmt: &'a Stmt, assign: &'a ruff_python_ast::StmtAnnAssign) {
+        let class = self.scopes.last().is_some_and(|scope| scope.class);
+        if assign.value.is_none() && (self.scopes.len() == 1 || class) {
+            self.visit_annotation(&assign.annotation);
+            if !matches!(&*assign.target, Expr::Name(_)) {
+                self.visit_expr(&assign.target);
+            }
+        } else if self.scopes.len() > 1 && !class {
+            if let Some(value) = &assign.value {
+                self.visit_expr(value);
+            }
+            let previous = std::mem::replace(&mut self.annotation, true);
+            self.visit_annotation(&assign.annotation);
+            self.annotation = previous;
+            self.visit_expr(&assign.target);
+        } else {
+            walk_stmt(self, stmt);
+        }
+    }
+}
+
 impl<'a> Visitor<'a> for Reader<'a> {
     fn visit_body(&mut self, body: &'a [Stmt]) {
         self.statements(body);
@@ -122,42 +144,8 @@ impl<'a> Visitor<'a> for Reader<'a> {
             Stmt::FunctionDef(function) => self.function(function),
             Stmt::For(block) => self.for_loop(block),
             Stmt::While(block) => self.while_loop(block),
-            Stmt::AnnAssign(assign)
-                if assign.value.is_none()
-                    && (self.scopes.len() == 1
-                        || self.scopes.last().is_some_and(|scope| scope.class)) =>
-            {
-                self.visit_annotation(&assign.annotation);
-                if !matches!(&*assign.target, Expr::Name(_)) {
-                    self.visit_expr(&assign.target);
-                }
-            }
-            Stmt::AnnAssign(assign)
-                if self.scopes.len() > 1 && !self.scopes.last().is_some_and(|s| s.class) =>
-            {
-                if let Some(value) = &assign.value {
-                    self.visit_expr(value);
-                }
-                let previous = std::mem::replace(&mut self.annotation, true);
-                self.visit_annotation(&assign.annotation);
-                self.annotation = previous;
-                self.visit_expr(&assign.target);
-            }
-            Stmt::Import(import) => {
-                for alias in &import.names {
-                    let name = alias.name.as_str();
-                    let local = alias.asname.as_ref().map_or(name, |a| a.as_str());
-                    self.file
-                        .import(name.to_owned(), alias.asname.as_ref(), true);
-                    self.bind(local, Some(name.to_owned()));
-                    if alias.asname.is_none() {
-                        if let Some((top, _)) = name.split_once('.') {
-                            self.bind(top, Some(top.to_owned()));
-                            self.file.prefixes.insert(top.to_owned());
-                        }
-                    }
-                }
-            }
+            Stmt::AnnAssign(assign) => self.annotated_assignment(stmt, assign),
+            Stmt::Import(import) => self.plain_import(import),
             Stmt::AugAssign(assign) => {
                 // Ruff marks the target as a store, but the old value is read before the RHS.
                 if let Expr::Attribute(attr) = assign.target.as_ref() {

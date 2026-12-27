@@ -19,6 +19,16 @@ impl<'a> QueueVisitor<'a> {
             return;
         }
         let start = new_expr.span.start;
+        if let Some(factory) = self
+            .current_factory()
+            .filter(|_| self.forwards_worker(&new_expr.arguments))
+            .map(|factory| factory.name.clone())
+        {
+            self.facts
+                .forwarding
+                .workers
+                .insert(line_number(self.source, start), factory);
+        }
         self.note_worker(&new_expr.callee, &new_expr.arguments, start, false);
     }
 

@@ -69,14 +69,16 @@ pub(crate) fn note_export_from(visitor: &mut QueueVisitor<'_>, decl: &ExportFrom
 }
 
 pub(crate) fn note_export_all(visitor: &mut QueueVisitor<'_>, decl: &ExportAllDeclaration<'_>) {
-    // `export type *` and `export * as ns` do not re-export value names.
-    if decl.export_kind.is_type() || decl.exported.is_some() {
+    if decl.export_kind.is_type() {
         return;
     }
-    visitor
-        .facts
-        .star_exports
-        .push(no_mistakes_ts_facts::ast::js_literal(&decl.source).into_owned());
+    let source = no_mistakes_ts_facts::ast::js_literal(&decl.source).into_owned();
+    if decl.exported.is_some() {
+        // A namespace exposes the module without re-exporting its individual names.
+        visitor.facts.forwarding.namespace_sources.push(source);
+    } else {
+        visitor.facts.star_exports.push(source);
+    }
 }
 
 pub(crate) fn note_exported_declaration(

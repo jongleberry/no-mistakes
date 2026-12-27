@@ -2,9 +2,38 @@ use super::QueueVisitor;
 use crate::extract_helpers::{export_name, is_queue_package};
 use crate::extract_model::ImportBinding;
 use no_mistakes_ts_facts::ast::js_literal;
-use oxc_ast::ast::{Expression, ImportDeclaration, ImportDeclarationSpecifier};
+use oxc_ast::ast::{CallExpression, Expression, ImportDeclaration, ImportDeclarationSpecifier};
+use oxc_ast_visit::Visit;
 
-impl QueueVisitor<'_> {
+impl<'a> QueueVisitor<'a> {
+    pub(super) fn note_namespace_source(&mut self, expr: &Expression<'_>) {
+        if let Some(source) = crate::extract_helpers::static_string(expr.get_inner_expression()) {
+            self.facts.forwarding.namespace_sources.push(source);
+        }
+    }
+
+    pub(super) fn note_call(&mut self, call: &CallExpression<'a>) {
+        if call.callee.is_specific_id("require") {
+            if let Some(source) = call
+                .arguments
+                .first()
+                .and_then(oxc_ast::ast::Argument::as_expression)
+            {
+                self.note_namespace_source(source);
+            }
+        }
+        crate::single_flight::note(self, call);
+        crate::job_options::note_call(self, call);
+        self.note_wait_call(call);
+        crate::extract_worker_rate_limit::note_call(self, call);
+        crate::extract_job_id::note_call(self, call);
+        self.note_enqueue_call(call);
+        crate::extract_factory::note_factory_call(self, call);
+        let wrapper_call = self.alloc(call);
+        crate::enqueue_wrapper::note_call(self, wrapper_call);
+        crate::extract_processor::note_log(self, call);
+    }
+
     pub(super) fn register_import(&mut self, import: &ImportDeclaration<'_>) {
         let source = js_literal(&import.source).into_owned();
         let queue_pkg = is_queue_package(&source);

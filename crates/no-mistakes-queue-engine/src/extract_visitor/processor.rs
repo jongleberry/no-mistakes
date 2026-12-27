@@ -74,7 +74,10 @@ impl<'a> QueueVisitor<'a> {
         if module.is_none() {
             self.facts
                 .unresolved_processor_paths
-                .push(line_number(self.source, arg.span().start));
+                .push(crate::facts::UnresolvedProcessorPath {
+                    worker_line: line_number(self.source, worker_start),
+                    argument_line: line_number(self.source, arg.span().start),
+                });
         }
         (module, false)
     }

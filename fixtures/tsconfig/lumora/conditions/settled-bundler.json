@@ -1,0 +1,1 @@
+{"extends":"@lumora/absent","compilerOptions":{"moduleResolution":"bundler","customConditions":["alpha"]}}

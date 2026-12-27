@@ -85,3 +85,26 @@ expect(toasted ? -1 : +1).toBe(toasted ? +1 : +1);
 expect(crust + `loaf`).toBe(crust + `roll`);
 expect(crust + `${getItem(0)}`).toBe(crust + `${getItem(0)}`);
 expect(toasted ? -1n : 0n).toBe(toasted ? -2n : 0n);
+
+// Deliberate failures can test the runner's error messages.
+expect(1).toBe(2);
+expect(1).not.toBe(1);
+expect.soft(expected).toEqual("different");
+expect(undefined).toBeTruthy();
+expect(null).not.toBeDefined();
+expect(-0).toStrictEqual(0);
+expect(1).toBeLessThan(0);
+expect(1n).toBeLessThanOrEqual(0n);
+expect(2).toBeGreaterThan(3);
+expect(2).toBeGreaterThanOrEqual(3);
+expect(1).toBeCloseTo(2);
+expect(1).toBeCloseTo(2, 3);
+expect("test").toBeTypeOf("number");
+expect("test").toHaveLength(3);
+expect("test").toContain("missing");
+expect("test").toMatch("missing");
+expect("test").toContainEqual("missing");
+expect(true).toBeFalsy();
+expect(true).toBeNaN();
+expect(1).toBeNull();
+expect(1).toBeUndefined();

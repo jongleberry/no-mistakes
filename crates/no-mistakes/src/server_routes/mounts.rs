@@ -20,11 +20,36 @@ pub(super) fn resolve_mounts_with_resolver<'a>(
     facts: &'a HashMap<PathBuf, FileFacts>,
     imports: &mut super::hono_imports::ImportIndex<'a>,
     resolver: &dyn ImportResolution,
-    warn: impl FnMut(&Path, usize),
+    mut warn: impl FnMut(&Path, usize, &str),
 ) -> Vec<ResolvedMount> {
     let mut mounts = Vec::new();
-    let visited = super::hono_imports::resolve_mounts(imports, facts, resolver, warn, &mut mounts);
+    let visited = super::hono_imports::resolve_mounts(
+        imports,
+        facts,
+        resolver,
+        |path, line| warn(path, line, "Cannot resolve Hono child app"),
+        &mut mounts,
+    );
     for (path, file) in facts {
+        for mount in &file.commonjs_mounts {
+            let target = resolver.resolve(&mount.source, path);
+            let module = target.as_ref().and_then(|path| facts.get(path));
+            let child = module.and_then(child::commonjs_export);
+            let (Some(child_file), Some(child)) = (target, child) else {
+                if !file.evidence_only || module.is_some_and(|child| !child.evidence_only) {
+                    warn(path, mount.line, "Cannot resolve CommonJS router export");
+                }
+                continue;
+            };
+            mounts.push(ResolvedMount {
+                parent_file: path.clone(),
+                parent: mount.parent.clone(),
+                child_file,
+                child,
+                prefix: Some(mount.prefix.clone()),
+                requires_parent: false,
+            });
+        }
         if file.evidence_only {
             continue;
         }
@@ -81,7 +106,7 @@ pub(super) fn prefixes_for(
     prefixes
 }
 
-mod child;
+pub(super) mod child;
 
 pub(super) fn mount_prefixes(
     file: &Path,
@@ -130,10 +155,8 @@ impl MountPrefixWalk<'_> {
             let Some(path) = &mount.prefix else { continue };
             let prefix = suffix.prepend(path);
 
-            let parent = self
-                .facts
-                .get(&mount.parent_file)
-                .and_then(|facts| facts.bindings.get(&mount.parent));
+            let owner = self.facts.get(&mount.parent_file);
+            let parent = owner.and_then(|facts| facts.bindings.get(&mount.parent));
             // Koa copies child layers into the parent. Carry the parent's
             // prefix through every outer mount before emitting a path.
             let koa = parent.filter(|p| p.framework == super::Framework::KoaRouter);
@@ -141,7 +164,10 @@ impl MountPrefixWalk<'_> {
                 Some(path) => prefix.prepend(path),
                 None => prefix,
             };
-            let nested = mount.requires_parent
+            let exported_parent =
+                owner.and_then(|facts| facts.commonjs_export.as_ref()) == Some(&mount.parent);
+            let nested = exported_parent
+                || mount.requires_parent
                 || koa.is_some()
                 || parent.is_some_and(|p| p.framework == super::Framework::Hono);
             if !nested

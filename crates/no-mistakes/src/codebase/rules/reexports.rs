@@ -42,7 +42,10 @@ pub use super::run::{
 };
 #[doc(hidden)]
 pub use super::target_warnings::prepare_runner_projects;
+#[cfg(not(feature = "test-support"))]
 pub(crate) use super::validate_options::validate_rule_options;
+#[cfg(feature = "test-support")]
+pub use super::validate_options::validate_rule_options;
 #[doc(hidden)]
 pub use super::validate_options::{rule_target_errors, validate_rule_options_for_session};
 pub(crate) use super::vitest_project_catalog::record_unresolved_vitest_projects;

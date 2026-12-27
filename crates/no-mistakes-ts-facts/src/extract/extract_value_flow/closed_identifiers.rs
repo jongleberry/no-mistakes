@@ -149,6 +149,8 @@ mod registry_escapes;
 mod registry_mutations;
 #[path = "closed_identifier_rows.rs"]
 pub mod rows;
+#[path = "vitest_each.rs"]
+pub mod vitest_each;
 
 pub(super) fn plain_call<'a>(expr: &'a Expression<'a>) -> Option<&'a CallExpression<'a>> {
     let expr = crate::syntax_helpers::unwrap_ts_wrappers(expr);

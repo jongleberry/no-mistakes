@@ -123,16 +123,10 @@ fn analyze_project_with_prepared_inner<T>(
                     || !routes.reexports.is_empty()
                     || !routes.exports.is_empty()
                     || !routes.hono_mount_lines.is_empty()
+                    || !routes.commonjs_mounts.is_empty()
+                    || routes.commonjs_export.is_some()
                 {
-                    // A route filter selects registrations, not the evidence for
-                    // their first arguments or the parents of mounted apps.
-                    let mut evidence = routes.clone();
-                    evidence.evidence_only = true;
-                    evidence.routes.clear();
-                    evidence.hono_imports.clear();
-                    evidence.client_calls.clear();
-                    evidence.diagnostics.clear();
-                    facts.insert(path.clone(), evidence);
+                    facts.insert(path.clone(), super::model::mount_evidence(routes));
                 }
             }
         }

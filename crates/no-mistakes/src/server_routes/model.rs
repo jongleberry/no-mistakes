@@ -60,3 +60,29 @@ impl ProjectReport {
             .collect()
     }
 }
+
+/// A file filter selects registrations. Ancestor mounts can still supply
+/// prefixes even when the ancestor's own routes are outside the selection.
+pub(super) fn mount_evidence(routes: &FileFacts) -> FileFacts {
+    FileFacts {
+        evidence_only: true,
+        autoloads: routes.autoloads.clone(),
+        plugin_enabled: routes.plugin_enabled.clone(),
+        plugin_name: routes.plugin_name.clone(),
+        plugin_assignments: routes.plugin_assignments.clone(),
+        plugin_receiver: routes.plugin_receiver.clone(),
+        plugin_prefixes: routes.plugin_prefixes.clone(),
+        commonjs_mounts: routes.commonjs_mounts.clone(),
+        commonjs_export: super::mounts::child::commonjs_export(routes),
+        route_bindings: routes.route_bindings.clone(),
+        route_mounts: routes.route_mounts.clone(),
+        hono_exports: routes.hono_exports.clone(),
+        reexports: routes.reexports.clone(),
+        imports: routes.imports.clone(),
+        exports: routes.exports.clone(),
+        bindings: routes.bindings.clone(),
+        mounts: routes.mounts.clone(),
+        hono_mount_lines: routes.hono_mount_lines.clone(),
+        ..FileFacts::default()
+    }
+}

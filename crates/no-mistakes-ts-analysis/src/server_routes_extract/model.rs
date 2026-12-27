@@ -50,6 +50,14 @@ pub struct ImportBinding {
     pub source: String,
 }
 
+#[derive(Debug, Clone)]
+pub struct CommonJsMount {
+    pub parent: String,
+    pub prefix: String,
+    pub source: String,
+    pub line: usize,
+}
+
 #[derive(Debug, Default, Clone)]
 pub struct FileFacts {
     pub plugin_enabled: HashMap<Option<String>, Option<bool>>,
@@ -58,6 +66,8 @@ pub struct FileFacts {
     pub plugin_receiver: Option<String>,
     pub plugin_prefixes: HashMap<String, Option<String>>,
     pub autoloads: Vec<Autoload>,
+    pub commonjs_export: Option<String>,
+    pub commonjs_mounts: Vec<CommonJsMount>,
     pub evidence_only: bool,
     pub reexports: HashMap<String, (String, String)>,
     pub route_bindings: std::collections::HashSet<String>,

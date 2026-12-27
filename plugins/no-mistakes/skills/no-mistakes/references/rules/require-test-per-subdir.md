@@ -33,7 +33,7 @@ directory is not scanned.
 
 ## Options and defaults
 
-`roots` is required; an empty list disables the rule. `testGlob` defaults to
+Omitting `roots` or setting it to `[]` disables the rule. `testGlob` defaults to
 `*.test.*`. `excludeDirs` omits named first-level directories, and
 `directChild` defaults to `false`, so nested tests count unless it is enabled.
 Common include/exclude filters still apply.

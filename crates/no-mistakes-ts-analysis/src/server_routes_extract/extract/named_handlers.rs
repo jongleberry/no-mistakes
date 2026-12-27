@@ -23,6 +23,11 @@ impl<'a> ServerRouteVisitor<'a> {
         koa::collect_local_routers(program, &mut self.koa_router_names);
         let mut handlers: HashMap<String, HandlerShape<'a>> = HashMap::new();
         for statement in &program.body {
+            if let Statement::ExpressionStatement(expr) = statement {
+                use oxc_span::GetSpan;
+                self.direct_statements
+                    .insert(expr.expression.get_inner_expression().span());
+            }
             self.collect_named_handler_bodies(statement, &mut handlers);
         }
         self.compute_named_handler_query_params(&handlers);

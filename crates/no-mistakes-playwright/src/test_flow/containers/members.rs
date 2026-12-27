@@ -14,6 +14,7 @@ use oxc_ast::ast::{
     ArrayExpressionElement, ClassElement, ComputedMemberExpression, Expression, Function,
     MethodDefinitionKind, ObjectMethodKind, ObjectPropertyKind, PropertyKey,
 };
+pub(super) use writes::effective_accessors;
 
 pub(super) fn computed_key<'a>(member: &'a ComputedMemberExpression<'_>) -> Option<&'a str> {
     match member.expression.get_inner_expression() {
@@ -105,7 +106,7 @@ impl<'ast> References<'_, '_, 'ast> {
         access: Access,
     ) {
         let (key, rest) = selection(path);
-        for item in properties {
+        for item in effective_accessors(properties) {
             match item {
                 ObjectPropertyKind::MethodProperty(method)
                     if matches_key(&method.key, key)

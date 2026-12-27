@@ -83,12 +83,12 @@ fn build_report_and_relationships(
     let mut relationships = Vec::new();
     let mut diagnostics = Vec::new();
     let mut imports = super::hono_imports::ImportIndex::default();
-    let mut mounts = resolve_mounts_with_resolver(facts, &mut imports, resolver, |path, line| {
+    let mut mounts = resolve_mounts_with_resolver(facts, &mut imports, resolver, |path, line, message| {
         diagnostics.push(Diagnostic {
             severity: Severity::Warning,
             file: relative_string(root, path),
             line,
-            message: "Cannot resolve Hono child app".into(),
+            message: message.into(),
         });
     });
     autoload::resolve(root, facts, &mut mounts, &mut diagnostics);

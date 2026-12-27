@@ -12,6 +12,13 @@ func F() {
 	G() //nolinting
 	G() // nolint:errcheck
 	G() //lint:ignore SA1000
+	G() //nolint:errcheck,
+	G() //nolint:,errcheck
+	G() //nolint:errcheck,,unused
+	G() //nolint: , , // no names
+	G() //nolint: ERRcheck
+	G() //nolint temporary workaround
+	G() //nolint:errcheck note
 }
 
 var s = "//nolint:errcheck"

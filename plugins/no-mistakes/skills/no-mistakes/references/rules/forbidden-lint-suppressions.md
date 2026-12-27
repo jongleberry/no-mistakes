@@ -72,8 +72,10 @@ also counts as a blanket disable. `# type: ignore[arg-type]` targets only
 
 For Go, tree-sitter identifies line comments such as `//nolint:errcheck`,
 `//nolint` and `//lint:ignore SA1000 migration`. The last disables `SA1000`
-and gives a reason. Quoted strings, block comments and `// nolint` with
-a space after the slashes do not count. The blanket ban includes `//nolint:all`.
+and gives a reason. Like golangci-lint, the check accepts spaces after
+the slashes, lowercases linter names and skips empty entries in a list.
+Quoted strings and block comments do not count. The blanket ban includes
+`//nolint:all`.
 
 Each finding reports the source file, the directive's line, and one forbidden
 rule ID in `target`. A directive that names multiple forbidden IDs produces one

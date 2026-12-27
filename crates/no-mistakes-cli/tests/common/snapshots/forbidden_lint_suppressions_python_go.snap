@@ -65,6 +65,62 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "cases/more.go",
+          "line": 13,
+          "message": "cases/more.go:13: `nolint` disables forbidden rule `errcheck`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "G() // nolint:errcheck",
+          "target": "errcheck"
+        },
+        {
+          "file": "cases/more.go",
+          "line": 15,
+          "message": "cases/more.go:15: `nolint` disables forbidden rule `errcheck`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "G() //nolint:errcheck,",
+          "target": "errcheck"
+        },
+        {
+          "file": "cases/more.go",
+          "line": 16,
+          "message": "cases/more.go:16: `nolint` disables forbidden rule `errcheck`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "G() //nolint:,errcheck",
+          "target": "errcheck"
+        },
+        {
+          "file": "cases/more.go",
+          "line": 17,
+          "message": "cases/more.go:17: `nolint` disables forbidden rule `errcheck`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "G() //nolint:errcheck,,unused",
+          "target": "errcheck"
+        },
+        {
+          "file": "cases/more.go",
+          "line": 17,
+          "message": "cases/more.go:17: `nolint` disables forbidden rule `unused`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "G() //nolint:errcheck,,unused",
+          "target": "unused"
+        },
+        {
+          "file": "cases/more.go",
+          "line": 19,
+          "message": "cases/more.go:19: `nolint` disables forbidden rule `errcheck`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "G() //nolint: ERRcheck",
+          "target": "errcheck"
+        },
+        {
+          "file": "cases/more.go",
+          "line": 20,
+          "message": "cases/more.go:20: `nolint` disables forbidden rule `*`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "G() //nolint temporary workaround",
+          "target": "*"
+        },
+        {
+          "file": "cases/more.go",
           "line": 3,
           "message": "cases/more.go:3: `lint:ignore` disables forbidden rule `SA1000`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
           "rule": "forbidden-lint-suppressions",
@@ -336,6 +392,54 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "forbidden-lint-suppressions",
           "sourceLine": "G() //nolint:unused, errcheck // reason",
           "target": "unused"
+        },
+        {
+          "file": "cases/more.go",
+          "line": 13,
+          "message": "cases/more.go:13: `nolint` disables forbidden rule `errcheck`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "G() // nolint:errcheck",
+          "target": "errcheck"
+        },
+        {
+          "file": "cases/more.go",
+          "line": 15,
+          "message": "cases/more.go:15: `nolint` disables forbidden rule `errcheck`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "G() //nolint:errcheck,",
+          "target": "errcheck"
+        },
+        {
+          "file": "cases/more.go",
+          "line": 16,
+          "message": "cases/more.go:16: `nolint` disables forbidden rule `errcheck`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "G() //nolint:,errcheck",
+          "target": "errcheck"
+        },
+        {
+          "file": "cases/more.go",
+          "line": 17,
+          "message": "cases/more.go:17: `nolint` disables forbidden rule `errcheck`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "G() //nolint:errcheck,,unused",
+          "target": "errcheck"
+        },
+        {
+          "file": "cases/more.go",
+          "line": 17,
+          "message": "cases/more.go:17: `nolint` disables forbidden rule `unused`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "G() //nolint:errcheck,,unused",
+          "target": "unused"
+        },
+        {
+          "file": "cases/more.go",
+          "line": 19,
+          "message": "cases/more.go:19: `nolint` disables forbidden rule `errcheck`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "G() //nolint: ERRcheck",
+          "target": "errcheck"
         },
         {
           "file": "cases/more.go",

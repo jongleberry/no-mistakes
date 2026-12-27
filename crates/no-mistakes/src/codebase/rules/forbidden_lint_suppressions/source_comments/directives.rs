@@ -13,9 +13,6 @@ static TYPE_IGNORE: LazyLock<Regex> = LazyLock::new(|| {
     )
     .unwrap()
 });
-static NOLINT: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"^//nolint(?::\s*([\w-]+(?:\s*,\s*[\w-]+)*))?\s*(?://.*)?$").unwrap()
-});
 static IGNORE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^//lint:ignore\s+([\w-]+(?:,[\w-]+)*)\s+\S").unwrap());
 
@@ -49,8 +46,8 @@ fn noqa(text: &str, line: usize, own_line: bool) -> Option<Suppression> {
 }
 
 pub(super) fn go(text: &str, line: usize) -> Option<Suppression> {
-    if let Some(captures) = NOLINT.captures(text) {
-        return Some(item("nolint", captures.get(1).map(|m| m.as_str()), line));
+    if let Some(rest) = text.trim_start_matches(['/', ' ']).strip_prefix("nolint") {
+        return nolint(rest, line);
     }
     let captures = IGNORE.captures(text)?;
     Some(item(
@@ -58,6 +55,27 @@ pub(super) fn go(text: &str, line: usize) -> Option<Suppression> {
         captures.get(1).map(|m| m.as_str()),
         line,
     ))
+}
+
+// golangci-lint tolerates spaces after the slashes and normalizes each
+// comma-separated name independently. An empty named list is not a blanket.
+fn nolint(rest: &str, line: usize) -> Option<Suppression> {
+    if rest.is_empty() || rest.starts_with(' ') {
+        return Some(item("nolint", None, line));
+    }
+    let names = rest.strip_prefix(':')?.split("//").next()?;
+    let rules: Vec<_> = names
+        .split(',')
+        .map(str::trim)
+        .filter(|id| {
+            !id.is_empty()
+                && id
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_'))
+        })
+        .map(str::to_ascii_lowercase)
+        .collect();
+    (!rules.is_empty()).then(|| with_rules("nolint", rules, line))
 }
 
 fn separator(c: char) -> bool {

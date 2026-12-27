@@ -129,6 +129,9 @@ impl<'a> Visitor<'a> for Reads<'_, 'a> {
             self.hide(name.as_str());
         }
         self.visit_body(&handler.body);
+        if let Some(name) = &handler.name {
+            self.delete(name.as_str());
+        }
     }
 
     fn visit_parameter(&mut self, parameter: &'a Parameter) {
@@ -151,8 +154,10 @@ impl<'a> Visitor<'a> for Reads<'_, 'a> {
             return;
         }
         if let Expr::Name(name) = expr {
-            if matches!(name.ctx, ExprContext::Store | ExprContext::Del) {
-                self.hide(name.id.as_str());
+            match name.ctx {
+                ExprContext::Store => self.hide(name.id.as_str()),
+                ExprContext::Del => self.delete(name.id.as_str()),
+                _ => {}
             }
         }
         if let Expr::Call(call) = expr {

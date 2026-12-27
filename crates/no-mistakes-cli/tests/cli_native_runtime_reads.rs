@@ -50,9 +50,8 @@ fn reads_trace_to_tests_through_imports_and_literal_directories() {
         ("go", "a/input.txt", "a/other_test.go"),
         ("go", "a/entries/item.txt", "a/other_test.go"),
         ("python", "shop/sql/report.sql", "tests/test_report.py"),
-        ("python", "tests/data.json", "tests/test_data.py"),
+        ("go", "a/second.txt", "a/other_test.go"),
         ("python", "tests/branch.txt", "tests/test_data.py"),
-        ("python", "tests/other.txt", "tests/test_open.py"),
         ("python", "tests/raw.txt", "tests/test_open.py"),
     ] {
         let report = plan(framework, file, &[test]);
@@ -134,4 +133,18 @@ fn readers_respect_deferred_imports_and_local_bindings() {
             &["tests/test_link.py", "tests/test_resolved.py"],
         );
     }
+}
+
+#[test]
+fn defaults_and_module_exception_cleanup_keep_readers() {
+    plan(
+        "python",
+        "tests/data.json",
+        &["tests/test_data.py", "tests/test_defaults.py"],
+    );
+    plan(
+        "python",
+        "tests/other.txt",
+        &["tests/test_defaults.py", "tests/test_open.py"],
+    );
 }

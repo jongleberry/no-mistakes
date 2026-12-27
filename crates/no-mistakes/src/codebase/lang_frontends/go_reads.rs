@@ -18,12 +18,12 @@ pub(super) fn extract(path: &Path, tree: Option<&Tree>, source: &str) -> Reads {
     }) else {
         return reads;
     };
-    let mut package = None;
+    let mut packages = Vec::new();
     let mut cursor = tree.walk();
-    let mut shadows = Vec::<std::ops::Range<usize>>::new();
+
     loop {
         let node = cursor.node();
-        shadows.retain(|scope| node.start_byte() < scope.end);
+
         match node.kind() {
             "import_spec" => {
                 if node
@@ -32,10 +32,11 @@ pub(super) fn extract(path: &Path, tree: Option<&Tree>, source: &str) -> Reads {
                     .as_deref()
                     == Some("os")
                 {
-                    package = Some(
+                    packages.push((
                         node.child_by_field_name("name")
                             .map_or("os", |n| &source[n.byte_range()]),
-                    );
+                        Vec::<std::ops::Range<usize>>::new(),
+                    ));
                 }
             }
             "short_var_declaration"
@@ -46,16 +47,24 @@ pub(super) fn extract(path: &Path, tree: Option<&Tree>, source: &str) -> Reads {
             | "receive_statement"
             | "type_switch_statement"
             | "variadic_parameter_declaration" => {
-                if let Some(scope) = package.and_then(|pkg| shadow(node, source, pkg)) {
-                    shadows.push(scope);
+                for (pkg, shadows) in &mut packages {
+                    shadows.retain(|scope| node.start_byte() < scope.end);
+                    if let Some(scope) = shadow(node, source, pkg) {
+                        shadows.push(scope);
+                    }
                 }
             }
-            "call_expression"
-                if !shadows
-                    .iter()
-                    .any(|scope| scope.contains(&node.start_byte())) =>
-            {
-                if let Some((method, name)) = package.and_then(|pkg| read(node, source, pkg)) {
+            "call_expression" => {
+                let input = packages.iter().find_map(|(pkg, shadows)| {
+                    if shadows
+                        .iter()
+                        .any(|scope| scope.contains(&node.start_byte()))
+                    {
+                        return None;
+                    }
+                    read(node, source, pkg)
+                });
+                if let Some((method, name)) = input {
                     let target = normalize_path(&path.with_file_name(name));
                     if method == "ReadDir" {
                         reads.dirs.push(target);

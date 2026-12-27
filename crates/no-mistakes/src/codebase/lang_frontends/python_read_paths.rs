@@ -1,4 +1,14 @@
 impl Reads<'_, '_> {
+    // Deleting a module name can expose a builtin again. In a function
+    // the declared local stays local even after its value is deleted.
+    fn delete(&mut self, name: &str) {
+        if !self.function_scope && name == "open" {
+            self.imports.remove(name);
+        } else {
+            self.hide(name);
+        }
+    }
+
     fn hide(&mut self, name: &str) {
         if name == "open" || name == "__file__" {
             self.imports.insert(name.into(), String::new());

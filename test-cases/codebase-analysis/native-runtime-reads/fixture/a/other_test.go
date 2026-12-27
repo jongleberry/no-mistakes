@@ -1,6 +1,7 @@
 package a
 
 import (
+	"os"
 	files "os"
 	"testing"
 )
@@ -27,15 +28,18 @@ func TestInit(t *testing.T) {
 func scopes(readers []interface{ Open(string) }, channel chan interface{ Open(string) }, value any) {
 	for _, files := range readers {
 		files.Open("unknown.txt")
+		_, _ = os.ReadFile("second.txt")
 	}
 	select {
 	case files := <-channel:
 		files.Open("unknown.txt")
+		_, _ = os.ReadFile("second.txt")
 	default:
 	}
 	switch files := value.(type) {
 	case interface{ Open(string) }:
 		files.Open("unknown.txt")
+		_, _ = os.ReadFile("second.txt")
 	}
 	_, _ = files.Open("restored.txt")
 }

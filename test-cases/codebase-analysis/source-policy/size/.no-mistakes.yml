@@ -1,0 +1,4 @@
+rules:
+  - rule: complexity
+    scope: repository
+    options: {max: 4}

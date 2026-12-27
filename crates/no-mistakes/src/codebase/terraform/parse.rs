@@ -12,12 +12,6 @@ use super::references::{collect_body_refs, push_expr_refs, walk_expr};
 use super::{TerraformBlock, TerraformFileFacts, TerraformRef, TfAddr, TfBlockKind};
 use crate::codebase::ts_resolver::normalize_path;
 
-/// Parse one `.tf` file into facts. Returns `None` if it cannot be read or parsed.
-pub(super) fn parse_tf_file(path: &Path) -> Option<TerraformFileFacts> {
-    let source = std::fs::read_to_string(path).ok()?;
-    parse_source(&source, path)
-}
-
 /// Parse HCL source already in memory. Returns `None` if it cannot be parsed.
 pub(super) fn parse_source(source: &str, path: &Path) -> Option<TerraformFileFacts> {
     let body = hcl::parse(source).ok()?;

@@ -109,6 +109,7 @@ pub(crate) fn run_with_prepared(
         site.count_categories(&mut by_category);
     }
     Ok(EffectsReport {
+        diagnostics: crate::codebase::queries::QueryDiagnostics::source_skips(root, facts, file_depths.keys()),
         kind: selection.kind.clone(),
         entry: relative_slash_path(root, &entry_abs),
         call_sites,

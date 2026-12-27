@@ -2,6 +2,40 @@ use super::{QueryDiagnostics, QueryIncompleteFile, Reason};
 use crate::codebase::queries::shared::{rel_str, ReversePrepared, Target};
 
 impl QueryDiagnostics {
+    pub(crate) fn source_skips<'a>(
+        root: &std::path::Path,
+        facts: &crate::codebase::ts_source::facts::TsFactMap,
+        files: impl Iterator<Item = &'a std::path::PathBuf>,
+    ) -> Option<Self> {
+        let mut gaps = files
+            .filter_map(|file| {
+                let reason = facts.get(file)?.operational_error.as_ref()?;
+                crate::codebase::ts_source::SourceStore::is_skip_reason(reason).then(|| {
+                    (
+                        rel_str(file, root),
+                        Reason::OperationalError,
+                        reason.clone(),
+                    )
+                })
+            })
+            .collect::<Vec<_>>();
+        gaps.sort_by(|a, b| a.0.cmp(&b.0));
+        (!gaps.is_empty()).then(|| Self::from_entries(gaps))
+    }
+
+    pub fn warn_source_skips(&self) {
+        for gap in &self.incomplete_files {
+            if gap.reason == Reason::OperationalError
+                && crate::codebase::ts_source::SourceStore::automatic_skip_reason(&gap.message)
+            {
+                crate::diagnostics::print_stderr(format_args!(
+                    "warning: {}: {}",
+                    gap.file, gap.message
+                ));
+            }
+        }
+    }
+
     pub(crate) fn warn_versioned_readers(&self) {
         for gap in &self.incomplete_files {
             if gap.reason == Reason::UnknownTypesVersion {

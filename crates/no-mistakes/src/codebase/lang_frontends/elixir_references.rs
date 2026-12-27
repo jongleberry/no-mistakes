@@ -26,6 +26,7 @@ type Prefixes = FxHashMap<String, Vec<(usize, String)>>;
 
 fn bind(path: String, renamed: Option<&str>, end: usize, prefixes: &mut Prefixes) {
     let short = renamed.unwrap_or_else(|| path.rsplit('.').next().unwrap_or(&path));
+    let short = short.strip_prefix("Elixir.").unwrap_or(short);
     prefixes
         .entry(short.to_owned())
         .or_default()
@@ -69,11 +70,14 @@ fn bind_prefix(call: Node<'_>, source: &str, end: usize, prefixes: &mut Prefixes
         pairs.find_map(|pair| {
             let key = pair.child_by_field_name("key")?;
             let value = pair.child_by_field_name("value")?;
-            (source[key.byte_range()].trim() == "as:" && value.kind() == "alias")
-                .then(|| &source[value.byte_range()])
+            (source[key.byte_range()].trim() == "as:" && value.kind() == "alias").then(|| {
+                source[value.byte_range()]
+                    .split_whitespace()
+                    .collect::<String>()
+            })
         })
     });
-    bind(path, renamed, end, prefixes);
+    bind(path, renamed.as_deref(), end, prefixes);
 }
 
 fn expand(name: &str, position: usize, prefixes: &mut Prefixes) -> String {
@@ -92,6 +96,27 @@ fn expand(name: &str, position: usize, prefixes: &mut Prefixes) -> String {
         }
     }
     name
+}
+
+// A generator can bind aliases before the do block. They reach later
+// generators and the body, but neither an else clause nor the next expression.
+fn generator_end(call: Node<'_>, source: &str) -> usize {
+    if let Some(block) = child_of_kind(call, "do_block") {
+        return child_of_kind(block, "else_block").map_or(call.end_byte(), |arm| arm.start_byte());
+    }
+    if let Some(keywords) =
+        child_of_kind(call, "arguments").and_then(|args| child_of_kind(args, "keywords"))
+    {
+        for pair in keywords.named_children(&mut keywords.walk()) {
+            if pair
+                .child_by_field_name("key")
+                .is_some_and(|key| source[key.byte_range()].trim() == "else:")
+            {
+                return pair.start_byte();
+            }
+        }
+    }
+    call.end_byte()
 }
 
 pub(super) fn module_references(
@@ -123,6 +148,9 @@ pub(super) fn module_references(
         // Parentheses group expressions without introducing a scope. A
         // directive lasts to the end of its enclosing branch or clause.
         let end = match node.kind() {
+            "call" if matches!(call_target_name(node, source), Some("for" | "with")) => {
+                generator_end(node, source)
+            }
             "do_block" | "else_block" | "rescue_block" | "catch_block" | "after_block"
             | "stab_clause" | "anonymous_function" | "pair" => node.end_byte(),
             _ => end,

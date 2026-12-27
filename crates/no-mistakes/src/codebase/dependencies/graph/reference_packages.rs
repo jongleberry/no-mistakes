@@ -60,7 +60,7 @@ fn name_match(
 
 pub(super) fn receiver_can_reach(facts: &LangFactMap, source: &Path, target: &Path) -> bool {
     let packages = |path: &Path| {
-        compiling_packages(EdgeKind::RustUse, facts, facts.files.get(path)?, &[])
+        compiling_packages(EdgeKind::RustUse, facts, facts.files.get(path)?, &facts.unread_includes)
     };
     name_match(facts, packages(source).as_deref(), packages(target).as_deref()) != NameMatch::Never
 }

@@ -90,12 +90,67 @@ pub(in crate::embedded::walk) fn const_holder(
     }
 }
 
+/// Only a closed holder establishes which value the property selects.
+pub(super) fn selected(object: SiteArg, name: &str) -> Option<SiteArg> {
+    let SiteArg::Object(fields) = object else {
+        return None;
+    };
+    fields
+        .into_iter()
+        .rev()
+        .find(|(key, _)| key == name)
+        .map(|(_, arg)| arg)
+}
+
+pub(super) fn member(
+    visitor: &ScopeVisitor<'_>,
+    expression: &Expression<'_>,
+    member: &oxc_ast::ast::StaticMemberExpression<'_>,
+) -> Option<SiteArg> {
+    // A call can replace even a known scalar, through any alias of the root.
+    let read = crate::embedded::tags::fragments::Read::of(expression);
+    if visitor.functions.imported_sql_tags().writes_fragments()
+        && read.as_ref().is_some_and(|read| {
+            let root = read.root.name.as_str();
+            visitor.call_may_write(root, read.root.span.start)
+                && super::capture_guard::has_fragment_holder(visitor, root)
+        })
+    {
+        return None;
+    }
+    match super::value(visitor, &member.object, false) {
+        Some(object) => match selected(object, member.property.name.as_str()) {
+            Some(SiteArg::Hidden) => scalar(visitor, expression).or(Some(SiteArg::Hidden)),
+            Some(value) => Some(value),
+            None => scalar(visitor, expression),
+        },
+        None => {
+            // Only a lexical read can recover a plain sibling after the parent
+            // failed. An unsupported inline expression has no binding to check.
+            let read = read?;
+            // An earlier use can invalidate the whole holder even when the
+            // selected sibling is unchanged. The lexical check below rejects
+            // writes to the selected path through the holder or its aliases.
+            let name = read.root.name.as_str();
+            if read.called
+                || visitor
+                    .literal_objects
+                    .is_mutable_holder(&visitor.scopes, name)
+            {
+                return None;
+            }
+            scalar(visitor, expression)
+        }
+    }
+}
+
 /// An identifier argument: a builder refuses the text, a recorded holder
-/// answers with what it holds, an import is its export to read, anything
-/// else binds as a scalar.
+/// answers with what it holds, an import is its export to read, and a remaining
+/// identifier binds as a scalar only if it cannot hold a SQL fragment.
 pub(super) fn identifier_arg(
     visitor: &ScopeVisitor<'_>,
     ident: &oxc_ast::ast::IdentifierReference<'_>,
+    expression: &Expression<'_>,
 ) -> Option<SiteArg> {
     if super::is_builder(visitor, ident.name.as_str()) {
         return None;
@@ -111,5 +166,22 @@ pub(super) fn identifier_arg(
     {
         return Some(SiteArg::Imported(ident.name.to_string()));
     }
-    Some(SiteArg::Scalar)
+    if !visitor.functions.imported_sql_tags().writes_fragments() {
+        return Some(SiteArg::Scalar);
+    }
+    scalar(visitor, expression)
+}
+
+// The lexical scan can prove a fragment exists even when no recoverable
+// text was stored for an alias. Never turn that gap into a scalar argument.
+fn scalar(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>) -> Option<SiteArg> {
+    use super::super::super::resolve::compose::tag_shadowed;
+    use crate::embedded::tags::fragments::holds_fragment;
+    (!holds_fragment(
+        expression,
+        false,
+        &mut |name| tag_shadowed(name, visitor),
+        visitor.functions.imported_sql_tags(),
+    ))
+    .then_some(SiteArg::Scalar)
 }

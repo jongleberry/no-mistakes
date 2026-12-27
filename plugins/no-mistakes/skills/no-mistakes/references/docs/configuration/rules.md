@@ -1295,7 +1295,10 @@ Open the cursor with `with connection.cursor() as cursor:` or assign it
 directly. The import determines how to reach the connection.
 
 - `from django.db import connection as conn` gives `conn.cursor()`.
-- `import django.db` gives `django.db.connection.cursor()`.
+- `import django.db` gives `django.db.connection.cursor()`. You can import
+  `django` or `django.conf` before or after it. A sibling import alone does
+  not establish a database connection. Assigning to `django` or writing
+  `import other as django` replaces the package binding.
 - `import django.db as db` and `from django import db` give `db.connection.cursor()`.
 
 Pass SQL by position or as `sql=`. With `unanalyzableSql: fail`, a dynamic query

@@ -43,6 +43,7 @@ pub struct RustTestFacts {
     /// Used file to the users linked only through a glob or conditional import.
     added_links: FxHashMap<PathBuf, PathSet>,
     inline: FxHashMap<PathBuf, Vec<InlineTest>>,
+    pub(crate) excluded_dirs: Vec<PathBuf>,
     pub failed: PathSet,
     pub failed_manifests: PathSet,
     pub(crate) parsed_manifest_dirs: PathSet,

@@ -71,6 +71,10 @@ The query emits one row per referencing file and sorts by file and line. It
 looks for the qualified name before falling back to the last segment. If the
 name only appears inside a string, it uses that line. If the frontend proves
 the reference but no matching text is available, the row points to line 1.
+For Rust, query the file that defines the inherent method. Calls through
+aliases follow each concrete owner across configurations. A single named
+type argument on an alias or implementation can distinguish specializations.
+With blanket implementations or complex arguments, inspect all matching files.
 A name that is not a declaration errors. For Rust, `partial` is true with the
 reason `unread-include` when a package compiles a file that cannot be told and
 that file could hold another reference, also when `callSites` is not empty. Open

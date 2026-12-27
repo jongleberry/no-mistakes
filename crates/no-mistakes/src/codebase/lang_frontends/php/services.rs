@@ -127,7 +127,7 @@ impl Services {
             return Ok(());
         }
         ensure!(
-            value.is_null() || value.is_mapping() || value.as_sequence().is_some_and(Vec::is_empty),
+            value.is_null() || value.is_mapping() || value.is_sequence(),
             "unsupported definition"
         );
         for flag in ["synthetic", "abstract"] {

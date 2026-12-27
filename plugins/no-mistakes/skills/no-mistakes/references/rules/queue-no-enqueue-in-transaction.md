@@ -376,8 +376,10 @@ call inside the transaction. To defer a helper, pass a lambda, a
 Calling the helper while constructing the callback still runs it immediately.
 A nested helper sees captured variables at the call. A publish through a
 nested helper parameter, including one with a default, follows the rule’s
-`unanalyzable` policy. Creating a generator
-expression evaluates its first iterable immediately and defers the body.
+`unanalyzable` policy. The same policy applies when control flow leaves the
+captured receiver uncertain or when a file exceeds 1,024 nested helper calls
+or 24 levels of expansion. Creating a generator expression evaluates its
+first iterable immediately and defers the body.
 
 The check inspects `with` / `async with` blocks and functions decorated with a
 configured transaction boundary. Unreadable or unparseable Python files are

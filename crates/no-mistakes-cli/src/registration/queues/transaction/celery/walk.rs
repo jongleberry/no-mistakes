@@ -51,7 +51,7 @@ pub(super) struct Walker<'a, 'b> {
 impl Walker<'_, '_> {
     pub(super) fn stmts(&mut self, body: &[Stmt], scope: &mut Scope, in_tx: TxState) -> bool {
         for stmt in body {
-            if !self.stmt(stmt, scope, in_tx) {
+            if self.effects.stopped() || !self.stmt(stmt, scope, in_tx) {
                 return false;
             }
         }
@@ -101,7 +101,12 @@ impl Walker<'_, '_> {
             Stmt::If(node) => return self.visit_if(node, scope, in_tx),
             Stmt::For(node) => return self.visit_for(node, scope, in_tx),
             Stmt::While(node) => return self.visit_while(node, scope, in_tx),
-            Stmt::Try(node) => return self.visit_try(node, scope, in_tx),
+            Stmt::Try(node) => {
+                if !self.collect_only && !node.finalbody.is_empty() {
+                    self.effects.record_cleanup();
+                }
+                return self.visit_try(node, scope, in_tx);
+            }
             Stmt::Match(node) => return self.visit_match(node, scope, in_tx),
             Stmt::Expr(node) => self.eval_expr(&node.value, scope, in_tx, false),
             Stmt::Return(node) => {

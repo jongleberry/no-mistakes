@@ -25,6 +25,11 @@ pub(in super::super) fn eager_calls(expr: &Expr, ends: &mut Vec<u32>) {
         }
         return;
     }
+    if let Expr::Named(named) = expr {
+        eager_calls(&named.value, ends);
+        ends.push(named.end().to_u32());
+        return;
+    }
     if let Expr::Tuple(tuple) = expr {
         for item in &tuple.elts {
             eager_calls(item, ends);

@@ -208,3 +208,25 @@ def clause_order(order, condition):
         disable()
         enable()
         dispatch()  # enabled on either return path
+
+
+def uncertain_writes(order, flag):
+    task = DryRunTask()
+
+    def enable():
+        nonlocal task
+        task = send_receipt
+
+    def cleanup():
+        nonlocal task
+        try:
+            return
+        finally:
+            task = DryRunTask()
+
+    with transaction.atomic():
+        enable() if flag else (task := DryRunTask())
+        task.delay(order)  # one branch publishes
+        task = send_receipt
+        cleanup()
+        task.delay(order)  # the finalizer may replace the receiver

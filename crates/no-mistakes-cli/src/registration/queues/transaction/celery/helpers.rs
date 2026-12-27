@@ -14,6 +14,7 @@ use std::rc::Rc;
 
 mod frames;
 mod lexical;
+mod limits;
 pub(super) mod order;
 pub(super) enum Action {
     Invoke {
@@ -46,13 +47,17 @@ pub(super) struct Effects {
     returns: BTreeMap<u32, Option<Scope>>,
     pub(super) nonlocals: BTreeMap<u32, BTreeSet<String>>,
     active: BTreeSet<u32>,
+    budget: limits::Budget,
+    cleanup: BTreeSet<u32>,
     direct: Calls,
     functions: BTreeMap<u32, Calls>,
 }
 
 impl Effects {
     pub(super) fn destination(&mut self, tx: TxState) -> Option<(TxState, &mut Calls)> {
-        if tx.is_active() {
+        if self.stopped() {
+            None
+        } else if tx.is_active() {
             Some((tx, &mut self.direct))
         } else {
             Some((
@@ -64,6 +69,7 @@ impl Effects {
 
     pub(super) fn finish(self) -> Vec<Violation> {
         let mut findings = self.direct.findings;
+        self.budget.report(&mut findings);
         let mut pending = self.direct.helpers;
         let mut visited = BTreeSet::new();
         while let Some((line, id, uncertain)) = pending.pop() {
@@ -128,6 +134,9 @@ impl Walker<'_, '_> {
             let Some((owner, node)) = self.effects.nested.get(&id).cloned() else {
                 continue;
             };
+            if !self.effects.budget.enter(line, self.effects.active.len()) {
+                return;
+            }
             if !self.effects.active.insert(id) {
                 continue;
             }
@@ -168,7 +177,7 @@ impl Walker<'_, '_> {
                 uncertain.is_some() || !eager.contains(&offset),
             );
             self.effects
-                .restore_frame(outer, &scope, caller, pending.as_mut_slice());
+                .restore_frame(outer, &scope, caller, pending.as_mut_slice(), eager);
             self.effects.active.remove(&id);
             let Some(body) = self.effects.functions.remove(&id) else {
                 continue;

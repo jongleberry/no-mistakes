@@ -85,6 +85,7 @@ pub(crate) fn collect(
                     }
                     calls::FindingKind::UnanalyzableExternal
                     | calls::FindingKind::UnanalyzableRebound
+                    | calls::FindingKind::UnanalyzableLimit
                     | calls::FindingKind::UnanalyzableArgument
                     | calls::FindingKind::UnanalyzableHelper
                     | calls::FindingKind::UnanalyzableReboundTx => {
@@ -95,6 +96,7 @@ pub(crate) fn collect(
                             calls::FindingKind::UnanalyzableRebound => format!(
                                 "Cannot verify Celery `.{method}(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit."
                             ),
+                            calls::FindingKind::UnanalyzableLimit => "Cannot finish checking Celery enqueues because nested helper expansion reached its limit. Simplify the helper call chain or check the remaining calls manually.".to_owned(),
                             calls::FindingKind::UnanalyzableArgument => format!(
                                 "Cannot verify Celery `.{method}(...)` inside transaction because its receiver is a helper parameter. Bind the task locally or move the call after commit."
                             ),
@@ -113,7 +115,7 @@ pub(crate) fn collect(
                                 file,
                                 line,
                                 message: with_message(rule.message.as_deref(), body),
-                                import: Some(method.into()),
+                                import: (!method.is_empty()).then(|| method.into()),
                                 target: Some("unanalyzable".into()),
                                 causes: Vec::new(),
                                 uncovered_lines: Vec::new(),

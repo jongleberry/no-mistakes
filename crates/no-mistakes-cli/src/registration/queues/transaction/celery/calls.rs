@@ -124,6 +124,7 @@ pub(super) enum FindingKind {
     UnanalyzableReboundTx,
     UnanalyzableHelper,
     UnanalyzableArgument,
+    UnanalyzableLimit,
 }
 
 impl CallFinder<'_, '_, '_> {

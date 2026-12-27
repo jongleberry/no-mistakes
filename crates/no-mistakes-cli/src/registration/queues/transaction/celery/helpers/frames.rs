@@ -3,6 +3,12 @@ use super::{Action, Binding, ClosureCall, Effects, Scope};
 use no_mistakes_dynamodb_engine::python::scope_flow::{merge_into, ScopeBinding};
 
 impl Effects {
+    pub(in super::super) fn record_cleanup(&mut self) {
+        if let Some(id) = self.current.filter(|id| self.active.contains(id)) {
+            self.cleanup.insert(id);
+        }
+    }
+
     // A return leaves the local flow but is still a normal exit for the
     // caller. Merge those paths with any fallthrough before writing cells.
     pub(in super::super) fn record_return(&mut self, scope: &Scope) {
@@ -11,11 +17,28 @@ impl Effects {
         }
     }
     pub(super) fn merge_returns(&mut self, id: u32, scope: &mut Scope, falls_through: bool) {
+        let cleanup = self.cleanup.remove(&id);
         if let Some(mut exits) = self.returns.remove(&id) {
             if falls_through {
                 merge_into(&mut exits, scope);
             }
-            if let Some(merged) = exits {
+            if let Some(mut merged) = exits {
+                // A saved return precedes cleanup. Only a joined set of
+                // possible receivers is safe when a finalizer can override it.
+                if let Some(names) = self.nonlocals.get(&id).filter(|_| cleanup) {
+                    for name in names {
+                        let saved = merged.remove(name).unwrap_or(Binding::Local);
+                        let final_value = scope.get(name).cloned().unwrap_or(Binding::Local);
+                        let mut value = saved.combine_uncertain(final_value);
+                        if let Binding::Uncertain(u) = &mut value {
+                            u.task = true;
+                            u.bound_task = true;
+                            u.celery_app = true;
+                            u.tx_boundary = true;
+                        }
+                        merged.insert(name.clone(), value);
+                    }
+                }
                 *scope = merged;
             }
         }
@@ -63,6 +86,7 @@ impl Effects {
         before: &Scope,
         caller: &mut Scope,
         pending: &mut [ClosureCall],
+        eager: &[u32],
     ) {
         let Some(frame) = self.frames.remove(&outer) else {
             return;
@@ -72,19 +96,36 @@ impl Effects {
                 continue;
             }
             let mut overwritten = false;
+            let mut conditional = false;
             for call in pending.iter_mut() {
                 if let Action::Rebind(target) = &call.action {
                     if target == &name {
-                        overwritten = true;
-                        break;
+                        if eager.contains(&call.offset) {
+                            overwritten = true;
+                            break;
+                        }
+                        conditional = true;
                     }
                     continue;
                 }
-                call.scope.insert(name.clone(), binding.clone());
+                update(&mut call.scope, &name, &binding, conditional);
             }
             if !overwritten {
-                caller.insert(name, binding);
+                update(caller, &name, &binding, conditional);
             }
         }
     }
+}
+
+fn update(scope: &mut Scope, name: &str, binding: &Binding, conditional: bool) {
+    let value = if conditional {
+        let old = scope.get(name).cloned().unwrap_or(Binding::Local);
+        if &old == binding {
+            return;
+        }
+        old.combine_uncertain(binding.clone())
+    } else {
+        binding.clone()
+    };
+    scope.insert(name.to_owned(), value);
 }

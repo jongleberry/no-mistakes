@@ -6,6 +6,16 @@ use crate::codebase::rules::suppression::SuppressionDirective;
 use crate::codebase::rules::{postgres_unanalyzable_schema as schema, test_no_duplicate_bodies};
 use crate::codebase::ts_source::{project_directive, HostDirective, Misplacement};
 
+// Statement parsers can report a migration parse failure without any
+// schema consumer enabled. Generated-column predicates is in RULE_IDS.
+const STATEMENT_RULES: &[&str] = &[
+    "postgres-bounded-statements",
+    "postgres-explicit-columns",
+    "postgres-no-transformed-uuid-predicates",
+    "postgres-required-predicates",
+    "postgres-sql-shape-policy",
+];
+
 pub(super) struct PreparedComment {
     pub(super) file: String,
     pub(super) rule: String,
@@ -42,7 +52,11 @@ impl RuleStatus {
         };
         let shared = rule == schema::PARSE_DIRECTIVE;
         let enabled = scope.enabled.contains(rule)
-            || (shared && schema::RULE_IDS.iter().any(|id| scope.enabled.contains(id)));
+            || (shared
+                && schema::RULE_IDS
+                    .iter()
+                    .chain(STATEMENT_RULES)
+                    .any(|id| scope.enabled.contains(id)));
         let omitted_integration =
             exclusions.omits_integration && rule == "integration-test-no-mocks" && !enabled;
         // A name that both tools own stays a `check` rule.
@@ -59,6 +73,7 @@ impl RuleStatus {
                 && !enabled
                 && schema::RULE_IDS
                     .iter()
+                    .chain(STATEMENT_RULES)
                     .any(|id| scope.selector_skipped.contains(id)));
         let report_placement =
             audit_hygiene && !scope.unknown_only && (enabled || !selector_skipped);

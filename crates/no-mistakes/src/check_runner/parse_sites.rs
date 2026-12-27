@@ -1,6 +1,7 @@
 //! A migration can be checked by both the schema and statement parsers.
 //! The latter reports the start line but has no statement head. Pair those
-//! diagnostics only when the line identifies a single migration statement.
+//! diagnostics only when the line has a single distinct statement head.
+//! Without schema diagnostics, group raw SQL failures by start line.
 use no_mistakes::codebase::rules::{postgres_unanalyzable_schema::parse_gap, RuleFinding};
 use std::collections::BTreeMap;
 
@@ -23,12 +24,25 @@ impl<'a> Sites<'a> {
         sites
     }
 
-    pub(crate) fn get(&self, f: &'a RuleFinding) -> Option<(&'a str, &'a str)> {
-        parse_gap(f).or_else(|| {
-            let head = self.heads.get(&(f.file.as_str(), f.line))?.as_ref()?;
-            Some((*head, raw_prefix(f)?))
-        })
+    pub(crate) fn get(&self, f: &'a RuleFinding) -> Option<(Option<&'a str>, &'a str)> {
+        if let Some((head, prefix)) = parse_gap(f) {
+            return Some((Some(head), prefix));
+        }
+        let prefix = raw_prefix(f)?;
+        let head = match self.heads.get(&(f.file.as_str(), f.line)) {
+            Some(Some(head)) => Some(*head),
+            None if sql_file(f) => None,
+            _ => return None,
+        };
+        Some((head, prefix))
     }
+}
+
+// Keep embedded executor failures separate from migration diagnostics.
+pub(crate) fn sql_file(f: &RuleFinding) -> bool {
+    std::path::Path::new(&f.file)
+        .extension()
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("sql"))
 }
 
 // Match only known parse failures. Other findings at the same position,

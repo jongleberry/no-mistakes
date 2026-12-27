@@ -408,32 +408,32 @@ fn postgres_grouped_parse_gaps_pair_raw_and_schema_failures() {
         assert_eq!(output.status.code(), Some(exit), "{output:?}");
         String::from_utf8(output.stdout).unwrap()
     };
-    // Each statement has seven consumers. Generated-column predicates
-    // contributes two independent JSON records for its single label.
-    let json = run(
-        "paired.yml",
-        1,
-        &["--format", "json", "--include-suppressed"],
-    );
-    let report: serde_json::Value = serde_json::from_str(&json).unwrap();
-    for (key, line) in [("rules", 6), ("suppressed", 3)] {
-        let rows = report[key].as_array().unwrap();
-        assert_eq!(rows.len(), 8, "{json}");
-        assert!(rows.iter().all(|row| row["line"] == line), "{json}");
+    let args = &["--format", "json", "--include-suppressed"];
+    // Generated-column predicates contributes two JSON records for one label.
+    for (config, count, snapshot) in [
+        ("paired.yml", 8, "postgres_paired_parse_gaps"),
+        ("statements.yml", 2, "postgres_statement_parse_gaps"),
+    ] {
+        let json = run(config, 1, args);
+        let report: serde_json::Value = serde_json::from_str(&json).unwrap();
+        for (key, line) in [("rules", 6), ("suppressed", 3)] {
+            let rows = report[key].as_array().unwrap();
+            assert_eq!(rows.len(), count, "{json}");
+            assert!(rows.iter().all(|row| row["line"] == line), "{json}");
+        }
+        assert!(
+            report["advisories"].as_array().unwrap().is_empty(),
+            "{json}"
+        );
+        let human = run(config, 1, &[]);
+        let diagnostic: Vec<_> = human
+            .lines()
+            .filter(|line| line.contains("failures.sql"))
+            .collect();
+        assert_eq!(diagnostic.len(), 1, "{human}");
+        insta::assert_snapshot!(snapshot, diagnostic[0]);
     }
-    assert!(report["advisories"].as_array().unwrap().is_empty());
-    let human = run("paired.yml", 1, &[]);
-    let diagnostic: Vec<_> = human
-        .lines()
-        .filter(|line| line.contains("failures.sql"))
-        .collect();
-    assert_eq!(diagnostic.len(), 1, "{human}");
-    insta::assert_snapshot!("postgres_paired_parse_gaps", diagnostic[0]);
-    let json = run(
-        "advise.yml",
-        0,
-        &["--format", "json", "--include-suppressed"],
-    );
+    let json = run("advise.yml", 0, args);
     let report: serde_json::Value = serde_json::from_str(&json).unwrap();
     for (key, line) in [("advisories", 6), ("suppressed", 3)] {
         let rows = report[key].as_array().unwrap();

@@ -5,7 +5,7 @@ use crate::check_runner::parse_sites::Sites;
 use no_mistakes::codebase::rules::postgres_unanalyzable_schema::PARSE_DIRECTIVE;
 use std::collections::BTreeMap;
 
-type Site<'a> = (&'a str, usize, &'a str);
+type Site<'a> = (&'a str, usize, Option<&'a str>);
 
 #[derive(Default)]
 struct Group {
@@ -60,11 +60,12 @@ impl<'a> Groups<'a> {
             .expect("indexed SQL statement");
         if !group.shown {
             group.shown = true;
+            let detail = head.map_or_else(String::new, |head| format!(" `{}`", SafeText(head)));
             diagnostic_line!(
-                "{}:{} SQL statement `{}` could not be analyzed (unsupported or unparseable SQL) for {}. For an intentional statement, use `-- no-mistakes-disable-next-line {PARSE_DIRECTIVE}: reason`",
+                "{}:{} SQL statement{} could not be analyzed (unsupported or unparseable SQL) for {}. For an intentional statement, use `-- no-mistakes-disable-next-line {PARSE_DIRECTIVE}: reason`",
                 SafeText(&f.file),
                 f.line,
-                SafeText(head),
+                detail,
                 SafeText(&group.labels.join(", ")),
             );
         }

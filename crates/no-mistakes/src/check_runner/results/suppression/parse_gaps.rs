@@ -4,7 +4,7 @@ use super::{
     suppress_domain_findings_with_sources, RuleFinding, SourceStore, SuppressedFinding,
     SuppressionTarget,
 };
-use crate::check_runner::parse_sites::raw_prefix;
+use crate::check_runner::parse_sites::{raw_prefix, sql_file};
 use no_mistakes::codebase::rules::postgres_unanalyzable_schema::{parse_gap, PARSE_DIRECTIVE};
 use std::collections::BTreeSet;
 
@@ -20,7 +20,7 @@ pub(super) fn suppress(
     let lines: BTreeSet<_> = filesystem
         .iter()
         .chain(advisories.iter())
-        .filter(|f| parse_gap(f).is_some())
+        .filter(|f| parse_gap(f).is_some() || (sql_file(f) && raw_prefix(f).is_some()))
         .map(|f| (f.file.clone(), f.line))
         .collect();
     super::suppress_rules(root, sources, filesystem, "filesystem", suppressed);

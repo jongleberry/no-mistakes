@@ -471,7 +471,7 @@ explain-analyze and benchmark evidence; see the [rule examples](../../rules/post
 ## PostgreSQL migration statements
 
 Use `postgres-unparseable-sql` as the directive name to suppress parser
-diagnostics across all selected schema rules for a reviewed migration line.
+diagnostics across all selected schema and statement rules for a reviewed migration line.
 
 ```sql
 -- no-mistakes-disable-next-line postgres-unparseable-sql: publication reviewed separately
@@ -480,9 +480,9 @@ CREATE PUBLICATION app_changes FOR TABLE accounts;
 
 The directive also accepts the line and file forms. It leaves other findings
 visible, even on the same line. A rule-specific directive takes precedence.
-The shared directive also covers raw SQL parse failures on lines where
-the schema parser found an unreadable statement, even when a rule-specific
-directive already suppressed the schema diagnostic. This includes parser
+In `.sql` files the shared directive also covers statement parser failures
+when no schema rule is enabled or a rule-specific directive already
+suppressed the schema diagnostic. This includes parser
 advisories from `unanalyzable: advise`. Other advisories stay visible.
 With `--include-suppressed`, a shared directive produces one entry per
 suppressed result with `rule` set to `postgres-unparseable-sql`. The reason

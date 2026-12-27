@@ -1215,8 +1215,8 @@ search the enclosing modules first. A class can also inherit constants
 from a statically named superclass or a module named in an `include` or
 `prepend` call in its body. Later includes take precedence over earlier
 includes. A shared ancestor keeps its first inclusion position. In class
-and module bodies and explicit `def self` methods, `self::` starts at the
-current namespace. A leading `::` starts at the top level.
+and module bodies, `self::` starts at the current namespace. The same
+applies to methods declared with `def self` or inside `class << self`. A leading `::` starts at the top level.
 A `concerns` folder under `app/models` or `app/controllers` is an autoload
 root, so its name adds no namespace.
 A matching filename in another app or text such as `"a Price"` provides no evidence.

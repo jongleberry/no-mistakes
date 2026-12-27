@@ -154,21 +154,38 @@ fn constant_name(source: &str, mut node: tree_sitter::Node<'_>) -> Option<String
     Some(parts.join("::"))
 }
 
-// In an instance method self is an object, not the surrounding class.
+// Both def self.m and a method under class << self keep the enclosing
+// class or module as self. An ordinary instance method has a dynamic receiver.
 fn class_receiver(mut node: tree_sitter::Node<'_>) -> bool {
     while let Some(parent) = node.parent() {
         match parent.kind() {
             "class" | "module" => return true,
-            "singleton_method"
-                if parent
+            "singleton_method" => {
+                if !parent
                     .child_by_field_name("object")
-                    .is_some_and(|object| object.kind() == "self") =>
-            {
-                node = parent
+                    .is_some_and(|object| object.kind() == "self")
+                {
+                    return false;
+                }
             }
-            "method" | "singleton_method" | "singleton_class" => return false,
-            _ => node = parent,
+            "method" => {
+                let Some(singleton) = parent.parent().and_then(|body| body.parent()) else {
+                    return false;
+                };
+                if singleton.kind() != "singleton_class"
+                    || !singleton
+                        .child_by_field_name("value")
+                        .is_some_and(|value| value.kind() == "self")
+                {
+                    return false;
+                }
+                node = singleton;
+                continue;
+            }
+            "singleton_class" => return false,
+            _ => {}
         }
+        node = parent;
     }
     false
 }

@@ -17,4 +17,5 @@ reach the same model as the fully qualified name.
 Two mixins of `SharedReceipt` include the same module. Its original position
 in the ancestor list keeps the rate from `Billing` ahead of the shared rate.
 The report reopens a qualified class under an unrelated enclosing module.
-The class method reads the nested price through `self`.
+Methods declared with `def self` or inside `class << self` read the nested
+price through `self`.

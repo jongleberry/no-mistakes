@@ -36,8 +36,9 @@ Go bindings in sibling files can shadow built-ins across
 the selected package, even if the rule excludes the sibling from reports.
 Passing a package constant, variable or type as a call argument does not
 by itself indicate a callback. A parameter or local variable that shares
-a package function's name takes precedence in its scope. An explicitly
-function-typed argument can still be a callback. Methods do not shadow
+a package function's name takes precedence in its scope. If the local
+binding has a function type or a function literal as its initial value,
+it can still be a callback. Methods do not shadow
 built-ins. An unreadable Go sibling may contain a package declaration
 that shadows a built-in, so affected calls stay unproven.
 JSON encoding can dispatch to a custom method.
@@ -67,8 +68,10 @@ target within that lambda. In a default argument, the assignment binds
 in the enclosing scope. A use before the import in source order stays
 unproven, even in a helper that might run later. When only `db.query`
 is configured, `from db import lookup` followed by `lookup(item)` is clean,
-just like `db.lookup(item)`. The rule matches the exported name and does
-not inspect how the module implements it.
+just like `db.lookup(item)`. A name from another module, even one with
+the same prefix such as `from db.helpers import fetch`, stays unproven
+unless a target identifies that module or matches the call. The rule
+matches the exported name without inspecting its implementation.
 
 A whole-chunk read can map each row to a label. Both `row.active ? "yes" : "no"`
 and an equivalent `if/else` with two direct returns preserve that relationship.

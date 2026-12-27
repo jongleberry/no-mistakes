@@ -1,4 +1,4 @@
-use super::regions::{display_name, split_separator, LoopCall, Scan, Target};
+use super::regions::{display_name, split_separator, LoopCall, Origin, Scan, Target};
 use super::{Ctx, Sink};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::HashMap;
@@ -84,7 +84,7 @@ fn classify_loop(
     let target = call.resolved.as_ref();
     match kind_of(
         target.map_or(callee.as_str(), |t| &t.name),
-        target.is_some_and(|t| t.clean),
+        target.map_or(Origin::Named, |t| t.origin),
         sinks,
     ) {
         Kind::Sink { kind, export } => Some(Outcome::Proven {
@@ -138,7 +138,7 @@ enum Kind<'a> {
     Receiver,
 }
 
-fn kind_of<'a>(callee: &str, clean: bool, sinks: &'a [Sink]) -> Kind<'a> {
+fn kind_of<'a>(callee: &str, origin: Origin, sinks: &'a [Sink]) -> Kind<'a> {
     if split_separator(callee).is_none() {
         return Kind::Bare;
     }
@@ -157,9 +157,10 @@ fn kind_of<'a>(callee: &str, clean: bool, sinks: &'a [Sink]) -> Kind<'a> {
                 export: &sink.export,
             };
         }
-        same_module = true;
+        // A named import from db.helpers is not an export of db.
+        same_module |= origin != Origin::Imported || !rest.contains('.');
     }
-    if same_module || clean {
+    if same_module || origin == Origin::StandardLibrary {
         Kind::Clean
     } else {
         Kind::Receiver
@@ -175,7 +176,7 @@ enum Reach {
 fn function_reach(calls: &[Target], sinks: &[Sink]) -> Reach {
     let mut unproven = false;
     for callee in calls {
-        match kind_of(&callee.name, callee.clean, sinks) {
+        match kind_of(&callee.name, callee.origin, sinks) {
             Kind::Sink { kind, export } => {
                 return Reach::Sink {
                     kind: kind.to_string(),

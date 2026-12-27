@@ -137,8 +137,7 @@ pub(super) fn go_local(mut node: Node<'_>, source: &str, name: &str) -> bool {
     false
 }
 
-// A matching declaration shadows the package binding. An explicitly
-// function-typed value still needs the unknown callback policy.
+// Function types and function literals still require callback analysis.
 fn go_declares(node: Node<'_>, source: &str, name: &str) -> Option<bool> {
     match node.kind() {
         "parameter_list"
@@ -151,7 +150,13 @@ fn go_declares(node: Node<'_>, source: &str, name: &str) -> Option<bool> {
         "for_clause" => node
             .child_by_field_name("initializer")
             .and_then(|init| go_declares(init, source, name)),
-        "short_var_declaration" | "range_clause" | "receive_statement" => {
+        "short_var_declaration" => {
+            let index = children(node.child_by_field_name("left")?)
+                .filter(|id| !id.is_extra())
+                .position(|id| super::text(id, source) == name)?;
+            Some(super::callbacks::go_closure(node, "right", index))
+        }
+        "range_clause" | "receive_statement" => {
             go_left(node, "left", source, name).then_some(false)
         }
         "parameter_declaration"
@@ -162,13 +167,14 @@ fn go_declares(node: Node<'_>, source: &str, name: &str) -> Option<bool> {
         | "type_spec"
         | "type_alias" => {
             let mut cursor = node.walk();
-            let found = node
+            let index = node
                 .children_by_field_name("name", &mut cursor)
-                .any(|id| super::text(id, source) == name);
-            found.then(|| {
+                .position(|id| super::text(id, source) == name)?;
+            Some(
                 node.child_by_field_name("type")
                     .is_some_and(|ty| ty.kind() == "function_type")
-            })
+                    || super::callbacks::go_closure(node, "value", index),
+            )
         }
         _ => None,
     }

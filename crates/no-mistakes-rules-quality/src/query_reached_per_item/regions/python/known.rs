@@ -134,7 +134,7 @@ impl PythonVisitor {
         match &*call.func {
             Expr::Name(name) => match self.binding_at(name) {
                 None if super::builtins::function(callee) => return,
-                Some(Binding::Imported(path, _)) => resolved = Some(Target::named(path)),
+                Some(Binding::Imported(path, _)) => resolved = Some(Target::imported(path)),
                 _ => {}
             },
             Expr::Attribute(attr) => {

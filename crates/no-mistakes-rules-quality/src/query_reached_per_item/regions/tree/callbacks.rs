@@ -143,3 +143,20 @@ fn callback_index(callee: &str, arity: usize) -> usize {
         _ => 0,
     }
 }
+
+// Go pairs names and initializers by position in a multi-value declaration.
+pub(super) fn go_closure(node: Node<'_>, field: &str, index: usize) -> bool {
+    let Some(list) = node.child_by_field_name(field) else {
+        return false;
+    };
+    let Some(mut expr) = children(list).filter(|item| !item.is_extra()).nth(index) else {
+        return false;
+    };
+    while expr.kind() == "parenthesized_expression" {
+        let Some(inner) = children(expr).find(|item| !item.is_extra()) else {
+            return false;
+        };
+        expr = inner;
+    }
+    expr.kind() == "func_literal"
+}

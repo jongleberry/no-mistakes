@@ -729,7 +729,11 @@ containing only clean calls also stays clean.
   order stay unproven, including callback arguments. When only `db.query`
   is configured, `from db import lookup as fetch` makes `fetch(item)` clean
   just like `db.lookup(item)`. The target matches the exported name, even
-  if the module internally aliases another function. Calls on a list, dict, set or
+  if the module internally aliases another function. A shared prefix does
+  not establish a module match. For `from db.helpers import fetch`,
+  configuring only `db.query` leaves `fetch(item)` unproven, including
+  through a helper or a named sorting callback. A target for
+  `db.helpers.fetch` proves the call. Calls on a list, dict, set or
   string literal and on a local name bound once to such a value can be
   recognized as built-in methods. A parameter named `out` alone does not
   establish that `out.append` is a list method. Class members can shadow
@@ -766,8 +770,8 @@ containing only clean calls also stays clean.
   constant, variable or type passed as an argument alone does not imply
   a callback. Local bindings such as parameters and range variables take
   precedence over a package function of the same name in that scope.
-  A local declaration with an explicit function type can still represent
-  a callback. A Go method named `len` does not shadow the built-in.
+  A local declaration with an explicit function type or a function
+  literal in a `:=` or `var` declaration can still represent a callback. A Go method named `len` does not shadow the built-in.
   When a sibling is unreadable, even if excluded from reports, ordinary
   built-in calls in the directory stay unproven because that file could
   shadow them. A test file does not shadow production code. Formatting

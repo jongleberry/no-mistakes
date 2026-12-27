@@ -93,7 +93,7 @@ impl Walker<'_> {
         }
         Some(Target {
             name: format!("{path}.{export}"),
-            clean: true,
+            origin: super::super::Origin::StandardLibrary,
         })
     }
 }

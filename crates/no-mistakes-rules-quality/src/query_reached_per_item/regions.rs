@@ -23,14 +23,28 @@ pub(super) struct Scan {
 #[derive(Clone)]
 pub(super) struct Target {
     pub(super) name: String,
-    pub(super) clean: bool,
+    pub(super) origin: Origin,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Origin {
+    Named,
+    Imported,
+    StandardLibrary,
 }
 
 impl Target {
+    fn imported(path: &str) -> Self {
+        Self {
+            name: path.to_owned(),
+            origin: Origin::Imported,
+        }
+    }
+
     fn named(name: &str) -> Self {
         Self {
             name: name.to_owned(),
-            clean: false,
+            origin: Origin::Named,
         }
     }
 }

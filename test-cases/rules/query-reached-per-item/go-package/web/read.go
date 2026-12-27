@@ -143,3 +143,24 @@ func workerVar() {
 	var value func()
 	store.Visit(value)
 }
+
+func workerShort() {
+	value := func() { store.Query() }
+	store.Visit(value)
+}
+
+func inferredVar() {
+	var value = func() { store.Query() }
+	store.Visit(value)
+}
+
+func separateBindings() {
+	value, callback := 1, func() { store.Query() }
+	fmt.Sprint(value)
+	callback()
+}
+
+func sameFileClosure() {
+	_, labels := 1, (func() { store.Query() })
+	store.Visit(labels)
+}

@@ -255,6 +255,9 @@ fn go_shadowing_is_package_scoped() {
             ("<callback>", false),
             ("<callback>", false),
             ("<callback>", false),
+            ("<callback>", false),
+            ("<callback>", false),
+            ("<callback>", false),
             ("<callback>", false)
         ]
     );
@@ -361,5 +364,52 @@ fn go_methods_and_unreadable_siblings_have_distinct_scopes() {
     insta::assert_snapshot!(
         "unreadable_sibling",
         serde_json::to_string_pretty(&findings).unwrap()
+    );
+}
+
+#[test]
+fn python_named_imports_match_only_the_declaring_module() {
+    let file = "py/submodule.py";
+    let findings = analyze_fixture("python-scopes", file);
+    assert_eq!(
+        findings
+            .iter()
+            .map(|f| (f.line, f.import.as_deref(), f.target.is_some()))
+            .collect::<Vec<_>>(),
+        [
+            (13, Some("fetch"), false),
+            (14, Some("load"), false),
+            (15, Some("helper"), false),
+            (17, Some("fetch"), false),
+        ]
+    );
+    insta::assert_snapshot!(
+        "submodule_imports",
+        serde_json::to_string_pretty(&findings).unwrap()
+    );
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/query-reached-per-item/python-scopes");
+    let source = std::fs::read_to_string(root.join(file)).unwrap();
+    let sinks = ["db", "db.helpers"].map(|module| Sink {
+        kind: "database".into(),
+        module: module.into(),
+        export: if module == "db" { "query" } else { "fetch" }.into(),
+    });
+    let exact = project(
+        file,
+        Some(&source),
+        "py",
+        &ctx(&sinks, Unanalyzable::Advise),
+    );
+    assert_eq!(
+        exact
+            .iter()
+            .map(|f| (f.line, f.target.is_some()))
+            .collect::<Vec<_>>(),
+        [(13, true), (14, true), (15, true), (17, true)]
+    );
+    insta::assert_snapshot!(
+        "submodule_imports_exact",
+        serde_json::to_string_pretty(&exact).unwrap()
     );
 }

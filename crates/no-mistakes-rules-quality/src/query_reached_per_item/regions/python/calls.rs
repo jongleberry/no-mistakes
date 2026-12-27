@@ -127,7 +127,7 @@ impl PythonVisitor {
             match self.binding_at(name) {
                 None if super::builtins::function(id) => return,
                 Some(super::known::Binding::Imported(path, _)) if !lazy => {
-                    let target = Target::named(path);
+                    let target = Target::imported(path);
                     self.loop_stack.push("each");
                     self.record_call(id, line, Some(target), false);
                     self.loop_stack.pop();

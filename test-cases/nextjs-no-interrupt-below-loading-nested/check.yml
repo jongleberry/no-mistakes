@@ -1,0 +1,13 @@
+projects:
+  site:
+    type: nextjs
+    root: .
+  store:
+    type: nextjs
+    root: app/_nested
+  shop:
+    type: nextjs
+    root: app/shop
+rules:
+  - rule: nextjs-no-interrupt-below-loading
+    projects: [site, store, shop]

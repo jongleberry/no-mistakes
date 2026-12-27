@@ -147,8 +147,7 @@ fn resolve_qualified_ref(
     out
 }
 
-/// Look up the prefix of a qualified reference in lexical order. Only
-/// expand glob modules for names actually referenced in this file.
+/// Look up a qualified prefix in lexical order, expanding globs on demand.
 fn module_bindings(
     scopes: &FileScopes,
     pref: &RustPathRef,
@@ -178,21 +177,24 @@ fn module_bindings(
             return (targets, !physical);
         }
         if let Some(globs) = scopes.module_globs.get(&(pref.mod_path.clone(), scope)) {
-            for (test, cfg, module) in globs {
-                if *test && !is_test { continue; }
-                if let Some(exports) = idx.exports_cache.get(module) {
-                    shadowed |= !cfg && exports.shadows_module(name, cur, idx);
+            // An unknown external re-export can be a value. Only a definite module wins.
+            for test in [true, false] {
+                if test && !is_test { continue; }
+                let mut definite_module = false;
+                for (_, cfg, module) in globs.iter().filter(|(t, ..)| *t == test) {
+                    if let Some(exports) = idx.exports_cache.get(module) {
+                        shadowed |= !cfg && exports.shadows_module(name, cur, idx);
+                    }
+                    let child = extend_mod(module, std::slice::from_ref(&key.2));
+                    for (candidate, path_cfg) in descend_modules(child, idx) {
+                        if !visible_module(cur, &candidate, idx) { continue; }
+                        definite_module |= !cfg && !path_cfg;
+                        targets.push(candidate);
+                    }
                 }
-                let mut child = module.clone();
-                child.mod_path.push(name.to_owned());
-                for (candidate, path_cfg) in descend_modules(child, idx) {
-                    if !visible_module(cur, &candidate, idx) { continue; }
-                    shadowed |= !cfg && !path_cfg;
-                    targets.push(candidate);
-                }
+                if definite_module || (!test && shadowed) { return (targets, true); }
             }
         }
-        if shadowed { return (targets, true); }
     }
     (targets, false)
 }

@@ -2,7 +2,7 @@ mod autoload;
 mod metadata;
 use super::{
     const_string,
-    helpers::{binding_name, object_identifier},
+    helpers::{binding_name, binding_names, object_identifier},
     ServerRouteVisitor, VERBS,
 };
 use crate::server_routes_extract::{
@@ -32,6 +32,26 @@ pub(super) fn option<'a>(
 }
 
 impl<'a> ServerRouteVisitor<'a> {
+    pub(super) fn record_export_variables(&mut self, export: &oxc_ast::ast::ExportDeclaration<'_>) {
+        if let oxc_ast::ast::Declaration::FunctionDeclaration(f) = &export.declaration {
+            if let Some(id) = &f.id {
+                self.facts
+                    .exports
+                    .insert(id.name.to_string(), id.name.to_string());
+            }
+        }
+        if let oxc_ast::ast::Declaration::VariableDeclaration(var_decl) = &export.declaration {
+            for decl in &var_decl.declarations {
+                for name in binding_names(&decl.id) {
+                    if let (Some(_), Some(value)) = (binding_name(&decl.id), &decl.init) {
+                        self.plugin_option(None, &name, value);
+                    }
+                    self.facts.exports.insert(name.clone(), name);
+                }
+            }
+        }
+    }
+
     pub(super) fn warn_route(&mut self, start: u32, message: &str) {
         self.facts.diagnostics.push((
             crate::text::line_number(self.source, start),

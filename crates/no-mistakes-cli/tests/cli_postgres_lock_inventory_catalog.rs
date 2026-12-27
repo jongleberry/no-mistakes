@@ -265,3 +265,31 @@ fn fresh_fragments_and_closed_projections_keep_their_lock_sites() {
     assert!(gaps.iter().all(|g| g["file"] == "src/opaque.ts"));
     insta::assert_snapshot!("harbor", String::from_utf8(output.stdout).unwrap());
 }
+
+#[test]
+fn bounded_search_preserves_locks_and_rejects_dynamic_sql() {
+    let report = |fixture| {
+        let repo = saved_fixture::materialize("postgres-lock-inventory", fixture);
+        let output = inventory(repo.path(), "2").output().unwrap();
+        serde_json::from_slice::<Value>(&output.stdout).unwrap()
+    };
+    let reads = report("search");
+    assert_eq!(reads["sites"], serde_json::json!([]));
+    assert_eq!(reads["unanalyzed"], serde_json::json!([]));
+
+    let locks = report("search-locks");
+    // One lock before and after for lengths 0..=8, and 0+1+2+3+4 inside.
+    assert_eq!(
+        locks["counts"],
+        serde_json::json!({
+            "for-share": 9, "for-update": 9, "for-key-share": 10
+        })
+    );
+    let gaps = locks["unanalyzed"].as_array().unwrap();
+    assert_eq!(
+        gaps.iter()
+            .map(|gap| gap["line"].as_u64().unwrap())
+            .collect::<Vec<_>>(),
+        [36, 37]
+    );
+}

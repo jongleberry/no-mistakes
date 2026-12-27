@@ -1,0 +1,6 @@
+rules:
+  - rule: queue-no-enqueue-in-transaction
+    scope: repository
+    options:
+      beginTransactions: [{ module: "./begin", export: begin }]
+      publishers: [{ module: "moss-jobs", export: publish }]

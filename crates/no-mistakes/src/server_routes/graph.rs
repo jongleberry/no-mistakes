@@ -184,3 +184,6 @@ mod graph_tests;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod fastify_tests;
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

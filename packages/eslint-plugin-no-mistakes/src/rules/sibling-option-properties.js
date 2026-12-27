@@ -57,22 +57,75 @@ function resolveStaticLiteral(node, sourceCode, seen = new Set()) {
     return { known: false };
   }
   if (current.type === "Identifier") {
-    const variable = findVariable(sourceCode, current);
-    if (!variable || seen.has(variable) || variable.defs.length !== 1) return { known: false };
-    const def = variable.defs[0];
-    if (
-      def.type !== "Variable" ||
-      def.parent?.kind !== "const" ||
-      def.node?.id?.type !== "Identifier" ||
-      !def.node.init ||
-      hasLaterWrite(variable)
-    ) {
-      return { known: false };
-    }
-    seen.add(variable);
-    return resolveStaticLiteral(def.node.init, sourceCode, seen);
+    const init = constantInitializer(current, sourceCode, seen);
+    if (init) return resolveStaticLiteral(init, sourceCode, seen);
   }
   return { known: false };
+}
+
+function constantInitializer(identifier, sourceCode, seen) {
+  const variable = findVariable(sourceCode, identifier);
+  if (!variable || seen.has(variable) || variable.defs.length !== 1) return null;
+  const def = variable.defs[0];
+  if (
+    def.type !== "Variable" ||
+    def.parent?.kind !== "const" ||
+    def.node?.id?.type !== "Identifier" ||
+    !def.node.init ||
+    hasLaterWrite(variable)
+  )
+    return null;
+  seen.add(variable);
+  return def.node.init;
+}
+
+// Guard truthiness is broader than the JSON literals allowed for whenValue.
+function guardTruth(expression, sourceCode, seen = new Set()) {
+  const node = unwrapExpression(expression);
+  switch (node.type) {
+    case "Identifier": {
+      const init = constantInitializer(node, sourceCode, seen);
+      if (init) return guardTruth(init, sourceCode, seen);
+      if (["undefined", "NaN"].includes(node.name) && !findVariable(sourceCode, node)?.defs.length)
+        return false;
+      return null;
+    }
+    case "Literal":
+      return Boolean(node.regex || node.value);
+    case "ArrayExpression":
+    case "ObjectExpression":
+    case "ClassExpression":
+    case "FunctionExpression":
+    case "ArrowFunctionExpression":
+    case "NewExpression":
+      return true;
+    case "UnaryExpression":
+      if (node.operator === "void") return false;
+      if (node.operator === "typeof") return true;
+      if (node.operator === "!") {
+        const value = guardTruth(node.argument, sourceCode, seen);
+        return value === null ? null : !value;
+      }
+      break;
+    case "LogicalExpression": {
+      const left = guardTruth(node.left, sourceCode, seen);
+      const right = guardTruth(node.right, sourceCode, seen);
+      if (node.operator === "&&") return left === false || right === false ? false : left && right;
+      if (node.operator === "||")
+        return left || right || (left === false && right === false ? false : null);
+      return left === right ? left : null;
+    }
+    case "BinaryExpression": {
+      if (!["===", "!=="].includes(node.operator)) return null;
+      const left = resolveStaticLiteral(node.left, sourceCode);
+      const right = resolveStaticLiteral(node.right, sourceCode);
+      return left.known && right.known
+        ? (left.value === right.value) === (node.operator === "===")
+        : null;
+    }
+  }
+  const literal = resolveStaticLiteral(node, sourceCode);
+  return literal.known ? Boolean(literal.value) : null;
 }
 
 function isForbiddenPropertyPresent(property, sourceCode) {
@@ -81,4 +134,10 @@ function isForbiddenPropertyPresent(property, sourceCode) {
   return !isDefinitelyUndefinedValue(property.value, sourceCode);
 }
 
-module.exports = { hasStableReads, isForbiddenPropertyPresent, resolveStaticLiteral, staticKey };
+module.exports = {
+  guardTruth,
+  hasStableReads,
+  isForbiddenPropertyPresent,
+  resolveStaticLiteral,
+  staticKey,
+};

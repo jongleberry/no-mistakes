@@ -2,7 +2,12 @@
 
 const { unwrapExpression } = require("./async-ast");
 const { isDefinitelyUndefinedValue } = require("./imported-call-undefined");
-const { hasStableReads, resolveStaticLiteral, staticKey } = require("./sibling-option-properties");
+const {
+  guardTruth,
+  hasStableReads,
+  resolveStaticLiteral,
+  staticKey,
+} = require("./sibling-option-properties");
 
 const MATCHES = 1;
 const PRESENT = 2;
@@ -40,8 +45,8 @@ function guardOf(test, sourceCode) {
     const guard = guardOf(node.argument, sourceCode);
     return { ...guard, positive: !guard.positive };
   }
-  const literal = resolveStaticLiteral(node, sourceCode);
-  if (literal.known) return { positive: Boolean(literal.value) };
+  const truth = guardTruth(node, sourceCode);
+  if (truth !== null) return { positive: truth };
   if (!canShareGuard(node, sourceCode)) return { key: node, positive: true };
   if (node.type === "BinaryExpression" && ["===", "!=="].includes(node.operator)) {
     const operands = [node.left, node.right].map((operand) =>

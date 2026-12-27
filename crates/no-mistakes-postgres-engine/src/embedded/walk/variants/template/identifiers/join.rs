@@ -1,5 +1,5 @@
-//! `list.map((item) => `..${item}..`).join('sep')`. The callback may only
-//! paste the member. An imported list's text waits for its members.
+//! A map callback can paste the member and choose literal text with `i === 0`
+//! before joining the results. Imported lists wait for their members to resolve.
 mod paster;
 use super::{Expression, Recovered, ScopeVisitor};
 use crate::embedded::walk::closed_values::domains::deferred::List;

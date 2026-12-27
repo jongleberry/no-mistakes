@@ -47,19 +47,19 @@ pub(super) fn collect(module: &ModModule, source: &str) -> Cases {
     let mut classes = lineage::Classes::default();
     reader.visit_body(&module.body);
     reader.imports.clear();
-    for (name, decl) in reader.declarations(&module.body) {
-        if decl.ambiguous {
-            reader.ambiguous(name, decl.stmt);
+    for (_, decl) in reader.declarations(&module.body, &mut classes, None) {
+        if reader.ambiguous(&decl) {
             continue;
         }
         reader.guarded = decl.guard.is_some();
         reader.imports = decl.bindings;
+        if let Some(lineage) = decl.lineage {
+            reader.class(&lineage, &mut classes, parametrized, &globals);
+            continue;
+        }
         match decl.stmt {
             Stmt::FunctionDef(f) if calls::module_hook(f) => reader.visit_calls(f, &globals),
             Stmt::FunctionDef(f) => reader.function(f, parametrized, &globals, None),
-            Stmt::ClassDef(class) => {
-                reader.class(class, &mut classes, parametrized, &globals, None);
-            }
             _ => {}
         }
     }
@@ -89,6 +89,14 @@ impl Reader<'_> {
         }
     }
 
+    fn is_test(&self, f: &StmtFunctionDef) -> bool {
+        f.name.starts_with("test")
+            && !f
+                .decorator_list
+                .iter()
+                .any(|d| self.name(&d.expression) == "pytest.fixture")
+    }
+
     fn function(
         &mut self,
         f: &StmtFunctionDef,
@@ -96,11 +104,7 @@ impl Reader<'_> {
         globals: &BTreeMap<String, String>,
         suite: Option<u32>,
     ) {
-        if !f.name.starts_with("test")
-            || f.decorator_list
-                .iter()
-                .any(|d| self.name(&d.expression) == "pytest.fixture")
-        {
+        if !self.is_test(f) {
             return;
         }
         for d in &f.decorator_list {

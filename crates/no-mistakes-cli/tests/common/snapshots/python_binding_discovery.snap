@@ -1,0 +1,322 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "default": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "test_classes.py",
+          "line": 14,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "OptionalTests = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_classes.py",
+          "line": 14,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "OptionalTests = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_classes.py",
+          "line": 20,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "class ModelTests(unittest.TestCase): pass",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_classes.py",
+          "line": 20,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "class ModelTests(unittest.TestCase): pass",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_classes.py",
+          "line": 26,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "class PlatformTests: pass",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_classes.py",
+          "line": 26,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "class PlatformTests: pass",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_functions.py",
+          "line": 14,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_one = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_functions.py",
+          "line": 14,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_one = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_functions.py",
+          "line": 19,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_both(): pass",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_functions.py",
+          "line": 19,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_both(): pass",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_functions.py",
+          "line": 24,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_try(): pass",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_functions.py",
+          "line": 24,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_try(): pass",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_functions.py",
+          "line": 32,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setup_module = other",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_functions.py",
+          "line": 38,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_dynamic = choose()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_functions.py",
+          "line": 38,
+          "message": "Dynamic reassignment makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_dynamic = choose()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_hooks.py",
+          "line": 13,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = other",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_hooks.py",
+          "line": 18,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def tearDown(self): pass",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_hooks.py",
+          "line": 23,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def setUpClass(cls): pass",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_methods.py",
+          "line": 13,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_one(self): pass",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_methods.py",
+          "line": 13,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_one(self): pass",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_methods.py",
+          "line": 18,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_both(self): pass",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_methods.py",
+          "line": 18,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_both(self): pass",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_methods.py",
+          "line": 23,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_try(self): pass",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_methods.py",
+          "line": 23,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_try(self): pass",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "test_classes.py",
+          "line": 29,
+          "message": "test disabled by `self.skipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_base(self): self.skipTest(\"base\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_classes.py",
+          "line": 34,
+          "message": "test disabled by `self.skipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_original(self): self.skipTest(\"original\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_classes.py",
+          "line": 4,
+          "message": "test disabled by `self.skipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_a(self): self.skipTest(\"wrapped class\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_classes.py",
+          "line": 40,
+          "message": "test disabled by `self.skipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_kept(self): self.skipTest(\"wrapped base\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_functions.py",
+          "line": 3,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_control(): pytest.skip(\"control\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_functions.py",
+          "line": 34,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_alias(): pytest.skip(\"identity\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_functions.py",
+          "line": 5,
+          "message": "Identical test bodies: \"test_a\" at test_functions.py:5, \"test_copy\" at test_functions.py:7. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_a(): pytest.skip(\"wrapped\")"
+        },
+        {
+          "file": "test_functions.py",
+          "line": 5,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_a(): pytest.skip(\"wrapped\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_functions.py",
+          "line": 7,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_copy(): pytest.skip(\"wrapped\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_hooks.py",
+          "line": 4,
+          "message": "test disabled by `self.skipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "def setUp(self): self.skipTest(\"wrapped\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_methods.py",
+          "line": 4,
+          "message": "Identical test bodies: \"test_a\" at test_methods.py:4, \"test_copy\" at test_methods.py:6. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_a(self): pytest.skip(\"method\")"
+        },
+        {
+          "file": "test_methods.py",
+          "line": 4,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_a(self): pytest.skip(\"method\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_methods.py",
+          "line": 6,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_copy(self): pytest.skip(\"method\")",
+          "target": "skip"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-duplicate-bodies",
+            "test-no-skips"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

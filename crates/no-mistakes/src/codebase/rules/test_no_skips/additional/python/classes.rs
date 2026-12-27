@@ -5,7 +5,7 @@ use ruff_text_size::Ranged;
 use std::collections::BTreeSet;
 
 impl Lineage<'_> {
-    fn collected(&self, class: &StmtClassDef) -> bool {
+    pub(super) fn collected(&self, class: &StmtClassDef) -> bool {
         if self
             .order
             .iter()
@@ -28,17 +28,12 @@ impl Lineage<'_> {
 impl Reader<'_> {
     pub(super) fn class<'a>(
         &mut self,
-        class: &'a StmtClassDef,
+        lineage: &Lineage<'a>,
         classes: &mut Classes<'a>,
         mut params: bool,
         globals: &Bindings,
-        module: Option<&Bindings>,
     ) {
-        let (key, lineage) = classes.define(self, class, module);
-        self.imports.insert(class.name.to_string(), key);
-        if !lineage.collected(class) {
-            return;
-        }
+        let class = lineage.order[0].node;
         let start = self.cases.checkpoint();
         let saved = self.unittest;
         self.unittest = lineage.kind != Kind::Plain;
@@ -58,30 +53,25 @@ impl Reader<'_> {
         for owner in &lineage.order {
             self.imports.clone_from(owner.scope());
             let outer = self.guarded;
-            for (name, decl) in self.declarations(&owner.node.body) {
+            for (name, decl) in self.declarations(&owner.node.body, classes, Some(owner.scope())) {
                 if !shadowed.insert(name) {
                     continue;
                 }
-                if decl.ambiguous {
-                    self.ambiguous(name, decl.stmt);
+                if self.ambiguous(&decl) {
                     continue;
                 }
                 self.guarded = outer || decl.guard.is_some();
                 self.imports = decl.bindings;
-                match decl.stmt {
-                    Stmt::FunctionDef(f) => {
-                        if calls::pytest_hook(f)
-                            || (self.unittest && calls::lifecycle(f, lineage.kind == Kind::Async))
-                        {
-                            self.visit_calls(f, globals);
-                        } else {
-                            self.function(f, params, globals, Some(class.start().to_u32()));
-                        }
+                if let Stmt::FunctionDef(f) = decl.stmt {
+                    if calls::pytest_hook(f)
+                        || (self.unittest && calls::lifecycle(f, lineage.kind == Kind::Async))
+                    {
+                        self.visit_calls(f, globals);
+                    } else {
+                        self.function(f, params, globals, Some(class.start().to_u32()));
                     }
-                    Stmt::ClassDef(inner) if !self.unittest => {
-                        self.class(inner, classes, params, globals, Some(owner.scope()));
-                    }
-                    _ => {}
+                } else if let Some(inner) = decl.lineage {
+                    self.class(&inner, classes, params, globals);
                 }
             }
             self.guarded = outer;

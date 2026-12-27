@@ -1,120 +1,122 @@
-use super::{lineage::Bindings, Reader, Stmt};
-use ruff_python_ast::ExceptHandler;
+use super::{
+    calls,
+    lineage::{Bindings, Classes, Lineage},
+    Expr, Reader, Stmt,
+};
 use ruff_text_size::{Ranged, TextSize};
 use std::collections::BTreeMap;
+use std::rc::Rc;
+
+mod scan;
 
 pub(super) struct Declaration<'a> {
     pub stmt: &'a Stmt,
     pub bindings: Bindings,
     pub guard: Option<TextSize>,
-    pub ambiguous: bool,
+    pub lineage: Option<Rc<Lineage<'a>>>,
+    candidate: Candidate,
+    ambiguous: bool,
 }
 
-#[derive(Default)]
-struct Scope<'a> {
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Candidate {
+    Data,
+    Hook,
+    Test,
+}
+
+struct Scope<'a, 's> {
     last: BTreeMap<&'a str, Declaration<'a>>,
+    classes: &'s mut Classes<'a>,
+    module: Option<&'s Bindings>,
 }
 
-impl<'a> Scope<'a> {
-    fn write(&mut self, name: &'a str, stmt: &'a Stmt, reader: &Reader, guard: Option<TextSize>) {
-        // Two writes under the same guard still execute in source order.
-        let ambiguous = guard.is_some()
-            && self
-                .last
-                .get(name)
-                .is_some_and(|prior| prior.ambiguous || prior.guard != guard);
-        let bindings = match stmt {
-            Stmt::FunctionDef(_) | Stmt::ClassDef(_) => reader.imports.clone(),
-            _ => Bindings::new(),
+impl<'a> Scope<'a, '_> {
+    fn write(
+        &mut self,
+        name: &'a str,
+        stmt: &'a Stmt,
+        reader: &mut Reader,
+        guard: Option<TextSize>,
+    ) {
+        let mut lineage = None;
+        let mut bindings = Bindings::new();
+        let mut candidate = match stmt {
+            Stmt::FunctionDef(f) => {
+                bindings = reader.imports.clone();
+                if reader.is_test(f) {
+                    Candidate::Test
+                } else if self.module.is_none() && calls::module_hook(f)
+                    || self.module.is_some()
+                        && (calls::pytest_hook(f) || reader.unittest && calls::lifecycle(f, true))
+                {
+                    Candidate::Hook
+                } else {
+                    Candidate::Data
+                }
+            }
+            Stmt::ClassDef(c) => {
+                // Python resolves bases now, even when a later write hides this name.
+                let (key, defined) = self.classes.define(reader, c, self.module);
+                reader.imports.insert(name.to_owned(), key);
+                if !reader.unittest && defined.collected(c) {
+                    lineage = Some(defined);
+                    Candidate::Test
+                } else {
+                    Candidate::Data
+                }
+            }
+            _ => Candidate::Data,
         };
+        let mut ambiguous = false;
+        if let Some(prior) = self.last.get(name) {
+            let value = match stmt {
+                Stmt::Assign(a) => Some(a.value.as_ref()),
+                Stmt::AnnAssign(a) => a.value.as_deref(),
+                _ => None,
+            };
+            if value.is_some_and(|v| wraps(v, name)) {
+                if let Stmt::ClassDef(class) = prior.stmt {
+                    reader
+                        .imports
+                        .insert(name.to_owned(), super::lineage::key(class));
+                }
+                return;
+            }
+            // A dynamic assignment can still return the prior definition.
+            if guard.is_some() && (prior.ambiguous || prior.guard != guard)
+                || value.is_some_and(|v| !v.is_literal_expr()) && prior.candidate != Candidate::Data
+            {
+                candidate = candidate.max(prior.candidate);
+                ambiguous = true;
+            }
+        }
         self.last.insert(
             name,
             Declaration {
                 stmt,
                 bindings,
+                lineage,
                 guard,
+                candidate,
                 ambiguous,
             },
         );
     }
-
-    fn scan(&mut self, reader: &mut Reader, body: &'a [Stmt], guard: Option<TextSize>) {
-        for stmt in body {
-            match stmt {
-                Stmt::FunctionDef(f) => self.write(&f.name, stmt, reader, guard),
-                Stmt::ClassDef(c) => {
-                    self.write(&c.name, stmt, reader, guard);
-                    reader
-                        .imports
-                        .insert(c.name.to_string(), super::lineage::key(c));
-                    continue;
-                }
-                Stmt::Assign(a) => {
-                    for target in &a.targets {
-                        if let Some(name) = target.as_name_expr() {
-                            self.write(&name.id, stmt, reader, guard);
-                        }
-                    }
-                }
-                Stmt::AnnAssign(a) if a.value.is_some() => {
-                    if let Some(name) = a.target.as_name_expr() {
-                        self.write(&name.id, stmt, reader, guard);
-                    }
-                }
-                Stmt::If(branch) => {
-                    let entry = reader.imports.clone();
-                    let arms = reader.arms(branch);
-                    let definite = arms.last().is_some_and(|a| !a.guarded);
-                    for arm in arms {
-                        self.scan(
-                            reader,
-                            arm.body,
-                            if arm.guarded || arm.condition.is_none() {
-                                arm.body.first().map(Ranged::start)
-                            } else {
-                                guard
-                            },
-                        );
-                        if !arm.guarded && arm.condition == Some(true) {
-                            break;
-                        }
-                        reader.imports.clone_from(&entry);
-                    }
-                    if definite {
-                        continue;
-                    }
-                }
-                Stmt::Try(t) => {
-                    let entry = reader.imports.clone();
-                    self.scan(reader, &t.body, t.body.first().map(Ranged::start));
-                    self.scan(reader, &t.orelse, t.orelse.first().map(Ranged::start));
-                    for ExceptHandler::ExceptHandler(handler) in &t.handlers {
-                        reader.imports.clone_from(&entry);
-                        self.scan(
-                            reader,
-                            &handler.body,
-                            handler.body.first().map(Ranged::start),
-                        );
-                    }
-                    reader.imports = entry;
-                    reader.bind_try(t);
-                    self.scan(reader, &t.finalbody, guard);
-                    continue;
-                }
-                Stmt::With(w) => {
-                    self.scan(reader, &w.body, guard);
-                    continue;
-                }
-                _ => {}
-            }
-            reader.bind_global(stmt);
-        }
-    }
 }
 
 impl Reader<'_> {
-    pub(super) fn declarations<'a>(&mut self, body: &'a [Stmt]) -> Vec<(&'a str, Declaration<'a>)> {
-        let mut scope = Scope::default();
+    pub(super) fn declarations<'a>(
+        &mut self,
+        body: &'a [Stmt],
+        classes: &mut Classes<'a>,
+        module: Option<&Bindings>,
+    ) -> Vec<(&'a str, Declaration<'a>)> {
+        let mut scope = Scope {
+            last: BTreeMap::new(),
+            classes,
+            module,
+        };
         scope.scan(self, body, None);
         // Evaluate decorators and local bases in source order, then apply MRO shadowing.
         let mut selected: Vec<_> = scope.last.into_iter().collect();
@@ -122,15 +124,37 @@ impl Reader<'_> {
         selected
     }
 
-    pub(super) fn ambiguous(&mut self, name: &str, stmt: &Stmt) {
-        if name.starts_with("test") || name.starts_with("Test") {
-            self.cases.body_gaps.insert(self.line(stmt), "Conditional redefinition makes test selection uncertain. Check which definition is collected.");
+    pub(super) fn ambiguous(&mut self, decl: &Declaration) -> bool {
+        if !decl.ambiguous {
+            return false;
         }
-        if name.starts_with("test")
-            || name.starts_with("Test")
-            || matches!(stmt, Stmt::FunctionDef(f) if super::calls::pytest_hook(f) || super::calls::module_hook(f) || super::calls::lifecycle(f,true))
-        {
-            self.cases.skip_gaps.insert(self.line(stmt), "Conditional redefinition makes skip detection uncertain. Check which definition is collected.");
+        let line = self.line(decl.stmt);
+        if decl.candidate == Candidate::Test {
+            let message = if decl.guard.is_none() {
+                "Dynamic reassignment makes test selection uncertain. Check which definition is collected."
+            } else {
+                "Conditional redefinition makes test selection uncertain. Check which definition is collected."
+            };
+            self.cases.body_gaps.insert(line, message);
         }
+        if decl.candidate != Candidate::Data {
+            let message = if decl.guard.is_none() {
+                "Dynamic reassignment makes skip detection uncertain. Check which definition is collected."
+            } else {
+                "Conditional redefinition makes skip detection uncertain. Check which definition is collected."
+            };
+            self.cases.skip_gaps.insert(line, message);
+        }
+        true
     }
+}
+
+// Explicit decorator application preserves the source we inspect, just like @wrap.
+fn wraps(value: &Expr, name: &str) -> bool {
+    let same = |e: &Expr| e.as_name_expr().is_some_and(|n| n.id == name);
+    same(value)
+        || value.as_call_expr().is_some_and(|call| {
+            call.arguments.args.iter().any(same)
+                || call.arguments.keywords.iter().any(|kw| same(&kw.value))
+        })
 }

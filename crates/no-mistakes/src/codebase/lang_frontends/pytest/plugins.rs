@@ -64,29 +64,59 @@ pub(super) fn collection_files(
             paths.insert(path.clone());
         }
     }
-    for name in layout.configured_plugins() {
-        // A plugin can be under src or another configured import root.
-        // Keep every possible local match when the early import is ambiguous.
-        let module: PathBuf = name.split('.').collect();
-        let file = module.with_extension("py");
-        let package = module.join("__init__.py");
-        for path in facts.files.keys() {
-            let depth = if path.ends_with(&file) {
-                name.matches('.').count()
-            } else if path.ends_with(&package) {
-                name.matches('.').count() + 1
-            } else {
-                continue;
-            };
-            paths.insert(path.clone());
-            paths.extend(
-                path.ancestors()
-                    .skip(1)
-                    .take(depth)
-                    .map(|dir| dir.join("__init__.py"))
-                    .filter(|init| facts.files.contains_key(init)),
-            );
-        }
+    for (path, depth) in configured(facts.files.keys(), layout.configured_plugins()) {
+        paths.insert(path.clone());
+        paths.extend(
+            path.ancestors()
+                .skip(1)
+                .take(depth)
+                .map(|dir| dir.join("__init__.py"))
+                .filter(|init| facts.files.contains_key(init)),
+        );
     }
     paths
+}
+
+/// Index requested suffixes once. Keep every local candidate when the early
+/// import is ambiguous, including plugins under src and package plugins.
+fn configured<'a>(
+    files: impl Iterator<Item = &'a PathBuf>,
+    names: &crate::fx::FxHashSet<String>,
+) -> Vec<(&'a PathBuf, usize)> {
+    if names.is_empty() {
+        return Vec::new();
+    }
+    let mut suffixes = crate::fx::FxHashMap::default();
+    for name in names {
+        let module: PathBuf = name.split('.').collect();
+        let depth = name.matches('.').count();
+        suffixes.insert(module.with_extension("py"), depth);
+        suffixes.insert(module.join("__init__.py"), depth + 1);
+    }
+    files
+        .filter_map(|path| {
+            let depth = path
+                .ancestors()
+                .skip(1)
+                .filter_map(|base| suffixes.get(path.strip_prefix(base).ok()?))
+                .max()?;
+            Some((path, *depth))
+        })
+        .collect()
+}
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+#[test]
+fn configured_plugins_scan_files_once_for_all_names() {
+    let paths = [
+        PathBuf::from("src/shop/plugin.py"),
+        PathBuf::from("shop/tools/__init__.py"),
+    ];
+    let names = ["shop.plugin".to_owned(), "shop.tools".to_owned()]
+        .into_iter()
+        .collect();
+    let mut visits = 0;
+    let matches = configured(paths.iter().inspect(|_| visits += 1), &names);
+    assert_eq!(visits, paths.len());
+    assert_eq!(matches, [(&paths[0], 1), (&paths[1], 2)]);
 }

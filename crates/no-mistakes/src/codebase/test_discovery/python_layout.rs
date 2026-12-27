@@ -121,7 +121,12 @@ impl<'a> PythonLayout<'a> {
                 }
                 configs.use_fixtures |= text.contains("usefixtures");
                 if text.contains("addopts") {
-                    collect_plugins(&text, &mut configs.plugins);
+                    match options::plugins(path, &text) {
+                        Some(names) => configs.plugins.extend(names),
+                        None => self
+                            .sources
+                            .record_python_error(path, "unresolved pytest addopts".into()),
+                    }
                 }
             }
             configs
@@ -135,23 +140,5 @@ pub fn is_python_test_name(name: &str) -> bool {
     name.starts_with("test_") || name.ends_with("_test.py") || name == "tests.py"
 }
 
-/// INI strings and TOML arrays both supply command-line words. Keep possible
-/// plugin names for collection fallback only, never as proven import edges.
-fn collect_plugins(text: &str, names: &mut FxHashSet<String>) {
-    let mut words = text
-        .split(|ch: char| ch.is_whitespace() || ['=', ',', '[', ']', '"', '\''].contains(&ch))
-        .filter(|word| !word.is_empty());
-    while let Some(word) = words.next() {
-        let Some(suffix) = word.strip_prefix("-p") else {
-            continue;
-        };
-        let plugin = if suffix.is_empty() {
-            words.next().unwrap_or_default()
-        } else {
-            suffix
-        };
-        if !plugin.is_empty() && !plugin.starts_with("no:") {
-            names.insert(plugin.to_owned());
-        }
-    }
-}
+#[path = "python_options.rs"]
+mod options;

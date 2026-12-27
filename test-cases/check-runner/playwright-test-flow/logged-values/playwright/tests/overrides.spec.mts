@@ -115,3 +115,20 @@ test('spread reads source getter', async ({ page }) => {
   await expect(page.getByRole('heading')).toBeVisible();
   await page.getByRole('button').click();
 });
+
+test('string member', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 0; };
+  const result = { data: JSON.stringify({ [Symbol.name]: { toJSON() { return act(sessionPage); } }, x: 1 }) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('local symbol', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 0; };
+  const Symbol = { iterator: 'key' };
+  const result = { data: JSON.stringify({ [Symbol.iterator]: { toJSON() { return act(sessionPage); } }, x: 1 }) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});

@@ -58,16 +58,14 @@ impl<'ast> References<'_, '_, 'ast> {
             match item {
                 ObjectPropertyKind::MethodProperty(method)
                     if method.kind == oxc_ast::ast::ObjectMethodKind::Get
-                        && (child != Conversion::Json
-                            || !super::execution::symbol_key(&method.key))
+                        && (child != Conversion::Json || !self.symbol_key(&method.key))
                         && matches!(child, Conversion::Json | Conversion::DeepRead) =>
                 {
                     self.convert_returns(method.value.body.as_deref(), child);
                 }
                 ObjectPropertyKind::ObjectProperty(field)
                     if matches!(child, Conversion::Json | Conversion::DeepRead)
-                        && (child != Conversion::Json
-                            || !super::execution::symbol_key(&field.key))
+                        && (child != Conversion::Json || !self.symbol_key(&field.key))
                         && !prototype(field) =>
                 {
                     self.converted(&field.value, child);

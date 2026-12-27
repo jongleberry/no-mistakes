@@ -305,10 +305,10 @@ fn logged_values_and_collections() {
                     315, 331, 382, 389, 396, 403, 410, 417
                 ],
                 vec![7, 15, 23, 31, 87, 95, 183, 191, 207],
-                vec![23, 31, 47, 55, 71, 87, 111]
+                vec![23, 31, 47, 55, 71, 87, 111, 119, 127]
             ],
             "{results:#?}"
         );
-        assert_eq!(incomplete.len(), 435);
+        assert_eq!(incomplete.len(), 437);
     }
 }

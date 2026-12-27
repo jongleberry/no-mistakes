@@ -1,5 +1,9 @@
 # `postgres-no-unbounded-sql-identifier`
 
+The rule checks how JavaScript and TypeScript build SQL identifiers.
+At maximum effort it also checks Rust calls through configured SQLx
+executors. Standalone SQL files are outside this rule’s scope.
+
 Use a runtime membership check for input names. A literal union helps statement
 checks enumerate possible SQL, but cannot validate external input. Avoid
 unchecked keyed record access, which can return inherited properties.

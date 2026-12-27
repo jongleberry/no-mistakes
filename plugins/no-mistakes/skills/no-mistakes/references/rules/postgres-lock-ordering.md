@@ -1,5 +1,9 @@
 # `postgres-lock-ordering`
 
+The rule checks lock ordering in JavaScript and TypeScript executor calls.
+At maximum effort it also checks Rust calls through configured SQLx
+executors. Standalone SQL files are outside this rule’s scope.
+
 Parameterized value holes, including imported numeric constants inside
 appended helpers, retain a single `$N` sequence across the complete statement.
 Statement-form `.append()` and `.append()` of raw string text preserve that

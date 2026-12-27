@@ -1,5 +1,9 @@
 # `postgres-lock-inventory`
 
+The inventory covers SQL files selected by `sqlInclude` and lock sites in
+JavaScript and TypeScript. At maximum effort it also covers Rust calls
+through configured SQLx executors.
+
 ## Setup
 
 Enable `postgres-lock-inventory` only for explicitly selected executors, helper

@@ -40,3 +40,19 @@ pub(crate) fn local_members<'a>(
         .then(|| format!("{local}.{path}"))
     })
 }
+
+/// Replacing a parent also replaces every configured tag beneath it.
+pub(crate) fn unchanged(mut path: &str, writes: &std::collections::HashSet<String>) -> bool {
+    loop {
+        if writes.contains(path) {
+            return false;
+        }
+        let Some((parent, _)) = path.rsplit_once('.') else {
+            return true;
+        };
+        if writes.contains(&format!("{parent}.*")) {
+            return false;
+        }
+        path = parent;
+    }
+}

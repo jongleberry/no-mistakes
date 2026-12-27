@@ -117,3 +117,33 @@ fn member_path_uses_the_unshadowed_import_only() {
     assert_eq!(kinds("sql.unsafe"), [Inline, Dynamic, Dynamic]);
     assert_eq!(kinds("sql"), [Dynamic, Dynamic, Dynamic]);
 }
+
+#[test]
+fn member_replacement_and_intrinsic_shadowing() {
+    let calls = calls("member-replacement.ts", &tags("@example/db", "sql.unsafe"));
+    assert_eq!(calls.len(), 4);
+    assert_eq!(calls[0].kind, EmbeddedSqlKind::Dynamic);
+    assert_eq!(calls[1].kind, EmbeddedSqlKind::Inline);
+    assert_eq!(calls[2].kind, EmbeddedSqlKind::Dynamic);
+    assert_eq!(calls[3].kind, EmbeddedSqlKind::Dynamic);
+    assert_eq!(calls[3].variants[0].sql_text, "SELECT 1; DELETE FROM users");
+}
+
+#[test]
+fn member_replacement_invalidates_annotation_paths() {
+    let path = fixture("member-replacement.ts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    for (name, trusted) in [
+        ("unsafe", false),
+        ("tools.sql", false),
+        ("second", false),
+        ("stable", true),
+    ] {
+        let options = tags("@example/db", &format!("sql.{name}"));
+        let facts = no_mistakes_ts_facts::ast::with_program(&path, &source, |program, _| {
+            crate::query_annotation::collect(program, &source, &options)
+        })
+        .unwrap();
+        assert_eq!(facts.trusts_loop_tag(&format!("tag.{name}")), trusted);
+    }
+}

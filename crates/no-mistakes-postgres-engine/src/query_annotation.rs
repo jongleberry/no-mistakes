@@ -14,7 +14,7 @@ mod mapped_arguments;
 #[cfg(any(test, feature = "test-instrumentation"))]
 mod proof_walk;
 pub mod statements;
-mod trust;
+pub(crate) mod trust;
 
 use std::collections::{BTreeMap, BTreeSet};
 

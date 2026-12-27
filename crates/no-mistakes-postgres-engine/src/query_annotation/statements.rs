@@ -25,11 +25,15 @@ pub(super) fn collect(
             facts.globals.insert(name.clone(), value.clone());
         }
     }
-    let reassigned = super::trust::reassigned(program);
+    let reassigned = if facts.trusted_tags.iter().any(|name| name.contains('.')) {
+        super::trust::tag_writes(program)
+    } else {
+        super::trust::reassigned(program)
+    };
     facts.raw_tag_reassigned = reassigned.contains("String");
-    facts.trusted_tags.retain(|name| {
-        !reassigned.contains(name.split_once('.').map_or(name.as_str(), |(root, _)| root))
-    });
+    facts
+        .trusted_tags
+        .retain(|name| crate::embedded::tags::unchanged(name, &reassigned));
     facts
         .parameterized_tags
         .retain(|name| !reassigned.contains(name));

@@ -9,7 +9,7 @@ pub(in crate::embedded) mod fragments;
 mod path;
 mod raw;
 use fragments::interpolates_sql_fragment;
-pub(crate) use path::{local_members, static_tag};
+pub(crate) use path::{local_members, static_tag, unchanged};
 use raw::is_string_raw_tag;
 pub use raw::is_string_raw_tag_spelling;
 pub(in crate::embedded) use raw::quasi_text;
@@ -21,6 +21,7 @@ pub struct SqlTagNames {
     /// Default imports from `sql-template-strings`, or configured named
     /// `trustedSqlTags` imports, under the file's local names.
     imported: HashSet<String>,
+    shadows_string: bool,
     raw: HashSet<String>,
     template_strings: HashSet<String>,
     fragments: fragments::FragmentBindings,
@@ -28,6 +29,7 @@ pub struct SqlTagNames {
 
 impl SqlTagNames {
     pub(crate) fn insert_imported(&mut self, name: String) {
+        self.shadows_string |= name == "String" || name.starts_with("String.");
         self.imported.insert(name);
     }
     pub(crate) fn insert_template_strings(&mut self, name: String) {
@@ -58,6 +60,11 @@ impl SqlTagNames {
         program: &oxc_ast::ast::Program<'_>,
         sql_statement_types: &HashSet<String>,
     ) {
+        if self.imported.iter().any(|name| name.contains('.')) {
+            let writes = crate::query_annotation::trust::tag_writes(program);
+            self.imported
+                .retain(|name| !name.contains('.') || unchanged(name, &writes));
+        }
         if !self.imported.is_empty() || !sql_statement_types.is_empty() {
             self.fragments =
                 fragments::collect_fragment_bindings(program, self, sql_statement_types);
@@ -117,7 +124,7 @@ pub(super) fn interpolating_untrusted_tag(
     };
     if tagged.quasi.expressions.is_empty() {
         return !is_sql_tag(&tagged.tag, is_shadowed, imported_sql_tags)
-            && !is_string_raw_tag(&tagged.tag, is_shadowed);
+            && (imported_sql_tags.shadows_string || !is_string_raw_tag(&tagged.tag, is_shadowed));
     }
     !is_sql_tag(&tagged.tag, is_shadowed, imported_sql_tags)
         || imported_sql_tags.raw(&tagged.tag)

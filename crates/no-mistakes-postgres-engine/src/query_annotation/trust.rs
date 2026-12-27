@@ -122,7 +122,11 @@ pub(super) fn legacy_local_tags(program: &Program<'_>) -> std::collections::BTre
 /// Nested lexical declarations shadow imports; only writes resolving to the
 /// module binding invalidate that binding's helper body or trusted SQL tag.
 pub(super) fn reassigned(program: &Program<'_>) -> HashSet<String> {
-    visitor::collect(program)
+    visitor::collect(program, false)
+}
+
+pub(crate) fn tag_writes(program: &Program<'_>) -> HashSet<String> {
+    visitor::collect(program, true)
 }
 
 #[cfg(test)]

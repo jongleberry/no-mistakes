@@ -106,7 +106,8 @@ fn yields_fragment(
         Expression::TaggedTemplateExpression(tagged) => is_sql_tag(&tagged.tag, is_shadowed, tags),
         Expression::CallExpression(call) => match unwrap_ts_wrappers(&call.callee) {
             Expression::StaticMemberExpression(member) => {
-                is_sql_tag(&member.object, is_shadowed, tags)
+                is_sql_tag(&call.callee, is_shadowed, tags)
+                    || is_sql_tag(&member.object, is_shadowed, tags)
                     || yields_fragment(&member.object, is_shadowed, tags, bound_fragment)
             }
             Expression::ComputedMemberExpression(member) => {

@@ -4,8 +4,9 @@ use oxc_ast::ast;
 use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::ScopeFlags;
 use std::collections::HashSet;
-pub(super) fn collect(program: &ast::Program<'_>) -> HashSet<String> {
+pub(super) fn collect(program: &ast::Program<'_>, members: bool) -> HashSet<String> {
     let mut visitor = Writes {
+        members,
         scopes: vec![function_scope(&program.body)],
         names: HashSet::new(),
         module_functions: super::bindings::module_functions(&program.body),
@@ -14,14 +15,17 @@ pub(super) fn collect(program: &ast::Program<'_>) -> HashSet<String> {
     visitor.names
 }
 struct Writes {
+    members: bool,
     scopes: Vec<HashSet<String>>,
     names: HashSet<String>,
     module_functions: HashSet<String>,
 }
+mod properties;
 impl Writes {
     fn write(&mut self, name: &str) {
         // An unbound assignment can change the conventional global SQL tag.
-        let owner = self.scopes.iter().rposition(|scope| scope.contains(name));
+        let root = name.split_once('.').map_or(name, |(root, _)| root);
+        let owner = self.scopes.iter().rposition(|scope| scope.contains(root));
         if owner.is_none_or(|owner| owner == 0) {
             self.names.insert(name.to_string());
         }
@@ -32,17 +36,6 @@ impl Writes {
         }
         if let Some(rest) = &params.rest {
             bound(&rest.rest.argument, &mut names);
-        }
-        self.scopes.push(names);
-    }
-    fn loop_scope(&mut self, declaration: Option<&ast::VariableDeclaration<'_>>) {
-        let mut names = HashSet::new();
-        if let Some(value) =
-            declaration.filter(|value| value.kind != ast::VariableDeclarationKind::Var)
-        {
-            for value in &value.declarations {
-                bound(&value.id, &mut names);
-            }
         }
         self.scopes.push(names);
     }
@@ -178,16 +171,12 @@ impl<'a> Visit<'a> for Writes {
         walk::walk_assignment_target(self, value);
     }
     fn visit_simple_assignment_target(&mut self, value: &ast::SimpleAssignmentTarget<'a>) {
-        if super::raw::target(value) {
-            self.write("String");
-        }
+        self.property(super::raw::target(value));
         walk::walk_simple_assignment_target(self, value);
     }
     fn visit_unary_expression(&mut self, value: &ast::UnaryExpression<'a>) {
-        if value.operator == oxc_ast::ast::UnaryOperator::Delete
-            && super::raw::expression(&value.argument)
-        {
-            self.write("String");
+        if value.operator == oxc_ast::ast::UnaryOperator::Delete {
+            self.property(super::raw::expression(&value.argument));
         }
         walk::walk_unary_expression(self, value);
     }

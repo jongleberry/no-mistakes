@@ -101,6 +101,15 @@ fn bind_imports(
             continue;
         }
         let local = alias_name(alias);
+        // Unaliased imports bind the same package. Keep the original proof
+        // and its position so an intervening import also survives a branch join.
+        if !from_import
+            && alias.asname.is_none()
+            && local == "django"
+            && matches!(names.get(local), Some((Binding::DjangoPackage, _)))
+        {
+            continue;
+        }
         names.remove(local);
         let binding = match (from_import, from_module.and_then(module_driver), original) {
             (true, _, "db") if from_module == Some("django") => Binding::Module(Driver::Django),

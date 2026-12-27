@@ -358,10 +358,20 @@ fn django_module_cursors_respect_sql_policy_and_receiver_identity() {
         &[],
         &[],
     );
-    for (policy, count) in [("fail", 3), ("ignore", 2)] {
+    for (policy, expected) in [("fail", &[5, 6, 12, 18][..]), ("ignore", &[5, 12, 18][..])] {
         let rows = report[policy]["report"]["rules"].as_array().unwrap();
-        assert_eq!(rows.len(), count, "{rows:?}");
-        assert!(rows.iter().all(|row| row["line"].as_u64().unwrap() < 17));
+        let mut lines: Vec<_> = rows
+            .iter()
+            .filter(|row| row["file"] == "app/siblings.py")
+            .map(|row| row["line"].as_u64().unwrap())
+            .collect();
+        lines.sort_unstable();
+        assert_eq!(lines, expected);
+        assert!(rows.iter().all(|row| match row["file"].as_str().unwrap() {
+            "app/views.py" => row["line"].as_u64().unwrap() < 17,
+            "app/siblings.py" => true,
+            _ => false,
+        }));
     }
 }
 

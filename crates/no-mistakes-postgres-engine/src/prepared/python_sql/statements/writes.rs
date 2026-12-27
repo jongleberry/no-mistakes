@@ -1,9 +1,9 @@
 //! Python decides a function's locals before executing its first statement.
 //! Loop back edges need the same writes, including global and nonlocal ones.
+mod traversal;
 use super::{names, Scope};
-use ruff_python_ast::visitor::{self, Visitor};
-use ruff_python_ast::{Alias, Comprehension, ExceptHandler, Expr, ExprContext, Pattern, Stmt};
-use ruff_text_size::Ranged;
+use ruff_python_ast::visitor::Visitor;
+use ruff_python_ast::{Expr, Stmt};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Default)]
@@ -14,6 +14,7 @@ pub(super) struct Writes<'a> {
     nonlocals: BTreeSet<&'a str>,
     mutations: Vec<&'a Expr>,
     nested: bool,
+    django_sibling: bool,
     guard: Option<u32>,
     imports: Scope,
     ends: BTreeMap<&'a str, u32>,
@@ -23,6 +24,18 @@ impl<'a> Writes<'a> {
     pub(super) fn collect(body: &'a [Stmt]) -> Self {
         let mut writes = Self::default();
         writes.visit_body(body);
+        // Sibling imports make django local, but do not compete with django.db.
+        if writes.django_sibling {
+            if matches!(
+                writes.imports.get("django"),
+                Some((names::Binding::DjangoPackage, _))
+            ) {
+                writes.bound.insert("django");
+            } else {
+                // An alias such as `import django.db as django` binds the module.
+                writes.bind("django");
+            }
+        }
         for target in &writes.mutations {
             names::hide_target(&mut writes.imports, target);
         }
@@ -106,91 +119,5 @@ impl<'a> Writes<'a> {
                 }
             }
         }
-    }
-}
-
-impl<'a> Visitor<'a> for Writes<'a> {
-    fn visit_stmt(&mut self, stmt: &'a Stmt) {
-        let previous = self.guard;
-        match stmt {
-            Stmt::FunctionDef(def) => self.bind(def.name.as_str()),
-            Stmt::ClassDef(def) => self.bind(def.name.as_str()),
-            Stmt::Global(node) => self.globals.extend(node.names.iter().map(|id| id.as_str())),
-            Stmt::Nonlocal(node) => self
-                .nonlocals
-                .extend(node.names.iter().map(|id| id.as_str())),
-            Stmt::If(_) | Stmt::Try(_) if self.guard.is_none() => {
-                self.guard = Some(stmt.end().to_u32());
-            }
-            Stmt::Import(_) | Stmt::ImportFrom(_) if self.guard.is_some() => {
-                names::import_statement(&mut self.imports, stmt);
-            }
-            _ => {}
-        }
-        // Decorators, defaults and bases are evaluated in the enclosing scope.
-        self.nested = matches!(stmt, Stmt::FunctionDef(_) | Stmt::ClassDef(_));
-        visitor::walk_stmt(self, stmt);
-        self.nested = false;
-        self.guard = previous;
-    }
-
-    fn visit_body(&mut self, body: &'a [Stmt]) {
-        if !self.nested {
-            visitor::walk_body(self, body);
-        }
-    }
-
-    fn visit_alias(&mut self, alias: &'a Alias) {
-        let name = names::alias_name(alias);
-        self.bind(name);
-        if let Some(end) = self.guard {
-            self.ends.insert(name, end);
-        }
-    }
-
-    fn visit_expr(&mut self, expr: &'a Expr) {
-        match expr {
-            Expr::Name(name) if matches!(name.ctx, ExprContext::Store | ExprContext::Del) => {
-                self.bind(name.id.as_str());
-            }
-            Expr::Attribute(node) if !node.ctx.is_load() => {
-                self.mutations.push(expr);
-                visitor::walk_expr(self, expr);
-            }
-            Expr::Subscript(node) if !node.ctx.is_load() => {
-                self.mutations.push(expr);
-                visitor::walk_expr(self, expr);
-            }
-            Expr::Lambda(lambda) => {
-                if let Some(parameters) = &lambda.parameters {
-                    self.visit_parameters(parameters);
-                }
-            }
-            _ => visitor::walk_expr(self, expr),
-        }
-    }
-
-    fn visit_comprehension(&mut self, generator: &'a Comprehension) {
-        // The iteration target is local to the comprehension. A walrus in
-        // the iterable, filters or result still binds in the enclosing scope.
-        self.visit_expr(&generator.iter);
-        for test in &generator.ifs {
-            self.visit_expr(test);
-        }
-    }
-
-    fn visit_except_handler(&mut self, handler: &'a ExceptHandler) {
-        let ExceptHandler::ExceptHandler(node) = handler;
-        if let Some(name) = &node.name {
-            self.bind(name.as_str());
-        }
-        visitor::walk_except_handler(self, handler);
-    }
-
-    fn visit_pattern(&mut self, pattern: &'a Pattern) {
-        if let Some(name) = pattern.capture_name() {
-            self.bind(name.as_str());
-        }
-        visitor::walk_pattern(self, pattern);
     }
 }

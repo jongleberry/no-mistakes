@@ -89,6 +89,7 @@ pub(super) fn record_borrowed(
     (borrowed, lost): (Borrowed, Vec<LostNames>),
     facts: &mut LangFactMap,
 ) {
+    facts.rust_exclusions.clone_from(&workspace.excluded_dirs);
     let mut unlisted = BTreeSet::new();
     let borrowers = borrowed.by.values().flatten().flatten();
     let unread = borrowed

@@ -1022,8 +1022,10 @@ change on a previous loop iteration loses its proof. Changing a connection
 setting such as `autocommit` leaves earlier calls visible. Django queries are
 checked through cursors obtained from
 `django.db.connection`, whether the code imports the connection or the database
-module directly or under an alias. A method named `cursor` alone gives no
-database proof.
+module directly or under an alias. After `import django.db`, importing
+`django` or a sibling such as `django.conf` keeps the database connection
+visible. Rebinding `django` to another object breaks that link. A method
+named `cursor` alone gives no database proof.
 
 Django settings, middleware, and model graphs are out of scope for the first
 cut unless they are needed to resolve a static import or route.

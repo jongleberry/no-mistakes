@@ -2,6 +2,7 @@
 //! ambiguous providers keep the test in the plan.
 use super::cases::{helper_statement, Cases};
 use super::{is_test_name, read_frontend_source, SourceStore, Stmt};
+use crate::codebase::lang_frontends::package_initializers;
 use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -51,12 +52,11 @@ impl Bases {
         let first = matching.next()?;
         // A package can expose a different object under the submodule name.
         // Do not prove emptiness against a competing file in that case.
-        if module.contains('.') {
-            let init = first.parent()?.join("__init__.py");
+        for (init, member) in package_initializers(first, module).zip(module.rsplit('.')) {
             if modules
                 .get(init.parent()?.file_name()?)
                 .is_some_and(|paths| paths.contains(&init))
-                && could_shadow(sources, &init, module.rsplit('.').next()?)
+                && could_shadow(sources, &init, member)
             {
                 return None;
             }

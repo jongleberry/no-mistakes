@@ -144,3 +144,118 @@ fn v2_config_nextjs_project_root_used_for_route_scanning() {
     cmd.arg("--root").arg(&root);
     let _ = run_ok(&mut cmd);
 }
+
+fn binding_report(case: &str, targets: &[&str]) -> serde_json::Value {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/nextjs-fetches")
+        .join(case)
+        .join("fixture");
+    let stdout = run_ok(
+        fetches_cmd()
+            .arg("--root")
+            .arg(root)
+            .args(["--config", ".no-mistakes.yml", "--format", "json"])
+            .args(targets),
+    );
+    let report: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+    assert!(report.get("incompleteFiles").is_none(), "{stdout}");
+    assert_eq!(report["summary"]["totalRoutes"], 1);
+    report
+}
+
+#[test]
+fn binding_lazy_loader_reaches_the_component_and_matches_a_file_target() {
+    for targets in [&[][..], &["web/components/LazyFetch.tsx"][..]] {
+        let report = binding_report("lazy-fetch", targets);
+        let route = &report["routes"][0];
+        assert_eq!(route["route"], "/lazy-fetch");
+        assert_eq!(report["summary"]["totalApiCalls"], 1);
+        let call = &route["apiCalls"][0];
+        assert_eq!(call["path"], "/api/pastebin/lazy-component");
+        assert_eq!(call["file"], "web/components/LazyFetch.tsx");
+        assert_eq!(call["rsc"], true);
+    }
+}
+
+#[test]
+fn binding_distinct_static_paths_are_not_duplicates() {
+    let report = binding_report("path-constants", &[]);
+    let summary = &report["summary"];
+    assert_eq!(summary["totalApiCalls"], 4);
+    assert_eq!(summary["uniqueApiCalls"], 4);
+    assert_eq!(summary["dynamicApiCalls"], 1);
+    assert_eq!(report["duplicates"], serde_json::json!([]));
+    assert_eq!(report["unsupported"].as_array().unwrap().len(), 1);
+    assert_eq!(report["unsupported"][0]["line"], 7);
+    let mut resolved: Vec<_> = report["routes"][0]["apiCalls"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|call| call["dynamic"] == false && call["unsupported"] == false)
+        .map(|call| {
+            (
+                call["rawPath"].as_str().unwrap(),
+                call["path"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    resolved.sort_unstable();
+    assert_eq!(
+        resolved,
+        [
+            ("JOINED_PRODUCT_PATH", "/api/pastebin/products/joined"),
+            ("PRODUCT_CONSTANT_PATH", "/api/pastebin/products/constants"),
+            (
+                "STATIC_TEMPLATE_PRODUCT_PATH",
+                "/api/pastebin/products/template-static"
+            ),
+        ]
+    );
+}
+
+#[test]
+fn binding_identity_and_reexports_keep_only_proven_paths() {
+    let report = binding_report("static-bindings", &[]);
+    assert_eq!(report["summary"]["clientApiCalls"], 2);
+    let mut paths: Vec<_> = report["routes"][0]["apiCalls"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|call| call["dynamic"] == false)
+        .map(|call| call["path"].as_str().unwrap())
+        .collect();
+    paths.sort_unstable();
+    assert_eq!(
+        paths,
+        [
+            "/api/Card",
+            "/api/Footer",
+            "/api/binary",
+            "/api/direct",
+            "/api/fallback",
+            "/api/forwarded",
+            "/api/local",
+            "/api/renamed",
+            "/api/starred"
+        ]
+    );
+    let mut dynamic: Vec<_> = report["unsupported"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|call| call["rawPath"].as_str().unwrap())
+        .collect();
+    dynamic.sort_unstable();
+    assert_eq!(
+        dynamic,
+        [
+            r#""1" - "2""#,
+            "absent",
+            "alias",
+            "loop",
+            "mutable",
+            "path",
+            "unknown"
+        ]
+    );
+}

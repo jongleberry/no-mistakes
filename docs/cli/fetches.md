@@ -3,6 +3,11 @@
 The route map connects Next.js App Router pages with statically identifiable
 fetch calls. It exposes the network dependencies behind a page.
 
+A page that renders a React lazy component includes calls in the component's
+module when the loader names a fixed import. Calls using distinct local or
+imported string constants keep their individual paths, so they no longer
+appear together as duplicates of an unknown URL.
+
 One file that does not parse does not cost the whole map. The report names the
 file, so a missing call is not mistaken for a page that makes none.
 

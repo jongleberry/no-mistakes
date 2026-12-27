@@ -121,6 +121,13 @@ pub(crate) fn analyze_file_from_visible_with_facts(
         && !facts.has_use_server_directive
         && (inherited_is_client || facts.has_use_client_directive);
     let mut own_fetches = facts.fetches;
+    super::paths::Resolution {
+        session,
+        root,
+        lookup,
+        cache: parsed_files,
+    }
+    .apply(&abs_path, facts.paths, &mut own_fetches)?;
     for fetch in &mut own_fetches {
         fetch.side = if is_client {
             FetchSide::Client

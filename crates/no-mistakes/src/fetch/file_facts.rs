@@ -15,6 +15,7 @@ pub struct ParsedFileFacts {
     pub(crate) has_use_client_directive: bool,
     pub(crate) has_use_server_directive: bool,
     pub(crate) fetches: Vec<FetchOccurrence>,
+    pub(crate) paths: super::paths::PathFacts,
     /// Specifiers, as written; the traversal resolves them.
     pub(crate) imports: Vec<String>,
     pub(crate) used_imports: Vec<String>,
@@ -28,7 +29,9 @@ pub struct ParsedFileCache {
     /// Prepared facts know no HTTP client helpers, so `helpers` is empty then.
     prepared_failures: HashMap<PathBuf, Unread>,
     missing: HashSet<PathBuf>,
-    helpers: Vec<crate::fetch::helpers::HttpClientHelper>,
+    /// The fetches report requests binding analysis even with no configured helpers.
+    /// Playwright uses its existing prepared call facts.
+    helpers: Option<Vec<crate::fetch::helpers::HttpClientHelper>>,
 }
 
 impl ParsedFileCache {
@@ -36,7 +39,7 @@ impl ParsedFileCache {
         helpers: &[crate::config::v2::schema::HttpClientHelper],
     ) -> Self {
         Self {
-            helpers: crate::fetch::configured_http_client_helpers(helpers),
+            helpers: Some(crate::fetch::configured_http_client_helpers(helpers)),
             ..Self::default()
         }
     }
@@ -49,10 +52,22 @@ impl ParsedFileCache {
         path: &Path,
         root: &Path,
     ) -> Result<Option<ParsedFileFacts>> {
+        Ok(self.load_ref(session, path, root)?.cloned())
+    }
+
+    pub(super) fn load_ref(
+        &mut self,
+        session: &crate::codebase::analysis_session::AnalysisSession,
+        path: &Path,
+        root: &Path,
+    ) -> Result<Option<&ParsedFileFacts>> {
         let abs_path = crate::codebase::ts_resolver::normalize_path(path);
-        if let Some(read) = self.files.get(&abs_path) {
-            return Ok(read.as_ref().ok().cloned());
-        }
+        let entry = match self.files.entry(abs_path.clone()) {
+            std::collections::hash_map::Entry::Occupied(entry) => {
+                return Ok(entry.into_mut().as_ref().ok())
+            }
+            std::collections::hash_map::Entry::Vacant(entry) => entry,
+        };
         if self.missing.contains(&abs_path) {
             anyhow::bail!(
                 "missing prepared Playwright facts for {}",
@@ -65,7 +80,7 @@ impl ParsedFileCache {
                 root,
                 source,
                 program,
-                &self.helpers,
+                self.helpers.as_deref(),
             )
         };
         let read = match self.prepared_failures.get(&abs_path) {
@@ -75,9 +90,7 @@ impl ParsedFileCache {
                 .map_err(|error| Unread::source(error.to_string()))
                 .and_then(|source| session.read_program(&abs_path, &source, collect)),
         };
-        let facts = read.as_ref().ok().cloned();
-        self.files.insert(abs_path, read);
-        Ok(facts)
+        Ok(entry.insert(read).as_ref().ok())
     }
 
     pub(crate) fn insert(&mut self, path: PathBuf, facts: ParsedFileFacts) {
@@ -116,7 +129,7 @@ impl ParsedFileFacts {
         source: &str,
         program: &oxc_ast::ast::Program<'_>,
     ) -> Self {
-        Self::from_program_with_helpers(path, root, source, program, &[])
+        Self::from_program_with_helpers(path, root, source, program, None)
     }
 
     pub(crate) fn from_program_with_helpers(
@@ -124,14 +137,36 @@ impl ParsedFileFacts {
         root: &Path,
         source: &str,
         program: &oxc_ast::ast::Program<'_>,
-        helpers: &[crate::fetch::helpers::HttpClientHelper],
+        helpers: Option<&[crate::fetch::helpers::HttpClientHelper]>,
     ) -> Self {
         let referenced_identifiers = collect_identifier_references(program);
-        let used_imports = runtime_import_specifiers(program, &referenced_identifiers);
-        let imports = module_specifiers(program);
+        let mut used_imports = runtime_import_specifiers(program, &referenced_identifiers);
+        let mut imports = module_specifiers(program);
         let mut visitor = FetchVisitor::new(source, &relative_string(root, path), false, false);
-        visitor.configure_helpers(program, helpers);
+        let semantic = helpers
+            .filter(|helpers| {
+                referenced_identifiers.contains("fetch")
+                    || used_imports.iter().any(|module| module == "react")
+                    || crate::fetch::helpers::imports_helper_module(program, helpers)
+                    || super::bindings::may_export_value(program)
+            })
+            .map(|helpers| {
+                let built = oxc_semantic::SemanticBuilder::new()
+                    .with_build_nodes(true)
+                    .build(program);
+                visitor.configure_helpers_with_semantic(program, helpers, &built.semantic);
+                built.semantic
+            });
         visitor.visit_program(program);
+        let paths = semantic.map_or_else(Default::default, |semantic| {
+            super::bindings::collect(
+                program,
+                &semantic,
+                &visitor,
+                &mut imports,
+                &mut used_imports,
+            )
+        });
         Self {
             has_use_client_directive: program
                 .directives
@@ -142,6 +177,7 @@ impl ParsedFileFacts {
                 .iter()
                 .any(|directive| directive.directive == "use server"),
             fetches: visitor.fetches,
+            paths,
             imports,
             used_imports,
         }

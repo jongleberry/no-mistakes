@@ -130,7 +130,7 @@ pub fn run(
             config_path,
             tsconfig_path: tsconfig,
             explicit_root: &entry_abs,
-            config_before_facts: true,
+            config_before_selection: true,
             fact_plan: crate::codebase::ts_source::facts::TsFactPlan {
                 imports: true,
                 function_calls: true,

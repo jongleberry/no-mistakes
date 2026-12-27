@@ -100,6 +100,7 @@ fn compute(args: &StaticCallPropertiesArgs) -> Result<StaticCallPropertiesReport
     let prepared = PreparedStaticCallProperties::new(args, &cwd)?;
     let session =
         crate::codebase::analysis_session::AnalysisSession::new(crate::diagnostics::current());
+    session.prepare_source_config(prepared.root(), None)?;
     let plan = TsFactPlan {
         static_calls: true,
         ..TsFactPlan::default()

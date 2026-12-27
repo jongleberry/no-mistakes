@@ -80,6 +80,10 @@ impl SourceStore {
             .collect()
     }
 
+    pub(crate) fn listed_reason(detail: &str) -> bool {
+        detail == LISTED
+    }
+
     pub(crate) fn is_skip_reason(detail: &str) -> bool {
         detail == LISTED || Self::automatic_skip_reason(detail)
     }
@@ -100,12 +104,16 @@ impl SourceStore {
         error
     }
 
-    pub(super) fn constraints(&self, path: &Path) -> io::Result<(u64, bool)> {
-        let policy = self.policy.get();
-        if policy.is_some_and(|p| {
+    pub(crate) fn listed(&self, path: &Path) -> bool {
+        self.policy.get().is_some_and(|p| {
             path.strip_prefix(&p.root)
                 .is_ok_and(|relative| p.listed.is_match(relative))
-        }) {
+        })
+    }
+
+    pub(super) fn constraints(&self, path: &Path) -> io::Result<(u64, bool)> {
+        let policy = self.policy.get();
+        if self.listed(path) {
             return Err(self.skip(path, io::Error::other(LISTED)));
         }
         if !is_indexable(path) {

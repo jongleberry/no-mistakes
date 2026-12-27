@@ -3,14 +3,13 @@ use crate::codebase::dependencies::graph::{GraphFiles, TsFactLookup};
 use crate::codebase::ts_source::facts::{
     collect_ts_facts_with_session_and_context, TsFactContext, TsFactPlan,
 };
-use crate::codebase::ts_source::relative_slash_path;
+use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use anyhow::{Context, Result};
 use is_terminal::IsTerminal;
 use model::{import_usage, ImportUsageFile, ImportUsageWarning, ImportUsagesReport};
 use rayon::prelude::*;
 use std::io;
 use std::path::{Path, PathBuf};
-
 mod model;
 mod output;
 pub(crate) mod paths;
@@ -63,6 +62,9 @@ pub fn run(args: ImportUsagesArgs) -> Result<()> {
     let mut timings = crate::codebase::timing::PhaseTimings::start();
     let report = collect_with_timings(&args, Some(&mut timings))?;
     for warning in &report.warnings {
+        if SourceStore::listed_reason(&warning.message) {
+            continue;
+        }
         crate::diagnostics::print_stderr(format_args!(
             "warning: {}: {}",
             warning.path, warning.message

@@ -155,6 +155,7 @@ fn parse_configured_file(
     let source = match crate::codebase::ts_source::SourceStore::read_prepared_or_open(sources, path)
     {
         Ok(source) => source,
+        Err(_) if sources.is_some_and(|store| store.listed(path)) => return None,
         Err(error) => {
             eprintln!(
                 "warning: cannot read Terraform file {}: {error}",

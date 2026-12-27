@@ -168,6 +168,11 @@ The CLI and Node share [source selection](configuration/filesystem.md).
 `DeclaredFilesystemConfig` exposes `skipFiles`, `maxFileSize` and `skipMinified`.
 For example, `callSites()` returns `partial: true` and names omitted callers
 in `incompleteFiles`. Dependency reports retain edges to those paths.
+`complexity()` names skipped files and their reasons in `unanalyzable`.
+`importUsages()` omits files it cannot read or extract from `files` and
+identifies them in `warnings`, including files listed in `skipFiles`.
+`changesDiff()` applies the head configuration to both trees, resolving
+patterns relative to each tree's root.
 
 The asynchronous `check()` API reads `valueFlowExclude` from the selected
 configuration. A skipped graph prerequisite appears in `CheckReport.incomplete`

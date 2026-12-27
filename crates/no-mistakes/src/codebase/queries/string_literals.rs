@@ -78,6 +78,7 @@ fn compute(args: &StringLiteralsArgs) -> Result<StringLiteralsReport> {
     let prepared = PreparedStringLiterals::new(args, &cwd)?;
     let session =
         crate::codebase::analysis_session::AnalysisSession::new(crate::diagnostics::current());
+    session.prepare_source_config(prepared.root(), None)?;
     let plan = TsFactPlan {
         string_literals: true,
         ..TsFactPlan::default()

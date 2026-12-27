@@ -132,6 +132,7 @@ fn compute(args: &SqlRelationsArgs) -> Result<SqlRelationsReport> {
     let cwd = std::env::current_dir()?;
     let prepared = PreparedSqlRelations::new(args, &cwd)?;
     let session = AnalysisSession::new(crate::diagnostics::current());
+    session.prepare_source_config(&prepared.root, None)?;
     prepared.report(&session, None)
 }
 

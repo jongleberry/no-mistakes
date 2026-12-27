@@ -12,7 +12,8 @@ use std::path::{Path, PathBuf};
 /// Unreadable-source warnings for a finished plan. Union and language plans
 /// report unread files of their own language and queue sources; JS/TS, Swift,
 /// and .NET plans report only unread backend/queue files that could affect the
-/// plan's unselected tests.
+/// plan's unselected tests. All plans also report every skipped source,
+/// regardless of language or edge kind.
 pub(crate) fn for_plan(
     args: &PlanArgs,
     prepared: &PreparedTestPlanRequest,

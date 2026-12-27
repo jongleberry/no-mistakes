@@ -444,3 +444,45 @@ fn source_policy_preserves_changed_import_targets_and_incomplete_checks() {
     );
     assert_eq!(check["warnings"].as_array().unwrap().len(), 2);
 }
+
+#[test]
+fn source_policy_complexity_reports_automatic_skips_only() {
+    let report = source_policy(&["check", "--config", "complexity.yml"]);
+    let findings = report["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 2);
+    for (finding, (path, setting)) in findings.iter().zip([
+        ("app.min.js", "filesystem.skipMinified"),
+        ("large.ts", "filesystem.maxFileSize"),
+    ]) {
+        assert_eq!(finding["file"], path);
+        assert_eq!(finding["target"], "unanalyzable");
+        assert!(finding["message"].as_str().unwrap().contains(setting));
+    }
+}
+
+#[test]
+fn source_policy_listed_files_are_quiet() {
+    let base = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/codebase-analysis");
+    let imports = run(
+        env!("CARGO_BIN_EXE_no-mistakes"),
+        &base.join("source-policy/fixture"),
+        &["import-usages", "vendor/listed.ts", "--format", "json"],
+    );
+    assert!(imports.status.success());
+    assert!(!String::from_utf8_lossy(&imports.stderr).contains("listed.ts"));
+    let report: serde_json::Value = serde_json::from_slice(&imports.stdout).unwrap();
+    assert_eq!(report["warnings"][0]["path"], "vendor/listed.ts");
+    let infra = run(
+        env!("CARGO_BIN_EXE_no-mistakes"),
+        &base.join("terraform-basic/fixture"),
+        &[
+            "infra",
+            "--config",
+            "skip.yml",
+            "outputs",
+            "infra/modules/network",
+        ],
+    );
+    assert!(infra.status.success(), "{infra:?}");
+    assert!(!String::from_utf8_lossy(&infra.stderr).contains("main.tf"));
+}

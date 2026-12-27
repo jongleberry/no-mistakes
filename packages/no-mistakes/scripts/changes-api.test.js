@@ -84,3 +84,11 @@ test(
     assert.equal(plan.fallbackTriggered, false);
   },
 );
+
+test("changesDiff applies the head size limit to both trees", { skip: !compiled }, async () => {
+  const api = require("../index.js");
+  const root = join(fixtures, "codebase-analysis/source-policy/size/unlimited");
+  const report = await api.changesDiff({ baseRoot: root, headRoot: root });
+  assert.equal(report.complete, true);
+  assert.deepEqual(report.unclassified, []);
+});

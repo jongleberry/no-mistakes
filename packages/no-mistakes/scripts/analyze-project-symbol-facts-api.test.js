@@ -208,3 +208,48 @@ test("route diagnostics identify skipped sources", { skip: !compiled }, async ()
   });
   assert.deepEqual(batch.reports[0].result.diagnostics, report.diagnostics);
 });
+
+test("complexity honors project source settings", { skip: !compiled }, async () => {
+  const api = require("../index.js");
+  const size = join(policyRoot, "../size");
+  const limited = await api.complexity({ root: size, files: ["unlimited/bundle.ts"] });
+  assert.equal(limited.filesAnalyzed, 0);
+  assert.match(limited.unanalyzable[0].reason, /filesystem.maxFileSize/);
+  const restored = await api.complexity({ root: join(size, "unlimited") });
+  assert.deepEqual(restored.unanalyzable, []);
+  assert.equal(restored.functions[0].name, "answer");
+  const skipped = await api.complexity({
+    root: policyRoot,
+    files: ["app.min.js", "vendor/listed.ts"],
+  });
+  assert.match(skipped.unanalyzable[0].reason, /filesystem.skipMinified/);
+  assert.match(skipped.unanalyzable[1].reason, /filesystem.skipFiles/);
+});
+
+test("standalone source readers honor listed files", { skip: !compiled }, async () => {
+  const api = require("../index.js");
+  const file = "vendor/listed.ts";
+  const options = { root: policyRoot, files: [file] };
+  const literals = await api.stringLiterals(options);
+  const calls = await api.staticCallProperties({
+    ...options,
+    callees: [{ name: "helper" }],
+    properties: ["key"],
+  });
+  for (const report of [literals, calls]) {
+    assert.match(report.incompleteFiles[0].message, /filesystem.skipFiles/);
+  }
+  const sql = await api.sqlRelations({ ...options, importSpecifier: "@example/db" });
+  assert.equal(sql.unresolved[0].reason, "unreadable-file");
+  await assert.rejects(
+    api.registryExtension({ root: policyRoot, registryFile: file }),
+    /filesystem.skipFiles/,
+  );
+  const dynamo = await api.analyzeDynamodb({ root: policyRoot, include: [file] });
+  assert.match(dynamo.files[0].parseError, /filesystem.skipFiles/);
+  const rsc = await api.rscCallers({ root: policyRoot, component: "helper.ts" });
+  assert.deepEqual(
+    rsc.callers.map((caller) => caller.file),
+    ["control.ts"],
+  );
+});

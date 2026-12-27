@@ -146,24 +146,27 @@ fn dynamic_dispatch_keeps_wildcard_after_a_literal_branch() {
 }
 
 #[test]
-fn an_inner_callback_keeps_literal_jobs_and_reports_an_unmatched_producer() {
+fn an_unconditional_call_before_dispatch_keeps_the_named_job_and_handles_other_names() {
     let report = analyze_project(&fixture("processor-dispatch"), None, &[]).unwrap();
     let worker = report
         .workers
         .iter()
         .find(|worker| worker.queue_name.as_deref() == Some("callback"))
         .unwrap();
-    assert!(!worker.wildcard, "{worker:?}");
+    // The callback does not dispatch. The map call itself runs for every job.
+    assert!(worker.wildcard, "{worker:?}");
     assert_eq!(worker.jobs, ["imp-a"], "{worker:?}");
-    assert!(
-        report.check.iter().any(|finding| {
-            finding.queue_name.as_deref() == Some("callback")
-                && finding.job.as_deref() == Some("zzz")
-                && finding.kind == "unmatched-producer"
-        }),
-        "{:?}",
-        report.check
-    );
+    let jobs: Vec<_> = report
+        .edges
+        .iter()
+        .filter(|edge| edge.to == "callback.ts")
+        .map(|edge| edge.from.as_str())
+        .collect();
+    assert_eq!(jobs, ["queues.ts#imp-a", "queues.ts#zzz"]);
+    assert!(!report
+        .check
+        .iter()
+        .any(|row| row.queue_name == worker.queue_name));
 }
 
 #[test]

@@ -149,9 +149,10 @@ fn django_reports_unresolved_mounts_and_patterns() {
     assert!(warnings.contains("Unresolved Django include: app.extra_urls"), "{warnings}");
     let http = paths(&root, DEFAULT, "dependencies", "detail.ts");
     assert!(http.iter().any(|p| p == "app/nested.py"), "{http:?}");
-    assert_eq!(routes.len(), 16, "{routes:?}");
+    assert_eq!(routes.len(), 19, "{routes:?}");
     for path in ["/a/hello", "/b/hello", "/extra", "/health", "/ready", "/decorator", "/named", "/v1/nested",
-        "/worker", "/added", "/extended", "/more", "/items", "/items/*", "/remote", "/remote/*"] {
+        "/worker", "/added", "/extended", "/more", "/items", "/items/*", "/remote", "/remote/*",
+        "/initial", "/after", "/through"] {
         assert!(routes.iter().any(|row| row["route"] == path), "{routes:?}");
     }
 }

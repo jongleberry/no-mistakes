@@ -22,6 +22,7 @@ struct Reader<'a> {
     newlines: Vec<usize>,
     routers: BTreeMap<&'a str, Vec<&'a ExprCall>>,
     lists: BTreeMap<&'a str, Urls>,
+    identities: BTreeMap<&'a str, usize>,
     result: Urls,
 }
 

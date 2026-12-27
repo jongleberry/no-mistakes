@@ -1,3 +1,4 @@
+use super::Ranged;
 use super::{conditional, name, BTreeMap, Expr, ModModule, Reader, Stmt, Urls};
 
 pub(crate) fn read<'a>(tree: &'a ModModule, source: &'a str) -> Urls {
@@ -5,6 +6,7 @@ pub(crate) fn read<'a>(tree: &'a ModModule, source: &'a str) -> Urls {
         source,
         newlines: source.match_indices('\n').map(|(pos, _)| pos).collect(),
         lists: BTreeMap::new(),
+        identities: BTreeMap::new(),
         routers: BTreeMap::new(),
         result: Urls::default(),
     };
@@ -16,6 +18,11 @@ pub(crate) fn read<'a>(tree: &'a ModModule, source: &'a str) -> Urls {
                     reader.assign(id.id.as_str(), &a.value);
                 }
             }
+            Stmt::AnnAssign(a) => {
+                if let (Expr::Name(id), Some(value)) = (a.target.as_ref(), a.value.as_deref()) {
+                    reader.assign(id.id.as_str(), value);
+                }
+            }
             Stmt::AugAssign(a) => {
                 if let Expr::Name(target) = a.target.as_ref() {
                     let value =
@@ -24,27 +31,7 @@ pub(crate) fn read<'a>(tree: &'a ModModule, source: &'a str) -> Urls {
                 }
             }
             Stmt::Expr(e) => {
-                let Expr::Call(call) = e.value.as_ref() else {
-                    continue;
-                };
-                let Expr::Attribute(method) = call.func.as_ref() else {
-                    continue;
-                };
-                let Expr::Name(target) = method.value.as_ref() else {
-                    continue;
-                };
-                let key = target.id.as_str();
-                if method.attr.as_str() == "register" {
-                    if let Some(router) = reader.routers.get_mut(key) {
-                        router.push(call);
-                    }
-                } else {
-                    let value = match (method.attr.as_str(), call.arguments.args.as_ref()) {
-                        ("append" | "extend", [value]) => Some(value),
-                        _ => None,
-                    };
-                    reader.mutate(key, value, call);
-                }
+                reader.call(&e.value);
             }
             _ => conditional::check(stmt, &mut reader),
         }
@@ -53,6 +40,30 @@ pub(crate) fn read<'a>(tree: &'a ModModule, source: &'a str) -> Urls {
 }
 
 impl<'a> Reader<'a> {
+    fn call(&mut self, expr: &'a Expr) {
+        let Expr::Call(call) = expr else {
+            return;
+        };
+        let Expr::Attribute(method) = call.func.as_ref() else {
+            return;
+        };
+        let Expr::Name(target) = method.value.as_ref() else {
+            return;
+        };
+        let key = target.id.as_str();
+        if method.attr.as_str() == "register" {
+            if let Some(router) = self.routers.get_mut(key) {
+                router.push(call);
+            }
+        } else {
+            let value = match (method.attr.as_str(), call.arguments.args.as_ref()) {
+                ("append" | "extend", [value]) => Some(value),
+                _ => None,
+            };
+            self.mutate(key, value, call);
+        }
+    }
+
     fn mutate(&mut self, key: &'a str, value: Option<&Expr>, node: &impl super::Ranged) {
         let saved = if key == "urlpatterns" {
             None
@@ -67,13 +78,31 @@ impl<'a> Reader<'a> {
         } else {
             self.gap(node);
         }
-        if let Some(saved) = saved {
-            self.lists
-                .insert(key, std::mem::replace(&mut self.result, saved));
+        let updated = if let Some(saved) = saved {
+            std::mem::replace(&mut self.result, saved)
+        } else {
+            self.result.clone()
+        };
+        // Mutation affects all references to this list. A fresh assignment
+        // gets a new identity, leaving earlier references intact.
+        for (&alias, id) in &self.identities {
+            if self.identities.get(key) == Some(id) {
+                if alias == "urlpatterns" {
+                    self.result = updated.clone();
+                } else {
+                    self.lists.insert(alias, updated.clone());
+                }
+            }
         }
     }
 
     fn assign(&mut self, key: &'a str, value: &Expr) {
+        let id = match value {
+            Expr::Name(n) => self.identities.get(n.id.as_str()).copied(),
+            _ => None,
+        };
+        self.identities
+            .insert(key, id.unwrap_or_else(|| value.start().to_usize()));
         self.routers.remove(key);
         if let Expr::Call(call) = value {
             if matches!(name(&call.func), Some("DefaultRouter" | "SimpleRouter")) {
@@ -88,6 +117,10 @@ impl<'a> Reader<'a> {
             )
         {
             self.lists.remove(key);
+            return;
+        }
+        if !main && matches!(value, Expr::Name(n) if n.id.as_str() == "urlpatterns") {
+            self.lists.insert(key, self.result.clone());
             return;
         }
         let previous = std::mem::take(&mut self.result);

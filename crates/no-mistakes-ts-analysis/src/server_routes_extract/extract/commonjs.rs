@@ -87,3 +87,68 @@ pub fn is_client_http_module(source: &str) -> bool {
             | "@playwright/test"
     )
 }
+
+impl super::ServerRouteVisitor<'_> {
+    pub(super) fn record_commonjs(&mut self, program: &oxc_ast::ast::Program<'_>) {
+        use oxc_ast::ast::{AssignmentTarget, Statement};
+        for statement in &program.body {
+            let Statement::ExpressionStatement(statement) = statement else {
+                continue;
+            };
+            match statement.expression.get_inner_expression() {
+                Expression::AssignmentExpression(assign) => {
+                    let AssignmentTarget::StaticMemberExpression(member) = &assign.left else {
+                        continue;
+                    };
+                    if member.object.is_specific_id("module") && member.property.name == "exports" {
+                        self.facts.commonjs_export = match assign.right.get_inner_expression() {
+                            Expression::Identifier(id) if assign.operator.is_assign() => {
+                                Some(id.name.to_string())
+                            }
+                            _ => None,
+                        };
+                    }
+                }
+                Expression::CallExpression(call) => self.record_inline_require(call),
+                _ => {}
+            }
+        }
+    }
+
+    fn record_inline_require(&mut self, call: &oxc_ast::ast::CallExpression<'_>) {
+        let Expression::StaticMemberExpression(member) = &call.callee else {
+            return;
+        };
+        let Expression::Identifier(parent) = &member.object else {
+            return;
+        };
+        if member.property.name != "use" {
+            return;
+        }
+        let [prefix, Argument::CallExpression(loader)] = call.arguments.as_slice() else {
+            return;
+        };
+        if !loader.callee.is_specific_id("require") {
+            return;
+        }
+        let Some(prefix) = self.literal_arg(prefix) else {
+            self.warn_route(call.span.start, "Cannot resolve CommonJS mount prefix");
+            return;
+        };
+        let [Argument::StringLiteral(source)] = loader.arguments.as_slice() else {
+            self.warn_route(call.span.start, "Cannot resolve CommonJS mount source");
+            return;
+        };
+        let source = no_mistakes_ts_facts::ast::js_literal(source);
+        if source.starts_with("./") || source.starts_with("../") {
+            self.facts
+                .commonjs_mounts
+                .push(crate::server_routes_extract::model::CommonJsMount {
+                    parent: parent.name.to_string(),
+                    prefix,
+                    source: source.into_owned(),
+                    line: crate::text::line_number(self.source, call.span.start),
+                });
+        }
+    }
+}

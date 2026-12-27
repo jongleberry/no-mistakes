@@ -20,13 +20,39 @@ pub(super) fn resolve_mounts_with_resolver<'a>(
     facts: &'a HashMap<PathBuf, FileFacts>,
     imports: &mut super::hono_imports::ImportIndex<'a>,
     resolver: &dyn ImportResolution,
-    warn: impl FnMut(&Path, usize),
+    mut warn: impl FnMut(&Path, usize, &str),
 ) -> Vec<ResolvedMount> {
     let mut mounts = Vec::new();
-    let visited = super::hono_imports::resolve_mounts(imports, facts, resolver, warn, &mut mounts);
+    let visited = super::hono_imports::resolve_mounts(
+        imports,
+        facts,
+        resolver,
+        |path, line| warn(path, line, "Cannot resolve Hono child app"),
+        &mut mounts,
+    );
     for (path, file) in facts {
         if file.evidence_only {
             continue;
+        }
+        for mount in &file.commonjs_mounts {
+            let child = resolver.resolve(&mount.source, path).and_then(|target| {
+                let module = facts.get(&target)?;
+                let name = module.commonjs_export.as_ref()?;
+                (!module.evidence_only && module.routes.iter().any(|site| &site.binding == name))
+                    .then(|| (target, name.clone()))
+            });
+            let Some((child_file, child)) = child else {
+                warn(path, mount.line, "Cannot resolve CommonJS router export");
+                continue;
+            };
+            mounts.push(ResolvedMount {
+                parent_file: path.clone(),
+                parent: mount.parent.clone(),
+                child_file,
+                child,
+                prefix: Some(mount.prefix.clone()),
+                hono: false,
+            });
         }
         for (index, mount) in file.mounts.iter().enumerate() {
             if visited.contains(&(path, index)) {

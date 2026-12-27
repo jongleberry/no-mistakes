@@ -141,3 +141,13 @@ fn hono_use_namespace_builders_and_reassigned_exports() {
         );
     }
 }
+
+#[test]
+fn inline_commonjs_router_uses_its_mount_path() {
+    let report = analyze_project(&fixture("inline-router"), None, &[]).unwrap();
+    let paths: Vec<_> = report.routes.iter().map(|r| r.route.as_str()).collect();
+    assert_eq!(paths, ["/market/bolts", "/hours"]);
+    assert_eq!(report.diagnostics.len(), 1);
+    assert_eq!(report.diagnostics[0].file, "uncertain.js");
+    assert_eq!(report.diagnostics[0].line, 3);
+}

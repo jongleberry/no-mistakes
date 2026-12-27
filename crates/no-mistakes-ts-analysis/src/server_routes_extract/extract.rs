@@ -42,6 +42,7 @@ pub fn extract_program(
     let mut visitor = ServerRouteVisitor::new(path, source);
     visitor.pre_collect_named_handlers(program);
     visitor.visit_program(program);
+    visitor.record_commonjs(program);
     visitor.resolve_hono_aliases();
     visitor.apply_mounts(program);
     visitor.facts

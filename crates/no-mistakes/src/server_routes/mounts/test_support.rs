@@ -24,5 +24,5 @@ pub(crate) fn resolve_with_index<'a>(
         base_url: None,
     };
     let resolver = ImportResolver::new(&tsconfig).with_visible(&visible);
-    resolve_mounts_with_resolver(facts, imports, &resolver, |_, _| {})
+    resolve_mounts_with_resolver(facts, imports, &resolver, |_, _, _| {})
 }

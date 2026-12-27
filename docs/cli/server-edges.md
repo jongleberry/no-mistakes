@@ -3,4 +3,9 @@
 Route edges show how server registrations connect to source files. These links
 explain why a particular route is affected.
 
+A top-level `app.use("/market", require("./goods"))` mounts the router
+identified by `module.exports = goods`. Its `/bolts` registration contributes
+`/market/bolts`. If the export cannot be identified, the route inventory
+warns at the mount without assigning its prefix to an arbitrary router.
+
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/server-edges.md)

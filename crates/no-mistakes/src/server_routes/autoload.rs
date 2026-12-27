@@ -4,7 +4,7 @@ use crate::server_routes::{mounts::ResolvedMount, Framework};
 mod prefix;
 pub(super) use prefix::is_index;
 use prefix::{directory_prefix, is_hook, plugin_enabled};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 pub(super) fn resolve(
@@ -26,39 +26,7 @@ pub(super) fn resolve(
         facts,
         registrations.iter().map(|(_, load)| load.dir.as_deref()),
     );
-    // Keep evidence from loading files outside the route filter.
-    // Use the session's runtime imports, including side effects and re-exports.
-    let mut imported = std::collections::HashSet::new();
-    let mut opaque = std::collections::HashSet::new();
-    if candidates.values().flatten().any(|(path, child, folder)| {
-        indexed.contains(folder) && !is_index(path) && !child.routes.is_empty()
-    }) {
-        for (path, file) in modules.into_iter().flat_map(|map| map.iter()) {
-            use crate::codebase::dependencies::extract::ImportKind;
-            // The server extractor also records TypeScript import-equals bindings.
-            let mut sources = std::collections::HashSet::new();
-            if let Some(routes) = &file.server_routes {
-                sources.extend(routes.imports.iter().map(|i| i.source.as_str()));
-            }
-            for import in &file.imports {
-                if matches!(import.kind, ImportKind::Type | ImportKind::RequireResolve) {
-                    continue;
-                }
-                if import.computed {
-                    if let Some(folder) = path.parent() {
-                        opaque.insert(folder);
-                    }
-                } else {
-                    sources.insert(import.specifier.as_str());
-                }
-            }
-            imported.extend(
-                sources
-                    .into_iter()
-                    .filter_map(|source| resolver.resolve(source, path)),
-            );
-        }
-    }
+    let (imported, opaque) = sibling_loads(&candidates, &indexed, modules, resolver);
     for (source, load) in registrations {
         let mut affected_files = std::collections::BTreeSet::new();
         for &(path, child, folder) in &candidates[&load.dir.as_deref()] {
@@ -92,7 +60,7 @@ pub(super) fn resolve(
                 .filter(|_| !skipped && enabled.is_some())
                 .and_then(|opts| directory_prefix(relative?, opts, child));
 
-            let bindings: std::collections::HashSet<_> = child
+            let bindings: HashSet<_> = child
                 .routes
                 .iter()
                 .map(|site| &site.binding)
@@ -146,14 +114,56 @@ pub(super) fn resolve(
     }
 }
 
+fn sibling_loads<'a>(
+    candidates: &Candidates<'_>,
+    indexed: &HashSet<&Path>,
+    modules: Option<&'a crate::codebase::ts_source::facts::TsFactMap>,
+    resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
+) -> (HashSet<PathBuf>, HashSet<&'a Path>) {
+    // Keep evidence from loading files outside the route filter.
+    // Use the session's runtime imports, including side effects and re-exports.
+    let mut imported = HashSet::new();
+    let mut opaque = HashSet::new();
+    if candidates.values().flatten().any(|(path, child, folder)| {
+        indexed.contains(folder) && !is_index(path) && !child.routes.is_empty()
+    }) {
+        for (path, file) in modules.into_iter().flat_map(|map| map.iter()) {
+            use crate::codebase::dependencies::extract::ImportKind;
+            // The server extractor also records TypeScript import-equals bindings.
+            let mut sources = HashSet::new();
+            if let Some(routes) = &file.server_routes {
+                sources.extend(routes.imports.iter().map(|i| i.source.as_str()));
+            }
+            for import in &file.imports {
+                if matches!(import.kind, ImportKind::Type | ImportKind::RequireResolve) {
+                    continue;
+                }
+                if import.computed {
+                    if let Some(folder) = path.parent() {
+                        opaque.insert(folder);
+                    }
+                } else {
+                    sources.insert(import.specifier.as_str());
+                }
+            }
+            imported.extend(
+                sources
+                    .into_iter()
+                    .filter_map(|source| resolver.resolve(source, path)),
+            );
+        }
+    }
+    (imported, opaque)
+}
+
 type Candidates<'a> = HashMap<Option<&'a Path>, Vec<(&'a PathBuf, &'a FileFacts, &'a Path)>>;
 
 fn group_candidates<'a>(
     facts: &'a HashMap<PathBuf, FileFacts>,
     dirs: impl Iterator<Item = Option<&'a Path>>,
-) -> (Candidates<'a>, std::collections::HashSet<&'a Path>) {
+) -> (Candidates<'a>, HashSet<&'a Path>) {
     let mut candidates: HashMap<_, Vec<_>> = dirs.map(|dir| (dir, Vec::new())).collect();
-    let mut indexed = std::collections::HashSet::new();
+    let mut indexed = HashSet::new();
     for (path, child) in facts {
         let Some(folder) = path.parent() else {
             continue;

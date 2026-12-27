@@ -5,6 +5,7 @@ use super::parse_attrs::{
 use super::parse_bindings::{struct_is_pat_value, struct_ns, LocalShadow, RustNs};
 use super::parse_refs::collect_refs;
 use crate::codebase::ts_source::SourceStore;
+use std::collections::HashMap;
 use std::path::Path;
 use syn::{Item, Visibility};
 
@@ -83,6 +84,7 @@ pub(super) struct RustItemBinding {
 #[derive(Default)]
 pub(super) struct ParsedRustFile {
     pub(super) decls: Vec<RustDecl>,
+    pub(super) enum_variants: HashMap<(Vec<String>, String), Vec<String>>,
     pub(super) mod_decls: Vec<RustModDecl>,
     pub(super) uses: Vec<RustUse>,
     pub(super) path_refs: Vec<RustPathRef>,
@@ -125,7 +127,14 @@ fn collect_items(
         match item {
             Item::Fn(it) if !item_test => record_decl(mod_path, &it.sig.ident, &it.vis, &it.attrs, (true, RustNs::VALUE, false, item_cfg), out),
             Item::Struct(it) if !item_test => record_decl(mod_path, &it.ident, &it.vis, &it.attrs, (false, struct_ns(&it.fields), struct_is_pat_value(&it.fields), item_cfg), out),
-            Item::Enum(it) if !item_test => record_decl(mod_path, &it.ident, &it.vis, &it.attrs, (false, RustNs::TYPE, false, item_cfg), out),
+            Item::Enum(it) if !item_test => {
+                // Private enums also supply variants to local glob imports.
+                if !item_cfg {
+                    let variants = it.variants.iter().map(|v| v.ident.to_string()).collect();
+                    out.enum_variants.insert((mod_path.clone(), it.ident.to_string()), variants);
+                }
+                record_decl(mod_path, &it.ident, &it.vis, &it.attrs, (false, RustNs::TYPE, false, item_cfg), out);
+            }
             Item::Trait(it) if !item_test => record_decl(mod_path, &it.ident, &it.vis, &it.attrs, (false, RustNs::TYPE, false, item_cfg), out),
             Item::Type(it) if !item_test => record_decl(mod_path, &it.ident, &it.vis, &it.attrs, (false, RustNs::TYPE, false, item_cfg), out),
             Item::Const(it) if !item_test => record_decl(mod_path, &it.ident, &it.vis, &it.attrs, (false, RustNs::VALUE, true, item_cfg), out),

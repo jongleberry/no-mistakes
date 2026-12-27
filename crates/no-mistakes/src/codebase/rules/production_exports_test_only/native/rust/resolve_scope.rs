@@ -74,8 +74,18 @@ impl FileScopes {
             let is_test = file_is_test || u.in_cfg_test;
             let cur_mod = extend_mod(base_mod, &u.mod_path);
             if u.is_glob {
-                if let Some(target_mod) = resolve_mod_path(&cur_mod, &u.segments, ws, idx) {
-                    let exports = module_exports(&target_mod, idx);
+                let exports = resolve_mod_path(&cur_mod, &u.segments, ws, idx)
+                    .map(|target| module_exports(&target, idx))
+                    .or_else(|| {
+                        let [prefix, name] = u.segments.as_slice() else { return None };
+                        if prefix != "self" || u.is_reexport { return None; }
+                        let variants = pf.enum_variants.get(&(u.mod_path.clone(), name.clone()))?;
+                        // Variants can be pattern values but have no standalone export key.
+                        let mut exports = ModuleExports::default();
+                        for variant in variants { exports.external_names.insert(variant.clone(), true); }
+                        Some(exports)
+                    });
+                if let Some(exports) = exports {
                     scopes.globs.entry((u.mod_path.clone(), u.scope.clone())).or_default().push((is_test, u.is_cfg_gated, exports));
                 } else {
                     scopes.unresolved_globs.insert((u.mod_path.clone(), u.scope.clone()));

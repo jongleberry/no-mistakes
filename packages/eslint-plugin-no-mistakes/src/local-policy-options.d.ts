@@ -126,6 +126,7 @@ export interface ForbiddenMemberChain {
   path: string | string[];
   receiver?: string;
   mode?: ForbiddenMemberChainMode;
+  staticOnly?: boolean;
   message: string;
 }
 

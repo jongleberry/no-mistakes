@@ -126,7 +126,7 @@ function disposition(info, chain) {
     matchedNamed = true;
   }
   if (!hole) return "match";
-  if (chain.wildcard && !matchedNamed) return null;
+  if (chain.wildcard && (chain.staticOnly || !matchedNamed)) return null;
   return "unanalyzable";
 }
 

@@ -1,0 +1,174 @@
+---
+source: crates/no-mistakes-rules-quality/src/query_reached_per_item/tests/bindings.rs
+expression: "serde_json::to_string_pretty(&findings).unwrap()"
+---
+[
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/rebinding.py",
+    "line": 19,
+    "message": "per-item call is unanalyzable: for `query` has no proven target",
+    "import": "query",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "py/rebinding.py",
+        "line": 19,
+        "callee": "query",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/rebinding.py",
+    "line": 20,
+    "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `kept` reaches `database` via load → query",
+    "import": "kept",
+    "target": "database: load → query"
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/rebinding.py",
+    "line": 32,
+    "message": "per-item call is unanalyzable: for `lookup` has no proven target",
+    "import": "lookup",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "py/rebinding.py",
+        "line": 32,
+        "callee": "lookup",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/rebinding.py",
+    "line": 36,
+    "message": "per-item call is unanalyzable: each `<callback>` has no proven target",
+    "import": "<callback>",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "py/rebinding.py",
+        "line": 36,
+        "callee": "<callback>",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/rebinding.py",
+    "line": 37,
+    "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: each `kept` reaches `database` via expressions → query",
+    "import": "kept",
+    "target": "database: expressions → query"
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/rebinding.py",
+    "line": 41,
+    "message": "per-item call is unanalyzable: for `kept` has no proven target",
+    "import": "kept",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "py/rebinding.py",
+        "line": 41,
+        "callee": "kept",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/rebinding.py",
+    "line": 43,
+    "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `kept` reaches `database` via assignments → query",
+    "import": "kept",
+    "target": "database: assignments → query"
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/rebinding.py",
+    "line": 49,
+    "message": "per-item call is unanalyzable: for `kept` has no proven target",
+    "import": "kept",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "py/rebinding.py",
+        "line": 49,
+        "callee": "kept",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/rebinding.py",
+    "line": 56,
+    "message": "per-item call is unanalyzable: for `kept` has no proven target",
+    "import": "kept",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "py/rebinding.py",
+        "line": 56,
+        "callee": "kept",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/rebinding.py",
+    "line": 60,
+    "message": "per-item call is unanalyzable: for `abs` has no proven target",
+    "import": "abs",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "py/rebinding.py",
+        "line": 60,
+        "callee": "abs",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/rebinding.py",
+    "line": 61,
+    "message": "per-item call is unanalyzable: each `<callback>` has no proven target",
+    "import": "<callback>",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "py/rebinding.py",
+        "line": 61,
+        "callee": "<callback>",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/rebinding.py",
+    "line": 64,
+    "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `abs` reaches `database` via <module> → query",
+    "import": "abs",
+    "target": "database: <module> → query"
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/rebinding.py",
+    "line": 65,
+    "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: each `abs` reaches `database` via <module> → query",
+    "import": "abs",
+    "target": "database: <module> → query"
+  }
+]

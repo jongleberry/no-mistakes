@@ -1,0 +1,4 @@
+rules:
+  - rule: postgres-no-offset
+    scope: repository
+    options: { unanalyzableSql: ignore, executorNames: [], sqlInclude: ["q/**/*.sql"] }

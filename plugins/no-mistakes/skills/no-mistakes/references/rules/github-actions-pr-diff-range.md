@@ -241,10 +241,12 @@ In a workflow that also runs on `push` or `merge_group`, do not pair
 
 Invalid YAML in a selected workflow is reported at the parser location.
 A selected workflow that cannot be read is reported at line 1.
-A command printed to a file with a redirect or `tee` can run later. If the
-same step runs or sources the file, feeds it to a shell with `bash < run.sh`,
+A command printed to a file with a redirect or `tee` can run later.
+Redirects include `{ echo ...; } > run.sh` and `( echo ... ) > run.sh`.
+If the same step runs or sources the file, feeds it to a shell with
+`bash < run.sh`, `cat run.sh | bash` or `cat run.sh | sh`,
 or reads it with `$(<run.sh)`, the rule keeps the revision-pair diagnostic.
-Removing the file alone does not establish reuse. Repeated
+Counting bytes with `cat run.sh | wc -c` or removing the file does not run it. Repeated
 writes to the step summary and flags printed to `$GITHUB_OUTPUT` alone do
 not establish reuse. It cannot track renamed files, computed paths or execution in
 another step. Keep display-only output separate from executable scripts.

@@ -228,6 +228,7 @@ fn inventory_migrates_only_matching_routine_sites() {
 #[test]
 fn repeated_tests_of_unwritten_values_agree() {
     for (fixture, snapshot) in [
+        ("search-length-checks", "search_length_checks"),
         ("correlated-appends", "correlated_appends"),
         ("correlated-appends-issue", "correlated_appends_issue"),
     ] {

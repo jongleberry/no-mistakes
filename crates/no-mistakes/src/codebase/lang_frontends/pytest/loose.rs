@@ -24,7 +24,34 @@ pub(super) struct Loose<'r> {
 impl<'a> Visitor<'a> for Loose<'_> {
     fn visit_stmt(&mut self, stmt: &'a Stmt) {
         if let Stmt::FunctionDef(function) = stmt {
-            if self.may_request(function) {
+            let loose = self.may_request(function);
+            let offset = function.name.range.start().to_u32();
+            let pytest_parameter = self.names.declared(function).is_some()
+                || matches!(self.facts.kind, super::Kind::Test(true))
+                    && (self.renamed || function.name.starts_with("test"));
+            if pytest_parameter
+                && !self.facts.module.direct_monkeypatch
+                && !function
+                    .decorator_list
+                    .iter()
+                    .any(|d| self.names.direct_monkeypatch(&d.expression))
+                && !self
+                    .facts
+                    .classes
+                    .iter()
+                    .any(|class| class.overridden.contains(&offset))
+                && function
+                    .parameters
+                    .args
+                    .iter()
+                    .chain(&function.parameters.kwonlyargs)
+                    .any(|arg| {
+                        arg.default.is_none() && arg.parameter.name.as_str() == "monkeypatch"
+                    })
+            {
+                self.facts.monkeypatch.insert(offset);
+            }
+            if loose {
                 self.facts.loose.extend(required(function, false));
             }
         }

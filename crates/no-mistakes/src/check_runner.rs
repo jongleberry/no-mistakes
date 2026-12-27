@@ -2,6 +2,7 @@ pub mod enabled;
 mod fact_collection;
 pub mod finite_set_plan;
 pub mod graph_plan;
+pub(crate) mod parse_sites;
 pub mod prepared;
 pub mod results;
 pub(crate) mod run_all;

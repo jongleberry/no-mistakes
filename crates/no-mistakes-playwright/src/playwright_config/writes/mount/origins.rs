@@ -21,6 +21,24 @@ impl Origins {
             .push(target.path.clone());
     }
 
+    pub(super) fn first_index(&self, symbol: SymbolId, prefix: &[Option<String>]) -> Option<usize> {
+        self.paths
+            .get(&symbol)?
+            .iter()
+            .filter(|path| {
+                path.iter()
+                    .zip(prefix)
+                    .all(|(a, b)| a.is_none() || b.is_none() || a == b)
+            })
+            .filter_map(
+                |path| match path.get(prefix.len()).and_then(|key| key.as_deref()) {
+                    Some("length") | None => Some(0),
+                    Some(index) => index.parse().ok(),
+                },
+            )
+            .min()
+    }
+
     pub(super) fn changed(&self, symbol: SymbolId, keys: &[Option<String>]) -> bool {
         if self.paths.is_empty() {
             return false;

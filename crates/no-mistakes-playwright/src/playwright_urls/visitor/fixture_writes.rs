@@ -20,7 +20,9 @@ pub(super) fn collect(program: &Program<'_>, scope: &Scoping) -> Writes {
         written: Writes::new(),
     };
     visitor.visit_program(program);
-    visitor.helpers.connect(&mut visitor.aliases);
+    visitor
+        .helpers
+        .connect(&mut visitor.aliases, &mut visitor.written);
     let mut pending: Vec<_> = visitor.written.iter().copied().collect();
     while let Some(id) = pending.pop() {
         for &parent in visitor.aliases.get(&id).into_iter().flatten() {
@@ -85,6 +87,7 @@ impl Visitor<'_> {
             .and_then(|key| key.as_str())
             .is_none_or(|key| key == "page")
         {
+            self.record_index(member.object());
             self.written.extend(self.sources(member.object()));
         }
     }
@@ -138,6 +141,7 @@ impl<'a> Visit<'a> for Visitor<'_> {
         }
         if crate::property_writes::mutates(call, "page") {
             if let Some(target) = call.arguments.first().and_then(|arg| arg.as_expression()) {
+                self.record_index(target);
                 self.written.extend(self.sources(target));
             }
         }

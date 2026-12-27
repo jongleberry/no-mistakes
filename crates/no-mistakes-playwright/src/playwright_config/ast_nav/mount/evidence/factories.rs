@@ -32,7 +32,7 @@ impl<'a> Evidence<'_, 'a> {
         keys: &[Option<String>],
     ) -> Option<u32> {
         if let Expression::CallExpression(call) = expr {
-            let args = super::super::arguments::values(call, self.bindings);
+            let args = super::super::arguments::values(call, self.bindings, self.written);
             let factory = super::super::calls::parameters(
                 self.program,
                 self.bindings,

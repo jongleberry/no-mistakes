@@ -1,4 +1,5 @@
 use super::{patterns, BTreeMap, Expression};
+use crate::playwright_config::writes::MountWrites;
 use oxc_ast::ast::{Argument, ArrayExpressionElement, CallExpression};
 
 pub(super) struct Arguments<'a> {
@@ -20,6 +21,7 @@ impl Arguments<'_> {
 pub(super) fn values<'a>(
     call: &'a CallExpression<'a>,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
+    written: &MountWrites,
 ) -> Arguments<'a> {
     let pending: Vec<_> = call
         .arguments
@@ -30,23 +32,28 @@ pub(super) fn values<'a>(
             _ => (arg.as_expression(), false),
         })
         .collect();
-    expand(pending, bindings)
+    expand(pending, bindings, Some(written))
 }
 
 pub(super) fn array<'a>(
     value: &'a Expression<'a>,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
 ) -> Arguments<'a> {
-    expand(vec![(Some(value), true)], bindings)
+    expand(vec![(Some(value), true)], bindings, None)
 }
 
 fn expand<'a>(
     mut pending: Vec<(Option<&'a Expression<'a>>, bool)>,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
+    written: Option<&MountWrites>,
 ) -> Arguments<'a> {
     let mut values = Vec::new();
     let mut remaining = 256;
+    let mut cutoff = usize::MAX;
     while let Some((arg, spread)) = pending.pop() {
+        if values.len() >= cutoff {
+            break;
+        }
         if !spread {
             values.push(arg);
             continue;
@@ -65,6 +72,18 @@ fn expand<'a>(
                 incomplete: true,
             };
         }
+        if let Some(index) = written.and_then(|writes| writes.first_changed_slot(array.span.start))
+        {
+            cutoff = cutoff.min(values.len().saturating_add(index));
+            if index >= array.elements.len() {
+                // Writes can grow a sparse array. Keep known prefix slots,
+                // but never shift later arguments into an unknown position.
+                pending.clear();
+                if array.elements.is_empty() {
+                    values.resize(index.min(256) + values.len(), None);
+                }
+            }
+        }
         remaining -= 1;
         pending.extend(array.elements.iter().rev().map(|element| match element {
             ArrayExpressionElement::SpreadElement(spread) => (Some(&spread.argument), true),
@@ -73,6 +92,6 @@ fn expand<'a>(
     }
     Arguments {
         values,
-        incomplete: false,
+        incomplete: cutoff != usize::MAX,
     }
 }

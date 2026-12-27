@@ -48,6 +48,11 @@ impl MountWrites {
         }
     }
 
+    pub(crate) fn first_changed_slot(&self, start: u32) -> Option<usize> {
+        let (symbol, prefix) = self.initializers.get(&start)?;
+        self.origins.first_index(*symbol, prefix)
+    }
+
     pub(crate) fn changed_initializer(&self, start: u32, keys: &[Option<String>]) -> bool {
         self.initializers
             .get(&start)

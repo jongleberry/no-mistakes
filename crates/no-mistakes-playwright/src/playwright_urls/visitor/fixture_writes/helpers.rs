@@ -4,6 +4,8 @@ use oxc_ast::ast::FormalParameters;
 #[derive(Default)]
 pub(super) struct Helpers {
     pub(super) arrays: HashMap<SymbolId, Vec<Vec<SymbolId>>>,
+    rest: HashMap<SymbolId, (SymbolId, usize)>,
+    writes: HashMap<SymbolId, HashSet<Option<usize>>>,
     params: HashMap<(SymbolId, usize), SymbolId>,
     pub(super) calls: Vec<(SymbolId, usize, SymbolId)>,
 }
@@ -22,6 +24,11 @@ impl Helpers {
                 offset += array.elements.len();
                 let Some(next) = &array.rest else { break };
                 pattern = &next.argument;
+            }
+            if let BindingPattern::BindingIdentifier(binding) = pattern {
+                if let Some(symbol) = binding.symbol_id.get() {
+                    self.rest.insert(id, (symbol, offset));
+                }
             }
             if let BindingPattern::ObjectPattern(object) = pattern {
                 for field in &object.properties {
@@ -52,13 +59,26 @@ impl Helpers {
 
     // Link after the walk so hoisted functions work too. A read-only helper
     // never seeds a write, even when it receives the whole fixture object.
-    pub(super) fn connect(self, aliases: &mut HashMap<SymbolId, Vec<SymbolId>>) {
+    pub(super) fn connect(
+        self,
+        aliases: &mut HashMap<SymbolId, Vec<SymbolId>>,
+        written: &mut super::Writes,
+    ) {
         for (callee, index, source) in self.calls {
             let mut pending = vec![callee];
             let mut seen = HashSet::new();
             while let Some(id) = pending.pop() {
                 if !seen.insert(id) {
                     continue;
+                }
+                if let Some((symbol, offset)) = self.rest.get(&id) {
+                    if let Some(slot) = index.checked_sub(*offset) {
+                        if self.writes.get(symbol).is_some_and(|slots| {
+                            slots.contains(&None) || slots.contains(&Some(slot))
+                        }) {
+                            written.insert(source);
+                        }
+                    }
                 }
                 if let Some(param) = self.params.get(&(id, index)) {
                     aliases.entry(*param).or_default().push(source);
@@ -71,6 +91,23 @@ impl Helpers {
 }
 
 impl super::Visitor<'_> {
+    pub(super) fn record_index(&mut self, target: &super::Expression<'_>) {
+        let target = target.get_inner_expression();
+        let super::Expression::ComputedMemberExpression(member) = target else {
+            return;
+        };
+        let index = match member.expression.get_inner_expression() {
+            super::Expression::NumericLiteral(number) => number.value.to_string().parse().ok(),
+            super::Expression::StringLiteral(literal) => {
+                literal.value.as_str().and_then(|key| key.parse().ok())
+            }
+            _ => None,
+        };
+        for symbol in self.sources(&member.object) {
+            self.helpers.writes.entry(symbol).or_default().insert(index);
+        }
+    }
+
     fn spread_sources(&self, value: &super::Expression<'_>) -> Vec<Vec<SymbolId>> {
         match value.get_inner_expression() {
             super::Expression::ArrayExpression(array) => self.array_sources(array),

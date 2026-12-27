@@ -117,7 +117,7 @@ pub fn mount_object<'a>(
             }
             Expression::AwaitExpression(wait) => &wait.argument,
             Expression::CallExpression(call) => {
-                let args = arguments::values(call, bindings);
+                let args = arguments::values(call, bindings, written);
                 let factory =
                     calls::parameters(program, bindings, call, &args.values, written, None);
                 if args.uncertain(factory) {

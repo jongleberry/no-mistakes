@@ -138,3 +138,99 @@ fn dependency_json_and_yaml_serializers_preserve_the_same_graph_records() {
     assert_eq!(files[1]["path"], "a.mts");
     assert_eq!(files[1]["depth"], 2);
 }
+
+#[test]
+fn rust_symbol_dependents_follow_reexports_without_barrel_fanout() {
+    let root = fixture_root("rust-symbol-dependents-reexports");
+    let run_query = |target: &str| {
+        let args = TraverseArgs {
+            root: Some(root.clone()),
+            files: vec![target.into()],
+            ..Default::default()
+        };
+        let mut shared = SharedTraversalContext::prepare(
+            root.clone(),
+            None,
+            None,
+            graph::GraphBuildPlan::all().with_symbols(true),
+        )
+        .unwrap();
+        let result =
+            collect_and_filter_entries_shared(&args, Direction::Dependents, &root, &mut shared)
+                .unwrap();
+        if target == "src/record.rs#inspect" {
+            let gap = result
+                .diagnostics
+                .iter()
+                .find(|gap| gap.detail.contains(".inspect()"))
+                .expect("unresolved receiver call");
+            assert_eq!(
+                gap.file.as_deref(),
+                Some(std::path::Path::new("src/receiver.rs"))
+            );
+            assert_eq!(
+                gap.candidates,
+                vec![std::path::PathBuf::from("src/record.rs")]
+            );
+        }
+        let mut paths: Vec<String> = result
+            .file_paths()
+            .map(|p| {
+                p.strip_prefix(&root)
+                    .unwrap()
+                    .to_string_lossy()
+                    .replace('\\', "/")
+            })
+            .collect();
+        paths.sort();
+        paths
+    };
+
+    assert_eq!(
+        run_query("src/lib.rs#spark"),
+        vec!["src/downstream.rs", "src/use_alpha.rs"]
+    );
+    assert_eq!(run_query("src/lib.rs#gleam"), vec!["src/use_gleam.rs"]);
+    assert_eq!(
+        run_query("src/alpha.rs#spark"),
+        vec![
+            "src/calls_dual.rs",
+            "src/calls_mixed.rs",
+            "src/downstream.rs",
+            "src/dual_alias.rs",
+            "src/lib.rs",
+            "src/mixed.rs",
+            "src/use_alpha.rs",
+            "src/use_gleam.rs",
+        ]
+    );
+    assert_eq!(
+        run_query("src/limits.rs#STEP"),
+        vec![
+            "src/calls_dual_fmt.rs",
+            "src/calls_fmt.rs",
+            "src/dual_fmt_alias.rs",
+            "src/fmt_reexport.rs",
+            "src/nested.rs",
+            "src/patterns.rs",
+            "src/uses_nested.rs",
+            "src/uses_pattern.rs",
+        ]
+    );
+    assert_eq!(run_query("src/record.rs#open"), vec!["src/use_record.rs"]);
+    assert!(run_query("src/record.rs#inspect").is_empty());
+    assert_eq!(
+        run_query("src/other_record.rs#open"),
+        vec!["src/use_other_record.rs"]
+    );
+    let desc = run_query("src/traits.rs#Describe");
+    assert!(
+        desc.contains(&"src/trait_reexport.rs".to_string()),
+        "{desc:?}"
+    );
+    assert!(desc.contains(&"src/calls_trait.rs".to_string()), "{desc:?}");
+    assert!(
+        run_query("src/qualified_impl.rs#open_both").is_empty(),
+        "qualified impl of crate::record::Record must not link callers of other_record::Record"
+    );
+}

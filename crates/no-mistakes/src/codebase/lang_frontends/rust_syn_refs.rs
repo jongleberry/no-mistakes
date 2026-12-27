@@ -1,14 +1,16 @@
 #[path = "rust_syn_format.rs"]
 mod format_captures;
+#[path = "rust_syn_opaque.rs"]
+mod opaque;
 #[path = "rust_syn_tokens.rs"]
 mod tokens;
 #[path = "rust_syn_type_words.rs"]
 mod type_words;
-use super::{is_rust_keyword_or_primitive, path_modules, template_index, RustMembers};
+use super::{path_modules, template_index, RustMembers};
 use crate::fx::FxHashSet;
+use opaque::record_new;
 use proc_macro2::Ident;
 use std::collections::BTreeMap;
-use std::fmt::Write;
 use syn::visit::{self, Visit};
 use syn::{Attribute, ExprMethodCall, ExprPath, File, ItemImpl, ItemType, Macro, Path, UseTree};
 use type_words::TypeWords;
@@ -27,6 +29,8 @@ pub(super) fn collect_references(
 ) {
     let mut visitor = RefVisitor {
         generated: false,
+        in_opaque: false,
+        opaque_refs: crate::fx::fx_set(),
         capture_lines,
         references: crate::fx::fx_set(),
         paths: crate::fx::fx_set(),
@@ -39,6 +43,7 @@ pub(super) fn collect_references(
     };
     visitor.visit_file(file);
     members.exports_complete &= !visitor.generated;
+    members.opaque_refs = opaque::is_rust_ref_opaque(&visitor);
     visitor.renames.sort_unstable();
     visitor.renames.dedup();
     members.renames = visitor.renames;
@@ -57,6 +62,8 @@ pub(super) fn collect_references(
 
 struct RefVisitor<'a, 'ast> {
     generated: bool,
+    in_opaque: bool,
+    opaque_refs: FxHashSet<String>,
     capture_lines: &'a mut BTreeMap<String, u32>,
     references: FxHashSet<String>,
     paths: FxHashSet<String>,
@@ -83,12 +90,7 @@ impl RefVisitor<'_, '_> {
     }
 
     fn push_segment(&mut self, ident: &Ident) {
-        if !self.path.is_empty() {
-            self.path.push('.');
-        }
-        let start = self.path.len();
-        let _ = write!(self.path, "{ident}");
-        record_new(&mut self.references, &self.path[start..]);
+        opaque::push_segment(self, ident);
     }
 
     fn finish_path(&mut self) {
@@ -170,8 +172,7 @@ impl<'ast> Visit<'ast> for RefVisitor<'_, 'ast> {
         if !node.path.is_ident("macro_rules") {
             self.visit_path(&node.path);
         }
-        let template = template_index(&node.path);
-        self.record_token_idents(node.tokens.clone(), template);
+        opaque::record_opaque_macro(self, node, template_index(&node.path));
     }
 
     fn visit_attribute(&mut self, node: &'ast Attribute) {
@@ -181,14 +182,8 @@ impl<'ast> Visit<'ast> for RefVisitor<'_, 'ast> {
         self.generated = true;
         if let syn::Meta::List(list) = &node.meta {
             self.visit_path(&list.path);
-            self.record_token_idents(list.tokens.clone(), None);
+            opaque::record_opaque_attr(self, node, list.tokens.clone());
         }
-    }
-}
-
-fn record_new(references: &mut FxHashSet<String>, name: &str) {
-    if !references.contains(name) && !is_rust_keyword_or_primitive(name) {
-        references.insert(name.to_owned());
     }
 }
 

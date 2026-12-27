@@ -52,6 +52,27 @@ impl Parsed {
                 own.insert((&binding.path.scope, &binding.name, false));
             }
         }
+        let bound: FxHashSet<_> = self
+            .bindings
+            .iter()
+            .map(|b| (&b.path.scope, &b.name))
+            .collect();
+        for s in &self.singles {
+            if bound.contains(&(&s.scope, &s.segments[0])) {
+                self.used_bindings
+                    .insert((s.scope.clone(), s.segments[0].clone()));
+            }
+        }
+        for p in &self.paths {
+            if p.import == Some(false)
+                && !p.absolute
+                && p.segments.len() >= 2
+                && bound.contains(&(&p.scope, &p.segments[0]))
+            {
+                self.used_bindings
+                    .insert((p.scope.clone(), p.segments[0].clone()));
+            }
+        }
         self.singles
             .retain(|s| !own.contains(&(&s.scope, &s.segments[0], s.macro_call)));
         self.single_names = fx_map();

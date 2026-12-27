@@ -97,7 +97,10 @@ impl PythonVisitor {
             }
         }
         for keyword in &call.arguments.keywords {
-            if keyword_callback
+            if keyword_callback && keyword.arg.is_none() {
+                self.opaque_callback(line);
+                self.visit_expr(&keyword.value);
+            } else if keyword_callback
                 && keyword
                     .arg
                     .as_ref()

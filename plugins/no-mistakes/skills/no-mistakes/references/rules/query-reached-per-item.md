@@ -726,7 +726,10 @@ containing only clean calls also stays clean.
 - In Python, a direct absolute import such as `from db import query as fetch`
   lets `fetch(item)` match `{ module: db, export: query }`. The finding and
   `allow.callee` keep the spelling `fetch`. Uses before the import in source
-  order stay unproven, including callback arguments. Calls on a list, dict, set or
+  order stay unproven, including callback arguments. When only `db.query`
+  is configured, `from db import lookup as fetch` makes `fetch(item)` clean
+  just like `db.lookup(item)`. The target matches the exported name, even
+  if the module internally aliases another function. Calls on a list, dict, set or
   string literal and on a local name bound once to such a value can be
   recognized as built-in methods. A parameter named `out` alone does not
   establish that `out.append` is a list method. Class members can shadow
@@ -735,7 +738,9 @@ containing only clean calls also stays clean.
   inside the helper stays unproven unless the caller directly awaits it.
   Calling a generator helper also leaves its body deferred. A known list's
   `sort(key=query)` runs the key callback for each element, so a named
-  import or lambda can still establish an effect. Python `map` and `filter`
+  import or lambda can still establish an effect. A keyword mapping such as
+  `values.sort(**options)` can hide the key callback and stays unproven.
+  Python `map` and `filter`
   construct iterators. Their callbacks stay unproven until execution can be
   established. A generator expression evaluates its outer iterable at
   construction, but defers its body. Explicit iterator advances (`next`,
@@ -748,11 +753,14 @@ containing only clean calls also stays clean.
   body stays unproven.
 - In Go, import paths identify supported standard library functions, including
   aliases such as `import f "fmt"` followed by `f.Sprint(item)`. A function
-  or variable declared in another selected file of the same package can
-  shadow a built-in. A test file does not shadow production code. Formatting
+  or variable in another visible file of the same package can shadow a
+  built-in, even if the rule excludes that file from reports. A package
+  constant, variable or type passed as an argument alone does not imply
+  a callback. A test file does not shadow production code. Formatting
   and string operations stay clean. Calls through I/O packages such as
   `database/sql` and `net/http`, and higher-order calls such as
-  `sort.Slice(items, store.Less)`, still need a configured target or follow
+  `sort.Slice(items, store.Less)`, `strings.ContainsFunc` and `rand.Shuffle`,
+  still need a configured target or follow
   `options.unanalyzable`. This includes `sort.Sort` and `heap.Init`, which
   invoke interface methods, and operations such as `slices.Collect` that
   execute iterator functions. JSON encoding and decoding can invoke custom

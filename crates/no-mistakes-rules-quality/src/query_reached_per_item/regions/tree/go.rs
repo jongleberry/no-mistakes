@@ -1,16 +1,24 @@
 use super::{children, text, Context, Node, Walker};
 use crate::query_reached_per_item::regions::Target;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 #[derive(Default)]
 pub(super) struct Imports<'s> {
     packages: HashMap<&'s str, &'s str>,
+    package_names: HashSet<&'s str>,
     dot: bool,
 }
 
 impl<'s> Imports<'s> {
-    pub(super) fn collect(root: Node<'_>, source: &'s str) -> Self {
-        let mut imports = Self::default();
+    pub(super) fn collect(
+        root: Node<'_>,
+        source: &'s str,
+        package_names: HashSet<&'s str>,
+    ) -> Self {
+        let mut imports = Self {
+            package_names,
+            ..Self::default()
+        };
         for declaration in children(root).filter(|child| child.kind() == "import_declaration") {
             for child in children(declaration) {
                 if child.kind() == "import_spec_list" {
@@ -71,6 +79,7 @@ impl Walker<'_> {
                 | "recover"
         ) && !self.go_imports.dot
             && !self.go_imports.packages.contains_key(name)
+            && !self.go_imports.package_names.contains(name)
             && !self.function_values.contains(name)
             && !self.could_shadow(name, context)
     }
@@ -95,6 +104,9 @@ fn pure_package(path: &str, export: &str) -> bool {
     if path == "slices" {
         return !export.ends_with("Func") && !matches!(export, "Collect" | "AppendSeq" | "Sorted");
     }
+    if matches!(path, "strings" | "bytes") {
+        return !export.ends_with("Func") && !matches!(export, "Map" | "FieldsFuncSeq");
+    }
     if matches!(
         (path, export),
         (
@@ -107,17 +119,8 @@ fn pure_package(path: &str, export: &str) -> bool {
                 | "Sort"
                 | "Stable"
                 | "IsSorted"
-        ) | (
-            "strings" | "bytes",
-            "Map"
-                | "IndexFunc"
-                | "LastIndexFunc"
-                | "FieldsFunc"
-                | "FieldsFuncSeq"
-                | "TrimFunc"
-                | "TrimLeftFunc"
-                | "TrimRightFunc"
         ) | ("maps", "DeleteFunc" | "EqualFunc" | "Collect" | "Insert")
+            | ("math/rand" | "math/rand/v2", "Shuffle")
             | ("time" | "context", "AfterFunc")
     ) {
         return false;
@@ -142,8 +145,7 @@ fn pure_package(path: &str, export: &str) -> bool {
     }
     matches!(
         path,
-        "bytes"
-            | "cmp"
+        "cmp"
             | "context"
             | "container/list"
             | "container/ring"
@@ -178,7 +180,6 @@ fn pure_package(path: &str, export: &str) -> bool {
             | "regexp/syntax"
             | "sort"
             | "strconv"
-            | "strings"
             | "sync"
             | "sync/atomic"
             | "time"

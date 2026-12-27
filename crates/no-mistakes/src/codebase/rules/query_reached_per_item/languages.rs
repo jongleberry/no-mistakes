@@ -82,9 +82,15 @@ pub(super) fn collect(
         (file, text)
     };
     let mut directories = std::collections::BTreeMap::<_, Vec<_>>::new();
-    for (path, extension) in &files {
+    // The rule filter limits findings, but Go package names remain visible
+    // across all siblings in each selected directory.
+    for (path, extension) in &selection.selected {
         if *extension == "go" {
-            directories.entry(path.parent()).or_default().push(path);
+            let emit = filter.is_match(path);
+            directories
+                .entry(path.parent())
+                .or_default()
+                .push((path, emit));
         }
     }
     let mut findings: Vec<_> = files
@@ -97,8 +103,15 @@ pub(super) fn collect(
         .collect();
     let go: Vec<_> = directories
         .into_par_iter()
+        .filter(|(_, paths)| paths.iter().any(|(_, emit)| *emit))
         .flat_map_iter(|(_, paths)| {
-            let inputs: Vec<_> = paths.into_iter().map(|path| read(path)).collect();
+            let inputs: Vec<_> = paths
+                .into_iter()
+                .map(|(path, emit)| {
+                    let (file, source) = read(path);
+                    (file, source, emit)
+                })
+                .collect();
             project_go_directory(&inputs, &ctx)
         })
         .collect();

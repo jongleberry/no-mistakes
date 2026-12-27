@@ -59,3 +59,15 @@ def deferred(items):
     for _ in items:
         next(stream_values)
     return [query(item) for item in items]
+
+
+def sort_items(items, options):
+    values = [2, 1]
+    for item in items:
+        values.sort(**options)
+
+
+def other_exports(items):
+    from db import lookup as fetch_name
+    for item in items:
+        fetch_name(item)

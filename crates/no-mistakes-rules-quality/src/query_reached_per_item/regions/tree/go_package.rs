@@ -8,19 +8,21 @@ use std::sync::Arc;
 
 #[doc(hidden)]
 pub fn project_go_directory(
-    files: &[(String, Option<Arc<str>>)],
+    files: &[(String, Option<Arc<str>>, bool)],
     ctx: &Ctx<'_>,
 ) -> Vec<RuleFinding> {
     let language = tree_sitter_go::LANGUAGE.into();
-    let mut packages = HashMap::<_, HashSet<&str>>::new();
+    let mut packages = HashMap::<_, Names>::new();
     let mut parsed = Vec::new();
     let mut findings = Vec::new();
-    for (file, source) in files {
+    for (file, source, selected) in files {
         let Some((source, tree)) = source
             .as_deref()
             .and_then(|source| parse(source, &language).map(|tree| (source, tree)))
         else {
-            findings.extend(resolve::unreadable(file, ctx));
+            if *selected {
+                findings.extend(resolve::unreadable(file, ctx));
+            }
             continue;
         };
         let root = tree.root_node();
@@ -33,26 +35,40 @@ pub fn project_go_directory(
         for node in children(root) {
             declarations(node, source, names);
         }
-        parsed.push((file, source, tree, package, is_test));
+        if *selected {
+            parsed.push((file, source, tree, package, is_test));
+        }
     }
     for (file, source, tree, package, is_test) in parsed {
         let sources = [false, true].into_iter().filter(|&test| !test || is_test);
-        let names = sources
-            .filter_map(|test| packages.get(&(package, test)))
-            .flatten()
-            .copied();
+        let mut names = Names::default();
+        for package_names in sources.filter_map(|test| packages.get(&(package, test))) {
+            names.functions.extend(&package_names.functions);
+            names.other.extend(&package_names.other);
+        }
         let scan = scan_tree(source, "go", &tree, names);
         findings.extend(resolve::project_scan(file, &scan, ctx));
     }
     findings
 }
 
-fn declarations<'a>(node: Node<'_>, source: &'a str, names: &mut HashSet<&'a str>) {
+#[derive(Default)]
+pub(super) struct Names<'a> {
+    pub(super) functions: HashSet<&'a str>,
+    pub(super) other: HashSet<&'a str>,
+}
+
+fn declarations<'a>(node: Node<'_>, source: &'a str, names: &mut Names<'a>) {
     match node.kind() {
-        "function_declaration" | "var_spec" | "const_spec" | "type_spec" | "type_alias" => {
+        "function_declaration" => {
+            if let Some(name) = node.child_by_field_name("name") {
+                names.functions.insert(text(name, source));
+            }
+        }
+        "var_spec" | "const_spec" | "type_spec" | "type_alias" => {
             let mut cursor = node.walk();
             for name in node.children_by_field_name("name", &mut cursor) {
-                names.insert(text(name, source));
+                names.other.insert(text(name, source));
             }
         }
         "var_declaration" | "const_declaration" | "type_declaration" | "var_spec_list" => {

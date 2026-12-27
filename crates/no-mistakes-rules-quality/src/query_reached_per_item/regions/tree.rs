@@ -30,7 +30,7 @@ pub(super) fn scan(source: &str, extension: &str) -> Scan {
             unparseable: true,
             ..Scan::default()
         },
-        |tree| scan_tree(source, extension, &tree, std::iter::empty()),
+        |tree| scan_tree(source, extension, &tree, go_package::Names::default()),
     )
 }
 
@@ -47,10 +47,10 @@ fn scan_tree<'a>(
     source: &'a str,
     extension: &'a str,
     tree: &tree_sitter::Tree,
-    package: impl Iterator<Item = &'a str>,
+    package: go_package::Names<'a>,
 ) -> Scan {
     let (mut function_values, go_types) = scopes::declarations(tree.root_node(), source, extension);
-    function_values.extend(package);
+    function_values.extend(package.functions);
     let mut walker = Walker {
         source,
         extension,
@@ -58,7 +58,7 @@ fn scan_tree<'a>(
         function_values,
         go_types,
         go_imports: if extension == "go" {
-            go::Imports::collect(tree.root_node(), source)
+            go::Imports::collect(tree.root_node(), source, package.other)
         } else {
             Default::default()
         },

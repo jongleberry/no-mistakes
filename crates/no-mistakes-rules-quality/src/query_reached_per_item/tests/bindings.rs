@@ -187,6 +187,7 @@ fn class_members_and_deferred_calls_do_not_prove_imported_effects() {
             (57, "query", false),
             (60, "next", false),
             (61, "query", true),
+            (67, "<callback>", false),
         ]
     );
     insta::assert_snapshot!(
@@ -205,6 +206,7 @@ fn go_shadowing_is_package_scoped() {
             (
                 name.to_owned(),
                 Some(std::fs::read_to_string(root.join(name)).unwrap().into()),
+                name != "other.go",
             )
         })
         .collect();
@@ -229,7 +231,12 @@ fn go_shadowing_is_package_scoped() {
             ("sort.IsSorted", false),
             ("heap.Init", false),
             ("slices.Collect", false),
-            ("maps.Collect", false)
+            ("maps.Collect", false),
+            ("strings.ContainsFunc", false),
+            ("bytes.ContainsFunc", false),
+            ("rand.Shuffle", false),
+            ("r2.Shuffle", false),
+            ("<callback>", false)
         ]
     );
     insta::assert_snapshot!(

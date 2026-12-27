@@ -25,7 +25,9 @@ helper, the rule follows `await fetch(item)` to a query. Collecting calls to
 `fetch(item)` in a list leaves execution unproven. The same applies when
 collecting generators. Sorting a known list can still run a query through its
 `key` callback. Go bindings in sibling files can shadow built-ins across
-the selected package. JSON encoding can dispatch to a custom method.
+the selected package, even if the rule excludes the sibling from reports.
+Passing a package constant, variable or type as a call argument does not
+by itself indicate a callback. JSON encoding can dispatch to a custom method.
 Go collection operations such as `sort.Sort` can call user code through
 an interface. Sorting primitive integers uses a known ordering.
 A comparator such as `store.Less` passed to
@@ -41,11 +43,16 @@ when called implicitly by `str(item)` or `fmt.Sprint(item)`. The same limit
 applies to a local list's `extend(iterator)` when the iterator comes from
 elsewhere and runs a query during iteration. Sorting a list can also
 invoke custom comparisons through `__lt__` without an explicit callback.
+A list call such as `values.sort(**options)` stays unproven because the
+mapping can supply a key callback.
 
 A Python assignment expression in a lambda body can shadow an imported
 target within that lambda. In a default argument, the assignment binds
 in the enclosing scope. A use before the import in source order stays
-unproven, even in a helper that might run later.
+unproven, even in a helper that might run later. When only `db.query`
+is configured, `from db import lookup` followed by `lookup(item)` is clean,
+just like `db.lookup(item)`. The rule matches the exported name and does
+not inspect how the module implements it.
 
 A whole-chunk read can map each row to a label. Both `row.active ? "yes" : "no"`
 and an equivalent `if/else` with two direct returns preserve that relationship.

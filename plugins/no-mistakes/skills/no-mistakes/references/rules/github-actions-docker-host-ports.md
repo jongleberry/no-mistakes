@@ -13,7 +13,13 @@ cannot verify the published ports and applies the unanalyzable policy. With
 `requireWorkspaceUser` enabled, the workspace diagnostic covers the same
 script once. A direct unresolved command still triggers a diagnostic only
 with that option enabled. Findings from multiline matrix expressions point
-to the opening `${{` so line suppressions apply there.
+to the opening `${{` so line suppressions apply there. A separate command
+after `}};` belongs to the closing line.
+
+With workspace checks off, the shell diagnostic recognizes a complete
+dot-access matrix expression at the start of a script operand. Bracket
+access, unquoted `eval` operands split across words, and expressions after
+a command such as `cd app &&` can go undetected.
 
 ## Why and when
 

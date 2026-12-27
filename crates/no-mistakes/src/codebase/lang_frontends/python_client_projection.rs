@@ -1,0 +1,110 @@
+use super::super::super::LangFactMap;
+use super::super::names::Modules;
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::PathBuf;
+
+struct Call {
+    value: formats::Value,
+    base: Option<String>,
+    line: usize,
+    widen: bool,
+}
+
+impl Reads<'_, '_> {
+    pub(super) fn bind_class(
+        &mut self,
+        class: &ruff_python_ast::StmtClassDef,
+        mut outer: BTreeMap<String, String>,
+    ) {
+        let name = format!("<class>{}", class.start().to_usize());
+        let mut has_fields = false;
+        for stmt in &class.body {
+            let target = match stmt {
+                Stmt::Assign(a) => a.targets.first(),
+                Stmt::AnnAssign(a) => Some(a.target.as_ref()),
+                _ => None,
+            };
+            if let Some(Expr::Name(field)) = target {
+                if let Some(value) = self
+                    .imports
+                    .get(field.id.as_str())
+                    .filter(|s| s.starts_with(formats::TEXT))
+                {
+                    has_fields = true;
+                    outer.insert(format!("{name}.{}", field.id), value.clone());
+                }
+            }
+        }
+        if has_fields {
+            for stmt in &class.body {
+                if let Stmt::FunctionDef(method) = stmt {
+                    self.clients
+                        .classes
+                        .insert(method.start().to_usize(), name.clone());
+                }
+            }
+            outer.insert(class.name.to_string(), name);
+        }
+        self.imports = outer;
+    }
+}
+
+impl Clients {
+    pub(super) fn finish(&mut self, imports: BTreeMap<String, String>) {
+        self.constants = imports
+            .into_iter()
+            .filter_map(|(key, value)| Some((key, value.strip_prefix(formats::TEXT)?.to_owned())))
+            .collect();
+    }
+
+    pub(in super::super) fn with_lines(mut self, source: &str) -> Self {
+        for call in &mut self.calls {
+            call.line = memchr::memchr_iter(b'\n', &source.as_bytes()[..call.line]).count() + 1;
+        }
+        self
+    }
+}
+
+pub(in super::super) fn project(
+    facts: &mut LangFactMap,
+    modules: &Modules,
+    clients: BTreeMap<PathBuf, Clients>,
+) -> BTreeSet<(PathBuf, usize)> {
+    let mut gaps = BTreeSet::new();
+    for (file, client) in &clients {
+        let lookup = |name: &str| {
+            let (module, field) = name.rsplit_once('.')?;
+            let path = modules.get(file)?.get(module)?;
+            clients.get(path)?.constants.get(field).cloned()
+        };
+        for call in &client.calls {
+            let raw = call.value.render(&lookup);
+            if call.base.is_none() && !urls::looks_like_url(&raw) {
+                continue;
+            }
+            let base = call.base.as_deref();
+            let result = if call.widen {
+                urls::candidates(&raw, base)
+            } else {
+                local_path(&raw, base)
+            };
+            match result {
+                Ok(Some(path)) => {
+                    facts
+                        .python_clients
+                        .entry(file.clone())
+                        .or_default()
+                        .push(path);
+                    if urls::unknown_origin(&raw) {
+                        gaps.insert((file.clone(), call.line));
+                    }
+                }
+                Ok(None) => {}
+                Err(()) => {
+                    gaps.insert((file.clone(), call.line));
+                }
+            }
+        }
+    }
+    gaps
+}

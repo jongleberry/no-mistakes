@@ -91,3 +91,68 @@ fn python_template_only_edges_keep_existing_package_fallback() {
         );
     }
 }
+
+#[test]
+fn python_formatted_clients_keep_candidates_and_report_unknown_destinations() {
+    let root = fixture("python-formatted-clients");
+    let report = plan(&root, DEFAULT, "app/routes.py", &[]);
+    assert_eq!(report["fallback_triggered"], false);
+    let expected = [
+        "app/test_class.py",
+        "app/test_imported.py",
+        "app/test_left.py",
+        "app/test_literal.py",
+        "app/test_mapping.py",
+        "app/test_middle.py",
+        "app/test_module.py",
+        "app/test_named.py",
+        "app/test_numbered.py",
+        "app/test_partial.py",
+        "app/test_positional.py",
+        "app/test_right.py",
+        "app/test_single.py",
+        "app/test_tuple.py",
+    ];
+    assert_eq!(selected(&report), expected);
+    assert_eq!(
+        paths(&root, DEFAULT, "dependents", "app/routes.py"),
+        expected
+    );
+    let gaps: Vec<_> = report["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|w| w["type"] == "python-http-unresolved")
+        .map(|w| (w["file"].as_str().unwrap(), w["line"].as_u64().unwrap()))
+        .collect();
+    assert_eq!(gaps, [("app/test_left.py", 4), ("app/test_unknown.py", 4)]);
+    let edges = query(&root, DEFAULT, &["server", "edges", "--format", "json"]);
+    let links: Vec<Value> = serde_json::from_str(&edges).unwrap();
+    for route in ["/users/<str:id>/edit", "/users/current/edit"] {
+        let callers: Vec<_> = links
+            .iter()
+            .filter(|edge| edge["kind"] == "client-call" && edge["to"] == route)
+            .map(|edge| edge["from"].as_str().unwrap())
+            .collect();
+        let candidates: Vec<_> = expected
+            .iter()
+            .copied()
+            .filter(|file| {
+                *file != "app/test_literal.py"
+                    && !(route.contains("current") && *file == "app/test_left.py")
+            })
+            .collect();
+        assert_eq!(callers, candidates, "{route}");
+    }
+}
+
+#[test]
+fn python_route_decorators_are_not_client_calls() {
+    let root = fixture("issue-10084");
+    let report = plan(&root, DEFAULT, "app/api.py", &[]);
+    assert!(report["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|warning| warning["type"] != "python-http-unresolved"));
+}

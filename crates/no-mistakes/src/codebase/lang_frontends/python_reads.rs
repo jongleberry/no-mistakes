@@ -12,6 +12,7 @@ use std::path::{Path, PathBuf};
 
 #[path = "python_clients.rs"]
 mod clients;
+pub(super) use clients::project;
 
 pub(super) fn extract(
     file: &Path,
@@ -29,6 +30,7 @@ pub(super) fn extract(
         function_scope: false,
     };
     reads.scope(&tree.body);
+    reads.clients.finish(reads.imports);
     (reads.files, reads.links, reads.clients)
 }
 
@@ -64,6 +66,11 @@ impl<'a> Reads<'_, 'a> {
 }
 
 impl<'a> Visitor<'a> for Reads<'_, 'a> {
+    fn visit_decorator(&mut self, decorator: &'a ruff_python_ast::Decorator) {
+        // A route decorator registers a handler. Its arguments can still make requests.
+        walk_expr(self, &decorator.expression);
+    }
+
     fn visit_stmt(&mut self, stmt: &'a Stmt) {
         match stmt {
             Stmt::Assign(_) | Stmt::AnnAssign(_) => self.assignment(stmt),
@@ -108,7 +115,7 @@ impl<'a> Visitor<'a> for Reads<'_, 'a> {
                 let outer_function = std::mem::replace(&mut self.function_scope, false);
                 walk_stmt(self, stmt);
                 self.function_scope = outer_function;
-                self.imports = outer;
+                self.bind_class(c, outer);
             }
             _ => walk_stmt(self, stmt),
         }

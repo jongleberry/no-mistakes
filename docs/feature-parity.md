@@ -812,10 +812,14 @@ absolute request URL overrides that base. An interpolated port preserves
 a known host. For f-strings, an interpolated host, an unknown base on a relative request,
 or a partial segment such as `f"/v{version}/users"` produces a warning.
 An unverified receiver, such as a fixture parameter or a name with conflicting
-client bindings, warns only for URL-like f-strings. A literal on that receiver
+client bindings, warns only for URL-like templates. A literal on that receiver
 and a mapping key such as `f"{name}_URL"` stay quiet.
 Python plans retain package fallback when only these additional calls reach
-tests. Explicit concatenation, percent formatting and `.format()` stay non-edges.
+tests. With `.format()`, percent formatting or `+`, unknown values can
+span several segments. For example, `"/users/" + name + "/edit"` can reach
+both `/users/current/edit` and a parameterized edit route. Literal templates
+can come from a module, class or resolved import. An unknown base before a
+known path adds a warning while retaining candidate routes.
 
 **Lockfiles.** `lockfile diff` parses npm-family lockfiles and `poetry.lock`,
 `uv.lock`, `Pipfile.lock`, `go.mod`, `Cargo.lock`, `Gemfile.lock`,
@@ -949,7 +953,7 @@ are configured domain extractors on top of it.
 | Symbols          | exports and importers     | module-level `def` / `class` and qualified references                     |
 | Tests            | `tests plan vitest`       | `tests plan python` over pytest / unittest files                          |
 | HTTP routes      | Express / Hono / Koa      | Django URLconf → view, plus configured Flask / FastAPI decorator paths |
-| HTTP clients     | `fetch` `http` edge       | `requests` / `httpx`, sessions, Django and Flask test clients with literal or f-string paths         |
+| HTTP clients     | `fetch` `http` edge       | `requests` / `httpx`, sessions, Django and Flask test clients with literal, formatted or concatenated paths         |
 | Queues           | BullMQ / glide-mq         | Celery `@shared_task` / `@app.task`, `.delay(` / `.apply_async(`          |
 | Lockfile         | pnpm / npm / yarn / bun   | `poetry.lock`, `uv.lock`, and `Pipfile.lock` (`lockfile diff`)            |
 

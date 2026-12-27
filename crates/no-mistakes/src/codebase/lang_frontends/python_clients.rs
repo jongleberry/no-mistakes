@@ -4,8 +4,11 @@
 use super::Reads;
 use ruff_python_ast::visitor::{walk_stmt, Visitor};
 use ruff_python_ast::Stmt;
+#[path = "python_client_formats.rs"]
+mod formats;
 #[path = "python_client_urls.rs"]
 mod urls;
+include!("python_client_projection.rs");
 use ruff_python_ast::{Expr, ExprCall};
 use ruff_text_size::Ranged;
 use urls::{local_path, template};
@@ -20,20 +23,10 @@ pub(super) fn may_be_client(binding: &str) -> bool {
 
 #[derive(Default)]
 pub(in super::super) struct Clients {
-    pub paths: Vec<String>,
-    gaps: Vec<usize>,
-    django: std::collections::BTreeSet<usize>,
-}
-
-impl Clients {
-    pub(in super::super) fn gap_lines<'a>(
-        &'a self,
-        source: &'a str,
-    ) -> impl Iterator<Item = usize> + 'a {
-        self.gaps
-            .iter()
-            .map(|&offset| memchr::memchr_iter(b'\n', &source.as_bytes()[..offset]).count() + 1)
-    }
+    calls: Vec<Call>,
+    constants: BTreeMap<String, String>,
+    django: BTreeSet<usize>,
+    classes: BTreeMap<usize, String>,
 }
 
 impl Reads<'_, '_> {
@@ -53,6 +46,12 @@ impl Reads<'_, '_> {
     }
 
     pub(super) fn bind_django_client(&mut self, func: &ruff_python_ast::StmtFunctionDef) {
+        if let Some(class) = self.clients.classes.get(&func.start().to_usize()) {
+            if let Some(first) = func.parameters.iter().next() {
+                self.imports
+                    .insert(format!("<owner>{}", first.name()), class.clone());
+            }
+        }
         if self.clients.django.contains(&func.start().to_usize()) {
             if let Some(first) = func.parameters.iter().next() {
                 self.imports
@@ -128,28 +127,29 @@ impl Reads<'_, '_> {
         let url = args
             .find_argument_value("url", 0)
             .or_else(|| args.find_keyword("path").map(|k| &k.value));
-        let raw = match url {
+        let value = match url {
             // Direct module literals already have ordinary (non-supplemental) edges.
             Some(Expr::StringLiteral(s)) if !module && base.is_some() => {
-                s.value.to_str().to_owned()
+                formats::Value::Text(s.value.to_str().to_owned())
             }
-            Some(Expr::FString(f)) => template(&f.value),
+            Some(Expr::FString(f)) => formats::Value::Text(template(&f.value)),
+            Some(expr) if !matches!(expr, Expr::StringLiteral(_)) => {
+                let Some(value) = self.computed(expr) else {
+                    return;
+                };
+                value
+            }
             _ => return,
         };
-        if base.is_none() {
-            // Avoid treating arbitrary mapping lookups as HTTP requests.
-            if bound.is_none() && matches!(receiver.as_ref(), Expr::Name(_)) {
-                return;
-            }
-            if !urls::looks_like_url(&raw) {
-                return;
-            }
+        if base.is_none() && bound.is_none() && matches!(receiver.as_ref(), Expr::Name(_)) {
+            return;
         }
-        match local_path(&raw, base) {
-            Ok(Some(path)) => self.clients.paths.push(path),
-            Ok(None) => {}
-            Err(()) => self.clients.gaps.push(call.start().to_usize()),
-        }
+        self.clients.calls.push(Call {
+            value,
+            base: base.map(str::to_owned),
+            line: call.start().to_usize(),
+            widen: !matches!(url, Some(Expr::FString(_) | Expr::StringLiteral(_))),
+        });
     }
 }
 

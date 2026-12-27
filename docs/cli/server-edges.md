@@ -48,7 +48,9 @@ route `/items/{item_id}`. The query does not affect routing. A call to
 `https://other.example/items/42` creates no local edge. The same holds for
 a relative request on an HTTPX client with an external `base_url`. With
 `base_url="http://localhost:8000/api/v1"`, the path `/items/42` instead
-reaches `/api/v1/items/{item_id}`.
+reaches `/api/v1/items/{item_id}`. Python `.format()`, `%` and `+` calls
+retain candidate edges when a value is unknown. For example,
+`"/items/%s" % key` can also reach a fixed route such as `/items/latest`.
 
 ### Sibling repositories
 

@@ -4,6 +4,8 @@ use ruff_python_ast::{Expr, ExprCall, ModModule, Stmt};
 use ruff_text_size::Ranged;
 use std::collections::BTreeMap;
 
+#[path = "django_conditional.rs"]
+mod conditional;
 #[path = "django_mount.rs"]
 mod mounts;
 pub(crate) use mounts::mount;
@@ -59,7 +61,7 @@ pub(crate) fn read<'a>(tree: &'a ModModule, source: &'a str) -> Urls {
                 }
             }
             Stmt::AugAssign(a) if name(&a.target) == Some("urlpatterns") => {
-                reader.patterns(&a.value, "")
+                reader.patterns(&a.value, "");
             }
             Stmt::Expr(e) => {
                 let Expr::Call(call) = e.value.as_ref() else {
@@ -76,7 +78,7 @@ pub(crate) fn read<'a>(tree: &'a ModModule, source: &'a str) -> Urls {
                     }
                 }
             }
-            _ => {}
+            _ => conditional::check(stmt, &mut reader),
         }
     }
     reader.result
@@ -168,6 +170,10 @@ impl Reader<'_> {
     }
 
     fn route(&mut self, call: &ExprCall, path: String, view: &Expr) {
+        let view = match view {
+            Expr::Call(call) if name(&call.func) == Some("as_view") => call.func.as_ref(),
+            _ => view,
+        };
         self.result.routes.push(NativeRouteFact {
             method: "*".into(),
             path,

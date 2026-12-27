@@ -9,6 +9,7 @@ fn emit_route_edges(
         if !route_file_allowed(root, &file.path, options) {
             continue;
         }
+        push_file_edges(edges, &file.path, &file.route_targets, EdgeKind::RouteRef, interner);
         for (_, handler) in &file.route_handlers {
             if let Some(targets) = facts.files_by_module.get(handler) {
                 let scoped: std::collections::BTreeSet<_> = targets

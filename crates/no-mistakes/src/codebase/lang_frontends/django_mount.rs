@@ -11,7 +11,17 @@ pub(crate) fn mount(facts: &mut LangFactMap, mut urls: BTreeMap<PathBuf, Urls>, 
     let mut modules = BTreeMap::<String, BTreeSet<PathBuf>>::new();
     for path in urls.keys() {
         for root in roots.iter().filter(|r| path.starts_with(r)) {
-            for base in [root.clone(), root.join("src")] {
+            // A configured package directory can itself be the first import component.
+            let init = no_mistakes_invocation::RepoPath::resolve_os_path(root, "__init__.py");
+            if facts.files.contains_key(&init) {
+                if let Some(name) = root.parent().and_then(|base| module_from_path(base, path)) {
+                    modules.entry(name).or_default().insert(path.clone());
+                }
+            }
+            for base in [
+                root.clone(),
+                no_mistakes_invocation::RepoPath::resolve_os_path(root, "src"),
+            ] {
                 if let Some(name) = module_from_path(&base, path) {
                     modules.entry(name).or_default().insert(path.clone());
                 }
@@ -37,6 +47,12 @@ pub(crate) fn mount(facts: &mut LangFactMap, mut urls: BTreeMap<PathBuf, Urls>, 
                 })
                 .collect::<Vec<_>>();
             if let [target] = candidates.as_slice() {
+                facts
+                    .files
+                    .get_mut(path)
+                    .expect("parsed URL module")
+                    .route_targets
+                    .insert((*target).clone());
                 parents
                     .entry((*target).clone())
                     .or_default()

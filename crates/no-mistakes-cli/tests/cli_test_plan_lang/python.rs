@@ -101,6 +101,48 @@ fn changed_python_helpers_select_the_tests_that_use_them() {
 
 /// A statement that can define, inherit or bind a test keeps the file a test.
 #[test]
+fn django_mounted_routes_and_gaps() {
+    let root = fixture("issue-9903");
+    let output = run(&["server", "routes", "--root", root.to_str().unwrap(), "--format", "json"]);
+    assert!(output.status.success());
+    let routes: Vec<Value> = serde_json::from_slice(&output.stdout).unwrap();
+    let mut paths = routes.iter().map(|row| {
+        (row["route"].as_str().unwrap(), row["line"].as_u64().unwrap())
+    }).collect::<Vec<_>>();
+    paths.sort();
+    assert_eq!(paths, [
+        ("/inner/detail", 1), ("/legacy", 3), ("/orders", 2),
+        ("/orders/{pk}", 2), ("/signup", 2),
+    ]);
+    let warnings = String::from_utf8_lossy(&output.stderr);
+    for line in 2..=4 {
+        assert!(warnings.contains(&format!("dynamic_urls.py:{line}: Unresolved")), "{warnings}");
+    }
+}
+
+#[test]
+fn django_reports_unresolved_mounts_and_patterns() {
+    let root = fixture("issue-9903").join("extra");
+    let output = run(&["server", "routes", "--root", root.to_str().unwrap(), "--format", "json"]);
+    let warnings = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success(), "{warnings}");
+    assert!(warnings.contains("cyclic Django include"), "{warnings}");
+    for line in [6, 7] {
+        assert!(warnings.contains(&format!("app/urls.py:{line}: Unresolved")), "{warnings}");
+    }
+    let dependencies = paths(&root, DEFAULT, "dependencies", "app/urls.py");
+    for file in ["app/child.py", "app/views.py"] {
+        assert!(dependencies.iter().any(|path| path == file), "{dependencies:?}");
+    }
+    assert!(warnings.contains("Unresolved Django URL pattern"), "{warnings}");
+    let routes: Vec<Value> = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(routes.len(), 3, "{routes:?}");
+    for path in ["/a/hello", "/b/hello", "/extra"] {
+        assert!(routes.iter().any(|row| row["route"] == path), "{routes:?}");
+    }
+}
+
+#[test]
 fn python_files_that_may_hold_tests_are_still_planned() {
     let root = fixture("python-test-helpers");
     for form in [
@@ -418,40 +460,5 @@ fn ignored_changed_python_tests_include_their_helpers() {
     ] {
         let report = query(&root, DEFAULT, &["impacted-checks", changed, "--format", "json"]);
         assert_eq!(report.contains("web/cart.test.ts"), vitest, "{changed}: {report}");
-    }
-}
-
-#[test]
-fn django_mounted_routes_and_gaps() {
-    let root = fixture("issue-9903");
-    let output = run(&["server", "routes", "--root", root.to_str().unwrap(), "--format", "json"]);
-    assert!(output.status.success());
-    let routes: Vec<Value> = serde_json::from_slice(&output.stdout).unwrap();
-    let mut paths = routes.iter().map(|row| {
-        (row["route"].as_str().unwrap(), row["line"].as_u64().unwrap())
-    }).collect::<Vec<_>>();
-    paths.sort();
-    assert_eq!(paths, [
-        ("/inner/detail", 1), ("/legacy", 3), ("/orders", 2),
-        ("/orders/{pk}", 2), ("/signup", 2),
-    ]);
-    let warnings = String::from_utf8_lossy(&output.stderr);
-    for line in 2..=4 {
-        assert!(warnings.contains(&format!("dynamic_urls.py:{line}: Unresolved")), "{warnings}");
-    }
-}
-
-#[test]
-fn django_reports_unresolved_mounts_and_patterns() {
-    let root = fixture("issue-9903").join("extra");
-    let output = run(&["server", "routes", "--root", root.to_str().unwrap(), "--format", "json"]);
-    let warnings = String::from_utf8_lossy(&output.stderr);
-    assert!(output.status.success(), "{warnings}");
-    assert!(warnings.contains("cyclic Django include"), "{warnings}");
-    assert!(warnings.contains("Unresolved Django URL pattern"), "{warnings}");
-    let routes: Vec<Value> = serde_json::from_slice(&output.stdout).unwrap();
-    assert_eq!(routes.len(), 3, "{routes:?}");
-    for path in ["/a/hello", "/b/hello", "/extra"] {
-        assert!(routes.iter().any(|row| row["route"] == path), "{routes:?}");
     }
 }

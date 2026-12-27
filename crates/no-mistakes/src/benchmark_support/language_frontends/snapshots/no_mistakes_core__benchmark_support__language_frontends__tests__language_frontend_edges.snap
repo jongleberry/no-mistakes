@@ -310,6 +310,7 @@ python-celery-django/app/enqueue.py	python-celery-django/app/enqueue.py#orders:a
 python-celery-django/app/enqueue.py	python-celery-django/app/enqueue.py#orders:send_welcome	QueueEnqueue
 python-celery-django/app/enqueue.py	python-celery-django/app/tasks.py	PythonImport
 python-celery-django/app/enqueue.py	python-celery-django/app/users/models.py	PythonImport
+python-celery-django/app/urls.py	python-celery-django/app/api/urls.py	RouteRef
 python-celery-django/app/urls.py	python-celery-django/app/billing/__init__.py	PythonImport
 python-celery-django/app/urls.py	python-celery-django/app/billing/views.py	PythonImport
 python-celery-django/app/urls.py	python-celery-django/app/billing/views.py	RouteRef

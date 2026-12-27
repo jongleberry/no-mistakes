@@ -15,7 +15,7 @@ impl<'a> Names<'a> {
             let node = scopes[&decl.scope];
             let entry = match decl.kind {
                 DeclKind::Module => Entry::Module(decl.visible),
-                DeclKind::Item => Entry::Item(file, decl.visible),
+                DeclKind::Item | DeclKind::Concrete => Entry::Item(file, decl.visible),
                 DeclKind::Macro | DeclKind::ExportedMacro => Entry::Macro(file, decl.visible),
             };
             self.nodes[node].add(&decl.name, entry);

@@ -12,6 +12,7 @@ rules:
       sqlInclude: [schema.sql, failures.sql]
       executorNames: []
   - rule: postgres-bounded-statements
+    name: reader
     scope: repository
     options:
       sqlInclude: [schema.sql, failures.sql]

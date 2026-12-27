@@ -488,6 +488,10 @@ With `--include-suppressed`, a shared directive produces one entry per
 suppressed result with `rule` set to `postgres-unparseable-sql`. The reason
 identifies the affected rule. This name is only for directives.
 
+Grouped advisories retain application names and numbers. If a selected rule
+could not finish analyzing the file, the audit cannot establish that the
+shared directive was unused and skips that finding.
+
 When `baselineRatchet` is enabled, the ratchet counts unreadable SQL as
 `unanalyzable` sites before rule suppression. Neither a shared directive nor
 a rule-specific directive exempts those sites. See the

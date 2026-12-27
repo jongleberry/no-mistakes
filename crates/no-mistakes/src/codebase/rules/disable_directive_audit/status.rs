@@ -21,6 +21,7 @@ pub(super) struct PreparedComment {
     pub(super) rule: String,
     pub(super) directive: SuppressionDirective,
     pub(super) status: DirectiveStatus,
+    pub(super) consumers: Vec<&'static str>,
 }
 
 #[derive(Clone, Copy)]
@@ -33,8 +34,9 @@ pub(super) enum DirectiveStatus {
 
 /// What the audit says about one rule in one file. It depends only on the scope, so
 /// it is known before the comments of a JavaScript file are.
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub(super) struct RuleStatus {
+    consumers: Vec<&'static str>,
     effective: Option<DirectiveStatus>,
     report_placement: bool,
 }
@@ -47,16 +49,24 @@ impl RuleStatus {
         audit_hygiene: bool,
     ) -> Self {
         let silent = Self {
+            consumers: Vec::new(),
             effective: None,
             report_placement: false,
         };
         let shared = rule == schema::PARSE_DIRECTIVE;
-        let enabled = scope.enabled.contains(rule)
-            || (shared
-                && schema::RULE_IDS
-                    .iter()
-                    .chain(STATEMENT_RULES)
-                    .any(|id| scope.enabled.contains(id)));
+        // Preserve this file's selected consumers so an unrelated failure
+        // cannot prevent the unused-directive check.
+        let consumers: Vec<_> = if shared {
+            schema::RULE_IDS
+                .iter()
+                .chain(STATEMENT_RULES)
+                .copied()
+                .filter(|id| scope.enabled.contains(id))
+                .collect()
+        } else {
+            Vec::new()
+        };
+        let enabled = scope.enabled.contains(rule) || !consumers.is_empty();
         let omitted_integration =
             exclusions.omits_integration && rule == "integration-test-no-mocks" && !enabled;
         // A name that both tools own stays a `check` rule.
@@ -91,16 +101,17 @@ impl RuleStatus {
             Some(DirectiveStatus::Disabled)
         };
         Self {
+            consumers,
             effective,
             report_placement,
         }
     }
 
-    pub(super) fn is_silent(self) -> bool {
+    pub(super) fn is_silent(&self) -> bool {
         self.effective.is_none() && !self.report_placement
     }
 
-    pub(super) fn prepare(self, file: &str, item: &HostDirective) -> Option<PreparedComment> {
+    pub(super) fn prepare(&self, file: &str, item: &HostDirective) -> Option<PreparedComment> {
         let status = match item.misplaced {
             // ESLint reads the whole list, so a name that the plugin also has works there.
             Some(Misplacement::Listed) if is_eslint_plugin_rule(&item.rule) => return None,
@@ -118,6 +129,7 @@ impl RuleStatus {
             rule: item.rule.to_string(),
             directive: project_directive(item.directive),
             status,
+            consumers: self.consumers.clone(),
         })
     }
 }

@@ -50,11 +50,22 @@ pub(crate) fn sql_file(f: &RuleFinding) -> bool {
 pub(crate) fn raw_prefix(f: &RuleFinding) -> Option<&str> {
     // Advisory verdicts use the runner's native SQL translation, including
     // the UUID predicate rule whose target differs from native-sql-parse.
-    if let Some(prefix) = super::results::advisories::sql::unparsed_sql(&f.rule)
+    if let Some(rest) = super::results::advisories::sql::unparsed_sql(&f.rule)
         .and_then(|text| f.message.strip_suffix(text))
-        .and_then(|rest| rest.strip_suffix(&format!("{}:{}: ", f.file, f.line)))
     {
-        return Some(prefix);
+        let location = format!("{}:{}: ", f.file, f.line);
+        if let Some(prefix) = rest.strip_suffix(&location) {
+            return Some(prefix);
+        }
+        // Native advisory labels follow the location. Keep the formatter's
+        // application name and ordinal so separate applications stay distinct.
+        if let Some(label) = rest.strip_prefix(&location) {
+            if (label.starts_with("application \"") || label.starts_with("application #"))
+                && label.ends_with(": ")
+            {
+                return Some(label);
+            }
+        }
     }
     let message = match f.rule.as_str() {
         "postgres-bounded-statements" => "SQL could not be analyzed for bounded statements",

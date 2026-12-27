@@ -206,6 +206,10 @@ start line in `.sql` files. Keep statements on separate lines to review
 or suppress each one independently. A rule that reports both failures
 appears once in the group. JSON keeps both records.
 
+Grouped advisories retain application names and numbers. If a selected rule
+could not finish analyzing the file, the audit cannot establish that the
+shared directive was unused and skips that finding.
+
 ```sql
 -- no-mistakes-disable-next-line postgres-unparseable-sql: publication reviewed separately
 CREATE PUBLICATION app_changes FOR TABLE accounts;

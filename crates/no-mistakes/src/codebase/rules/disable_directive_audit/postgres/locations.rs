@@ -71,6 +71,7 @@ pub(super) fn collect(
             rule: rule.to_owned(),
             directive: project(directive),
             status: DirectiveStatus::Enabled,
+            consumers: Vec::new(),
         });
     }
 }

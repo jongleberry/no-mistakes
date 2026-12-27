@@ -443,7 +443,7 @@ fn postgres_grouped_parse_gaps_pair_raw_and_schema_failures() {
     let human = run("advise.yml", 0, &[]);
     assert_eq!(human.matches("failures.sql").count(), 1, "{human}");
     assert!(
-        human.contains("advisory postgres-bounded-statements"),
+        human.contains(r#"advisory application "reader": postgres-bounded-statements"#),
         "{human}"
     );
     assert!(!human.contains("could not be parsed"), "{human}");

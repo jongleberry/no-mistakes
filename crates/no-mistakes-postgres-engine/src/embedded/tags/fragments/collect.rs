@@ -57,6 +57,16 @@ struct Collector<'t> {
 }
 
 impl Collector<'_> {
+    fn initialize(&mut self, pattern: &BindingPattern<'_>, init: &Expression<'_>) {
+        if let BindingPattern::BindingIdentifier(ident) = pattern {
+            self.binding(self.bindings.declaration(ident.span.start), init);
+        } else {
+            let source = Binding::Literal(pattern.span().start);
+            self.record((false, source.clone()), init);
+            self.project(pattern, source);
+        }
+    }
+
     fn record(&mut self, key: Key, init: &Expression<'_>) {
         if let Expression::ObjectExpression(object) = unwrap_ts_wrappers(init) {
             return self.record_properties(&key, object, false);
@@ -119,10 +129,8 @@ impl<'a> Visit<'a> for Collector<'_> {
                 }
             }
         }
-        if let (BindingPattern::BindingIdentifier(ident), Some(initializer)) =
-            (&parameter.pattern, &parameter.initializer)
-        {
-            self.binding(self.bindings.declaration(ident.span.start), initializer);
+        if let Some(init) = &parameter.initializer {
+            self.initialize(&parameter.pattern, init);
         }
         walk::walk_formal_parameter(self, parameter);
     }
@@ -133,14 +141,8 @@ impl<'a> Visit<'a> for Collector<'_> {
     }
 
     fn visit_variable_declarator(&mut self, declarator: &VariableDeclarator<'a>) {
-        if let (BindingPattern::BindingIdentifier(ident), Some(init)) =
-            (&declarator.id, &declarator.init)
-        {
-            self.binding(self.bindings.declaration(ident.span.start), init);
-        } else if let Some(init) = &declarator.init {
-            let root = Binding::Literal(declarator.id.span().start);
-            self.record((false, root.clone()), init);
-            self.project(&declarator.id, root);
+        if let Some(init) = &declarator.init {
+            self.initialize(&declarator.id, init);
         }
         walk::walk_variable_declarator(self, declarator);
     }
@@ -157,13 +159,7 @@ impl<'a> Visit<'a> for Collector<'_> {
 
     fn visit_binding_pattern(&mut self, pattern: &BindingPattern<'a>) {
         if let BindingPattern::AssignmentPattern(default) = pattern {
-            if let BindingPattern::BindingIdentifier(ident) = &default.left {
-                self.binding(self.bindings.declaration(ident.span.start), &default.right);
-            } else {
-                let source = Binding::Literal(default.span.start);
-                self.record((false, source.clone()), &default.right);
-                self.project(&default.left, source);
-            }
+            self.initialize(&default.left, &default.right);
         }
         walk::walk_binding_pattern(self, pattern);
     }

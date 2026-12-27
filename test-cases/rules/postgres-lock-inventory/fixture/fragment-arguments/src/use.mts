@@ -51,3 +51,11 @@ export async function alternatives() {
   await query(fallback()); // GAP
   await query(mixed()); // GAP
 }
+
+import { dynamicLock, parameterLock, limit } from "./helpers.mts";
+const calculated = { lock: sql`FOR UPDATE`, page: 1 + 1 };
+export async function selectedValues() {
+  await query(dynamicLock()); // GAP
+  await query(parameterLock()); // GAP
+  await query(limit(calculated.page)); // CLEAN
+}

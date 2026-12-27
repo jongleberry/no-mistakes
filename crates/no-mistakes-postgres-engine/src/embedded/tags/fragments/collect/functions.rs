@@ -41,7 +41,19 @@ impl Collector<'_> {
                         source
                     }
                     _ => {
-                        let Some(read) = Read::of(value) else { return };
+                        let Some(read) = Read::of(value) else {
+                            // An unprojectable member can select a fragment even
+                            // when none of its siblings are interpolated.
+                            if matches!(
+                                value,
+                                Expression::StaticMemberExpression(_)
+                                    | Expression::ComputedMemberExpression(_)
+                                    | Expression::ChainExpression(_)
+                            ) {
+                                self.bindings.opaque.insert(key.clone());
+                            }
+                            return;
+                        };
                         self.bindings.key(&read)
                     }
                 };

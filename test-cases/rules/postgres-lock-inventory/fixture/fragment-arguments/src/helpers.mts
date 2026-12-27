@@ -30,3 +30,8 @@ export function defaulted() { return sql`SELECT id FROM members LIMIT ${DEFAULTE
 import { FALLBACK, MIXED } from "./choices.mts";
 export function fallback() { return sql`SELECT id FROM members ${FALLBACK}`; }
 export function mixed() { return sql`SELECT id FROM members ${MIXED}`; }
+
+import { DYNAMIC, PARAMETER } from "./choices.mts";
+export function dynamicLock() { return sql`SELECT id FROM members ${DYNAMIC}`; }
+export function parameterLock() { return sql`SELECT id FROM members ${PARAMETER}`; }
+export function limit(page: number) { return sql`SELECT id FROM members LIMIT ${page}`; }

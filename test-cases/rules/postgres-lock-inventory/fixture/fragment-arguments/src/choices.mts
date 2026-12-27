@@ -52,3 +52,12 @@ function choose(flag) {
 const mixed = { sibling: sql`FOR SHARE`, fallback, choice: choose(enabled) };
 export const FALLBACK = mixed.fallback;
 export const MIXED = mixed.choice.lock;
+
+function defaultLock({ lock } = { lock: sql`FOR UPDATE` }) { return lock; }
+const selections = {
+  sibling: sql`FOR SHARE`,
+  selected: clauses[key],
+  fallback: defaultLock(),
+};
+export const DYNAMIC = selections.selected;
+export const PARAMETER = selections.fallback;

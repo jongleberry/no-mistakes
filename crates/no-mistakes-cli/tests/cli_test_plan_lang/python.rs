@@ -344,6 +344,10 @@ fn sibling_paths_report_the_required_root() {
     for (folder, command, expected) in [
         ("client", &["server", "edges"][..], "tests.go.modules"),
         ("swift", &["server", "edges"], "tests.swift.packages"),
+        ("routed", &["server", "edges"], "projects.shop.root"),
+        ("routed", &["server", "routes"], "projects.shop.root"),
+        ("standalone", &["flow", "../api/shop/views.py"], "input file"),
+        ("standalone", &["import-usages", "../api/shop/views.py"], "input file"),
         ("standalone", &["dependencies", "../api/shop/views.py#job:build"], "input file"),
         ("standalone", &["dependencies", "../api/shop/views.py#job:build/step:0"], "input file"),
         ("standalone", &["dependencies", "../api/shop/views.py#procedure:user.get"], "input file"),

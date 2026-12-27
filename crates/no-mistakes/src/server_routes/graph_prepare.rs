@@ -36,6 +36,23 @@ pub fn prepare_analysis_with_config(
     let source_files = discover_source_files_from_visible(&root, extra_skip, &visible_paths);
     let mut fact_context = crate::codebase::ts_source::facts::TsFactContext::new(&root);
     if let Some(config) = &config {
+        for (name, project) in &config.projects {
+            if project.routes.is_empty()
+                || project
+                    .type_
+                    .as_ref()
+                    .is_some_and(|kind| kind != &crate::config::v2::schema::ProjectType::Server)
+            {
+                continue;
+            }
+            if let Some(path) = &project.root {
+                crate::config::require_in_root(
+                    &root,
+                    Path::new(path),
+                    &format!("projects.{name}.root"),
+                )?;
+            }
+        }
         // Project discovery can run MSBuild. Share the filter with every route collector.
         configure_route_filter(&mut fact_context, config, || {
             (*session.test_file_filter_with_visible(&root, config, Some(&visible_paths))).clone()

@@ -6,8 +6,9 @@ pub mod process_usage;
 pub mod rerun;
 pub mod stdio;
 
-// Limit the allocator change to the measured Linux CLI target. No library
-// registers a global allocator, even when Cargo unifies workspace features.
+// Limit the allocator change to the measured Linux CLI target. Default-on keeps
+// workspace feature unification identical across `cargo publish --dry-run`, while
+// only the CLI executable registers a global allocator.
 // The native test harness includes this module by path but has no CLI entry point.
 #[cfg(all(feature = "cli-jemalloc", not(test)))]
 #[cfg(all(target_os = "linux", target_arch = "x86_64", target_env = "gnu"))]

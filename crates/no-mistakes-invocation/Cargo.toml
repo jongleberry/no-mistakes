@@ -27,6 +27,7 @@ workspace = true
 crate-type = ["rlib"]
 
 [features]
+default = ["cli-jemalloc"]
 test-instrumentation = []
 cli-jemalloc = ["dep:tikv-jemallocator"]
 

@@ -83,6 +83,8 @@ fn exported(value: &str) -> Export {
         "docker" => {
             if fields.iter().any(|field| field.starts_with("dest=")) {
                 Export::Other
+            } else if fields.iter().any(|field| field.starts_with("context=")) {
+                Export::Unknown
             } else {
                 Export::Docker
             }

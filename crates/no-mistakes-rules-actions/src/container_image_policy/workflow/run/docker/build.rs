@@ -42,7 +42,10 @@ fn build_fact(
     let mut scan = ScanState::default();
     let mut incomplete = false;
     while let Some(word) = words.get(index) {
-        let text = expanded_word(word, script, env);
+        let Ok(text) = expanded_word(word, script, env) else {
+            incomplete = true;
+            break;
+        };
         if text == "--" {
             break;
         }

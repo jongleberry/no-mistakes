@@ -185,7 +185,10 @@ fn single_word(word: &Word, script: &str, env: &FxHashMap<String, String>) -> Re
     Ok(trimmed.to_owned())
 }
 
-pub(super) fn expanded_word(word: &Word, script: &str, env: &FxHashMap<String, String>) -> String {
-    let text = word.value.restore_masked_github_expressions(script);
-    single_word(word, script, env).unwrap_or(text)
+pub(super) fn expanded_word(
+    word: &Word,
+    script: &str,
+    env: &FxHashMap<String, String>,
+) -> Result<String, ()> {
+    single_word(word, script, env)
 }

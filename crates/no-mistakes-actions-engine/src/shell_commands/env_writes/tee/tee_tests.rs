@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: exercises tee writes through the shell parser pipeline
 use crate::shell_commands::parse_script;
 
 fn write_shape(script: &str) -> Vec<(Vec<String>, bool)> {

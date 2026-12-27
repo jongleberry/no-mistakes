@@ -95,7 +95,10 @@ For example, a registration under `orders` produces `/orders` and
 `/orders/*`. A client request for `/orders/42` matches the detail pattern.
 Mounts in excluded test files do not change the production paths. The
 collector follows literal `append` and `extend` calls on `urlpatterns`
-and warns when a conditional registration depends on runtime settings.
+and omits registrations inside `if`, `for`, `try` and other compound statements
+from both route reports and HTTP edges. These registrations produce a warning.
+A helper that receives the pattern list or an included module without a
+readable `urlpatterns` assignment can also leave routes unresolved.
 
 A resolved include also creates a route dependency from the parent URL
 module to the included file. Changes to the child can therefore affect

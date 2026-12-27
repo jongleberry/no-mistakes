@@ -176,5 +176,6 @@ or `include(router.urls)`. Check the view set for supported methods.
 Use `server edges --format json` to verify a client call against the detail pattern.
 For a string include, follow the route edge from the parent URL module to
 the included file. Check stderr and test plan warnings for
-`django-route-unresolved`. Verify conditional registrations, format suffixes,
+`django-route-unresolved`. Registrations inside `if`, `for` and `try` blocks
+are omitted from routes and HTTP edges. Check those blocks, format suffixes,
 language prefixes and imported pattern lists before relying on an empty result.

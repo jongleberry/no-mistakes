@@ -4,6 +4,31 @@ use super::{Expr, Reader, Urls};
 use std::collections::BTreeSet;
 
 impl Reader<'_> {
+    pub(super) fn affected(&self, expr: &Expr) -> bool {
+        match expr {
+            Expr::Name(id) => {
+                id.id.as_str() == "urlpatterns" || self.lists.contains_key(id.id.as_str())
+            }
+            Expr::Starred(s) => self.affected(&s.value),
+            Expr::List(l) => l.elts.iter().any(|item| self.affected(item)),
+            Expr::Tuple(t) => t.elts.iter().any(|item| self.affected(item)),
+            _ => false,
+        }
+    }
+
+    pub(super) fn check_arguments(&mut self, call: &super::ExprCall) {
+        if call
+            .arguments
+            .args
+            .iter()
+            .chain(call.arguments.keywords.iter().map(|kw| &kw.value))
+            .any(|arg| self.affected(arg))
+        {
+            self.conditional
+                .push((self.line(call), "Unresolved Django URL pattern".into()));
+        }
+    }
+
     pub(super) fn hold(&mut self, target: &Expr, prefix: &str) -> bool {
         let Expr::Name(name) = target else {
             return false;

@@ -14,6 +14,7 @@ pub(in crate::codebase::lang_frontends::python) use mounts::mount;
 
 #[derive(Default, Clone)]
 pub(crate) struct Urls {
+    published: bool,
     pub(crate) routes: Vec<NativeRouteFact>,
     includes: Vec<(String, String, usize)>,
     live: Vec<(String, usize, usize)>,

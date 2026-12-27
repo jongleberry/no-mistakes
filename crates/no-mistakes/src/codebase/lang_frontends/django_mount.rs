@@ -10,9 +10,20 @@ pub(in crate::codebase::lang_frontends::python) fn mount(
     mut urls: BTreeMap<PathBuf, Urls>,
     packages: &[Package],
 ) {
+    let analyzed: BTreeSet<_> = urls
+        .iter()
+        .filter(|(_, conf)| conf.published)
+        .map(|(path, _)| path.clone())
+        .collect();
     for (path, conf) in &mut urls {
         for (prefix, name, line) in &conf.includes {
             if let Some(target) = resolve(facts, packages, path, name) {
+                if !analyzed.contains(&target) {
+                    conf.gaps.push((
+                        *line,
+                        format!("Unresolved Django include: {name} has no readable urlpatterns"),
+                    ));
+                }
                 facts
                     .files
                     .get_mut(path)

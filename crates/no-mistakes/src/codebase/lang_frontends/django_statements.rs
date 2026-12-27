@@ -47,6 +47,7 @@ pub(crate) fn read<'a>(tree: &'a ModModule, source: &'a str) -> Urls {
     }
     reader.expand();
     reader.result.gaps.extend(reader.conditional);
+    reader.result.published = reader.identities.contains_key("urlpatterns");
     reader.result.gaps.sort();
     reader.result.gaps.dedup();
     reader.result
@@ -57,6 +58,7 @@ impl<'a> Reader<'a> {
         let Expr::Call(call) = expr else {
             return;
         };
+        self.check_arguments(call);
         let Expr::Attribute(method) = call.func.as_ref() else {
             return;
         };
@@ -133,7 +135,8 @@ impl<'a> Reader<'a> {
                 }
                 self.mutate(key, full.then_some(value), target);
             }
-            _ => self.gap(target),
+            _ if self.affected(target) => self.gap(target),
+            _ => {}
         }
     }
 

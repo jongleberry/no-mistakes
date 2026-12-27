@@ -117,6 +117,8 @@ fn django_reports_unresolved_mounts_and_patterns() {
         "cycle_b.py:2",
         "imported.py:1",
         "aliases.py:10",
+        "helper.py:1",
+        "helper.py:2",
         "wrapped.py:3",
         "wrapped.py:5",
         "wrapped.py:8",
@@ -147,6 +149,7 @@ fn django_reports_unresolved_mounts_and_patterns() {
         selected(&report).contains(&"app/test_routes.py"),
         "{report}"
     );
+    assert!(!warnings.contains("ordinary.py"), "{warnings}");
     assert_eq!(routes.len(), 25, "{routes:?}");
     for path in [
         "/a/hello",

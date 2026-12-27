@@ -732,8 +732,13 @@ containing only clean calls also stays clean.
   imported names in the class body. Methods look up bare names outside that
   namespace. Calling an async helper constructs a coroutine, so a query
   inside the helper stays unproven unless the caller directly awaits it.
+  Calling a generator helper also leaves its body deferred. A known list's
+  `sort(key=query)` runs the key callback for each element, so a named
+  import or lambda can still establish an effect.
 - In Go, import paths identify supported standard library functions, including
-  aliases such as `import f "fmt"` followed by `f.Sprint(item)`. Formatting
+  aliases such as `import f "fmt"` followed by `f.Sprint(item)`. A function
+  or variable declared in another selected file of the same package can
+  shadow a built-in. A test file does not shadow production code. Formatting
   and string operations stay clean. Calls through I/O packages such as
   `database/sql` and `net/http` still need a configured target or follow
   `options.unanalyzable`. Configured effect targets take priority.

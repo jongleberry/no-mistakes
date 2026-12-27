@@ -1,0 +1,38 @@
+---
+source: crates/no-mistakes-rules-quality/src/query_reached_per_item/tests/bindings.rs
+expression: "serde_json::to_string_pretty(&findings).unwrap()"
+---
+[
+  {
+    "rule": "query-reached-per-item",
+    "file": "read.go",
+    "line": 5,
+    "message": "per-item call is unanalyzable: for `len` has no proven target",
+    "import": "len",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "read.go",
+        "line": 5,
+        "callee": "len",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "read.go",
+    "line": 6,
+    "message": "per-item call is unanalyzable: for `cap` has no proven target",
+    "import": "cap",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "read.go",
+        "line": 6,
+        "callee": "cap",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  }
+]

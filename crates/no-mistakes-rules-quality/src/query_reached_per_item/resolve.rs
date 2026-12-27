@@ -19,7 +19,7 @@ pub fn project(file: &str, text: Option<&str>, extension: &str, ctx: &Ctx<'_>) -
     project_scan(file, &scan, ctx)
 }
 
-fn project_scan(file: &str, scan: &Scan, ctx: &Ctx<'_>) -> Vec<RuleFinding> {
+pub(super) fn project_scan(file: &str, scan: &Scan, ctx: &Ctx<'_>) -> Vec<RuleFinding> {
     let functions = index_functions(scan);
     let mut findings = Vec::new();
     for call in &scan.loops {
@@ -27,7 +27,8 @@ fn project_scan(file: &str, scan: &Scan, ctx: &Ctx<'_>) -> Vec<RuleFinding> {
             call,
             &functions,
             &scan.shadows,
-            !call.awaited && scan.async_functions.contains(&call.callee),
+            scan.generators.contains(&call.callee)
+                || (!call.awaited && scan.async_functions.contains(&call.callee)),
             ctx.sinks,
         ) else {
             continue;
@@ -59,7 +60,7 @@ fn project_scan(file: &str, scan: &Scan, ctx: &Ctx<'_>) -> Vec<RuleFinding> {
     findings
 }
 
-fn unreadable(file: &str, ctx: &Ctx<'_>) -> Vec<RuleFinding> {
+pub(super) fn unreadable(file: &str, ctx: &Ctx<'_>) -> Vec<RuleFinding> {
     if suppressed_file(ctx, file) {
         return Vec::new();
     }

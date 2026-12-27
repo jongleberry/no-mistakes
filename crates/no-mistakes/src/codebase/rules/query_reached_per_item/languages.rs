@@ -13,7 +13,7 @@ mod selection;
 mod tests;
 pub(super) use no_mistakes_rules_quality::query_reached_per_item::known;
 use no_mistakes_rules_quality::query_reached_per_item::{
-    empty_roots, project, Ctx, Sink, LANGUAGES,
+    empty_roots, project, project_go_directory, Ctx, Sink, LANGUAGES,
 };
 
 const PROVEN_MESSAGE: &str = "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression";
@@ -74,17 +74,35 @@ pub(super) fn collect(
     let filter = RulePathFilter::new(root, config, application)?;
     let selection = selection::rooted_files(root, config, &languages, &visible)?;
     let files = selection::filtered(&selection.selected, &filter);
-    let scanned: Vec<Vec<RuleFinding>> = files
+    let read = |path: &Path| {
+        let file = crate::codebase::ts_source::relative_slash_path(root, path);
+        // Both projectors route unavailable sources through options.unanalyzable.
+        // ast-grep-ignore: no-discarded-source-read
+        let text = sources.read_path(path).ok();
+        (file, text)
+    };
+    let mut directories = std::collections::BTreeMap::<_, Vec<_>>::new();
+    for (path, extension) in &files {
+        if *extension == "go" {
+            directories.entry(path.parent()).or_default().push(path);
+        }
+    }
+    let mut findings: Vec<_> = files
         .par_iter()
-        .map(|(path, extension)| {
-            let file = crate::codebase::ts_source::relative_slash_path(root, path);
-            // `project` turns `None` into `unreadable`, routed through `options.unanalyzable`.
-            // ast-grep-ignore: no-discarded-source-read
-            let text = sources.read_path(path).ok();
+        .filter(|(_, extension)| *extension != "go")
+        .flat_map_iter(|(path, extension)| {
+            let (file, text) = read(path);
             project(&file, text.as_deref(), extension, &ctx)
         })
         .collect();
-    let mut findings: Vec<_> = scanned.into_iter().flatten().collect();
+    let go: Vec<_> = directories
+        .into_par_iter()
+        .flat_map_iter(|(_, paths)| {
+            let inputs: Vec<_> = paths.into_iter().map(|path| read(path)).collect();
+            project_go_directory(&inputs, &ctx)
+        })
+        .collect();
+    findings.extend(go);
     findings.extend(empty_roots::unmatched(&languages, &selection.rooted, &ctx));
     findings.sort();
     Ok(findings)

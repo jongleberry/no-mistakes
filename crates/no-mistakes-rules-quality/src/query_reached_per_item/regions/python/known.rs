@@ -96,6 +96,18 @@ impl PythonVisitor {
             .find_map(|scope| scope.get("*").or_else(|| scope.get(name)))
     }
 
+    pub(super) fn receiver(&self, expr: &Expr) -> Option<&'static str> {
+        match expr {
+            Expr::Name(name) => match self.binding(name.id.as_str()) {
+                Some(Binding::Literal(kind)) => Some(*kind),
+                Some(Binding::Constructor(kind)) if self.binding(kind).is_none() => Some(*kind),
+                _ => None,
+            },
+            expr => literal(expr)
+                .or_else(|| constructor(expr).filter(|kind| self.binding(kind).is_none())),
+        }
+    }
+
     pub(super) fn ordinary_call(
         &mut self,
         call: &ExprCall,
@@ -111,17 +123,7 @@ impl PythonVisitor {
                 _ => {}
             },
             Expr::Attribute(attr) => {
-                let kind = match &*attr.value {
-                    Expr::Name(name) => match self.binding(name.id.as_str()) {
-                        Some(Binding::Literal(kind)) => Some(*kind),
-                        Some(Binding::Constructor(kind)) if self.binding(kind).is_none() => {
-                            Some(*kind)
-                        }
-                        _ => None,
-                    },
-                    expr => literal(expr)
-                        .or_else(|| constructor(expr).filter(|kind| self.binding(kind).is_none())),
-                };
+                let kind = self.receiver(&attr.value);
                 if kind.is_some_and(|kind| super::builtins::method(kind, attr.attr.as_str())) {
                     return;
                 }

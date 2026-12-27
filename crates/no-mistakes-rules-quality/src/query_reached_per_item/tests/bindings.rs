@@ -173,11 +173,47 @@ fn class_members_and_deferred_calls_do_not_prove_imported_effects() {
             (21, "fetch", false),
             (22, "fetch", true),
             (23, "wrap", false),
-            (23, "fetch", false)
+            (23, "fetch", false),
+            (38, "stream", false),
+            (39, "iterate", false),
+            (40, "query", true),
+            (42, "query", true),
         ]
     );
     insta::assert_snapshot!(
         "python_scopes",
+        serde_json::to_string_pretty(&findings).unwrap()
+    );
+}
+
+#[test]
+fn go_shadowing_is_package_scoped() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/query-reached-per-item/go-package/web");
+    let files: Vec<_> = ["read.go", "other.go", "read_test.go", "external_test.go"]
+        .into_iter()
+        .map(|name| {
+            (
+                name.to_owned(),
+                Some(std::fs::read_to_string(root.join(name)).unwrap().into()),
+            )
+        })
+        .collect();
+    let sinks = [Sink {
+        kind: "database".into(),
+        module: "store".into(),
+        export: "Query".into(),
+    }];
+    let findings = super::super::project_go_directory(&files, &ctx(&sinks, Unanalyzable::Advise));
+    assert_eq!(
+        findings
+            .iter()
+            .map(|f| (f.import.as_deref().unwrap(), f.target.is_some()))
+            .collect::<Vec<_>>(),
+        [("len", false), ("cap", false)]
+    );
+    insta::assert_snapshot!(
+        "go_package",
         serde_json::to_string_pretty(&findings).unwrap()
     );
 }

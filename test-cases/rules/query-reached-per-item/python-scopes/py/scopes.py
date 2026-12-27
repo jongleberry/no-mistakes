@@ -21,3 +21,22 @@ async def load(items):
         pending.append(fetch(item))
         await fetch(item)
         await wrap(fetch(item))
+
+
+def stream(item):
+    yield query(item)
+
+
+def iterate(item):
+    yield from query(item)
+
+
+def collect(items):
+    out = []
+    values = [2, 1]
+    for item in items:
+        out.append(stream(item))
+        out.append(iterate(item))
+        values.sort(key=query)
+        values.sort(key=str)
+        values.sort(key=lambda value: query(value))

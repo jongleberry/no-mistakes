@@ -5,6 +5,8 @@ mod callbacks;
 mod calls;
 mod elixir;
 mod go;
+mod go_package;
+pub use go_package::project_go_directory;
 mod ruby;
 mod scope_context;
 mod scopes;
@@ -23,21 +25,32 @@ pub(super) fn scan(source: &str, extension: &str) -> Scan {
         "swift" => tree_sitter_swift::LANGUAGE.into(),
         _ => return Scan::default(),
     };
-    let mut parser = Parser::new();
-    let tree = parser
-        .set_language(&language)
-        .ok()
-        .and_then(|()| parser.parse(source, None));
-    let Some(tree) =
-        tree.filter(|tree| !no_mistakes_rule_kernel::syntax::has_syntax_error(tree.root_node()))
-    else {
-        return Scan {
+    parse(source, &language).map_or_else(
+        || Scan {
             unparseable: true,
             ..Scan::default()
-        };
-    };
+        },
+        |tree| scan_tree(source, extension, &tree, std::iter::empty()),
+    )
+}
 
-    let (function_values, go_types) = scopes::declarations(tree.root_node(), source, extension);
+fn parse(source: &str, language: &Language) -> Option<tree_sitter::Tree> {
+    let mut parser = Parser::new();
+    let tree = parser
+        .set_language(language)
+        .ok()
+        .and_then(|()| parser.parse(source, None));
+    tree.filter(|tree| !no_mistakes_rule_kernel::syntax::has_syntax_error(tree.root_node()))
+}
+
+fn scan_tree<'a>(
+    source: &'a str,
+    extension: &'a str,
+    tree: &tree_sitter::Tree,
+    package: impl Iterator<Item = &'a str>,
+) -> Scan {
+    let (mut function_values, go_types) = scopes::declarations(tree.root_node(), source, extension);
+    function_values.extend(package);
     let mut walker = Walker {
         source,
         extension,

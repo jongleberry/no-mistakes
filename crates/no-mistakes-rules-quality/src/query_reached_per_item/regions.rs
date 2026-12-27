@@ -2,11 +2,14 @@ mod iterators;
 mod python;
 mod rust;
 mod tree;
+pub use tree::project_go_directory;
 
 #[derive(Default)]
 pub(super) struct Scan {
     pub(super) loops: Vec<LoopCall>,
-    /// A Rust async function returns a future. Only direct awaits prove execution.
+    /// Constructing an iterator does not run its body.
+    pub(super) generators: std::collections::HashSet<String>,
+    /// Async functions defer execution until awaited.
     pub(super) async_functions: std::collections::HashSet<String>,
     pub(super) functions: Vec<String>,
     pub(super) body_calls: Vec<(String, Target)>,

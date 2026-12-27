@@ -22,7 +22,10 @@ An imported database call such as `from db import query` followed by
 that only formats an item with `fmt.Sprint` stays clean. A shadowed name or
 a method on an unknown receiver can still need review. For an async Python
 helper, the rule follows `await fetch(item)` to a query. Collecting calls to
-`fetch(item)` in a list leaves execution unproven.
+`fetch(item)` in a list leaves execution unproven. The same applies when
+collecting generators. Sorting a known list can still run a query through its
+`key` callback. Go bindings in sibling files can shadow built-ins across
+the selected package.
 
 A whole-chunk read can map each row to a label. Both `row.active ? "yes" : "no"`
 and an equivalent `if/else` with two direct returns preserve that relationship.

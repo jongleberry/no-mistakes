@@ -163,6 +163,12 @@ impl<'a> Visitor<'a> for PythonVisitor {
 
     fn visit_expr(&mut self, expr: &'a Expr) {
         match expr {
+            Expr::Yield(_) | Expr::YieldFrom(_) => {
+                if let Some(name) = self.fn_stack.last() {
+                    self.scan.generators.insert(name.clone());
+                }
+                walk_expr(self, expr);
+            }
             Expr::Call(call) => self.visit_call(call, false),
             Expr::Await(expr) => match &*expr.value {
                 Expr::Call(call) => self.visit_call(call, true),

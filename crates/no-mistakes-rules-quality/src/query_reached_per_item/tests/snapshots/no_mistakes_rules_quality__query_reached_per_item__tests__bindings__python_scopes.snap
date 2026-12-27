@@ -82,5 +82,53 @@ expression: "serde_json::to_string_pretty(&findings).unwrap()"
         "detail": "the target is not a configured sink or a local function whose calls are proven"
       }
     ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/scopes.py",
+    "line": 38,
+    "message": "per-item call is unanalyzable: for `stream` has no proven target",
+    "import": "stream",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "py/scopes.py",
+        "line": 38,
+        "callee": "stream",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/scopes.py",
+    "line": 39,
+    "message": "per-item call is unanalyzable: for `iterate` has no proven target",
+    "import": "iterate",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "py/scopes.py",
+        "line": 39,
+        "callee": "iterate",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/scopes.py",
+    "line": 40,
+    "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: each `query` reaches `database` via collect → query",
+    "import": "query",
+    "target": "database: collect → query"
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/scopes.py",
+    "line": 42,
+    "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: each `query` reaches `database` via collect → query",
+    "import": "query",
+    "target": "database: collect → query"
   }
 ]

@@ -66,7 +66,10 @@ impl PythonVisitor {
         )
         .then_some(0)
         .filter(|_| !shadowed);
-        let keyword_callback = !shadowed && matches!(callee.as_str(), "sorted" | "min" | "max");
+        let list_sort = matches!(&*call.func, Expr::Attribute(attr) if attr.attr.as_str() == "sort"
+            && self.receiver(&attr.value) == Some("list"));
+        let keyword_callback =
+            list_sort || (!shadowed && matches!(callee.as_str(), "sorted" | "min" | "max"));
         if callback.is_none() && !keyword_callback {
             self.ordinary_call(call, &callee, line, awaited);
         }
@@ -96,10 +99,19 @@ impl PythonVisitor {
     }
 
     fn visit_callback(&mut self, argument: &Expr, line: u32) {
-        if matches!(argument, Expr::Name(name)
-            if super::builtins::function(name.id.as_str()) && self.binding(name.id.as_str()).is_none())
-        {
-            return;
+        if let Expr::Name(name) = argument {
+            let id = name.id.as_str();
+            match self.binding(id) {
+                None if super::builtins::function(id) => return,
+                Some(super::known::Binding::Imported(path)) => {
+                    let target = Target::named(path);
+                    self.loop_stack.push("each");
+                    self.record_call(id, line, Some(target), false);
+                    self.loop_stack.pop();
+                    return;
+                }
+                _ => {}
+            }
         }
         if let Expr::Lambda(lambda) = argument {
             if let Some(params) = &lambda.parameters {

@@ -99,7 +99,6 @@ fn changed_python_helpers_select_the_tests_that_use_them() {
     }
 }
 
-/// A statement that can define, inherit or bind a test keeps the file a test.
 #[test]
 fn django_mounted_routes_and_gaps() {
     let root = fixture("issue-9903");
@@ -149,6 +148,7 @@ fn django_reports_unresolved_mounts_and_patterns() {
     }
 }
 
+/// A statement that can define, inherit or bind a test keeps the file a test.
 #[test]
 fn python_files_that_may_hold_tests_are_still_planned() {
     let root = fixture("python-test-helpers");

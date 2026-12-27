@@ -70,7 +70,12 @@ pub(crate) fn read<'a>(tree: &'a ModModule, source: &'a str) -> Urls {
                 let Expr::Attribute(method) = call.func.as_ref() else {
                     continue;
                 };
-                if method.attr.as_str() == "register" {
+                if name(&method.value) == Some("urlpatterns") {
+                    match (method.attr.as_str(), call.arguments.args.as_ref()) {
+                        ("append" | "extend", [value]) => reader.patterns(value, ""),
+                        _ => reader.gap(call),
+                    }
+                } else if method.attr.as_str() == "register" {
                     if let Some(router) =
                         name(&method.value).and_then(|key| reader.routers.get_mut(key))
                     {
@@ -165,7 +170,7 @@ impl Reader<'_> {
         let view = args.get(1)?;
         let path = format!("{prefix}{resource}");
         self.route(call, path.clone(), view);
-        self.route(call, format!("{path}/{{pk}}"), view);
+        self.route(call, format!("{path}/:pk"), view);
         Some(())
     }
 

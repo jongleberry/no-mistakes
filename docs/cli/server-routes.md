@@ -73,3 +73,9 @@ that cannot be reduced to a literal generate diagnostics.
 A published REST framework `DefaultRouter` or `SimpleRouter` registration
 contributes collection and detail patterns. These patterns describe the
 registration. They do not establish which actions a view set implements.
+
+For example, a registration under `orders` produces `/orders` and
+`/orders/*`. A client request for `/orders/42` matches the detail pattern.
+Mounts in excluded test files do not change the production paths. The
+collector follows literal `append` and `extend` calls on `urlpatterns`
+and warns when a conditional registration depends on runtime settings.

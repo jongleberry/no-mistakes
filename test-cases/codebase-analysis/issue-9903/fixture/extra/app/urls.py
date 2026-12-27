@@ -5,3 +5,8 @@ urlpatterns += [path("extra/", views.HomeView.as_view(template_name="home.html")
 if settings.DEBUG:
     urlpatterns += [path("debug", views.debug)]
     router.register("internal", Internal)
+urlpatterns.append(path("health/", views.health))
+urlpatterns.extend([path("ready/", views.ready)])
+urlpatterns.extend(more)
+@app.get("/decorator")
+def decorated(): pass

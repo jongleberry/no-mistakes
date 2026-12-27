@@ -1,9 +1,7 @@
 use super::{BTreeMap, LangFactMap, NativeRouteFact, Urls};
 use crate::codebase::lang_frontends::module_from_path;
 use std::collections::BTreeSet;
-use std::path::{Path, PathBuf};
-
-type Parents = BTreeMap<PathBuf, Vec<(PathBuf, String)>>;
+use std::path::PathBuf;
 
 /// Resolve include names in the configured module inventory. A module mounted
 /// twice contributes both prefixes, never an extra top-level route.
@@ -34,7 +32,6 @@ pub(crate) fn mount(facts: &mut LangFactMap, mut urls: BTreeMap<PathBuf, Urls>, 
                 .insert(path.clone());
         }
     }
-    let mut parents = Parents::new();
     for (path, conf) in &mut urls {
         for (prefix, name, line) in &conf.includes {
             let targets = modules.get(name);
@@ -53,51 +50,39 @@ pub(crate) fn mount(facts: &mut LangFactMap, mut urls: BTreeMap<PathBuf, Urls>, 
                     .expect("parsed URL module")
                     .route_targets
                     .insert((*target).clone());
-                parents
-                    .entry((*target).clone())
-                    .or_default()
-                    .push((path.clone(), prefix.clone()));
+                facts
+                    .files
+                    .get_mut(*target)
+                    .expect("included URL module")
+                    .route_parents
+                    .push((path.clone(), prefix.clone(), *line));
             } else {
                 conf.gaps
                     .push((*line, format!("Unresolved Django include: {name}")));
             }
         }
     }
-    for (path, mut conf) in urls {
+    for (path, conf) in urls {
         let file = facts.files.get_mut(&path).expect("parsed URL module");
-        let prefixes = prefixes(&path, &parents, &mut conf);
         file.route_diagnostics = conf.gaps;
-        for prefix in prefixes {
-            for route in &conf.routes {
-                let full = format!("{prefix}{}", route.path);
+        // Decorator endpoints on a mixed module do not belong to urlpatterns.
+        if !conf.routes.is_empty() {
+            file.routes.extend(
                 file.route_handlers
-                    .push((full.clone(), route.handler.clone()));
-                file.routes.push(NativeRouteFact {
-                    path: full,
-                    ..route.clone()
-                });
-            }
+                    .iter()
+                    .map(|(path, handler)| NativeRouteFact {
+                        path: path.clone(),
+                        handler: handler.clone(),
+                        method: "*".into(),
+                        line: 0,
+                        implicit_head: false,
+                    }),
+            );
+        }
+        for route in conf.routes {
+            file.route_handlers
+                .push((route.path.clone(), route.handler.clone()));
+            file.routes.push(route);
         }
     }
-}
-
-fn prefixes(path: &Path, parents: &Parents, conf: &mut Urls) -> BTreeSet<String> {
-    let mut result = BTreeSet::new();
-    let mut pending = vec![(path, String::new(), BTreeSet::new())];
-    while let Some((node, suffix, mut seen)) = pending.pop() {
-        if !seen.insert(node) {
-            let line = conf.includes.first().map_or(1, |item| item.2);
-            conf.gaps
-                .push((line, "Unresolved cyclic Django include".into()));
-            continue;
-        }
-        if let Some(mounts) = parents.get(node) {
-            for (parent, prefix) in mounts {
-                pending.push((parent.as_path(), format!("{prefix}{suffix}"), seen.clone()));
-            }
-        } else {
-            result.insert(suffix);
-        }
-    }
-    result
 }

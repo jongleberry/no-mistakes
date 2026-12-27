@@ -103,16 +103,19 @@ fn changed_python_helpers_select_the_tests_that_use_them() {
 #[test]
 fn django_mounted_routes_and_gaps() {
     let root = fixture("issue-9903");
+    let edges = query(&root, DEFAULT, &["server", "edges", "--format", "json"]);
+    let links: Vec<Value> = serde_json::from_str(&edges).unwrap();
+    assert!(links.iter().any(|link| link["from"] == "client/order.ts" && link["to"] == "/orders/*" && link["kind"] == "client-call"), "{edges}");
     let output = run(&["server", "routes", "--root", root.to_str().unwrap(), "--format", "json"]);
     assert!(output.status.success());
     let routes: Vec<Value> = serde_json::from_slice(&output.stdout).unwrap();
     let mut paths = routes.iter().map(|row| {
         (row["route"].as_str().unwrap(), row["line"].as_u64().unwrap())
     }).collect::<Vec<_>>();
-    paths.sort();
+    paths.sort_unstable();
     assert_eq!(paths, [
         ("/inner/detail", 1), ("/legacy", 3), ("/orders", 2),
-        ("/orders/{pk}", 2), ("/signup", 2),
+        ("/orders/*", 2), ("/signup", 2),
     ]);
     let warnings = String::from_utf8_lossy(&output.stderr);
     for line in 2..=4 {
@@ -127,7 +130,7 @@ fn django_reports_unresolved_mounts_and_patterns() {
     let warnings = String::from_utf8_lossy(&output.stderr);
     assert!(output.status.success(), "{warnings}");
     assert!(warnings.contains("cyclic Django include"), "{warnings}");
-    for line in [6, 7] {
+    for line in [6, 7, 10] {
         assert!(warnings.contains(&format!("app/urls.py:{line}: Unresolved")), "{warnings}");
     }
     let dependencies = paths(&root, DEFAULT, "dependencies", "app/urls.py");
@@ -136,8 +139,8 @@ fn django_reports_unresolved_mounts_and_patterns() {
     }
     assert!(warnings.contains("Unresolved Django URL pattern"), "{warnings}");
     let routes: Vec<Value> = serde_json::from_slice(&output.stdout).unwrap();
-    assert_eq!(routes.len(), 3, "{routes:?}");
-    for path in ["/a/hello", "/b/hello", "/extra"] {
+    assert_eq!(routes.len(), 6, "{routes:?}");
+    for path in ["/a/hello", "/b/hello", "/extra", "/health", "/ready", "/decorator"] {
         assert!(routes.iter().any(|row| row["route"] == path), "{routes:?}");
     }
 }

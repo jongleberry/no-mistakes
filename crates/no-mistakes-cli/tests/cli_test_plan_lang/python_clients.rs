@@ -7,22 +7,32 @@ fn python_clients_trace_templates_and_report_only_unresolved_urls() {
     let report = plan(&root, DEFAULT, "app/routes.py", &[]);
     assert_eq!(report["fallback_triggered"], false, "{report}");
     let tests = [
+        "app/test_annotated.py",
+        "app/test_attribute.py",
         "app/test_case.py",
         "app/test_dynamic.py",
+        "app/test_inline.py",
+        "app/test_ipv4.py",
+        "app/test_ipv6.py",
         "app/test_literal.py",
+        "app/test_liveservertestcase.py",
+        "app/test_local.py",
+        "app/test_override.py",
+        "app/test_port.py",
         "app/test_profiles.py",
         "app/test_session.py",
+        "app/test_simpletestcase.py",
+        "app/test_transactiontestcase.py",
+        "app/test_unknown_override.py",
     ];
     assert_eq!(selected(&report), tests);
     let warnings = report["warnings"].as_array().unwrap();
     let gaps: Vec<_> = warnings
         .iter()
         .filter(|w| w["type"] == "python-http-unresolved")
+        .map(|w| format!("{}:{}", w["file"].as_str().unwrap(), w["line"]))
         .collect();
-    assert_eq!(gaps.len(), 1, "{warnings:?}");
-    assert_eq!(gaps[0]["file"], "app/test_unknown.py");
-    assert_eq!(gaps[0]["line"], 5);
-    assert!(warnings.iter().all(|w| w["file"] != "app/test_control.py"));
+    insta::assert_debug_snapshot!("python_http_gaps", gaps);
     let mut callers = vec!["app/client.py"];
     callers.extend(tests);
     assert_eq!(
@@ -31,6 +41,18 @@ fn python_clients_trace_templates_and_report_only_unresolved_urls() {
     );
     let edges = query(&root, DEFAULT, &["server", "edges", "--format", "json"]);
     let links: Vec<Value> = serde_json::from_str(&edges).unwrap();
+    let calls: Vec<_> = links
+        .iter()
+        .filter(|edge| edge["kind"] == "client-call")
+        .map(|edge| {
+            format!(
+                "{} -> {}",
+                edge["from"].as_str().unwrap(),
+                edge["to"].as_str().unwrap()
+            )
+        })
+        .collect();
+    insta::assert_debug_snapshot!("python_http_calls", calls);
     // Direct module literals keep the server report’s existing test exclusion.
     for caller in callers
         .into_iter()

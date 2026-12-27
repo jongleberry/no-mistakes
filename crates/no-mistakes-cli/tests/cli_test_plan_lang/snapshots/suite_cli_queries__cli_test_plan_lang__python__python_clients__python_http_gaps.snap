@@ -1,0 +1,18 @@
+---
+source: crates/no-mistakes-cli/tests/cli_test_plan_lang/python_clients.rs
+expression: gaps
+---
+[
+    "app/test_base.py:4",
+    "app/test_context.py:5",
+    "app/test_environment.py:6",
+    "app/test_factory.py:5",
+    "app/test_fixture.py:2",
+    "app/test_flask_import.py:4",
+    "app/test_helper.py:5",
+    "app/test_host.py:4",
+    "app/test_imported.py:4",
+    "app/test_named.py:5",
+    "app/test_setup.py:8",
+    "app/test_unknown.py:5",
+]

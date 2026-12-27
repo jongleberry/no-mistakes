@@ -51,7 +51,8 @@ impl<'a> Reads<'_, 'a> {
         for func in std::mem::take(&mut self.deferred) {
             let outer = self.imports.clone();
             for parameter in &func.parameters {
-                self.hide(parameter.name().as_str());
+                self.imports
+                    .insert(parameter.name().to_string(), "<parameter>".into());
             }
             self.bind_django_client(func);
             let outer_function = std::mem::replace(&mut self.function_scope, true);
@@ -65,21 +66,8 @@ impl<'a> Reads<'_, 'a> {
 impl<'a> Visitor<'a> for Reads<'_, 'a> {
     fn visit_stmt(&mut self, stmt: &'a Stmt) {
         match stmt {
-            Stmt::Assign(a) => {
-                let factory = self.factory(&a.value);
-                walk_stmt(self, stmt);
-                self.bind_client(factory, &a.targets);
-            }
+            Stmt::Assign(_) | Stmt::AnnAssign(_) => self.assignment(stmt),
             Stmt::If(branch) => self.conditional(branch),
-            // Annotation-only names in modules and classes keep their runtime
-            // value. Inside a function the same syntax declares a local.
-            Stmt::AnnAssign(a)
-                if !self.function_scope
-                    && a.value.is_none()
-                    && matches!(a.target.as_ref(), Expr::Name(_)) =>
-            {
-                self.visit_annotation(&a.annotation);
-            }
             Stmt::Import(import) => {
                 for alias in &import.names {
                     let name = alias.name.as_str();
@@ -98,7 +86,8 @@ impl<'a> Visitor<'a> for Reads<'_, 'a> {
                         self.imports
                             .insert(local.to_string(), format!("{module}.{}", alias.name));
                     } else {
-                        self.hide(local.as_str());
+                        self.imports
+                            .insert(local.to_string(), "<relative import>".into());
                     }
                 }
             }
@@ -129,7 +118,10 @@ impl<'a> Visitor<'a> for Reads<'_, 'a> {
         let factory = self.factory(&item.context_expr);
         ruff_python_ast::visitor::walk_with_item(self, item);
         if let Some(target) = item.optional_vars.as_deref() {
-            self.bind_client(factory, std::slice::from_ref(target));
+            self.bind_client(
+                Some(factory.unwrap_or_else(|| "<context>".into())),
+                std::slice::from_ref(target),
+            );
         }
     }
 

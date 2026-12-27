@@ -57,32 +57,6 @@ impl SourceStore {
         self.python_diagnostics.in_report.get_or_init(|| ());
     }
 
-    pub(crate) fn record_python_client_gaps(&self, root: &Path, gaps: BTreeSet<(PathBuf, usize)>) {
-        let _ = self.python_diagnostics.client_gaps.set(gaps);
-        if self.python_diagnostics.in_report.get().is_none() {
-            self.print_client_gaps(root);
-        }
-    }
-
-    #[doc(hidden)]
-    pub fn python_client_gaps(&self) -> impl Iterator<Item = (&Path, usize, &'static str)> {
-        self.python_diagnostics.client_gaps.get().into_iter().flatten().map(|(path, line)| {
-            (path.as_path(), *line, "Cannot determine the local HTTP route from this Python URL. Use a literal path prefix in the f-string.")
-        })
-    }
-
-    fn print_client_gaps(&self, root: &Path) {
-        for (path, line, message) in self.python_client_gaps() {
-            let file = super::super::relative_slash_path(root, path);
-            eprintln!(
-                "{}",
-                serde_json::json!({
-                    "level": "warning", "kind": "python-http-unresolved", "file": file, "line": line, "message": message
-                })
-            );
-        }
-    }
-
     pub(crate) fn record_django_route_gaps(
         &self,
         root: &Path,
@@ -220,3 +194,5 @@ pub(crate) fn parse_python(source: &str) -> Result<ModModule, String> {
         .map(ruff_python_parser::Parsed::into_syntax)
         .map_err(|error| error.to_string())
 }
+
+include!("python_client_gaps.rs");

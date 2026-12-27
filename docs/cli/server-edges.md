@@ -17,7 +17,10 @@ an unresolved mount in a parent file.
 Python test and application clients can both reach a server route. For
 example, `httpx.get(f"/items/{item_id}?page={page}")` links to the FastAPI
 route `/items/{item_id}`. The query does not affect routing. A call to
-`https://other.example/items/42` creates no local edge.
+`https://other.example/items/42` creates no local edge. The same holds for
+a relative request on an HTTPX client with an external `base_url`. With
+`base_url="http://localhost:8000/api/v1"`, the path `/items/42` instead
+reaches `/api/v1/items/{item_id}`.
 
 ### Sibling repositories
 

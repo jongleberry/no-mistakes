@@ -27,6 +27,10 @@ Python f-strings and calls on recognized Python client objects also appear
 in test files. Direct module literals keep the normal test exclusions.
 Use a fixed path prefix such as `f"/users/{uid}"`. An opaque f-string such
 as `f"{base}/{path}"` produces a `python-http-unresolved` warning.
+For an imported client, helper result or fixture parameter, make the constructor
+visible in the caller to prove the receiver. Use a literal loopback HTTPX
+`base_url` to retain its path prefix. An absolute URL overrides the base.
+A port can vary, as in `f"http://localhost:{port}/users/{uid}"`.
 Client calls can omit a `:name?` segment in a route pattern. The edge
 points to the same normalized route node whether the parameter is supplied or
 omitted.

@@ -807,6 +807,10 @@ verbs and external URLs produce no `client-call` or `http` edge)
 For example, `requests.get(f"/users/{uid}/edit")` reaches a Django
 `users/<str:id>/edit` route. An opaque URL such as `f"{base}/{path}"` gives a
 `python-http-unresolved` warning. A fixed external host stays outside the graph.
+For HTTPX clients a loopback `base_url` contributes its path prefix, and an
+absolute request URL overrides that base. An interpolated port preserves
+a known host. An interpolated host, an unknown base on a relative request,
+or an unverified client supplied by a fixture or helper produces a warning.
 Python plans retain package fallback when only these additional calls reach
 tests. Explicit concatenation, percent formatting and `.format()` stay non-edges.
 

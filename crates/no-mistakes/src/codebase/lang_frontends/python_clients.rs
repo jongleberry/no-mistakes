@@ -2,8 +2,13 @@
 // Reuse the file-read visitor's scoped import bindings, including aliases,
 // shadowing and deferred function bodies.
 use super::Reads;
-use ruff_python_ast::{Expr, ExprCall, FStringPartRef, InterpolatedStringElement};
+use ruff_python_ast::visitor::{walk_stmt, Visitor};
+use ruff_python_ast::Stmt;
+#[path = "python_client_urls.rs"]
+mod urls;
+use ruff_python_ast::{Expr, ExprCall};
 use ruff_text_size::Ranged;
+use urls::{local_path, template};
 
 const CLIENT: &str = "<http client>";
 const FLASK: &str = "<flask app>";
@@ -31,6 +36,8 @@ impl Reads<'_, '_> {
         if class.bases().iter().any(|base| {
             self.named(base, "django.test.TestCase")
                 || self.named(base, "django.test.SimpleTestCase")
+                || self.named(base, "django.test.TransactionTestCase")
+                || self.named(base, "django.test.LiveServerTestCase")
         }) {
             for stmt in &class.body {
                 if let ruff_python_ast::Stmt::FunctionDef(method) = stmt {
@@ -49,35 +56,35 @@ impl Reads<'_, '_> {
         }
     }
 
-    pub(super) fn bind_client(&mut self, factory: Option<&str>, targets: &[Expr]) {
-        if let Some(kind) = factory {
-            for target in targets {
-                if let Expr::Name(name) = target {
-                    self.imports.insert(name.id.to_string(), kind.into());
-                }
-            }
-        }
-    }
-
-    pub(super) fn factory(&self, value: &Expr) -> Option<&'static str> {
+    pub(super) fn factory(&self, value: &Expr) -> Option<String> {
         let Expr::Call(call) = value else { return None };
         let func = &call.func;
         if self.named(func, "flask.Flask") {
-            return Some(FLASK);
+            return Some(FLASK.into());
         }
         if let Expr::Attribute(a) = func.as_ref() {
             if a.attr.as_str() == "test_client"
-                && (self.named(&a.value, FLASK) || self.factory(&a.value) == Some(FLASK))
+                && (self.named(&a.value, FLASK) || self.factory(&a.value).as_deref() == Some(FLASK))
             {
-                return Some(CLIENT);
+                return Some(CLIENT.into());
             }
+        }
+        if self.named(func, "httpx.Client") || self.named(func, "httpx.AsyncClient") {
+            let base = match call.arguments.find_keyword("base_url").map(|k| &k.value) {
+                Some(Expr::StringLiteral(s)) => s.value.to_str().to_owned(),
+                Some(Expr::FString(f)) => template(&f.value),
+                Some(_) => String::from('\0'),
+                None if call.arguments.keywords.iter().any(|k| k.arg.is_none()) => {
+                    String::from('\0')
+                }
+                None => String::new(),
+            };
+            return Some(format!("{CLIENT}{base}"));
         }
         [
             "requests.Session",
             "requests.session",
             "requests.sessions.Session",
-            "httpx.Client",
-            "httpx.AsyncClient",
             "django.test.Client",
             "django.test.AsyncClient",
             "django.test.client.Client",
@@ -86,7 +93,7 @@ impl Reads<'_, '_> {
         ]
         .iter()
         .any(|name| self.named(func, name))
-        .then_some(CLIENT)
+        .then(|| CLIENT.into())
     }
 
     pub(super) fn client_call(&mut self, call: &ExprCall) {
@@ -101,24 +108,39 @@ impl Reads<'_, '_> {
         }
         let receiver = &a.value;
         let module = self.named(receiver, "requests") || self.named(receiver, "httpx");
-        if !module
-            && !self.named(receiver, "<django test>.client")
-            && !self.named(receiver, CLIENT)
-            && self.factory(receiver) != Some(CLIENT)
-        {
-            return;
-        }
+        let key = binding(receiver);
+        let bound = key.as_ref().and_then(|k| self.imports.get(k));
+        let factory = self.factory(receiver);
+        let base = if module || (bound.is_none() && self.named(receiver, "<django test>.client")) {
+            Some("")
+        } else {
+            factory
+                .as_ref()
+                .or(bound)
+                .and_then(|s| s.strip_prefix(CLIENT))
+        };
         let args = &call.arguments;
         let url = args
             .find_argument_value("url", 0)
             .or_else(|| args.find_keyword("path").map(|k| &k.value));
         let raw = match url {
             // Direct module literals already have ordinary (non-supplemental) edges.
-            Some(Expr::StringLiteral(s)) if !module => s.value.to_str().to_owned(),
+            Some(Expr::StringLiteral(s)) if !module && base.is_some() => {
+                s.value.to_str().to_owned()
+            }
             Some(Expr::FString(f)) => template(&f.value),
             _ => return,
         };
-        match local_path(&raw) {
+        if base.is_none() {
+            // Avoid treating arbitrary mapping lookups as HTTP requests.
+            if bound.is_none() && matches!(receiver.as_ref(), Expr::Name(_)) {
+                return;
+            }
+            if !raw.starts_with(['/', '\0']) && !raw.contains('/') {
+                return;
+            }
+        }
+        match local_path(&raw, base) {
             Ok(Some(path)) => self.clients.paths.push(path),
             Ok(None) => {}
             Err(()) => self.clients.gaps.push(call.start().to_usize()),
@@ -126,55 +148,4 @@ impl Reads<'_, '_> {
     }
 }
 
-// The shared TypeScript route matcher uses :param for an interpolation.
-// Keep a distinct sentinel until the authority and query have been removed.
-fn template(value: &ruff_python_ast::FStringValue) -> String {
-    let mut raw = String::new();
-    for part in value {
-        match part {
-            FStringPartRef::Literal(s) => raw.push_str(&s.value),
-            FStringPartRef::FString(f) => {
-                for element in &f.elements {
-                    match element {
-                        InterpolatedStringElement::Literal(s) => raw.push_str(&s.value),
-                        InterpolatedStringElement::Interpolation(_) => raw.push('\0'),
-                    }
-                }
-            }
-        }
-    }
-    raw
-}
-
-fn local_path(raw: &str) -> Result<Option<String>, ()> {
-    use super::super::super::http_evidence::static_client_path;
-    let path = raw.split(['?', '#']).next().unwrap_or_default();
-    let Some(path) = path.strip_prefix('\0') else {
-        let normalized = path.replace('\0', ":param");
-        let local = static_client_path(&normalized, false);
-        if local.is_some() || !path.contains('\0') {
-            return Ok(local);
-        }
-        // A fixed foreign authority is outside the configured route graph.
-        if let Some(rest) = path
-            .strip_prefix("//")
-            .or_else(|| path.split_once("://").map(|(_, rest)| rest))
-        {
-            let authority = rest.split('/').next().unwrap_or_default();
-            if !authority.contains('\0')
-                && static_client_path(&format!("https://{authority}/"), false).is_none()
-            {
-                return Ok(None);
-            }
-        }
-        return Err(());
-    };
-    // A base URL can precede a recognizable path. With only holes left
-    // there is no static anchor to distinguish unrelated services.
-    if !path.starts_with('/') || !path.split('/').any(|s| !s.is_empty() && !s.contains('\0')) {
-        return Err(());
-    }
-    static_client_path(&path.replace('\0', ":param"), false)
-        .map(Some)
-        .ok_or(())
-}
+include!("python_client_bindings.rs");

@@ -1,6 +1,7 @@
 //! Project mounts, skipping parents excluded by the request's test filter.
 use super::LangFileFacts;
 use crate::codebase::lang_frontends::NativeRouteFact;
+use no_mistakes_invocation::RepoPath;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -45,7 +46,9 @@ pub(crate) fn project(
                     pending.push((&files[parent], format!("{prefix}{suffix}"), seen.clone()));
                 } else {
                     // Keep the gap visible when only this child is requested.
-                    let source = parent.file_name().unwrap_or_default().to_string_lossy();
+                    let source = RepoPath::slash_os_display(Path::new(
+                        parent.file_name().unwrap_or_default(),
+                    ));
                     let site = file.routes.first().map_or(1, |route| route.line);
                     let message = format!(
                         "Unresolved Django mount in {source}:{line}. HTTP callers may be missing."

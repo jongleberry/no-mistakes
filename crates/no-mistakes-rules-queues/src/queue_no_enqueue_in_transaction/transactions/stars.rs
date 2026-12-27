@@ -1,38 +1,56 @@
 use super::super::analyze::Context;
-use super::super::host::TransactionRuleHost;
-use super::super::reexports::reaches_module;
+use super::super::host::{ConfiguredModule, TransactionRuleHost};
+use super::super::reexports::unrelated_star;
 use crate::call_graph::{CallSiteView, KnownTargetRef};
 
-/// Only the graph can prove that all star sources agree on a local callable.
-/// Keep checking module reachability because the callable itself may be configured.
-pub(super) fn unrelated_star_call<H: TransactionRuleHost>(
-    ctx: &Context<'_, H>,
-    site: &H::Site,
-    (module, export): (&str, &str),
-) -> bool {
-    let Some(barrel) = ctx.host.resolve_import_file(site.file(), module) else {
-        return false;
-    };
-    let head = export.split_once('.').map_or(export, |(head, _)| head);
-    ctx.host.clean_file_facts(barrel).is_some_and(|facts| {
-        !facts.star_reexport_specifiers.is_empty()
-            && !facts
-                .exported_bindings
-                .iter()
-                .any(|binding| binding.exported == head)
-    }) && site.targets().any(|candidate| {
-        matches!(
-            candidate.target,
-            KnownTargetRef::ModuleExport {
-                repository_target: Some(_),
-                ..
+use no_mistakes_ts_facts::fx::FxHashSet;
+use std::cell::OnceCell;
+use std::path::{Path, PathBuf};
+
+/// Configuration names resolve in the caller's project. Share the result
+/// across star calls in this file, including a failure to prove identity.
+#[derive(Default)]
+pub(super) struct ModuleFiles(OnceCell<Option<FxHashSet<PathBuf>>>);
+
+impl ModuleFiles {
+    fn resolve<H: TransactionRuleHost>(
+        ctx: &Context<'_, H>,
+        from: &Path,
+    ) -> Option<FxHashSet<PathBuf>> {
+        let mut files = FxHashSet::default();
+        for spec in &ctx.targets.transaction_modules {
+            match ctx.host.configured_module(from, spec) {
+                ConfiguredModule::File(path) => {
+                    files.insert(path);
+                }
+                ConfiguredModule::External => {}
+                ConfiguredModule::Unknown => return None,
             }
-        )
-    }) && !reaches_module(
-        ctx,
-        site.file(),
-        module,
-        Some(head),
-        &ctx.targets.transaction_modules,
-    )
+        }
+        Some(files)
+    }
+
+    pub(super) fn unrelated<H: TransactionRuleHost>(
+        &self,
+        ctx: &Context<'_, H>,
+        site: &H::Site,
+        (module, export): (&str, &str),
+    ) -> bool {
+        let head = export.split_once('.').map_or(export, |(head, _)| head);
+        site.targets().any(|candidate| {
+            let KnownTargetRef::ModuleExport {
+                repository_target: Some((file, _)),
+                ..
+            } = candidate.target
+            else {
+                return false;
+            };
+            self.0
+                .get_or_init(|| Self::resolve(ctx, site.file()))
+                .as_ref()
+                .is_some_and(|files| {
+                    !files.contains(file) && unrelated_star(ctx, site.file(), module, head, files)
+                })
+        })
+    }
 }

@@ -11,7 +11,9 @@ mod local;
 #[path = "reexports_reach.rs"]
 mod reach;
 
-pub(super) use reach::{binding_reaches_module, publisher_typed_params, reaches_module};
+pub(super) use reach::{
+    binding_reaches_module, publisher_typed_params, reaches_module, unrelated_star,
+};
 
 pub(super) enum ResolvedApi {
     Target(String, String),

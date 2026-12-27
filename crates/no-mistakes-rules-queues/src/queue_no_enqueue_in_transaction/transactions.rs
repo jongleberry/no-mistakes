@@ -37,6 +37,7 @@ pub(super) fn collect_boundaries<'a, H: TransactionRuleHost>(
         callbacks: FxHashSet::default(),
         handles: Vec::new(),
     };
+    let modules = stars::ModuleFiles::default();
     let mut deferred_unanalyzable: Vec<&H::Site> = Vec::new();
     let mut cursors: FxHashMap<CallKey<'_>, usize> = FxHashMap::default();
     for site in sites
@@ -79,7 +80,7 @@ pub(super) fn collect_boundaries<'a, H: TransactionRuleHost>(
                 }
             }
             Some(Boundary::Unanalyzable)
-                if target.is_some_and(|api| stars::unrelated_star_call(ctx, site, api)) => {}
+                if target.is_some_and(|api| modules.unrelated(ctx, site, api)) => {}
             Some(Boundary::Unanalyzable) => deferred_unanalyzable.push(site),
             Some(Boundary::Other) | None => {
                 if is_ambiguous(site)

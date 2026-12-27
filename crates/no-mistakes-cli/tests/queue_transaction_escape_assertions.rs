@@ -110,3 +110,26 @@ fn queue_transaction_local_star_exports_check_json_snapshot() {
     assert_escape_rows(findings, "configured-conflict.ts", &[2]);
     assert_escape_rows(findings, "member.ts", &[2]);
 }
+
+#[test]
+fn queue_transaction_local_star_identity_check_json_snapshot() {
+    use super::{assert_saved_fixture_report, rules_path, RULE};
+
+    let root = rules_path(RULE, "fixture", "star-identity");
+    let reports = assert_saved_fixture_report(
+        "queue_no_enqueue_in_transaction_star_identity",
+        &[
+            ("identity", root.clone(), root.join(".no-mistakes.yml")),
+            ("unresolved", root.clone(), root.join("unresolved.yml")),
+        ],
+        &[],
+        &[],
+    );
+    let findings = reports["identity"]["report"]["rules"].as_array().unwrap();
+    assert_escape_rows(findings, "use.ts", &[7, 8, 9]);
+    assert_escape_rows(findings, "wrapped.ts", &[]);
+
+    let unresolved = reports["unresolved"]["report"]["rules"].as_array().unwrap();
+    assert_escape_rows(unresolved, "use.ts", &[7, 8, 9, 10]);
+    assert_escape_rows(unresolved, "wrapped.ts", &[2]);
+}

@@ -200,7 +200,9 @@ by default, or `advise` / `ignore`):
   nullish/alternative call targets, and unresolvable or cyclic local re-exports).
 - Outside a transaction, an `export *` chain that reaches a configured
   transaction module, a missing local file or a cycle can leave the transaction
-  target unresolved. A local function unrelated to transactions stays clean.
+  target unresolved. Check the configured module from the caller’s project,
+  including relative paths, tsconfig aliases and workspace packages. A named
+  wrapper around an unrelated local star export stays clean.
   External packages and Node builtins follow the same rule as direct imports.
   Conflicting local exports alone do not imply a transaction.
 - Unprovable, spread, or generator callbacks passed to built-in methods inside

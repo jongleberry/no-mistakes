@@ -31,14 +31,30 @@ pub(in super::super) fn reaches_module<H: TransactionRuleHost>(
         specifier,
         export,
         modules,
-        &mut ReachState {
-            stack: FxHashSet::default(),
-            memo: FxHashMap::default(),
-        },
+        &mut ReachState::default(),
     )
 }
 
+/// Keep the paths visited by the ordinary reachability walk so named wrappers
+/// and intermediate barrels use the same identity check as the final callable.
+pub(in super::super) fn unrelated_star<H: TransactionRuleHost>(
+    ctx: &Context<'_, H>,
+    from: &Path,
+    module: &str,
+    head: &str,
+    files: &FxHashSet<PathBuf>,
+) -> bool {
+    let modules = &ctx.targets.transaction_modules;
+    let mut state = ReachState::default();
+    if walk(ctx, from, module, Some(head), modules, &mut state) || !state.crossed_star {
+        return false;
+    }
+    !state.memo.keys().any(|(path, _)| files.contains(path))
+}
+
+#[derive(Default)]
 struct ReachState {
+    crossed_star: bool,
     stack: FxHashSet<(PathBuf, Option<String>)>,
     memo: FxHashMap<(PathBuf, Option<String>), bool>,
 }
@@ -92,6 +108,7 @@ fn walk_target<H: TransactionRuleHost>(
                 return true;
             }
         }
+        state.crossed_star |= !matched && !tf.star_reexport_specifiers.is_empty();
         return !matched
             && tf
                 .star_reexport_specifiers

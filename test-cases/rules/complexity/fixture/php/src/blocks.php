@@ -9,3 +9,5 @@ class Service {
     public function route($x) { return $x && ready() ? 1 : 0; }
 }
 }
+
+// café

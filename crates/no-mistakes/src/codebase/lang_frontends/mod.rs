@@ -38,6 +38,7 @@ mod partition;
 mod php;
 pub(crate) mod pytest;
 mod python;
+pub(super) use python::package_initializers;
 mod ruby;
 mod rust_members;
 mod rustlang;

@@ -12,6 +12,38 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "app/siblings.py",
+          "line": 12,
+          "message": "app/siblings.py:12: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "django.db.connection.cursor().execute(\"SELECT id FROM a OFFSET 10\")",
+          "target": "offset#2"
+        },
+        {
+          "file": "app/siblings.py",
+          "line": 18,
+          "message": "app/siblings.py:18: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "django.db.connection.cursor().execute(\"SELECT id FROM a OFFSET 30\")",
+          "target": "offset#3"
+        },
+        {
+          "file": "app/siblings.py",
+          "line": 5,
+          "message": "app/siblings.py:5: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "django.db.connection.cursor().execute(\"SELECT id FROM a ORDER BY id LIMIT 10 OFFSET 20\")",
+          "target": "offset"
+        },
+        {
+          "file": "app/siblings.py",
+          "line": 6,
+          "message": "app/siblings.py:6: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "django.db.connection.cursor().execute(query)",
+          "target": "unanalyzable"
+        },
+        {
           "file": "app/views.py",
           "line": 12,
           "message": "app/views.py:12: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
@@ -56,6 +88,30 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "app/siblings.py",
+          "line": 12,
+          "message": "app/siblings.py:12: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "django.db.connection.cursor().execute(\"SELECT id FROM a OFFSET 10\")",
+          "target": "offset#2"
+        },
+        {
+          "file": "app/siblings.py",
+          "line": 18,
+          "message": "app/siblings.py:18: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "django.db.connection.cursor().execute(\"SELECT id FROM a OFFSET 30\")",
+          "target": "offset#3"
+        },
+        {
+          "file": "app/siblings.py",
+          "line": 5,
+          "message": "app/siblings.py:5: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "django.db.connection.cursor().execute(\"SELECT id FROM a ORDER BY id LIMIT 10 OFFSET 20\")",
+          "target": "offset"
+        },
         {
           "file": "app/views.py",
           "line": 12,

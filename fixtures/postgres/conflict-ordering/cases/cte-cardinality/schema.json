@@ -1,0 +1,124 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "items": {
+      "indexes": {
+        "items_pkey": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "keys": [{"column": "id", "expression": "id", "opclass": "uuid_ops", "descending": false, "nullsFirst": false}],
+          "includedColumns": [],
+          "predicate": null
+        }
+      },
+      "uniqueConstraints": {},
+      "primaryKey": {"definition": "PRIMARY KEY (id)", "columns": ["id"]}
+    },
+    "orders": {
+      "indexes": {
+        "orders_pkey": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "keys": [{"column": "id", "expression": "id", "opclass": "uuid_ops", "descending": false, "nullsFirst": false}],
+          "includedColumns": [],
+          "predicate": null
+        }
+      },
+      "uniqueConstraints": {},
+      "primaryKey": {"definition": "PRIMARY KEY (id)", "columns": ["id"]}
+    },
+    "owners": {
+      "indexes": {
+        "owners_pkey": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "keys": [{"column": "id", "expression": "id", "opclass": "uuid_ops", "descending": false, "nullsFirst": false}],
+          "includedColumns": [],
+          "predicate": null
+        }
+      },
+      "uniqueConstraints": {},
+      "primaryKey": {"definition": "PRIMARY KEY (id)", "columns": ["id"]}
+    },
+    "accounts": {
+      "indexes": {
+        "accounts_pkey": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "keys": [{"column": "id", "expression": "id", "opclass": "uuid_ops", "descending": false, "nullsFirst": false}],
+          "includedColumns": [],
+          "predicate": null
+        }
+      },
+      "uniqueConstraints": {},
+      "primaryKey": {"definition": "PRIMARY KEY (id)", "columns": ["id"]}
+    },
+    "owner_items": {
+      "indexes": {
+        "owner_items_pkey": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "keys": [{"column": "id", "expression": "id", "opclass": "uuid_ops", "descending": false, "nullsFirst": false}],
+          "includedColumns": [],
+          "predicate": null
+        },
+        "owner_items_owner_id": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "keys": [{"column": "owner_id", "expression": "owner_id", "opclass": "uuid_ops", "descending": false, "nullsFirst": false}, {"column": "idempotency_key", "expression": "idempotency_key", "opclass": "uuid_ops", "descending": false, "nullsFirst": false}],
+          "includedColumns": [],
+          "predicate": "idempotency_key IS NOT NULL"
+        }
+      },
+      "uniqueConstraints": {},
+      "primaryKey": {"definition": "PRIMARY KEY (id)", "columns": ["id"]}
+    },
+    "order_events": {
+      "indexes": {
+        "order_events_pkey": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "keys": [{"column": "order_id", "expression": "order_id", "opclass": "uuid_ops", "descending": false, "nullsFirst": false}, {"column": "event_key", "expression": "event_key", "opclass": "uuid_ops", "descending": false, "nullsFirst": false}],
+          "includedColumns": [],
+          "predicate": null
+        }
+      },
+      "uniqueConstraints": {},
+      "primaryKey": {"definition": "PRIMARY KEY (order_id, event_key)", "columns": ["order_id", "event_key"]}
+    }
+  },
+  "views": {},
+  "enums": {},
+  "extensions": {},
+  "functions": {},
+  "policies": {}
+}

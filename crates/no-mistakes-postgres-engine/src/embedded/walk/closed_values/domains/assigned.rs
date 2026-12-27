@@ -10,8 +10,10 @@ mod components;
 mod defaulted;
 mod escapes;
 mod facade;
+mod fragment_writes;
 mod iterable_shares;
 mod keyed_index;
+mod loops;
 mod member_targets;
 mod object_targets;
 mod pattern_shares;
@@ -45,7 +47,8 @@ pub(in crate::embedded::walk) struct Assigned {
     sites: FxHashMap<u32, usize>,
     current: usize,
     deferred_inits: usize,
-    outer_loop: Option<oxc_span::Span>,
+    loops: escapes::Loops,
+    fragments: fragment_writes::Writes,
     /// Expression names bind in their own scope on entry.
     pending_self_name: Option<String>,
     pending: Vec<(usize, String)>,
@@ -57,17 +60,17 @@ pub(in crate::embedded::walk) struct Assigned {
     /// first declaration inside the statement — the head itself.
     pub(super) iterable_shares: Option<Vec<String>>,
     /// Scope, root, optional bare callee and call end, resolved after declarations.
-    pub(super) pending_escapes: Vec<(usize, String, Option<String>, u32)>,
-    /// Resolved share edges: the first binding's object is the second's,
-    /// so a member write through either mutates both.
-    shares: Vec<components::ShareEdge>,
+    pending_escapes: Vec<escapes::Escape>,
     /// Sharing components with precomputed mutation flags, built once the
     /// edges resolve: capture checks look up instead of traversing.
     components: Option<components::Components>,
 }
 
 impl Assigned {
-    pub(super) fn collect(program: &Program<'_>) -> Self {
+    pub(super) fn collect(
+        program: &Program<'_>,
+        tags: Option<&crate::embedded::tags::SqlTagNames>,
+    ) -> Self {
         let mut assigned = Self::default();
         assigned.visit_program(program);
         for (scope, name) in std::mem::take(&mut assigned.pending) {
@@ -78,7 +81,7 @@ impl Assigned {
             let owner = assigned.owner(scope, &name);
             assigned.scopes[owner].mutated.insert(name);
         }
-        assigned.resolve_escapes();
+        let mut shares = Vec::new();
         for (scope, local, source) in std::mem::take(&mut assigned.pending_shares) {
             // Linking through an import would join unrelated local holders.
             let source_scope = assigned.owner(scope, &source);
@@ -86,18 +89,12 @@ impl Assigned {
                 continue;
             }
             let local = (assigned.owner(scope, &local), local);
-            assigned.shares.push((local, (source_scope, source)));
+            shares.push((local, (source_scope, source)));
         }
-        {
-            let components = components::Components::build(&assigned.shares, |scope, name| {
-                let scope = &assigned.scopes[scope];
-                (
-                    scope.mutated.contains(name),
-                    scope.escaped.get(name).copied(),
-                )
-            });
-            assigned.components = Some(components);
-        }
+        let mut components = components::Components::build(&shares);
+        assigned.resolve_escapes(&components, tags);
+        components.record_effects(&assigned.scopes);
+        assigned.components = Some(components);
         for scope in 0..assigned.scopes.len() {
             for name in std::mem::take(&mut assigned.scopes[scope].reads) {
                 let owner = assigned.owner(scope, &name);

@@ -120,7 +120,16 @@ fn collect_namespace(
                 | "class_constant_access_expression"
                 | "scoped_call_expression"
                 | "scoped_property_access_expression" => children(node).take(1).collect(),
-                "base_clause" | "class_interface_clause" => children(node).collect(),
+                "base_clause" | "class_interface_clause" | "use_declaration" | "named_type" => {
+                    children(node).collect()
+                }
+                "binary_expression"
+                    if node
+                        .child_by_field_name("operator")
+                        .is_some_and(|operator| operator.kind() == "instanceof") =>
+                {
+                    node.child_by_field_name("right").into_iter().collect()
+                }
                 _ => return,
             };
             for name in names {

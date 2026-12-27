@@ -89,6 +89,7 @@ pub(super) fn separate(
     mut breaks: Vec<(usize, usize, usize)>,
     labels: &mut [(std::ops::RangeInclusive<usize>, String)],
     inserted: &mut Vec<usize>,
+    consumed: &mut [(usize, usize)],
 ) {
     if breaks.is_empty() {
         return;
@@ -119,6 +120,9 @@ pub(super) fn separate(
         }
         let offset = breaks.partition_point(|&(_, _, count)| count <= index);
         *range = range.start() + offset..=range.end() + offset;
+    }
+    for (line, end) in consumed {
+        *line += breaks.partition_point(|(at, _, _)| *at <= *end);
     }
     for line in inserted.iter_mut() {
         *line += breaks.partition_point(|&(_, before, _)| before < *line);

@@ -114,11 +114,11 @@ fn a_query_accepts_new_and_deleted_files() {
         }
     }
     // The working directory is the second place a path can start from.
-    let nested = report(
-        &root.join("src"),
-        &["dependents", "staged.ts", "--root", "..", "--json"],
-    );
-    assert_eq!(nested["files"], json!([]));
+    let cwd = root.join("src");
+    for file in ["staged.ts", "../src/staged.ts"] {
+        let nested = report(&cwd, &["dependents", file, "--root", "..", "--json"]);
+        assert_eq!(nested["files"], json!([]));
+    }
 }
 
 #[test]

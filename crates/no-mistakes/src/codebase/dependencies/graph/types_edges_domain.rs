@@ -24,6 +24,7 @@ fn language_frontend_str(kind: &EdgeKind) -> Option<&'static str> {
         EdgeKind::RubyRequire => "ruby-require",
         EdgeKind::RubyReference => "ruby-ref",
         EdgeKind::PhpUse => "php-use",
+        EdgeKind::PhpReference => "php-ref",
         EdgeKind::PhpPackage => "php-package",
         EdgeKind::JavaImport => "java-import",
         EdgeKind::JavaReference => "java-ref",

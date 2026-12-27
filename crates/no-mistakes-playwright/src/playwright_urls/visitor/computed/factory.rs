@@ -28,7 +28,7 @@ pub(super) fn literal(value: &Expression<'_>, keys: &KeyStatus<'_>) -> SuiteOpti
         let Some(key) = no_mistakes_ts_facts::syntax_helpers::static_property_key_name(&prop.key)
         else {
             if prop.key.as_expression().and_then(keys) != Some(true) {
-                result = Unknown;
+                result = SuiteOptions::Ambiguous;
             }
             continue;
         };

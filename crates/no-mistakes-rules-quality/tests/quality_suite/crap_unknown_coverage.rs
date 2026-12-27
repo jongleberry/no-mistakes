@@ -183,3 +183,46 @@ fn no_configured_shards_preserves_explicit_complexity_fallback() {
     assert_eq!(result.findings.len(), 1);
     assert_eq!(result.findings[0].target.as_deref(), Some("classify"));
 }
+
+#[test]
+fn readable_empty_shard_preserves_complexity_fallback() {
+    let file = "fixtures/metrics/crap/fallback.rs";
+    let files = [FileComplexityInput {
+        file: file.to_owned(),
+        functions: collect_rust_complexity(&fixture("fallback.rs"), file).unwrap(),
+        unanalyzable: Vec::new(),
+    }];
+    let coverage = LineCoverage::from_lcov_inputs("/repository", [Some(fixture("no-lines.lcov"))]);
+    let baseline = BaselineIndex::build(RULE_ID, None, &[]).unwrap();
+    for max in [1, 2] {
+        let options = CompiledCrapOptions::compile(CrapRuleOptions {
+            max: Some(max),
+            lcov_files: vec!["fixtures/metrics/crap/no-lines.lcov".to_owned()],
+            unknown_coverage: UnknownCoverage::Complexity,
+            ..Default::default()
+        })
+        .unwrap();
+        for policy in [
+            Unanalyzable::Report,
+            Unanalyzable::Advise,
+            Unanalyzable::Ignore,
+        ] {
+            let output = evaluate(EvaluateRequest {
+                files: &files,
+                coverage: &coverage,
+                options: &options,
+                baseline: &baseline,
+                unanalyzable: policy,
+                message: None,
+                includes: &|_| true,
+            });
+            assert!(output.advisories.is_empty());
+            if max == 1 {
+                assert_eq!(output.findings.len(), 1);
+                assert_eq!(output.findings[0].target.as_deref(), Some("over_limit"));
+            } else {
+                assert!(output.findings.is_empty());
+            }
+        }
+    }
+}

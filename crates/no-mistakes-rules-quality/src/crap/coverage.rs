@@ -92,11 +92,13 @@ impl LineCoverage {
         self.report.files.contains_key(file)
     }
 
+    pub(super) fn allows_complexity_fallback(&self) -> bool {
+        !self.has_unattributed_diagnostics && !self.unattributable_records
+    }
+
     /// True when LCOV for `file` was malformed, so missing lines are not evidence of no records.
     pub(super) fn is_unusable(&self, file: &str) -> bool {
-        self.has_unattributed_diagnostics
-            || self.unattributable_records
-            || self.unusable.contains(file)
+        !self.allows_complexity_fallback() || self.unusable.contains(file)
     }
 
     pub(super) fn line_hits(&self, file: &str, start: u32, end: u32) -> Option<LineHits> {

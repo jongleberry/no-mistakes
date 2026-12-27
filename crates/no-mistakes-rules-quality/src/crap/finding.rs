@@ -24,7 +24,7 @@ pub(super) fn report_missing_input(
     use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
     let paths = &request.options.lcov_files;
     if !request.coverage.no_usable_input
-        || (paths.is_empty()
+        || (request.coverage.allows_complexity_fallback()
             && request.options.unknown_coverage == super::UnknownCoverage::Complexity)
     {
         return false;

@@ -143,6 +143,25 @@ impl Visitor<'_> {
                         }
                     }
                 }
+                inner if inner.as_member_expression().is_some() => {
+                    for (prefix, root) in self.member_paths(inner) {
+                        for (actual, source) in
+                            self.helpers.fields.objects.get(&root).into_iter().flatten()
+                        {
+                            if actual.len() < prefix.len()
+                                || !matches_path(&prefix, &actual[..prefix.len()])
+                            {
+                                continue;
+                            }
+                            let suffix = &actual[prefix.len()..];
+                            if !copy || !suffix.is_empty() {
+                                let mut nested = path.clone();
+                                nested.extend_from_slice(suffix);
+                                fields.push((nested, *source));
+                            }
+                        }
+                    }
+                }
                 _ => {
                     for source in self.sources(value) {
                         if !copy && !path.is_empty() {

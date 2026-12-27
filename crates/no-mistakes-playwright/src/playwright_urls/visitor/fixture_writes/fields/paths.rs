@@ -1,7 +1,7 @@
 use super::{Expression, Fields, HashMap, HashSet, Path, Selected, SymbolId, Visitor};
 
 impl Visitor<'_> {
-    fn member_paths(&self, value: &Expression<'_>) -> Selected {
+    pub(super) fn member_paths(&self, value: &Expression<'_>) -> Selected {
         let mut inner = value.get_inner_expression();
         let mut path = Path::new();
         while let Some(member) = inner.as_member_expression() {

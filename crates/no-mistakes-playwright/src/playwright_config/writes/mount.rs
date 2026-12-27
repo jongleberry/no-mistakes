@@ -1,4 +1,5 @@
-use super::{filter_bindings, BTreeMap, Expression, Program, Writes};
+use super::{filter_bindings, BTreeMap, Expression, Mutation, Program, Writes};
+use oxc_ast::ast::CallExpression;
 
 mod initializers;
 mod origins;
@@ -124,5 +125,34 @@ impl Writes<'_, '_> {
             result.origins.record(target);
         }
         !matches!(target.path.first(), Some(Some(key)) if key != "basePath")
+    }
+
+    // Array mutations can change both the order and arity of spread arguments.
+    pub(super) fn array_mutation(&mut self, call: &CallExpression<'_>) {
+        const MUTATORS: &[&str] = &[
+            "push",
+            "pop",
+            "shift",
+            "unshift",
+            "splice",
+            "reverse",
+            "sort",
+            "copyWithin",
+            "fill",
+        ];
+        let Some(method) = call.callee.get_inner_expression().as_member_expression() else {
+            return;
+        };
+        if method
+            .static_property_name()
+            .and_then(|key| key.as_str())
+            .is_some_and(|name| MUTATORS.contains(&name))
+        {
+            for target in self.roots(method.object()) {
+                if let Some(slot) = target.apply(&[None], Mutation::Write) {
+                    self.pending.push((slot, Mutation::Write));
+                }
+            }
+        }
     }
 }

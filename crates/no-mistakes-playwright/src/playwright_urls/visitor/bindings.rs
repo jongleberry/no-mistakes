@@ -19,6 +19,11 @@ impl Receivers {
     /// An opaque fixture can be imported under any name. This only identifies
     /// potential suite options, never a native page or test registration.
     pub(super) fn imported_receiver(&self, value: &Expression<'_>, scope: &Scoping) -> bool {
+        if let Some(member) = value.get_inner_expression().as_member_expression() {
+            return stable_symbol(member.object(), scope).is_some_and(|id| {
+                self.namespaces.contains(&id) && self.option_receivers.contains(&id)
+            });
+        }
         stable_symbol(value, scope).is_some_and(|id| self.option_receivers.contains(&id))
     }
 

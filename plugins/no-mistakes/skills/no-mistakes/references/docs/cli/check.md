@@ -9,6 +9,22 @@ to preserve existing allowances. The check report format stays the same.
 
 Run configured repository checks from `.no-mistakes.yml`.
 
+Human output groups unreadable PostgreSQL migration statements by file,
+line and statement head. Statements on one line with the same first eight
+tokens can share a group. Without a schema diagnostic, statement rules
+group failures by start line in `.sql` files. Keep statements on separate
+lines for separate groups. A mixed group appears with the blocking findings
+and labels its advisory rules. Counts still refer to individual rule results.
+Use `--format json` to inspect each rule in `rules` or `advisories`. For
+intentional SQL, see the [shared parser directive](../configuration/suppressions.md#postgresql-migration-statements).
+
+Read `warnings` even when `check` exits successfully. If a selector matches
+no supported source files, check the rule's project, `include` and `exclude`
+against visible paths. For embedded PostgreSQL rules check `options.include`
+and the configured driver. For `forbidden-lint-suppressions` check
+`options.files`. Select at least one file in a supported language or remove
+the application if the repository no longer needs it.
+
 JSON and YAML check reports escape GitHub Actions and Azure Pipelines (`##vso[`)
 CI command delimiters and preserve the original values when parsed. YAML uses
 flow syntax when delimiters require escaping. Human and Markdown rule findings

@@ -63,6 +63,14 @@ impl Walker<'_> {
         names.extend(
             nodes
                 .into_iter()
+                // Using the package name in a selector does not bind it.
+                .filter(|node| {
+                    self.extension != "go"
+                        || !node.parent().is_some_and(|parent| {
+                            parent.kind() == "selector_expression"
+                                && parent.child_by_field_name("operand") == Some(*node)
+                        })
+                })
                 .map(|node| text(node, self.source).trim_start_matches('$')),
         );
         context.binding_scope = Some(self.possible_bindings.len());

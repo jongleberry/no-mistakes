@@ -1,0 +1,24 @@
+version: 2
+rules:
+  - rule: finite-set-consistency
+    scope: repository
+    options:
+      sets:
+        - { name: channels, file: channels.yml, kind: yaml-sequence, key: values }
+        - { name: Imported, file: src/opaque.ts, kind: ts-string-union, target: Imported }
+        - { name: Broad, file: src/opaque.ts, kind: ts-string-union, target: Broad }
+        - { name: Partial, file: src/opaque.ts, kind: ts-string-union, target: Partial }
+        - { name: CustomPick, file: src/shadowed.ts, kind: ts-string-union, target: CustomPick }
+        - { name: CustomLeft, file: src/shadowed.ts, kind: ts-string-union, target: CustomLeft }
+        - { name: Widened, file: src/opaque.ts, kind: ts-string-union, target: Widened }
+        - { name: Spread, file: src/opaque.ts, kind: ts-string-union, target: Spread }
+        - { name: Annotated, file: src/opaque.ts, kind: ts-string-union, target: Annotated }
+      comparisons:
+        - { left: Imported, right: channels }
+        - { left: Broad, right: channels }
+        - { left: Partial, right: channels }
+        - { left: CustomPick, right: channels }
+        - { left: CustomLeft, right: channels }
+        - { left: Widened, right: channels }
+        - { left: Spread, right: channels }
+        - { left: Annotated, right: channels }

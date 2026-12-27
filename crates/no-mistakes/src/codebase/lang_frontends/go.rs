@@ -3,10 +3,14 @@ use super::http_clients::{self, code_captures};
 use super::strip::strip_comments_keep_strings_go;
 #[path = "go_declarations.rs"]
 mod declarations;
+#[path = "go_embed.rs"]
+mod embed;
 #[path = "go_http.rs"]
 mod http;
 #[path = "go_module_paths.rs"]
 mod module_paths;
+#[path = "go_reads.rs"]
+mod reads;
 use module_paths::{folder_import_path, folder_only_modules, go_import_path};
 use module_paths::{vendored_module, vendored_modules};
 use regex::Regex;
@@ -36,6 +40,7 @@ fn parse_go_file(
     #[cfg(any(test, feature = "test-support"))]
     crate::ast::record_parse_path(path);
     let parsed_go = http::parse_go(source);
+    let reads = reads::extract(path, parsed_go.as_ref(), source);
     let routes = parsed_go
         .as_ref()
         .map(|tree| http::extract_from_tree(tree, source))
@@ -47,6 +52,10 @@ fn parse_go_file(
         .unwrap_or_default();
     let http_calls = super::http_evidence::call_paths_from_facts(&http_call_facts);
     LangFileFacts {
+        go_embeds: parsed_go
+            .as_ref()
+            .map(|tree| embed::patterns(tree, source))
+            .unwrap_or_default(),
         go_types: parsed_go
             .as_ref()
             .and_then(|tree| super::go_interfaces::extract(tree, source))
@@ -55,6 +64,8 @@ fn parse_go_file(
             .as_ref()
             .and_then(|tree| super::correspondence_symbols::go_names(tree, source))
             .map(Box::new),
+        runtime_files: reads.files,
+        runtime_dirs: reads.dirs,
         path: path.to_path_buf(),
         package,
         module,
@@ -78,29 +89,32 @@ fn exclude_nested_go_modules(
     roots: &[PathBuf],
     all_files: &[PathBuf],
 ) -> Vec<PathBuf> {
-    let go_mod_dirs: Vec<PathBuf> = all_files
+    let manifests: std::collections::HashSet<_> = all_files
         .iter()
-        .filter(|path| path.file_name().and_then(|name| name.to_str()) == Some("go.mod"))
-        .filter_map(|path| path.parent().map(Path::to_path_buf))
+        .filter(|path| path.ends_with("go.mod"))
+        .filter_map(|path| path.parent())
         .collect();
     files
         .into_iter()
-        .filter(|path| {
-            let Some(owner) = roots
-                .iter()
-                .filter(|root| path.starts_with(root))
-                .max_by_key(|root| root.components().count())
-            else {
-                return false;
-            };
-            !go_mod_dirs.iter().any(|dir| {
-                path.starts_with(dir)
-                    && dir.starts_with(owner)
-                    && dir != owner
-                    && !roots.iter().any(|root| root == dir)
-            })
-        })
+        .filter(|path| in_module(path, roots, |dir| manifests.contains(dir)))
         .collect()
+}
+
+/// The nearest configured root or module boundary determines ownership.
+pub(super) fn in_module(
+    path: &Path,
+    roots: &[PathBuf],
+    has_manifest: impl Fn(&Path) -> bool,
+) -> bool {
+    for dir in path.ancestors().skip(1) {
+        if roots.iter().any(|root| root == dir) {
+            return true;
+        }
+        if has_manifest(dir) {
+            return false;
+        }
+    }
+    false
 }
 
 fn extract_go_imports(source: &str, in_code: &dyn Fn(usize) -> bool) -> Vec<String> {

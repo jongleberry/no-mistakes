@@ -181,7 +181,7 @@ fn options(c: &mut Cursor<'_>) -> bool {
 fn option(c: &mut Cursor<'_>) -> bool {
     c.name()
         && c.token(Token::Eq)
-        && (signed_integer(c)
+        && (c.signed_number()
             || c.string()
             || c.identifier()
             || ["ON", "OFF", "TRUE", "FALSE"].iter().any(|w| c.word(w)))

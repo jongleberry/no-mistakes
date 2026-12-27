@@ -7,6 +7,7 @@ pub(super) type Scope = BTreeMap<String, (Binding, u32)>;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Binding {
+    DjangoPackage,
     Module(Driver),
     Connect(Driver),
     Connection(Driver),
@@ -14,9 +15,10 @@ pub(super) enum Binding {
     Transaction,
 }
 
-pub(super) fn module_driver(module: &str) -> Option<Driver> {
+fn module_driver(module: &str) -> Option<Driver> {
     match module {
         "psycopg" => Some(Driver::Psycopg),
+        "django.db" => Some(Driver::Django),
         "psycopg2" => Some(Driver::Psycopg2),
         _ => None,
     }
@@ -52,14 +54,22 @@ fn writes_tracked_object(mut target: &Expr, names: &Scope) -> bool {
 }
 
 pub(super) fn retain_factories(names: &mut Scope) {
-    names.retain(|_, (binding, _)| matches!(binding, Binding::Module(_) | Binding::Connect(_)));
+    names.retain(|_, (binding, _)| {
+        matches!(
+            binding,
+            Binding::DjangoPackage
+                | Binding::Module(_)
+                | Binding::Connect(_)
+                | Binding::Connection(Driver::Django)
+        )
+    });
 }
 
 pub(super) fn import(
     names: &mut Scope,
     aliases: &[Alias],
     from_import: bool,
-    from_driver: Option<Driver>,
+    from_module: Option<&str>,
 ) {
     for alias in aliases {
         let original = alias.name.as_str();
@@ -72,7 +82,12 @@ pub(super) fn import(
             |name| name.as_str(),
         );
         names.remove(local);
-        let binding = match (from_import, from_driver, original) {
+        let binding = match (from_import, from_module.and_then(module_driver), original) {
+            (true, _, "db") if from_module == Some("django") => Binding::Module(Driver::Django),
+            (true, Some(Driver::Django), "connection") => Binding::Connection(Driver::Django),
+            (true, Some(Driver::Django), _) => continue,
+            // A dotted import binds its package unless it has an explicit alias.
+            (false, _, "django.db") if alias.asname.is_none() => Binding::DjangoPackage,
             (false, _, _) => {
                 let driver = module_driver(original).or_else(|| {
                     alias
@@ -96,12 +111,15 @@ pub(super) fn import(
 pub(super) fn resolve(expression: &Expr, names: &Scope) -> Option<Binding> {
     match expression {
         Expr::Name(name) => names.get(name.id.as_str()).map(|&(kind, _)| kind),
-        Expr::Attribute(attr) if attr.attr.as_str() == "connect" => {
-            match resolve(&attr.value, names)? {
-                Binding::Module(driver) => Some(Binding::Connect(driver)),
-                _ => None,
+        Expr::Attribute(attr) => match (resolve(&attr.value, names)?, attr.attr.as_str()) {
+            (Binding::DjangoPackage, "db") => Some(Binding::Module(Driver::Django)),
+            (Binding::Module(Driver::Django), "connection") => {
+                Some(Binding::Connection(Driver::Django))
             }
-        }
+            (Binding::Module(Driver::Django), _) => None,
+            (Binding::Module(driver), "connect") => Some(Binding::Connect(driver)),
+            _ => None,
+        },
         Expr::Call(call) => {
             if let Some(Binding::Connect(driver)) = resolve(&call.func, names) {
                 return Some(Binding::Connection(driver));

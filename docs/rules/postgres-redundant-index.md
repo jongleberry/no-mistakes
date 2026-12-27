@@ -31,6 +31,14 @@ quoted name as written, an unquoted name in lower case. `ON "Kept"` and
 `ON Kept` are different tables; `ON Folded` and `ON folded` are one. The same
 reading decides whether a `DROP TABLE` or `DROP INDEX` removes an index.
 
+<!-- cspell:ignore dbmate -->
+
+Migration replay skips rollback SQL until the next Up marker or the end of
+the file. It recognizes Goose (`-- +goose Down`), dbmate (`-- migrate:down`),
+sql-migrate (`-- +migrate Down`) and node-pg-migrate (`-- down migration`).
+A `SET search_path` in Down no longer hides repeated index or function
+definitions in Up. SQL statement policies still check the rollback setting.
+
 ## Valid example
 
 ```sql

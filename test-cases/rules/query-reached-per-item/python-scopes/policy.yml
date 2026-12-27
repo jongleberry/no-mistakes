@@ -1,0 +1,10 @@
+tests:
+  python: { packages: [py] }
+effects:
+  database:
+    targets:
+      - { module: db, export: query }
+rules:
+  - rule: query-reached-per-item
+    scope: repository
+    options: { languages: [python], effects: [database] }

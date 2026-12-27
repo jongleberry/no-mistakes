@@ -48,15 +48,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
-          "file": "released_order.go",
-          "import": "tx.Begin",
-          "line": 207,
-          "message": "Could not prove which pgxpool pool `tx.Begin` acquires from, so its checkout is not tracked",
-          "rule": "postgres-held-client-imported-calls",
-          "sourceLine": "tx, err := tx.Begin(ctx) // unproven",
-          "target": "unanalyzable"
-        },
-        {
           "file": "undecided.go",
           "import": "<dynamic>.Begin",
           "line": 102,
@@ -681,15 +672,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "external-call"
         },
         {
-          "file": "released_order.go",
-          "import": "tx.Begin",
-          "line": 207,
-          "message": "Could not prove which pgxpool pool `tx.Begin` acquires from, so its checkout is not tracked",
-          "rule": "postgres-held-client-imported-calls",
-          "sourceLine": "tx, err := tx.Begin(ctx) // unproven",
-          "target": "unanalyzable"
-        },
-        {
           "file": "undecided.go",
           "import": "<dynamic>.Begin",
           "line": 102,
@@ -951,15 +933,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "Could not resolve imported helper `digest` while holding a pgxpool connection",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "return digest(pool, \"https://example.com/digest\") // reported",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "released_order.go",
-          "import": "tx.Begin",
-          "line": 207,
-          "message": "Could not prove which pgxpool pool `tx.Begin` acquires from, so its checkout is not tracked",
-          "rule": "postgres-held-client-imported-calls",
-          "sourceLine": "tx, err := tx.Begin(ctx) // unproven",
           "target": "unanalyzable"
         },
         {

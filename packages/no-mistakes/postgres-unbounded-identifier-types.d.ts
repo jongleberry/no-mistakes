@@ -27,6 +27,7 @@ export interface PostgresNoUnboundedSqlIdentifierOptions {
   excludeExecutorNames?: string[];
   executorFactoryNames?: string[];
   executorTypeNames?: string[];
+  /** Each name selects an exact export or dotted member path such as sql.unsafe. */
   trustedSqlTags?: { module: string; name: string }[];
   finiteDomainAssertions?: { name: string; argument: number }[];
   identifierValidators?: PostgresSqlIdentifierValidator[];

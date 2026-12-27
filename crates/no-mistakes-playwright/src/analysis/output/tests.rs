@@ -24,6 +24,7 @@ fn text_printers_cover_routes_and_selectors() {
             uncovered_fetch_apis: 0,
         },
         routes: vec![CoverageRoute {
+            unresolved_mount: None,
             possible_tests: Vec::new(),
             route: "/missing".to_string(),
             file: "web/app/missing/page.tsx".to_string(),

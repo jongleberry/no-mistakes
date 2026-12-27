@@ -228,6 +228,7 @@ fn inventory_migrates_only_matching_routine_sites() {
 #[test]
 fn repeated_tests_of_unwritten_values_agree() {
     for (fixture, snapshot) in [
+        ("search-length-checks", "search_length_checks"),
         ("correlated-appends", "correlated_appends"),
         ("correlated-appends-issue", "correlated_appends_issue"),
     ] {
@@ -264,4 +265,53 @@ fn fresh_fragments_and_closed_projections_keep_their_lock_sites() {
     assert_eq!(gaps.len(), 4);
     assert!(gaps.iter().all(|g| g["file"] == "src/opaque.ts"));
     insta::assert_snapshot!("harbor", String::from_utf8(output.stdout).unwrap());
+}
+
+#[test]
+fn bounded_search_preserves_locks_and_rejects_dynamic_sql() {
+    let report = |fixture| {
+        let repo = saved_fixture::materialize("postgres-lock-inventory", fixture);
+        let output = inventory(repo.path(), "2").output().unwrap();
+        serde_json::from_slice::<Value>(&output.stdout).unwrap()
+    };
+    let reads = report("search");
+    assert_eq!(reads["sites"], serde_json::json!([]));
+    assert_eq!(reads["unanalyzed"], serde_json::json!([]));
+
+    let locks = report("search-locks");
+    // One lock before and after for lengths 0..=8, and 0+1+2+3+4 inside.
+    assert_eq!(
+        locks["counts"],
+        serde_json::json!({
+            "for-share": 9, "for-update": 9, "for-key-share": 10
+        })
+    );
+    let gaps = locks["unanalyzed"].as_array().unwrap();
+    assert_eq!(
+        gaps.iter()
+            .map(|gap| gap["line"].as_u64().unwrap())
+            .collect::<Vec<_>>(),
+        [36, 37]
+    );
+}
+
+#[test]
+fn paged_selects_keep_branch_locks_and_unknown_suffixes() {
+    let repo = saved_fixture::materialize("postgres-lock-inventory", "paged");
+    let output = inventory(repo.path(), "2").output().unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+    let gaps = report["unanalyzed"].as_array().unwrap();
+    assert_eq!(
+        gaps.iter()
+            .map(|gap| gap["line"].as_u64().unwrap())
+            .collect::<Vec<_>>(),
+        [41, 48]
+    );
+    let sites = report["sites"].as_array().unwrap();
+    assert!(!sites.is_empty());
+    assert!(sites
+        .iter()
+        .all(|site| site["line"] == 34 && site["category"] == "for-update"));
+    insta::assert_snapshot!("paged", String::from_utf8(output.stdout).unwrap());
 }

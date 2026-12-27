@@ -191,3 +191,25 @@ fn unowned_dependency_does_not_seed_project_consumers() {
     assert!(output.status.success(), "{output:?}");
     assert_eq!(stdout(&output).trim(), "unrelated.test.ts");
 }
+
+#[test]
+fn shared_project_spec_connects_login_to_checkout_through_the_guest_project() {
+    let root = fixture("shared-project-spec");
+    let output = run(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--root",
+        root.to_str().unwrap(),
+        "--changed-file",
+        "login.spec.ts",
+        "--format",
+        "paths",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    // Member and guest share a file, so file traversal reaches both projects.
+    assert_eq!(
+        stdout(&output).lines().collect::<Vec<_>>(),
+        ["checkout.spec.ts", "login.spec.ts", "shared.spec.ts"]
+    );
+}

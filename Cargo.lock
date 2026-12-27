@@ -379,6 +379,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "configparser"
+version = "3.3.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "40f747c3de33d741432bfc02fcdf4ab8f7cf790fac607621c0231a5e00716b61"
+
+[[package]]
 name = "console"
 version = "0.16.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1672,6 +1678,7 @@ dependencies = [
  "apple-plist",
  "clap",
  "codspeed-criterion-compat",
+ "configparser",
  "ctor",
  "dashmap",
  "directories",
@@ -1736,6 +1743,7 @@ dependencies = [
  "serde_json",
  "serde_path_to_error",
  "serde_yaml",
+ "shlex",
  "signal-hook",
  "spdx",
  "sqlparser",
@@ -1925,6 +1933,7 @@ dependencies = [
  "serde",
  "serde_json",
  "serde_yaml",
+ "url",
 ]
 
 [[package]]
@@ -2186,6 +2195,7 @@ dependencies = [
  "tree-sitter-c-sharp",
  "tree-sitter-go",
  "tree-sitter-swift",
+ "url",
 ]
 
 [[package]]

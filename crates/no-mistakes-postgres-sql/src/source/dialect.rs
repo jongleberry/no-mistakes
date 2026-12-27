@@ -141,7 +141,8 @@ impl Dialect for PostgresSourceDialect {
         &self,
         parser: &mut Parser,
     ) -> Option<Result<sqlparser::ast::Statement, ParserError>> {
-        ddl::parse(parser)
+        crate::parse::ddl_compat::column_settings(parser)
+            .or_else(|| ddl::parse(parser))
             .or_else(|| table_ddl::parse(parser))
             .or_else(|| create::parse(parser))
             .or_else(|| utility::parse(parser))

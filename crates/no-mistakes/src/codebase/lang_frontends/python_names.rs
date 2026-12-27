@@ -10,6 +10,15 @@ mod exports;
 
 #[derive(Default)]
 pub(super) struct Names {
+    pub(super) targets: BTreeSet<StringTarget>,
+    pub(super) routes: Vec<super::super::http_evidence::NativeRouteFact>,
+    mock_args: BTreeMap<u32, MockArgs>,
+    alias_guards: BTreeMap<String, Vec<StarGuard>>,
+    imported_routes: Vec<(Router, super::super::http_evidence::NativeRouteFact)>,
+    gaps: BTreeSet<StringTarget>,
+    enqueues: BTreeMap<usize, (String, usize, bool)>,
+    workers: BTreeMap<usize, (String, usize)>,
+    task_names: BTreeMap<String, String>,
     incomplete_calls: bool,
     functions: BTreeMap<String, usize>,
     classes: Vec<String>,
@@ -55,6 +64,15 @@ pub(super) fn link(
 ) {
     exports::gaps(facts, names, modules, gaps);
     for (source, scope) in names {
+        link_routes(facts, names, modules, source, scope, gaps);
+        gaps.extend(
+            scope
+                .gaps
+                .iter()
+                .filter(|gap| gap.visible(modules, names, source))
+                .map(|gap| (source.clone(), gap.value.clone())),
+        );
+        link_tasks(facts, names, modules, source, scope);
         let imports = scope.lines.iter().map(|((module, name), line)| {
             (source, name, std::slice::from_ref(module), *line, false)
         });
@@ -172,3 +190,8 @@ fn declaration(
 }
 
 include!("python_modules.rs");
+
+include!("python_imported_routes.rs");
+
+include!("python_string_targets.rs");
+include!("python_tasks.rs");

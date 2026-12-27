@@ -43,7 +43,7 @@ pub(super) fn collect_suggested_tests(
         let names = declared.into_iter().flatten().map(|(name, _, _)| name);
         let names: BTreeSet<_> = names.collect();
         for name in &names {
-            unread.add(file, name, known);
+            unread.add_suggestion(file, name, known);
         }
     }
     let mut out: Vec<TestSuggestion> = tests

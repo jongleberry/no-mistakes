@@ -1,5 +1,10 @@
 # `postgres-lock-written-rows-only`
 
+The rule checks transactions in JavaScript and TypeScript. At maximum
+effort it also checks Rust calls through configured SQLx executors.
+Only `row-lock-in-trigger-function` checks standalone SQL files selected
+by `sqlInclude`.
+
 <!-- cspell:ignore xact hashtext hashtextextended -->
 
 Opt-in PostgreSQL transaction lock checks. Findings point at the lock statement;

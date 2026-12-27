@@ -27,6 +27,9 @@ then not proven.
 
 A child imported through a named re-export can list the barrel in
 `children[].file` while its fetch still sets `inheritedFromChildren.hasFetch`.
+With `export * from "./Leaf"`, the child can still appear in `children` while
+its fetch is missing from inherited traits. If the signal is absent, check
+the child directly before ruling out a fetch.
 
 Node API: `reactAnalyze(options)` returns the components. Set
 `includeDiagnostics: true` for `{ components, incompleteFiles }`.

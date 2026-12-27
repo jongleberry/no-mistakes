@@ -1,5 +1,5 @@
 //! Diagnose unsupported migration syntax over prepared schema facts.
-use no_mistakes_postgres_engine::{unanalyzable_schema::statements_except, SqlSchemaFileFacts};
+use no_mistakes_postgres_engine::{unanalyzable_schema::statements_with_gaps, SqlSchemaFileFacts};
 use no_mistakes_rule_kernel::{
     file_diagnostics::{AnalysisDiagnostics, Unanalyzable},
     finding::RuleFinding,
@@ -64,8 +64,15 @@ pub fn append_diagnostics(
         })
         .map(|event| event.position())
         .collect::<std::collections::BTreeSet<_>>();
-    for (line, head, advisory_by_default) in statements_except(
+    let gaps = match rule_id {
+        "postgres-identifier-length"
+        | "postgres-sql-statement-policy"
+        | "postgres-idempotent-insert" => file.script_gaps(),
+        _ => &file.unanalyzable_statements,
+    };
+    for (line, head, advisory_by_default) in statements_with_gaps(
         file,
+        gaps,
         rule_id == "postgres-generated-column-predicates",
         |site| moves.contains(&site) || applied.is_some_and(|sites| sites.contains(&site)),
     ) {
@@ -77,17 +84,34 @@ pub fn append_diagnostics(
         };
         output.unanalyzable(
             policy,
-            RuleFinding { causes: Vec::new(),
+            RuleFinding {
+                causes: Vec::new(),
                 rule: rule_id.to_owned(),
                 file: rel.to_owned(),
                 line,
-                message: format!(
-                    "{rel}:{line}: SQL statement `{head}` could not be analyzed for {rule_id} (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line {rule_id}: reason`, or set options.unanalyzable to advise or ignore"
-                ),
+                message: diagnostic(rel, line, head, rule_id),
                 import: None,
                 target: Some(head.to_owned()),
                 uncovered_lines: Vec::new(),
             },
         );
     }
+}
+
+fn diagnostic(rel: &str, line: usize, head: &str, rule_id: &str) -> String {
+    format!(
+        "{rel}:{line}: SQL statement `{head}` could not be analyzed for {rule_id} (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line {rule_id}: reason`, or set options.unanalyzable to advise or ignore"
+    )
+}
+
+/// Match the complete generated diagnostic, retaining a configured message
+/// prefix. A rule may also report a real violation at this very same site.
+pub fn parse_gap(finding: &RuleFinding) -> Option<(&str, &str)> {
+    let head = finding.target.as_deref()?;
+    if !RULE_IDS.contains(&finding.rule.as_str()) || !finding.message.contains("SQL statement `") {
+        return None;
+    }
+    let generated = diagnostic(&finding.file, finding.line, head, &finding.rule);
+    let prefix = finding.message.strip_suffix(&generated)?;
+    Some((head, prefix))
 }

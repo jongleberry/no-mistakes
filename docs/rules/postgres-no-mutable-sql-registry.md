@@ -1,5 +1,7 @@
 # `postgres-no-mutable-sql-registry`
 
+Embedded SQL is supported in JavaScript and TypeScript.
+
 ## Why and when
 
 Use this when one module exports `const tables = {}` and another assigns

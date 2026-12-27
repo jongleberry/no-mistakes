@@ -172,6 +172,14 @@ constraints can prevent replay from matching an original key.
 
 ## Options and defaults
 
+<!-- cspell:ignore dbmate -->
+
+Migration replay skips rollback SQL until the next Up marker or the end of
+the file. It recognizes Goose (`-- +goose Down`), dbmate (`-- migrate:down`),
+sql-migrate (`-- +migrate Down`) and node-pg-migrate (`-- down migration`).
+A `SET search_path` in Down no longer hides repeated index or function
+definitions in Up. SQL statement policies still check the rollback setting.
+
 Set `detectRepeatedDefinitions: true` to review repeated top-level index
 or function definitions across selected migration files. This option applies
 only in SQL-file mode (`useSchemaCatalog: false`); combining it with

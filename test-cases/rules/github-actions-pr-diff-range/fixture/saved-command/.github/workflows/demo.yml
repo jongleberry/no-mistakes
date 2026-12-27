@@ -1,0 +1,15 @@
+on: pull_request
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo 'pnpm exec nx affected --target=test --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}' > run.sh
+          bash run.sh
+      - run: |
+          echo 'pnpm exec nx affected --target=test --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}' | tee check.sh
+          bash check.sh
+      - run: |
+          echo 'pnpm exec nx affected --target=test --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}' > example.txt
+      - run: |
+          echo 'pnpm exec nx affected --target=test --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}' 3>&1 >/dev/fd/3 | sh

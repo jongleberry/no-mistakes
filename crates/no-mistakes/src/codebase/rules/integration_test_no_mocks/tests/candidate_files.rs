@@ -212,10 +212,11 @@ fn every_entry_uses_the_projects_loaded_for_the_request() {
     let files = VisiblePathSnapshot::new(&root).paths_for(&root);
     let findings = |config: &NoMistakesConfig| check_with_files(&root, config, &files).unwrap();
 
-    config.runner_projects = runner_projects(&root, &config, &files);
+    let tsconfig = crate::codebase::test_discovery::resolve_tsconfig_lossy(&root, &files);
+    config.runner_projects = runner_projects(&root, &config, &files, &tsconfig);
     assert!(!findings(&config).is_empty());
 
     // The runner config is still on disk, so a second read would find it.
-    config.runner_projects = runner_projects(&root, &config, &[]);
+    config.runner_projects = runner_projects(&root, &config, &[], &tsconfig);
     assert!(findings(&config).is_empty());
 }

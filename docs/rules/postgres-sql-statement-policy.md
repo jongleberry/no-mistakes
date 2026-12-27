@@ -1,5 +1,10 @@
 # `postgres-sql-statement-policy`
 
+The rule checks SQL files selected by `sqlInclude`. For JavaScript and
+TypeScript, configure executors or enable `reportRawSqlLiterals`. At
+maximum effort the rule also checks Rust calls through configured SQLx
+executors.
+
 ## Why and when
 
 Configured Rust SQLx literals use the same statement checks as SQL files.
@@ -7,6 +12,8 @@ Dynamic SQL and unrelated functions named `query` cannot establish a violation.
 
 Statement kinds come from SQL statements, not comment banners or identifiers
 containing words such as `table`. Findings point to their own statement.
+Column storage, compression, statistics and option changes count as `ALTER TABLE`
+even when they leave the recorded schema facts unchanged.
 
 Use this rule on seed, config, or runtime SQL directories where schema DDL must
 remain in migrations and the file's allowed purpose should be machine-checked.

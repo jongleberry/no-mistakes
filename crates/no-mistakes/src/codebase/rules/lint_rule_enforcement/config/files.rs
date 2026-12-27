@@ -1,6 +1,5 @@
 use super::{Layer, Object};
 use anyhow::{ensure, Context, Result};
-use serde_json::Value;
 
 pub(super) enum Scope {
     All,
@@ -9,7 +8,7 @@ pub(super) enum Scope {
         exclude: Vec<FilePattern>,
     },
     // A glob outside the supported subset only affects rules in this layer.
-    Unknown,
+    Unknown(String),
 }
 
 pub(super) struct FilePattern {
@@ -46,19 +45,26 @@ impl Scope {
                 .map(Vec::as_slice)
                 .context("expected excludeFiles array")
         })?;
-        let compile = |values: &[Value]| -> Result<Option<Vec<FilePattern>>> {
-            values
-                .iter()
-                .map(|value| {
-                    let pattern = value.as_str().context("expected literal file pattern")?;
-                    compile_pattern(pattern, flat)
-                })
-                .collect()
-        };
-        match (compile(files)?, compile(exclude)?) {
-            (Some(include), Some(exclude)) => Ok(Self::Patterns { include, exclude }),
-            _ => Ok(Self::Unknown),
+        let mut unsupported = None;
+        let mut include = Vec::new();
+        let mut excluded = Vec::new();
+        for (values, patterns) in [(files.as_slice(), &mut include), (exclude, &mut excluded)] {
+            for value in values {
+                let pattern = value.as_str().context("expected literal file pattern")?;
+                let Some(compiled) = compile_pattern(pattern, flat)? else {
+                    unsupported.get_or_insert(pattern);
+                    continue;
+                };
+                patterns.push(compiled);
+            }
         }
+        if let Some(pattern) = unsupported {
+            return Ok(Self::Unknown(pattern.to_owned()));
+        }
+        Ok(Self::Patterns {
+            include,
+            exclude: excluded,
+        })
     }
 }
 

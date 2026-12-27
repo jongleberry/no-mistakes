@@ -13,6 +13,14 @@ maintaining a private script or a hand-reviewed diff.
 It extracts configured finite string sets and reports missing, stale, empty, or
 non-static members according to the selected comparison mode.
 
+## A single field can define the inventory
+
+For `type Ticket = { state: 'new' | 'ready'; urgency: 'high' | 'low' }`,
+selecting `state` compares only `new` and `ready`. Adding `done` to that field
+without updating the registry produces a finding. Changing `urgency` has no
+effect. The same comparison works for a required field on an interface.
+An optional field or a field that includes `string` is unanalyzable.
+
 ## Valid example
 
 Two configured `STATUS` arrays containing the same static values pass an
@@ -62,6 +70,22 @@ says so instead of reporting `archived` as missing or passing:
 import { ARCHIVED } from './shared';
 export const STATUS = ['open', 'closed', ARCHIVED] as const;
 ```
+
+For example, a channel list can include a web client that cannot create content
+through OAuth. Both aliases below select only `api` and `mcp`, so either can
+be compared with the list of OAuth channels.
+
+```ts
+const channels = ["api", "mcp", "web"] as const;
+type Channel = (typeof channels)[number];
+type Picked = Extract<Channel, "api" | "mcp">;
+type Left = Exclude<Channel, "web">;
+```
+
+`Extract` keeps shared members and `Exclude` removes them. The rule needs
+both sets even when the utilities are nested. For example,
+`Extract<Channel, string>` leaves the comparison unanalyzable because
+`string` does not list its members.
 
 An array nested under a registry key, such as `{ a: ['oak', 'ash'] }`, is
 unanalyzable for both property extractors. Neither can safely treat the list

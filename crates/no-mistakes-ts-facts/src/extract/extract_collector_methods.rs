@@ -1,3 +1,5 @@
+include!("extract_actual.rs");
+
 fn visit_call_expression_with_imports(collector: &mut ImportCollector, call: &CallExpression<'_>) {
     if let Expression::StaticMemberExpression(member) =
         crate::syntax_helpers::unwrap_ts_wrappers(&call.callee)
@@ -6,6 +8,7 @@ fn visit_call_expression_with_imports(collector: &mut ImportCollector, call: &Ca
             collector.has_goto_member = true;
         }
     }
+    record_actual_load(collector, call);
     record_immediate_call(collector, &call.callee);
     collector.mark_call_namespace_head(&call.callee);
     if !record_require_import(collector, call) {

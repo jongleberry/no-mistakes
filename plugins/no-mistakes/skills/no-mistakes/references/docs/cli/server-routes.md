@@ -40,7 +40,15 @@ verbs at `/park/owls`. Mount named children with `route("/park", birds)`.
 Use literal paths, local string constants or imported strings. Named
 re-exports work for paths, handlers and child apps. Keep the exporting
 files in configured scope even when using `--filter` to select route files.
-Use `app.use(factory())` for custom middleware. In verb position, calls
+Use `app.use(factory())` for custom middleware. For `app.use(paths.fromBase(), handler)`,
+return a literal or a top-level string constant from an imported zero-argument
+helper, or use a local factory that returns a literal path builder. The
+constant can use `as const` or `satisfies` and remains visible after a
+`declare module` block. Overloads use the implementation. For same-file
+builders, pass the literal directly to avoid an unresolved path warning.
+A template with substitutions or a reassigned builder (including a named
+default export) warns at the call and leaves that route out. Unknown middleware
+factories keep `/*` without a warning. In verb position, calls
 to factories imported from `hono/*` or `@hono/*` count as handlers, including
 aliased imports. An uncertain call keeps the current path with a warning.
 Use an explicit path to disambiguate it. Known string builders and unresolved
@@ -58,3 +66,13 @@ The router declaration can be exported. Chaining also works, as in
 When checking a GET registration, look for the handler. A direct one-argument
 Express or unknown receiver lookup such as `fields.get("shade")` contributes
 no route. A chained `router.route("/cloth").get(list)` has a handler.
+
+For Express, include the path constants, barrel files and router factories
+in the configured route sources. Use a string or a template without
+substitutions for an imported path. In a factory, assign the router to a
+local constant and return it directly. Check warnings at the mount before
+assuming a child is reachable without a prefix.
+
+Use a literal or an imported string constant for a mount prefix. An opaque
+property or call such as `config.apiPrefix` or `getPrefix()` can also be
+middleware. Without path evidence, `use()` keeps the child at `/` silently.

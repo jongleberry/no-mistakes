@@ -719,6 +719,84 @@ stay on the TypeScript path.
   per-item calls in that file; selector-narrowed entries (`callee`, `function`,
   `line`) apply only to matching calls.
 
+In Go and Python ordinary built-in calls stay clean unless a binding shadows them. Their arguments
+are still checked, as are calls inside supported callbacks. A one-hop helper
+containing only clean calls also stays clean.
+
+- In Python, a direct absolute import such as `from db import query as fetch`
+  lets `fetch(item)` match `{ module: db, export: query }`. The finding and
+  `allow.callee` keep the spelling `fetch`. Uses before the import in source
+  order stay unproven, including callback arguments. When only `db.query`
+  is configured, `from db import lookup as fetch` makes `fetch(item)` clean
+  just like `db.lookup(item)`. The target matches the exported name, even
+  if the module internally aliases another function. A shared prefix does
+  not establish a module match. For `from db.helpers import fetch`,
+  configuring only `db.query` leaves `fetch(item)` unproven, including
+  through a helper or a named sorting callback. A target for
+  `db.helpers.fetch` proves the call. Calls on a list, dict, set or
+  string literal and on a local name bound once to such a value can be
+  recognized as built-in methods. A parameter named `out` alone does not
+  establish that `out.append` is a list method. Class members can shadow
+  imported names in the class body. Methods look up bare names outside that
+  namespace. Calling an async helper constructs a coroutine, so a query
+  inside the helper stays unproven unless the caller directly awaits it.
+  Calling a generator helper also leaves its body deferred. A known list's
+  `sort(key=query)` runs the key callback for each element, so a named
+  import or lambda can still establish an effect. A keyword mapping such as
+  `values.sort(**options)` can hide the key callback and stays unproven.
+  Python `map` and `filter`
+  construct iterators. Their callbacks stay unproven until execution can be
+  established. A generator expression evaluates its outer iterable at
+  construction, but defers its body. Direct synchronous consumers such as
+  `sum`, `any`, `all`, `list` or a known string's `join`, and positional
+  expansion such as `gather(*(query(i) for i in ids))`, run
+  the body immediately. For direct generator expressions, the rule also
+  follows `for` and comprehension sources, `yield from`, membership tests,
+  unpacking, single iterable arguments to `min` or `max`, a known list's
+  `extend`, and set and dictionary updates. Storing or returning a generator
+  leaves execution unproven, as does passing it to a shadowed consumer.
+  Explicit iterator advances (`next`,
+  `anext`) can resume unknown generator code. These and dynamic `exec` and
+  `eval` calls remain unproven. Lambda parameters and assignment
+  expressions in the body can shadow imports within the lambda. Assignments
+  in default arguments bind in the enclosing scope.
+  Nested writes through `global` or `nonlocal` prevent a unique import
+  match. A callback that yields constructs a generator, so the callback
+  body stays unproven.
+- In Go, import paths identify supported standard library functions, including
+  aliases such as `import f "fmt"` followed by `f.Sprint(item)`. A function
+  or variable in another visible file of the same package can shadow a
+  built-in, even if the rule excludes that file from reports. A package
+  constant, variable or type passed as an argument alone does not imply
+  a callback. Local bindings such as parameters and range variables take
+  precedence over a package function of the same name in that scope.
+  A local declaration with an explicit function type or a function
+  literal in a `:=` or `var` declaration can still represent a callback. A Go method named `len` does not shadow the built-in.
+  When a sibling is unreadable, even if excluded from reports, ordinary
+  built-in calls in the directory stay unproven because that file could
+  shadow them. A test file does not shadow production code. Formatting
+  and string operations stay clean. Calls through I/O packages such as
+  `database/sql` and `net/http`, and higher-order calls such as
+  `sort.Slice(items, store.Less)`, `strings.ContainsFunc` and `rand.Shuffle`,
+  still need a configured target or follow
+  `options.unanalyzable`. This includes `sort.Sort` and `heap.Init`, which
+  invoke interface methods, and operations such as `slices.Collect` that
+  execute iterator functions. JSON encoding and decoding can invoke custom
+  methods. Calls such as `json.Marshal(value)` therefore need proof, while
+  `json.Valid(data)` stays clean. Configured effect targets take priority.
+
+These bindings do not identify implicit calls to user code through ordinary
+formatting or conversion. When debugging a missing query, inspect custom
+Python `__str__` or `__len__` methods and Go `String`, `Format` or `Error`
+methods. For `errors.Is` and `errors.As`, inspect custom `Is`, `As` or
+`Unwrap` methods. For `fmt.Sscan`, `fmt.Sscanf` and `fmt.Sscanln`,
+inspect custom `Scan` methods. These implicit calls can hide queries.
+For a local list's `extend(iterator)`, inspect the source of the
+iterator. The rule can miss a query in a generator passed by name and
+consumed implicitly. For `values.sort()`, inspect the elements' `__lt__`
+methods. To make a database effect visible, call the configured target
+explicitly before formatting the result.
+
 See the saved fixtures in
 `test-cases/rules/query-reached-per-item/language-call-policy/` and the unit
 suite under `crates/no-mistakes/src/codebase/rules/query_reached_per_item/languages/tests/`

@@ -32,6 +32,7 @@ pub struct DepGraph {
     playwright_owners: OnceLock<playwright_ownership::NestedOwners>,
     effective_edges: OnceLock<crate::edge_index::SetupEdgeOverlay<NodeId, EdgeKind>>,
     test_runtime: OnceLock<TestRuntimeEdges>,
+    pub(crate) implicit_initializers: std::collections::BTreeMap<PathBuf, std::collections::BTreeSet<PathBuf>>,
     pub(crate) go: go_graph_facts::GoGraphFacts,
     /// What the Swift facts behind these edges could not read.
     pub(crate) swift_warnings: Vec<crate::swift_api::SwiftWarning>,

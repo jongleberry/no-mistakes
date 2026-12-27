@@ -1,3 +1,4 @@
+mod retry;
 use super::{normalize_copy_data, normalize_table_queries, PostgresParseError};
 use sqlparser::ast::Statement;
 use sqlparser::dialect::PostgreSqlDialect;
@@ -30,21 +31,18 @@ impl<'a> PreparedSql<'a> {
         }
     }
 
-    pub(crate) fn recover_statements(
-        &self,
-        sql: &str,
-        plans: bool,
-    ) -> Vec<super::LocatedStatement> {
-        // Retain the lenient tokenizer's original stream only when strict tokenization failed.
-        let original = (plans && self.tokens().is_empty()).then_some(&self.recovered_tokens);
-        super::lenient::parse_with_normalized_sources(
-            sql,
-            self.normalized(),
-            false,
-            true,
-            false,
-            original,
-        )
+    /// Map rewritten token spans back before building any AST or source facts.
+    pub fn with_mapped_tokens(
+        source: &'a str,
+        rewritten: &str,
+        restore: impl FnMut(&mut TokenWithSpan),
+    ) -> Option<Self> {
+        let retry = PreparedSql::new(rewritten);
+        let mut tokens = retry.located().ok()?.clone();
+        tokens.iter_mut().for_each(restore);
+        let mut original = Self::new(source);
+        original.tokens = OnceCell::from(Ok(tokens));
+        Some(original)
     }
 
     pub(crate) fn plan_statement(&self, start: Location) -> &[TokenWithSpan] {
@@ -172,13 +170,25 @@ impl<'a> PreparedSql<'a> {
     fn located(&self) -> Result<&Vec<TokenWithSpan>, &PostgresParseError> {
         self.tokens
             .get_or_init(|| {
-                let separated = super::distinct_group::separate_distinct_grouping(&self.normalized);
+                let (separated, columns) =
+                    super::distinct_group::prepared_grouping(&self.normalized);
+                // Keep comment-sensitive consumers conservative even with aligned spans.
                 self.source_positions_preserved
                     .set(matches!(separated, Cow::Borrowed(_)));
-                super::operator_boundary::tokenize_with_location(&PostgreSqlDialect {}, &separated)
-                    .map_err(|error| PostgresParseError {
-                        message: error.to_string(),
-                    })
+                let mut tokens = super::operator_boundary::tokenize_with_location(
+                    &PostgreSqlDialect {},
+                    &separated,
+                )
+                .map_err(|error| PostgresParseError {
+                    message: error.to_string(),
+                })?;
+                if !columns.is_empty() {
+                    for token in &mut tokens {
+                        super::operator_boundary::remap(&mut token.span.start, &columns);
+                        super::operator_boundary::remap(&mut token.span.end, &columns);
+                    }
+                }
+                Ok(tokens)
             })
             .as_ref()
     }

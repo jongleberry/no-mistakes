@@ -1225,7 +1225,9 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
-      "warnings": []
+      "warnings": [
+        "postgres-sql-shape-policy: include [\"sql/001.sql\"] matches no supported source files. Check the paths and the languages supported by postgres-sql-shape-policy."
+      ]
     }
   },
   "option_include_keeps_sql": {

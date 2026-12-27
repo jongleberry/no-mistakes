@@ -30,14 +30,14 @@ pub(super) fn recover(
                 return Some(values);
             }
             let binding = visitor.lookup(id.name.as_str())?;
+            let tags = visitor.functions.imported_sql_tags();
             // The declaration's computation hit the forms limit, so reading
             // the variable reproduces that gap inside this computation.
             if binding.variants_limit {
                 crate::embedded::forms_limit::note();
             }
-            // A declaration's body can run after its enclosing SQL changes.
-            // Only immutable primitive values have a stable captured snapshot.
             if visitor.append_crosses_function(id.name.as_str())
+                && !tags.shared_builder(id.span.start)
                 && (binding.condition_key.is_none()
                     || binding.builder_identity.is_some()
                     || binding

@@ -1,0 +1,1 @@
+{"extends":["./base-alpha.json","@lumora/absent"],"compilerOptions":{"moduleResolution":"node10"}}

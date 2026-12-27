@@ -1,4 +1,8 @@
 impl ImportResolverFacade for ScopedImportResolver<'_> {
+    fn possible_custom_conditions(&self, importer: &Path) -> &[String] {
+        self.possible_conditions_for(importer)
+    }
+
     fn custom_conditions(&self, importer: &Path) -> &[String] {
         self.conditions_for(importer)
     }

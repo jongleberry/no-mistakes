@@ -1,5 +1,6 @@
 //! Identify printed scripts read later in the same shell input. This is
 //! separate from display classification: an opaque sink need not be a script.
+use super::redirect::{stdout_fd_state, FdTarget};
 use super::{command_head, word, words, Text, Word};
 use std::cell::OnceCell;
 use std::collections::HashMap;
@@ -33,22 +34,18 @@ impl Reads {
                     .is_some_and(|offset| *offset > dest.offset)
         };
         let mut current = node;
+        // Follow the descriptor inherited from each enclosing scope. For
+        // example, >&2 reaches the file in >file 2>&1 but not 2>&1 >file.
+        let mut stderr = false;
         loop {
-            // An inner stdout redirect overrides the surrounding group.
-            if let Some(redirect) = current
-                .named_children(&mut current.walk())
-                .filter(|child| {
-                    child.kind() == "file_redirect"
-                        && matches!(
-                            super::redirect::redirect_parts(source, *child),
-                            (None | Some("1"), Some(">" | ">>" | ">|" | "&>" | "&>>"))
-                        )
-                })
-                .last()
-            {
-                return redirect
-                    .child_by_field_name("destination")
-                    .is_some_and(|dest| reused(&word::decode(source, dest)));
+            if owns_redirect(current, node) {
+                let state = stdout_fd_state(source, current.named_children(&mut current.walk()));
+                match if stderr { state.fd2 } else { state.fd1 } {
+                    FdTarget::File(dest) => return reused(&word::decode(source, dest)),
+                    FdTarget::Closed | FdTarget::Unknown => return false,
+                    FdTarget::Pipe => stderr = false,
+                    FdTarget::Stderr => stderr = true,
+                }
             }
             let Some(parent) = current.parent() else {
                 return false;
@@ -57,6 +54,7 @@ impl Reads {
                 "redirected_statement" | "compound_statement" | "subshell" | "list" => {
                     current = parent;
                 }
+                "pipeline" if stderr => current = parent,
                 "pipeline" => {
                     for stage in parent.named_children(&mut parent.walk()) {
                         if stage.start_byte() < current.end_byte() || stage.kind() != "command" {
@@ -83,6 +81,19 @@ impl Reads {
             }
         }
     }
+}
+
+// The grammar wraps the entire list in a redirected statement. Earlier
+// operands still inherit the surrounding group's redirects.
+fn owns_redirect(scope: Node<'_>, command: Node<'_>) -> bool {
+    if scope.kind() != "redirected_statement" {
+        return scope.kind() == "command";
+    }
+    scope
+        .child_by_field_name("body")
+        .filter(|body| body.kind() == "list")
+        .and_then(|list| list.named_child(list.named_child_count().saturating_sub(1) as u32))
+        .is_none_or(|last| command.start_byte() >= last.start_byte())
 }
 
 fn last_reads(source: &Text, root: Node<'_>) -> HashMap<String, usize> {

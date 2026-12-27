@@ -53,3 +53,12 @@ export function assigned() { return sql`SELECT id FROM members ${ASSIGNED}`; }
 export function renamed() { return sql`SELECT id FROM members ${RENAMED}`; }
 export function element() { return sql`SELECT id FROM members ${ELEMENT}`; }
 export function assignmentPage() { return sql`SELECT id FROM members LIMIT ${ASSIGNED_PAGE}`; }
+
+import { WRITTEN, STILL_PLAIN, VIA_ALIAS, VIA_DYNAMIC } from "./choices.mts";
+export function written() { return sql`SELECT id FROM members ${WRITTEN}`; }
+export function stillPlain() { return sql`SELECT id FROM members LIMIT ${STILL_PLAIN}`; }
+export function viaAlias() { return sql`SELECT id FROM members ${VIA_ALIAS}`; }
+export function viaDynamic() { return sql`SELECT id FROM members ${VIA_DYNAMIC}`; }
+
+import { WRITTEN_NESTED } from "./choices.mts";
+export function writtenNested() { return sql`SELECT id FROM members ${WRITTEN_NESTED}`; }

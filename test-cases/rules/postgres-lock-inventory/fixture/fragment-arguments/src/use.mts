@@ -88,3 +88,16 @@ export async function assignmentTargets() {
   await query(element()); // GAP
   await query(assignmentPage()); // CLEAN
 }
+
+import { written, stillPlain, viaAlias, viaDynamic } from "./helpers.mts";
+export async function afterWrites() {
+  await query(written()); // GAP
+  await query(stillPlain()); // CLEAN
+  await query(viaAlias()); // GAP
+  await query(viaDynamic()); // GAP
+}
+
+import { writtenNested } from "./helpers.mts";
+export async function afterNestedWrite() {
+  await query(writtenNested()); // GAP
+}

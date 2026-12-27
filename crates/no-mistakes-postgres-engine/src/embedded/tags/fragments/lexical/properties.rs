@@ -3,6 +3,41 @@
 use super::{Binding, Field, FragmentBindings, Key};
 
 impl FragmentBindings {
+    // A write through an alias changes the same object. Resolve after collection
+    // so closures can refer to aliases declared later. Spreads copy own fields
+    // and are not themselves aliases of the source object.
+    pub(in crate::embedded::tags::fragments) fn invalidate(
+        &mut self,
+        mut pending: Vec<(Key, Option<String>)>,
+    ) {
+        let mut seen = crate::fx::FxHashSet::default();
+        while let Some((key, name)) = pending.pop() {
+            if !seen.insert((key.clone(), name.clone())) {
+                continue;
+            }
+            if let Some(aliases) = self.aliases.get(&key) {
+                pending.extend(aliases.iter().map(|source| (source.clone(), name.clone())));
+            }
+            if let Binding::Property(parent, property) = &key.1 {
+                let owner = (key.0, parent.as_ref().clone());
+                let mut search = Search {
+                    facts: self,
+                    remaining: 256,
+                };
+                if let Some(Some(source)) = search.field(&owner, property, false) {
+                    pending.push((source, name.clone()));
+                }
+            }
+        }
+        for (key, name) in seen {
+            if let Some(name) = name {
+                self.written.entry(key).or_default().insert(name);
+            } else {
+                self.opaque.insert(key);
+            }
+        }
+    }
+
     pub(super) fn selected(&self, key: Key, descendants: bool) -> bool {
         if self.keys.contains(&key) {
             return true;
@@ -42,7 +77,8 @@ impl Search<'_> {
                 }
             }
         }
-        if self.facts.opaque.contains(key) {
+        if self.facts.opaque.contains(key) || (descendants && self.facts.written.contains_key(key))
+        {
             return None;
         }
         for source in self.facts.aliases.get(key).into_iter().flatten() {
@@ -75,7 +111,13 @@ impl Search<'_> {
     // field, so an earlier property may still supply it.
     fn field(&mut self, key: &Key, name: &str, required: bool) -> Option<Option<Key>> {
         self.step()?;
-        if self.facts.opaque.contains(key) {
+        if self.facts.opaque.contains(key)
+            || self
+                .facts
+                .written
+                .get(key)
+                .is_some_and(|fields| fields.contains(name))
+        {
             return None;
         }
         if let Some(fields) = self.facts.objects.get(key) {

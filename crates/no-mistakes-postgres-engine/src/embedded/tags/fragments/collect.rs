@@ -30,9 +30,11 @@ pub(in crate::embedded::tags) fn collect_fragment_bindings(
         dependents: FxHashMap::default(),
         helper_names: crate::fx::FxHashMap::default(),
         return_targets: Vec::new(),
+        writes: Vec::new(),
     };
     collector.bindings.collect_imported(program);
     collector.visit_program(program);
+    collector.bindings.invalidate(collector.writes);
     // Build alias edges once, then propagate to closure. A pass cutoff
     // silently reads longer fragment alias chains as bind values.
     let mut pending: Vec<_> = collector.bindings.keys.iter().cloned().collect();
@@ -53,6 +55,7 @@ struct Collector<'t> {
     dependents: FxHashMap<Key, Vec<Key>>,
     helper_names: FxHashMap<u32, Binding>,
     return_targets: Vec<Option<Key>>,
+    writes: Vec<(Key, Option<String>)>,
 }
 
 impl Collector<'_> {
@@ -137,6 +140,12 @@ impl<'a> Visit<'a> for Collector<'_> {
     fn visit_assignment_target(&mut self, target: &AssignmentTarget<'a>) {
         if let AssignmentTarget::AssignmentTargetIdentifier(id) = target {
             self.assigned(id);
+        } else if let Some(member) = target.as_member_expression() {
+            if let Some(read) = Read::of(member.object()) {
+                let name = member.static_property_name().and_then(|name| name.as_str());
+                self.writes
+                    .push((self.bindings.key(&read), name.map(str::to_owned)));
+            }
         }
         walk::walk_assignment_target(self, target);
     }

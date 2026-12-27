@@ -89,3 +89,20 @@ export const ASSIGNED = fromAssignments.assigned;
 export const RENAMED = fromAssignments.renamed;
 export const ELEMENT = fromAssignments.element;
 export const ASSIGNED_PAGE = fromAssignments.page;
+
+const written = { sibling: sql`FOR SHARE`, lock: 1, page: 3 };
+written.lock = sql`FOR UPDATE`;
+const aliasTarget = { sibling: sql`FOR SHARE`, lock: 1 };
+const writingAlias = aliasTarget;
+writingAlias.lock = sql`FOR UPDATE`;
+const dynamicTarget = { sibling: sql`FOR SHARE`, lock: 1 };
+dynamicTarget[key] = sql`FOR UPDATE`;
+export const WRITTEN = written.lock;
+export const STILL_PLAIN = written.page;
+export const VIA_ALIAS = aliasTarget.lock;
+export const VIA_DYNAMIC = dynamicTarget.lock;
+
+const nestedSource = { sibling: sql`FOR SHARE`, lock: 1 };
+const outer = { nestedSource };
+outer.nestedSource.lock = sql`FOR UPDATE`;
+export const WRITTEN_NESTED = nestedSource.lock;

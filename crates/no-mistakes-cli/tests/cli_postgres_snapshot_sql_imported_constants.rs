@@ -75,7 +75,7 @@ fn postgres_finite_queries_9767_9788() {
         assert_eq!(calls.len(), expected);
         // An unmatched optional filter leaves SELECT (), a concrete syntax error.
         // No call should retain a placeholder or an unresolved fragment.
-        let invalid = if name == "9767" { 1 } else { 0 };
+        let invalid = usize::from(name == "9767");
         assert_eq!(
             calls
                 .iter()

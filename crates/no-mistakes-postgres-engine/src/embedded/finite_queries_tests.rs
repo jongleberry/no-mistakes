@@ -1,4 +1,4 @@
-use crate::embedded::{extract_embedded_sql_from_source, EmbeddedSqlOptions};
+use super::{extract_embedded_sql_from_source, EmbeddedSqlOptions};
 use std::path::PathBuf;
 
 #[test]
@@ -46,7 +46,7 @@ fn finite_queries_keep_their_correlated_fields() {
 
 #[test]
 fn finite_queries_preserve_import_order_and_subsets() {
-    use crate::embedded::{ImportKind, ImportRequest, ImportedLiterals};
+    use super::{ImportKind, ImportRequest, ImportedLiterals};
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/postgres/issue-9767/demo.mts");
     let source = std::fs::read_to_string(&path).unwrap();
@@ -93,7 +93,7 @@ fn finite_queries_preserve_import_order_and_subsets() {
 
 #[test]
 fn finite_queries_filter_lookup_rows_before_projection() {
-    use crate::embedded::{ImportKind, ImportRequest, ImportedLiterals};
+    use super::{ImportKind, ImportRequest, ImportedLiterals};
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/postgres/issue-9767-guards/demo.mts");
     let source = std::fs::read_to_string(&path).unwrap();

@@ -27,8 +27,6 @@ mod edge_tests;
 mod expression;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod extra_escape_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod finite_queries_tests;
 #[cfg(test)]
 mod fixture;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

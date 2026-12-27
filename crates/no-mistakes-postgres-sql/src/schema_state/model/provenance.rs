@@ -7,6 +7,9 @@ pub struct SchemaProvenance {
     pub varchar_binding: Option<Box<VarcharBinding>>,
     pub file: String,
     pub line: usize,
+    /// Top-level statement ordinal retained during index comparison.
+    #[serde(skip)]
+    pub index_origin: Option<usize>,
     #[serde(skip)]
     pub(crate) replay_step: Option<usize>,
     #[serde(skip)]
@@ -14,11 +17,19 @@ pub struct SchemaProvenance {
 }
 
 impl SchemaProvenance {
+    pub(crate) fn constraint_origin(&self, line: usize) -> Self {
+        Self {
+            index_origin: self.index_origin,
+            ..Self::new(self.file.clone(), line)
+        }
+    }
+
     pub fn new(file: impl Into<String>, line: usize) -> Self {
         Self {
             varchar_binding: None,
             file: file.into(),
             line: line.max(1),
+            index_origin: None,
             replay_step: None,
             preserves_namespace: false,
         }

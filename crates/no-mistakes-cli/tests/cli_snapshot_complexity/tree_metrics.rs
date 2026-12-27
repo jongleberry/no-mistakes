@@ -1,0 +1,48 @@
+use super::{assert_saved_fixture_report, rules_path};
+
+fn check_language(language: &str, method: &str, complexity: u32) {
+    let root = rules_path("complexity", "fixture", language);
+    let result = assert_saved_fixture_report(
+        &format!("complexity_{language}"),
+        &[
+            ("scores", root.clone(), root.join(".no-mistakes.yml")),
+            ("folder", root.clone(), root.join("decisions.yml")),
+            ("baseline", root.clone(), root.join("baseline.yml")),
+        ],
+        &[],
+        &[],
+    );
+    let findings = result["scores"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 2, "{result}");
+    for (rule, score) in [("complexity", "complexity 3"), ("crap", "CRAP score 12.00")] {
+        assert!(
+            findings.iter().any(|row| {
+                row["target"] == "classify"
+                    && row["rule"] == rule
+                    && row["message"].as_str().unwrap().contains(score)
+            }),
+            "{result}"
+        );
+    }
+    let folder = result["folder"]["report"]["rules"].as_array().unwrap();
+    assert!(
+        folder.iter().any(|row| {
+            row["target"] == method
+                && row["message"].as_str().unwrap().contains(&format!(
+                    "complexity {complexity} which exceeds threshold 1"
+                ))
+        }),
+        "{result}"
+    );
+    assert_eq!(result["baseline"]["exitCode"], 0, "{result}");
+}
+
+#[test]
+fn php_decisions_and_coverage() {
+    check_language("php", "Service::route", 16);
+}
+
+#[test]
+fn ruby_decisions_and_coverage() {
+    check_language("ruby", "Billing::Plan::self.route", 24);
+}

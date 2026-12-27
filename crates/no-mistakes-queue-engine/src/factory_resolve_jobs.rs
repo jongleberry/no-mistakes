@@ -1,0 +1,92 @@
+use super::{follow, FileFacts};
+use no_mistakes_ts_analysis::ts_resolver::ImportResolverFacade;
+use std::collections::{BTreeSet, HashMap};
+use std::path::PathBuf;
+
+/// Resolve job-name constants that processor extraction recorded by their local import names.
+pub(super) fn resolve_imported_job_names<R: ImportResolverFacade>(
+    facts: &mut HashMap<PathBuf, FileFacts>,
+    resolver: &R,
+    remapper: &dyn crate::PathRemapper,
+) {
+    let mut resolved_by_file = Vec::new();
+    for (path, file) in facts.iter() {
+        let locals: BTreeSet<String> = file
+            .referenced_job_imports
+            .iter()
+            .cloned()
+            .chain(
+                file.workers
+                    .iter()
+                    .flat_map(|worker| worker.job_imports.iter().cloned()),
+            )
+            .collect();
+        if locals.is_empty() {
+            continue;
+        }
+        let resolved_jobs = locals
+            .into_iter()
+            .map(|local| {
+                // Local aliases can overwrite string_imports by spelling.
+                // Dispatch references were proven to bind to actual imports.
+                let job = file
+                    .imports
+                    .iter()
+                    .find(|import| import.local == local)
+                    .and_then(|import| {
+                        follow::lookup_export(
+                            facts,
+                            resolver,
+                            remapper,
+                            path,
+                            &import.source,
+                            &import.imported,
+                            follow::Want::JobName,
+                        )
+                    });
+                (local, job)
+            })
+            .collect();
+        resolved_by_file.push((path.clone(), resolved_jobs));
+    }
+    for (path, resolved_jobs) in resolved_by_file {
+        if let Some(file) = facts.get_mut(&path) {
+            resolve_file_jobs(file, &resolved_jobs);
+        }
+    }
+}
+
+fn resolve_file_jobs(file: &mut FileFacts, resolved: &HashMap<String, Option<String>>) {
+    for worker in &mut file.workers {
+        if worker.job_imports.is_empty() {
+            continue;
+        }
+        let mut unresolved = false;
+        for local in &worker.job_imports {
+            match resolved.get(local).and_then(Option::as_ref) {
+                Some(job) => worker.jobs.push(job.clone()),
+                None => unresolved = true,
+            }
+        }
+        worker.jobs.sort();
+        worker.jobs.dedup();
+        if !worker.jobs.is_empty() {
+            worker.wildcard = worker.dynamic_dispatch || unresolved;
+        }
+    }
+    if file.referenced_job_imports.is_empty() {
+        return;
+    }
+    let mut unresolved = false;
+    let mut imported_jobs = Vec::new();
+    for local in &file.referenced_job_imports {
+        match resolved.get(local).and_then(Option::as_ref) {
+            Some(job) => imported_jobs.push(job.clone()),
+            None => unresolved = true,
+        }
+    }
+    file.referenced_jobs.extend(imported_jobs);
+    file.referenced_jobs.sort();
+    file.referenced_jobs.dedup();
+    file.referenced_jobs_dynamic |= unresolved;
+}

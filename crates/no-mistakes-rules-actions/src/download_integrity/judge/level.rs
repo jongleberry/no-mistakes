@@ -61,9 +61,9 @@ impl Walk<'_> {
         };
         let binding = OnceCell::new();
         let mut commands = parsed.commands.into_iter().peekable();
-        let mut redirected = false;
+        let mut stdout = super::curl::Stdout::default();
         while let Some(mut command) = commands.next() {
-            redirected |= super::curl::redirects_shell(&command);
+            stdout.observe(&command);
             // The shell runs a command's substitutions before the command.
             let next = commands.peek().map(|next| next.anchor);
             // A check reads what its substitutions print, so a list downloaded
@@ -110,21 +110,18 @@ impl Walk<'_> {
                     line: word.line + scope.line_offset,
                     command: name,
                     unanalyzable: true,
+                    uncertain_stdout: false,
                     indirect_command,
                     too_deep: false,
                     dropped: false,
                 });
                 continue;
             }
-            if name == "curl" {
-                super::curl::exclude_sends(
-                    &command,
-                    args,
-                    scope.depth,
-                    redirected,
-                    &mut candidates,
-                );
-            }
+            let uncertain = if name == "curl" {
+                stdout.uncertain_sends(&command, args, scope.depth, &mut candidates)
+            } else {
+                0
+            };
             let env = env.as_ref().and_then(|bindings| {
                 let original = if expanded.is_some() {
                     raw_command?
@@ -139,7 +136,7 @@ impl Walk<'_> {
             let mut unknown_role = (env.is_some() || inner.partial.is_some())
                 && options::dynamic_option(&name, args).is_some();
             self.listed_downloads(&name, args, indirect_command, scope.line_offset);
-            for operand in candidates {
+            for (index, operand) in candidates.into_iter().enumerate() {
                 let word = operand.word;
                 if indirect_command {
                     continue;
@@ -173,6 +170,7 @@ impl Walk<'_> {
                     line,
                     command: name.clone(),
                     unanalyzable: false,
+                    uncertain_stdout: index < uncertain,
                     indirect_command: false,
                     too_deep: false,
                     dropped: false,

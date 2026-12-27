@@ -1,0 +1,9 @@
+version: 2
+rules:
+  - rule: crap
+    scope: repository
+    include: ["**/*.go", "choice.py"]
+    options:
+      max: 1
+      unknownCoverage: complexity
+      lcovFiles: [profile.out, coverage.json]

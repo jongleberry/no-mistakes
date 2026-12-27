@@ -43,14 +43,12 @@ pub fn run_check_with_tsconfig(
     let session = crate::react_traits::pipeline::run::seeded_session(root, &snapshot);
     let visible_paths = snapshot.paths_for(root);
     let sources = snapshot.source_store_for(root);
-    let stems = [".no-mistakes"];
-    let root_config: RootConfig =
-        crate::config::load_config_from_visible(root, config_path, &stems, &visible_paths)?;
+    let file_config = super::run::project_config(&session, root, config_path, &visible_paths)?;
     // A missing or invalid tsconfig fails even while the check is off.
     if let Some(path) = tsconfig {
         session.tsconfig(root, Some(path))?;
     }
-    let prepared = prepare(root_config, assert_no_fetch);
+    let prepared = prepare_file_config(file_config, assert_no_fetch);
     if !prepared.enabled() {
         super::targets::validate(root, &prepared.file_config, targets)?;
         return Ok(Reported::complete(Vec::new()));

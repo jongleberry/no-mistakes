@@ -12,6 +12,7 @@ pub(super) fn collect(
     config: &no_mistakes::config::v2::NoMistakesConfig,
     react_warning: Option<String>,
     completed: &mut CompletedDomainChecks,
+    sources: &no_mistakes::codebase::ts_source::SourceStore,
 ) -> CollectedWarnings {
     let mut warnings: Vec<String> = [
         react_warning,
@@ -25,6 +26,7 @@ pub(super) fn collect(
     .into_iter()
     .flatten()
     .collect();
+    warnings.extend(sources.automatic_skip_warnings(root));
     let executor_warnings = no_mistakes::codebase::postgres::executor_config_warnings(root, facts);
     let task_warnings: Vec<String> = [
         std::mem::take(&mut completed.react.analysis_warnings),

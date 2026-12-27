@@ -16,7 +16,9 @@ fn read_go_module(
     match read_manifest(manifest, SourceLanguage::Go, sources) {
         Ok(source) => source.map(|source| {
             source.lines().find_map(|line| {
-                line.strip_prefix("module ")
+                line.trim_start()
+                    .strip_prefix("module")
+                    .filter(|rest| rest.starts_with([' ', '\t']))
                     .map(|value| value.split("//").next().unwrap_or(value).trim())
                     .map(|value| value.trim_matches('"').to_string())
             })
@@ -31,7 +33,7 @@ fn read_go_module(
 /// The import path of a listed folder: the module line of the nearest `go.mod`
 /// at or above it, within `repository`, and the folder below that file. Unknown
 /// when that file gives no module: one further up does not name the folder.
-pub(super) fn folder_import_path(
+pub(crate) fn folder_import_path(
     folder: &Path,
     repository: &Path,
     sources: &SourceStore,

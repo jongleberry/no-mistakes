@@ -8,7 +8,6 @@ rules:
       importSpecifier: "@example/db"
       executorNames: ["query"]
       unanalyzableSql: "fail"
-      schemaCatalogPath: schema.json
       sqlInclude: ["schema.sql"]
   - rule: postgres-bounded-statements
     scope: repository

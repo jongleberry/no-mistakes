@@ -35,13 +35,16 @@ impl CheckFactPlan {
 
     pub(crate) fn collect_non_ts_lint_suppression_facts(
         &self,
+        session: &crate::codebase::analysis_session::AnalysisSession,
         path: &Path,
         source: Arc<str>,
-        stored_source: Option<Arc<str>>,
     ) -> CheckFileFacts {
+        let stored_source =
+            super::super::file::should_store_source(self, path).then(|| Arc::clone(&source));
         let (lint_suppressions, lint_error) = if self.has_lint_suppression_path(path) {
             let (payload, err) =
                 crate::codebase::rules::forbidden_lint_suppressions::collect_non_ts_opaque(
+                    session,
                     path,
                     &source,
                     self.csharp_attribute_paths.contains(path),

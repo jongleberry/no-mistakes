@@ -1,7 +1,31 @@
+<!-- cspell:ignore xexample xspecify -->
+
 # `test-no-duplicate-bodies`
 
-Reports repeated JavaScript, TypeScript, Rust, C#, Swift, and Go test bodies
+Reports repeated JavaScript, TypeScript, Rust, C#, Swift, Go, Python, PHP, Ruby, Java, and Kotlin test bodies
 within the configured scope.
+
+Python compares pytest functions and test methods in `Test*` or unittest
+classes, excluding parametrized tests and modules or classes with `__test__ = False`.
+It follows local subclasses of `unittest.TestCase` and `IsolatedAsyncioTestCase`.
+Pytest classes with `__init__` or `__new__` are excluded unless they inherit
+from a unittest base. PHP compares public PHPUnit `test*`
+and `#[Test]` methods without parameters and follows base classes across selected files.
+Ruby compares RSpec example blocks, including `example`, `xexample` and
+`xspecify`, and checks statement prefixes within each suite. Java and Kotlin
+compare JUnit `@Test`, `@TestFactory` and `@TestTemplate` bodies, excluding
+repeated and parameterized cases.
+
+Nested pytest classes inherit outer parametrization. Local Python bases
+contribute parametrization, constructors, collection flags and methods even
+when the base is not collected directly. Overrides replace inherited methods.
+Several subclasses sharing one method do not duplicate its source body. Each level must pass
+the same collection checks, so an excluded parent hides its descendants.
+When an unresolved Python or PHP base leaves comparable methods out, the
+rule reports one analysis gap per class even without a skip. This includes
+Django and Laravel test bases and imported pytest mixins. Selected PHPUnit
+traits used directly by a test class get one gap per trait with comparable
+bodies because method selection can change at the use site.
 
 Native test files (`.rs`, `.cs`, `.swift`, `.go`) are parsed with `syn`,
 `tree-sitter-c-sharp`, `tree-sitter-swift`, and `tree-sitter-go` respectively.

@@ -1,0 +1,5 @@
+filesystem:
+  skipFiles: ["infra/modules/network/main.tf"]
+infra:
+  terraform:
+    moduleRoots: [infra/modules/network]

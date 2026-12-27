@@ -66,6 +66,8 @@ fn worker_with_sweep(root: &Path, queue: &QueueKey, job: &str, sweep: SweepCall)
             queue_name: Some(queue.queue_name.clone()),
             queue_name_import: None,
             jobs: vec![job.to_string()],
+            job_imports: Vec::new(),
+            dynamic_dispatch: false,
             processor_specifier: None,
             processor_file: None,
             sweep_calls: vec![sweep],

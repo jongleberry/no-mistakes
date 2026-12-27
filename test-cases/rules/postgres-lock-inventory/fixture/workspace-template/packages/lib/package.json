@@ -1,0 +1,7 @@
+{
+  "name": "@demo/lib",
+  "exports": {
+    ".": "./index.mts",
+    "./fragment": "./fragment.mts"
+  }
+}

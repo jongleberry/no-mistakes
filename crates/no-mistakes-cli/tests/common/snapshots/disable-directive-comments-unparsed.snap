@@ -21,6 +21,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/broken.py",
+          "line": 1,
+          "message": "cannot verify complexity: Expected an identifier at byte range 4..5; repair source syntax so this check can verify the file",
+          "rule": "complexity",
+          "sourceLine": "def (:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/broken.py",
           "line": 2,
           "message": "directive for `complexity` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
           "rule": "unused-disable-directive",

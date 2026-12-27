@@ -385,3 +385,77 @@ fn complexity_language_support_matches_snapshot() {
         &[],
     );
 }
+
+#[test]
+fn go_python_complexity_ambiguous_coverage() {
+    let root = rules_path("complexity", "fixture", "go-coverage");
+    let result = assert_saved_fixture_report(
+        "go_python_coverage_paths",
+        &[
+            ("coverage", root.clone(), root.join(".no-mistakes.yml")),
+            ("file", root.clone(), root.join("file.yml")),
+        ],
+        &[],
+        &[],
+    );
+    let scoped = result["file"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(scoped.len(), 2);
+    assert_eq!(scoped[0]["file"], "one/score.go");
+    assert!(scoped[0]["message"].as_str().unwrap().contains("no usable"));
+    assert_eq!(scoped[1]["file"], "tab/score.go");
+    assert!(scoped[1]["message"]
+        .as_str()
+        .unwrap()
+        .contains("0.0% line coverage"));
+    let rows = result["coverage"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(rows.len(), 5);
+    for file in ["one/score.go", "two/score.go", "loose.go"] {
+        assert!(rows.iter().any(
+            |row| row["file"] == file && row["message"].as_str().unwrap().contains("no usable")
+        ));
+    }
+    for file in ["choice.py", "tab/score.go"] {
+        assert!(rows.iter().any(|row| row["file"] == file
+            && row["message"]
+                .as_str()
+                .unwrap()
+                .contains("0.0% line coverage")));
+    }
+}
+
+#[test]
+fn go_python_complexity_and_coverage() {
+    let root = rules_path("complexity", "fixture", "go-python");
+    let result = assert_saved_fixture_report(
+        "go_python_metrics",
+        &[
+            ("lcov", root.clone(), root.join(".no-mistakes.yml")),
+            ("native", root.clone(), root.join("native.yml")),
+        ],
+        &[],
+        &[],
+    );
+    let lcov = result["lcov"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(lcov.len(), 4);
+    let native = result["native"]["report"]["rules"].as_array().unwrap();
+    assert!(!native
+        .iter()
+        .any(|f| f["file"].as_str().unwrap().starts_with("generated")));
+    for name in ["Worker::Run", "Worker::run", "route", "Charge"] {
+        assert!(
+            native.iter().any(|f| f["target"] == name
+                && f["rule"] == "crap"
+                && f["message"]
+                    .as_str()
+                    .unwrap()
+                    .contains("50.0% line coverage")),
+            "{name}: {native:?}"
+        );
+    }
+    assert!(!native
+        .iter()
+        .any(|f| f["target"] == "Worker::Run" && f["rule"] == "complexity"));
+}
+
+#[path = "cli_snapshot_complexity/tree_metrics.rs"]
+mod tree_metrics;

@@ -18,7 +18,13 @@ pub(super) fn run_check(
 ) -> Result<Vec<super::RuleFinding>> {
     let snapshot = Arc::new(crate::codebase::ts_source::VisiblePathSnapshot::new(root));
     let visible_paths = snapshot.paths_for(root);
-    let config = crate::config::v2::load_v2_config_from_visible(root, config_path, &visible_paths)?;
+    let sources = snapshot.source_store_for(root);
+    let config = crate::config::v2::load_v2_config_from_source_store(
+        root,
+        config_path,
+        &visible_paths,
+        &sources,
+    )?;
     if !any_codebase_rule_enabled(&config) {
         return Ok(Vec::new());
     }
@@ -28,7 +34,6 @@ pub(super) fn run_check(
         &config.filesystem.skip_directories,
         &visible_paths,
     );
-    let sources = snapshot.source_store_for(root);
     let config =
         super::require_storybook_stories::prepare_low_config(root, &config, &files, &sources)?
             .unwrap_or(config);

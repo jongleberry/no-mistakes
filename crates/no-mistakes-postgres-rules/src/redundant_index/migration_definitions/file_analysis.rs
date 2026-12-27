@@ -1,19 +1,26 @@
 use super::{search_path::SearchPath, session::Session, table_parents::TableParents};
 use no_mistakes_postgres_sql::types::SqlMigrationDefinitionEvent as Event;
 use no_mistakes_postgres_sql::SqlSchemaFileFacts;
-use std::rc::Rc;
 
 pub(super) enum FileAnalysis {
     Complete,
+    Projected,
     Incomplete,
     UnknownSearchPath,
 }
 
 impl FileAnalysis {
-    pub(super) fn prepare(file: &SqlSchemaFileFacts, session: &mut Session<'_>) -> Self {
+    pub(super) fn prepare(
+        file: &SqlSchemaFileFacts,
+        session: &mut Session<'_>,
+        projected: bool,
+    ) -> Self {
+        if projected {
+            return Self::Projected;
+        }
         let analysis = Self::classify(file);
         if let Some(invalidate_path) = analysis.path_barrier() {
-            session.live = Rc::default();
+            session.clear_definitions();
             session.parents = TableParents::unknown();
             session.invalidate_transactions();
             if invalidate_path {
@@ -73,14 +80,14 @@ impl FileAnalysis {
 
     fn path_barrier(&self) -> Option<bool> {
         match self {
-            Self::Complete => None,
+            Self::Complete | Self::Projected => None,
             Self::Incomplete => Some(false),
             Self::UnknownSearchPath => Some(true),
         }
     }
 
     pub(super) fn permits(&self, identity_known: bool) -> bool {
-        matches!(self, Self::Complete) && identity_known
+        matches!(self, Self::Complete | Self::Projected) && identity_known
     }
 
     pub(super) fn permits_relation(&self, qualified: bool, path: &SearchPath) -> bool {

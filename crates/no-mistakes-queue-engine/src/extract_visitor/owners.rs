@@ -13,6 +13,7 @@ use std::ops::Range;
 pub(crate) struct WorkerOwners {
     stack: Vec<u32>,
     jobs: FxHashMap<u32, Vec<String>>,
+    job_imports: FxHashMap<u32, Vec<String>>,
     dynamic: FxHashSet<u32>,
     handed_on: FxHashSet<u32>,
     producers: Vec<(usize, u32)>,
@@ -36,6 +37,12 @@ impl WorkerOwners {
     pub(crate) fn note_job(&mut self, job: String) {
         if let Some(&worker) = self.stack.last() {
             self.jobs.entry(worker).or_default().push(job);
+        }
+    }
+
+    pub(crate) fn note_job_import(&mut self, local: String) {
+        if let Some(&worker) = self.stack.last() {
+            self.job_imports.entry(worker).or_default().push(local);
         }
     }
 
@@ -83,10 +90,13 @@ impl WorkerOwners {
             worker.jobs = self.jobs.remove(start).unwrap_or_default();
             worker.jobs.sort();
             worker.jobs.dedup();
+            worker.job_imports = self.job_imports.remove(start).unwrap_or_default();
+            worker.job_imports.sort();
+            worker.job_imports.dedup();
             // A class worker that hands its job object on may handle other names there.
-            worker.wildcard = worker.jobs.is_empty()
-                || self.dynamic.contains(start)
+            worker.dynamic_dispatch = self.dynamic.contains(start)
                 || (worker.class_worker && self.handed_on.contains(start));
+            worker.wildcard = worker.jobs.is_empty() || worker.dynamic_dispatch;
         }
     }
 }

@@ -485,3 +485,15 @@ fn server_routes_follow_a_mount_imported_through_a_package_alias() {
         );
     }
 }
+
+#[test]
+fn listed_python_route_is_a_diagnostic_without_a_route() {
+    let root = server_fixture("source-policy");
+    let report = no_mistakes::server_routes::analyze_project(&root, None, &[]).unwrap();
+    assert_eq!(report.routes.len(), 1);
+    assert_eq!(report.routes[0].file, "control.py");
+    assert!(report
+        .diagnostics
+        .iter()
+        .any(|d| { d.file == "listed.py" && d.message.contains("filesystem.skipFiles") }));
+}

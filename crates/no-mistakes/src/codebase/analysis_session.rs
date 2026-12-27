@@ -138,7 +138,7 @@ impl AnalysisSession {
         .0
     }
 
-    fn dataset_with(
+    pub(crate) fn dataset_with(
         &self,
         root: &Path,
         initialize: impl FnOnce(&Path) -> AnalysisDataset,
@@ -173,7 +173,7 @@ impl AnalysisSession {
         )
     }
 
-    fn source_store_for_path(&self, path: &Path) -> Arc<SourceStore> {
+    pub(crate) fn source_store_for_path(&self, path: &Path) -> Arc<SourceStore> {
         let path = normalize_path(path);
         let matching_dataset = self
             .datasets

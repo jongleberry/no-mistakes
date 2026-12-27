@@ -1,5 +1,5 @@
 "use strict";
-const { BUN, MOCK_NAMESPACES } = require("./test-modules");
+const { BUN, MOCK_NAMESPACES, mockApi } = require("./test-modules");
 
 const { unwrapExpression } = require("./async-ast");
 const { opaqueIdentifierAlias, opaqueImportEquals } = require("./module-mock-framework-opaque");
@@ -16,6 +16,15 @@ function bunExport(node, context, name) {
   return binding?.source === BUN && binding.exported === name;
 }
 
+function bunMockApi(node, context) {
+  const binding = resolveModuleBinding(node, context);
+  return binding?.source === BUN && mockApi(BUN, binding.exported);
+}
+
+function frameworkExport(source, key) {
+  return mockApi(source, key) || (source === "vitest" && key === "vitest");
+}
+
 function frameworkRequireSource(init, context) {
   let call = unwrapExpression(init);
   const member = call?.type === "MemberExpression" ? memberPropertyName(call) : null;
@@ -26,8 +35,7 @@ function frameworkRequireSource(init, context) {
     source = argument.value;
   }
   if (!member) return source;
-  if (source === "vitest" && (member === "vi" || member === "vitest")) return source;
-  if (source === "@jest/globals" && member === "jest") return source;
+  if (frameworkExport(source, member)) return source;
   return null;
 }
 
@@ -37,8 +45,7 @@ function frameworkRequireModule(def, name, context) {
   if (!MOCK_NAMESPACES.has(source)) return null;
   if (def.node?.id?.type !== "ObjectPattern") return source;
   const key = patternKey(def.node.id, name);
-  if (source === "vitest" && (key === "vi" || key === "vitest")) return source;
-  if (source === "@jest/globals" && key === "jest") return source;
+  if (frameworkExport(source, key)) return source;
   return null;
 }
 
@@ -49,11 +56,10 @@ function frameworkBindingModule(node, context, seen = new Set()) {
     return MOCK_NAMESPACES.has(source) ? source : null;
   }
   if (node?.type === "MemberExpression") {
-    if (bunExport(node, context, "vi")) return BUN;
+    if (bunMockApi(node, context)) return BUN;
     const module = frameworkBindingModule(node.object, context, seen);
     const prop = memberPropertyName(node);
-    if (module === "vitest" && (prop === "vi" || prop === "vitest")) return module;
-    if (module === "@jest/globals" && prop === "jest") return module;
+    if (frameworkExport(module, prop)) return module;
     return null;
   }
   if (node?.type !== "Identifier") return null;
@@ -68,7 +74,7 @@ function frameworkBindingModule(node, context, seen = new Set()) {
     seen.add(variable);
     for (const def of variable.defs) {
       const importModule = def.type === "ImportBinding" ? staticImportSource(def) : null;
-      if (importModule === BUN && (def.node.imported?.name ?? def.node.imported?.value) === "vi")
+      if (importModule === BUN && mockApi(BUN, def.node.imported?.name ?? def.node.imported?.value))
         return BUN;
       if (MOCK_NAMESPACES.has(importModule) && frameworkImportMatches(def, importModule)) {
         return importModule;
@@ -93,13 +99,10 @@ function frameworkBindingModule(node, context, seen = new Set()) {
         def.node?.id?.type === "ObjectPattern" &&
         def.node.init
       ) {
-        if (bunExport(node, context, "vi")) return BUN;
+        if (bunMockApi(node, context)) return BUN;
         const key = patternKey(def.node.id, node.name);
         const source = frameworkBindingModule(def.node.init, context, seen);
-        if (
-          (source === "vitest" && (key === "vi" || key === "vitest")) ||
-          (source === "@jest/globals" && key === "jest")
-        ) {
+        if (frameworkExport(source, key)) {
           return source;
         }
       }
@@ -194,6 +197,7 @@ function expressionName(node) {
 
 module.exports = {
   bunExport,
+  bunMockApi,
   expressionName,
   frameworkBindingModule,
   frameworkBindingOpaque,

@@ -33,6 +33,11 @@ for (const name of [
   "vitest",
   "bun",
   "native",
+  "observers",
+  "registration",
+  "destructured",
+  "forwarded",
+  "hoisted",
   "controls",
   "aggregate",
   "mirror-vitest",
@@ -52,3 +57,24 @@ for (const name of [
     );
   });
 }
+
+it("accepts a mock filename for destructured Bun module replacement", () => {
+  expect(
+    pluginFindings(
+      fixture("bun-test/destructured.ts"),
+      "vitest-mock-test-file-naming",
+      undefined,
+      "suite.mock.test.ts",
+    ),
+  ).toEqual([]);
+});
+
+it("checks focus after an allowed Bun condition", () => {
+  const findings = pluginFindings(
+    fixture("bun-test/registration.ts"),
+    "test-no-skips",
+    { allow: ["runIf", "todo"] },
+    "suite.test.ts",
+  );
+  expect(findings.map((finding) => finding.column)).toEqual([18, 21]);
+});

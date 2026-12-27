@@ -1,5 +1,10 @@
 "use strict";
-const { EXPECT_MODULES, TEST_MODULES: MESSAGE_MODULES, BUN } = require("./test-modules");
+const {
+  VI_MODULES,
+  EXPECT_MODULES,
+  TEST_MODULES: MESSAGE_MODULES,
+  BUN,
+} = require("./test-modules");
 
 const { unwrapSequence } = require("./async-ast");
 const { staticImportSource } = require("./async-target-bindings");
@@ -67,7 +72,7 @@ function isNamespace(node, context, seen, modules = null) {
     }
     if (def.node.type !== "ImportDefaultSpecifier") {
       const imported = def.node.imported;
-      return source === "vitest" && (imported?.name ?? imported?.value) === "default";
+      return VI_MODULES.has(source) && (imported?.name ?? imported?.value) === "default";
     }
     return !modules
       ? source === "@playwright/test" || EXPECT_MODULES.has(source)

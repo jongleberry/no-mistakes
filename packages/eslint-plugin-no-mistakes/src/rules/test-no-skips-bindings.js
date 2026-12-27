@@ -1,5 +1,5 @@
 "use strict";
-const { VI_MODULES, BUN, RUNNER_MODULES: MODULES } = require("./test-modules");
+const { VI_MODULES, BUN, BUN_CONDITIONS, RUNNER_MODULES: MODULES } = require("./test-modules");
 const { options } = require("../helpers");
 const { resolveVariable } = require("./async-target-bindings");
 const { requireResolution } = require("./async-target-sources");
@@ -68,10 +68,10 @@ function imported(node, context, namespace = false, seen = new Set()) {
         if (def.node.type === "ImportNamespaceSpecifier") importedName = "*";
         else if (def.node.type === "ImportDefaultSpecifier") {
           importedName = source === "@playwright/test" ? "test" : null;
-          if (source === "vitest" && namespace) importedName = "*";
+          if (VI_MODULES.has(source) && namespace) importedName = "*";
         } else importedName = importSpecifierName(def.node);
         if (importedName === "default" && source === "@playwright/test") importedName = "test";
-        if (importedName === "default" && source === "vitest" && namespace) importedName = "*";
+        if (importedName === "default" && VI_MODULES.has(source) && namespace) importedName = "*";
       }
     } else if (def.type === "Variable") {
       const declaration = def.node;
@@ -152,9 +152,10 @@ function testBinding(node, context, visited = new Set()) {
         name,
       };
   }
-  if (!RUNNER_CHAIN.has(name)) return null;
+  const conditional = BUN_CONDITIONS.has(name);
+  if (!conditional && !RUNNER_CHAIN.has(name)) return null;
   const binding = testBinding(node.object, context, visited);
-  if (!binding) return null;
+  if (!binding || (conditional && binding.framework !== BUN)) return null;
   if (name === "extend") return { ...binding, extended: true };
   if (name === "each" || name === "for") return { ...binding, table: name };
   return name === "describe" ? { ...binding, name } : binding;

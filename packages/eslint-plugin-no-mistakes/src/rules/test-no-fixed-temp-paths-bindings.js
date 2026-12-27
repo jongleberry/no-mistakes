@@ -37,6 +37,7 @@ const FRAMEWORK_GLOBALS = new Map([
 
 const FRAMEWORK_MOCKS = new Set([
   `${BUN}.vi.mock`,
+  `${BUN}.jest.mock`,
   `${BUN}.mock.module`,
   "vitest.vi.mock",
   "@jest/globals.jest.mock",

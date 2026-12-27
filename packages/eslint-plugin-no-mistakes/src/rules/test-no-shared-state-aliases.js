@@ -1,5 +1,5 @@
 "use strict";
-const { RUNNER_MODULES } = require("./test-modules");
+const { VI_MODULES, RUNNER_MODULES } = require("./test-modules");
 
 const { unwrapSequence } = require("./async-ast");
 const { importSpecifierName } = require("./test-no-shared-state-callees");
@@ -115,7 +115,7 @@ function recordImportedTests(node, testCalleeNames, namespaces, testAliases) {
       specifier.type === "ImportDefaultSpecifier" ||
       (specifier.type === "ImportSpecifier" && importSpecifierName(specifier) === "default");
     if (isDefault && specifier.local?.name) {
-      if (node.source.value === "vitest") {
+      if (VI_MODULES.has(node.source.value)) {
         namespaces.add(specifier.local.name);
         testAliases.add(specifier.local, "namespace");
       } else if (node.source.value === "@playwright/test") {

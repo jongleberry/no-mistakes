@@ -5,8 +5,8 @@
 Configured async boundaries, such as enqueue or scheduling helpers, must make
 their promise disposition explicit. A bare call can silently lose a rejection.
 
-A callback passed to `mock` or `vi.fn` from `bun:test` can return a configured promise.
-The same applies to an implementation installed through `vi.mocked`. A bare call in a
+A callback passed to `mock`, `jest.fn` or `vi.fn` from `bun:test` can return a configured promise.
+The same applies to an implementation installed through `spyOn` or `vi.mocked`. A bare call in a
 block still needs an explicit disposition.
 
 ## Disallowed
@@ -76,7 +76,7 @@ enqueueEmail(user.id)
 ```
 
 Assertions require global `expect` with no local declaration, or a binding whose local
-name is `expect` reached from Vitest or Jest as a named import, namespace member,
+name is `expect` reached from Vitest, Jest or Bun as a named import, namespace member,
 `import vt = require("vitest")`, or `const { expect } = require("vitest")`.
 `import { expect as trustedExpect }` is not that assertion. The matcher must be awaited, returned, or otherwise handled;
 an assertion with no promise disposition still reports. A terminal `.catch` statement counts when

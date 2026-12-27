@@ -1,5 +1,5 @@
 "use strict";
-const { TEST_MODULES: MODULES } = require("./test-modules");
+const { VI_MODULES, TEST_MODULES: MODULES } = require("./test-modules");
 
 const { staticImportSource } = require("./async-target-bindings");
 const { requireSource } = require("./async-target-sources");
@@ -21,10 +21,10 @@ function namespace(node, context, seen) {
       MODULES.has(source) &&
       (def.node.type === "ImportNamespaceSpecifier" ||
         def.node.type === "TSImportEqualsDeclaration" ||
-        (source === "vitest" &&
+        (VI_MODULES.has(source) &&
           (def.node.imported?.name ?? def.node.imported?.value) === "default") ||
         (def.node.type === "ImportDefaultSpecifier" &&
-          (source === "@playwright/test" || source === "vitest")))
+          (source === "@playwright/test" || VI_MODULES.has(source))))
     );
   }
   if (

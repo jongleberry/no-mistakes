@@ -1,5 +1,5 @@
 "use strict";
-const { VI_MODULES } = require("./test-modules");
+const { VI_MODULES, BUN } = require("./test-modules");
 
 const {
   frameworkBindingModule,
@@ -47,8 +47,8 @@ function realModuleCall(call, specifier, paramVariable, mock, context) {
     }
     if (
       prop === "requireActual" &&
-      mock?.framework === "@jest/globals" &&
-      framework === "@jest/globals"
+      mock?.framework === framework &&
+      (framework === "@jest/globals" || framework === BUN)
     ) {
       return "sync";
     }

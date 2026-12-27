@@ -7,7 +7,7 @@ A test that writes to a fixed temporary path can collide with another worker
 or reuse files from an earlier run. A unique directory gives each test
 execution its own files.
 
-Bun hoists `vi.mock` from `bun:test`. A top-level `mock.module("node:fs", factory)`
+Bun hoists `vi.mock` and `jest.mock` from `bun:test`. A top-level `mock.module("node:fs", factory)`
 takes effect in source order, so a fixed path used before registration still produces a
 finding.
 

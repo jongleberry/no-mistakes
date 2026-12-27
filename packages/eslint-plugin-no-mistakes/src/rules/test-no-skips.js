@@ -1,5 +1,5 @@
 "use strict";
-const { BUN } = require("./test-modules");
+const { BUN, BUN_CONDITIONS } = require("./test-modules");
 const { rule, options } = require("../helpers");
 const { memberName, testBinding, isContextObject } = require("./test-no-skips-bindings");
 const { isContextSkipAlias } = require("./test-no-skips-context");
@@ -158,7 +158,7 @@ module.exports = rule(
     return {
       MemberExpression(node) {
         const modifier = memberName(node, context);
-        const conditional = modifier === "if" || modifier === "todoIf";
+        const conditional = BUN_CONDITIONS.has(modifier);
         const policy = conditional ? (modifier === "if" ? "runIf" : "todo") : modifier;
         if (!banned.has(policy) || suppressed(node.property)) return;
         const test = testBinding(node.object, context);

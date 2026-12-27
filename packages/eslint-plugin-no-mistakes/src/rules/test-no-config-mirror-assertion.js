@@ -161,13 +161,13 @@ module.exports = rule(
         if (node.id) helperCandidates.push({ id: node.id, fn: node });
       },
       CallExpression(node) {
-        if (filesystemMock) return;
+        if (filesystemMock && filesystemMock !== NATIVE_MOCK) return;
         const binding = resolve(node.callee);
         if (isFilesystemMock(node, binding, MOCK_EXTRA_MODULES)) {
           filesystemMock = binding;
           return;
         }
-        calls.push(node);
+        if (!filesystemMock) calls.push(node);
         if (!cwdMayChange) cwdMayChange = changesWorkingDirectory(node, binding, context);
         const classified = classifyExpectCall(node, context);
         if (classified) expectMap.set(classified.expectCall, classified);

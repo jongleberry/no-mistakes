@@ -4,7 +4,7 @@ const { rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
 const { isReassigned } = require("./async-target-bindings");
-const { bunExport } = require("./module-mock-framework");
+const { bunExport, bunMockApi } = require("./module-mock-framework");
 const { literalString } = require("./logical-call");
 const { frameworkBindingOpaque, isFrameworkBinding } = require("./module-mock-framework");
 const { reportUnanalyzable, UNANALYZABLE_SCHEMA } = require("./rule-unanalyzable");
@@ -54,13 +54,17 @@ function propertyName(node, computed) {
   return literalString(node) || (node.type === "Literal" ? String(node.value) : null);
 }
 
-function patternMock(pattern, name) {
+function patternMock(pattern, name, native = false) {
   return pattern.properties.some((property) => {
     if (property.type !== "Property") return false;
     let value = property.value;
     while (value?.type === "AssignmentPattern") value = value.left;
     const key = property.computed ? literalString(property.key) : propertyName(property.key, false);
-    return value?.type === "Identifier" && value.name === name && MOCK_METHODS.has(key);
+    return (
+      value?.type === "Identifier" &&
+      value.name === name &&
+      (native ? key === "module" : MOCK_METHODS.has(key))
+    );
   });
 }
 
@@ -96,6 +100,8 @@ function mockMember(node, context, seen = new Set()) {
     }
     if (def.node.id?.type !== "ObjectPattern" || !def.node.init) return false;
     if (isDefaultImport(def.node.init, context)) return false;
+    if (bunExport(def.node.init, context, "mock"))
+      return patternMock(def.node.id, callee.name, true);
     return patternMock(def.node.id, callee.name) && isFrameworkBinding(def.node.init, context);
   }
   if (callee?.type !== "MemberExpression") return false;
@@ -105,7 +111,7 @@ function mockMember(node, context, seen = new Set()) {
   }
   if (method === "module") return bunExport(callee.object, context, "mock");
   if (!MOCK_METHODS.has(method)) return false;
-  if (bunExport(callee.object, context, "vi")) return true;
+  if (bunMockApi(callee.object, context)) return true;
   const object = unwrapSequence(callee.object);
   if (object?.type === "Identifier") {
     return isFrameworkBinding(object, context) && !isDefaultImport(object, context);

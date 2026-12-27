@@ -8,6 +8,7 @@ const { reportUnanalyzable } = require("./rule-unanalyzable");
 const { baselineKey, baselineSet } = require("./module-mock-baseline");
 const { matchDirectMockCallApply } = require("./module-mock-call-apply");
 const {
+  PRESERVE_METHODS,
   isInternalSpecifier,
   isPreserveMockCall,
   importSpecifierName,
@@ -82,11 +83,7 @@ module.exports = rule(
           reportMockCall(node, direct);
           return;
         }
-        const forwarded = matchDirectMockCallApply(
-          node,
-          context,
-          new Set(["mock", "doMock", "unstable_mockModule"]),
-        );
+        const forwarded = matchDirectMockCallApply(node, context, PRESERVE_METHODS);
         if (forwarded?.mock.unanalyzable) {
           if (!suppressed(node)) reportUnanalyzable(context, node, "this call");
           return;

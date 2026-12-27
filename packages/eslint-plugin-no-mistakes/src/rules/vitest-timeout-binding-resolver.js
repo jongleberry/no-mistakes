@@ -1,5 +1,5 @@
 "use strict";
-const { BUN, VI_MODULES } = require("./test-modules");
+const { BUN_CONDITIONS, BUN, VI_MODULES } = require("./test-modules");
 const {
   resolveVariable,
   isReassigned,
@@ -31,7 +31,7 @@ function createBindingResolver(context) {
     if (source === BUN && ["describe", "suite", "onTestFailed", "vi", "vitest"].includes(name))
       return null;
     if (HOOKS.has(name)) return { kind: "hook", name, root };
-    if (TESTS.has(name)) return { kind: "test", name, root };
+    if (TESTS.has(name)) return { kind: "test", name, root, source };
     if (name === "vi" || name === "vitest") return { kind: "runtime", root };
     return null;
   }
@@ -56,9 +56,11 @@ function createBindingResolver(context) {
       return { kind: "hook", name, root: owner.root };
     if (owner.kind !== "test") return null;
     if (HOOKS.has(name)) return { kind: "hook", name, root: owner.root };
-    if (CHAIN.has(name)) return { ...owner };
+    if (CHAIN.has(name) || (owner.source === BUN && name === "serial")) return { ...owner };
     if (name === "describe" || name === "suite") return { ...owner, name };
-    return BUILDERS.has(name) ? { kind: "builder", name, owner, root: owner.root } : null;
+    return BUILDERS.has(name) || (owner.source === BUN && BUN_CONDITIONS.has(name))
+      ? { kind: "builder", name, owner, root: owner.root }
+      : null;
   }
   function resolve(node) {
     node = unwrapExpression(node);

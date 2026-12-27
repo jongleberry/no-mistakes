@@ -12,6 +12,17 @@
       "messageId": "configMirror",
       "ruleId": "no-mistakes/test-no-config-mirror-assertion",
       "severity": 2
+    },
+    {
+      "column": 26,
+      "endColumn": 55,
+      "endLine": 7,
+      "file": "suite.test.ts",
+      "line": 7,
+      "message": "Avoid asserting literal values read from a tracked repository file. Delete this mirror test, enforce the invariant with a static rule, or assert a cross-file contract instead.",
+      "messageId": "configMirror",
+      "ruleId": "no-mistakes/test-no-config-mirror-assertion",
+      "severity": 2
     }
   ],
   "test-no-style-class-assertion": [],
@@ -19,7 +30,7 @@
     {
       "column": 1,
       "endColumn": 1,
-      "endLine": 6,
+      "endLine": 8,
       "file": "suite.test.ts",
       "line": 1,
       "message": "Tests that mock modules (vi.mock/vi.doMock) must use a .mock.test.<ext> filename. vi.fn()/vi.spyOn stubs do not count.",

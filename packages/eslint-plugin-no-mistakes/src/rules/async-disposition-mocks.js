@@ -8,6 +8,7 @@ const {
   staticImportSource,
   isReassigned,
 } = require("./async-target-bindings");
+const { resolveModuleBinding } = require("./module-binding");
 const { mockInitializer } = require("./async-disposition-mock-bindings");
 const { memberPropertyName } = require("./async-targets");
 
@@ -93,6 +94,7 @@ function propertiesWritten(
 
 // Distinguish framework namespaces from the vi/jest object: vitest.fn is not vi.fn.
 function mockExport(source, name) {
+  if (source === BUN && name === "spyOn") return "spyOn";
   if (source === BUN && name === "mock") return "fn";
   return mockApi(source, name) ? "api" : null;
 }
@@ -119,6 +121,10 @@ function frameworkObject(node, context, seen = new Set()) {
     const name = def.node.imported?.name;
     return mockExport(source, name);
   }
+  const binding = resolveModuleBinding(node, context);
+  if (binding?.source === BUN) {
+    return binding.status === "namespace" ? BUN : mockExport(BUN, binding.exported);
+  }
   const init = stableConstInitializer(node, context, seen);
   return init ? frameworkObject(init, context, seen) : null;
 }
@@ -141,7 +147,7 @@ function mockCall(node, context, seen = new Set()) {
   }
   if (node?.type !== "CallExpression") return false;
   const callee = unwrapExpression(node.callee);
-  if (frameworkObject(callee, context) === "fn") return true;
+  if (["fn", "spyOn"].includes(frameworkObject(callee, context))) return true;
   if (callee?.type !== "MemberExpression") return false;
   const method = memberPropertyName(callee);
   if (frameworkObject(callee.object, context) === "api") {

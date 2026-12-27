@@ -97,9 +97,9 @@ fn collect_namespace(
                     children(node).collect()
                 }
                 "binary_expression"
-                    if node.child_by_field_name("operator").is_some_and(|operator| {
-                        operator.kind() == "instanceof"
-                    }) =>
+                    if node
+                        .child_by_field_name("operator")
+                        .is_some_and(|operator| operator.kind() == "instanceof") =>
                 {
                     node.child_by_field_name("right").into_iter().collect()
                 }
@@ -143,6 +143,7 @@ fn resolve_qualified(
 }
 
 fn qualified(namespace: &str, name: &str) -> String {
+    let namespace = namespace.replace('\\', ".");
     let name = name.replace('\\', ".");
     if namespace.is_empty() {
         name.to_ascii_lowercase()

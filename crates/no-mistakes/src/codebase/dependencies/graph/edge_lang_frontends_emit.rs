@@ -31,7 +31,8 @@ fn emit_lang_edges(
     };
     for (source, file) in facts.files.values().enumerate() {
         for import in &file.imports {
-            for targets in imported_modules(facts, file, import, import_kind).into_iter().filter_map(|module| facts.files_by_module.get(module)) {
+            let modules = imported_modules(facts, file, import, import_kind).into_iter();
+            for targets in modules.filter_map(|module| facts.files_by_module.get(module)) {
                 let scoped: std::collections::BTreeSet<_> = targets
                     .iter()
                     .filter(|target| {
@@ -72,7 +73,6 @@ fn emit_lang_edges(
         }
     }
 }
-
 include!("reference_targets.rs");
 
 fn emit_go_package_edges(facts: &LangFactMap, edges: &mut Vec<Edge>, interner: &PathInterner) {

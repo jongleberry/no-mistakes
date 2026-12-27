@@ -156,6 +156,24 @@ fn python_helper_plans_keep_the_requested_scope() {
 }
 
 #[test]
+fn php_references_follow_namespace_and_aliases() {
+    let root = fixture("issue-9924");
+    let feeds = "src/Feeds";
+    for name in ["Contract", "Helper", "Failure", "Input", "Output", "Check", "Factory"] {
+        let file = format!("{feeds}/{name}.php");
+        let output = query(&root, DEFAULT, &["dependents", &file, "--format", "json"]);
+        let result: Value = serde_json::from_str(&output).unwrap();
+        assert!(result["files"].as_array().unwrap().iter().any(|row|
+            row["path"] == "src/Feeds/Consumer.php" && row["via"].as_array().unwrap().iter().any(|kind| kind == "php-ref")
+        ), "{file}: {result}");
+    }
+    assert_eq!(paths(&root, DEFAULT, "dependents", "src/Feeds/BaseFeed.php"),
+        ["composer.json", "src/Feeds/OrderFeed.php"]);
+    assert_eq!(paths(&root, DEFAULT, "dependents", "src/Feeds/OrderMap.php"),
+        ["composer.json", "src/Feeds/OrderFeed.php", "src/Other/Partial.php", "src/Other/Report.php"]);
+}
+
+#[test]
 fn changed_php_helper_selects_the_test_that_uses_it() {
     let root = fixture("php-test-helpers");
     let changed = "tests/Support/CartFactory.php";
@@ -419,22 +437,4 @@ fn ignored_changed_python_tests_include_their_helpers() {
         let report = query(&root, DEFAULT, &["impacted-checks", changed, "--format", "json"]);
         assert_eq!(report.contains("web/cart.test.ts"), vitest, "{changed}: {report}");
     }
-}
-
-#[test]
-fn php_references_follow_namespace_and_aliases() {
-    let root = fixture("issue-9924");
-    let feeds = "src/Feeds";
-    for name in ["Contract", "Helper", "Failure", "Input", "Output", "Check", "Factory"] {
-        let file = format!("{feeds}/{name}.php");
-        let output = query(&root, DEFAULT, &["dependents", &file, "--format", "json"]);
-        let result: Value = serde_json::from_str(&output).unwrap();
-        assert!(result["files"].as_array().unwrap().iter().any(|row|
-            row["path"] == "src/Feeds/Consumer.php" && row["via"].as_array().unwrap().iter().any(|kind| kind == "php-ref")
-        ), "{file}: {result}");
-    }
-    assert_eq!(paths(&root, DEFAULT, "dependents", "src/Feeds/BaseFeed.php"),
-        ["composer.json", "src/Feeds/OrderFeed.php"]);
-    assert_eq!(paths(&root, DEFAULT, "dependents", "src/Feeds/OrderMap.php"),
-        ["composer.json", "src/Feeds/OrderFeed.php", "src/Other/Partial.php", "src/Other/Report.php"]);
 }

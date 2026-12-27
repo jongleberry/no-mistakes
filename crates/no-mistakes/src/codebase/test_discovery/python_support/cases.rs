@@ -1,10 +1,8 @@
-use super::mixins::Scope;
 use ruff_python_ast::{Expr, Stmt, StmtClassDef};
 use std::collections::BTreeSet;
 
 #[derive(Default)]
 pub(super) struct Cases {
-    pub(super) scope: Scope,
     pub(super) conditional: bool,
     uncertain: BTreeSet<String>,
     modules: BTreeSet<String>,

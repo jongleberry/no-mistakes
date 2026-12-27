@@ -55,6 +55,9 @@ impl<'a> PythonLayout<'a> {
             .file_name()
             .and_then(OsStr::to_str)
             .is_some_and(is_python_test_name);
+        if !named && self.bases.isolated_run_test(self.sources, path, &module.body) {
+            return self.renames_tests(path) || self.runs_doctests(path, source);
+        }
         may_define_tests(
             named,
             module,

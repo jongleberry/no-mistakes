@@ -981,8 +981,10 @@ A `conftest.py` is not a planned command, and neither is a helper without tests.
 A setup-only `unittest.TestCase` counts as a helper. Plan a change to its
 module to find the subclasses that use it. A `test*` method, a `runTest` method
 or a base that may supply tests keeps the file in the plan. A case can define,
-assign or inherit `runTest`. A helper that only defines or imports `runTest`
-at module level has no command in `tests targets python`. Use a direct import
+assign or inherit `runTest`. If a helper only defines a plain zero-argument
+`runTest` or directly imports that function, `tests targets python --format
+commands` exits 2. Use `tests plan python --changed-file <helper>` to find
+tests that use it. Uncertain imports keep their command. Use a direct import
 for a shared base. If the project import is ambiguous or unreadable, the
 planner keeps the subclass as a possible test.
 There are two exceptions. Below a folder whose pytest configuration mentions

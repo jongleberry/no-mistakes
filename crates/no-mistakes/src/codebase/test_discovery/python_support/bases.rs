@@ -14,7 +14,7 @@ pub(in super::super) struct Bases {
 }
 
 impl Bases {
-    fn provider(
+    pub(super) fn provider(
         &self,
         sources: &SourceStore,
         path: &Path,

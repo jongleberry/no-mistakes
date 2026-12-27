@@ -14,8 +14,10 @@ the same specs whether it spells that directory `./e2e` or `e2e`.
 
 A Python helper such as `tests/runner.py` can define or import `runTest`
 without collecting any tests. This name identifies a possible
-`unittest.TestCase` method. At module level it gives the helper no pytest
-command on its own.
+`unittest.TestCase` method. A file containing only a plain, zero-argument
+`runTest` function or a direct import of that function has no pytest command.
+Command output exits 2 for this helper. Discovery keeps the command when
+other statements could attach the function to a case or build a subclass.
 
 For .NET, any configured project or imported MSBuild file that failed to load
 is reported in `warnings` with its path and reason. When every requested file

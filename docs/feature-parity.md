@@ -974,6 +974,10 @@ path(prefix + "/users/", views.user_list)
 @router.post(prefix + "/items")
 ```
 
+A shared `unittest.TestCase` with only setup or teardown code contributes
+dependencies to its users without producing an empty pytest command. Test
+methods, `runTest` and potential inherited tests keep a file in the plan.
+
 Pytest plans select whole files. Required test parameters connect to local
 fixtures and the nearest visible `conftest.py` providers within a configured
 Python package. Fixture dependencies resolve from the test's directory, so

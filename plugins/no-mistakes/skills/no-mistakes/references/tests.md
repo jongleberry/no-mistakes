@@ -951,6 +951,9 @@ belongs to the same `tests.python.packages` entry, not to tests of a nested entr
 the indicated read or syntax error before relying on the selection.
 
 A `conftest.py` is not a planned command, and neither is a helper without tests.
+A setup-only `unittest.TestCase` counts as a helper. Plan a change to its
+module to find the subclasses that use it. A `test*` method, `runTest` or a
+base that may supply tests keeps the file in the plan.
 There are two exceptions. Below a folder whose pytest configuration mentions
 `python_functions` or `python_classes`, a helper stays a test: any function there
 can be one. Where that configuration mentions `doctest`, such as `addopts =
@@ -961,7 +964,7 @@ can be one. Where that configuration mentions `doctest`, such as `addopts =
 When nothing traced uses the file, the plan falls back to the tests of its package.
 `include`, `exclude` and `--include-glob` choose the tests to run: a changed
 helper that they leave out still causes the fallback for the tests in scope. Name
-a helper that generates tests at run time `test_*.py`, so it is always planned.
+a helper that generates tests at run time `test_*.py`, so the planner keeps it unless it finds only a setup case.
 
 The plan also falls back when the changed file is, or is imported by, a
 `conftest.py` whose users are not all known (`fallback_triggered` is `true`, and

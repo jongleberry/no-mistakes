@@ -148,3 +148,19 @@ fn python_targets_have_no_command_for_a_file_without_tests() {
         assert_eq!(stdout(&targets(test, "commands")), format!("pytest {test}\n"));
     }
 }
+
+#[test]
+fn python_case_helpers_and_inherited_methods() {
+    let root = fixture("python-9975");
+    super::assert_traced(&root, DEFAULT, "shop/pricing.py", &["tests/test_a.py"]);
+    super::assert_traced(&root, DEFAULT, "tests/shared.py", &[
+        "tests/children.py", "tests/mixed.py", "tests/shared.py",
+    ]);
+    for file in ["tests/base.py", "tests/test_setup.py"] {
+        let report: Value = serde_json::from_str(&super::query(&root, DEFAULT, &[
+            "tests", "targets", "python", file, "--format", "json",
+        ])).unwrap();
+        assert_eq!(report["tests"], json!([]));
+        assert_eq!(report["warnings"][0]["type"], "unmatched-test");
+    }
+}

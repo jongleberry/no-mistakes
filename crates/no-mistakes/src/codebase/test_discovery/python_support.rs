@@ -4,14 +4,15 @@
 //! Planning one of them as a test runs a command that collects nothing and
 //! hides the tests that use it.
 
-use super::python_layout::{is_python_test_name, PythonLayout};
+use super::python_layout::PythonLayout;
+mod cases;
 use crate::codebase::{
     lang_frontends::{pytest::names::Names, source_text::read_frontend_source},
     ts_source::SourceStore,
 };
 use rayon::prelude::*;
 use ruff_python_ast::statement_visitor::{walk_stmt, StatementVisitor};
-use ruff_python_ast::{Expr, ModModule, Stmt, StmtClassDef, StmtFunctionDef, StmtImportFrom};
+use ruff_python_ast::{Expr, ModModule, Stmt, StmtFunctionDef, StmtImportFrom};
 use std::collections::BTreeSet;
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
@@ -37,7 +38,7 @@ pub fn split_python_support(
 /// The files of `tests` that are proven to hold no tests.
 ///
 /// pytest loads `conftest.py` as a plugin, and collects only its doctests. Runners
-/// collect the usual test file names whatever they contain. Any other file stays a
+/// keep conventional test names unless the module only defines setup cases. A file stays a
 /// test unless it parses, no pytest configuration above it renames tests or runs
 /// its doctests, and no statement can define a test.
 fn python_support_files(
@@ -48,48 +49,54 @@ fn python_support_files(
     let layout = PythonLayout::new(root, sources);
     let is_support = |path: &Path| {
         let name = path.file_name().and_then(OsStr::to_str).unwrap_or_default();
-        !is_python_test_name(name)
-            && match read_frontend_source(path, sources) {
-                Ok(source) if name == "conftest.py" => !layout.runs_doctests(path, &source),
-                Ok(source) => {
-                    let module = sources.python_module(path, &source);
-                    module.is_ok_and(|module| !layout.may_hold_tests(path, &source, &module))
-                }
-                Err(error) => {
-                    sources.record_python_error(path, error.to_string());
-                    name == "conftest.py"
-                }
+        match read_frontend_source(path, sources) {
+            Ok(source) if name == "conftest.py" => !layout.runs_doctests(path, &source),
+            Ok(source) => {
+                let module = sources.python_module(path, &source);
+                module.is_ok_and(|module| !layout.may_hold_tests(path, &source, &module))
             }
+            Err(error) => {
+                sources.record_python_error(path, error.to_string());
+                name == "conftest.py"
+            }
+        }
     };
     let support = tests.par_iter().filter(|path| is_support(path));
     support.cloned().collect()
 }
 
 /// Whether a statement of `module` can define, inherit or bind a test.
-pub(super) fn may_define_tests(module: &ModModule, is_first_party: &dyn Fn(&str) -> bool) -> bool {
+pub(super) fn may_define_tests(
+    named: bool,
+    module: &ModModule,
+    is_first_party: &dyn Fn(&str) -> bool,
+) -> bool {
     let mut evidence = TestEvidence {
         is_first_party,
         names: Names::read(&module.body),
         found: false,
+        cases: cases::Cases::default(),
     };
     evidence.visit_body(&module.body);
-    evidence.found
+    evidence.found || (named && !evidence.cases.has_helper)
 }
 
 struct TestEvidence<'s> {
     is_first_party: &'s dyn Fn(&str) -> bool,
     names: Names,
+    cases: cases::Cases,
     found: bool,
 }
 
 impl<'a> StatementVisitor<'a> for TestEvidence<'_> {
     fn visit_stmt(&mut self, stmt: &'a Stmt) {
+        self.cases.import(stmt, self.is_first_party);
         let found = match stmt {
             // A nested function is never collected, so its body is not searched.
             Stmt::FunctionDef(function) => self.is_test_function(function),
             Stmt::ClassDef(class) => {
                 self.visit_body(&class.body);
-                inherits_tests(class)
+                self.cases.inherits(class)
             }
             Stmt::ImportFrom(import) => self.imports_tests(import),
             Stmt::Assign(assign) => assign
@@ -113,7 +120,8 @@ impl<'a> StatementVisitor<'a> for TestEvidence<'_> {
 impl TestEvidence<'_> {
     /// `@pytest.fixture def test_client()` is a provider, not a test.
     fn is_test_function(&self, function: &StmtFunctionDef) -> bool {
-        is_test_name(function.name.as_str()) && !self.names.has_fixture(function)
+        (is_test_name(function.name.as_str()) || function.name.as_str() == "runTest")
+            && !self.names.has_fixture(function)
     }
 
     /// `from .cases import *` can re-export tests. `TestClient` from a web
@@ -173,25 +181,5 @@ fn adds_names(value: &Expr) -> bool {
         Expr::Name(name) => matches!(name.id.as_str(), "setattr" | "exec"),
         Expr::Attribute(method) => method.value.is_call_expr() && method.attr.as_str() == "update",
         _ => false,
-    }
-}
-
-/// A base class can bring inherited tests. Its name is the only evidence when it
-/// comes from another file, so `BaseTests` counts and `Factory` does not.
-fn inherits_tests(class: &StmtClassDef) -> bool {
-    let bases = class.bases();
-    (class.name.starts_with("Test") && !bases.is_empty())
-        || bases
-            .iter()
-            .any(|base| last_segment(base).is_none_or(|name| name.contains("Test")))
-}
-
-fn last_segment(expr: &Expr) -> Option<&str> {
-    match expr {
-        Expr::Name(name) => Some(name.id.as_str()),
-        Expr::Attribute(attribute) => Some(attribute.attr.as_str()),
-        // `Factory[User]`
-        Expr::Subscript(subscript) => last_segment(&subscript.value),
-        _ => None,
     }
 }

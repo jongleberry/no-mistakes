@@ -1,0 +1,76 @@
+use ruff_python_ast::{Expr, Stmt, StmtClassDef};
+use std::collections::BTreeSet;
+
+#[derive(Default)]
+pub(super) struct Cases {
+    modules: BTreeSet<String>,
+    cases: BTreeSet<String>,
+    project: BTreeSet<String>,
+    pub(super) has_helper: bool,
+}
+
+impl Cases {
+    pub(super) fn import(&mut self, stmt: &Stmt, local: &dyn Fn(&str) -> bool) {
+        let (module, aliases, relative) = match stmt {
+            Stmt::Import(import) => ("", &import.names, false),
+            Stmt::ImportFrom(import) => (
+                import.module.as_ref().map_or("", |id| id.as_str()),
+                &import.names,
+                import.level > 0,
+            ),
+            _ => return,
+        };
+        for alias in aliases {
+            let name = alias.name.as_str();
+            let bound = alias.asname.as_ref().map_or(name, |id| id.as_str());
+            let root = if module.is_empty() { name } else { module };
+            if relative || local(root.split('.').next().unwrap_or_default()) {
+                self.project.insert(bound.to_owned());
+            } else if module.is_empty() && name == "unittest" {
+                self.modules.insert(bound.to_owned());
+            } else if matches!(module, "unittest" | "unittest.case") && name == "TestCase" {
+                self.cases.insert(bound.to_owned());
+            }
+        }
+    }
+
+    fn standard(&self, base: &Expr) -> bool {
+        match base {
+            Expr::Name(name) => self.cases.contains(name.id.as_str()),
+            Expr::Attribute(attr) if attr.attr.as_str() == "TestCase" => {
+                matches!(&*attr.value, Expr::Name(name) if self.modules.contains(name.id.as_str()))
+            }
+            _ => false,
+        }
+    }
+
+    // Only rule out inherited methods when every base is known. A mixin or
+    // repository class may provide tests regardless of its spelling.
+    pub(super) fn inherits(&mut self, class: &StmtClassDef) -> bool {
+        let bases = class.bases();
+        if bases.is_empty() {
+            return false;
+        }
+        if bases.iter().all(|base| self.standard(base)) {
+            self.has_helper = true;
+            return !class.decorator_list.is_empty() || !class.keywords().is_empty();
+        }
+        class.name.starts_with("Test") || bases.iter().any(|base| self.may_supply(base))
+    }
+
+    fn may_supply(&self, base: &Expr) -> bool {
+        match base {
+            Expr::Name(name) => {
+                self.standard(base)
+                    || name.id.contains("Test")
+                    || self.project.contains(name.id.as_str())
+            }
+            Expr::Attribute(attr) => {
+                attr.attr.contains("Test")
+                    || matches!(&*attr.value, Expr::Name(name) if self.project.contains(name.id.as_str()))
+            }
+            Expr::Subscript(sub) => self.may_supply(&sub.value),
+            _ => true,
+        }
+    }
+}

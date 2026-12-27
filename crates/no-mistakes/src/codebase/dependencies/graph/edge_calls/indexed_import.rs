@@ -42,5 +42,12 @@ fn awaited_binding<'a>(
     call: &FunctionCall,
     local: &str,
 ) -> Option<&'a IndexedImportedBinding> {
-    scoped_name(&file.awaited, call.callee_binding_scope?, local)
+    let scope = call.callee_binding_scope?;
+    let binding = scoped_name(&file.awaited, scope, local)?;
+    let value = scoped_name(&file.values.bindings, scope, local)?;
+    // A closure written before the declaration can run after initialization.
+    let live = call.offset >= value.declared_at
+        || (call.caller_id != value.owner
+            && caller_runs_after(call.caller_id, &file.invocation_offsets, value.declared_at));
+    live.then_some(binding)
 }

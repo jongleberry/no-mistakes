@@ -18,7 +18,7 @@ enum HandlerBody<'a> {
 }
 
 impl<'a> ServerRouteVisitor<'a> {
-    pub(super) fn pre_collect_named_handlers(&mut self, program: &'a oxc_ast::ast::Program<'a>) {
+    pub(super) fn visit_with_named_handlers(&mut self, program: &'a oxc_ast::ast::Program<'a>) {
         self.hono.collect_factories(program);
         koa::collect_local_routers(program, &mut self.koa_router_names);
         let mut handlers: HashMap<String, HandlerShape<'a>> = HashMap::new();
@@ -26,6 +26,16 @@ impl<'a> ServerRouteVisitor<'a> {
             self.collect_named_handler_bodies(statement, &mut handlers);
         }
         self.compute_named_handler_query_params(&handlers);
+        oxc_ast_visit::Visit::visit_program(self, program);
+        if self.facts.plugin_receiver.is_none() {
+            self.facts.plugin_receiver = self
+                .facts
+                .plugin_name
+                .as_ref()
+                .and_then(|name| handlers.get(name))
+                .and_then(|handler| handler.params.items.first())
+                .and_then(|param| binding_name(&param.pattern));
+        }
     }
 
     fn collect_named_handler_bodies(

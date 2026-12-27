@@ -27,18 +27,9 @@ impl ServerRouteVisitor<'_> {
             Some(Argument::ObjectExpression(obj)) => Some(obj.as_ref()),
             _ => None,
         };
-        // Retain the directory even when a spread makes prefix options opaque.
+        // Only a later explicit directory can supersede an opaque spread.
         let dir = obj
-            .and_then(|obj| {
-                obj.properties.iter().rev().find_map(|item| {
-                    let ObjectPropertyKind::ObjectProperty(prop) = item else {
-                        return None;
-                    };
-                    (no_mistakes_ts_facts::ast::property_key_name(&prop.key).as_deref()
-                        == Some("dir"))
-                    .then_some(&prop.value)
-                })
-            })
+            .and_then(final_directory)
             .and_then(|expr| self.directory(expr));
         let options = obj.and_then(directory_options);
         let line = crate::text::line_number(self.source, call.span.start);
@@ -120,4 +111,19 @@ fn directory_options(obj: &ObjectExpression<'_>) -> Option<DirectoryOptions> {
         directories: boolean("dirNameRoutePrefix", true)?,
         params: boolean("routeParams", false)?,
     })
+}
+
+fn final_directory<'a>(obj: &'a ObjectExpression<'a>) -> Option<&'a Expression<'a>> {
+    for item in obj.properties.iter().rev() {
+        let ObjectPropertyKind::ObjectProperty(prop) = item else {
+            return None;
+        };
+        if prop.key.is_computed() {
+            return None;
+        }
+        if no_mistakes_ts_facts::ast::property_key_name(&prop.key).as_deref() == Some("dir") {
+            return Some(&prop.value);
+        }
+    }
+    None
 }

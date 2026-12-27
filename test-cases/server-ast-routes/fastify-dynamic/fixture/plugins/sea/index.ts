@@ -1,3 +1,4 @@
-export default async (app) => {
+async function plugin(app) {
   app.get('/tides', tides)
 }
+export default plugin

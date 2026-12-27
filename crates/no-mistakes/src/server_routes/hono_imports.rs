@@ -191,7 +191,7 @@ pub(super) fn resolve_mounts<'a>(
             child_file: child_file.clone(),
             child,
             prefix: mount.prefix.clone(),
-            hono: true,
+            requires_parent: true,
         });
     }
     visited

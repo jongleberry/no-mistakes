@@ -67,6 +67,13 @@ fn fastify_autoload_composes_scopes_and_ignores_index_siblings() {
     let report = analyze_project(&fixture("fastify-nested"), None, &[]).unwrap();
     let mut paths: Vec<_> = report.routes.iter().map(|r| r.raw_path.as_str()).collect();
     paths.sort_unstable();
-    assert_eq!(paths, ["/v1/harbor/staff/boats", "/v1/pier/fees"]);
+    assert_eq!(
+        paths,
+        [
+            "/v1/harbor/staff/boats",
+            "/v1/marina/prices",
+            "/v1/pier/fees"
+        ]
+    );
     assert!(report.diagnostics.iter().any(|d| d.line == 9));
 }

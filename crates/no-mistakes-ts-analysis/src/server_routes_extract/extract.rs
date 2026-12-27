@@ -40,8 +40,7 @@ pub fn extract_program(
     program: &oxc_ast::ast::Program<'_>,
 ) -> FileFacts {
     let mut visitor = ServerRouteVisitor::new(path, source);
-    visitor.pre_collect_named_handlers(program);
-    visitor.visit_program(program);
+    visitor.visit_with_named_handlers(program);
     visitor.resolve_hono_aliases();
     visitor.apply_mounts(program);
     visitor.facts

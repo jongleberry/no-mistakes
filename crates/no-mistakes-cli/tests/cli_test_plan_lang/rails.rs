@@ -7,7 +7,19 @@ fn rails_short_constant_selects_autoloaded_and_requiring_specs() {
     for (changed, expected) in [
         (
             "app/models/price.rb",
-            vec!["spec/lib/direct_spec.rb", "spec/models/price_spec.rb"],
+            vec![
+                "spec/lib/direct_spec.rb",
+                "spec/models/price_spec.rb",
+                "spec/models/value_spec.rb",
+            ],
+        ),
+        (
+            "app/models/admin.rb",
+            vec![
+                "spec/models/admin_spec.rb",
+                "spec/models/assignment_spec.rb",
+                "spec/models/reopen_spec.rb",
+            ],
         ),
         (
             "app/models/admin/price.rb",
@@ -46,6 +58,7 @@ fn rails_short_constant_links_only_the_owning_app_and_namespace() {
         "app/services/estimate.rb",
         "spec/lib/direct_spec.rb",
         "spec/models/price_spec.rb",
+        "spec/models/value_spec.rb",
     ];
     let graph = query(&["dependents", "app/models/price.rb"]);
     let edges = graph["files"].as_array().unwrap();

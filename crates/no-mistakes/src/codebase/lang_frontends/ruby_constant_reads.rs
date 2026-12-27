@@ -116,7 +116,9 @@ fn static_const(source: &str, node: tree_sitter::Node<'_>) -> Option<String> {
     let parent = node.parent()?;
     let is_field = |field| parent.child_by_field_name(field) == Some(node);
     match parent.kind() {
-        "scope_resolution" => return None,
+        // The scope in Price::DEFAULT is a read of Price, even in
+        // assignments and class headers. The final name is not a bare read.
+        "scope_resolution" if !is_field("scope") => return None,
         "class" | "module" if is_field("name") && node.kind() == "constant" => return None,
         "method" | "singleton_method" if is_field("name") => return None,
         "assignment" if is_field("left") => return None,

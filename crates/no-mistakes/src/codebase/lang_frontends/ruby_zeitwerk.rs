@@ -114,8 +114,8 @@ pub(super) fn attach_zeitwerk_refs(facts: &mut LangFactMap, reads: Vec<(PathBuf,
                 .push((*kind, name));
         }
     }
-    // Pop prepends before includes and includes before the superclass.
-    // A stable sort leaves the latest call first within each group.
+    // Order the superclass, includes and prepends in that order. The stable
+    // sort keeps recorded order within each kind. Inherited lookup reverses it.
     for ancestors in inheritance
         .values_mut()
         .flat_map(|classes| classes.values_mut())

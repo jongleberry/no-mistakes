@@ -1217,6 +1217,13 @@ from a statically named superclass or a module named in an `include` or
 includes. A shared ancestor keeps its first inclusion position. In class
 and module bodies, `self::` starts at the current namespace. The same
 applies to methods declared with `def self` or inside `class << self`. A leading `::` starts at the top level.
+A qualified constant reads each namespace it traverses. For example,
+`Price::DEFAULT` depends on the model that defines `Price`, even if
+`DEFAULT` has no file of its own. An assignment to `Admin::LABEL` and a
+reopening of `Admin::Price` both read `Admin`. Application code under `app`
+does not resolve constant reads to reopenings under `spec` or `test`.
+Explicit requires still create their own edges.
+
 A `concerns` folder under `app/models` or `app/controllers` is an autoload
 root, so its name adds no namespace.
 A matching filename in another app or text such as `"a Price"` provides no evidence.

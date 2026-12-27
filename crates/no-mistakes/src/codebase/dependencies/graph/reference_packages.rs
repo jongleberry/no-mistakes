@@ -74,6 +74,17 @@ fn resolved_target(
     target: &LangFileFacts,
     reference: &str,
 ) -> Option<bool> {
+    // A test can reopen an app namespace. Its declaration does not
+    // provide that namespace to application code. Explicit requires
+    // are separate edges.
+    if kind == EdgeKind::RubyReference
+        && file.module.as_deref().is_some_and(|key| key.starts_with("app/"))
+        && target.module.as_deref().is_some_and(|key| {
+            key.starts_with("spec/") || key.starts_with("test/")
+        })
+    {
+        return Some(false);
+    }
     let rails = kind == EdgeKind::RubyReference
         && target.module.as_deref().is_some_and(|key| key.starts_with("app/"));
     if rails || matches!(kind, EdgeKind::DartReference | EdgeKind::PythonReference) {

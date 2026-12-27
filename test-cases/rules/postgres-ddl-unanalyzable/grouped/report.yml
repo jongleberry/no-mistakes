@@ -1,0 +1,3 @@
+rules:
+  - { rule: postgres-redundant-index, scope: repository, options: { sqlInclude: ["db/*.sql"] } }
+  - { rule: postgres-sql-statement-policy, scope: repository, options: { bannedStatements: [TRUNCATE], sqlInclude: ["db/*.sql"] } }

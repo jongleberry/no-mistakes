@@ -41,20 +41,7 @@ impl PreparedTestProjects {
                     .iter()
                     .filter(|setup| setup.specifier.is_some())
                     .flat_map(|setup| {
-                        let field = match setup.field {
-                            crate::integration_tests::types::VitestSetupField::SetupFiles => {
-                                crate::codebase::dependencies::graph::VitestSetupField::SetupFiles
-                            }
-                            crate::integration_tests::types::VitestSetupField::GlobalSetup => {
-                                crate::codebase::dependencies::graph::VitestSetupField::GlobalSetup
-                            }
-                            crate::integration_tests::types::VitestSetupField::GlobalTeardown => {
-                                crate::codebase::dependencies::graph::VitestSetupField::GlobalTeardown
-                            }
-                            crate::integration_tests::types::VitestSetupField::SetupFilesAfterEnv => {
-                                crate::codebase::dependencies::graph::VitestSetupField::SetupFilesAfterEnv
-                            }
-                        };
+                        let field = setup.field;
                         setup
                             .resolved_path
                             .iter()

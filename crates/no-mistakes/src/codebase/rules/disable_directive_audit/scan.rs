@@ -97,7 +97,7 @@ pub(super) fn scan_scopes(
                 .then(|| DeferredDuplicateBodyAudit {
                     path: path.clone(),
                     file: file.clone(),
-                    status: own_status,
+                    status: own_status.clone(),
                 });
             let statuses: BTreeMap<_, _> = comments
                 .possible_rules()

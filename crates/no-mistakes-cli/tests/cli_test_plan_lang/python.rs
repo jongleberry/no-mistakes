@@ -6,6 +6,8 @@ use std::path::Path;
 
 #[path = "php.rs"]
 mod php;
+#[path = "python_calls.rs"]
+mod calls;
 #[path = "python_scope.rs"]
 mod scope;
 #[path = "python_templates.rs"]

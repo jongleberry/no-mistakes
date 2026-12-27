@@ -125,13 +125,13 @@ impl Names {
         names.map(|name| name.contains("fixture")).max()
     }
 
-    /// The call when `expr` is `pytest.mark.usefixtures(...)`.
-    pub(super) fn usefixtures<'e>(&self, expr: &'e Expr) -> Option<&'e ExprCall> {
+    /// The call when `expr` is a known pytest mark.
+    pub(super) fn mark<'e>(&self, suffix: &str, expr: &'e Expr) -> Option<&'e ExprCall> {
         let Expr::Call(call) = expr else {
             return None;
         };
         let callee = dotted(&call.func)?;
-        let mark = callee.strip_suffix(".usefixtures")?;
+        let mark = callee.strip_suffix(suffix)?;
         self.mark.contains(mark).then_some(call)
     }
 

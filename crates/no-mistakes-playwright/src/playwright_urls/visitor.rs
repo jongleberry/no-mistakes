@@ -1,6 +1,7 @@
 use crate::playwright_tests;
 use oxc_ast::ast::{
     CallExpression, ConditionalExpression, IfStatement, LogicalExpression, Program,
+    SimpleAssignmentTarget,
 };
 use oxc_ast_visit::{walk, Visit};
 use std::collections::HashMap;
@@ -42,13 +43,22 @@ impl<'a> Visit<'a> for UrlVisitor<'a, '_> {
         &mut self,
         statements: &oxc_allocator::Vec<'a, oxc_ast::ast::Statement<'a>>,
     ) {
-        self.test_bindings.computed.declarations(statements);
+        self.test_bindings
+            .computed
+            .declarations(statements, self.scope);
         walk::walk_statements(self, statements);
     }
 
     fn visit_variable_declarator(&mut self, declaration: &oxc_ast::ast::VariableDeclarator<'a>) {
         self.remember_declaration(declaration);
         walk::walk_variable_declarator(self, declaration);
+    }
+
+    fn visit_simple_assignment_target(&mut self, target: &SimpleAssignmentTarget<'a>) {
+        if let Some(id) = variables::written_symbol(target, self.scope) {
+            self.test_bindings.computed.write(id);
+        }
+        walk::walk_simple_assignment_target(self, target);
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {

@@ -1,4 +1,21 @@
 use super::{project_base, Receivers, UrlVisitor};
+use oxc_ast::ast::SimpleAssignmentTarget;
+use oxc_semantic::{Scoping, SymbolId};
+
+pub(super) fn written_symbol(
+    target: &SimpleAssignmentTarget<'_>,
+    scope: &Scoping,
+) -> Option<SymbolId> {
+    target
+        .as_member_expression()
+        .or_else(|| {
+            target
+                .get_expression()?
+                .get_inner_expression()
+                .as_member_expression()
+        })
+        .and_then(|member| project_base::stable_symbol(member.object(), scope))
+}
 
 impl UrlVisitor<'_, '_> {
     pub(super) fn remember_declaration(

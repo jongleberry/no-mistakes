@@ -1,5 +1,5 @@
 use super::project_base::stable_symbol;
-use no_mistakes_ts_facts::fx::FxHashMap;
+use no_mistakes_ts_facts::fx::{FxHashMap, FxHashSet};
 use oxc_ast::ast::{Expression, ObjectPropertyKind, Statement};
 use oxc_semantic::{Scoping, SymbolId};
 
@@ -21,19 +21,31 @@ pub enum SuiteOptions {
 use SuiteOptions::{Base, Factory, Inherit, Replace, Unknown};
 
 mod factory;
+mod keys;
 use factory::literal;
-pub use factory::{factory_options, function_options};
+pub use factory::{factory_options, function_options, KeyStatus};
 
 #[derive(Default)]
 pub(super) struct Computed {
     pub(super) devices: Vec<SymbolId>,
     functions: FxHashMap<SymbolId, SuiteOptions>,
     values: FxHashMap<SymbolId, SuiteOptions>,
+    key_values: FxHashMap<SymbolId, bool>,
+    written: FxHashSet<SymbolId>,
+}
+
+fn key_status<'s>(
+    values: &'s FxHashMap<SymbolId, bool>,
+    scope: &'s Scoping,
+) -> impl Fn(&Expression<'_>) -> Option<bool> + 's {
+    move |value| keys::status(values, value, scope)
 }
 
 impl Computed {
     // Function declarations are hoisted, including inside a describe callback.
-    pub(super) fn declarations(&mut self, statements: &[Statement<'_>]) {
+    pub(super) fn declarations(&mut self, statements: &[Statement<'_>], scope: &Scoping) {
+        keys::declare(&mut self.key_values, statements, scope);
+        let status = key_status(&self.key_values, scope);
         for stmt in statements {
             let f = match stmt {
                 Statement::FunctionDeclaration(f) => f,
@@ -47,7 +59,8 @@ impl Computed {
                 _ => continue,
             };
             if let Some(id) = f.id.as_ref().and_then(|id| id.symbol_id.get()) {
-                self.functions.insert(id, function_options(f));
+                let options = function_options(f, &status);
+                self.functions.insert(id, options);
             }
         }
     }
@@ -59,11 +72,20 @@ impl Computed {
             }
             return;
         }
-        if let Some(options) = factory_options(value) {
+        let status = key_status(&self.key_values, scope);
+        if let Some(options) = factory_options(value, &status) {
             self.functions.insert(id, options);
         } else if let Some(options) = self.options(value, scope) {
             self.values.insert(id, options);
         }
+    }
+
+    pub(super) fn write(&mut self, id: SymbolId) {
+        self.written.insert(id);
+    }
+
+    pub(super) fn safe_key(&self, value: &Expression<'_>, scope: &Scoping) -> bool {
+        keys::status(&self.key_values, value, scope) == Some(true)
     }
 
     pub(super) fn options(&self, value: &Expression<'_>, scope: &Scoping) -> Option<SuiteOptions> {
@@ -82,10 +104,11 @@ impl Computed {
                     let ObjectPropertyKind::SpreadProperty(spread) = prop else {
                         return None;
                     };
-                    Some(self.options(&spread.argument, scope).unwrap_or(Unknown))
+                    Some(self.branch(&spread.argument, scope))
                 });
                 let Some(first) = spreads.next() else {
-                    return Some(literal(value));
+                    let status = key_status(&self.key_values, scope);
+                    return Some(literal(value, &status));
                 };
                 Some(spreads.fold(first, |a, b| combine(a, b, false)))
             }
@@ -105,6 +128,9 @@ impl Computed {
                     return Some(SuiteOptions::Imported(
                         scope.symbol_name(symbol).to_string(),
                     ));
+                }
+                if self.written.contains(&symbol) {
+                    return Some(Unknown);
                 }
                 self.values.get(&symbol).cloned()
             }
@@ -135,7 +161,10 @@ impl Computed {
     }
 
     fn branch(&self, value: &Expression<'_>, scope: &Scoping) -> SuiteOptions {
-        self.options(value, scope).unwrap_or_else(|| literal(value))
+        self.options(value, scope).unwrap_or_else(|| {
+            let status = key_status(&self.key_values, scope);
+            literal(value, &status)
+        })
     }
 }
 

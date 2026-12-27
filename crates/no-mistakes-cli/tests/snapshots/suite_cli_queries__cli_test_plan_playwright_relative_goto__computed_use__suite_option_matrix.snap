@@ -1,0 +1,414 @@
+---
+source: crates/no-mistakes-cli/tests/cli_test_plan_playwright_computed_use.rs
+expression: "serde_json::to_string_pretty(&rows).unwrap()"
+---
+[
+  {
+    "spec": "control-opaque-call.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": [
+      "specs/control-opaque-call.spec.ts:3: cannot determine whether namedTest.use changes the project page. Use a statically bound test and literal options."
+    ]
+  },
+  {
+    "spec": "control-written-held.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": [
+      "specs/control-written-held.spec.ts:6: cannot determine whether namedTest.use changes the project page. Use a statically bound test and literal options."
+    ]
+  },
+  {
+    "spec": "empty-and-storage.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "empty-conditional-null.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "empty-conditional-undefined.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "empty-spread-false.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "empty-spread-null.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "empty-spread-undefined.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "key-constant-base.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": [
+      "specs/key-constant-base.spec.ts:4: cannot determine whether namedTest.use changes the project page. Use a statically bound test and literal options."
+    ]
+  },
+  {
+    "spec": "key-constant-locale.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "key-constant-storage.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "key-identifier-base.spec.ts",
+    "routes": [],
+    "warnings": []
+  },
+  {
+    "spec": "key-identifier-locale.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "key-identifier-storage.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "key-string-base.spec.ts",
+    "routes": [],
+    "warnings": []
+  },
+  {
+    "spec": "key-string-locale.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "key-string-storage.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "key-unreadable-base.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": [
+      "specs/key-unreadable-base.spec.ts:3: cannot determine whether namedTest.use changes the project page. Use a statically bound test and literal options."
+    ]
+  },
+  {
+    "spec": "key-unreadable-locale.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": [
+      "specs/key-unreadable-locale.spec.ts:3: cannot determine whether namedTest.use changes the project page. Use a statically bound test and literal options."
+    ]
+  },
+  {
+    "spec": "key-unreadable-storage.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": [
+      "specs/key-unreadable-storage.spec.ts:3: cannot determine whether namedTest.use changes the project page. Use a statically bound test and literal options."
+    ]
+  },
+  {
+    "spec": "receiver-default-and-base.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": [
+      "specs/receiver-default-and-base.spec.ts:3: cannot determine whether defaultTest.use changes the project page. Use a statically bound test and literal options."
+    ]
+  },
+  {
+    "spec": "receiver-default-conditional-base.spec.ts",
+    "routes": [],
+    "warnings": []
+  },
+  {
+    "spec": "receiver-default-const-base.spec.ts",
+    "routes": [],
+    "warnings": []
+  },
+  {
+    "spec": "receiver-default-constant-locale.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "receiver-default-factory-base.spec.ts",
+    "routes": [
+      "/cart/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "receiver-default-factory-locale.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "receiver-default-inline-base.spec.ts",
+    "routes": [],
+    "warnings": []
+  },
+  {
+    "spec": "receiver-default-spread-base.spec.ts",
+    "routes": [],
+    "warnings": []
+  },
+  {
+    "spec": "receiver-local-and-base.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": [
+      "specs/receiver-local-and-base.spec.ts:4: cannot determine whether localTest.use changes the project page. Use a statically bound test and literal options."
+    ]
+  },
+  {
+    "spec": "receiver-local-conditional-base.spec.ts",
+    "routes": [],
+    "warnings": []
+  },
+  {
+    "spec": "receiver-local-const-base.spec.ts",
+    "routes": [],
+    "warnings": []
+  },
+  {
+    "spec": "receiver-local-constant-locale.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "receiver-local-factory-base.spec.ts",
+    "routes": [
+      "/cart/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "receiver-local-factory-locale.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "receiver-local-inline-base.spec.ts",
+    "routes": [],
+    "warnings": []
+  },
+  {
+    "spec": "receiver-local-spread-base.spec.ts",
+    "routes": [],
+    "warnings": []
+  },
+  {
+    "spec": "receiver-named-constant-locale.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "receiver-named-factory-base.spec.ts",
+    "routes": [
+      "/cart/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "receiver-named-factory-locale.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "receiver-named-inline-base.spec.ts",
+    "routes": [],
+    "warnings": []
+  },
+  {
+    "spec": "reviewer-computed-key.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "reviewer-undefined-branch.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "source-and-base-named.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": [
+      "specs/source-and-base-named.spec.ts:3: cannot determine whether namedTest.use changes the project page. Use a statically bound test and literal options."
+    ]
+  },
+  {
+    "spec": "source-and-locale-named.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "source-and-storage-named.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "source-conditional-base-named.spec.ts",
+    "routes": [],
+    "warnings": []
+  },
+  {
+    "spec": "source-conditional-locale-named.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "source-conditional-storage-named.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "source-const-base-named.spec.ts",
+    "routes": [],
+    "warnings": []
+  },
+  {
+    "spec": "source-const-locale-named.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "source-const-storage-named.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "source-factory-base-named.spec.ts",
+    "routes": [
+      "/cart/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "source-factory-locale-named.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "source-factory-storage-named.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "source-inline-base-named.spec.ts",
+    "routes": [],
+    "warnings": []
+  },
+  {
+    "spec": "source-inline-locale-named.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "source-inline-storage-named.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "source-spread-base-named.spec.ts",
+    "routes": [],
+    "warnings": []
+  },
+  {
+    "spec": "source-spread-locale-named.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "source-spread-storage-named.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": []
+  }
+]

@@ -8,3 +8,5 @@ export const importedOptions = importedCall()
 export const makeOptions = () => ({ baseURL: 'https://example.org/cart/' })
 export const locale = () => ({ locale: 'en' })
 export const pageFactory = () => ({ page: async () => {} })
+const localeKey = 'locale'
+export const computedLocale = () => ({ [localeKey]: 'en' })

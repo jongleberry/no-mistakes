@@ -126,6 +126,12 @@ fn readable_overrides_win_and_opaque_calls_require_a_test_receiver() {
         ("spread-page", None, None),
         ("branch", None, None),
         ("constant", None, None),
+        ("computed-key", Some("photo"), None),
+        ("computed-key-held", Some("photo"), None),
+        ("computed-key-factory", Some("photo"), None),
+        ("computed-key-import-factory", Some("photo"), None),
+        ("computed-key-base", Some("photo"), Some(5)),
+        ("computed-key-unreadable", Some("photo"), Some(4)),
         ("device-factory", Some("cart"), None),
         ("devices", Some("photo"), None),
         ("held-branch", None, None),
@@ -152,6 +158,9 @@ fn readable_overrides_win_and_opaque_calls_require_a_test_receiver() {
         ("test-local", Some("photo"), Some(6)),
         ("test-member", Some("photo"), Some(5)),
         ("test-spread", Some("photo"), Some(5)),
+        ("undefined-branch", Some("photo"), None),
+        ("empty-branches", Some("photo"), None),
+        ("written-held", Some("photo"), Some(7)),
     ] {
         let spec = format!("specs/{name}.spec.ts");
         let covered: Vec<_> = routes
@@ -197,6 +206,59 @@ fn readable_overrides_win_and_opaque_calls_require_a_test_receiver() {
             );
         }
     }
+}
+
+#[test]
+fn suite_option_matrix_records_readable_cases_and_uncertain_controls() {
+    let root = fixture("playwright-use-matrix");
+    let output = run(&[
+        "playwright",
+        "check",
+        "--root",
+        root.to_str().unwrap(),
+        "--json",
+    ]);
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    let coverage: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let routes = coverage["routes"].as_array().unwrap();
+    let warnings = coverage["warnings"].as_array().unwrap();
+    let mut specs: Vec<_> = std::fs::read_dir(root.join("specs"))
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+        .filter(|name| name.ends_with(".spec.ts"))
+        .collect();
+    specs.sort_unstable();
+    let rows: Vec<_> = specs
+        .into_iter()
+        .map(|file| {
+            let spec = format!("specs/{file}");
+            let covered: Vec<_> = routes
+                .iter()
+                .filter(|route| {
+                    route["tests"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .any(|test| test == &spec)
+                })
+                .map(|route| route["route"].as_str().unwrap())
+                .collect();
+            let messages: Vec<_> = warnings
+                .iter()
+                .map(|warning| warning.as_str().unwrap())
+                .filter(|warning| warning.contains(&format!("{spec}:")))
+                .collect();
+            serde_json::json!({
+                "spec": file,
+                "routes": covered,
+                "warnings": messages,
+            })
+        })
+        .collect();
+    insta::assert_snapshot!(
+        "suite_option_matrix",
+        serde_json::to_string_pretty(&rows).unwrap()
+    );
 }
 
 #[test]

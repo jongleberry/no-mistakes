@@ -10,7 +10,6 @@ pub(super) struct Receivers {
     pub(super) uses: Vec<SuiteUse>,
     pub(super) computed: super::computed::Computed,
     options: Vec<SymbolId>,
-    safe_keys: Vec<SymbolId>,
 }
 
 impl Receivers {
@@ -30,9 +29,6 @@ impl Receivers {
 
     pub(super) fn remember(&mut self, id: SymbolId, value: &Expression<'_>, scope: &Scoping) {
         self.computed.remember(id, value, scope);
-        if self.safe_key(value, scope) {
-            self.safe_keys.push(id);
-        }
         // Local extensions of named fixtures retain the imported suite receiver.
         if super::project_base::extension_base(value, |_| true)
             .is_some_and(|base| self.imported_receiver(base, scope))
@@ -45,16 +41,18 @@ impl Receivers {
     }
 
     fn safe_key(&self, value: &Expression<'_>, scope: &Scoping) -> bool {
-        if let Expression::StringLiteral(literal) = value.get_inner_expression() {
-            return literal
-                .value
-                .as_str()
-                .is_some_and(|name| !crate::playwright_urls::overrides_project_page(name));
-        }
-        stable_symbol(value, scope).is_some_and(|id| self.safe_keys.contains(&id))
+        self.computed.safe_key(value, scope)
     }
 
     pub(super) fn has_options(&self, value: &Expression<'_>, scope: &Scoping) -> bool {
+        self.options_inner(value, scope, true)
+    }
+
+    pub(super) fn has_static_options(&self, value: &Expression<'_>, scope: &Scoping) -> bool {
+        self.options_inner(value, scope, false)
+    }
+
+    fn options_inner(&self, value: &Expression<'_>, scope: &Scoping, computed: bool) -> bool {
         use no_mistakes_ts_facts::syntax_helpers::static_property_key_name;
         use oxc_ast::ast::ObjectPropertyKind;
         let mut pending = vec![value];
@@ -68,10 +66,11 @@ impl Receivers {
                                     .as_deref()
                                     .map_or_else(
                                         || {
-                                            !property
-                                                .key
-                                                .as_expression()
-                                                .is_some_and(|key| self.safe_key(key, scope))
+                                            computed
+                                                && !property
+                                                    .key
+                                                    .as_expression()
+                                                    .is_some_and(|key| self.safe_key(key, scope))
                                         },
                                         crate::playwright_urls::overrides_project_page,
                                     )
@@ -177,7 +176,8 @@ impl super::UrlVisitor<'_, '_> {
         let bindings = &mut self.test_bindings;
         // Let may_override_base withhold visits even when another spread or
         // conditional branch would otherwise claim this as a factory result.
-        if !bindings.option_receivers.contains(&receiver) || bindings.has_options(value, self.scope)
+        if !bindings.option_receivers.contains(&receiver)
+            || bindings.has_static_options(value, self.scope)
         {
             return None;
         }

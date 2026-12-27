@@ -1,7 +1,21 @@
 use super::{Base, Inherit, Replace, SuiteOptions, Unknown};
 use oxc_ast::ast::{Expression, Function, FunctionBody, ObjectPropertyKind, Statement};
 
-pub(super) fn literal(value: &Expression<'_>) -> SuiteOptions {
+pub type KeyStatus<'a> = dyn Fn(&Expression<'_>) -> Option<bool> + 'a;
+
+fn empty(value: &Expression<'_>) -> bool {
+    match value.get_inner_expression() {
+        Expression::NullLiteral(_) => true,
+        Expression::BooleanLiteral(flag) => !flag.value,
+        Expression::Identifier(id) => id.name == "undefined",
+        _ => false,
+    }
+}
+
+pub(super) fn literal(value: &Expression<'_>, keys: &KeyStatus<'_>) -> SuiteOptions {
+    if empty(value) {
+        return Inherit;
+    }
     let Expression::ObjectExpression(object) = value.get_inner_expression() else {
         return Unknown;
     };
@@ -13,7 +27,9 @@ pub(super) fn literal(value: &Expression<'_>) -> SuiteOptions {
         };
         let Some(key) = no_mistakes_ts_facts::syntax_helpers::static_property_key_name(&prop.key)
         else {
-            result = Unknown;
+            if prop.key.as_expression().and_then(|key| keys(key)) != Some(true) {
+                result = Unknown;
+            }
             continue;
         };
         if key == "baseURL" {
@@ -32,27 +48,38 @@ pub(super) fn literal(value: &Expression<'_>) -> SuiteOptions {
     result
 }
 
-fn returned(body: &FunctionBody<'_>) -> SuiteOptions {
+fn returned(body: &FunctionBody<'_>, keys: &KeyStatus<'_>) -> SuiteOptions {
     match body.statements.as_slice() {
-        [Statement::ReturnStatement(ret)] => ret.argument.as_ref().map_or(Unknown, literal),
+        [Statement::ReturnStatement(ret)] => ret
+            .argument
+            .as_ref()
+            .map_or(Unknown, |value| literal(value, keys)),
         _ => Unknown,
     }
 }
 
-pub fn function_options(function: &Function<'_>) -> SuiteOptions {
+pub fn function_options(function: &Function<'_>, keys: &KeyStatus<'_>) -> SuiteOptions {
     if function.r#async || function.generator {
         return Unknown;
     }
-    function.body.as_deref().map_or(Unknown, returned)
+    function
+        .body
+        .as_deref()
+        .map_or(Unknown, |body| returned(body, keys))
 }
 
-pub fn factory_options(value: &Expression<'_>) -> Option<SuiteOptions> {
+pub fn factory_options(value: &Expression<'_>, keys: &KeyStatus<'_>) -> Option<SuiteOptions> {
     match value.get_inner_expression() {
-        Expression::FunctionExpression(f) => Some(function_options(f)),
-        Expression::ArrowFunctionExpression(f) if !f.r#async => Some(
-            f.get_expression()
-                .map_or_else(|| f.get_function_body().map_or(Unknown, returned), literal),
-        ),
+        Expression::FunctionExpression(f) => Some(function_options(f, keys)),
+        Expression::ArrowFunctionExpression(f) if !f.r#async => {
+            Some(f.get_expression().map_or_else(
+                || {
+                    f.get_function_body()
+                        .map_or(Unknown, |body| returned(body, keys))
+                },
+                |value| literal(value, keys),
+            ))
+        }
         _ => None,
     }
 }

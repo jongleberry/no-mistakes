@@ -22,7 +22,11 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
     for (page, expected) in [
         (
             "app/photo/[id]/page.tsx",
-            vec!["specs/absolute.spec.ts", "specs/relative.spec.ts"],
+            vec![
+                "specs/absolute.spec.ts",
+                "specs/relative.spec.ts",
+                "specs/template.spec.ts",
+            ],
         ),
         ("app/cart/page.tsx", vec!["specs/relative.spec.ts"]),
         ("app/42/page.tsx", vec!["specs/root.spec.ts"]),
@@ -33,6 +37,7 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
                 "specs/alias-control.spec.ts",
                 "specs/apricot-clean.spec.ts",
                 "specs/assign-label.spec.ts",
+                "specs/batch-clean.spec.ts",
                 "specs/birch-alias-clean.spec.ts",
                 "specs/birch-clean.spec.ts",
                 "specs/clean-extend.spec.ts",

@@ -37,7 +37,7 @@ impl<'a> UrlVisitor<'a, '_> {
         // The literal visitor also walks nested helper arguments. Only a
         // direct static argument can establish a relative destination.
         let direct = matches!(argument, Argument::StringLiteral(_))
-            || matches!(argument, Argument::TemplateLiteral(t) if t.expressions.is_empty());
+            || matches!(argument, Argument::TemplateLiteral(t) if t.expressions.is_empty() || self.static_templates.contains_key(&t.span));
         let relative = direct
             && self
                 .project_page

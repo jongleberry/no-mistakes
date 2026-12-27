@@ -7,6 +7,7 @@ pub(super) struct Receivers {
     pub(super) direct: Vec<SymbolId>,
     namespaces: Vec<SymbolId>,
     option_receivers: Vec<SymbolId>,
+    imports: std::collections::HashMap<SymbolId, String>,
     options: Vec<SymbolId>,
     safe_keys: Vec<SymbolId>,
 }
@@ -25,6 +26,19 @@ impl Receivers {
             });
         }
         stable_symbol(value, scope).is_some_and(|id| self.option_receivers.contains(&id))
+    }
+
+    // Independently imported options are opaque here. Do not treat a
+    // module's own paired exports (e.g. server and handler) as a suite.
+    pub(super) fn separate_imports(
+        &self,
+        receiver: &Expression<'_>,
+        value: &Expression<'_>,
+        scope: &Scoping,
+    ) -> bool {
+        let origin =
+            |expr: &Expression<'_>| stable_symbol(expr, scope).and_then(|id| self.imports.get(&id));
+        matches!((origin(receiver), origin(value)), (Some(a), Some(b)) if a != b)
     }
 
     pub(super) fn remember(&mut self, id: SymbolId, value: &Expression<'_>, scope: &Scoping) {
@@ -115,9 +129,12 @@ pub(super) fn test_bindings(program: &Program<'_>) -> (Receivers, Receivers) {
             import.source.value == "@playwright/test" || import.source.value == "playwright/test";
         for specifier in import.specifiers.iter().flatten() {
             if !playwright {
-                suite
-                    .option_receivers
-                    .extend(specifier.local().symbol_id.get());
+                if let Some(id) = specifier.local().symbol_id.get() {
+                    suite.option_receivers.push(id);
+                    suite
+                        .imports
+                        .insert(id, crate::ast::js_literal(&import.source).into_owned());
+                }
             }
             let id = match specifier {
                 ImportDeclarationSpecifier::ImportSpecifier(spec)

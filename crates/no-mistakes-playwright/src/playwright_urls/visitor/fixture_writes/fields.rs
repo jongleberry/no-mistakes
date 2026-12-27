@@ -8,6 +8,8 @@ pub(super) type Selected = Vec<(Path, SymbolId)>;
 #[derive(Default)]
 pub(super) struct Fields {
     rest: HashSet<SymbolId>,
+    offsets: HashMap<SymbolId, usize>,
+    pub(super) rest_arguments: Vec<(SymbolId, usize, SymbolId)>,
     pub(super) forwarded: Vec<(SymbolId, usize, Selected)>,
     parameters: HashMap<(SymbolId, usize), Selected>,
     paths: HashMap<SymbolId, Selected>,
@@ -53,6 +55,18 @@ impl Fields {
             }
         }
         self.propagate(aliases, written);
+        // A rest parameter is a fresh array of the original arguments.
+        // Match slots after aliases and forwarded selections have propagated.
+        for (array, slot, source) in self.rest_arguments {
+            let key = [Some(slot.to_string())];
+            if self
+                .writes
+                .get(&array)
+                .is_some_and(|paths| paths.iter().any(|path| matches_path(path, &key)))
+            {
+                written.insert(source);
+            }
+        }
         for (callee, index, values) in self.calls {
             let mut pending = vec![callee];
             let mut seen = HashSet::new();

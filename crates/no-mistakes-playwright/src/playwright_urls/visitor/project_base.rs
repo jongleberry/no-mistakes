@@ -125,7 +125,10 @@ pub(super) fn may_override_base(
                 .arguments
                 .first()
                 .and_then(|arg| arg.as_expression())
-                .is_some_and(|value| bindings.has_options(value, scope));
+                .is_some_and(|value| {
+                    bindings.has_options(value, scope)
+                        || bindings.separate_imports(method.object(), value, scope)
+                });
     }
     let Some(Argument::ObjectExpression(options)) = call.arguments.first() else {
         return true;

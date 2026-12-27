@@ -15,7 +15,11 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
-      "warnings": []
+      "warnings": [
+        "postgres-conflict-ordering: options.include [\"**/*.sql\"] matches no supported source files. Check the paths and the languages supported by postgres-conflict-ordering.",
+        "postgres-idempotent-insert: options.include [\"**/*.sql\"] matches no supported source files. Check the paths and the languages supported by postgres-idempotent-insert.",
+        "postgres-lock-ordering: options.include [\"**/*.sql\"] matches no supported source files. Check the paths and the languages supported by postgres-lock-ordering."
+      ]
     }
   }
 }

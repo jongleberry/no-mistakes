@@ -57,6 +57,23 @@ impl GraphFiles {
         self.skipped.candidate_dir_mask != 0 || self.skipped.withheld_build_output_mask != 0
     }
 
+    pub(crate) fn unscanned_build_output(&self) -> bool {
+        let SkippedCandidateSource::Deferred {
+            visible_paths,
+            skip_directories,
+            ..
+        } = &self.skipped.source
+        else {
+            return false;
+        };
+        crate::codebase::ts_source::build_output_candidates(
+            &self.skipped.root,
+            visible_paths,
+            skip_directories,
+        )
+        .any(|path| !self.contains_visible(path))
+    }
+
     pub(crate) fn withheld_build_output_mask(&self) -> u8 {
         self.skipped.withheld_build_output_mask
     }

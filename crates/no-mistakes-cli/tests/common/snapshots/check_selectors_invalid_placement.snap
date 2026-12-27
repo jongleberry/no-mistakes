@@ -28,7 +28,9 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "selector": "requires:schemaCatalogPath"
         }
       ],
-      "warnings": []
+      "warnings": [
+        "postgres-required-predicates: include [\"shared.rs\"] matches no supported source files. Check the paths and the languages supported by postgres-required-predicates."
+      ]
     }
   }
 }

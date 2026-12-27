@@ -20,7 +20,9 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "production-dependency-declarations"
         }
       ],
-      "warnings": []
+      "warnings": [
+        "test-no-skips: include [\"packages/**\"] matches no supported source files. Check the paths and the languages supported by test-no-skips."
+      ]
     }
   },
   "exclude_drops_matching_files": {

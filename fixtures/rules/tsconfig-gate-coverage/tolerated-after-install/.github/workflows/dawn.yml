@@ -1,0 +1,11 @@
+on: push
+jobs:
+  dawn:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
+      - run: npm ci
+      - continue-on-error: true
+        run: source ./setup.sh
+      - run: tsc --noEmit -p tsconfig.json

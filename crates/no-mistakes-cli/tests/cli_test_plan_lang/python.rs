@@ -8,6 +8,8 @@ use std::path::Path;
 mod scope;
 #[path = "python_templates.rs"]
 mod templates;
+#[path = "language_scope.rs"]
+mod language_scope;
 
 /// Graph queries take no `--config`, so another package list is tried on a copy
 /// of the saved layout that has it as its own configuration.
@@ -132,6 +134,28 @@ fn untraced_python_helpers_fall_back_to_the_package_tests() {
             assert!(!files.iter().any(|file| file.ends_with(support)));
         }
     }
+}
+
+#[test]
+fn php_use_requires_a_matching_full_class_name() {
+    let root = fixture("issue-9925");
+    for file in ["src/Utils/LegacyTimer.php", "src/Utils/ModernTimer.php", "src/Utils/Polyfill.php"] {
+        let files = paths(&root, DEFAULT, "dependents", file);
+        assert!(files.iter().any(|path| path == "src/Other/TimeSource.php"), "{files:?}");
+        assert!(files.iter().any(|path| path == "shared/TimerConsumer.php"), "{files:?}");
+        let args = ["tests", "plan", "php", "--format", "paths", "--changed-file", file];
+        let tests = query(&root, DEFAULT, &args);
+        assert!(tests.lines().any(|path| path == "tests/TimerTest.php"), "{tests}");
+    }
+    let file = "src/Utils/DateTime.php";
+    let args = ["tests", "plan", "php", "--format", "paths", "--changed-file", file];
+    assert_eq!(query(&root, DEFAULT, &args).trim(), "tests/LocalClockTest.php");
+    assert!(paths(&root, DEFAULT, "dependents", "src/Utils/Conditional.php").contains(&"src/Other/LocalClock.php".into()));
+    assert!(paths(&root, DEFAULT, "dependents", "src/Other/Timestamped.php").contains(&"src/Other/Event.php".into()));
+    assert_eq!(
+        paths(&root, DEFAULT, "dependents", file),
+        ["composer.json", "shared/Calendar.php", "src/Other/LocalClock.php", "tests/LocalClockTest.php"]
+    );
 }
 
 #[test]

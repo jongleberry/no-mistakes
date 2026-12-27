@@ -51,12 +51,48 @@ fn discover_from_projects_from_visible(
     discover_from_projects_from_files(request, projects, prepared_reserved_projects, &files)
 }
 
+// Expand only the candidate list. The runner still decides which paths are tests.
+fn runner_candidates<'a>(
+    request: DiscoveryRequest<'_>,
+    files: &'a [PathBuf],
+) -> std::borrow::Cow<'a, [PathBuf]> {
+    let filesystem = &request.config.filesystem;
+    if !filesystem.follow_build_output
+        || !matches!(
+            request.runner,
+            TestRunner::Vitest
+                | TestRunner::Jest
+                | TestRunner::Playwright
+                | TestRunner::Bun
+                | TestRunner::Node
+        )
+    {
+        return std::borrow::Cow::Borrowed(files);
+    }
+    let mut extra = crate::codebase::ts_source::build_output_candidates(
+        request.root,
+        request.visible_paths,
+        &filesystem.skip_directories,
+    )
+    .peekable();
+    if extra.peek().is_none() {
+        return std::borrow::Cow::Borrowed(files);
+    }
+    let mut expanded = files.to_vec();
+    expanded.extend(extra.cloned());
+    expanded.sort();
+    expanded.dedup();
+    std::borrow::Cow::Owned(expanded)
+}
+
 fn discover_from_projects_from_files(
     request: DiscoveryRequest<'_>,
     projects: Vec<ConfigProject>,
     prepared_reserved_projects: Option<Vec<ConfigProject>>,
     files: &[PathBuf],
 ) -> Result<DiscoveredTests> {
+    let candidates = runner_candidates(request, files);
+    let files = candidates.as_ref();
     let mut targets_by_path: BTreeMap<PathBuf, BTreeSet<TestExecutionTarget>> = BTreeMap::new();
     let mut matcher_fallback_projects_by_path: BTreeMap<PathBuf, Vec<usize>> = BTreeMap::new();
     let authoritative_projects = match request.runner {

@@ -179,6 +179,7 @@ fn ambiguous_guide_visits_warn_without_proving_an_edge() {
         "orchard-assigned",
         "orchard-renamed",
         "orchard-combined",
+        "orchard-initializer",
         "orchard-common",
         "orchard-fallback",
         "orchard-member-env",

@@ -131,15 +131,23 @@ impl Fields {
     pub(super) fn propagate(
         &mut self,
         aliases: &HashMap<SymbolId, Vec<SymbolId>>,
-        written: &HashSet<SymbolId>,
+        written: &mut HashSet<SymbolId>,
     ) {
         let mut pending: Selected = written.iter().map(|id| (Path::new(), *id)).collect();
         for (id, paths) in &self.writes {
             pending.extend(paths.iter().map(|path| (path.clone(), *id)));
         }
-        let mut seen = HashSet::new();
+        // Self-selections can double the number of paths at each depth.
+        // Budget each symbol separately so traversal order cannot exhaust
+        // the budget of an unrelated fixture.
+        let mut seen = HashMap::<_, HashSet<Path>>::new();
         while let Some((path, id)) = pending.pop() {
-            if !seen.insert((id, path.clone())) {
+            let paths = seen.entry(id).or_default();
+            if paths.len() >= 4096 {
+                written.insert(id);
+                continue;
+            }
+            if !paths.insert(path.clone()) {
                 continue;
             }
             if !path.is_empty() {

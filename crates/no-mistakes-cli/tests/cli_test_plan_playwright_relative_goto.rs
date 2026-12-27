@@ -70,6 +70,7 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
                 "specs/sprig-clean.spec.ts",
                 "specs/steps.spec.ts",
                 "specs/suites.spec.ts",
+                "specs/tree.spec.ts",
                 "specs/unrelated.spec.ts",
             ],
         ),
@@ -429,3 +430,33 @@ fn absolute_navigation_can_reach_a_page_under_a_next_mount() {
 
 #[path = "cli_test_plan_playwright_relative_goto_mounts.rs"]
 mod mounts;
+
+#[test]
+fn removed_page_hints_keep_the_project_directory() {
+    let case = "playwright-removed-directory";
+    for (diff, expected) in [
+        ("photo.diff", vec!["specs/photo.spec.ts"]),
+        ("42.diff", vec![]),
+    ] {
+        let path = fixture(case).join(diff);
+        let plan = report_for(
+            case,
+            &[
+                "tests",
+                "plan",
+                "playwright",
+                "--diff",
+                path.to_str().unwrap(),
+                "--json",
+            ],
+        );
+        assert_eq!(plan["fallback_triggered"], false, "{plan}");
+        let selected: Vec<_> = plan["selected_tests"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|test| test["test_file"].as_str().unwrap())
+            .collect();
+        assert_eq!(selected, expected, "{plan}");
+    }
+}

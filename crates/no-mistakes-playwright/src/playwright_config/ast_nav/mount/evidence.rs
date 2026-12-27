@@ -138,6 +138,7 @@ impl<'a> Visit<'a> for Evidence<'_, 'a> {
     }
 
     fn visit_variable_declarator(&mut self, decl: &oxc_ast::ast::VariableDeclarator<'a>) {
+        oxc_ast_visit::walk::walk_variable_declarator(self, decl);
         if let (Some(name), Some(value)) = (binding_identifier_name(&decl.id), &decl.init) {
             self.bind(name, value);
         }
@@ -181,6 +182,7 @@ impl<'a> Visit<'a> for Evidence<'_, 'a> {
     }
 
     fn visit_return_statement(&mut self, ret: &ReturnStatement<'a>) {
+        oxc_ast_visit::walk::walk_return_statement(self, ret);
         if let Some(value) = &ret.argument {
             self.return_evidence(value);
         }

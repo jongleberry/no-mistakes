@@ -2,13 +2,15 @@ use super::{relative_string, Diagnostic, FileFacts, Severity};
 use crate::server_routes::{mounts::ResolvedMount, Framework};
 #[path = "autoload/prefix.rs"]
 mod prefix;
-use prefix::{directory_prefix, is_hook, is_index, plugin_enabled};
+pub(super) use prefix::is_index;
+use prefix::{directory_prefix, is_hook, plugin_enabled};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 pub(super) fn resolve(
     root: &Path,
     facts: &HashMap<PathBuf, FileFacts>,
+    modules: Option<&crate::codebase::ts_source::facts::TsFactMap>,
     resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
     mounts: &mut Vec<ResolvedMount>,
     diagnostics: &mut Vec<Diagnostic>,
@@ -24,18 +26,39 @@ pub(super) fn resolve(
         facts,
         registrations.iter().map(|(_, load)| load.dir.as_deref()),
     );
-    let imported: std::collections::HashSet<_> = facts
-        .iter()
-        .filter(|(path, _)| {
-            path.ancestors()
-                .any(|dir| candidates.contains_key(&Some(dir)))
-        })
-        .flat_map(|(path, file)| {
-            file.imports
-                .iter()
-                .filter_map(move |i| resolver.resolve(&i.source, path))
-        })
-        .collect();
+    // Keep evidence from loading files outside the route filter.
+    // Use the session's runtime imports, including side effects and re-exports.
+    let mut imported = std::collections::HashSet::new();
+    let mut opaque = std::collections::HashSet::new();
+    if candidates.values().flatten().any(|(path, child, folder)| {
+        indexed.contains(folder) && !is_index(path) && !child.routes.is_empty()
+    }) {
+        for (path, file) in modules.into_iter().flat_map(|map| map.iter()) {
+            use crate::codebase::dependencies::extract::ImportKind;
+            // The server extractor also records TypeScript import-equals bindings.
+            let mut sources = std::collections::HashSet::new();
+            if let Some(routes) = &file.server_routes {
+                sources.extend(routes.imports.iter().map(|i| i.source.as_str()));
+            }
+            for import in &file.imports {
+                if matches!(import.kind, ImportKind::Type | ImportKind::RequireResolve) {
+                    continue;
+                }
+                if import.computed {
+                    if let Some(folder) = path.parent() {
+                        opaque.insert(folder);
+                    }
+                } else {
+                    sources.insert(import.specifier.as_str());
+                }
+            }
+            imported.extend(
+                sources
+                    .into_iter()
+                    .filter_map(|source| resolver.resolve(source, path)),
+            );
+        }
+    }
     for (source, load) in registrations {
         let mut affected_files = std::collections::BTreeSet::new();
         for &(path, child, folder) in &candidates[&load.dir.as_deref()] {
@@ -55,7 +78,11 @@ pub(super) fn resolve(
             // also prevents the graph's unmounted local-path fallback.
             let enabled = plugin_enabled(child);
             let sibling = indexed.contains(folder) && !is_index(path);
-            if sibling && imported.contains(path) && !is_hook(path) && enabled != Some(false) {
+            if sibling
+                && (imported.contains(path) || opaque.contains(folder))
+                && !is_hook(path)
+                && enabled != Some(false)
+            {
                 affected_files.insert(relative_string(root, path));
             }
             let skipped = sibling || is_hook(path) || enabled == Some(false);
@@ -97,14 +124,24 @@ pub(super) fn resolve(
             }
         }
         if !affected_files.is_empty() || load.dir.is_none() || load.options.is_none() {
+            let mut message = String::from("Cannot resolve Fastify autoload prefix. Use a static directory and literal prefix options.");
+            if !affected_files.is_empty() {
+                message.push_str(" Omitted files: ");
+                message.push_str(
+                    &affected_files
+                        .iter()
+                        .map(String::as_str)
+                        .collect::<Vec<_>>()
+                        .join(", "),
+                );
+            }
             diagnostics.push(Diagnostic {
-                    severity: Severity::Warning,
-                    affected_files,
-                    file: relative_string(root, source),
-                    line: load.line,
-                    message: "Cannot resolve Fastify autoload prefix. Use a static directory and literal prefix options."
-                    .into(),
-                });
+                severity: Severity::Warning,
+                affected_files,
+                file: relative_string(root, source),
+                line: load.line,
+                message,
+            });
         }
     }
 }

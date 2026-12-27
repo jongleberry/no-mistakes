@@ -10,7 +10,7 @@ pub(super) fn is_hook(path: &Path) -> bool {
     name.eq_ignore_ascii_case("autohooks") || name.eq_ignore_ascii_case("auto_hooks")
 }
 
-pub(super) fn is_index(path: &Path) -> bool {
+pub(in crate::server_routes::graph) fn is_index(path: &Path) -> bool {
     path.file_stem()
         .is_some_and(|name| name.eq_ignore_ascii_case("index"))
         && matches!(

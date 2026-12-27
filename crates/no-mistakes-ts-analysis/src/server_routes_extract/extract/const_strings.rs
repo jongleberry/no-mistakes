@@ -111,6 +111,10 @@ impl ConstStringScopes {
         self.scopes.len() == 1
     }
 
+    pub(super) fn is_receiver(&self, name: &str) -> bool {
+        matches!(self.lookup(name), Some(LocalValue::Receiver(_)))
+    }
+
     pub(super) fn receiver<'a>(&'a self, name: &'a str) -> &'a str {
         match self.lookup(name) {
             Some(LocalValue::Receiver(parent)) => parent,

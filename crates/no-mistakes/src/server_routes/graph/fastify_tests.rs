@@ -127,3 +127,38 @@ fn fastify_autoload_tracks_nested_receivers_and_uncertain_exports() {
         );
     }
 }
+
+#[test]
+fn fastify_autoload_reports_loaded_index_siblings_and_keeps_index_evidence() {
+    let root = fixture("fastify-loads");
+    let report = analyze_project(&root, None, &[]).unwrap();
+    let paths: Vec<_> = report.routes.iter().map(|r| r.raw_path.as_str()).collect();
+    assert_eq!(paths, ["/hours", "/public/computed"]);
+    assert!(report.diagnostics.iter().all(|d| d.file == "app.ts"));
+    for name in ["boats", "ships", "ferries", "outside", "crew", "side"] {
+        let file = format!("routes/harbor/{name}.js");
+        for filters in [vec![], vec![file.clone()]] {
+            let selected = analyze_project(&root, None, &filters).unwrap();
+            assert!(
+                selected
+                    .diagnostics
+                    .iter()
+                    .any(|d| d.affected_files.contains(&file) && d.message.contains(&file)),
+                "{file}: {:?}",
+                selected.diagnostics
+            );
+            assert!(!selected.edges.iter().any(|e| e.from == file));
+        }
+    }
+    assert!(report
+        .diagnostics
+        .iter()
+        .any(|d| d.message.contains("routes/opaque/maybe.js")));
+    let unused = analyze_project(&root, None, &["routes/harbor/unused.js".into()]).unwrap();
+    assert!(unused.routes.is_empty());
+    assert!(unused.diagnostics.is_empty());
+    assert!(report
+        .diagnostics
+        .iter()
+        .any(|d| d.affected_files.contains("routes/runtime/index.js")));
+}

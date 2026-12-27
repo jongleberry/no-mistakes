@@ -92,7 +92,10 @@ fn build_report_and_relationships(
             message: message.into(),
         });
     });
-    autoload::resolve(root, facts, resolver, &mut mounts, &mut diagnostics);
+    autoload::resolve(
+        root, facts, client_inputs.as_ref().map(|inputs| inputs.facts),
+        resolver, &mut mounts, &mut diagnostics,
+    );
     for (path, file_facts) in facts {
         diagnostics.extend(
             file_facts

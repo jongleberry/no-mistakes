@@ -44,47 +44,46 @@ impl ServerRouteVisitor<'_> {
         &mut self,
         expr: &oxc_ast::ast::AssignmentExpression<'_>,
     ) {
-        if let oxc_ast::ast::AssignmentTarget::ComputedMemberExpression(m) = &expr.left {
-            if let (Expression::Identifier(id), Some(key)) =
-                (&m.object, const_string(&m.expression))
-            {
-                self.plugin_option(
-                    (id.name != "exports").then_some(id.name.as_str()),
-                    &key,
-                    &expr.right,
-                );
-            }
-        }
-        if let oxc_ast::ast::AssignmentTarget::StaticMemberExpression(m) = &expr.left {
-            if m.property.name == "exports"
-                && matches!(&m.object, Expression::Identifier(id) if id.name == "module")
-            {
-                if let Expression::Identifier(id) = &expr.right {
-                    self.facts.plugin_name = Some(id.name.to_string());
-                }
-                let params = match &expr.right {
-                    Expression::FunctionExpression(f) => Some(&f.params),
-                    Expression::ArrowFunctionExpression(f) => Some(&f.params),
-                    _ => None,
+        use oxc_ast::ast::AssignmentTarget;
+        let (object, key) = match &expr.left {
+            AssignmentTarget::ComputedMemberExpression(m) => {
+                let Some(key) = const_string(&m.expression) else {
+                    return;
                 };
-                self.facts.plugin_receiver = params
-                    .and_then(|p| p.items.first())
-                    .and_then(|p| super::binding_name(&p.pattern));
-                self.plugin_wrapper(&expr.right);
+                (&m.object, std::borrow::Cow::Owned(key))
             }
-            let owner = match &m.object {
-                Expression::Identifier(id) if id.name == "exports" => None,
-                Expression::Identifier(id) => Some(id.name.as_str()),
-                Expression::StaticMemberExpression(member)
-                    if member.property.name == "exports"
-                        && matches!(&member.object, Expression::Identifier(id) if id.name == "module") =>
-                {
-                    None
-                }
-                _ => return,
+            AssignmentTarget::StaticMemberExpression(m) => (
+                &m.object,
+                std::borrow::Cow::Borrowed(m.property.name.as_str()),
+            ),
+            _ => return,
+        };
+        if key == "exports" && matches!(object, Expression::Identifier(id) if id.name == "module") {
+            if let Expression::Identifier(id) = &expr.right {
+                self.facts.plugin_name = Some(id.name.to_string());
+            }
+            let params = match &expr.right {
+                Expression::FunctionExpression(f) => Some(&f.params),
+                Expression::ArrowFunctionExpression(f) => Some(&f.params),
+                _ => None,
             };
-            self.plugin_option(owner, m.property.name.as_str(), &expr.right);
+            self.facts.plugin_receiver = params
+                .and_then(|p| p.items.first())
+                .and_then(|p| super::binding_name(&p.pattern));
+            self.plugin_wrapper(&expr.right);
         }
+        let owner = match object {
+            Expression::Identifier(id) if id.name == "exports" => None,
+            Expression::Identifier(id) => Some(id.name.as_str()),
+            Expression::StaticMemberExpression(member)
+                if member.property.name == "exports"
+                    && matches!(&member.object, Expression::Identifier(id) if id.name == "module") =>
+            {
+                None
+            }
+            _ => return,
+        };
+        self.plugin_option(owner, &key, &expr.right);
     }
 }
 

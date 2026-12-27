@@ -118,7 +118,8 @@ fn analyze_project_with_prepared_inner<T>(
             {
                 if matches_cli {
                     facts.insert(path.clone(), routes.clone());
-                } else if !routes.hono_exports.is_empty()
+                } else if autoload::is_index(path)
+                    || !routes.hono_exports.is_empty()
                     || !routes.autoloads.is_empty()
                     || !routes.reexports.is_empty()
                     || !routes.exports.is_empty()

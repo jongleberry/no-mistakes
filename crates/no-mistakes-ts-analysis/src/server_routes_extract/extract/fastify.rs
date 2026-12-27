@@ -71,7 +71,8 @@ impl<'a> ServerRouteVisitor<'a> {
             return true;
         }
         let binding = self.facts.bindings.get(&parent);
-        let callback = member.property.name == "register"
+        let callback = self.const_strings.is_receiver(&parent)
+            && member.property.name == "register"
             && matches!(
                 call.arguments.first(),
                 Some(Argument::ArrowFunctionExpression(_) | Argument::FunctionExpression(_))
@@ -98,7 +99,9 @@ impl<'a> ServerRouteVisitor<'a> {
                     _ => None,
                 };
                 let Some(name) = param.and_then(|p| binding_name(&p.pattern)) else {
-                    self.warn_route(call.span.start, "Cannot resolve Fastify plugin receiver");
+                    if binding.is_some() {
+                        self.warn_route(call.span.start, "Cannot resolve Fastify plugin receiver");
+                    }
                     return false;
                 };
                 let path = plugin_prefix(call).map(|prefix| {

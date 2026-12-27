@@ -1,7 +1,9 @@
 //! Shell termination reachability in execution order.
 
 use super::{command_definitely_runs, command_start, shell_scope};
-use crate::container_image_policy::workflow::run::binding_updates::builtin_target_index;
+use exec::{shell_exit, ShellExit};
+
+mod exec;
 use crate::shell_commands::Command;
 use rustc_hash::FxHashMap;
 
@@ -137,23 +139,19 @@ impl TerminationStates {
 }
 
 fn exit_reachability(commands: &[Command], command: &Command) -> Option<Reachability> {
-    if !exits_shell(command)
-        || command.in_command_substitution
+    let shell_exit = shell_exit(command)?;
+    if command.in_command_substitution
         || command.in_process_substitution
         || command.pipeline.is_some()
         || command.backgrounded
     {
         return None;
     }
-    Some(if command_definitely_runs(commands, command) {
-        Reachability::Unreachable
-    } else {
-        Reachability::Unknown
-    })
-}
-
-fn exits_shell(command: &Command) -> bool {
-    builtin_target_index(command)
-        .and_then(|index| command.words.get(index))
-        .is_some_and(|word| word.text() == "exit")
+    Some(
+        if shell_exit == ShellExit::Definite && command_definitely_runs(commands, command) {
+            Reachability::Unreachable
+        } else {
+            Reachability::Unknown
+        },
+    )
 }

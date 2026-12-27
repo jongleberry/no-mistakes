@@ -13,6 +13,7 @@ pub struct Assignment {
     /// The command whose argument or input holds this assignment's script.
     pub parent: Option<usize>,
     pub resolvable: bool,
+    pub exported: bool,
 }
 
 /// One assignment that can persist. Prefix assignments do not persist, and
@@ -52,6 +53,7 @@ pub(super) fn read_loop_variable(
         value_span: at..at,
         parent,
         resolvable: false,
+        exported: false,
     })
 }
 
@@ -61,11 +63,11 @@ fn read_mode(
     parent: Option<usize>,
     prefix: bool,
 ) -> Option<Assignment> {
-    if !prefix
-        && node.parent().is_some_and(|parent| {
-            parent.kind() == "command" && !persistent_assignment_builtin(source, parent)
-        })
-    {
+    let command = node
+        .parent()
+        .filter(|parent| matches!(parent.kind(), "command" | "declaration_command"));
+    let builtin = command.and_then(|command| persistent_assignment_builtin(source, command));
+    if !prefix && command.is_some() && builtin.is_none() {
         return None;
     }
     let name_node = node.child_by_field_name("name")?;
@@ -101,17 +103,22 @@ fn read_mode(
         value_span,
         parent,
         resolvable,
+        exported: builtin == Some("export"),
     })
 }
 
-fn persistent_assignment_builtin(source: &Text, command: Node<'_>) -> bool {
-    let Some(name) = command.child_by_field_name("name") else {
-        return false;
+fn persistent_assignment_builtin<'a>(source: &'a Text, command: Node<'_>) -> Option<&'a str> {
+    let name = if command.kind() == "declaration_command" {
+        command.child(0)?
+    } else {
+        command.child_by_field_name("name")?
     };
+    let text = &source.text[name.byte_range()];
     matches!(
-        &source.text[name.byte_range()],
+        text,
         "declare" | "export" | "local" | "readonly" | "typeset"
     )
+    .then_some(text)
 }
 
 fn unconditional(mut node: Node<'_>) -> bool {

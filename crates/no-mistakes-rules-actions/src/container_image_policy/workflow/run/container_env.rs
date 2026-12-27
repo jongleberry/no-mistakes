@@ -4,6 +4,9 @@ use super::binding_updates::shell_identifier;
 use super::env::resolve_shell;
 use super::target_env::{insert_value, invalidate};
 use crate::shell_commands::{container_environment_position, Command, Word};
+use options::Scanner;
+
+mod options;
 use rustc_hash::FxHashMap;
 
 /// The environment a verified container command starts. The container's
@@ -18,58 +21,27 @@ pub(super) fn environment(
     let mut env = FxHashMap::default();
     let mut unknown = false;
     let mut index = docker + 1;
+    let mut scanner = Scanner::new(
+        &mut env,
+        expansion_env,
+        command,
+        end,
+        original,
+        &mut unknown,
+    );
     while index < end {
-        let word = &command.words[index];
-        let text = word.text();
-        if matches!(text, "-e" | "--env") {
-            index += 1;
-            let Some(assignment_index) = (index < end).then_some(index) else {
-                unknown = true;
-                break;
-            };
-            apply_assignment(
-                &mut env,
-                expansion_env,
-                command,
-                assignment_index,
-                command.words[assignment_index].text(),
-                original,
-                &mut unknown,
-            );
-        } else if let Some(inline) = attached_env(text) {
-            if let Some(inline) = inline {
-                apply_assignment(
-                    &mut env,
-                    expansion_env,
-                    command,
-                    index,
-                    inline,
-                    original,
-                    &mut unknown,
-                );
-            } else {
-                index += 1;
-                let Some(assignment_index) = (index < end).then_some(index) else {
-                    unknown = true;
-                    break;
-                };
-                apply_assignment(
-                    &mut env,
-                    expansion_env,
-                    command,
-                    assignment_index,
-                    command.words[assignment_index].text(),
-                    original,
-                    &mut unknown,
-                );
-            }
-        } else if text == "--env-file" || text.starts_with("--env-file=") {
-            unknown = true;
-            if text == "--env-file" {
-                index += 1;
-            }
+        let text = command.words[index].text();
+        if text == "--" {
+            break;
         }
-        index += 1;
+        let width = if text.starts_with("--") {
+            scanner.long_width(index)
+        } else if text.starts_with('-') && text != "-" {
+            scanner.short_width(index)
+        } else {
+            1
+        };
+        index += width;
     }
     if unknown {
         env.clear();
@@ -77,23 +49,7 @@ pub(super) fn environment(
     Some(env)
 }
 
-fn attached_env(text: &str) -> Option<Option<&str>> {
-    if let Some(value) = text.strip_prefix("--env=") {
-        return Some(Some(value));
-    }
-    let cluster = text
-        .strip_prefix('-')
-        .filter(|rest| !rest.starts_with('-'))?;
-    let at = cluster.find('e')?;
-    let inline = &cluster[at + 1..];
-    if inline.is_empty() {
-        Some(None)
-    } else {
-        Some(Some(inline))
-    }
-}
-
-fn apply_assignment(
+pub(super) fn apply_assignment(
     env: &mut FxHashMap<String, String>,
     expansion_env: &FxHashMap<String, String>,
     command: &Command,

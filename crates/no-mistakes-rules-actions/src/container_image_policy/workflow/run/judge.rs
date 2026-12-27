@@ -6,7 +6,6 @@ use super::{
     docker, env, execution_scope, nested_step_definitely_runs, shell_env, step_success_correlated,
     ExportedEnv,
 };
-use crate::script_expressions::StepRun;
 use crate::shell_commands::{parse_script, RunStep};
 use crate::yaml_document::Document;
 use no_mistakes_rule_kernel::allow_usage::AuditContext;
@@ -18,7 +17,7 @@ mod certainty;
 mod collect_builds;
 mod context_use;
 mod function_shadows;
-mod lines;
+pub(super) mod lines;
 mod local_images;
 mod pipeline_builds;
 mod proofs;
@@ -36,7 +35,7 @@ use proofs::record_and_proof;
 
 pub(super) struct ScanContext<'a> {
     pub document: &'a Document,
-    pub located: &'a [StepRun],
+    pub located_lines: lines::LocatedLines<'a>,
     pub rel: &'a str,
     pub opts: &'a CompiledOptions,
     pub audit: AuditContext<'a>,
@@ -49,7 +48,8 @@ pub(super) fn scan_step(
     built: &mut BuiltImages,
     exported: &mut ExportedEnv,
 ) -> bool {
-    let line_index = lines::LineIndex::new(context.located, step, &step.script);
+    let line_index =
+        lines::LineIndex::new(context.located_lines.for_step(step), step, &step.script);
     let Some(script) = parse_script(&step.script) else {
         if step.script.contains("docker") {
             unanalyzable(

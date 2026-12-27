@@ -86,3 +86,15 @@ fn env_wrappers_inside_containers_override_container_environment() {
         .iter()
         .any(|finding| finding.target.as_deref() == Some("redis:run-inner")));
 }
+
+#[test]
+fn unrelated_container_option_values_are_not_environment_assignments() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          docker run --entrypoint sh -e IMAGE=redis:7 --label '-eIMAGE=ghcr.io/acme/runner:1' ghcr.io/acme/runner:1 -c 'docker run \"$IMAGE\"'\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(diagnostics.findings[0].target.as_deref(), Some("redis:7"));
+}

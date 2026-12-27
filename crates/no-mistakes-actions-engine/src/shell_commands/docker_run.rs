@@ -18,9 +18,7 @@ pub fn scan_options(
     mut index: usize,
     mut scan_word: impl FnMut(&Word) -> Result<Option<String>, ()>,
 ) -> Result<RunOptions, usize> {
-    let mut pull_always = false;
-    let mut entrypoint = None;
-    let mut help = false;
+    let mut scan = RunScan::default();
     while let Some(word) = words.get(index) {
         let Some(scanned) = scan_word(word).map_err(|_| index)? else {
             break;
@@ -33,68 +31,102 @@ pub fn scan_options(
         if !text.starts_with('-') || text == "-" {
             break;
         }
-        if text.starts_with("--") {
-            let (raw, inline) = inline_value(text);
-            let name = raw.trim_start_matches('-');
-            let Some(takes_value) = long_arg(name) else {
-                return Err(index);
-            };
-            if name == "help"
-                && !matches!(inline, Some("0" | "f" | "F" | "FALSE" | "false" | "False"))
-            {
-                help = true;
-            }
-            if matches!(name, "pull" | "entrypoint") {
-                let value = if let Some(value) = inline {
-                    value.to_owned()
-                } else {
-                    let value_word = words.get(index + 1).ok_or(index)?;
-                    scan_word(value_word)
-                        .map_err(|_| index + 1)?
-                        .ok_or(index + 1)?
-                };
-                if value.contains("${{") {
-                    return Err(index);
-                }
-                if name == "pull" {
-                    pull_always = value == "always";
-                } else {
-                    let dynamic = if inline.is_some() {
-                        !word.literal
-                    } else {
-                        words.get(index + 1).is_some_and(|word| !word.literal)
-                    };
-                    if dynamic {
-                        return Err(index);
-                    }
-                    entrypoint = Some(value);
-                }
-            }
-            let width = option_width(takes_value, inline.is_some()).ok_or(index)?;
-            if width == 2 {
-                let value_word = words.get(index + 1).ok_or(index)?;
-                if scan_word(value_word).map_err(|_| index + 1)?.is_none() {
-                    return Err(index + 1);
-                }
-            }
-            index += width;
+        index += if text.starts_with("--") {
+            scan_long(words, index, word, text, &mut scan_word, &mut scan)?
         } else {
-            let width = short_width(&text[1..]).ok_or(index)?;
-            if width == 2 {
-                let value_word = words.get(index + 1).ok_or(index)?;
-                if scan_word(value_word).map_err(|_| index + 1)?.is_none() {
-                    return Err(index + 1);
-                }
-            }
-            index += width;
-        }
+            scan_short(words, index, text, &mut scan_word)?
+        };
     }
     Ok(RunOptions {
         image: index,
-        pull_always,
-        entrypoint,
-        help,
+        pull_always: scan.pull_always,
+        entrypoint: scan.entrypoint,
+        help: scan.help,
     })
+}
+
+#[derive(Default)]
+struct RunScan {
+    pull_always: bool,
+    entrypoint: Option<String>,
+    help: bool,
+}
+
+fn scan_long(
+    words: &[Word],
+    index: usize,
+    word: &Word,
+    text: &str,
+    scan_word: &mut impl FnMut(&Word) -> Result<Option<String>, ()>,
+    scan: &mut RunScan,
+) -> Result<usize, usize> {
+    let (raw, inline) = inline_value(text);
+    let name = raw.trim_start_matches('-');
+    let Some(takes_value) = long_arg(name) else {
+        return Err(index);
+    };
+    if name == "help" && !matches!(inline, Some("0" | "f" | "F" | "FALSE" | "false" | "False")) {
+        scan.help = true;
+    }
+    if matches!(name, "pull" | "entrypoint") {
+        let value = option_value(words, index, inline, scan_word)?;
+        if value.contains("${{") {
+            return Err(index);
+        }
+        if name == "pull" {
+            scan.pull_always = value == "always";
+        } else {
+            let dynamic = if inline.is_some() {
+                !word.literal
+            } else {
+                words.get(index + 1).is_some_and(|word| !word.literal)
+            };
+            if dynamic {
+                return Err(index);
+            }
+            scan.entrypoint = Some(value);
+        }
+    }
+    let width = option_width(takes_value, inline.is_some()).ok_or(index)?;
+    if width == 2 {
+        scanned_value(words, index + 1, index, scan_word)?;
+    }
+    Ok(width)
+}
+
+fn scan_short(
+    words: &[Word],
+    index: usize,
+    text: &str,
+    scan_word: &mut impl FnMut(&Word) -> Result<Option<String>, ()>,
+) -> Result<usize, usize> {
+    let width = short_width(&text[1..]).ok_or(index)?;
+    if width == 2 {
+        scanned_value(words, index + 1, index, scan_word)?;
+    }
+    Ok(width)
+}
+
+fn option_value(
+    words: &[Word],
+    index: usize,
+    inline: Option<&str>,
+    scan_word: &mut impl FnMut(&Word) -> Result<Option<String>, ()>,
+) -> Result<String, usize> {
+    if let Some(value) = inline {
+        return Ok(value.to_owned());
+    }
+    scanned_value(words, index + 1, index, scan_word)
+}
+
+fn scanned_value(
+    words: &[Word],
+    index: usize,
+    missing_at: usize,
+    scan_word: &mut impl FnMut(&Word) -> Result<Option<String>, ()>,
+) -> Result<String, usize> {
+    let word = words.get(index).ok_or(missing_at)?;
+    scan_word(word).map_err(|_| index)?.ok_or(index)
 }
 
 fn inline_value(text: &str) -> (&str, Option<&str>) {

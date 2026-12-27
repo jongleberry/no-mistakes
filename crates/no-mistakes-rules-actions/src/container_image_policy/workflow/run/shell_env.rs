@@ -1,7 +1,7 @@
 //! Incremental shell environments for the commands in one run script.
 
 use super::binding_updates::{AssignedNames, BindingUpdate};
-use super::env::{apply_assignment, command_environment_expanding};
+use super::env::{apply_assignment, apply_shell_assignment, command_environment_expanding};
 use super::target_env::{insert_value, invalidate};
 use crate::shell_commands::{executable, Assignment, Command};
 use rustc_hash::FxHashMap;
@@ -84,7 +84,7 @@ impl<'a> Analyzer<'a> {
                 if assignment.offset >= before {
                     break;
                 }
-                apply_assignment(&mut shell, assignment, self.original);
+                apply_shell_assignment(&mut shell, assignment, self.original);
                 invalidate(&mut child, &assignment.name);
                 assigned.remember(&assignment.name);
                 assignment_index += 1;
@@ -124,6 +124,7 @@ impl<'a> Analyzer<'a> {
                             } else {
                                 invalidate(&mut shell, &name);
                             }
+                            super::target_env::mark_shell_local(&mut shell, &name);
                         } else {
                             invalidate(&mut shell, &name);
                         }
@@ -160,7 +161,7 @@ impl<'a> Analyzer<'a> {
             }
         }
         while let Some(assignment) = assignments.get(assignment_index) {
-            apply_assignment(&mut shell, assignment, self.original);
+            apply_shell_assignment(&mut shell, assignment, self.original);
             invalidate(&mut child, &assignment.name);
             assigned.remember(&assignment.name);
             assignment_index += 1;

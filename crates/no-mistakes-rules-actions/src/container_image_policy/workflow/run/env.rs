@@ -1,6 +1,8 @@
 //! Literal environment values visible to one run step.
 
-use super::target_env::{insert_value, invalidate};
+use super::target_env::{
+    insert_value, invalidate, mark_process, mark_shell_local, process_environment,
+};
 use crate::docker_build_secrets::secret_expr::expr_close;
 use crate::shell_commands::{Assignment, Command, RunStep};
 use crate::yaml_document::Document;
@@ -64,12 +66,27 @@ pub(super) fn command_environment_expanding(
     command: &Command,
     original: &str,
 ) -> FxHashMap<String, String> {
-    let mut env = base.clone();
+    let mut env = process_environment(base);
     for assignment in &command.environment {
         apply_assignment(&mut env, assignment, original);
     }
     super::wrapper_env::apply(&mut env, expansion_env, command, original);
     env
+}
+
+/// Apply a persistent shell assignment. Ordinary assignments are expansion
+/// bindings only; `export` makes the value part of later process environments.
+pub(super) fn apply_shell_assignment(
+    env: &mut FxHashMap<String, String>,
+    assignment: &Assignment,
+    original: &str,
+) {
+    apply_assignment(env, assignment, original);
+    if assignment.exported {
+        mark_process(env, &assignment.name);
+    } else {
+        mark_shell_local(env, &assignment.name);
+    }
 }
 
 pub(super) fn apply_assignment(

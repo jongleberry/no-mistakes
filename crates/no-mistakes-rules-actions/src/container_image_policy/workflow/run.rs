@@ -101,7 +101,7 @@ pub(super) fn scan_document_runs(
     let located = step_run_lines(input.source, action);
     let judge_context = judge::ScanContext {
         document,
-        located: &located,
+        located_lines: judge::lines::LocatedLines::new(&located),
         rel: input.rel,
         opts: input.opts,
         audit: input.audit,

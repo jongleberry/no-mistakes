@@ -33,3 +33,40 @@ pub(super) fn invalidate_docker_targets(env: &mut FxHashMap<String, String>) {
         invalidate(env, name);
     }
 }
+
+/// Mark a shell binding that is not known to be exported to child processes.
+pub(super) fn mark_shell_local(env: &mut FxHashMap<String, String>, name: &str) {
+    env.insert(shell_local_key(name), String::new());
+}
+
+/// Mark a shell binding written through `export` as visible to child processes.
+pub(super) fn mark_process(env: &mut FxHashMap<String, String>, name: &str) {
+    env.remove(&shell_local_key(name));
+}
+
+/// Copy only the bindings a child process can inherit. Shell-local Docker
+/// selectors are unknown rather than guessed to be present or absent.
+pub(super) fn process_environment(env: &FxHashMap<String, String>) -> FxHashMap<String, String> {
+    let mut out = FxHashMap::default();
+    for (name, value) in env {
+        if name.starts_with("\0docker-target-unknown:") {
+            out.insert(name.clone(), value.clone());
+            continue;
+        }
+        if name.starts_with('\0') {
+            continue;
+        }
+        if env.contains_key(&shell_local_key(name)) {
+            if docker_target_name(name) {
+                out.insert(unknown_key(name), String::new());
+            }
+            continue;
+        }
+        out.insert(name.clone(), value.clone());
+    }
+    out
+}
+
+fn shell_local_key(name: &str) -> String {
+    format!("\0shell-local:{name}")
+}

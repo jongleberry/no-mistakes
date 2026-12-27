@@ -56,6 +56,28 @@ fn bulk_image_pruning_invalidates_local_image_proofs() {
 }
 
 #[test]
+fn long_bulk_prune_options_follow_their_boolean_values() {
+    let source = workflow(&indented(
+        "docker build -t redis:long-prune .\n\
+         docker image prune --all --force\n\
+         docker run redis:long-prune\n\
+         docker build -t redis:long-prune-help .\n\
+         docker image prune --help\n\
+         docker run redis:long-prune-help\n\
+         docker build -t redis:long-prune-false .\n\
+         docker image prune --all=false --filter until=24h\n\
+         docker run redis:long-prune-false\n",
+    ));
+    let diagnostics = scan(&source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("unanalyzable")
+    );
+    assert!(diagnostics.findings[0].message.contains("redis:long-prune"));
+}
+
+#[test]
 fn help_only_invocations_produce_no_docker_execution_facts() {
     let source = workflow(&indented(
         "docker build --help -t redis:help-build .\n\
@@ -131,5 +153,93 @@ fn same_chain_pruning_clears_build_success_proofs() {
     assert_eq!(
         diagnostics.findings[0].target.as_deref(),
         Some("unanalyzable")
+    );
+}
+
+#[test]
+fn exec_replacing_the_shell_makes_later_builds_unreachable() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          exec true\n",
+        "          docker build -t redis:after-exec .\n",
+        "      - run: |\n",
+        "          exec -a replacement true\n",
+        "          docker build -t redis:after-exec-name .\n",
+        "      - run: |\n",
+        "          docker run redis:after-exec\n",
+        "          docker run redis:after-exec-name\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 2, "{:?}", diagnostics.findings);
+    assert!(diagnostics
+        .findings
+        .iter()
+        .any(|finding| finding.target.as_deref() == Some("redis:after-exec")));
+    assert!(diagnostics
+        .findings
+        .iter()
+        .any(|finding| finding.target.as_deref() == Some("redis:after-exec-name")));
+}
+
+#[test]
+fn exec_without_a_command_does_not_replace_the_shell() {
+    let source = workflow(&indented(
+        "exec\n\
+         docker build -t redis:after-bare-exec .\n\
+         docker run redis:after-bare-exec\n",
+    ));
+    let diagnostics = scan(&source);
+    assert!(
+        diagnostics.findings.is_empty(),
+        "{:?}",
+        diagnostics.findings
+    );
+}
+
+#[test]
+fn dynamic_exec_commands_make_later_builds_uncertain() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          exec \"$COMMAND\"\n",
+        "          docker build -t redis:after-dynamic-exec .\n",
+        "      - run: docker run redis:after-dynamic-exec\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("unanalyzable")
+    );
+}
+
+#[test]
+fn unexported_docker_target_assignments_do_not_select_the_process_daemon() {
+    let source = workflow(&indented(
+        "DOCKER_HOST=tcp://remote:2375\n\
+         docker build -t redis:unexported-target .\n\
+         DOCKER_HOST=tcp://remote:2375 docker run redis:unexported-target\n",
+    ));
+    let diagnostics = scan(&source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("redis:unexported-target")
+    );
+}
+
+#[test]
+fn exported_docker_target_assignments_select_the_same_daemon() {
+    let source = workflow(&indented(
+        "export DOCKER_HOST=tcp://remote:2375\n\
+         docker build -t redis:exported-shell-target .\n\
+         docker run redis:exported-shell-target\n",
+    ));
+    let diagnostics = scan(&source);
+    assert!(
+        diagnostics.findings.is_empty(),
+        "{:?}",
+        diagnostics.findings
     );
 }

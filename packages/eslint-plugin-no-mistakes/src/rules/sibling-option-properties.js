@@ -81,61 +81,85 @@ function constantInitializer(identifier, sourceCode) {
   return def.node.init;
 }
 
-// Guard truthiness is broader than the JSON literals allowed for whenValue.
-function guardTruth(expression, sourceCode, values = new Map()) {
+// Logical operators return operands. Only ?? replaces nullish values while
+// preserving other falsy values, so retain all three possibilities until the
+// final truth test. An unknown input can yield any of the three.
+const NULLISH = 1;
+const FALSY = 2;
+const TRUTHY = 4;
+const UNKNOWN = NULLISH | FALSY | TRUTHY;
+const fallbackMask = { "&&": TRUTHY, "||": NULLISH | FALSY, "??": NULLISH };
+
+function guardTruth(expression, sourceCode) {
+  const possible = guardValues(expression, sourceCode, new Map());
+  if (possible === TRUTHY) return true;
+  return possible & TRUTHY ? null : false;
+}
+
+function guardValues(expression, sourceCode, values) {
   const node = unwrapExpression(expression);
+  const evaluate = (child) => guardValues(child, sourceCode, values);
   switch (node.type) {
     case "Identifier": {
       const init = constantInitializer(node, sourceCode);
       if (init) {
-        // Only an active recursion sees the provisional unknown. Sibling
-        // operands reuse the completed value, even in a shared alias graph.
+        // Only active recursion sees the provisional unknown. Sibling
+        // operands reuse completed results even in a shared alias graph.
         if (values.has(init)) return values.get(init);
-        values.set(init, null);
-        const truth = guardTruth(init, sourceCode, values);
-        values.set(init, truth);
-        return truth;
+        values.set(init, UNKNOWN);
+        const result = evaluate(init);
+        values.set(init, result);
+        return result;
       }
-      if (["undefined", "NaN"].includes(node.name) && !findVariable(sourceCode, node)?.defs.length)
-        return false;
-      return null;
+      if (!findVariable(sourceCode, node)?.defs.length) {
+        if (node.name === "undefined") return NULLISH;
+        if (node.name === "NaN") return FALSY;
+        if (node.name === "Infinity") return TRUTHY;
+      }
+      return UNKNOWN;
     }
     case "Literal":
-      return Boolean(node.regex || node.value);
+      if (node.regex) return TRUTHY;
+      if (node.value == null) return NULLISH;
+      return node.value ? TRUTHY : FALSY;
     case "ArrayExpression":
     case "ObjectExpression":
     case "ClassExpression":
     case "FunctionExpression":
     case "ArrowFunctionExpression":
     case "NewExpression":
-      return true;
+      return TRUTHY;
     case "UnaryExpression":
-      if (node.operator === "void") return false;
-      if (node.operator === "typeof") return true;
+      if (node.operator === "void") return NULLISH;
+      if (node.operator === "typeof") return TRUTHY;
       if (node.operator === "!") {
-        const value = guardTruth(node.argument, sourceCode, values);
-        return value === null ? null : !value;
+        const inner = evaluate(node.argument);
+        return (inner & TRUTHY ? FALSY : 0) | (inner & (NULLISH | FALSY) ? TRUTHY : 0);
       }
       break;
     case "LogicalExpression": {
-      const left = guardTruth(node.left, sourceCode, values);
-      const right = guardTruth(node.right, sourceCode, values);
-      if (node.operator === "&&") return left === false || right === false ? false : left && right;
-      if (node.operator === "||")
-        return left || right || (left === false && right === false ? false : null);
-      return left === right ? left : null;
+      const left = evaluate(node.left);
+      const fallback = fallbackMask[node.operator];
+      return (left & ~fallback) | (left & fallback ? evaluate(node.right) : 0);
+    }
+    case "ConditionalExpression": {
+      const test = evaluate(node.test);
+      return (
+        (test & TRUTHY ? evaluate(node.consequent) : 0) |
+        (test & (NULLISH | FALSY) ? evaluate(node.alternate) : 0)
+      );
     }
     case "BinaryExpression": {
-      if (!["===", "!=="].includes(node.operator)) return null;
+      if (!["===", "!=="].includes(node.operator)) return UNKNOWN;
       const left = resolveStaticLiteral(node.left, sourceCode);
       const right = resolveStaticLiteral(node.right, sourceCode);
-      return left.known && right.known
-        ? (left.value === right.value) === (node.operator === "===")
-        : null;
+      if (!left.known || !right.known) return TRUTHY | FALSY;
+      return (left.value === right.value) === (node.operator === "===") ? TRUTHY : FALSY;
     }
   }
   const literal = resolveStaticLiteral(node, sourceCode);
-  return literal.known ? Boolean(literal.value) : null;
+  if (!literal.known) return UNKNOWN;
+  return literal.value ? TRUTHY : FALSY;
 }
 
 function isForbiddenPropertyPresent(property, sourceCode) {

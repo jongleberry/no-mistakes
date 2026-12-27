@@ -108,3 +108,48 @@ fn implicit_and_shadowed_calls_keep_the_reader_beside_an_exact_reference() {
         assert!(selected.contains(&"tests/render.rs"), "{fixture}: {plan:#}");
     }
 }
+
+#[test]
+fn cargo_expression_macros_require_a_proven_origin() {
+    for (fixture, fallback) in [
+        ("module-build", false),
+        ("assertion-parent", false),
+        ("assertion-shadow", true),
+        ("anyhow-direct", false),
+        ("anyhow-import", false),
+        ("anyhow-shadow", true),
+        ("anyhow-local", true),
+        ("anyhow-alias", true),
+        ("anyhow-patch", true),
+        ("anyhow-nested", true),
+        ("anyhow-invalid", true),
+        ("anyhow-condition", true),
+    ] {
+        let root = cargo_workspace_fixture().with_file_name(fixture);
+        let plan = plan_cargo_in(&root, &["--changed-file", "tests/unrelated.rs"]);
+        assert_eq!(plan["fallback_triggered"], fallback, "{fixture}: {plan:#}");
+        assert_eq!(
+            selected_files(&plan).contains(&"tests/check.rs"),
+            fallback,
+            "{fixture}: {plan:#}"
+        );
+    }
+}
+
+#[test]
+fn cargo_expression_macros_trace_argument_dependencies() {
+    for fixture in ["anyhow-direct", "anyhow-import"] {
+        let root = cargo_workspace_fixture().with_file_name(fixture);
+        let plan = plan_cargo_in(&root, &["--changed-file", "src/lib.rs"]);
+        assert_eq!(plan["fallback_triggered"], false, "{fixture}: {plan:#}");
+        assert_eq!(selected_files(&plan), ["tests/check.rs"], "{plan:#}");
+    }
+}
+
+#[test]
+fn cargo_expression_macros_trace_nested_includes() {
+    let root = cargo_workspace_fixture().with_file_name("anyhow-import");
+    let plan = plan_cargo_in(&root, &["--changed-file", "fixtures/message.txt"]);
+    assert_eq!(plan["fallback_triggered"], false, "{plan:#}");
+    assert_eq!(selected_files(&plan), ["tests/check.rs"], "{plan:#}");
+}

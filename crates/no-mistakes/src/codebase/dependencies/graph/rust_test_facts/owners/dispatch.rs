@@ -45,7 +45,9 @@ pub(super) fn check<'a>(
         let Some(meta) = graph.packages.get(dependency) else {
             continue;
         };
-        if syntax::macros::ROOTS.contains(&meta.library_name.as_str()) {
+        if meta.library_name == "anyhow"
+            || syntax::macros::ROOTS.contains(&meta.library_name.as_str())
+        {
             for consumer in consumers {
                 aliases
                     .entry(consumer.as_path())
@@ -59,8 +61,13 @@ pub(super) fn check<'a>(
             .get(owner)
             .into_iter()
             .flatten()
-            .filter_map(|name| source.macro_names.get(*name))
-            .copied()
+            .filter_map(|name| {
+                if *name == "anyhow" {
+                    source.origins.errors
+                } else {
+                    source.macro_names.get(*name).copied()
+                }
+            })
             .min();
         let reachable =
             |set: &PathSet| set.contains(owner) || (graph.dependency_overrides && !set.is_empty());

@@ -102,6 +102,7 @@ impl CallFinder<'_, '_, '_> {
                 if let Expr::Named(named) = expr {
                     if let Expr::Name(target) = named.target.as_ref() {
                         self.out.closures.push(super::helpers::ClosureCall {
+                            start: named.start().to_u32(),
                             offset: named.end().to_u32(),
                             scope: Scope::new(),
                             action: super::helpers::Action::Rebind(target.id.to_string()),

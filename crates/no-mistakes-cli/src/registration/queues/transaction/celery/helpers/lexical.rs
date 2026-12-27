@@ -39,7 +39,7 @@ impl<'ast> Visitor<'ast> for Declaration<'_> {
             Stmt::FunctionDef(node) => self.local |= node.name.as_str() == self.name,
             Stmt::ClassDef(node) => self.local |= node.name.as_str() == self.name,
             Stmt::Nonlocal(node) => {
-                self.nonlocal |= node.names.iter().any(|id| id.as_str() == self.name)
+                self.nonlocal |= node.names.iter().any(|id| id.as_str() == self.name);
             }
             Stmt::Import(node) => {
                 self.local |= node.names.iter().any(|alias| {
@@ -48,13 +48,13 @@ impl<'ast> Visitor<'ast> for Declaration<'_> {
                         .as_deref()
                         .unwrap_or_else(|| alias.name.split('.').next().unwrap_or_default())
                         == self.name
-                })
+                });
             }
             Stmt::ImportFrom(node) => {
                 self.local |= node
                     .names
                     .iter()
-                    .any(|alias| alias.asname.as_deref().unwrap_or(&alias.name) == self.name)
+                    .any(|alias| alias.asname.as_deref().unwrap_or(&alias.name) == self.name);
             }
             _ => visitor::walk_stmt(self, stmt),
         }
@@ -63,7 +63,7 @@ impl<'ast> Visitor<'ast> for Declaration<'_> {
     fn visit_expr(&mut self, expr: &'ast Expr) {
         match expr {
             Expr::Name(node) if node.ctx == ExprContext::Store => {
-                self.local |= node.id.as_str() == self.name
+                self.local |= node.id.as_str() == self.name;
             }
             Expr::Lambda(_)
             | Expr::ListComp(_)

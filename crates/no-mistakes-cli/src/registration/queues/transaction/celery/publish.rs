@@ -47,8 +47,9 @@ impl CallFinder<'_, '_, '_> {
         // A preceding closure can mutate this receiver. Evaluate the publish
         // against the frame after that closure has run.
         let offset = call.start().to_u32();
-        if self.out.closures.iter().any(|event| event.offset <= offset) {
+        if !self.out.closures.is_empty() {
             self.out.closures.push(super::helpers::ClosureCall {
+                start: offset,
                 offset,
                 scope: self.scope.clone(),
                 action: super::helpers::Action::Publish(Box::new(call.clone())),
@@ -144,6 +145,7 @@ impl CallFinder<'_, '_, '_> {
             );
         }
         self.out.closures.push(super::helpers::ClosureCall {
+            start: call.start().to_u32(),
             offset: call.end().to_u32(),
             action: super::helpers::Action::Invoke {
                 line,

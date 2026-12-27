@@ -1,7 +1,26 @@
 use super::{Action, Binding, ClosureCall, Effects, Scope};
 
-use no_mistakes_dynamodb_engine::python::scope_flow::ScopeBinding;
+use no_mistakes_dynamodb_engine::python::scope_flow::{merge_into, ScopeBinding};
+
 impl Effects {
+    // A return leaves the local flow but is still a normal exit for the
+    // caller. Merge those paths with any fallthrough before writing cells.
+    pub(in super::super) fn record_return(&mut self, scope: &Scope) {
+        if let Some(id) = self.current.filter(|id| self.active.contains(id)) {
+            merge_into(self.returns.entry(id).or_default(), scope);
+        }
+    }
+    pub(super) fn merge_returns(&mut self, id: u32, scope: &mut Scope, falls_through: bool) {
+        if let Some(mut exits) = self.returns.remove(&id) {
+            if falls_through {
+                merge_into(&mut exits, scope);
+            }
+            if let Some(merged) = exits {
+                *scope = merged;
+            }
+        }
+    }
+
     pub(super) fn write_nonlocals(
         &mut self,
         id: u32,

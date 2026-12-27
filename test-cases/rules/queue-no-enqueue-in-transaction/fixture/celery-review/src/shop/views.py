@@ -181,3 +181,30 @@ def enclosing_frame(order):
         task.delay(order)  # disabled in middle
         shadowing()
         task.delay(order)  # shadowing had its own local
+
+
+def clause_order(order, condition):
+    task = send_receipt
+
+    def dispatch():
+        task.delay(order)
+
+    def disable():
+        nonlocal task
+        task = DryRunTask()
+
+    def enable():
+        nonlocal task
+        if condition:
+            task = send_receipt
+            return
+        else:
+            task = send_receipt
+            return
+
+    with transaction.atomic():
+        [dispatch() for _ in (disable(),)]
+        [dispatch() for _ in (enable(),)]
+        disable()
+        enable()
+        dispatch()  # enabled on either return path

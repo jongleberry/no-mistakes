@@ -14,6 +14,7 @@ use std::rc::Rc;
 
 mod frames;
 mod lexical;
+pub(super) mod order;
 pub(super) enum Action {
     Invoke {
         line: usize,
@@ -24,6 +25,7 @@ pub(super) enum Action {
     Rebind(String),
 }
 pub(super) struct ClosureCall {
+    pub(super) start: u32,
     pub(super) offset: u32,
     pub(super) action: Action,
     pub(super) scope: Scope,
@@ -41,6 +43,7 @@ pub(super) struct Effects {
     pub(super) current: Option<u32>,
     pub(super) nested: BTreeMap<u32, (Option<u32>, Rc<StmtFunctionDef>)>,
     frames: BTreeMap<Option<u32>, Scope>,
+    returns: BTreeMap<u32, Option<Scope>>,
     pub(super) nonlocals: BTreeMap<u32, BTreeSet<String>>,
     active: BTreeSet<u32>,
     direct: Calls,
@@ -98,6 +101,7 @@ impl Walker<'_, '_> {
             offset,
             scope,
             action,
+            ..
         }) = pending.next()
         {
             let (line, id, uncertain) = match action {
@@ -153,7 +157,8 @@ impl Walker<'_, '_> {
             let outer = self.effects.current.replace(id);
             let (prev_loop, prev_try) =
                 (self.loop_exits.take(), std::mem::take(&mut self.try_states));
-            self.stmts(&node.body, &mut inner, TxState::None);
+            let falls_through = self.stmts(&node.body, &mut inner, TxState::None);
+            self.effects.merge_returns(id, &mut inner, falls_through);
             (self.loop_exits, self.try_states) = (prev_loop, prev_try);
             self.effects.current = outer;
             self.effects.write_nonlocals(

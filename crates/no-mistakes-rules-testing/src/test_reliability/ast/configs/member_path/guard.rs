@@ -104,7 +104,7 @@ pub(super) fn has_prior_exit(
     first.is_some_and(|start| start < child.start)
 }
 
-fn stmt_may_exit(stmt: &Statement<'_>, in_loop: bool, in_switch: bool) -> bool {
+pub(super) fn stmt_may_exit(stmt: &Statement<'_>, in_loop: bool, in_switch: bool) -> bool {
     match stmt {
         Statement::ReturnStatement(_) | Statement::ThrowStatement(_) => true,
         Statement::BreakStatement(b) => b.label.is_some() || (!in_loop && !in_switch),

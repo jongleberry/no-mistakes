@@ -157,6 +157,9 @@ fn assign_source_caching_ident_spread_and_for_init_guards() {
         serial_flags("if (process.env.RUN_TESTS) { if (process.env.CI === true) { test.describe.configure({ mode: \"serial\" }); } }"),
         (false, true),
     );
+    let do_break = "const ci = Boolean(process.env.CI); do { if (!ci) break; } while (test.describe.configure({ mode: ci ? \"parallel\" : \"serial\", retries: ci ? 0 : 2 }));";
+    assert_eq!(serial_flags(do_break), (false, true));
+    assert_eq!(retry_flags(do_break), (false, true));
 }
 
 #[test]

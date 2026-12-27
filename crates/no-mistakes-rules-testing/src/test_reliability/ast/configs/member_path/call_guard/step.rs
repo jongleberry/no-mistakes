@@ -1,10 +1,10 @@
 use super::super::super::choices::Choice;
-use super::super::guard::expr_guard;
+use super::super::guard::{expr_guard, stmt_may_exit};
 use oxc_ast::AstKind;
 use oxc_span::{GetSpan, Span};
 
 pub(super) enum ExprStep<'ast> {
-    Stmt(Span),
+    Stmt(Span, bool),
     Guard(Choice<'ast>, Span),
     Pass(Span),
     Uncertain,
@@ -19,19 +19,23 @@ pub(super) fn step_expr(parent: AstKind<'_>, child: Span) -> ExprStep<'_> {
         | AstKind::ReturnStatement(_)
         | AstKind::ThrowStatement(_)
         | AstKind::VariableDeclaration(_)
-        | AstKind::ExportDefaultDeclaration(_) => ExprStep::Stmt(parent.span()),
-        AstKind::IfStatement(s) if s.test.span() == child => ExprStep::Stmt(s.span),
-        AstKind::WhileStatement(s) if s.test.span() == child => ExprStep::Stmt(s.span),
-        AstKind::DoWhileStatement(s) if s.test.span() == child => ExprStep::Stmt(s.span),
-        AstKind::ForOfStatement(s) if s.right.span() == child => ExprStep::Stmt(s.span),
-        AstKind::ForInStatement(s) if s.right.span() == child => ExprStep::Stmt(s.span),
+        | AstKind::ExportDefaultDeclaration(_) => ExprStep::Stmt(parent.span(), false),
+        AstKind::IfStatement(s) if s.test.span() == child => ExprStep::Stmt(s.span, false),
+        AstKind::WhileStatement(s) if s.test.span() == child => ExprStep::Stmt(s.span, false),
+        AstKind::DoWhileStatement(s) if s.test.span() == child => {
+            ExprStep::Stmt(s.span, stmt_may_exit(&s.body, false, false))
+        }
+        AstKind::ForOfStatement(s) if s.right.span() == child => ExprStep::Stmt(s.span, false),
+        AstKind::ForInStatement(s) if s.right.span() == child => ExprStep::Stmt(s.span, false),
         AstKind::ForStatement(s)
             if s.init.as_ref().is_some_and(|i| i.span() == child)
                 || s.test.as_ref().is_some_and(|t| t.span() == child) =>
         {
-            ExprStep::Stmt(s.span)
+            ExprStep::Stmt(s.span, false)
         }
-        AstKind::SwitchStatement(s) if s.discriminant.span() == child => ExprStep::Stmt(s.span),
+        AstKind::SwitchStatement(s) if s.discriminant.span() == child => {
+            ExprStep::Stmt(s.span, false)
+        }
         AstKind::UnaryExpression(_)
         | AstKind::AwaitExpression(_)
         | AstKind::SequenceExpression(_)

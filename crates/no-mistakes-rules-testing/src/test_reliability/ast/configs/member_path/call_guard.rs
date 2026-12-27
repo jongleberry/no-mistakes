@@ -129,7 +129,10 @@ impl<'ast> Collector<'_, 'ast> {
                     continue;
                 }
                 match step_expr(parent, child_span) {
-                    ExprStep::Stmt(span) => (seen_expr_stmt, child_span) = (true, span),
+                    ExprStep::Stmt(span, exit) => {
+                        uncertain |= exit;
+                        (seen_expr_stmt, child_span) = (true, span);
+                    }
                     ExprStep::Guard(choice, span) => {
                         found.push(choice);
                         child_span = span;

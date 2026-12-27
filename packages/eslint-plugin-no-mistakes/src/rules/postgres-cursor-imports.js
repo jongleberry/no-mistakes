@@ -75,14 +75,17 @@ function sqlTagBindingStatus(context, tag, helpers, config) {
       keys.unshift(root.property.name);
       root = helpers.unwrap(root.object);
     }
-    const named = resolveModuleBinding(root, context);
+    const aliases = [];
+    const named = resolveModuleBinding(root, context, new Set(), aliases);
     if (
       keys.length &&
       named?.kind === "named" &&
       trustedTagName(named.source, [named.name, ...keys].join("."), config)
     ) {
-      const variable = helpers.findVariable(context, root);
-      if (!variable || named.status === "unresolved" || memberPathWritten(variable, keys))
+      if (
+        named.status === "unresolved" ||
+        aliases.some((variable) => memberPathWritten(variable, keys))
+      )
         return "unresolved";
       return "trusted";
     }

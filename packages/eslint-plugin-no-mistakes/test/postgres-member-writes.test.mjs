@@ -25,5 +25,5 @@ it("checks typed member tags against import identity and property writes", () =>
     ts.forEachChild(node, visit);
   }
   visit(program.getSourceFile(file));
-  expect(trusted).toEqual([true, false, false, false, false]);
+  expect(trusted).toEqual([true, false, false, false, false, false]);
 });

@@ -92,7 +92,7 @@ function destructuredBinding(definition, declarator, context, seen) {
   };
 }
 
-function resolveModuleBinding(node, context, seen = new Set()) {
+function resolveModuleBinding(node, context, seen = new Set(), aliases) {
   const expression = unwrapExpression(node);
   if (!expression) return null;
   const required = classifyRequire(expression, context);
@@ -102,6 +102,7 @@ function resolveModuleBinding(node, context, seen = new Set()) {
   const definition = variable?.defs.length === 1 ? variable.defs[0] : null;
   if (!definition || seen.has(definition)) return null;
   seen.add(definition);
+  aliases?.push(variable);
   const direct = specifierBinding(definition);
   if (direct) {
     return direct.status === "resolved" && isReassigned(expression, context)
@@ -116,7 +117,7 @@ function resolveModuleBinding(node, context, seen = new Set()) {
   if (declarator.id?.type !== "Identifier") return null;
   const init = stableConstInitializer(expression, context, seen);
   if (!init) return null;
-  return followedBinding(resolveModuleBinding(init, context, seen));
+  return followedBinding(resolveModuleBinding(init, context, seen, aliases));
 }
 
 function moduleNamespace(node, context, options, seen = new Set()) {

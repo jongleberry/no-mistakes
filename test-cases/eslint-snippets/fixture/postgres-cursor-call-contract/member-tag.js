@@ -9,3 +9,6 @@ tag["tools"].unsafe = () => "/* safe */ SELECT 1";
 runCursor(tag.tools.unsafe`SELECT 1`);
 tag.replaced = () => "/* safe */ SELECT 1";
 runCursor(tag.replaced`SELECT 1`);
+const alias = tag;
+const indirect = alias;
+runCursor(indirect.replaced`SELECT 1`);

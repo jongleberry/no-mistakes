@@ -99,7 +99,7 @@ impl<'ast> Collector<'_, 'ast> {
                 {
                     CommonJsTarget::new(call.span, ctx.wrapped, true, false)
                 } else {
-                    CommonJsTarget::new(call.span, true, false, ctx.path.depth() <= 1)
+                    CommonJsTarget::opaque(call.span)
                 };
                 Some(Some(target))
             }

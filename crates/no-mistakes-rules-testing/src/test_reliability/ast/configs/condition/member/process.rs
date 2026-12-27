@@ -1,22 +1,85 @@
 use super::super::super::super::Collector;
 use super::super::super::changes::{call_arg_position, is_readonly_condition_parent};
 use super::super::super::member_path::{is_transparent_wrapper, MemberPath};
-use oxc_ast::ast::BindingPattern;
+use no_mistakes_ts_facts::ast::js_literal;
+use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
+use oxc_ast::ast::{BindingPattern, Expression};
 use oxc_ast::AstKind;
 use oxc_semantic::NodeId;
 use oxc_span::GetSpan;
 use oxc_syntax::operator::UnaryOperator;
 
+const GLOBAL_PROCESS_ROOTS: [&str; 4] = ["globalThis", "global", "self", "window"];
+
+fn is_process_module(specifier: &str) -> bool {
+    matches!(specifier, "process" | "node:process")
+}
+
 impl Collector<'_, '_> {
     pub(super) fn has_process_write(&self) -> bool {
         *self.read_constants.process_mutated.get_or_init(|| {
-            let scope = self.bindings.semantic.scoping();
-            let Some(refs) = scope.root_unresolved_references().get("process") else {
+            self.bindings
+                .other_imports()
+                .values()
+                .any(|imp| is_process_module(imp.specifier.as_ref()))
+                || self.any_unresolved("process", |id| self.is_env_root_mutated(id))
+                || GLOBAL_PROCESS_ROOTS
+                    .into_iter()
+                    .any(|name| self.any_unresolved(name, |id| self.touches_global_process(id)))
+                || self.any_unresolved("require", |id| self.is_process_require(id))
+        })
+    }
+
+    fn any_unresolved(&self, name: &str, mut check: impl FnMut(NodeId) -> bool) -> bool {
+        let scope = self.bindings.semantic.scoping();
+        scope
+            .root_unresolved_references()
+            .get(name)
+            .is_some_and(|refs| {
+                refs.iter()
+                    .any(|&ref_id| check(scope.get_reference(ref_id).node_id()))
+            })
+    }
+
+    fn touches_global_process(&self, node_id: NodeId) -> bool {
+        let nodes = self.bindings.semantic.nodes();
+        let mut span = nodes.kind(node_id).span();
+        let mut path = MemberPath::new();
+        for parent in nodes.ancestor_kinds(node_id) {
+            if is_transparent_wrapper(parent) || path.step(parent, span) {
+                span = parent.span();
+                continue;
+            }
+            return !(path.has_member() && path.first_property().is_some_and(|p| p != "process"));
+        }
+        true
+    }
+
+    fn is_process_require(&self, node_id: NodeId) -> bool {
+        let nodes = self.bindings.semantic.nodes();
+        let mut span = nodes.kind(node_id).span();
+        for parent in nodes.ancestor_kinds(node_id) {
+            if is_transparent_wrapper(parent) {
+                span = parent.span();
+                continue;
+            }
+            let AstKind::CallExpression(call) = parent else {
                 return false;
             };
-            refs.iter()
-                .any(|&ref_id| self.is_env_root_mutated(scope.get_reference(ref_id).node_id()))
-        })
+            if call.callee.span() != span {
+                return false;
+            }
+            return call
+                .arguments
+                .first()
+                .and_then(|arg| arg.as_expression())
+                .map(unwrap_ts_wrappers)
+                .is_some_and(|expr| match expr {
+                    Expression::StringLiteral(lit) => is_process_module(&js_literal(lit)),
+                    _ => false,
+                });
+        }
+        false
     }
 
     pub(super) fn has_import_meta_write(&self) -> bool {

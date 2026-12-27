@@ -1,3 +1,4 @@
+use super::types::NestedArrays;
 use oxc_semantic::{NodeId, SymbolId};
 use rustc_hash::FxHashMap;
 use std::cell::{Cell, OnceCell, RefCell};
@@ -14,6 +15,7 @@ pub(in super::super::super) struct FnCache {
     external_callback_fns: RefCell<FxHashMap<NodeId, bool>>,
     named_fn_boundaries: RefCell<FxHashMap<SymbolId, NamedFnBoundary>>,
     plain_object_symbols: RefCell<FxHashMap<SymbolId, bool>>,
+    nested_arrays_by_expr: RefCell<FxHashMap<usize, NestedArrays>>,
     pub(in super::super) plain_cjs_exports: OnceCell<bool>,
     pub(in super::super) import_meta_mutated: OnceCell<bool>,
     pub(in super::super::super) external_fn_ref_visits: Cell<usize>,
@@ -55,6 +57,24 @@ impl FnCache {
     pub(in super::super) fn record_assign_source_prop_visit(&self) {
         self.assign_source_prop_visits
             .set(self.assign_source_prop_visits.get() + 1);
+    }
+
+    pub(in super::super) fn check_nested_array_expr(
+        &self,
+        expr_addr: usize,
+        build: impl FnOnce() -> NestedArrays,
+        check: impl FnOnce(&NestedArrays) -> bool,
+    ) -> bool {
+        if !self.nested_arrays_by_expr.borrow().contains_key(&expr_addr) {
+            let arrays = build();
+            self.nested_arrays_by_expr
+                .borrow_mut()
+                .insert(expr_addr, arrays);
+        }
+        self.nested_arrays_by_expr
+            .borrow()
+            .get(&expr_addr)
+            .is_some_and(check)
     }
 
     pub(in super::super) fn get_named_fn_boundary(&self, sym: SymbolId) -> Option<NamedFnBoundary> {

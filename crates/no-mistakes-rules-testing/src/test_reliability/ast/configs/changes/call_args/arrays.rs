@@ -7,6 +7,16 @@ use oxc_ast::ast::{Expression, ObjectPropertyKind};
 use oxc_semantic::SymbolId;
 use rustc_hash::FxHashMap;
 
+fn matches_nested_array(arrays: &NestedArrays, path: &MemberPath<'_>) -> bool {
+    match arrays {
+        NestedArrays::RootArray => path.depth() == 1,
+        NestedArrays::Object(set) => {
+            path.depth() == 2 && path.first_property().is_some_and(|p| set.contains(p))
+        }
+        NestedArrays::None => false,
+    }
+}
+
 impl Collector<'_, '_> {
     pub(in super::super::super) fn is_array_receiver_expr(
         &self,
@@ -14,28 +24,11 @@ impl Collector<'_, '_> {
         path: &MemberPath<'_>,
     ) -> bool {
         let root = unwrap_ts_wrappers(root);
-        if path.depth() == 1 {
-            return matches!(root, Expression::ArrayExpression(_));
-        }
-        let (2, Some(target), Expression::ObjectExpression(obj)) =
-            (path.depth(), path.first_property(), root)
-        else {
-            return false;
-        };
-        let mut found = None;
-        for entry in &obj.properties {
-            let ObjectPropertyKind::ObjectProperty(prop) = entry else {
-                return false;
-            };
-            let Some(key) = property_key_name(&prop.key).filter(|k| k != "__proto__") else {
-                return false;
-            };
-            if key == target {
-                found = Some(prop);
-            }
-        }
-        found
-            .is_some_and(|p| matches!(unwrap_ts_wrappers(&p.value), Expression::ArrayExpression(_)))
+        self.read_constants.fn_cache.check_nested_array_expr(
+            std::ptr::from_ref(root).addr(),
+            || self.build_nested_arrays_expr(root),
+            |arrays| matches_nested_array(arrays, path),
+        )
     }
 
     pub(in super::super::super) fn is_array_receiver_symbol(
@@ -46,25 +39,19 @@ impl Collector<'_, '_> {
         self.read_constants.check_nested_array(
             symbol,
             || self.build_nested_arrays(symbol),
-            |arrays| match arrays {
-                NestedArrays::RootArray => path.depth() == 1,
-                NestedArrays::Object(set) => {
-                    path.depth() == 2 && path.first_property().is_some_and(|p| set.contains(p))
-                }
-                NestedArrays::None => false,
-            },
+            |arrays| matches_nested_array(arrays, path),
         )
     }
 
     fn build_nested_arrays(&self, symbol: SymbolId) -> NestedArrays {
-        let Some(init) = self
-            .bindings
+        self.bindings
             .any_var_initializer(symbol)
-            .map(unwrap_ts_wrappers)
-        else {
-            return NestedArrays::None;
-        };
-        match init {
+            .map(|init| self.build_nested_arrays_expr(init))
+            .unwrap_or(NestedArrays::None)
+    }
+
+    fn build_nested_arrays_expr(&self, expr: &Expression<'_>) -> NestedArrays {
+        match unwrap_ts_wrappers(expr) {
             Expression::ArrayExpression(_) => NestedArrays::RootArray,
             Expression::ObjectExpression(obj) => {
                 let mut map = FxHashMap::default();

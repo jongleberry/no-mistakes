@@ -80,7 +80,7 @@ pub fn build_finding(meta: SiteFinding<'_>, reach: &Reach) -> Pending {
         RuleFinding {
             causes: Vec::new(),
             uncovered_lines: Vec::new(),
-            rule: super::RULE_ID.to_string(),
+            rule: super::super::RULE_ID.to_string(),
             file: meta.file,
             line: meta.line as usize,
             message: format!(

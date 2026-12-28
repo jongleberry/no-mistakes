@@ -29,7 +29,8 @@ pub(in crate::codebase::rules) fn node_label(node: &NodeId) -> String {
         _ => "module".to_string(),
     }
 }
-pub(super) use no_mistakes_rules_quality::query_reached_per_item::traces::*;
+mod model;
+pub(super) use model::*;
 pub(super) fn cross_file_hops(path: &[NodeId]) -> usize {
     path.windows(2)
         .filter(|pair| pair[0].as_file() != pair[1].as_file())

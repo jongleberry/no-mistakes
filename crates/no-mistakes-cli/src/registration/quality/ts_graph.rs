@@ -1,4 +1,5 @@
 pub(crate) mod csp_allowed_origins;
+pub(crate) mod query_reached_per_item_languages;
 pub(crate) mod required_companion_imports;
 
 use anyhow::Result;
@@ -11,6 +12,7 @@ pub(crate) static RULES: TsGraphQualityRules = TsGraphQualityRules {
     csp_required_files: csp_allowed_origins::required_files,
     csp_diagnostics_prepared: csp_allowed_origins::diagnostics_prepared,
     required_companion_imports_findings: required_companion_imports::findings,
+    query_reached_per_item_languages: query_reached_per_item_languages::collect,
 };
 
 fn validate_csp_allowed_origins(rule: &RuleDef) -> Result<()> {

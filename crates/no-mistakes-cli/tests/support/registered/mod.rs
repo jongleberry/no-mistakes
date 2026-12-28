@@ -44,6 +44,7 @@ mod playwright_test_patterns;
 mod pnpm_overrides_ban;
 mod pnpm_release_age_policy;
 mod prepared;
+mod query_reached_per_item_languages;
 mod queues;
 mod ratchet;
 mod repository_config;

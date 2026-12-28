@@ -2,7 +2,9 @@ use super::RULE_ID;
 use crate::codebase::dependencies::graph::{GraphBuildPlan, KnownCallTargetRef, ResolvedCallSite};
 use crate::config::v2::{schema::EffectKindConfig, NoMistakesConfig};
 use anyhow::{bail, Result};
-pub(crate) use no_mistakes_rules_quality::query_reached_per_item::{Allowance, Options};
+pub(crate) use no_mistakes_rule_kernel::effect_policy::{
+    Allowance, QueryReachedPerItemOptions as Options,
+};
 
 /// Index selectors once per family; every occurrence uses the prepared binding.
 pub(in crate::codebase::rules) struct Sinks<'a> {

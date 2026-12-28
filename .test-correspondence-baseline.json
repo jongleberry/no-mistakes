@@ -1337,7 +1337,6 @@
     {"file":"crates/no-mistakes/src/codebase/rules/postgres_unanalyzable_schema/tests/recursive_heads.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/postgres_unanalyzable_schema/tests/unsupported_policy.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/production_dependency_declarations/tests/prepared.rs","check":"test-location","target":null},
-    {"file":"crates/no-mistakes/src/codebase/rules/query_reached_per_item/languages/tests/filtered_roots.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/query_reached_per_item/tests/alternative_traversal.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/query_reached_per_item/tests/alternatives.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/query_reached_per_item/tests/bounded_shapes.rs","check":"test-location","target":null},

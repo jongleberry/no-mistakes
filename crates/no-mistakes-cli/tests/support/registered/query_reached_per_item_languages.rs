@@ -1,14 +1,21 @@
-use super::selection::{filtered, rooted_files, Files};
-use super::{collect, known, root_entries, sink_list, Ctx, Sink};
 use crate::codebase::rules::allow_audit::AllowAudit;
 use crate::codebase::rules::path_filter::RulePathFilter;
+use crate::codebase::rules::query_reached_per_item::config::validate;
+use crate::codebase::rules::query_reached_per_item::languages::{collect, root_entries};
 use crate::config::v2::schema::{
     DotnetProjectConfig, EffectKindConfig, EffectTargetConfig, RuleDef, RuleScope,
 };
 use crate::config::v2::{NoMistakesConfig, Unanalyzable};
+use crate::registration::quality::ts_graph::query_reached_per_item_languages::selection::{
+    filtered, rooted_files, Files,
+};
+use crate::registration::quality::ts_graph::query_reached_per_item_languages::sink_list;
+use no_mistakes_rule_kernel::effect_policy::{known, QueryReachedPerItemOptions as Options};
+use no_mistakes_rules_quality::query_reached_per_item::{Ctx, Sink};
 use std::path::{Path, PathBuf};
 
 mod filtered_roots;
+
 fn selected_files(
     root: &Path,
     config: &NoMistakesConfig,
@@ -124,28 +131,28 @@ fn language_ids_roots_and_session_requirement() {
             ..EffectKindConfig::default()
         },
     );
-    let options = super::super::config::Options {
+    let options = Options {
         effects: vec!["store".into()],
         languages: vec!["cobol".into()],
         ..Default::default()
     };
-    let error = super::super::config::validate(&options, &config).unwrap_err();
+    let error = validate(&options, &config).unwrap_err();
     assert!(error.to_string().contains("unknown options.languages"));
-    let options = super::super::config::Options {
+    let options = Options {
         effects: vec!["store".into()],
         languages: vec!["python".into()],
         ..Default::default()
     };
     config.tests.python.packages.clear();
-    let error = super::super::config::validate(&options, &config).unwrap_err();
+    let error = validate(&options, &config).unwrap_err();
     assert!(error.to_string().contains("configured tests root"));
     config.tests.python.packages = vec!["python".into()];
     let audit = AllowAudit::new(Path::new("."), &config, &rule, None, "allow", 0);
-    let options = super::super::config::Options::default();
+    let options = Options::default();
     assert!(collect(&root, &config, &rule, &options, &audit, None)
         .unwrap()
         .is_empty());
-    let options = super::super::config::Options {
+    let options = Options {
         effects: vec!["store".into()],
         languages: vec!["python".into(), "python".into()],
         ..Default::default()
@@ -179,7 +186,7 @@ fn unknown_language_missing_effect_and_extensionless_path_are_skipped() {
             ..EffectKindConfig::default()
         },
     );
-    let options = super::super::config::Options {
+    let options = Options {
         effects: vec!["missing".into(), "store".into()],
         ..Default::default()
     };

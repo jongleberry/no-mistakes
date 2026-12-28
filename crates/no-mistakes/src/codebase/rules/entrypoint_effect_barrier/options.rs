@@ -1,7 +1,7 @@
 //! Configured entrypoint-to-effect barrier policy types.
 use serde::Deserialize;
 
-pub use super::query_reached_per_item::Allowance;
+pub use no_mistakes_rule_kernel::effect_policy::Allowance;
 
 pub const RULE_ID: &str = "entrypoint-effect-barrier";
 
@@ -20,6 +20,3 @@ pub struct Options {
     pub barriers: Vec<Barrier>,
     pub allow: Vec<Allowance>,
 }
-
-#[cfg(test)]
-mod tests;

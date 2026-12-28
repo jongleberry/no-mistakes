@@ -8,9 +8,9 @@ use std::path::{Path, PathBuf};
 
 #[derive(Debug, Default)]
 pub(in crate::codebase::lang_frontends) struct Providers {
-    factories: BTreeMap<String, String>,
+    pub factories: BTreeMap<String, String>,
     local_classes: BTreeMap<u32, String>,
-    pub generated: BTreeMap<String, String>,
+    pub factory_calls: BTreeMap<String, String>,
     pub returns: BTreeMap<String, Vec<u32>>,
     pub methods: BTreeMap<String, String>,
     pub classes: BTreeMap<String, Class>,
@@ -92,10 +92,8 @@ impl Providers {
                 else {
                     return;
                 };
-                if let Expr::Name(f) = call.func.as_ref() {
-                    if let Some(class) = self.factories.get(f.id.as_str()) {
-                        self.generated.insert(n.id.to_string(), class.clone());
-                    }
+                if let Some(factory) = super::names::dotted(&call.func) {
+                    self.factory_calls.insert(n.id.to_string(), factory);
                 }
             }
             _ => {}

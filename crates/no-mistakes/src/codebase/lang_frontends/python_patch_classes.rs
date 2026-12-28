@@ -22,6 +22,43 @@ impl<'a> Lookup<'a, '_> {
         )
     }
 
+    // A factory call is evidence only. Resolve the assignment and the
+    // function separately, since either can live in another module.
+    fn factory_values(
+        &self,
+        path: &Path,
+        base: &str,
+        name: &str,
+        attribute: bool,
+    ) -> Option<(&Path, &[u32])> {
+        let (source, binding) =
+            if let Some((module, original)) = self.names.get(path)?.bindings.get(base) {
+                let source = imported_file(self.facts, self.modules, self.names, path, module)?;
+                (source.as_path(), original.as_str())
+            } else {
+                (path, base)
+            };
+        let factory = self
+            .fixtures
+            .get(source)?
+            .receivers
+            .factory_calls
+            .get(binding)?;
+        let imported = self.base(source, factory);
+        let (source, function) = imported
+            .as_ref()
+            .map_or((source, factory), |(p, f)| (p.as_path(), f));
+        let (provider, file) = self.fixtures.get_key_value(source)?;
+        let receivers = &file.receivers;
+        let class = receivers.classes.get(receivers.factories.get(function)?)?;
+        let values = if attribute {
+            &class.attributes
+        } else {
+            &class.returns
+        };
+        Some((provider, values.get(name)?))
+    }
+
     // Compute each base order before its subclasses without recursing on
     // user input. A cyclic base cannot contribute an order to its parent.
     fn classes(&mut self, source: &'a Path, class: &str) -> std::sync::Arc<[Owner<'a>]> {

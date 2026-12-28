@@ -54,13 +54,8 @@ impl<'a> Lookup<'a, '_> {
                 self.values(path, offsets, ("", 0, false), requests, target, pending);
             }
             for base in &info.bases {
-                if let Some(offsets) = providers
-                    .generated
-                    .get(base)
-                    .and_then(|key| providers.classes.get(key))
-                    .and_then(|class| class.attributes.get(attr))
-                {
-                    self.values(path, offsets, ("", 0, true), requests, target, pending);
+                if let Some((provider, offsets)) = self.factory_values(path, base, attr, true) {
+                    self.values(provider, offsets, ("", 0, true), requests, target, pending);
                 }
             }
         }
@@ -97,14 +92,10 @@ impl<'a> Lookup<'a, '_> {
                     continue;
                 }
                 for base in &info.bases {
-                    if let Some(offsets) = providers
-                        .generated
-                        .get(base)
-                        .and_then(|class| providers.classes.get(class))
-                        .and_then(|class| class.returns.get(name))
+                    if let Some((provider, offsets)) = self.factory_values(path, base, name, false)
                     {
                         self.values(
-                            path,
+                            provider,
                             offsets,
                             (name, request.1, true),
                             requests,
@@ -159,7 +150,16 @@ impl<'a> Lookup<'a, '_> {
                 pending.push((target, kind(true, possible)));
             } else if let Some((offset, dependency)) = scope.flow.fixtures.get(&value.marker) {
                 if !self.injected(path, *offset) {
-                    let next = if dependency == name { skip + 1 } else { 0 };
+                    // Stored attributes have no return request to identify the
+                    // storing fixture. Its same-name parameter still extends it.
+                    let next = if dependency == name {
+                        skip + 1
+                    } else {
+                        usize::from(
+                            name.is_empty()
+                                && self.fixtures[path].receivers.extensions.contains(offset),
+                        )
+                    };
                     requests.push((dependency, next, possible));
                 }
             }

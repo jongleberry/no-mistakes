@@ -365,3 +365,24 @@ fn python_patch_receivers_follow_requesting_class_and_factory_evidence() {
             && w["message"].as_str().unwrap().contains(&format!("possible {receiver} receiver"))), "{warnings:?}");
     }
 }
+
+#[test]
+fn python_stored_extensions_and_imported_factory_receivers() {
+    let report = plan(&fixture("python-10235"), DEFAULT, "shop/pricing.py", &[]);
+    assert_eq!(report["fallback_triggered"], false);
+    assert_eq!(selected(&report), [
+        "tests/test_anchor.py",
+        "tests/test_control.py",
+        "tests/test_stored_mocker.py",
+        "tests/test_stored_monkeypatch.py",
+    ]);
+    let warnings = report["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 4, "{warnings:?}");
+    for file in ["tests/test_imported_base.py", "tests/test_imported_factory.py"] {
+        for receiver in ["mocker", "monkeypatch"] {
+            assert!(warnings.iter().any(|w| w["file"] == file
+                && w["type"] == "python-import-unresolved"
+                && w["message"].as_str().unwrap().contains(&format!("possible {receiver} receiver"))), "{warnings:?}");
+        }
+    }
+}

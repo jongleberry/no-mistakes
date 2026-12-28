@@ -3,6 +3,40 @@ use super::{PathOrigin, Projector};
 use oxc_ast::ast::{CallExpression, Expression};
 
 impl<'a> Projector<'a, '_> {
+    // Bun separates the pattern (constructor) from the optional directory
+    // (scan). Keep both so a parent step can undo a fixture boundary.
+    pub(in super::super) fn bun_scan_path(
+        &mut self,
+        call: &CallExpression<'a>,
+        glob: &oxc_ast::ast::NewExpression<'a>,
+    ) -> PathOrigin {
+        let Some(pattern) = glob.arguments.first().and_then(|arg| arg.as_expression()) else {
+            return PathOrigin::unknown();
+        };
+        let pattern = self.origin(pattern, 0);
+        let cwd = match self.expanded_argument(call, 0) {
+            Some(None) => Ok(None),
+            Some(Some(arg)) => self.bun_directory(arg),
+            None => Err(CwdError::Unknown),
+        };
+        super::glob_evidence::apply_glob_cwd(pattern, cwd)
+    }
+
+    fn bun_directory(&mut self, arg: &Expression<'a>) -> Result<Option<PathOrigin>, CwdError> {
+        let value = arg.get_inner_expression();
+        let kind = match value {
+            Expression::Identifier(id) => self
+                .const_init(id)
+                .map(Expression::get_inner_expression)
+                .unwrap_or(value),
+            other => other,
+        };
+        if matches!(kind, Expression::ObjectExpression(_)) {
+            return self.cwd_option(arg, false);
+        }
+        Ok(Some(self.origin(arg, 0)))
+    }
+
     pub(super) fn glob_cwd(
         &mut self,
         call: &CallExpression<'a>,
@@ -33,6 +67,14 @@ impl<'a> Projector<'a, '_> {
         ) {
             return Err(CwdError::Inexact);
         }
+        self.cwd_option(options, array)
+    }
+
+    fn cwd_option(
+        &mut self,
+        options: &Expression<'a>,
+        array: bool,
+    ) -> Result<Option<PathOrigin>, CwdError> {
         let (mut paths, unknown) = self.project_object(options, 0, |origin, value| (origin, value));
         match paths.remove("cwd") {
             Some((ref cwd, value)) if array && !self.array_cwd(value, cwd) => {

@@ -207,6 +207,11 @@ fn bun_selector_preserves_overlapping_runs_and_legacy_preloads() {
     let reports = assert_saved_fixture_report(
         "bun_overlap",
         &[
+            c("repository_alone", dir, "broad-alone.yml"),
+            c("repository_bun_only", dir, "broad-bun-only.yml"),
+            c("project_alone", dir, "project-alone.yml"),
+            c("project_bun_only", dir, "project-bun-only.yml"),
+            c("owner_no_setup", dir, "owner-no-setup.yml"),
             c("repository", dir, "broad.yml"),
             c("project", dir, "project.yml"),
             c("outside", dir, "outside.yml"),
@@ -220,6 +225,20 @@ fn bun_selector_preserves_overlapping_runs_and_legacy_preloads() {
         assert_eq!(rules.len(), 1);
         assert_eq!(rules[0]["import"], "bun-only");
     }
+    for (alone, selected) in [
+        ("repository_alone", "repository_bun_only"),
+        ("project_alone", "project_bun_only"),
+    ] {
+        assert_eq!(reports[alone]["exitCode"], 0);
+        assert_eq!(reports[alone], reports[selected]);
+    }
+    assert_eq!(
+        reports["owner_no_setup"]["report"]["rules"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
     for case in ["outside", "vitest"] {
         assert_eq!(reports[case]["exitCode"], 0);
     }

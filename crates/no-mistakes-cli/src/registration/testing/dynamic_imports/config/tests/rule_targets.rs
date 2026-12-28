@@ -465,6 +465,9 @@ fn bun_selector_preserves_matching_broad_runs_in_combined_config() {
         ("broad.yml", true),
         ("project.yml", true),
         ("outside.yml", false),
+        ("broad-bun-only.yml", false),
+        ("project-bun-only.yml", false),
+        ("owner-no-setup.yml", true),
     ] {
         let config =
             no_mistakes_core::config::v2::load_v2_config(&root, Some(&root.join(name))).unwrap();

@@ -1,0 +1,9 @@
+version: 2
+projects: { app: { root: ".", include: [shared.test.ts] } }
+tests:
+  bun:
+    configs: bunfig.toml
+    projects: { unit: { include: [shared.test.ts] } }
+rules:
+  - rule: test-no-unmocked-dynamic-imports
+    projects: [app]

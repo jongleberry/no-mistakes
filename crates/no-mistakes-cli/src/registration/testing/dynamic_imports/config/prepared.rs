@@ -18,10 +18,14 @@ impl PreparedConfig {
     pub(in super::super) fn runner_ownership(&self, rel: &str) -> (bool, bool) {
         use no_mistakes_core::integration_tests::types::Framework;
         let mut bun = false;
-        let mut other = self
-            .broad
-            .as_ref()
-            .is_some_and(|filter| filter.is_match(rel));
+        // The CLI can evaluate a broad entry alone. Its files have already
+        // passed test_filter. A real runner can own a file without setup files.
+        let broad = match &self.broad {
+            Some(filter) => filter.is_match(rel),
+            None => self.executions.is_empty(),
+        };
+        let owns = |data: &ConfigSetupData| !data.unproven && data.filter_matches(rel);
+        let mut other = broad && self.setup_data.iter().any(owns);
         for execution in &self.executions {
             if execution.filter.is_match(rel) {
                 if execution.framework == Framework::Bun {

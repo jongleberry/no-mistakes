@@ -41,7 +41,7 @@ pub(super) fn collect_candidate_paths(
         .include_untracked(true)
         .recurse_untracked_dirs(true);
     for path in selected {
-        workdir_opts.pathspec(path);
+        workdir_opts.pathspec(path)?;
     }
     let index_to_workdir = repo.diff_index_to_workdir(Some(&index), Some(&mut workdir_opts))?;
     for delta in index_to_workdir.deltas() {

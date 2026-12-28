@@ -466,3 +466,21 @@ fn detects_renames_when_diffing_committed_head_range() {
         [5]
     );
 }
+
+#[test]
+fn rejects_invalid_worktree_pathspecs_instead_of_reporting_no_changes() {
+    let fixture = materialize_saved_fixture(&fixture_source("base"));
+    let root = fixture.path();
+    git_init(root);
+    git_commit_all(root, "base");
+
+    let error = changed_lines(
+        root,
+        ChangedLinesSpec::worktree("HEAD"),
+        &[root.join("src/bad\0.ts")],
+        "coverage-patch",
+    )
+    .err()
+    .unwrap();
+    assert!(error.is::<git2::Error>());
+}

@@ -165,7 +165,9 @@ fn bun_retry_project_selection_matches_batched_check() {
     )
     .unwrap();
     assert_eq!(batch["reports"][0]["result"], report);
-    assert_eq!(report["rules"].as_array().unwrap().len(), 1, "{report}");
-    assert_eq!(report["rules"][0]["file"], "packages/above/bunfig.toml");
+    assert_eq!(report["rules"].as_array().unwrap().len(), 2, "{report}");
+    assert_eq!(report["rules"][0]["file"], "bunfig.toml");
+    assert_eq!(report["rules"][1]["file"], "packages/above/bunfig.toml");
     assert_eq!(report["rules"][0]["line"], 2);
+    assert_eq!(report["rules"][1]["line"], 2);
 }

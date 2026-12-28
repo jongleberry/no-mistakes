@@ -12,6 +12,7 @@ use std::path::{Path, PathBuf};
 use test_support::check_prepared;
 
 mod config_sets;
+mod effort;
 mod low;
 mod min_size;
 #[cfg(unix)]

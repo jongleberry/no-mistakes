@@ -669,7 +669,6 @@
     {"file":"crates/no-mistakes/src/check_runner/append_static_invalid_tests.rs","check":"test-subject","target":"crates/no-mistakes/src/check_runner.rs"},
     {"file":"crates/no-mistakes/src/check_runner/coverage_effort/tests.rs","check":"test-subject","target":"crates/no-mistakes/src/check_runner.rs"},
     {"file":"crates/no-mistakes/src/check_runner/effort_low_tests.rs","check":"test-location","target":null},
-    {"file":"crates/no-mistakes/src/check_runner/finite_set_effort/tests.rs","check":"test-subject","target":"crates/no-mistakes/src/check_runner.rs"},
     {"file":"crates/no-mistakes/src/check_runner/low_assignment_tests.rs","check":"test-subject","target":"crates/no-mistakes/src/check_runner.rs"},
     {"file":"crates/no-mistakes/src/check_runner/low_executor_alias_tests.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/check_runner/low_executor_transport_tests.rs","check":"test-location","target":null},

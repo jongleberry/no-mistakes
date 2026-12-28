@@ -10,6 +10,7 @@ impl ServerRouteVisitor<'_> {
             return false;
         };
         let loader = match plugin {
+            Expression::CallExpression(factory) => self.loader_factory(factory),
             Expression::Identifier(id) => {
                 !self.const_strings.shadows_module(id.name.as_str())
                     && self

@@ -3,6 +3,8 @@ mod callbacks;
 mod functions;
 mod helpers;
 mod metadata;
+mod runtime;
+pub(super) use runtime::Runtime;
 use super::{
     const_string,
     helpers::{binding_name, binding_names, object_identifier},

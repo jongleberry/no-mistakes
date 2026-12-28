@@ -103,9 +103,13 @@ impl<'a> ServerRouteVisitor<'a> {
             });
         // Dynamic require already contributes module evidence to autoload's
         // sibling warning. A factory call has no such import to follow.
-        let factory = matches!(call.arguments.first(), Some(Argument::CallExpression(w))
+        let opaque = matches!(call.arguments.first(), Some(Argument::CallExpression(w))
             if !w.callee.is_specific_id("require"));
-        if source.is_some() || (!bound && factory) {
+        let dynamic = matches!(
+            call.arguments.first(),
+            Some(Argument::ComputedMemberExpression(_) | Argument::ConditionalExpression(_))
+        );
+        if source.is_some() || (!bound && (opaque || dynamic)) {
             // Defer an untraceable registration until the caller is known to be Fastify.
             let (source, imported) = source.unwrap_or_default();
             self.facts.plugin_mounts.push(PluginMount {

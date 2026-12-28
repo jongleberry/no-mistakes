@@ -19,7 +19,21 @@ pub(in super::super) enum Binding {
 
 pub(in super::super) fn bindings(program: &Program<'_>) -> Bindings {
     let key_values = key_values(program);
-    let keys = |value: &Expression<'_>| match value.get_inner_expression() {
+    let keys = |value: &Expression<'_>, preset: bool| match value.get_inner_expression() {
+        Expression::Identifier(id) if preset => Some(program.body.iter().any(|statement| {
+            let Statement::ImportDeclaration(import) = statement else {
+                return false;
+            };
+            matches!(
+                import.source.value.as_str(),
+                Some("@playwright/test" | "playwright/test")
+            ) && import.specifiers.iter().flatten().any(|spec| {
+                matches!(spec,
+                    oxc_ast::ast::ImportDeclarationSpecifier::ImportSpecifier(spec)
+                    if spec.local.name == id.name && spec.imported.name() == "devices")
+            })
+        })),
+        _ if preset => None,
         Expression::Identifier(id) => key_values.get(id.name.as_str()).copied(),
         Expression::StringLiteral(key) => {
             key.value.as_str().map(|key| !overrides_project_page(key))
@@ -98,7 +112,7 @@ fn binding(expr: &Expression<'_>, keys: &KeyStatus<'_>) -> Option<Binding> {
                         }
                         continue;
                     }
-                    if prop.key.as_expression().and_then(keys) == Some(true) {
+                    if prop.key.as_expression().and_then(|key| keys(key, false)) == Some(true) {
                         continue;
                     }
                 }

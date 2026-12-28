@@ -1,6 +1,6 @@
 use super::project_base::stable_symbol;
 use no_mistakes_ts_facts::fx::{FxHashMap, FxHashSet};
-use oxc_ast::ast::{Expression, ObjectPropertyKind, Statement};
+use oxc_ast::ast::{Expression, Statement};
 use oxc_semantic::{Scoping, SymbolId};
 
 #[derive(Clone, PartialEq, Eq)]
@@ -11,6 +11,9 @@ pub enum SuiteOptions {
         conditional: bool,
     },
     Factory(String),
+    Fallback(Box<SuiteOptions>, Box<SuiteOptions>, bool),
+    Nullish,
+    False,
     Base(String),
     Inherit,
     Replace,
@@ -20,6 +23,8 @@ pub enum SuiteOptions {
 
 use SuiteOptions::{Base, Factory, Inherit, Replace, Unknown};
 
+mod combine;
+use combine::combine;
 mod factory;
 mod keys;
 use factory::literal;
@@ -31,21 +36,29 @@ pub(super) struct Computed {
     functions: FxHashMap<SymbolId, SuiteOptions>,
     values: FxHashMap<SymbolId, SuiteOptions>,
     key_values: FxHashMap<SymbolId, bool>,
+    roots: FxHashMap<SymbolId, SymbolId>,
     written: FxHashSet<SymbolId>,
 }
 
 fn key_status<'s>(
     values: &'s FxHashMap<SymbolId, bool>,
+    devices: &'s [SymbolId],
     scope: &'s Scoping,
-) -> impl Fn(&Expression<'_>) -> Option<bool> + 's {
-    move |value| keys::status(values, value, scope)
+) -> impl Fn(&Expression<'_>, bool) -> Option<bool> + 's {
+    move |value, preset| {
+        if preset {
+            stable_symbol(value, scope).map(|id| devices.contains(&id))
+        } else {
+            keys::status(values, value, scope)
+        }
+    }
 }
 
 impl Computed {
     // Function declarations are hoisted, including inside a describe callback.
     pub(super) fn declarations(&mut self, statements: &[Statement<'_>], scope: &Scoping) {
         keys::declare(&mut self.key_values, statements, scope);
-        let status = key_status(&self.key_values, scope);
+        let status = key_status(&self.key_values, &self.devices, scope);
         for stmt in statements {
             let f = match stmt {
                 Statement::FunctionDeclaration(f) => f,
@@ -66,13 +79,16 @@ impl Computed {
     }
 
     pub(super) fn remember(&mut self, id: SymbolId, value: &Expression<'_>, scope: &Scoping) {
+        if let Some(source) = stable_symbol(value, scope) {
+            self.roots.insert(id, self.root(source));
+        }
         if !scope.symbol_flags(id).is_const_variable() {
             if self.options(value, scope).is_some() {
                 self.values.insert(id, Unknown);
             }
             return;
         }
-        let status = key_status(&self.key_values, scope);
+        let status = key_status(&self.key_values, &self.devices, scope);
         if let Some(options) = factory_options(value, &status) {
             self.functions.insert(id, options);
         } else if let Some(options) = self.options(value, scope) {
@@ -80,8 +96,12 @@ impl Computed {
         }
     }
 
+    fn root(&self, id: SymbolId) -> SymbolId {
+        self.roots.get(&id).copied().unwrap_or(id)
+    }
+
     pub(super) fn write(&mut self, id: SymbolId) {
-        self.written.insert(id);
+        self.written.insert(self.root(id));
     }
 
     pub(super) fn safe_key(&self, value: &Expression<'_>, scope: &Scoping) -> bool {
@@ -100,17 +120,10 @@ impl Computed {
                 Some(self.functions.get(&id).cloned().unwrap_or(Unknown))
             }
             Expression::ObjectExpression(obj) => {
-                let mut spreads = obj.properties.iter().filter_map(|prop| {
-                    let ObjectPropertyKind::SpreadProperty(spread) = prop else {
-                        return None;
-                    };
-                    Some(self.branch(&spread.argument, scope))
-                });
-                let Some(first) = spreads.next() else {
-                    let status = key_status(&self.key_values, scope);
-                    return Some(literal(value, &status));
-                };
-                Some(spreads.fold(first, |a, b| combine(a, b, false)))
+                let status = key_status(&self.key_values, &self.devices, scope);
+                Some(factory::object_options(obj, &status, |arg| {
+                    self.branch(arg, scope)
+                }))
             }
             Expression::ConditionalExpression(c) => {
                 let left = self.branch(&c.consequent, scope);
@@ -129,7 +142,7 @@ impl Computed {
                         scope.symbol_name(symbol).to_string(),
                     ));
                 }
-                if self.written.contains(&symbol) {
+                if self.written.contains(&self.root(symbol)) {
                     return Some(Unknown);
                 }
                 self.values.get(&symbol).cloned()
@@ -147,12 +160,20 @@ impl Computed {
                 } else {
                     self.branch(&expr.left, scope)
                 };
-                // A resolved factory returns a truthy object. Its fallback
-                // cannot change those settings. An unreadable return stays unknown.
-                if expr.operator != oxc_ast::ast::LogicalOperator::And
-                    && matches!(left, Base(_) | Replace | Factory(_))
-                {
-                    return Some(left);
+                // Imported factories can return null or false. Decide whether
+                // the fallback runs only once the return value is linked.
+                if expr.operator != oxc_ast::ast::LogicalOperator::And {
+                    match left {
+                        Base(_) | Replace => return Some(left),
+                        Factory(_) | SuiteOptions::False | SuiteOptions::Nullish => {
+                            return Some(SuiteOptions::Fallback(
+                                Box::new(left),
+                                Box::new(self.branch(&expr.right, scope)),
+                                expr.operator == oxc_ast::ast::LogicalOperator::Or,
+                            ));
+                        }
+                        _ => {}
+                    }
                 }
                 Some(combine(left, self.branch(&expr.right, scope), true))
             }
@@ -162,33 +183,8 @@ impl Computed {
 
     fn branch(&self, value: &Expression<'_>, scope: &Scoping) -> SuiteOptions {
         self.options(value, scope).unwrap_or_else(|| {
-            let status = key_status(&self.key_values, scope);
+            let status = key_status(&self.key_values, &self.devices, scope);
             literal(value, &status)
         })
     }
-}
-
-// Keep unresolved imports until linking. Flatten repeated aliases so a chain
-// of spreads cannot double the amount of stored evidence at every step.
-fn combine(left: SuiteOptions, right: SuiteOptions, mut conditional: bool) -> SuiteOptions {
-    use SuiteOptions::Combined;
-    let mut parts = Vec::new();
-    for item in [left, right] {
-        let values = match item {
-            Combined {
-                parts,
-                conditional: choice,
-            } => {
-                conditional |= choice;
-                parts
-            }
-            other => vec![other],
-        };
-        for value in values {
-            if !parts.contains(&value) {
-                parts.push(value);
-            }
-        }
-    }
-    Combined { parts, conditional }
 }

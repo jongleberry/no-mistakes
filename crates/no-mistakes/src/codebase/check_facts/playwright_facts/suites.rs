@@ -86,11 +86,16 @@ fn linked(argument: &SuiteOptions, lookup: &impl Fn(&str) -> Option<Value>) -> S
             Some(Value::Function(options)) => options,
             _ => SuiteOptions::Unknown,
         },
+        SuiteOptions::Fallback(left, right, or) => match linked(left, lookup) {
+            SuiteOptions::Nullish => linked(right, lookup),
+            SuiteOptions::False if *or => linked(right, lookup),
+            value => value,
+        },
         SuiteOptions::Combined { parts, conditional } => {
             let mut result = SuiteOptions::Inherit;
             for part in parts {
                 match linked(part, lookup) {
-                    SuiteOptions::Inherit => {}
+                    SuiteOptions::Inherit | SuiteOptions::Nullish | SuiteOptions::False => {}
                     SuiteOptions::Unknown if result == SuiteOptions::Inherit => {
                         result = SuiteOptions::Unknown;
                     }
@@ -144,7 +149,7 @@ pub(super) fn link(
         });
         match (receiver, options) {
             // An opaque call alone is no evidence that middleware sets page options.
-            (_, SuiteOptions::Inherit) => {}
+            (_, SuiteOptions::Inherit | SuiteOptions::Nullish | SuiteOptions::False) => {}
             (None, SuiteOptions::Unknown) if !usage.bare_import => {}
             (Some(Value::Test), SuiteOptions::Replace) => {
                 if matches!(usage.argument, SuiteOptions::Imported(_)) {

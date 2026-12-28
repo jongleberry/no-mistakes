@@ -59,13 +59,18 @@ options. Plans retain the original project route so existing selections survive.
 A visible page override in the argument, even in one conditional branch
 or beside a computed spread, withholds project credit. In a factory return,
 a literal base after a spread wins, so device presets stay quiet. A page
-replacement hidden in that earlier spread can go undetected.
+replacement hidden in an opaque spread can go undetected. An unreadable
+computed key stays uncertain even beside a device preset or before a literal
+base, since changing the base cannot restore a replaced page. A factory
+parameter shadows a same-named module constant. A factory returning null or
+false takes the fallback of `||`, while only null or undefined takes the
+fallback of `??`.
 
 For a receiver traced to a Playwright test, an unreadable call result keeps
 the visit and warns at `.use()`. This includes computed initializers held
 in `let` bindings, even after reassignment, a held object written through a
-property assignment, opaque imported option spreads, `config.options` and
-choices that could change the page or base. A computed key that cannot be read,
+property assignment through any of its aliases, opaque imported option
+spreads, `config.options` and choices that could change the page or base. A computed key that cannot be read,
 or that resolves to `baseURL`, warns; a constant computed key for a harmless
 option does not. Only the right side of `&&` can supply settings. A bare
 imported options object that cannot be read still warns on an unresolved

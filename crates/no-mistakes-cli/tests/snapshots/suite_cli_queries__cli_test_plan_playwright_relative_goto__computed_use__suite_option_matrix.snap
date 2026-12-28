@@ -152,6 +152,405 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
     ]
   },
   {
+    "spec": "mix-alias-to-options.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": [
+      "specs/mix-alias-to-options.spec.ts:6: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
+    ]
+  },
+  {
+    "spec": "mix-chain-to-options.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": [
+      "specs/mix-chain-to-options.spec.ts:7: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
+    ]
+  },
+  {
+    "spec": "mix-desktop.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "mix-false-nullish.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "mix-first-base-const.spec.ts",
+    "routes": [],
+    "warnings": []
+  },
+  {
+    "spec": "mix-first-base-factory.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": [
+      "specs/mix-first-base-factory.spec.ts:5: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
+    ]
+  },
+  {
+    "spec": "mix-first-base-inline.spec.ts",
+    "routes": [],
+    "warnings": []
+  },
+  {
+    "spec": "mix-first-safe-const.spec.ts",
+    "routes": [],
+    "warnings": []
+  },
+  {
+    "spec": "mix-first-safe-factory.spec.ts",
+    "routes": [
+      "/cart/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "mix-first-safe-inline.spec.ts",
+    "routes": [],
+    "warnings": []
+  },
+  {
+    "spec": "mix-first-unknown-const.spec.ts",
+    "routes": [],
+    "warnings": []
+  },
+  {
+    "spec": "mix-first-unknown-factory.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": [
+      "specs/mix-first-unknown-factory.spec.ts:5: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
+    ]
+  },
+  {
+    "spec": "mix-first-unknown-inline.spec.ts",
+    "routes": [],
+    "warnings": []
+  },
+  {
+    "spec": "mix-getFalse.spec.ts",
+    "routes": [
+      "/cart/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "mix-getNull.spec.ts",
+    "routes": [
+      "/cart/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "mix-last-base-const.spec.ts",
+    "routes": [],
+    "warnings": []
+  },
+  {
+    "spec": "mix-last-base-factory.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": [
+      "specs/mix-last-base-factory.spec.ts:5: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
+    ]
+  },
+  {
+    "spec": "mix-last-base-inline.spec.ts",
+    "routes": [],
+    "warnings": []
+  },
+  {
+    "spec": "mix-last-safe-const.spec.ts",
+    "routes": [],
+    "warnings": []
+  },
+  {
+    "spec": "mix-last-safe-factory.spec.ts",
+    "routes": [
+      "/cart/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "mix-last-safe-inline.spec.ts",
+    "routes": [],
+    "warnings": []
+  },
+  {
+    "spec": "mix-last-unknown-const.spec.ts",
+    "routes": [],
+    "warnings": []
+  },
+  {
+    "spec": "mix-last-unknown-factory.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": [
+      "specs/mix-last-unknown-factory.spec.ts:5: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
+    ]
+  },
+  {
+    "spec": "mix-last-unknown-inline.spec.ts",
+    "routes": [],
+    "warnings": []
+  },
+  {
+    "spec": "mix-makeLocale.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "mix-nested-base-const.spec.ts",
+    "routes": [],
+    "warnings": []
+  },
+  {
+    "spec": "mix-nested-base-factory.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": [
+      "specs/mix-nested-base-factory.spec.ts:5: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
+    ]
+  },
+  {
+    "spec": "mix-nested-base-inline.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": [
+      "specs/mix-nested-base-inline.spec.ts:4: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
+    ]
+  },
+  {
+    "spec": "mix-nested-safe-const.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "mix-nested-safe-factory.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "mix-nested-safe-inline.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "mix-nested-unknown-const.spec.ts",
+    "routes": [],
+    "warnings": []
+  },
+  {
+    "spec": "mix-nested-unknown-factory.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": [
+      "specs/mix-nested-unknown-factory.spec.ts:5: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
+    ]
+  },
+  {
+    "spec": "mix-nested-unknown-inline.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": [
+      "specs/mix-nested-unknown-inline.spec.ts:4: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
+    ]
+  },
+  {
+    "spec": "mix-null-nullish.spec.ts",
+    "routes": [
+      "/cart/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "mix-options-to-alias.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": [
+      "specs/mix-options-to-alias.spec.ts:6: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
+    ]
+  },
+  {
+    "spec": "mix-options-to-chain.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": [
+      "specs/mix-options-to-chain.spec.ts:7: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
+    ]
+  },
+  {
+    "spec": "mix-page-last.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": [
+      "specs/mix-page-last.spec.ts:5: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
+    ]
+  },
+  {
+    "spec": "mix-shadow.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": [
+      "specs/mix-shadow.spec.ts:4: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
+    ]
+  },
+  {
+    "spec": "mix-shadowArrow.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": [
+      "specs/mix-shadowArrow.spec.ts:4: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
+    ]
+  },
+  {
+    "spec": "mix-spread-base-choice.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": [
+      "specs/mix-spread-base-choice.spec.ts:4: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
+    ]
+  },
+  {
+    "spec": "mix-spread-base-const.spec.ts",
+    "routes": [],
+    "warnings": []
+  },
+  {
+    "spec": "mix-spread-base-factory.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": [
+      "specs/mix-spread-base-factory.spec.ts:5: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
+    ]
+  },
+  {
+    "spec": "mix-spread-base-guard.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": [
+      "specs/mix-spread-base-guard.spec.ts:4: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
+    ]
+  },
+  {
+    "spec": "mix-spread-base-inline.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": [
+      "specs/mix-spread-base-inline.spec.ts:4: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
+    ]
+  },
+  {
+    "spec": "mix-spread-safe-choice.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "mix-spread-safe-const.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "mix-spread-safe-factory.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "mix-spread-safe-guard.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "mix-spread-safe-inline.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": []
+  },
+  {
+    "spec": "mix-spread-unknown-choice.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": [
+      "specs/mix-spread-unknown-choice.spec.ts:4: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
+    ]
+  },
+  {
+    "spec": "mix-spread-unknown-const.spec.ts",
+    "routes": [],
+    "warnings": []
+  },
+  {
+    "spec": "mix-spread-unknown-factory.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": [
+      "specs/mix-spread-unknown-factory.spec.ts:5: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
+    ]
+  },
+  {
+    "spec": "mix-spread-unknown-guard.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": [
+      "specs/mix-spread-unknown-guard.spec.ts:4: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
+    ]
+  },
+  {
+    "spec": "mix-spread-unknown-inline.spec.ts",
+    "routes": [
+      "/photo/tools"
+    ],
+    "warnings": [
+      "specs/mix-spread-unknown-inline.spec.ts:4: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
+    ]
+  },
+  {
     "spec": "receiver-default-and-base.spec.ts",
     "routes": [
       "/photo/tools"

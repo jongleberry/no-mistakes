@@ -34,7 +34,9 @@ impl<'a> Projector<'a, '_> {
         if matches!(kind, Expression::ObjectExpression(_)) {
             return self.cwd_option(arg, false);
         }
-        Ok(Some(self.origin(arg, 0)))
+        let mut directory = self.origin(arg, 0);
+        directory.clear_glob_syntax();
+        Ok(Some(directory))
     }
 
     pub(super) fn glob_cwd(

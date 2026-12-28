@@ -33,7 +33,7 @@ pub(super) fn scan_origin<'a>(
 ) -> Option<&'a PathOrigin> {
     // The constructor and scan start at the same byte. The per-offset
     // argument values may describe the constructor, but arg_paths is keyed
-    // only by calls and therefore holds the directory passed to scanSync.
+    // only by calls and holds the pattern joined to the scan directory.
     if super::enumerators::is_bun_glob_scan(site) {
         let paths = facts
             .module_bindings

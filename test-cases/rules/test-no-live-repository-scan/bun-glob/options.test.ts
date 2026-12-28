@@ -12,3 +12,6 @@ test("unknown cwd", () => expect([...new Bun.Glob("*.ts").scanSync({ cwd: proces
 test("spread cwd", () => expect([...new Bun.Glob("*.ts").scanSync({ cwd: ".", ...process.env })]).toBeDefined())
 test("absolute", () => expect([...new Bun.Glob("/src/*.ts").scanSync({ cwd: "./fixtures" })]).toBeDefined())
 test("embedded parent step", () => expect([...new Bun.Glob("sub/../*.ts").scanSync("./fixtures")]).toBeDefined())
+test("literal brackets", () => expect([...new Bun.Glob("*.ts").scanSync("./fixtures/a[b]")]).toContain("data.ts"))
+test("literal parentheses", () => expect([...new Bun.Glob("*.ts").scanSync("./fixtures/(group)")]).toContain("data.ts"))
+test("bracket cwd", () => expect([...new Bun.Glob("*.ts").scanSync({ cwd: "./fixtures/a[b]" })]).toContain("data.ts"))

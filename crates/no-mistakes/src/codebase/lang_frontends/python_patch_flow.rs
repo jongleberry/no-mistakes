@@ -6,9 +6,14 @@ struct PatchFlow {
     parameters: BTreeMap<usize, Vec<(String, String)>>,
     transfers: Vec<Transfer>,
     // Bindings at the assignment, return or yield, before any subsequent rebinding.
-    values: BTreeMap<u32, String>,
-    uncertain: Vec<(String, String)>,
+    values: BTreeMap<u32, Vec<Returned>>,
     nested: BTreeMap<String, usize>,
+}
+
+struct Returned {
+    marker: String,
+    guards: Vec<StarGuard>,
+    uncertain: bool,
 }
 
 struct Transfer {
@@ -54,52 +59,52 @@ pub(super) fn receivers<'a>(
     let mut pending = Vec::new();
     let mut forwarding = BTreeMap::<_, Vec<_>>::new();
     for (source, scope) in names {
-        for (input, result) in &scope.flow.uncertain {
-            forwarding
-                .entry((source.as_path(), input.as_str()))
-                .or_default()
-                .push((source.as_path(), result.as_str()));
-        }
-        for (marker, (offset, name)) in &scope.flow.fixtures {
-            if let Some(args) = scope.mock_args.get(offset) {
-                let count = args
-                    .injected
-                    .iter()
-                    .filter(|guards| visible_guards(guards, modules, names, source))
-                    .count();
-                if args.index < count {
-                    continue;
-                }
-            }
-            if let Some(values) = lookup.fixture(source, *offset, name) {
-                for from in values {
-                    forwarding
-                        .entry(from)
-                        .or_default()
-                        .push((source.as_path(), marker.as_str()));
-                }
+        // Only patch calls and helper arguments consume receiver identities.
+        // Returned parameters are resolved on demand in the caller's scope.
+        let used = scope
+            .targets
+            .iter()
+            .chain(&scope.gaps)
+            .chain(scope.flow.transfers.iter().map(|call| &call.argument))
+            .filter_map(|target| match &target.origin {
+                Origin::Parameter(id) | Origin::Mocker(id) => Some(id),
+                _ => None,
+            })
+            .collect::<BTreeSet<_>>();
+        for marker in used {
+            let Some((offset, name)) = scope.flow.fixtures.get(marker) else {
                 continue;
-            }
-            if !super::super::pytest::patch_fixture(name) {
-                continue;
-            }
-            let kind = if name == "monkeypatch" {
-                PatchReceiver::Monkey
-            } else {
-                PatchReceiver::Mocker
             };
-            pending.push(((source.as_path(), marker.as_str()), kind));
+            let Some(file) = fixtures.get(source) else {
+                continue;
+            };
+            let class = file.receivers.parameters.get(offset);
+            let skip = usize::from(
+                file.extensions.contains(offset) || file.receivers.extensions.contains(offset),
+            );
+            let context = lookup.context(source, class);
+            let mut requests = vec![(name.as_str(), skip, false)];
+            if !lookup.injected(source, *offset) {
+                lookup.resolve(&context, &mut requests, (source, marker), &mut pending);
+            }
         }
         for target in scope.targets.iter().chain(&scope.gaps) {
             let (Origin::Parameter(id) | Origin::Mocker(id)) = &target.origin else {
                 continue;
             };
-            for from in lookup.attributes(source, id) {
-                forwarding
-                    .entry(from)
-                    .or_default()
-                    .push((source.as_path(), id.as_str()));
-            }
+            let Some((receiver, attr)) = id.split_once('.') else {
+                continue;
+            };
+            let Some(class) = fixtures
+                .get(source)
+                .and_then(|f| f.receivers.methods.get(receiver))
+            else {
+                continue;
+            };
+            let context = lookup.context(source, Some(class));
+            let mut requests = Vec::new();
+            lookup.attributes(&context, attr, &mut requests, (source, id), &mut pending);
+            lookup.resolve(&context, &mut requests, (source, id), &mut pending);
         }
         for call in &scope.flow.transfers {
             if !call.argument.unshadowed(modules, names, source)
@@ -122,15 +127,6 @@ pub(super) fn receivers<'a>(
     }
     let mut active = Receivers::new();
     while let Some((receiver, kind)) = pending.pop() {
-        let kind = match kind {
-            PatchReceiver::Monkey if receiver.1.starts_with("<unknown:") => {
-                PatchReceiver::MaybeMonkey
-            }
-            PatchReceiver::Mocker if receiver.1.starts_with("<unknown:") => {
-                PatchReceiver::MaybeMocker
-            }
-            other => other,
-        };
         if active.insert((receiver, kind)) {
             pending.extend(
                 forwarding

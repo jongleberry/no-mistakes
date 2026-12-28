@@ -334,3 +334,34 @@ fn python_patch_receivers_respect_fixture_scopes_and_teardown() {
     assert_eq!(warnings[0]["type"], "python-import-unresolved");
     assert!(warnings[0]["message"].as_str().unwrap().contains("possible mocker receiver"));
 }
+
+#[test]
+fn python_patch_receivers_follow_requesting_class_and_factory_evidence() {
+    let report = plan(&fixture("python-10234"), DEFAULT, "shop/pricing.py", &[]);
+    assert_eq!(report["fallback_triggered"], false);
+    assert_eq!(selected(&report), [
+        "tests/sub/test_chain.py",
+        "tests/test_anchor.py",
+        "tests/test_assigned.py",
+        "tests/test_conftest.py",
+        "tests/test_context.py",
+        "tests/test_control.py",
+        "tests/test_direct.py",
+        "tests/test_dotted_fixture.py",
+        "tests/test_dotted_stored.py",
+        "tests/test_inherited.py",
+        "tests/test_module.py",
+        "tests/test_standard.py",
+    ]);
+    let warnings = report["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 3, "{warnings:?}");
+    for (file, receiver) in [
+        ("tests/test_factory.py", "mocker"),
+        ("tests/test_factory_stored.py", "monkeypatch"),
+        ("tests/test_nested.py", "mocker"),
+    ] {
+        assert!(warnings.iter().any(|w| w["file"] == file
+            && w["type"] == "python-import-unresolved"
+            && w["message"].as_str().unwrap().contains(&format!("possible {receiver} receiver"))), "{warnings:?}");
+    }
+}

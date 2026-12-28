@@ -17,33 +17,46 @@ impl Reader<'_> {
         };
         let Some(expr) = expr else { return };
         let offset = stmt.start().to_u32();
-        let value = marked
-            .map(|(_, marker, _)| marker.clone())
-            .or_else(|| self.patch_qualified(expr));
-        if let Some(marker) = value.filter(|m| Self::patch_parameter(m)) {
-            self.file.flow.values.insert(offset, marker);
-        } else {
-            // A wrapper may pass its input through. Keep the input as evidence
-            // for a diagnostic only, never as a verified dependency.
-            let mut inputs = Vec::new();
-            match expr {
-                Expr::Call(call) => {
-                    inputs.extend(call.arguments.args.iter());
-                    inputs.extend(call.arguments.keywords.iter().map(|k| &k.value));
-                }
-                Expr::If(cond) => inputs.extend([cond.body.as_ref(), cond.orelse.as_ref()]),
-                _ => return,
-            }
-            for input in inputs {
-                if let Some(marker) = self
-                    .patch_qualified(input)
-                    .filter(|m| Self::patch_parameter(m))
+        let mut inputs = vec![(expr, false)];
+        while let Some((input, uncertain)) = inputs.pop() {
+            let marker = marked
+                .filter(|_| !uncertain)
+                .map(|(_, marker, _)| marker.clone())
+                .or_else(|| self.patch_qualified(input));
+            let value = match input {
+                Expr::Call(call)
+                    if self.patch_qualified(&call.func).as_deref()
+                        == Some("pytest.MonkeyPatch") =>
                 {
-                    let result = format!("<unknown:{offset}>");
-                    self.file.flow.uncertain.push((marker, result.clone()));
-                    self.file.flow.values.insert(offset, result);
+                    ("<context>".to_owned(), self.star_guards(&call.func))
                 }
-            }
+                Expr::Call(call) => {
+                    inputs.extend(call.arguments.args.iter().map(|a| (a, true)));
+                    inputs.extend(call.arguments.keywords.iter().map(|k| (&k.value, true)));
+                    continue;
+                }
+                Expr::If(cond) => {
+                    inputs.extend([(cond.body.as_ref(), true), (cond.orelse.as_ref(), true)]);
+                    continue;
+                }
+                _ => {
+                    let Some(id) = marker.filter(|m| Self::patch_parameter(m) || m == "<context>")
+                    else {
+                        continue;
+                    };
+                    (id, self.star_guards(input))
+                }
+            };
+            self.file
+                .flow
+                .values
+                .entry(offset)
+                .or_default()
+                .push(super::Returned {
+                    marker: value.0,
+                    guards: value.1,
+                    uncertain,
+                });
         }
     }
 

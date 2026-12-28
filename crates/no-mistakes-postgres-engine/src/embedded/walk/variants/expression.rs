@@ -103,16 +103,7 @@ pub(super) fn recover(
                 })
             }
         }
-        Expression::StaticMemberExpression(member) => {
-            if !member.optional && member.property.name == "text" {
-                if let Some(hole) = super::super::frozen_alias::member_hole(visitor, member) {
-                    return Some(hole);
-                }
-            }
-            visitor
-                .returned_member(member)
-                .or_else(|| literal(visitor, expr, line))
-        }
+        Expression::StaticMemberExpression(member) => recover_member(visitor, expr, member, line),
         _ => literal(visitor, expr, line),
     }
 }
@@ -146,7 +137,18 @@ fn scalar(line: u32, kind: ValueKind) -> Recovered {
     value.value = kind;
     value
 }
-
+fn recover_member(
+    visitor: &ScopeVisitor<'_>,
+    expr: &Expression<'_>,
+    member: &oxc_ast::ast::StaticMemberExpression<'_>,
+    line: u32,
+) -> Option<Vec<Recovered>> {
+    (!member.optional && member.property.name == "text")
+        .then(|| super::super::frozen_alias::member_hole(visitor, member))
+        .flatten()
+        .or_else(|| visitor.returned_member(member))
+        .or_else(|| literal(visitor, expr, line))
+}
 fn literal(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>, line: u32) -> Option<Vec<Recovered>> {
     let sql = compose::static_fragment(expr, visitor)?;
     let helper = compose::helper_provenance(expr, visitor).filter(|value| value.sql == sql);

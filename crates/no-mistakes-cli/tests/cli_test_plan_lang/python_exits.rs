@@ -102,3 +102,40 @@ fn python_preserves_prefixes_and_resumes_jumps_after_cleanup() {
         ]
     );
 }
+
+#[test]
+fn python_repeated_url_reads_keep_first_paths_and_warn_for_later_iterations() {
+    let root = fixture("python-loop-carried");
+    let report = plan(&root, DEFAULT, "app/routes.py", &[]);
+    assert_eq!(report["fallback_triggered"], false);
+    assert_eq!(
+        selected(&report),
+        [
+            "app/test_direct.py",
+            "app/test_empty.py",
+            "app/test_first.py",
+            "app/test_single.py",
+        ]
+    );
+    let gaps: Vec<_> = report["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|w| w["type"] == "python-http-unresolved")
+        .map(|w| w["file"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        gaps,
+        [
+            "app/test_after.py",
+            "app/test_break.py",
+            "app/test_condition.py",
+            "app/test_continue.py",
+            "app/test_else.py",
+            "app/test_first.py",
+            "app/test_for.py",
+            "app/test_nested.py",
+            "app/test_while.py",
+        ]
+    );
+}

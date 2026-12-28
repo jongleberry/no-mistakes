@@ -15,10 +15,9 @@ impl<'a> Reader<'a> {
     fn for_loop(&mut self, block: &'a ruff_python_ast::StmtFor) {
         self.visit_expr(&block.iter);
         let runs = populated_iterable(&block.iter);
-        let repeats = may_repeat(&block.iter);
         self.loop_paths(
             runs,
-            repeats,
+            may_repeat(&block.iter),
             Some(&block.target),
             &block.body,
             &block.orelse,
@@ -168,14 +167,14 @@ pub(in super::super) fn terminates(stmt: &Stmt) -> bool {
     }
 }
 
-fn may_repeat(iter: &Expr) -> bool {
+pub(in super::super) fn may_repeat(iter: &Expr) -> bool {
     let items = match iter {
         Expr::List(list) => &list.elts,
         Expr::Tuple(tuple) => &tuple.elts,
         Expr::Set(set) => &set.elts,
         Expr::Dict(dict) => {
-            return dict.items.len() > 1
-                || dict.items.first().is_some_and(|item| item.key.is_none());
+            let unpack = dict.items.first().is_some_and(|item| item.key.is_none());
+            return dict.items.len() > 1 || unpack;
         }
         Expr::StringLiteral(text) => return text.value.to_str().chars().nth(1).is_some(),
         _ => return true,

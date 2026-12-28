@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 #[path = "python_bindings.rs"]
 mod bindings;
-pub(super) use bindings::{populated_iterable, terminates};
+pub(super) use bindings::{may_repeat, populated_iterable, terminates};
 #[path = "python_exports.rs"]
 mod exports;
 

@@ -94,36 +94,50 @@ impl<'a> Reads<'_, 'a> {
     }
 
     pub(super) fn loop_bindings(&mut self, stmt: &'a Stmt) {
-        let (runs, target, body, otherwise) = match stmt {
+        use super::super::names::{may_repeat, populated_iterable};
+
+        let (runs, repeats, target, body, otherwise) = match stmt {
             Stmt::For(branch) => {
                 self.visit_expr(&branch.iter);
                 (
-                    super::super::names::populated_iterable(&branch.iter),
+                    populated_iterable(&branch.iter),
+                    may_repeat(&branch.iter),
                     Some(&branch.target),
                     &branch.body,
                     &branch.orelse,
                 )
             }
             Stmt::While(branch) => {
-                self.visit_expr(&branch.test);
                 let runs = match branch.test.as_ref() {
                     Expr::BooleanLiteral(flag) => Some(flag.value),
                     _ => None,
                 };
-                (runs, None, &branch.body, &branch.orelse)
+                (runs, true, None, &branch.body, &branch.orelse)
             }
             _ => unreachable!(),
         };
-        // The loop header runs even on the zero-iteration path. The target
-        // and body do not, and both paths can reach the else clause.
+        // A later test or body read can see a write from any earlier
+        // iteration, including one ending in continue. Keep the first value
+        // alongside uncertainty so derived URLs carry both through exits.
+        if repeats && runs != Some(false) {
+            let mut writes = Writes::default();
+            writes.visit_body(body);
+            for key in writes.0 {
+                if let Some(value) = self.imports.get_mut(&key).filter(|s| formats::is_value(s)) {
+                    let arms = BTreeSet::from([Some(value.clone()), None]);
+                    *value = self.clients.store(formats::Value::Choices(arms));
+                }
+            }
+        }
+        if let Stmt::While(branch) = stmt {
+            self.visit_expr(&branch.test);
+        }
         if runs == Some(false) {
             self.visit_body(otherwise);
             return;
         }
         let outer = std::mem::take(&mut self.loops);
         self.loops.normal = runs.is_none().then(|| self.imports.clone());
-        // Visit the first iteration with its actual input. A skipped write
-        // then keeps that input even inside a joined or computed URL.
         if let Some(target) = target {
             self.visit_expr(target);
         }
@@ -140,18 +154,6 @@ impl<'a> Reads<'_, 'a> {
         }
         if let Some(exits) = paths.breaks {
             self.imports = exits;
-        }
-        // Later iterations may compute other URLs. Keep the traced paths
-        // alongside that uncertainty instead of erasing them after the loop.
-        if runs.is_none() {
-            let mut writes = Writes::default();
-            writes.visit_stmt(stmt);
-            for key in writes.0 {
-                if let Some(value) = self.imports.get_mut(&key).filter(|s| formats::is_value(s)) {
-                    let arms = BTreeSet::from([Some(value.clone()), None]);
-                    *value = self.clients.store(formats::Value::Choices(arms));
-                }
-            }
         }
     }
 }

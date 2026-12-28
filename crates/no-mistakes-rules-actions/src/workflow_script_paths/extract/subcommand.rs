@@ -38,7 +38,8 @@ pub(super) fn bun(words: &[Word]) -> Option<ScriptArg<'_>> {
                 .into_iter()
                 .map(|index| &words[index])
                 .collect();
-            Some(ScriptArg::BunPath(target, cwd, additional))
+            let unsupported = input.unsupported.map(|index| &words[index]);
+            Some(ScriptArg::BunPath(target, cwd, additional, unsupported))
         }
     }
 }

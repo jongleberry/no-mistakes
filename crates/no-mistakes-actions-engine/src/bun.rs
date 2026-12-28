@@ -2,6 +2,8 @@
 pub struct BunInput<'a> {
     pub index: usize,
     pub additional: Vec<usize>,
+    /// An unknown build flag ends the provable prefix of entrypoints.
+    pub unsupported: Option<usize>,
     pub cwd: Option<(usize, &'a str)>,
     pub run: bool,
 }
@@ -12,6 +14,7 @@ pub fn bun_input<'a>(args: impl Iterator<Item = &'a str>) -> Result<Option<BunIn
     let mut command = "";
     let mut cwd = None;
     let mut filtered = false;
+    let mut unsupported = None;
     let mut entries = Vec::new();
     while let Some((index, arg)) = args.next() {
         let (flag, attached) = arg
@@ -29,9 +32,8 @@ pub fn bun_input<'a>(args: impl Iterator<Item = &'a str>) -> Result<Option<BunIn
                 cwd = Some(value);
                 continue;
             }
-            "--version" | "-v" | "--revision" | "--help" | "-h" | "-e" | "--eval" => {
-                return Ok(None)
-            }
+            "--version" | "-v" | "--revision" | "--help" | "-h" => return Ok(None),
+            "-e" | "--eval" if command != "build" => return Ok(None),
             "--" if command == "build" => {
                 entries.extend(args.map(|(offset, _)| offset));
                 break;
@@ -45,6 +47,11 @@ pub fn bun_input<'a>(args: impl Iterator<Item = &'a str>) -> Result<Option<BunIn
                 continue;
             }
             _ if boolean(command, flag) => continue,
+            _ if arg.starts_with('-') && !entries.is_empty() => {
+                // Its next word might be an option value, not another entry.
+                unsupported = Some(index);
+                break;
+            }
             _ if arg.starts_with('-') => return Err(index),
             _ if command.is_empty()
                 && matches!(arg, "test" | "lint" | "fmt" | "build" | "run" | "x") =>
@@ -61,6 +68,7 @@ pub fn bun_input<'a>(args: impl Iterator<Item = &'a str>) -> Result<Option<BunIn
         return Ok(input.map(|index| BunInput {
             index,
             additional: Vec::new(),
+            unsupported: None,
             cwd,
             // Filtered scripts belong to selected workspaces, not the nearest package.
             run: command == "run" && !filtered,
@@ -70,6 +78,7 @@ pub fn bun_input<'a>(args: impl Iterator<Item = &'a str>) -> Result<Option<BunIn
     Ok(inputs.next().map(|index| BunInput {
         index,
         additional: inputs.collect(),
+        unsupported,
         cwd,
         run: false,
     }))
@@ -101,7 +110,14 @@ fn takes_value(command: &str, flag: &str) -> bool {
                 | "--external"
                 | "--root"
                 | "--public-path"
+                | "-e"
                 | "--entry-naming"
+                | "--asset-naming"
+                | "--chunk-naming"
+                | "--banner"
+                | "--footer"
+                | "--conditions"
+                | "--env"
         ),
         "" | "run" => matches!(flag, "--filter" | "--shell"),
         _ => false,
@@ -133,6 +149,8 @@ fn boolean(command: &str, flag: &str) -> bool {
                 | "--minify-whitespace"
                 | "--minify-syntax"
                 | "--minify-identifiers"
+                | "--keep-names"
+                | "--metafile"
                 | "--splitting"
                 | "--production"
                 | "--no-bundle"

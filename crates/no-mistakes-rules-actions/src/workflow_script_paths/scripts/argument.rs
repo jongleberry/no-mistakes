@@ -11,7 +11,7 @@ pub(super) fn check_argument(
     hits: &mut Vec<ScriptHit>,
 ) {
     match arg {
-        Some(ScriptArg::BunPath(target, cwd, additional)) => {
+        Some(ScriptArg::BunPath(target, cwd, additional, unsupported)) => {
             let base = cwd.map(|(word, raw)| if paths::is_dynamic_word(word, dynamic) || raw.contains(['*', '?', '[']) {
                 WorkingDir::Dynamic(raw.to_string())
             } else {
@@ -19,6 +19,13 @@ pub(super) fn check_argument(
             });
             for entry in std::iter::once(target).chain(additional) {
                 paths::check_candidate(entry, dynamic, base.as_ref().unwrap_or(dir), state.script_dirs, state.all_scripts, state.line_offset, hits);
+            }
+            if let Some(flag) = unsupported {
+                hits.push(unanalyzable(
+                    flag.line + state.line_offset,
+                    flag.text.clone(),
+                    format!("uses unsupported Bun option `{}`, so later build inputs cannot be identified. Put the entrypoints before this option.", flag.text),
+                ));
             }
         }
         Some(ScriptArg::Unsupported(flag)) => hits.push(unanalyzable(

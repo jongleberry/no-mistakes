@@ -142,7 +142,12 @@ fn collect_playwright_route_edges_for_settings(
                 navigations = reached.1;
                 for spec in test_files.iter() {
                     if let Some(test) = facts.get_playwright_facts(&spec.path) {
-                        for usage in &test.suite_uses {
+                        for usage in test.suite_uses.iter().filter(|usage| {
+                            usage.affects(no_mistakes_playwright::test_calls::TestPolicy {
+                                assert_conditional_tests: false,
+                                allow_skipped_tests: false,
+                            })
+                        }) {
                             navigations.uncertain_suites.insert((
                                 spec.path.clone(),
                                 usage.line,

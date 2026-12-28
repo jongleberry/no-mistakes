@@ -6,6 +6,11 @@ For an imported worker, inspect the selected export's first parameter in
 the defining file, including through barrels. A function literal before
 `||` or `??` makes the right processor unreachable.
 
+For a CommonJS file worker, use a single `module.exports = handler`,
+`exports.default = handler` or `module.exports = { default: handler }`.
+If nested dispatch is uncertain, put the comparison in the processor or
+delegate directly to a parameterless closure that reads the outer job.
+
 ```sh
 no-mistakes queues check --format json
 no-mistakes queues check --format json --include-diagnostics

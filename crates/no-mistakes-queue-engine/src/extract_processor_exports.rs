@@ -17,7 +17,11 @@ pub(crate) struct Dispatch {
     pub fallback: bool,
 }
 
-pub(crate) fn index(program: &Program<'_>) -> FxHashMap<u32, String> {
+#[path = "extract_processor_commonjs.rs"]
+mod commonjs;
+pub(crate) use commonjs::CommonJs;
+
+pub(crate) fn index(visitor: &mut QueueVisitor<'_>, program: &Program<'_>) {
     // An export list may precede or follow its declaration. Private helpers
     // that are not registered workers must keep their original job scope.
     let mut aliases = std::collections::HashSet::new();
@@ -44,6 +48,8 @@ pub(crate) fn index(program: &Program<'_>) -> FxHashMap<u32, String> {
         }
     }
     let mut names = FxHashMap::default();
+    visitor.facts.commonjs =
+        commonjs::processor(program, visitor.scoping, &mut aliases, &mut names);
     for stmt in &program.body {
         let declaration = match stmt {
             Statement::ExportDefaultDeclaration(export) => {
@@ -92,7 +98,7 @@ pub(crate) fn index(program: &Program<'_>) -> FxHashMap<u32, String> {
             _ => {}
         }
     }
-    names
+    visitor.processor_consts.callables = names;
 }
 
 pub(crate) fn capture<'a>(

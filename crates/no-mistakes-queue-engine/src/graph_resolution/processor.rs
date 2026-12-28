@@ -124,7 +124,18 @@ fn selected<'a, R: ImportResolverFacade>(
     resolver: &R,
     remapper: &dyn crate::PathRemapper,
 ) -> Option<(PathBuf, &'a crate::extract_processor::exports::Dispatch)> {
+    use crate::extract_processor::exports::CommonJs;
     use crate::{follow_export, ExportEnd, FollowKind};
+    if export == "default" {
+        let processor = facts.get(file)?;
+        match &processor.commonjs {
+            CommonJs::Absent => {}
+            CommonJs::Unknown => return None,
+            CommonJs::Binding(name) => {
+                return Some((file.to_owned(), processor.dispatch.get(name)?));
+            }
+        }
+    }
     let followed = follow_export(facts, resolver, remapper, file, export, FollowKind::Value);
     let ExportEnd::Origin(origin) = followed.end? else {
         return None;

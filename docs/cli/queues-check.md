@@ -12,6 +12,12 @@ re-exports and tracks its first parameter regardless of its name. A filter in
 a sibling export cannot restrict that processor. A function expression on the
 left of `||` or `??` always wins, so only its dispatch counts.
 
+A file worker can export its processor directly through CommonJS or through
+a default property. Conflicting exports leave dispatch uncertain. A nested
+comparison counts only when the processor calls the helper and the helper
+reads the processor's own job. An uncalled helper or a callback that shadows
+the job leaves the outer matches intact and the remaining jobs uncertain.
+
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/queues-check.md)
 
 ## Processor dispatch

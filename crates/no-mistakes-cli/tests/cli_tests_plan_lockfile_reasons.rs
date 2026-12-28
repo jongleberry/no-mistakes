@@ -130,6 +130,19 @@ fn pnpm_and_manifest_bumps_trace_each_package_once_per_changed_file() {
         assert_eq!(count_changed_file(&both, "pnpm-lock.yaml"), 9);
         assert_eq!(count_changed_file(&both, "packages/app/package.json"), 9);
         assert_eq!(both["warnings"], serde_json::json!([]));
+
+        // Count unique readers, even when both packages reach the same three files.
+        let mut args = prefix.to_vec();
+        args.extend(["--full-suite-threshold", "6"]);
+        assert_eq!(run_plan(repo.path(), &args, "HEAD"), both);
+        *args.last_mut().unwrap() = "3";
+        let compact = run_plan(repo.path(), &args, "HEAD");
+        assert_eq!(compact["selected_tests"], serde_json::json!([]));
+        assert_eq!(compact["fallback_triggered"], true);
+        assert!(compact["fallback_reason"]
+            .as_str()
+            .unwrap()
+            .contains("Selected 6 of "));
     }
 }
 

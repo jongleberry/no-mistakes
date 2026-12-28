@@ -34,6 +34,21 @@ setup adds tests to a plan or impact report. The diagnostic identifies the
 expression and suggests a static rewrite. In generic plans, `--include-glob`
 limits this diagnostic to setup fallbacks that contribute a matching test.
 
+## Wide plans
+
+All frameworks and the combined plan recommend running the full suite
+above 50% of scoped test files, with a default minimum of 20 selected
+files. Equality keeps the detailed plan. Explicit thresholds have no floor.
+
+- Use `--full-suite-threshold 75%` for a share or `--full-suite-threshold 200` for a count.
+- Use `--full-suite-threshold off` to keep every selected test and reason.
+- For `testsPlan()` or a batched report, set `fullSuiteThreshold` to `"75%"`, `200` or `"off"`.
+
+Check `fallback_triggered` and `fallback_reason` (Node uses camel case) before
+reading the test list. Run the full suite when instructed, even though the
+list is empty. Paths and commands exit with an error for this result.
+Selection limits still apply before the output threshold.
+
 ## `tests plan`
 
 Select tests to run from changed files, diffs, and configured environments.

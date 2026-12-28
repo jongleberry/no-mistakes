@@ -15,24 +15,22 @@ fn direct_candidates(
     let mut self_selected: BTreeMap<String, SelectedTest> = BTreeMap::new();
     let mut hop_selected: BTreeMap<String, SelectedTest> = BTreeMap::new();
     for changed in changed_files {
+        let count = self_selected.len() + hop_selected.len();
+        if count > context.reason_limit && count == all_test_set.len() {
+            break;
+        }
         if all_test_set.contains(changed) {
             let rel = relative_path(root, changed);
             if !used.contains(&rel) {
-                self_selected
-                    .entry(rel.clone())
-                    .or_insert_with(|| SelectedTest {
-                        kind: None,
-                        native_scope: Default::default(),
-                        test_file: rel.clone(),
-                        confidence: Confidence::High,
-                        targets: Vec::new(),
-                        reasons: vec![ImpactReason::new(
-                            rel.clone(),
-                            vec![rel.clone()],
-                            vec!["self".to_string()],
-                            Vec::new(),
-                        )],
-                    });
+                self_selected.entry(rel.clone()).or_insert_with(|| {
+                    let mut test = SelectedTest::without_reasons(rel.clone());
+                    if count <= context.reason_limit {
+                        test.reasons.push(ImpactReason::new(
+                            rel.clone(), vec![rel.clone()], vec!["self".to_string()], Vec::new(),
+                        ));
+                    }
+                    test
+                });
                 if let Some(hop) = hop_selected.remove(&rel) {
                     merge_selected(self_selected.get_mut(&rel).expect("just inserted"), &hop);
                 }
@@ -55,6 +53,12 @@ fn direct_candidates(
             }
             let rel_test = relative_path(root, test_path);
             if used.contains(&rel_test) {
+                continue;
+            }
+            if self_selected.len() + hop_selected.len() > context.reason_limit {
+                if !self_selected.contains_key(&rel_test) {
+                    hop_selected.entry(rel_test.clone()).or_insert_with(|| SelectedTest::without_reasons(rel_test));
+                }
                 continue;
             }
             push_resource_diagnostics(graph, root, test_path.as_ref(), warnings, warnings_seen);

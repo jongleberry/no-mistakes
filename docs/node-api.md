@@ -1,5 +1,9 @@
 # Node/N-API Guide
 
+The async `testsPlan()` API and the same report in `analyzeProject()` share
+the [CLI plan threshold](cli/tests-plan.md). Wide plans recommend the
+full suite through `fallbackTriggered` and `fallbackReason`.
+
 `infraOutputs()` includes `skipped_files` when the source policy excludes
 configured Terraform inputs. For `infraResourceRefs()` and `infraTestFor()`,
 pass `includeSkipped: true` to receive `{ rows, skipped_files }`. These two

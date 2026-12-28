@@ -63,6 +63,9 @@ pub fn render_markdown_plan(plan: &TestPlan) -> String {
         );
     }
 
+    if plan.suite_instruction().is_some() {
+        return out;
+    }
     out.push_str(&format!(
         "## Selected Tests (Total: {})\n\n",
         plan.selected_tests.len()

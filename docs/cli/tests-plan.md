@@ -8,6 +8,15 @@ links from configured clients so their tests remain eligible. The
 The plan identifies tests relevant to a change. It records selection reasons and
 fallback decisions so reviewers can judge the scope of the proposed run.
 
+A wide plan recommends running the full suite when it selects more than
+half of the scoped test files and more than 20 files. The minimum keeps
+small suites useful. A plan selecting three of five files still explains
+all three. Selecting 51 of 100 files produces a full-suite recommendation
+with the counts and threshold in `fallback_reason` and `fallback_triggered`
+set to true. The empty `selected_tests` array in that response means the
+runner should run the suite. Omitting paths and reasons keeps the report
+small even when many dependencies reach the same tests.
+
 In a Python plan, assigning a request URL to a variable preserves the
 HTTP reason for selecting a test. For example, `url = "/health"` followed
 by `requests.get(url)` can select the test when the health route changes.

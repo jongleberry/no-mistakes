@@ -6,6 +6,7 @@ use super::{
 };
 
 pub(super) struct TraceChangedContext<'a> {
+    pub limit: usize,
     pub args: &'a PlanArgs,
     pub graph: &'a DepGraph,
     pub test_filter: &'a TestFileFilter,
@@ -21,6 +22,7 @@ pub(super) struct TraceChangedState<'a> {
 
 pub(super) fn trace_changed_files(context: TraceChangedContext<'_>, state: TraceChangedState<'_>) {
     let TraceChangedContext {
+        limit,
         args,
         graph,
         test_filter,
@@ -50,24 +52,19 @@ pub(super) fn trace_changed_files(context: TraceChangedContext<'_>, state: Trace
 
         // If the changed file is a test file itself, select it directly
         if test_filter.is_match(root, changed) {
+            let detailed = selected_map.len() <= limit;
             let entry = selected_map
                 .entry(changed.clone())
-                .or_insert_with(|| SelectedTest {
-                    kind: None,
-                    native_scope: Default::default(),
-                    test_file: rel_changed.clone(),
-                    confidence: Confidence::High,
-                    targets: Vec::new(),
-                    reasons: Vec::new(),
-                });
+                .or_insert_with(|| SelectedTest::without_reasons(rel_changed.clone()));
             entry.confidence = Confidence::High;
-            let reason = ImpactReason::new(
-                rel_changed.clone(),
-                vec![rel_changed.clone()],
-                vec!["self".to_string()],
-                Vec::new(),
-            );
-            entry.reasons.push(reason);
+            if detailed {
+                entry.reasons.push(ImpactReason::new(
+                    rel_changed.clone(),
+                    vec![rel_changed.clone()],
+                    vec!["self".to_string()],
+                    Vec::new(),
+                ));
+            }
             if !test_filter.trace_test_consumers(root, changed)
                 && !graph.is_playwright_prerequisite(changed)
             {
@@ -84,6 +81,12 @@ pub(super) fn trace_changed_files(context: TraceChangedContext<'_>, state: Trace
                     NodeId::File(p) => p.to_path_buf(),
                     _ => continue,
                 };
+                if selected_map.len() > limit {
+                    selected_map.entry(test_path.clone()).or_insert_with(|| {
+                        SelectedTest::without_reasons(relative_path(root, &test_path))
+                    });
+                    continue;
+                }
                 let rel_test = relative_path(root, &test_path);
 
                 // Compute confidence of the path

@@ -3,7 +3,10 @@
 use super::executable;
 use crate::shell_commands::Word;
 
-pub(super) fn compose_command(words: &[Word], docker: usize) -> Option<usize> {
+pub(in crate::shell_commands::nested) fn compose_command(
+    words: &[Word],
+    docker: usize,
+) -> Option<usize> {
     let mut index = docker + 1;
     while words
         .get(index)

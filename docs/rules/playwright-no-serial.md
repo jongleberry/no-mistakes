@@ -15,7 +15,8 @@ order.
 - `workers: 1` and `fullyParallel: false` in Playwright configuration or an
   inline project. A static one-worker branch such as
   `workers: process.env.CI ? 1 : undefined` counts because CI still runs
-  with one worker. Use a reasoned project or path allowlist entry when a
+  with one worker. An unresolved worker count such as `getCount()` goes
+  through `unanalyzable` because the rule cannot rule out a single worker. Use a reasoned project or path allowlist entry when a
   shared CI resource requires serial execution.
 
 ## Valid example

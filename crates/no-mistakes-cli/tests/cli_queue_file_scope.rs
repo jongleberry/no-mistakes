@@ -374,3 +374,15 @@ fn queue_factory_caller_scope() {
     });
     insta::assert_snapshot!(notes.join("\n"));
 }
+
+#[test]
+fn celery_star_import_matches_the_explicit_import() {
+    let root = saved("celery-star");
+    assert_eq!(run(&root, &["queues", "check"]), json!([]));
+    let edges = run(&root, &["queues", "edges"]);
+    assert!(edges.as_array().unwrap().contains(&json!({
+        "from": "app/shop/star.py",
+        "to": "default#shop.tasks.send_email",
+        "kind": "queue-enqueue",
+    })));
+}

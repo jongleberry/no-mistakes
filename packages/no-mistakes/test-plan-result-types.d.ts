@@ -132,6 +132,9 @@ export interface TestPlanWarning {
    * behind that launch by a guessed link, with `unreadable-launch` in `via`.
    * `omitted-server-route` means a handler's public path could not be resolved.
    * When candidate handlers are known, the plan follows possible client links.
+   * `ruby-mixin-unresolved` identifies the first computed Rails `include` or
+   * `prepend` argument per file. The warning does not widen the plan, so tests
+   * that rely on constants from the unknown module can be missed.
    * `unplaced-rust-name` means a changed Rust file may declare a name that
    * another crate uses in a way that leads to no file. The plan follows it.
    * `unreadable-markdown` names a Markdown page whose links are unknown. The

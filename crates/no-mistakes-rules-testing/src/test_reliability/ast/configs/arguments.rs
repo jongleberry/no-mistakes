@@ -24,8 +24,8 @@ impl<'ast> Collector<'_, 'ast> {
     ) {
         let start = self.locations.len();
         self.runner_config(configs, runner);
-        // Only a whole exported call can be replaced without reconsidering
-        // surrounding spreads and overrides.
+        // Only a call that is the entire exported or returned expression can
+        // be replaced without reconsidering surrounding spreads and overrides.
         let Some(value) = value else {
             return;
         };

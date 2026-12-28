@@ -101,6 +101,11 @@ Use a literal or an imported string constant for a mount prefix. An opaque
 property or call such as `config.apiPrefix` or `getPrefix()` can also be
 middleware. Without path evidence, `use()` keeps the child at `/` silently.
 
+Check the module name in `app.use(require(source), router)`. A dynamic
+source can supply a prefix, so the report withholds that mount. In saved
+and chained `route()` arrays, check warnings for unreadable entries even
+when literal siblings appear in the list.
+
 If a wildcard import supplies `urlpatterns`, inspect the imported module for
 routes missing from the copy. Use a local list with explicit `include()`
 entries to make those mounts traceable.

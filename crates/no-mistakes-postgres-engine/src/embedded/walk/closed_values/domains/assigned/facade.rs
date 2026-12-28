@@ -2,7 +2,25 @@
 
 use super::ScopeVisitor;
 
+impl super::Assigned {
+    pub(super) fn record_identifier(&mut self, position: u32) {
+        self.sites.insert(position, self.current);
+        if self.deferred_inits != 0 {
+            self.field_reads.insert(position, self.deferred_inits);
+        }
+    }
+}
+
 impl ScopeVisitor<'_> {
+    /// Construction can observe later writes to outer bindings. Locals created
+    /// inside the initializer itself are already in construction order.
+    pub(in crate::embedded::walk) fn field_captures(&self, name: &str, position: u32) -> bool {
+        let scan = &self.domains().reassigned;
+        scan.field_reads
+            .get(&position)
+            .is_some_and(|&first_local| scan.owner(scan.sites[&position], name) < first_local)
+    }
+
     /// Whether a nested function may change what `name` holds before the call
     /// at `position` reads it.
     pub(in crate::embedded::walk) fn is_captured(&self, name: &str, position: u32) -> bool {

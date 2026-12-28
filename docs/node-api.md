@@ -1,5 +1,10 @@
 # Node/N-API Guide
 
+[Selected TS/JS modules](node-api/typescript-modules.md) are available through
+`analyzeTypeScriptModules({ root, files, sources, sourceFacts })` in both Node
+entry points. This Node-only analysis can inspect unsaved edits and distinguish
+calls from other references without resolving a project.
+
 `infraOutputs()` includes `skipped_files` when the source policy excludes
 configured Terraform inputs. For `infraResourceRefs()` and `infraTestFor()`,
 pass `includeSkipped: true` to receive `{ rows, skipped_files }`. These two
@@ -261,3 +266,7 @@ routes caused by an unresolved mount.
 `serverRoutes()`, `serverRouteList()` and `serverRouteEdges()` follow mounted
 Hono constructor chains. `serverContracts()` includes query keys read by named
 local Hono middleware alongside the final handler's keys.
+
+The `diagnostics` array on `ServerContractsReport` carries route warnings
+from the same analysis. Each `ServerRouteDiagnostic` identifies the file,
+line, severity and message. An empty array means no route warnings.

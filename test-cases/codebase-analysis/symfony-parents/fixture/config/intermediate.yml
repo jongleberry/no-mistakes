@@ -1,0 +1,3 @@
+services:
+  middle: { abstract: true, parent: vendor_base, class: App\Order }
+  child: { parent: middle }

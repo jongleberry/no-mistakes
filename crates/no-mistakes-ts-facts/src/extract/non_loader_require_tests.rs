@@ -198,3 +198,11 @@ fn dynamic_require_targets_evaluate_shapes() {
         ]
     );
 }
+
+#[test]
+fn replaced_members_are_not_proven_local_helpers() {
+    let source = include_str!("../../../../test-cases/rules/integration-test-no-mocks/replaced-require/integration-tests/member.mts");
+    let (non_loader, proven_loader) = classify_lines(source);
+    assert_eq!(non_loader, [18]);
+    assert!(proven_loader.is_empty());
+}

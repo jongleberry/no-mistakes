@@ -86,7 +86,12 @@ impl ServerRouteVisitor<'_> {
             paths.push("/".to_string());
         }
         if framework == Framework::Express && paths.is_empty() && call.arguments.len() >= 2 {
-            self.defer_express_path(call, &binding, method, call.arguments[0].as_expression());
+            self.record_express_paths(
+                call,
+                &binding,
+                method,
+                self.express_paths(call.arguments.first()),
+            );
             return;
         }
         for path in paths {

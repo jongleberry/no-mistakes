@@ -224,3 +224,20 @@ fn conditional_runner_keeps_the_config_relative_candidate_outside_the_project() 
     let plan = plan_for("vitest-spread-root", "root.mts");
     assert_eq!(selected_files(&plan), ["pkg/parent.test.mts"], "{plan:#?}");
 }
+
+#[test]
+fn conditional_spread_tracks_module_literals_outside_the_project() {
+    assert!(selected_files(&plan_for("vitest-spread-root", "builtin.mts")).is_empty());
+    for module in [
+        "guard.mts",
+        "env.mts",
+        "snapshot.mts",
+        "custom.mts",
+        "asserted.mts",
+        "nested-ci.mts",
+        "nested-local.mts",
+    ] {
+        let plan = plan_for("vitest-spread-root", module);
+        assert_eq!(selected_files(&plan), ["pkg/parent.test.mts"], "{plan:#?}");
+    }
+}

@@ -1,7 +1,5 @@
 use crate::codebase::check_facts::CheckFactMap;
-use crate::codebase::dependencies::graph::{
-    DepGraph, ImportTarget, KnownCallTargetRef, ResolvedCallSite,
-};
+use crate::codebase::dependencies::graph::{KnownCallTargetRef, ResolvedCallSite};
 use crate::codebase::ts_resolver::{
     normalize_path, ImportResolution, ScopedImportResolver, TsConfigCatalog,
     WorkspaceFallbackResolver,
@@ -49,7 +47,7 @@ impl ResolvedModules {
             return None;
         }
         // A relative selector can name a producer outside the caller's project.
-        if matches!(module, "." | "..") || module.starts_with("./") || module.starts_with("../") {
+        if is_relative(module) {
             return Some(files);
         }
         let scope = self.scopes.get(&normalize_path(file))?;
@@ -59,6 +57,10 @@ impl ResolvedModules {
     pub fn files(&self, module: &str) -> Option<&BTreeSet<PathBuf>> {
         self.files.get(module)
     }
+}
+
+fn is_relative(module: &str) -> bool {
+    matches!(module, "." | "..") || module.starts_with("./") || module.starts_with("../")
 }
 
 pub fn resolve_modules(
@@ -93,7 +95,20 @@ pub fn resolve_modules(
         None => IndexedWorkspaceMap::default(),
     };
     let fallback = WorkspaceFallbackResolver::new(&resolver, &workspace, &visible);
-    Ok(resolved_files(&fallback, catalog.catalog, &modules, facts))
+    let mut result = resolved_files(&fallback, catalog.catalog, &modules, facts);
+    // The resolver takes an importing file. Anchor configured relative paths at
+    // the check root even when the inventory contains only nested files.
+    let anchor = no_mistakes_invocation::RepoPath::resolve_os_path(root, ".no-mistakes.yml");
+    for module in modules.into_iter().filter(|module| is_relative(module)) {
+        if let Some(path) = fallback.resolve(&module, &anchor) {
+            result
+                .files
+                .entry(module)
+                .or_default()
+                .insert(normalize_path(&path));
+        }
+    }
+    Ok(result)
 }
 
 fn resolved_files(
@@ -139,49 +154,6 @@ pub(in crate::codebase::rules) fn matches_resolved(
     site.targets().all(|candidate| {
         candidate.node.is_none() && matches_resolved_candidate(files, export, candidate.target)
     })
-}
-
-// An inherited method's owner can differ from its receiver. Compare both
-// exported receiver bindings without changing the graph's call target.
-pub(super) fn matches_enqueue_export(
-    graph: &DepGraph,
-    caller: &Path,
-    files: &BTreeSet<PathBuf>,
-    export: &str,
-    target: KnownCallTargetRef<'_>,
-    known_callable: bool,
-) -> bool {
-    if !known_callable {
-        return matches_resolved_candidate(files, export, target);
-    }
-    let KnownCallTargetRef::ModuleExport {
-        specifier,
-        export_path,
-        ..
-    } = target
-    else {
-        return false;
-    };
-    let (Some((class, method)), Some((receiver, member))) =
-        (export.rsplit_once('.'), export_path.rsplit_once('.'))
-    else {
-        return false;
-    };
-    let Some(ImportTarget::File(import)) = graph
-        .import_targets
-        .get(caller)
-        .and_then(|m| m.get(specifier))
-    else {
-        return false;
-    };
-    method == member
-        && graph
-            .file_export_binding(import, receiver)
-            .is_some_and(|binding| {
-                files
-                    .iter()
-                    .any(|path| graph.file_export_binding(path, class) == Some(binding))
-            })
 }
 
 pub fn matches_resolved_candidate(

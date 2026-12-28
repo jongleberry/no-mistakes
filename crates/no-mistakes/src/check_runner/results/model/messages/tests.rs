@@ -284,7 +284,7 @@ fn apply_helpers_distinguish_unprefixed_and_prefixed_advisories() {
         1,
         "mocked",
     )];
-    apply_suppressed(&messages, &unprefixed, &mut sup);
+    apply_suppressed(&messages, &unprefixed, &Default::default(), &mut sup);
     assert_eq!(sup[0].reason, "No mocks: mocked");
 
     let mut report = BaselineReport {

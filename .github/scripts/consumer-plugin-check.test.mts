@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cpSync, symlinkSync, existsSync, mkdirSync, readFileSync, mkdtempSync, rmSync } from "node:fs";
+import { writeFileSync, cpSync, symlinkSync, existsSync, mkdirSync, readFileSync, mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -394,4 +394,30 @@ test("consumer diagnostics bound each section and retain the full report on fail
   ]) {
     assert.ok(result.stdout.includes(key + " (1)"), result.stdout);
   }
+});
+
+test("catalog recovery follows only the executed builder with matching resolution evidence", (t) => {
+  const cwd = mkdtempSync(path.join(os.tmpdir(), "catalog-origin-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  cpSync(path.join(import.meta.dirname, "fixtures/consumer-check/catalog"), cwd, { recursive: true });
+  symlinkSync(path.resolve(import.meta.dirname, "../../node_modules"), path.join(cwd, "node_modules"));
+  const script = path.join(import.meta.dirname, "consumer-catalog.mts");
+  const report = JSON.parse(readFileSync(path.join(cwd, "garden.json"), "utf8"));
+  function check(candidate, error?: RegExp) {
+    writeFileSync(path.join(cwd, "candidate.json"), JSON.stringify(candidate));
+    const result = spawnSync(process.execPath, [script, "candidate.json", "garden-pinned.json", "baseline.json"], {
+      cwd, encoding: "utf8",
+    });
+    assert.equal(result.status, error ? 1 : 0, result.stderr);
+    if (error) assert.match(result.stderr, error);
+  }
+  check(report);
+  const [first, second] = report.sqlVerdicts;
+  check({ ...report, sqlVerdicts: [second] }, /Missing resolution evidence/);
+  check({ ...report, sqlVerdicts: [first, { ...second, profile: { executorNames: ["other"] } }] }, /Missing resolution evidence/);
+  const pinned = JSON.parse(readFileSync(path.join(cwd, "garden-pinned.json"), "utf8"));
+  check({ ...report, sqlVerdicts: [first, second, pinned.sqlVerdicts[0]] }, /Missing resolution evidence/);
+  const unrelated = structuredClone(report);
+  unrelated.rules[0].message = unrelated.rules[0].message.replace(":15#", ":20#");
+  check(unrelated, /Cannot prove newly resolved SQL/);
 });

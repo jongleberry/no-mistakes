@@ -56,7 +56,8 @@ A later explicit value takes precedence over that uncertainty.
 
 A shallow copy shares nested arrays with the original object. For example,
 after `const copy = { ...base }`, a call to `copy.exclude.push(...globs)`
-can change `base.exclude`. The rule treats `base` as unreadable in that case.
+can change `base.exclude`. The same applies to `copy().exclude.push(...globs)`
+when a locally used function returns `{ ...base }`. The rule treats `base` as unreadable in that case.
 It still follows shared settings spread into multiple test objects. Without
 a known list, an unreadable spread alone produces no finding.
 

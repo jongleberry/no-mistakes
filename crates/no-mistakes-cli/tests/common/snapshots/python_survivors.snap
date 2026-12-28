@@ -1,0 +1,116 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "default": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "test_alias.py",
+          "line": 11,
+          "message": "Cannot resolve the assigned test body. Apply the decorator directly.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_other = wrap(helper)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_alias.py",
+          "line": 11,
+          "message": "Cannot resolve the assigned test mark. Apply the decorator directly.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_other = wrap(helper)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_alias.py",
+          "line": 16,
+          "message": "Cannot resolve the assigned test body. Apply the decorator directly.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_control = wrap(helper)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_alias.py",
+          "line": 16,
+          "message": "Cannot resolve the assigned test mark. Apply the decorator directly.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_control = wrap(helper)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_alias.py",
+          "line": 7,
+          "message": "Cannot resolve the assigned test body. Apply the decorator directly.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_b = wrap(helper)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_alias.py",
+          "line": 7,
+          "message": "Cannot resolve the assigned test mark. Apply the decorator directly.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_b = wrap(helper)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_paths.py",
+          "line": 11,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_a = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_paths.py",
+          "line": 11,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_a = None",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "test_paths.py",
+          "line": 14,
+          "message": "test disabled by `pytest.mark.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@p.mark.skip",
+          "target": "skip"
+        },
+        {
+          "file": "test_paths.py",
+          "line": 21,
+          "message": "test disabled by `pytest.mark.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@p.mark.skip",
+          "target": "conditional"
+        },
+        {
+          "file": "test_paths.py",
+          "line": 29,
+          "message": "test disabled by `pytest.mark.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@peer.mark.skip",
+          "target": "conditional"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-duplicate-bodies",
+            "test-no-skips"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

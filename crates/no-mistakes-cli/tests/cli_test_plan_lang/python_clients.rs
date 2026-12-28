@@ -185,6 +185,7 @@ fn python_request_values_follow_reaching_assignments() {
             "app/test_formatted.py",
             "app/test_inline.py",
             "app/test_literal.py",
+            "app/test_loop.py",
             "app/test_map.py",
             "app/test_missing.py",
             "app/test_partial.py",
@@ -387,5 +388,62 @@ fn python_rebound_clients_keep_unknown_and_zero_iteration_paths() {
             "app/test_url.py",
             "app/test_with.py",
         ]
+    );
+}
+
+#[test]
+fn python_client_factories_require_a_reaching_module() {
+    let root = fixture("python-joined-factories");
+    let report = plan(&root, DEFAULT, "app/routes.py", &[]);
+    assert_eq!(report["fallback_triggered"], false);
+    assert_eq!(
+        selected(&report),
+        [
+            "app/test_async.py",
+            "app/test_direct.py",
+            "app/test_inline.py",
+            "app/test_match.py",
+            "app/test_module.py",
+            "app/test_nested.py",
+            "app/test_self.py",
+            "app/test_session.py",
+            "app/test_try.py",
+            "app/test_with.py",
+        ]
+    );
+}
+
+#[test]
+fn python_loop_else_keeps_zero_and_completed_iterations() {
+    let root = fixture("python-joined-loops");
+    let report = plan(&root, DEFAULT, "app/routes.py", &[]);
+    assert_eq!(report["fallback_triggered"], false);
+    assert_eq!(
+        selected(&report),
+        [
+            "app/test_async.py",
+            "app/test_continue.py",
+            "app/test_direct.py",
+            "app/test_early.py",
+            "app/test_for.py",
+            "app/test_inline.py",
+            "app/test_known.py",
+            "app/test_match.py",
+            "app/test_try.py",
+            "app/test_while.py",
+            "app/test_with.py",
+            "app/test_zero.py",
+        ]
+    );
+    let gaps: Vec<_> = report["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|w| w["type"] == "python-http-unresolved")
+        .map(|w| w["file"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        gaps,
+        ["app/test_async.py", "app/test_for.py", "app/test_while.py"]
     );
 }

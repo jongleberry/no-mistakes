@@ -53,6 +53,9 @@ impl Reads {
                         conditional: optional,
                         receiver: receiver.clone(),
                     });
+                } else if !value.is_extra() {
+                    self.unresolved_mixin
+                        .get_or_insert(value.start_position().row as u32 + 1);
                 }
             }
         }

@@ -1,0 +1,30 @@
+on:
+  push:
+    paths: ["scripts/a.ts"]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: bun build src/a.ts > dist/a.js
+      - run: bun build src/a.ts >> dist/a.js
+      - run: bun build src/a.ts 2> dist/a.js
+      - run: bun build src/a.ts &> dist/a.js
+      - run: bun build src/a.ts >dist/a.js
+      - run: bun build src/a.ts < dist/a.js
+      - run: bun build src/a.ts & echo dist/a.js
+      - run: bun build src/a.ts>dist/a.js src/b.ts
+      - run: bun build scripts/a.ts --bytecode
+      - run: bun build scripts/a.ts --future
+      - run: bun build scripts/a.ts --bytecode scripts/second.ts
+      - run: pnpm -F app exec bun build src scripts/second.ts
+      - run: bun build scripts/a.ts --no-clear-screen --cwd app --outdir dist
+      - run: bun build src/a.ts & node src/b.ts
+      - run: node src/a.ts > dist/a.js
+      - run: bun test src/a.ts > dist/a.js
+      - run: bun build src/a.ts > out.js
+      - run: bun build scripts/a.ts --future scripts/second.ts
+      - run: bun build scripts/a.ts --future --cwd app
+      - run: bun build src/a.ts &>>dist/a.js
+      - run: bun build src/a.ts 2>>dist/a.js
+      - run: node dist/a.js
+      - run: bun --cwd . build src/a.ts 2>dist/a.js

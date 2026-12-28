@@ -11,8 +11,8 @@
 //!    literal whose elements are entries.
 //!
 //! Side-effect imports (`import "./plugins/foo"`) are reported as a secondary
-//! note. Mixed-shape files report the dominant shape and mention the rest in
-//! `notes`; nothing is silently dropped.
+//! note. Only the most frequent register callee competes with container shapes.
+//! Other register callees do not appear in `notes`.
 
 use crate::codebase::syntax_errors::from_root as syntax_error_from_root;
 use std::collections::HashMap;

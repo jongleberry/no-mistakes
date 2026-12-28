@@ -292,3 +292,22 @@ string-literal scenario ids. Embedded `/* plan-scenario: <id> */` markers
 checked that way do not need a plan directory or a JSON plan file.
 
 [Node/N-API guide](../node-api.md)
+
+## SQL output facts
+
+A function can call a SQL builder and discard the result. With `sqlOutputs`,
+`extractExecutedPostgresSql` reports which configured imports reach a returned
+value, an exported template, a fragment pushed into a parameter collection or an
+executor. For example, `q.append(f()); return q` carries the configured import
+behind `f` when `q` is a trusted template. In `f(); return q`, the call adds
+nothing to the result. Local shadows, replaced values and pushes into unused
+local arrays supply no evidence.
+
+The report keeps executor statements and diagnostics separate from the ordered
+output facts. Each fact gives the file, half-open UTF-8 byte span, output kind,
+recoverable text, completeness, reason for incomplete recovery and distinct
+module and export identities. An opaque imported fragment can have a known
+origin even when its SQL is unknown. Partial text and generated placeholders
+cannot establish a complete statement. The analysis follows local bindings
+and composition in the embedded SQL walk. It makes no whole-program flow claim.
+Omitting the option preserves executor-only extraction.

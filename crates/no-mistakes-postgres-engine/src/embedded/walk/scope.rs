@@ -13,7 +13,6 @@ impl ScopeVisitor<'_> {
         self.relative_proofs.push(HashMap::new());
         self.namespace_proofs.push(Default::default());
     }
-
     pub(super) fn pop_scope(&mut self) {
         let index = self.scopes.len().saturating_sub(1);
         let scope_id = self.member_query_proof.scope_ids.last().copied();
@@ -153,6 +152,7 @@ impl ScopeVisitor<'_> {
             );
         }
         for param in &params.items {
+            self.note_output_parameter(param);
             self.note_executor_parameter(param);
             self.note_closed_parameter(param);
             self.bind_domain_parameter(param);
@@ -173,6 +173,7 @@ impl ScopeVisitor<'_> {
 
 fn dynamic_binding(sql_builder: bool) -> BindingState {
     BindingState {
+        output: None,
         value_identity: None,
         executor_alias: None,
         builder_identity: None,

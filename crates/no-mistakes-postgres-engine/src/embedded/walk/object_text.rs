@@ -101,6 +101,7 @@ impl ScopeVisitor<'_> {
             binding.variants_limit = false;
         }
         BindingState {
+            output: None,
             value_identity: None,
             executor_alias: None,
             builder_identity: None,
@@ -111,6 +112,7 @@ impl ScopeVisitor<'_> {
 
 fn unknown(line: u32) -> BindingState {
     BindingState {
+        output: None,
         value_identity: None,
         builder_identity: None,
         builder_effect_revision: 0,

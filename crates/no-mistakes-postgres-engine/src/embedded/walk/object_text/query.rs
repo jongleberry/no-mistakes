@@ -22,6 +22,7 @@ impl ScopeVisitor<'_> {
         let Some(argument) = call_argument(call, sql_index) else {
             return;
         };
+        self.execution_output(call, argument);
         let fragments = self.collect_call_fragments(call, recovered, argument);
         self.note_query_start(call, recovered, argument, !fragments.is_empty());
         if !fragments.is_empty() {

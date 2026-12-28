@@ -11,6 +11,7 @@ mod part3;
 mod undeclared;
 
 mod executor_names;
+mod sql_outputs;
 
 fn fixture_dir(name: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))

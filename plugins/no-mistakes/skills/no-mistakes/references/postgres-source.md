@@ -460,3 +460,18 @@ When replay cannot resolve a column type, the affected checks report a warning
 and skip the decisions that need that type. A catalog supplement can supply
 the missing type. Trigger-body counts likewise require enough evidence to
 resolve the trigger functions.
+
+## Trace SQL outputs in supplied TS/JS
+
+Call `await extractExecutedPostgresSql({ sources, importSpecifier, executorNames,
+trustedSqlTags, sqlOutputs: { helpers } })`. Use the executor module for
+`importSpecifier` and its export names for `executorNames`. Both
+`trustedSqlTags` and `helpers` take arrays of `{ module, name }` with the original
+export name before local aliasing. Use `sqlOutputs: {}` for trusted templates
+without helper matching. Empty helper names and modules are invalid.
+
+Read `report.sqlOutputs` for `returned`, `exported`, `pushed` and `executed`
+facts. Slice the UTF-8 source bytes from `start` to `end` (exclusive) for the
+value expression or executor call. Check `helpers` for contributing imports
+and `complete` before using `sqlText`. Inspect `incompleteReason` for unresolved
+composition. Keep using `report.statements` for execution alone.

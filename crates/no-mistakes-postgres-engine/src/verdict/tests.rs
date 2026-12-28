@@ -62,6 +62,7 @@ fn embedded(calls: Vec<EmbeddedSqlCall>) -> crate::EmbeddedSqlFileFacts {
     use crate::EmbeddedSqlFileFacts;
     let call_spans = vec![(1, 2); calls.len()];
     EmbeddedSqlFileFacts {
+        sql_outputs: None,
         lock_helper_summaries: Default::default(),
         imported_lock_helpers: Default::default(),
         inventory_helpers: Default::default(),

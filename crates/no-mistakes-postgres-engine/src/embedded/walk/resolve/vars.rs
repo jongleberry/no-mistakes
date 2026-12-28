@@ -118,6 +118,7 @@ pub(super) fn record_declarator(
         scope.insert(
             ident.name.to_string(),
             BindingState {
+                output: None,
                 value_identity,
                 executor_alias,
                 builder_identity,

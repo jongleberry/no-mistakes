@@ -1,6 +1,7 @@
 //! Thin testing rule adapters registered with the core rule set.
 
 mod ci_path_coverage;
+mod coverage_patch;
 mod policy;
 
 use no_mistakes_core::codebase::rules::allow_audit::ExceptionAudit;
@@ -32,6 +33,7 @@ impl AuditSink for ExceptionAuditSink<'_> {
 }
 
 pub(crate) static RULES: TestingRules = TestingRules {
+    coverage_patch: coverage_patch::RULE,
     test_email_domain_policy: TestEmailDomainPolicyRule {
         check_application: |root, config, rule, files, sources| {
             let opts: email_domain::Options = rule.try_rule_options()?;

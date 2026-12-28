@@ -1,5 +1,7 @@
 mod checkout_credentials;
 mod container_image_policy;
+mod coverage_patch;
+mod coverage_patch_scope;
 mod docker_build_secrets;
 mod download_integrity_effort;
 mod file_diagnostics;

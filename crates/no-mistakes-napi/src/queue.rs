@@ -85,3 +85,6 @@ pub(crate) fn warn_unread(report: &no_mistakes::queue::ProjectReport) {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

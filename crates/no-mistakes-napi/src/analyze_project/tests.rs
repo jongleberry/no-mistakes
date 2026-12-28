@@ -6,7 +6,6 @@ use std::path::PathBuf;
 #[path = "tests/partial.rs"]
 mod partial;
 mod queue_options;
-mod queue_unread;
 
 fn fixture_root(name: &str) -> String {
     no_mistakes::codebase::ts_resolver::normalize_path(

@@ -37,7 +37,6 @@ pub use crate::codebase::lang_frontends::native_syntax_gaps::NativeSyntaxGap;
 pub use barrel_import_edge::selects_barrel_exports;
 pub use barrel_index::BarrelReexportIndex;
 pub use barrel_reverse_bfs::ReverseDependencyPaths;
-
 include!("types.rs");
 include!("build_plan.rs");
 include!("build_plan_facts.rs");
@@ -193,6 +192,7 @@ impl DepGraph {
         &self.rust_test_facts
     }
 }
+
 #[cfg(test)]
 pub(crate) mod test_support;
 

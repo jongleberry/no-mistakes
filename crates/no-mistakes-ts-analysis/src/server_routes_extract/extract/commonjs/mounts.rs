@@ -42,6 +42,33 @@ impl super::super::ServerRouteVisitor<'_> {
         }
     }
 
+    fn first_mount_argument(&self, first: &Argument<'_>) -> (Option<String>, bool) {
+        let handler = |expr: &Expression<'_>| match expr {
+            Expression::FunctionExpression(_) | Expression::ArrowFunctionExpression(_) => true,
+            Expression::Identifier(id) => self.const_strings.is_handler(id.name.as_str()),
+            _ => false,
+        };
+        let Argument::ArrayExpression(array) = first else {
+            let expr = first.as_expression();
+            return (
+                expr.and_then(|e| self.required_source(e)),
+                expr.is_some_and(handler),
+            );
+        };
+        // A single require can export a prefix. Let the resolver judge
+        // it just as it would a scalar require.
+        let mut entries = mount_elements(array);
+        let required = match (entries.next(), entries.next()) {
+            (Some(Some(expr)), None) => self.required_source(expr),
+            _ => None,
+        };
+        let pathless = mount_elements(array).all(|entry| match entry {
+            Some(Expression::CallExpression(call)) => !call.callee.is_specific_id("require"),
+            _ => entry.is_some_and(handler),
+        });
+        (required, pathless)
+    }
+
     pub(in crate::server_routes_extract::extract) fn record_inline_require(
         &mut self,
         call: &CallExpression<'_>,
@@ -60,18 +87,7 @@ impl super::super::ServerRouteVisitor<'_> {
             .bindings
             .get(parent.name.as_str())
             .is_some_and(|b| b.framework == Framework::Express);
-        let required = first
-            .as_expression()
-            .and_then(|expr| self.required_source(expr));
-        let pathless = match first {
-            Argument::FunctionExpression(_) | Argument::ArrowFunctionExpression(_) => true,
-            Argument::ArrayExpression(array) => !array
-                .elements
-                .iter()
-                .any(|item| self.literal_element(item).is_some()),
-            Argument::Identifier(id) => self.const_strings.is_handler(id.name.as_str()),
-            _ => false,
-        };
+        let (required, pathless) = self.first_mount_argument(first);
         let line = crate::text::line_number(self.source, call.span.start);
         for (index, arg) in call.arguments.iter().enumerate() {
             // Preserve direct inline mounts on factory-created receivers. The

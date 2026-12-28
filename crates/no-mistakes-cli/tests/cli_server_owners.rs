@@ -122,6 +122,33 @@ fn commonjs_warnings_follow_only_selected_targets() {
 }
 
 #[test]
+fn commonjs_prefix_arrays_warn_for_each_affected_child() {
+    let fixture = super::saved_fixture::materialize("server-routes", "express-prefix-array");
+    for (file, line) in [
+        ("alpha.js", 3),
+        ("beta.js", 4),
+        ("nested.js", 5),
+        ("named.js", 4),
+    ] {
+        let report = analyze_project(fixture.path(), None, &[file.to_owned()]).unwrap();
+        let warnings: Vec<_> = report
+            .diagnostics
+            .iter()
+            .map(|d| (d.line, d.message.as_str()))
+            .collect();
+        assert_eq!(
+            warnings,
+            [(line, "Cannot resolve CommonJS mount prefix")],
+            "{file}"
+        );
+    }
+    let report = analyze_project(fixture.path(), None, &[]).unwrap();
+    assert_eq!(report.diagnostics.len(), 4);
+    assert!(report.routes.iter().any(|r| r.raw_path == "/guarded"));
+    assert!(report.routes.iter().any(|r| r.raw_path == "/inline"));
+}
+
+#[test]
 fn commonjs_arrays_plugin_receivers_and_required_prefixes() {
     let fixture = super::saved_fixture::materialize("server-routes", "express-required");
     let root = fixture.path();

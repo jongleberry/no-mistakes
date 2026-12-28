@@ -43,10 +43,10 @@ fn resolve(
             (&i.specifier, &i.imported)
         } else {
             match file.visits.as_ref()?.bindings.get(&name)? {
-                // The producer describes a callable, never the value it built.
-                Binding::Function(options) => {
-                    return (!called).then(|| Value::Function(options.clone()))
-                }
+                // A call must lead to a Playwright test. Neither the producer
+                // nor a returned object proves what the imported receiver does.
+                Binding::Function(_) | Binding::Object(_) if called => return None,
+                Binding::Function(options) => return Some(Value::Function(options.clone())),
                 Binding::Object(overrides) => {
                     return Some(if *overrides {
                         Value::Override

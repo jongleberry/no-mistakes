@@ -466,10 +466,10 @@ fn imported_factories_keep_middleware_separate_from_suite_options() {
         "{report}"
     );
     let warnings = report["warnings"].as_array().unwrap();
-    assert_eq!(warnings.len(), 2);
-    for (warning, file) in warnings.iter().zip(["built", "custom"]) {
-        let prefix = format!("specs/{file}.spec.ts:");
-        assert!(warning.as_str().unwrap().starts_with(&prefix));
+    assert_eq!(warnings.len(), 3);
+    let uses = ["suite", "custom", "returned"];
+    for (warning, name) in warnings.iter().zip(uses) {
+        assert!(warning.as_str().unwrap().contains(&format!("{name}.use")));
     }
     assert_eq!(
         report["routes"][0]["possibleTests"],

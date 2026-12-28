@@ -22,3 +22,8 @@ export const harmless = function () {
 export function configurable(name: string) {
   return base.extend({ name })
 }
+
+const receiver = { use: (_options: unknown) => {} }
+export function createReceiver() {
+  return receiver
+}

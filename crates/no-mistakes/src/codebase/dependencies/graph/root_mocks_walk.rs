@@ -90,10 +90,21 @@ impl DepGraph {
         max_depth: Option<usize>,
         runtime: Option<&TestRuntimeEdges>,
     ) -> std::collections::BTreeSet<PathBuf> {
+        self.import_sources_excluding(roots, max_depth, runtime, &[])
+    }
+
+    #[doc(hidden)]
+    pub fn import_sources_excluding(
+        &self,
+        roots: &[NodeId],
+        max_depth: Option<usize>,
+        runtime: Option<&TestRuntimeEdges>,
+        preloaded_mocks: &[PathBuf],
+    ) -> std::collections::BTreeSet<PathBuf> {
         let mut groups: FxHashMap<Vec<&Path>, Vec<NodeId>> = fx_map();
         for root in roots {
             let Some(file) = root.as_file() else { continue };
-            let mut blocked = Vec::new();
+            let mut blocked: Vec<_> = preloaded_mocks.iter().map(PathBuf::as_path).collect();
             if let Some(boundaries) = self.root_mock_boundaries.get(file) {
                 blocked.extend(boundaries.blocked.iter().map(PathBuf::as_path));
                 if let Some(overlay) = runtime {

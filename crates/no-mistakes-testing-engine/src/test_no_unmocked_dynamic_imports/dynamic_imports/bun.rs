@@ -1,5 +1,6 @@
 mod callbacks;
 mod execution;
+mod factory;
 mod references;
 mod scope;
 mod wrappers;
@@ -16,6 +17,7 @@ pub struct Bun {
     pub discarded: std::collections::HashSet<String>,
     pub unread: Vec<usize>,
     pub registrations: Vec<Registration>,
+    pub factories: Vec<factory::Factory>,
     pub uses: std::collections::BTreeMap<String, Vec<Vec<u32>>>,
     pub loader_calls: std::collections::BTreeMap<String, Vec<LoaderCall>>,
     pub direct: std::collections::BTreeMap<u32, Vec<Vec<u32>>>,
@@ -117,6 +119,7 @@ impl Bun {
                 return;
             }
         }
+        self.factories.push(factory::inspect(call, name.clone()));
         for site in execution::sites(semantic, call.node_id.get(), call.span.end) {
             self.registrations.push(Registration {
                 name: name.clone(),

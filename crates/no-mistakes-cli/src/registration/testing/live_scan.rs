@@ -1,5 +1,6 @@
 //! Reject directory enumeration of the live repository reachable from test roots.
 mod assets;
+mod bun;
 mod enumerators;
 mod evaluate;
 mod findings;
@@ -14,7 +15,7 @@ mod rust;
 mod subprocess;
 
 use anyhow::Result;
-use no_mistakes_core::codebase::rules::call_policy::{expand_roots, site_source_node, SharedRoots};
+use no_mistakes_core::codebase::rules::call_policy::{site_source_node, SharedRoots};
 use no_mistakes_core::codebase::rules::rule_set::{
     LiveScanGraphRequest, TestNoLiveRepositoryScanRule,
 };
@@ -51,6 +52,8 @@ fn check_with_graph(request: LiveScanGraphRequest<'_>) -> Result<AnalysisDiagnos
     let root = no_mistakes_core::codebase::ts_resolver::normalize_path(root);
     let mut diagnostics = AnalysisDiagnostics::default();
     let mut asset_paths = assets::AssetPaths::new(&root);
+    let mut bun = None;
+    let empty = bun::Catalog::default();
     for application in config.rule_applications(RULE_ID) {
         let options: Options = application.try_rule_options()?;
         options.validate()?;
@@ -58,7 +61,22 @@ fn check_with_graph(request: LiveScanGraphRequest<'_>) -> Result<AnalysisDiagnos
             continue;
         }
         let target_roots = target_roots(&root, config, application);
-        let (roots, root_files) = expand_roots(SharedRoots {
+        let catalog = if options.roots.is_none() {
+            if bun.is_none() {
+                bun = Some(bun::Catalog::prepare(
+                    &root,
+                    config,
+                    facts,
+                    graph,
+                    &resolution,
+                    graph_files,
+                )?);
+            }
+            bun.as_ref().unwrap_or(&empty)
+        } else {
+            &empty
+        };
+        let (roots, root_files) = SharedRoots {
             rule: RULE_ID,
             root: &root,
             roots: options.roots.as_ref(),
@@ -67,15 +85,25 @@ fn check_with_graph(request: LiveScanGraphRequest<'_>) -> Result<AnalysisDiagnos
             vitest,
             graph_files,
             target_roots: &target_roots,
-        })?;
+        }
+        .with_default_files(&catalog.files)?;
         let policy = config.effective_rule_analysis(application)?.unanalyzable;
-        let selected = owned::setups::ConfiguredSetups::new(&root, vitest, &root_files);
+
         let mut callers = findings::CallerFindings::default();
-        for (setups, roots, root_files) in
-            selected.groups(graph, &resolution, graph_files, roots, root_files)
-        {
+        for (setups, roots, root_files, cuts) in catalog.groups(
+            &root,
+            vitest,
+            graph,
+            &resolution,
+            graph_files,
+            (roots, root_files),
+        ) {
+            if cuts.gap {
+                diagnostics.unanalyzable(policy, bun::gap(&root, &root_files[0], application));
+                continue;
+            }
             let mut scope = trace("test-no-live-repository-scan.reachability", || {
-                reachable::sources(graph, &roots, &root_files, graph_files, &setups)
+                reachable::sources(graph, &roots, &root_files, graph_files, &setups, &cuts)
             })?;
             setups.report_gaps(&scope.files, &mut diagnostics, policy);
             let filter = path_filter::RulePathFilter::new(&root, config, application)?;

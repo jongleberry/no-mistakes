@@ -79,6 +79,7 @@ fn for_config(root: &Path, config: &NoMistakesConfig) -> Option<Arc<ArgumentFact
 /// `graph.call_arguments` demand from another consumer remains authoritative.
 #[doc(hidden)]
 pub fn configure_argument_facts(root: &Path, config: &NoMistakesConfig, plan: &mut CheckFactPlan) {
+    plan.dynamic_imports |= super::super::test_no_live_repository_scan::uses_default_roots(config);
     let requested = for_config(root, config);
     plan.forbidden_call_arguments =
         ArgumentFactScope::merge(plan.forbidden_call_arguments.as_ref(), requested.as_ref());

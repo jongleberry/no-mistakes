@@ -56,7 +56,7 @@ fn runtime_deps_with_cuts(
     files
 }
 
-pub(super) fn resolve_loads(
+pub(in super::super) fn resolve_loads(
     specifiers: &[String],
     file: &Path,
     resolver: &dyn no_mistakes_core::codebase::ts_resolver::ImportResolution,

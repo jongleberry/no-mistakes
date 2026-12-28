@@ -1,4 +1,4 @@
-//! Call sources a Vitest root executes: its calls plus module scope of everything it imports.
+//! Call sources a test root executes: its calls plus module scope of everything it imports.
 use no_mistakes_core::codebase::dependencies::graph::{
     CallRoot, DepGraph, EdgeKind, NodeId, TestRuntimeCalls,
 };
@@ -12,12 +12,14 @@ pub(super) fn sources(
     root_files: &[PathBuf],
     graph_files: &[PathBuf],
     setups: &super::owned::setups::ConfiguredSetups,
+    cuts: &super::bun::Cuts,
 ) -> anyhow::Result<Scope> {
-    let setup_files: Vec<PathBuf> = setups
+    let mut setup_files: Vec<PathBuf> = setups
         .setup_files()
         .unwrap_or_default()
         .into_iter()
         .collect();
+    setup_files.extend_from_slice(&cuts.preloads);
     let config_roots = setups
         .config_files()
         .map(|files| files.into_iter().collect::<Vec<_>>());
@@ -37,7 +39,16 @@ pub(super) fn sources(
         Some(runtime.unwrap_or_else(|| graph.test_runtime_overlay())),
     )?;
     // Each imported module runs its top level unless the root mocks it.
-    let mut test_modules = module_files(graph, runtime, root_files);
+    let entries: Vec<_> = root_files.iter().map(NodeId::file).collect();
+    let mut test_modules: FxHashSet<_> = graph
+        .import_sources_excluding(
+            &entries,
+            None,
+            Some(runtime.unwrap_or_else(|| graph.test_runtime_overlay())),
+            &cuts.blocked,
+        )
+        .into_iter()
+        .collect();
     for file in root_files {
         test_modules.remove(file);
     }
@@ -61,10 +72,23 @@ pub(super) fn sources(
     if let Some(globals) = setups.global_setup_files() {
         gate_roots.extend(globals);
     }
-    let test_closure = module_files(graph, runtime, &gate_roots);
-    let calls = runtime
+    let test_closure = if cuts.blocked.is_empty() {
+        module_files(graph, runtime, &gate_roots)
+    } else {
+        // A preload cuts the entire dependency subtree on the test side.
+        test_modules
+            .iter()
+            .chain(root_files)
+            .chain(&setup_modules)
+            .cloned()
+            .collect()
+    };
+    let mut calls = runtime
         .unwrap_or_else(|| graph.test_runtime_overlay())
         .calls(graph, &test_closure, &all);
+    if let [file] = root_files {
+        calls.suppress_sites(graph, file, &cuts.sites);
+    }
     // Keep called functions available for the vi.mock parameter-provenance advisory.
     let sources = calls.sources(graph, &all);
     let mut files: FxHashSet<PathBuf> = root_files.iter().cloned().collect();

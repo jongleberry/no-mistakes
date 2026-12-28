@@ -46,3 +46,38 @@ fn conditional_import_check_json_snapshot() {
 
 #[path = "cli_check_rules_test_no_live_repository_scan_dual_export.rs"]
 mod dual_export;
+
+#[test]
+fn bun_live_scan_execution_order() {
+    let root =
+        crate::check_json_snapshot::rules_path("test-no-live-repository-scan", "bun-runtime", "");
+    let report = crate::check_json_snapshot::assert_saved_fixture_report(
+        "bun_live_scan_execution_order",
+        &[
+            ("all", root.clone(), root.join(".no-mistakes.yml")),
+            ("mocked", root.clone(), root.join("ignore.yml")),
+        ],
+        &[],
+        &[],
+    );
+    let findings = report["all"]["report"]["rules"].as_array().unwrap();
+    let locations: Vec<_> = findings
+        .iter()
+        .map(|finding| {
+            (
+                finding["file"].as_str().unwrap(),
+                finding["line"].as_u64().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        locations,
+        [
+            ("control.ts", 2),
+            ("eager.ts", 2),
+            ("early.ts", 2),
+            ("maybe.test.ts", 1)
+        ]
+    );
+    assert_eq!(report["mocked"]["exitCode"], 0);
+}

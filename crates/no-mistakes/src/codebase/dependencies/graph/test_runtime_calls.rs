@@ -132,6 +132,22 @@ fn runtime_call_overlay(
 }
 
 impl TestRuntimeCalls {
+    /// Earlier calls can still retain the same caller-to-callee edge.
+    #[doc(hidden)]
+    pub fn suppress_sites(&mut self, graph: &DepGraph, file: &Path, offsets: &[u32]) {
+        if !offsets.is_empty() {
+            let Some(indices) = graph.call_sites_by_file.get(file) else {
+                return;
+            };
+            for index in indices.clone() {
+                if offsets.contains(&graph.resolved_call_sites[index].offset) {
+                    self.sites.insert(index, Vec::new());
+                }
+            }
+            self.overlay = runtime_call_overlay(graph, &self.sites);
+        }
+    }
+
     // External targets such as node:fs carry selector metadata without
     // producing repository edges. Classify them at the projected occurrence.
     #[doc(hidden)]

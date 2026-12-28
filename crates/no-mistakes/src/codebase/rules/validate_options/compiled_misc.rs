@@ -81,14 +81,14 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         },
     ),
     (rules::test_email_domain_policy::RULE_ID, |rule, _| {
-        rule.strict_rule_options::<rules::test_email_domain_policy::Options>()?
+        rule.strict_rule_options::<no_mistakes_testing_engine::test_email_domain_policy::Options>()?
             .validate()
     }),
     (rules::test_fixture_size_cap::RULE_ID, |rule, _| {
-        rules::test_fixture_size_cap::compile_options(&rule.strict_rule_options()?).map(drop)
+        (rules::rule_set::testing().test_fixture_size_cap.validate)(rule)
     }),
     (rules::test_no_dependency_pins::RULE_ID, |rule, _| {
-        rules::test_no_dependency_pins::compile_options(&rule.strict_rule_options()?).map(drop)
+        (rules::rule_set::testing().test_no_dependency_pins.validate)(rule)
     }),
     (rules::test_no_live_repository_scan::RULE_ID, |rule, _| {
         let options: rules::test_no_live_repository_scan::config::Options =
@@ -102,9 +102,8 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         .map(drop)
     }),
     (rules::vitest_project_policy::RULE_ID, |rule, context| {
-        rule.strict_rule_options::<rules::vitest_project_policy::options::Options>()?
+        rule.strict_rule_options::<no_mistakes_testing_engine::vitest_project_policy::Options>()?
             .validate_for_config_load(context.root)
-            .map(drop)
     }),
     (rules::version_pin_consistency::RULE_ID, |rule, _| {
         rules::version_pin_consistency::validate_options(&rule.strict_rule_options()?).map(drop)

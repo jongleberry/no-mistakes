@@ -1625,6 +1625,7 @@ dependencies = [
  "no-mistakes-rules-actions",
  "no-mistakes-rules-quality",
  "no-mistakes-rules-queues",
+ "no-mistakes-rules-testing",
  "no-mistakes-rules-tsconfig-gate",
  "no-mistakes-ts-analysis",
  "no-mistakes-ts-facts",
@@ -2234,6 +2235,7 @@ dependencies = [
  "regex",
  "rustc-hash",
  "serde",
+ "serde_json",
  "syn 3.0.10",
  "tree-sitter",
 ]

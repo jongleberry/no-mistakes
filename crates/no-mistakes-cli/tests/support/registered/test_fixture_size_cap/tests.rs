@@ -80,7 +80,7 @@ fn configured_each_calls_message_and_suppression() {
     let root = saved("fixture", "suppressed");
     let config = load_v2_config(&root, Some(&saved("configs", "policy.yml"))).unwrap();
     let files = discover_files(&root, &[]);
-    let sources = super::super::source_store_for_files(&files);
+    let sources = super::source_store_for_files(&files);
     let deferred =
         super::check_with_files_and_sources(&root, &config, &files, &sources, true, None).unwrap();
     let applied =

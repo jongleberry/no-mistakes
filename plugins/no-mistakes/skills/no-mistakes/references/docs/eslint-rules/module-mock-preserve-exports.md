@@ -89,6 +89,8 @@ A computed identifier key on a framework alias is not a method name: `const { [n
 ## Suppression
 
 ```ts
+// test/payments.test.ts
+import { vi } from "vitest";
 // eslint-disable-next-line no-mistakes/module-mock-preserve-exports -- isolated module contract test
 vi.mock("@app/payments", () => ({ charge: vi.fn() }));
 ```

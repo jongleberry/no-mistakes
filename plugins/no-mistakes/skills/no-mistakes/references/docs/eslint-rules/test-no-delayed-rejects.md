@@ -180,8 +180,12 @@ await check(update).rejects.toThrow();
 ## Suppression
 
 ```ts
-// eslint-disable-next-line no-mistakes/test-no-delayed-rejects -- operation cannot reject before this barrier
-await expect(update).rejects.toThrow();
+async function rejectsWhenLocked() {
+  const update = updateCommunityAgentPrompt(input);
+  await releaseLock();
+  // eslint-disable-next-line no-mistakes/test-no-delayed-rejects -- operation cannot reject before this barrier
+  await expect(update).rejects.toThrow();
+}
 ```
 
 `no-mistakes-disable-line`, `no-mistakes-disable-next-line`, and

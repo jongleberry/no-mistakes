@@ -1,6 +1,6 @@
 <!-- Copied from docs/development/heap-profiling.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
 
-<!-- cspell:ignore rustup rustc heaptrack unprofiled -->
+<!-- cspell:ignore rustup rustc heaptrack unprofiled jemalloc -->
 
 # Heap profiling
 
@@ -31,6 +31,12 @@ the build identity even though release optimization remains enabled.
 
 ## Linux: heaptrack
 
+On x86-64 Linux with glibc, the default CLI uses jemalloc. Heaptrack can
+miss Rust allocations made through this allocator. For allocation stacks,
+build a separate profiling binary with the system allocator by adding
+`--no-default-features --features mermaid-validation` to the build above.
+Record the allocator change and use the default build for production timing.
+
 Install [KDE heaptrack](https://github.com/KDE/heaptrack) using your system's
 package manager. From the analyzer checkout, replace `/path/to/project` with the
 repository being analyzed and retain its intended check profile and arguments:
@@ -38,10 +44,14 @@ repository being analyzed and retain its intended check profile and arguments:
 ```sh
 heaptrack target/release/no-mistakes check \
   --root /path/to/project --jobs 1 --verbose-timings --format json \
-  > /tmp/no-mistakes-check.json 2> /tmp/no-mistakes-profile.stderr
+  > no-mistakes-profile.log 2> no-mistakes-profile.stderr
 ```
 
-Heaptrack prints the recording location and analysis command. Follow that
+Heaptrack writes progress messages and the recording location to stdout
+alongside the CLI report. If you need JSON for a parser, run the same
+command without the `heaptrack` prefix and save stdout separately.
+
+Find the analysis command in `no-mistakes-profile.log`. Follow that
 command, including any preprocessing requested by the installed version, then
 open the recording with `heaptrack_gui` or inspect it with `heaptrack_print`.
 Review allocation stacks, peak consumers and temporary allocations. Repeat with

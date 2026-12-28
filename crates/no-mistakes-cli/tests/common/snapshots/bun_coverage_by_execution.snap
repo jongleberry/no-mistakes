@@ -2,6 +2,36 @@
 source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
 ---
 {
+  "chain": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "b.ts",
+          "import": "./dep",
+          "line": 1,
+          "message": "dynamic import dependency `dep.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const load = import(\"./dep\");",
+          "target": "dep.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "helper": {
     "exitCode": 1,
     "report": {
@@ -177,6 +207,36 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "preload-cut": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "b.ts",
+          "import": "./dep",
+          "line": 1,
+          "message": "dynamic import dependency `dep.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const load = import(\"./dep\");",
+          "target": "dep.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "preload-ignore": {
     "exitCode": 0,
     "report": {
@@ -186,6 +246,36 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "warnings": []
+    }
+  },
+  "preload-order": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "early.ts",
+          "import": "./dep",
+          "line": 1,
+          "message": "dynamic import dependency `dep.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const load = import(\"./dep\");",
+          "target": "dep.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -220,6 +310,43 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "Cannot determine Bun retry options. Use an unchanged local object with a numeric retry count at or below 0.",
           "rule": "test-no-retries",
           "sourceLine": "test(\"dynamic\", () => {}, dynamic);",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-retries"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "retry-alias": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sample.test.ts",
+          "line": 5,
+          "message": "Cannot determine Bun retry options. Use an unchanged local object with a numeric retry count at or below 0.",
+          "rule": "test-no-retries",
+          "sourceLine": "test(\"alias\", run, options);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "sample.test.ts",
+          "line": 6,
+          "message": "Cannot determine Bun retry options. Use an unchanged local object with a numeric retry count at or below 0.",
+          "rule": "test-no-retries",
+          "sourceLine": "test(\"direct\", run, importedOptions);",
           "target": "unanalyzable"
         }
       ],
@@ -272,6 +399,36 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "warnings": []
+    }
+  },
+  "suites": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sample.test.ts",
+          "import": "./other",
+          "line": 4,
+          "message": "dynamic import dependency `other.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import(\"./other\");",
+          "target": "other.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
       "warnings": []
     }
   },

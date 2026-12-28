@@ -19,8 +19,20 @@ pub(super) fn collect(
     defer_suppression: bool,
 ) -> Result<ReachableResult> {
     let mut traversal = mocks.clone();
+    traversal.retain(|path| !delayed.preloaded.contains(path));
+    delayed
+        .cuts
+        .retain(|path| !delayed.preloaded.contains(path));
     delayed.retain_exclusive(&ctx, test_file);
     traversal.extend(delayed.cuts.iter().cloned());
+    // A test path alone does not identify the preload closure.
+    let local;
+    let cache = if delayed.preloaded.is_empty() {
+        dependency_cache
+    } else {
+        local = DashMap::new();
+        &local
+    };
     reachable::collect(
         &Adapter {
             ctx,
@@ -34,7 +46,7 @@ pub(super) fn collect(
         },
         test_file,
         &traversal,
-        dependency_cache,
+        cache,
         defer_suppression,
     )
 }
@@ -49,7 +61,7 @@ struct Adapter<'a> {
 impl reachable::Host for Adapter<'_> {
     type Report = ReachableResult;
     fn dependencies(&self, file: &Path, mocks: &HashSet<PathBuf>) -> Vec<PathBuf> {
-        if mocks.is_empty() {
+        let mut files = if mocks.is_empty() {
             runtime_deps(
                 self.ctx.graph,
                 self.ctx.runtime,
@@ -64,7 +76,13 @@ impl reachable::Host for Adapter<'_> {
                 self.ctx.file_universe,
                 mocks,
             )
+        };
+        if !self.delayed.preloaded.is_empty() {
+            files.extend(self.delayed.preloaded.iter().cloned());
+            files.sort_unstable();
+            files.dedup();
         }
+        files
     }
     fn selected(&self, file: &Path) -> bool {
         no_mistakes_core::codebase::dependencies::extract::is_indexable(file)
@@ -145,36 +163,5 @@ impl reachable::Host for Adapter<'_> {
             result,
             evaluate_timing(&mut check_context, import, coverage, &self.delayed.gaps),
         );
-    }
-}
-
-impl super::Delayed {
-    // An independent static or transitive path can still run the initializer.
-    fn retain_exclusive(&mut self, ctx: &ReachableContext<'_>, test: &Path) {
-        use no_mistakes_core::codebase::dependencies::graph::{EdgeKind, NodeId};
-        if self.cuts.is_empty() {
-            return;
-        }
-        let edges = ctx.graph.test_runtime_edges(ctx.runtime.map(|r| r.0));
-        let reachable = runtime_deps_excluding_mocks(
-            ctx.graph,
-            ctx.runtime,
-            test.to_owned(),
-            ctx.file_universe,
-            &self.cuts,
-        )
-        .into_iter()
-        .collect::<HashSet<_>>();
-        self.cuts.retain(|path| {
-            edges
-                .reverse_neighbors(&NodeId::file(path))
-                .is_some_and(|neighbors| {
-                    neighbors.iter().all(|(node, kind)| match node.as_file() {
-                        Some(file) if file == test => *kind == EdgeKind::DynamicImport,
-                        Some(file) => !reachable.contains(file),
-                        None => false,
-                    })
-                })
-        });
     }
 }

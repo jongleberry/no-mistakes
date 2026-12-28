@@ -6,6 +6,7 @@ use std::collections::HashMap;
 pub(super) struct Registrations {
     pub(super) certain: HashSet<PathBuf>,
     pub(super) possible: Option<HashSet<PathBuf>>,
+    pub(super) preloaded: HashSet<PathBuf>,
     pub(super) before: HashMap<PathBuf, Coverage>,
 }
 
@@ -41,17 +42,36 @@ pub(super) fn collect(
 ) -> Registrations {
     let mut result = Registrations {
         certain: mocks.clone(),
-        possible: Some(super::super::bun::possible_preloads(
+        possible: Some(mocks.clone()),
+        before: HashMap::new(),
+        preloaded: HashSet::new(),
+    };
+    if !super::super::bun::imports_runner(request.shared, file) {
+        result.possible = Some(super::super::bun::possible_preloads(
             request.shared,
             request.setup_files,
             mocks,
             &resolve,
-        )),
-        before: HashMap::new(),
-    };
-    if !super::super::bun::imports_runner(request.shared, file) {
+        ));
         return result;
     }
+    // The setup summary describes the end of preload execution. Replay Bun
+    // registrations below so an earlier dependency sees only prior mocks.
+    for setup in request.setup_files {
+        if let Some(facts) = request
+            .shared
+            .ts
+            .get(setup)
+            .and_then(|ts| ts.dynamic_imports.as_ref())
+        {
+            for target in resolve(&facts.bun.deferred(), setup) {
+                if !request.manual_mocks.contains(&target) {
+                    result.certain.remove(&target);
+                }
+            }
+        }
+    }
+    result.possible = Some(result.certain.clone());
     let mut seen = HashSet::new();
     let mut pending = vec![(file, false)];
     pending.extend(
@@ -67,6 +87,14 @@ pub(super) fn collect(
             continue;
         };
         if !exit {
+            if path == file && !request.setup_files.is_empty() {
+                result
+                    .preloaded
+                    .extend(seen.iter().copied().map(Path::to_owned));
+                for setup in request.setup_files {
+                    result.preloaded.remove(setup);
+                }
+            }
             if !seen.insert(path) {
                 continue;
             }
@@ -79,7 +107,7 @@ pub(super) fn collect(
                 .filter(|i| i.kind == ImportKind::Static)
             {
                 if let Some(target) = request.graph.resolved_import_file(path, &import.specifier) {
-                    if request.visible_files.contains(target) && !mocks.contains(target) {
+                    if request.visible_files.contains(target) && !result.certain.contains(target) {
                         pending.push((target, false));
                     }
                 }

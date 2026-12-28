@@ -28,6 +28,7 @@ pub(super) struct CachedFileFacts {
 pub(super) struct Delayed {
     pub(super) before: std::collections::HashMap<PathBuf, super::checker::Coverage>,
     pub(super) cuts: HashSet<PathBuf>,
+    pub(super) preloaded: HashSet<PathBuf>,
     pub(super) common: Option<super::checker::Coverage>,
     pub(super) by_loader:
         std::collections::HashMap<(PathBuf, u32), Option<super::checker::Coverage>>,
@@ -98,4 +99,42 @@ fn is_under_skipped_dir(ctx: &ReachableContext<'_>, file: &Path) -> bool {
             file,
             ctx.named_roots,
         )
+}
+
+impl Delayed {
+    // An independent static or transitive path can still run the initializer.
+    fn retain_exclusive(&mut self, ctx: &ReachableContext<'_>, test: &Path) {
+        use no_mistakes_core::codebase::dependencies::graph::{EdgeKind, NodeId};
+        if self.cuts.is_empty() {
+            return;
+        }
+        let edges = ctx.graph.test_runtime_edges(ctx.runtime.map(|r| r.0));
+        // Restoring one real module can expose another candidate's importer.
+        loop {
+            let prior = self.cuts.len();
+            let reachable = super::runtime::runtime_deps_excluding_mocks(
+                ctx.graph,
+                ctx.runtime,
+                test.to_owned(),
+                ctx.file_universe,
+                &self.cuts,
+            )
+            .into_iter()
+            .collect::<HashSet<_>>();
+            self.cuts.retain(|path| {
+                edges
+                    .reverse_neighbors(&NodeId::file(path))
+                    .is_some_and(|neighbors| {
+                        neighbors.iter().all(|(node, kind)| match node.as_file() {
+                            Some(file) if file == test => *kind == EdgeKind::DynamicImport,
+                            Some(file) => !reachable.contains(file),
+                            None => false,
+                        })
+                    })
+            });
+            if self.cuts.len() == prior || self.cuts.is_empty() {
+                break;
+            }
+        }
+    }
 }

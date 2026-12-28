@@ -61,10 +61,10 @@ impl<'ast> Collector<'_, 'ast> {
         };
         let start = self.locations.len();
         let state = self.bun_options_override(options, choices);
-        if options.as_expression().is_some_and(|expr| {
-            matches!(unwrap_ts_wrappers(expr), Expression::Identifier(_))
-                && !matches!(self.resolve_const(expr), Expression::Identifier(_))
-        }) {
+        if options
+            .as_expression()
+            .is_some_and(|expr| matches!(unwrap_ts_wrappers(expr), Expression::Identifier(_)))
+        {
             let unread = Shape::UnreadRetry("Bun retry", crate::test_reliability::Position::Test);
             for location in &mut self.locations[start..] {
                 if matches!(

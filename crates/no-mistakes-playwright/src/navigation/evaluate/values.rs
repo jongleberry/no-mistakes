@@ -26,6 +26,7 @@ pub(super) enum Value {
     Module(FileId),
     /// Playwright's `page`, or a value declared as one.
     Page,
+    Playwright(super::playwright::Handle),
     /// Playwright's `Page` or `Frame` type.
     PageType,
     MergeTests,

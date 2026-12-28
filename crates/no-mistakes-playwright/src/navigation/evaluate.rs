@@ -20,6 +20,7 @@ mod instances;
 mod members;
 mod modules;
 mod navigations;
+mod playwright;
 mod registration;
 mod setters;
 mod snapshot;

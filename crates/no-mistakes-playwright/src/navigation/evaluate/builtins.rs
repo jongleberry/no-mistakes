@@ -36,7 +36,7 @@ impl Evaluator<'_> {
                 Some(Values::one(Value::Test(TestCall::Run, Some(site))))
             }
             "skip" | "fixme" | "afterEach" | "afterAll" => Some(Values::one(Value::Unknown)),
-            _ => None,
+            _ => self.playwright_call(site, objects, name, arguments),
         }
     }
 

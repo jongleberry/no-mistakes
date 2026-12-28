@@ -1,0 +1,7 @@
+imports:
+  - control.yml
+  - intermediate.yml
+  - ambiguous.yml
+  - other.yml
+services:
+  duplicate: { abstract: true }

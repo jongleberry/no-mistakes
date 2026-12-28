@@ -1,25 +1,27 @@
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, OnceLock, Weak};
 
 pub(crate) struct SignalRegistry {
-    groups: Mutex<BTreeSet<i32>>,
+    groups: Mutex<BTreeMap<i32, Arc<()>>>,
 }
 
 impl SignalRegistry {
     pub(crate) fn new() -> Self {
         Self {
-            groups: Mutex::new(BTreeSet::new()),
+            groups: Mutex::new(BTreeMap::new()),
         }
     }
 
     pub(crate) fn register(self: &Arc<Self>, process_group: i32) -> GroupRegistration {
+        let token = Arc::new(());
         self.groups
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .insert(process_group);
+            .insert(process_group, Arc::clone(&token));
         GroupRegistration {
             registry: Arc::clone(self),
             process_group,
+            token,
         }
     }
 
@@ -30,7 +32,7 @@ impl SignalRegistry {
             .groups
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        for &group in groups.iter() {
+        for &group in groups.keys() {
             send(group);
         }
     }
@@ -39,15 +41,35 @@ impl SignalRegistry {
 pub(crate) struct GroupRegistration {
     registry: Arc<SignalRegistry>,
     process_group: i32,
+    token: Arc<()>,
+}
+
+impl GroupRegistration {
+    // SIGKILL can release an auto-reaped leader immediately. Only one of
+    // direct cleanup and the deadline sweep can claim a registration. A
+    // late drop must not remove a newer registration for the same number.
+    // Hold the lock through delivery so the watchdog cannot exit the
+    // parent between removing the registration and killing its group.
+    pub(super) fn finish<T>(&self, send: impl FnOnce() -> T) -> Option<T> {
+        let mut groups = self
+            .registry
+            .groups
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if groups
+            .get(&self.process_group)
+            .is_some_and(|token| Arc::ptr_eq(token, &self.token))
+        {
+            groups.remove(&self.process_group);
+            return Some(send());
+        }
+        None
+    }
 }
 
 impl Drop for GroupRegistration {
     fn drop(&mut self) {
-        self.registry
-            .groups
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .remove(&self.process_group);
+        self.finish(|| ());
     }
 }
 
@@ -103,7 +125,13 @@ pub(super) fn terminate_registered_groups() {
         .as_ref()
         .and_then(Weak::upgrade);
     if let Some(registry) = registry {
-        registry.for_each_group(|group| forward_signal(group, nix::libc::SIGKILL));
+        let mut groups = registry
+            .groups
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        for group in std::mem::take(&mut *groups).into_keys() {
+            forward_signal(group, nix::libc::SIGKILL);
+        }
     }
 }
 

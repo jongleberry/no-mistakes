@@ -36,7 +36,15 @@ impl ParentSignalForwardingGuard {
     }
 }
 
+#[cfg(unix)]
+#[path = "process_tree/unix.rs"]
+mod unix;
+
 pub(crate) struct ProcessTree {
+    #[cfg(unix)]
+    group: i32,
+    #[cfg(unix)]
+    leader: Option<unix::Leader>,
     #[cfg(unix)]
     registration: Option<signals::GroupRegistration>,
     #[cfg(windows)]
@@ -44,13 +52,6 @@ pub(crate) struct ProcessTree {
 }
 
 impl ProcessTree {
-    #[cfg(unix)]
-    pub(crate) fn attach(child: &std::process::Child) -> Self {
-        let process_group = child.id() as i32;
-        let registration = signals::register_process_group(process_group);
-        Self { registration }
-    }
-
     #[cfg(windows)]
     pub(crate) fn attach(child: &std::process::Child) -> std::io::Result<Self> {
         use std::os::windows::io::AsRawHandle;
@@ -108,14 +109,8 @@ impl ProcessTree {
     pub(crate) fn terminate(&self, child: &mut std::process::Child) -> std::io::Result<()> {
         #[cfg(unix)]
         {
-            use nix::sys::signal::{killpg, Signal};
-            use nix::unistd::Pid;
-
-            let group = child.id() as i32;
-            if !super::wait::owns_leader(group) {
-                return Ok(());
-            }
-            classify_killpg_result(killpg(Pid::from_raw(group), Signal::SIGKILL))
+            let _ = child;
+            self.terminate_group()
         }
         #[cfg(windows)]
         {
@@ -142,8 +137,8 @@ pub(crate) fn terminate_registered_groups() {
 }
 
 /// Maps a `killpg` outcome to the `terminate()` contract: success and "the
-/// process group is already gone" (`ESRCH`, the overwhelmingly common case —
-/// the child already exited) both count as a successful termination; any
+/// process group is already gone" (`ESRCH`) both count as successful
+/// termination. An exited but unreaped leader still reserves its group. Any
 /// other signal-delivery failure (e.g. `EPERM`) surfaces as an `io::Error`
 /// preserving the OS error code. Split out as a pure function — separate
 /// from the syscall itself — so this mapping is unit-testable with a

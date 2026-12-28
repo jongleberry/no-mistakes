@@ -96,6 +96,48 @@ fn calls_leave_the_sigchld_disposition() {
     );
 }
 
+fn assert_descendant_stopped(name: &str, run: impl FnOnce(&mut Command)) {
+    use std::io::Read;
+    use std::os::fd::AsRawFd;
+    use std::os::unix::net::UnixStream;
+    use std::os::unix::process::CommandExt;
+
+    let directory = tempfile::tempdir().unwrap();
+    let log = directory.path().join("descendant");
+    let fixture = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/invocation/child-output/background.sh");
+    let (mut reader, writer) = UnixStream::pair().unwrap();
+    let mut command = Command::new("sh");
+    command.arg(fixture).arg(&log);
+    // SAFETY: only the child clears close-on-exec on its own socket copy.
+    // fcntl is async-signal-safe and the closure owns the descriptor.
+    unsafe {
+        command.pre_exec(move || {
+            if libc::fcntl(writer.as_raw_fd(), libc::F_SETFD, 0) == -1 {
+                return Err(io::Error::last_os_error());
+            }
+            Ok(())
+        });
+    }
+    run(&mut command);
+    drop(command);
+    let pid = std::fs::read_to_string(log).unwrap();
+    assert!(pid.trim().parse::<u32>().is_ok());
+    // EOF observes exit even when the orphan is waiting for init to reap it.
+    reader
+        .set_read_timeout(Some(Duration::from_secs(1)))
+        .unwrap();
+    assert_eq!(
+        reader.read(&mut [0]).unwrap_or_else(|error| {
+            panic!(
+                "{name}: descendant {} kept its socket open: {error}",
+                pid.trim()
+            )
+        }),
+        0
+    );
+}
+
 fn a_host_that_ignores_sigchld_gets_the_wait_error_body() {
     set_sigchld(SigHandler::SigIgn);
     let _deadline = install_test_deadline(Duration::from_secs(8)).unwrap();
@@ -103,7 +145,18 @@ fn a_host_that_ignores_sigchld_gets_the_wait_error_body() {
         // The kernel discards the status, so the wait cannot succeed.
         let error = call(&mut running_child()).unwrap_err();
         assert_eq!(error.raw_os_error(), Some(libc::ECHILD), "{name}: {error}");
+        assert_descendant_stopped(name, |command| {
+            let error = call(command).unwrap_err();
+            assert_eq!(error.raw_os_error(), Some(libc::ECHILD), "{name}: {error}");
+        });
     }
+    let _forwarder = super::ParentSignalForwardingGuard::install(true).unwrap();
+    assert_descendant_stopped("deadline forwarding", |command| {
+        let (mut child, tree) = super::spawn_group(command).unwrap();
+        assert_eq!(child.wait().unwrap_err().raw_os_error(), Some(libc::ECHILD));
+        super::process_tree::terminate_registered_groups();
+        tree.terminate(&mut child).unwrap();
+    });
 }
 
 #[test]

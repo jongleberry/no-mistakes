@@ -6,7 +6,7 @@
 //! child's own `write()` once the OS pipe buffer fills too — no unbounded
 //! buffer is ever held on either side.
 
-use super::process_tree::{configure_process_group, ProcessTree};
+use super::process_tree::ProcessTree;
 use super::{fold_cleanup_error, receive_reader, PipeReader, CLEANUP_TIMEOUT};
 use crate::invocation::deadline::remaining_timeout;
 use drain::drain_lines;
@@ -60,20 +60,7 @@ pub fn stream_command_lines(
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-    configure_process_group(command);
-    let mut child = command.spawn()?;
-
-    #[cfg(unix)]
-    let process_tree = ProcessTree::attach(&child);
-    #[cfg(not(unix))]
-    let process_tree = match ProcessTree::attach(&child) {
-        Ok(process_tree) => process_tree,
-        Err(error) => {
-            let _ = child.kill();
-            let _ = super::wait::wait_for(&mut child, CLEANUP_TIMEOUT);
-            return Err(error);
-        }
-    };
+    let (mut child, process_tree) = super::spawn_group(command)?;
 
     let mut stdout = child.stdout.take().expect("child stdout must be piped");
     let stderr = child.stderr.take().expect("child stderr must be piped");

@@ -163,7 +163,7 @@ impl<'ast> Visitor<'ast> for Body<'ast> {
                     && self.aliases.contains_key(n.id.as_str())
                     && !self.lazy.contains(&expr.start()) =>
             {
-                self.read(expr)
+                self.read(expr);
             }
             Expr::Starred(s) if s.ctx == ExprContext::Load => self.read(&s.value),
             Expr::YieldFrom(y) => self.read(&y.value),

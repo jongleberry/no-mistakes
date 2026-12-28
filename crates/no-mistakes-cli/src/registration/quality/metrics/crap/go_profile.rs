@@ -1,5 +1,5 @@
-use super::{read_lcov, relative_slash_path, BTreeMap, LineCoverage, Path, PathBuf, SourceStore};
-use crate::codebase::lang_frontends::go_folder_import_path;
+use super::{relative_slash_path, BTreeMap, LineCoverage, Path, PathBuf, SourceStore};
+use no_mistakes_core::codebase::lang_frontends::go_folder_import_path;
 use std::collections::BTreeSet;
 
 pub(super) fn load(
@@ -66,9 +66,6 @@ impl Paths {
         paths
     }
 
-    // An ancestor manifest can disprove uniqueness, but must never turn a
-    // suffix-only match into credited coverage. Only inspect ancestors whose
-    // intervening directory names agree with the import path.
     fn add_outer_collisions(&mut self, root: &Path, sources: &SourceStore) {
         if self.unresolved.is_empty() {
             return;
@@ -101,7 +98,6 @@ impl Paths {
             unusable.extend(locals.iter().cloned());
             return None;
         }
-        // Without a known match, suffixes flag unusable coverage as before.
         for (offset, _) in file.match_indices('/') {
             if let Some(local) = self.unresolved.get(&file[offset + 1..]) {
                 unusable.insert(local.clone());
@@ -111,7 +107,6 @@ impl Paths {
     }
 }
 
-// Leave at least one component for the module declaration.
 fn module_boundary<'a>(root: &'a Path, mut package: &str) -> Option<&'a Path> {
     let mut boundary = root;
     while let Some((rest, name)) = package.rsplit_once('/') {
@@ -122,4 +117,23 @@ fn module_boundary<'a>(root: &'a Path, mut package: &str) -> Option<&'a Path> {
         package = rest;
     }
     (boundary != root).then_some(boundary)
+}
+
+fn read_lcov(
+    root: &Path,
+    file: &str,
+    sources: &SourceStore,
+    resolve_go: impl FnMut(&str) -> Option<String>,
+) -> Option<Vec<u8>> {
+    let path = sources.validated_regular_path(
+        root,
+        &no_mistakes_core::config::resolve(root, Path::new(file)),
+    )?;
+    match sources.read_path(&path) {
+        Ok(text) => no_mistakes_rules_quality::crap::profiles::as_lcov(&text, resolve_go),
+        Err(error) => error
+            .get_ref()
+            .and_then(|inner| inner.downcast_ref::<std::string::FromUtf8Error>())
+            .map(|invalid| invalid.as_bytes().to_vec()),
+    }
 }

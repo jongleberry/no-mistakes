@@ -10,7 +10,8 @@ use std::sync::Arc;
 mod baseline_scope;
 pub(crate) use baseline_scope::baseline_profiles;
 mod deleted_rows;
-pub(crate) use deleted_rows::DeletedRows;
+#[doc(hidden)]
+pub use deleted_rows::DeletedRows;
 mod exceptions;
 mod exclusions;
 pub use exclusions::findings as unused_exclusions;

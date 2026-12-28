@@ -1,21 +1,24 @@
-use super::super::changed_lines::{changed_lines_cached, ChangedLines, ChangedLinesSpec};
-use crate::codebase::analysis_session::AnalysisSession;
 use anyhow::Result;
+use no_mistakes_core::codebase::analysis_session::AnalysisSession;
+use no_mistakes_core::codebase::rules::changed_lines::{
+    changed_lines_cached, ChangedLines, ChangedLinesSpec,
+};
+use no_mistakes_core::codebase::ts_source::{relative_slash_path, SourceStore};
 use no_mistakes_metrics::FunctionComplexity;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rules_quality::crap::CrapScope;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-pub(super) enum Selection {
+pub(crate) enum Selection {
     Project,
-    /// Each path of `scope.paths` with its index in the option list.
     Files(BTreeMap<PathBuf, usize>),
     Diff(Arc<BTreeMap<String, ChangedLines>>),
 }
 
 impl Selection {
-    pub(super) fn prepare(
+    pub(crate) fn prepare(
         root: &Path,
         scope: &CrapScope,
         paths: &[PathBuf],
@@ -40,7 +43,7 @@ impl Selection {
         })
     }
 
-    pub(super) fn includes_file(&self, path: &str) -> bool {
+    pub(crate) fn includes_file(&self, path: &str) -> bool {
         match self {
             Self::Project => true,
             Self::Files(paths) => paths.contains_key(Path::new(path)),
@@ -54,7 +57,7 @@ impl Selection {
         };
         let matched = files
             .iter()
-            .map(|path| PathBuf::from(crate::codebase::ts_source::relative_slash_path(root, path)))
+            .map(|path| PathBuf::from(relative_slash_path(root, path)))
             .collect::<BTreeSet<_>>();
         requested
             .iter()
@@ -63,20 +66,20 @@ impl Selection {
             .collect()
     }
 
-    pub(super) fn includes(&self, function: &FunctionComplexity) -> bool {
+    pub(crate) fn includes(&self, function: &FunctionComplexity) -> bool {
         self.includes_span(&function.file, function.start_line, function.end_line)
     }
 
     pub(super) fn includes_diagnostic(
         &self,
         root: &Path,
-        sources: &crate::codebase::ts_source::SourceStore,
-        finding: &no_mistakes_rule_kernel::finding::RuleFinding,
+        sources: &SourceStore,
+        finding: &RuleFinding,
     ) -> bool {
         if !matches!(self, Self::Diff(_)) {
             return true;
         }
-        let path = crate::config::resolve(root, Path::new(&finding.file));
+        let path = no_mistakes_core::config::resolve(root, Path::new(&finding.file));
         if path.extension().and_then(std::ffi::OsStr::to_str) != Some("rs") {
             return true;
         }
@@ -109,6 +112,3 @@ impl Selection {
         }
     }
 }
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod tests;

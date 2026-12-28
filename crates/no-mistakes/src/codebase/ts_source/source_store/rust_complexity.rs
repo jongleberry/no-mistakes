@@ -20,7 +20,8 @@ pub(super) struct Slots {
 }
 
 impl SourceStore {
-    pub(crate) fn metric_body_starts(
+    #[doc(hidden)]
+    pub fn metric_body_starts(
         &self,
         path: &Path,
         file: &str,
@@ -60,7 +61,8 @@ impl SourceStore {
         .clone())
     }
 
-    pub(crate) fn rust_complexity(&self, path: &Path, source: &str, file: &str) -> RustComplexity {
+    #[doc(hidden)]
+    pub fn rust_complexity(&self, path: &Path, source: &str, file: &str) -> RustComplexity {
         let slot = once_lock_slot(
             &self.rust_complexity.get_or_init(Slots::default).rust,
             (path.to_path_buf(), file.to_owned()),

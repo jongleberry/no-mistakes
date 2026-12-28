@@ -162,7 +162,8 @@ pub struct CheckFileFacts {
     pub(crate) csp_allowed_origins: Option<Box<dyn Any + Send + Sync>>,
     #[doc(hidden)]
     pub dynamodb_access_safety: Option<Box<dyn Any + Send + Sync>>,
-    pub(crate) complexity: crate::codebase::rules::complexity::CollectedComplexity,
+    #[doc(hidden)]
+    pub complexity: crate::codebase::rules::complexity::CollectedComplexity,
     pub(crate) sql_source_prerequisites: super::SqlSourcePrerequisites,
     pub ts: Arc<TsFileFacts>,
     pub(crate) lint_suppressions: Option<Box<dyn Any + Send + Sync>>,

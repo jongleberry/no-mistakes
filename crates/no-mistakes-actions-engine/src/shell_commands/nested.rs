@@ -108,7 +108,9 @@ pub fn container_command_boundary(command: &Command) -> bool {
     positions::executable_positions(words)
         .into_iter()
         .any(|index| {
-            matches!(words[index].base_name(), "docker" | "podman")
+            words
+                .get(index)
+                .is_some_and(|word| matches!(word.base_name(), "docker" | "podman"))
                 && (positions::container_nested(words, index).is_some()
                     || positions::compose_command(words, index).is_some())
         })

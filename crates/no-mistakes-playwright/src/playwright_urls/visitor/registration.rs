@@ -25,11 +25,13 @@ impl UrlVisitor<'_, '_> {
             receiver: self.scope.symbol_name(id).to_owned(),
             registration: true,
             static_options: false,
+            native: false,
             bare_import: false,
             withheld: true,
             argument: SuiteOptions::Inherit,
             conditional: false,
             suite_path: self.suite_path.clone(),
+            affected_statuses: Vec::new(),
             line: no_mistakes_ts_analysis::text::byte_offset_to_line(
                 self.source,
                 call.span.start as usize,

@@ -3,11 +3,14 @@
 use super::super::{CheckFileFacts, PlaywrightModuleResolution};
 use crate::codebase::ts_source::FileIdMap;
 use std::path::Path;
+mod base;
+pub(super) use base::Base;
 mod bindings;
 pub(in crate::codebase::check_facts) use bindings::has_options;
 use bindings::Binding;
 pub(super) use bindings::{bindings, Bindings};
-use no_mistakes_playwright::playwright_urls::computed::SuiteOptions;
+use no_mistakes_playwright::playwright_urls::{computed::SuiteOptions, SuiteUse};
+use no_mistakes_playwright::test_calls::{TestPolicy, TestStatus};
 
 #[derive(Clone, PartialEq)]
 enum Value {
@@ -25,6 +28,12 @@ mod options;
 use options::linked;
 mod apply;
 
+fn unknown_usage(usage: &SuiteUse, statuses: &[TestStatus]) -> SuiteUse {
+    let mut usage = usage.clone();
+    usage.affected_statuses = statuses.to_vec();
+    usage
+}
+
 pub(super) fn link(
     files: &mut FileIdMap<CheckFileFacts>,
     resolver: &PlaywrightModuleResolution,
@@ -41,15 +50,27 @@ pub(super) fn link(
     let mut bases = Vec::new();
     let mut unknown = Vec::new();
     for usage in &test.suite_uses {
-        if !test.variants.values().any(|v| {
-            v.urls.iter().any(|url| {
+        let mut affected_statuses: Vec<_> = test
+            .variants
+            .values()
+            .flat_map(|variant| variant.urls.iter())
+            .filter(|url| {
                 url.suite_path.starts_with(&usage.suite_path)
                     && no_mistakes_playwright::url::relative_goto(&url.value)
             })
-        }) {
+            .map(|url| url.status)
+            .collect();
+        affected_statuses.sort_unstable();
+        affected_statuses.dedup();
+        if affected_statuses.is_empty() {
             continue;
         }
-        let receiver = resolve(files, resolver, spec, &usage.receiver);
+        let usage = &unknown_usage(usage, &affected_statuses);
+        let receiver = if usage.native {
+            Some(Value::Test(SuiteOptions::Inherit))
+        } else {
+            resolve(files, resolver, spec, &usage.receiver)
+        };
         if usage.registration {
             apply::registration(
                 usage,
@@ -136,8 +157,17 @@ pub(super) fn link(
         .expect("selected test");
     test.suite_bases = bases;
     test.suite_uses = unknown;
-    test.uncertain_visits
-        .extend(test.suite_uses.iter().map(|u| (u.line, u.label())));
+    test.uncertain_visits.extend(
+        test.suite_uses
+            .iter()
+            .filter(|usage| {
+                usage.affects(TestPolicy {
+                    assert_conditional_tests: false,
+                    allow_skipped_tests: false,
+                })
+            })
+            .map(|usage| (usage.line, usage.label())),
+    );
     for variant in test.variants.values_mut() {
         std::sync::Arc::make_mut(variant).urls.retain(|url| {
             !no_mistakes_playwright::url::relative_goto(&url.value)
@@ -153,29 +183,3 @@ fn http_base(text: &str) -> Option<url::Url> {
         .ok()
         .filter(|url| matches!(url.scheme(), "https" | "http"))
 }
-
-pub(super) struct Base {
-    pub path: Vec<u32>,
-    pub url: Option<url::Url>,
-    pub registration: bool,
-    pub uncertain: bool,
-    pub retain_project: bool,
-}
-
-impl Base {
-    fn new(
-        usage: &no_mistakes_playwright::playwright_urls::SuiteUse,
-        url: Option<url::Url>,
-        retain_project: bool,
-    ) -> Self {
-        Self {
-            path: usage.suite_path.clone(),
-            url,
-            registration: usage.registration,
-            uncertain: false,
-            retain_project: retain_project && !usage.static_options && !usage.registration,
-        }
-    }
-}
-
-use no_mistakes_playwright::playwright_urls::SuiteUse;

@@ -315,8 +315,10 @@ fn suite_options_follow_factory_results_and_warn_on_unresolved_arguments() {
         &serde_json::json!([
             "specs/awaited.spec.ts",
             "specs/extended.spec.ts",
+            "specs/namespace.spec.ts",
             "specs/native-await.spec.ts",
             "specs/native.spec.ts",
+            "specs/scoped.spec.ts",
             "specs/spread-control.spec.ts",
             "specs/written.spec.ts"
         ])
@@ -331,11 +333,12 @@ fn suite_options_follow_factory_results_and_warn_on_unresolved_arguments() {
         ])
     );
     let warnings = report["warnings"].as_array().unwrap();
-    assert_eq!(warnings.len(), 7, "{report}");
+    assert_eq!(warnings.len(), 8, "{report}");
     for prefix in [
         "specs/destructure.spec.ts:5: cannot determine whether namedTest.use",
         "specs/dynamic.spec.ts:4: cannot determine whether namedTest.use",
         "specs/imported-helper.spec.ts:3: cannot determine whether test.use",
+        "specs/namespace-opaque.spec.ts:2: cannot determine whether pw.test.use",
         "specs/native-opaque.spec.ts:2: cannot determine whether test.use",
         "specs/parameter.spec.ts:4: cannot determine whether namedTest.use",
         "specs/spread-first.spec.ts:3: cannot determine whether test.use",
@@ -375,6 +378,26 @@ fn suite_options_follow_factory_results_and_warn_on_unresolved_arguments() {
             "{file} in {plan}"
         );
     }
+    assert!(
+        !warnings
+            .iter()
+            .any(|warning| warning.as_str().unwrap().contains("skipped-opaque.spec.ts")),
+        "{warnings:?}"
+    );
+
+    let skipped = super::report_status(
+        "playwright-use-options",
+        &["playwright", "check", "--allow-skipped-tests", "--json"],
+        1,
+    );
+    let warnings = skipped["warnings"].as_array().unwrap();
+    assert!(
+        warnings.iter().any(|warning| warning
+            .as_str()
+            .unwrap()
+            .starts_with("specs/skipped-opaque.spec.ts:2: cannot determine whether test.use")),
+        "{warnings:?}"
+    );
 }
 
 #[path = "cli_test_plan_playwright_option_writes.rs"]

@@ -1,4 +1,4 @@
-//! Local composite actions referenced by `uses: ./...`, including `uses: ./`
+//! Local composite actions referenced by `uses: ./...` or `uses: $/...`, including `uses: ./`
 //! for the repository-root action.
 //!
 //! Secret inventory must not parse every visible `action.yml`. Vendored and
@@ -75,7 +75,7 @@ fn collect_local_uses(value: &Value, uses: &mut Vec<String>) {
                 if key.as_str() == Some("uses") {
                     if let Some(action) = value.as_str() {
                         let action = action.trim();
-                        if action.starts_with("./") {
+                        if crate::local_target(action).is_some() {
                             uses.push(action.to_owned());
                         }
                     }
@@ -93,10 +93,10 @@ fn collect_local_uses(value: &Value, uses: &mut Vec<String>) {
     }
 }
 
-fn local_use_relative(uses: &str) -> Option<String> {
+pub(crate) fn local_use_relative(uses: &str) -> Option<String> {
     let uses =
         no_mistakes_invocation::RepoPath::slash_portable_display(std::path::Path::new(uses.trim()));
-    let rest = uses.strip_prefix("./")?;
+    let rest = crate::local_target(&uses)?;
     let normalized = crate::workflow_topology::posix_path::normalize(rest);
     // In-repo `.`, empty, and `..` segments collapse. Only a remaining parent
     // segment leaves the repository. `..actions` is a directory name.

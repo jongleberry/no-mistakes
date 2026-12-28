@@ -1,0 +1,81 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "app": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": ".github/workflows/build.yml",
+          "line": 9,
+          "message": ".github/workflows/build.yml:9: job `build` step 2 uses unsupported Bun option `--future-flag`, so the script input cannot be identified. Use a supported option or invoke the script directly.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: bun build scripts/unknown.ts --future-flag --cwd=app --outdir dist",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/build.yml",
+          "line": 8,
+          "message": ".github/workflows/build.yml:8: job `build` step 1 runs repository script `app/scripts/first.ts`, which is not covered by on.push.paths. Add `app/scripts/first.ts` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: bun build scripts/first.ts --no-clear-screen --cwd app --outdir dist",
+          "target": "app/scripts/first.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-workflow-script-paths"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "root": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": ".github/workflows/build.yml",
+          "line": 9,
+          "message": ".github/workflows/build.yml:9: job `build` step 2 uses unsupported Bun option `--future-flag`, so the script input cannot be identified. Use a supported option or invoke the script directly.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: bun build scripts/unknown.ts --future-flag --cwd=app --outdir dist",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/build.yml",
+          "line": 10,
+          "message": ".github/workflows/build.yml:10: job `build` step 3 runs repository script `scripts/control.ts`, which is not covered by on.push.paths. Add `scripts/control.ts` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: bun build scripts/control.ts --outdir dist",
+          "target": "scripts/control.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-workflow-script-paths"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

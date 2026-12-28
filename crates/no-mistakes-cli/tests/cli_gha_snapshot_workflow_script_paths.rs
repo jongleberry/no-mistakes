@@ -82,6 +82,68 @@ fn github_actions_workflow_script_paths_cli_and_composites_matches_snapshot() {
 }
 
 #[test]
+fn bun_build_applies_late_cwd_to_rules_and_workflow_edges() {
+    let root = rules_path(RULE, "fixture", "bun-late-cwd");
+    let report = super::check_json_snapshot::assert_saved_fixture_report(
+        "github_actions_workflow_script_paths_bun_late_cwd",
+        &[
+            ("root", root.clone(), root.join(".no-mistakes.yml")),
+            ("app", root.clone(), root.join("app.yml")),
+        ],
+        &[],
+        &[],
+    );
+    for (scope, expected) in [
+        ("root", "scripts/control.ts"),
+        ("app", "app/scripts/first.ts"),
+    ] {
+        let targets: Vec<_> = report[scope]["report"]["rules"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|finding| finding["target"] != "unanalyzable")
+            .map(|finding| finding["target"].as_str().unwrap())
+            .collect();
+        assert_eq!(targets, [expected]);
+    }
+
+    let steps = |file: &str| {
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args([
+                "--lock-timeout",
+                "0",
+                "dependents",
+                "--root",
+                root.to_str().unwrap(),
+                file,
+                "--relationship",
+                "workflow-run",
+                "--format",
+                "json",
+            ])
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        let graph: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        graph["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|node| node["step"].as_u64())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(steps("app/scripts/first.ts"), [0]);
+    assert_eq!(steps("scripts/control.ts"), [2]);
+    for file in [
+        "scripts/first.ts",
+        "scripts/unknown.ts",
+        "app/scripts/unknown.ts",
+    ] {
+        assert!(steps(file).is_empty(), "{file}");
+    }
+}
+
+#[test]
 fn github_actions_workflow_script_paths_bun_matches_snapshot() {
     let policy = rules_path(RULE, "configs", "policy.yml");
     assert_saved_fixture(

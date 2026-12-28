@@ -124,7 +124,7 @@ macro_rules! filesystem_rules {
             POSTGRES_LOCK_REASON => postgres_lock_reason::check_with_files => "",
             POSTGRES_NO_OFFSET => postgres_no_offset::check_with_files => "",
             POSTGRES_NO_DUPLICATE_KEYED_LOOKUPS => postgres_no_duplicate_keyed_lookups::check_with_files => "",
-            POSTGRES_INDEXED_PREDICATES => postgres_indexed_predicates::check_with_files => "",
+            POSTGRES_INDEXED_PREDICATES => postgres_indexed_predicates::check_with_files => "      schemaCatalogPath: lookup.json\n      tables: [uploads]\n",
             POSTGRES_NO_TRANSFORMED_UUID_PREDICATES => postgres_no_transformed_uuid_predicates::check_with_files => "",
             POSTGRES_IDENTIFIER_LENGTH => postgres_identifier_length::check_with_files => "",
             POSTGRES_ARRAY_COLUMNS => postgres_array_columns::check_with_files => "",

@@ -401,12 +401,24 @@ fn processor_scope_and_declaration_order_preserve_dispatch_coverage() {
             expected.push(format!("{source}-{form}"));
         }
     }
-    // Main uses the initial string even after reassignment or with fallback
-    // work (#10106). Only the new guard requires a stable binding.
+    // Only guards require a stable binding. A direct or imported processor
+    // with a reachable fallback handles the invoice too. A nested function
+    // cannot establish its enclosing processor's dispatch coverage.
     for source in ["stable", "variable", "changed"] {
         for form in ["equal", "fallback", "cases", "handles", "throws"] {
             for suffix in ["", "-named", "-callback", "-external"] {
-                expected.push(format!("{source}-{form}{suffix}"));
+                let name = format!("{source}-{form}{suffix}");
+                if matches!(form, "fallback" | "handles") && matches!(suffix, "" | "-external") {
+                    let worker = report
+                        .workers
+                        .iter()
+                        .find(|w| w.queue_name.as_deref() == Some(name.as_str()))
+                        .unwrap();
+                    assert!(worker.wildcard, "{name}");
+                    assert_eq!(worker.jobs, ["send-email"], "{name}");
+                } else {
+                    expected.push(name);
+                }
             }
         }
         if source != "changed" {

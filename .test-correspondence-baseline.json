@@ -43,7 +43,6 @@
     {"file":".github/scripts/rust-validation.test.mts","check":"test-location","target":null},
     {"file":".github/scripts/standalone-build-resources.test.mts","check":"test-location","target":null},
     {"file":".github/scripts/with-resource-samples.test.mts","check":"test-location","target":null},
-    {"file":"crates/no-mistakes-cli/src/registration/testing/dynamic_imports/config/discovery/tests.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes-cli/src/registration/testing/dynamic_imports/config/prepared_tests.rs","check":"test-subject","target":"crates/no-mistakes-cli/src/registration/testing/dynamic_imports/config/prepared.rs"},
     {"file":"crates/no-mistakes-cli/src/registration/testing/dynamic_imports/config/tests/rule_targets.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes-cli/src/registration/testing/dynamic_imports/standalone/tests/imported_helpers.rs","check":"test-location","target":null},

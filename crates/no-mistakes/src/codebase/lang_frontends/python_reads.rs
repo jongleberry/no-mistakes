@@ -30,6 +30,7 @@ pub(super) fn extract(
         links: Vec::new(),
         deferred: Vec::new(),
         function_scope: false,
+        exceptional: false,
     };
     reads.scope(&tree.body);
     reads.clients.finish(reads.imports);
@@ -41,6 +42,7 @@ struct Reads<'a, 'ast> {
     scope: Option<&'a super::Names>,
     deferred: Vec<&'ast StmtFunctionDef>,
     function_scope: bool,
+    exceptional: bool,
     file: &'a Path,
     inventory: &'a FileInventory,
     imports: BTreeMap<String, String>,
@@ -154,6 +156,11 @@ impl<'a> Visitor<'a> for Reads<'_, 'a> {
             walk_expr(self, expr);
             self.imports = outer;
             return;
+        }
+        if matches!(expr, Expr::Attribute(a) if a.ctx == ExprContext::Del) {
+            if let Some(key) = clients::binding(expr) {
+                self.imports.remove(&key);
+            }
         }
         if let Expr::Name(name) = expr {
             match name.ctx {

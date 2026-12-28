@@ -1,5 +1,5 @@
 // Keep attribute bindings in the same scope and branch joins as imports.
-fn binding(expr: &Expr) -> Option<String> {
+pub(super) fn binding(expr: &Expr) -> Option<String> {
     match expr {
         Expr::Name(n) => Some(n.id.to_string()),
         Expr::Attribute(a) if matches!(a.value.as_ref(), Expr::Name(n) if n.id.as_str() == "self") => {
@@ -34,15 +34,11 @@ impl<'a> Reads<'_, 'a> {
             match value {
                 Expr::FString(_) => Some(self.clients.store(self.operand(value))),
                 Expr::StringLiteral(s) => Some(format!("{}{}", formats::TEXT, s.value.to_str())),
-                Expr::Call(_) => Some("<helper>".into()),
+                Expr::Call(_) => Some(HELPER.into()),
                 Expr::Name(_) | Expr::Attribute(_) => binding(value)
                     .and_then(|key| self.imports.get(&key).cloned())
                     .filter(|kind| {
-                        kind.starts_with(CLIENT)
-                            || kind == "requests"
-                            || kind == "httpx"
-                            || formats::is_value(kind)
-                            || kind.contains('.')
+                        possible_receiver(kind) || formats::is_value(kind) || kind.contains('.')
                     })
                     .or_else(|| match value {
                         Expr::Attribute(_) => Some(self.clients.store(self.operand(value))),
@@ -111,7 +107,33 @@ impl<'a> Reads<'_, 'a> {
             }
         };
         invalidate(self);
-        walk_stmt(self, stmt);
+        let (target, body, otherwise) = match stmt {
+            Stmt::For(branch) => {
+                self.visit_expr(&branch.iter);
+                (Some(&branch.target), &branch.body, &branch.orelse)
+            }
+            Stmt::While(branch) => {
+                self.visit_expr(&branch.test);
+                (None, &branch.body, &branch.orelse)
+            }
+            _ => unreachable!(),
+        };
+        // The loop header runs even on the zero-iteration path. The target
+        // and body do not, and both paths can reach the else clause.
+        let incoming: Vec<_> = self
+            .imports
+            .iter()
+            .filter(|(_, value)| possible_receiver(value))
+            .map(|(key, value)| (key.clone(), value.clone()))
+            .collect();
+        if let Some(target) = target {
+            self.visit_expr(target);
+        }
+        self.visit_body(body);
+        for (key, value) in incoming {
+            self.clients.merge_receiver(&mut self.imports, key, value);
+        }
+        self.visit_body(otherwise);
         invalidate(self);
     }
 }

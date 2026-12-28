@@ -8,8 +8,11 @@ fallback decisions so reviewers can judge the scope of the proposed run.
 In a Python plan, assigning a request URL to a variable preserves the
 HTTP reason for selecting a test. For example, `url = "/health"` followed
 by `requests.get(url)` can select the test when the health route changes.
-A branch can supply more than one path. When the destination remains
-unknown, `python-http-unresolved` identifies the call for review.
+A branch can supply more than one path or client base. A local client
+on one arm can reach the route even when another arm uses an external host.
+A request in `finally` can see a value from an interrupted `try` body.
+A request after the block sees only values from paths that continue.
+When the destination remains unknown, `python-http-unresolved` identifies the call for review.
 
 A custom Vitest runner can fail a file after its assertions pass. A change to
 the runner or a module it imports selects the tests in projects that use it.

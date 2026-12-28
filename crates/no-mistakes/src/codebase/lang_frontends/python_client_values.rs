@@ -47,6 +47,13 @@ impl Value {
                 Some(vec![(lookup(name).unwrap_or_else(|| "\0".into()), false)])
             }
             Self::Stored(i) => values[*i].expand(values, lookup, budget),
+            Self::Choices(arms) => {
+                let mut paths = Vec::new();
+                for arm in arms {
+                    paths.extend(Self::binding(arm.as_deref()).expand(values, lookup, budget)?);
+                }
+                Some(paths)
+            }
             Self::Either(a, b) => {
                 let mut paths = a.expand(values, lookup, budget)?;
                 paths.extend(b.expand(values, lookup, budget)?);
@@ -98,14 +105,31 @@ impl super::Clients {
             {
                 continue;
             }
-            let arm = |map: &super::BTreeMap<String, String>| {
-                Box::new(Value::binding(map.get(key).map(String::as_str)))
-            };
-            result.insert(
-                key.clone(),
-                self.store(Value::Either(arm(left), arm(right))),
-            );
+            let mut arms = super::BTreeSet::new();
+            let bindings = [left.get(key), right.get(key)];
+            for binding in bindings {
+                if let Some(group) = binding.and_then(|s| self.choices(s)) {
+                    arms.extend(group.iter().cloned());
+                } else {
+                    arms.insert(binding.cloned());
+                }
+            }
+            let joined = bindings
+                .into_iter()
+                .flatten()
+                .find(|s| self.choices(s) == Some(&arms))
+                .cloned()
+                .unwrap_or_else(|| self.store(Value::Choices(arms)));
+            result.insert(key.clone(), joined);
         }
         result
+    }
+
+    fn choices(&self, binding: &str) -> Option<&super::BTreeSet<Option<String>>> {
+        let index = binding.strip_prefix(STORED)?.parse::<usize>().ok()?;
+        match self.values.get(index)? {
+            Value::Choices(arms) => Some(arms),
+            _ => None,
+        }
     }
 }

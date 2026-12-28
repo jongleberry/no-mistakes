@@ -20,6 +20,7 @@ struct BodySource<'a, 's> {
 struct LocalSql {
     names: FxHashMap<String, usize>,
     values: Vec<RecoveredSql>,
+    opaque: crate::fx::FxHashSet<String>,
 }
 
 impl LocalSql {
@@ -88,6 +89,9 @@ pub(super) fn resolve(
                         resolve_fragment(tag, &context, depth, lookup, is_shadowed, &locals)
                     });
                 }
+                if !locals.opaque.is_empty() {
+                    return None;
+                }
                 return resolve_fragment(value, &context, depth, lookup, is_shadowed, &locals)
                     .map(super::Returned::Sql);
             }
@@ -129,18 +133,30 @@ fn bind_declarator(
         return None;
     };
     let name = ident.name.as_str();
-    if shadows_param(context.resolvable, name) || locals.names.contains_key(name) {
+    if shadows_param(context.resolvable, name)
+        || locals.names.contains_key(name)
+        || locals.opaque.contains(name)
+    {
         return None;
     }
     let init = declarator.init.as_ref()?;
     if let oxc_ast::ast::Expression::Identifier(alias) =
         no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(init)
     {
-        let index = *locals.names.get(alias.name.as_str())?;
-        locals.names.insert(name.to_string(), index);
-        return Some(());
+        if let Some(&index) = locals.names.get(alias.name.as_str()) {
+            locals.names.insert(name.to_string(), index);
+            return Some(());
+        }
     }
-    let text = resolve_fragment(init, context, depth, lookup, is_shadowed, locals)?;
+    let Some(text) = resolve_fragment(init, context, depth, lookup, is_shadowed, locals) else {
+        if context.imported_sql_tags.contains(name)
+            || super::records::references_builder(init, &locals.names)
+        {
+            return None;
+        }
+        locals.opaque.insert(name.to_string());
+        return Some(());
+    };
     let index = locals.values.len();
     locals.values.push(text);
     locals.names.insert(name.to_string(), index);

@@ -6,7 +6,8 @@ through configured SQLx executors.
 
 Destructure the fresh result of a synchronous local builder directly, as in
 `const { query: q } = selectIds(n)`. Return plain data properties with distinct
-queries. Getters, computed keys, spreads and writes before the read can leave
+queries. A query can share the result with a limit, id or values array.
+Getters, computed keys, spreads and writes before the read can leave
 the executor unanalyzed.
 
 For paged reads, keep shared SQL fragments in module-local constants and use

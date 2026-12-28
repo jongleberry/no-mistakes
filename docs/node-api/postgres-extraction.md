@@ -9,7 +9,9 @@ rule evidence for a reconstructed statement.
 Both extraction modes preserve the annotation, SQL and access of a local
 builder's query through `const { query: q } = selectIds(n)` and
 `selectIds(n).query`. The builder must return a fresh object with a proven
-data property. Import resolution can also follow a supplied module's builder
+data property. In `return { query, values: makeValues(id) }`, the query
+remains readable even when the values are unknown. Reading `values` as SQL
+still leaves that executor unresolved. Import resolution can also follow a supplied module's builder
 or an awaited result. A getter, computed key, possible spread override or
 intervening write leaves the query unknown.
 

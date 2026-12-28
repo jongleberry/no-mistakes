@@ -12,7 +12,8 @@ it does not assert that an existing lock is safe or that a project has no locks.
 
 A local builder can return two queries in one object. When
 `const { query: q } = selectIds(n)` selects a query containing `FOR UPDATE`,
-`read(q)` contributes a lock site at the SQL source. A getter, computed key,
+`read(q)` contributes a lock site at the SQL source. Returning a limit or a
+list of values alongside the query preserves the site. A getter, computed key,
 possible spread override or intervening write prevents that proof and leaves
 the executor call unanalyzed.
 

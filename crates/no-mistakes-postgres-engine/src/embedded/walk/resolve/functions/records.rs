@@ -6,7 +6,7 @@ use oxc_ast::ast::{
     StaticMemberExpression,
 };
 
-pub(super) type Fields = FxHashMap<String, Returned>;
+pub(super) type Fields = FxHashMap<String, Option<Returned>>;
 pub(super) enum Returned {
     Sql(RecoveredSql),
     Record(Fields),
@@ -33,17 +33,21 @@ pub(super) fn collect(
                 return None;
             };
             let key = key(&prop.key)?;
+            // Keep the key even for opaque values so duplicate keys still fail.
             let value = match prop.value.get_inner_expression() {
-                Expression::Identifier(id) => {
-                    let index = *names.get(id.name.as_str())?;
-                    if !seen.insert(index) {
-                        return None;
+                Expression::Identifier(id) => match names.get(id.name.as_str()) {
+                    Some(&index) if seen.insert(index) => {
+                        Some(Returned::Sql(values[index].clone()))
                     }
-                    Returned::Sql(values[index].clone())
+                    Some(_) => return None,
+                    None => None,
+                },
+                Expression::ObjectExpression(child) => {
+                    Some(visit(child, names, values, seen, inline)?)
                 }
-                Expression::ObjectExpression(child) => visit(child, names, values, seen, inline)?,
-                tag @ Expression::TaggedTemplateExpression(_) => Returned::Sql(inline(tag)?),
-                _ => return None,
+                tag @ Expression::TaggedTemplateExpression(_) => inline(tag).map(Returned::Sql),
+                other if references_builder(other, names) => return None,
+                _ => None,
             };
             if fields.insert(key, value).is_some() {
                 return None;
@@ -52,6 +56,21 @@ pub(super) fn collect(
         Some(Returned::Record(fields))
     }
     visit(object, names, values, &mut Default::default(), &mut inline)
+}
+
+// An opaque sibling may run code, but cannot mutate a local builder
+// unless it can reach it. Include references captured in closures.
+pub(super) fn references_builder(expr: &Expression<'_>, names: &FxHashMap<String, usize>) -> bool {
+    use oxc_ast_visit::Visit;
+    struct References<'a>(&'a FxHashMap<String, usize>, bool);
+    impl<'a> Visit<'a> for References<'_> {
+        fn visit_identifier_reference(&mut self, id: &oxc_ast::ast::IdentifierReference<'a>) {
+            self.1 |= self.0.contains_key(id.name.as_str());
+        }
+    }
+    let mut references = References(names, false);
+    references.visit_expression(expr);
+    references.1
 }
 
 fn key(key: &PropertyKey<'_>) -> Option<String> {
@@ -109,7 +128,8 @@ impl ScopeVisitor<'_> {
     ) -> Option<Vec<Recovered>> {
         let field = self
             .returned_fields(&member.object)?
-            .get(member.property.name.as_str())?;
+            .get(member.property.name.as_str())?
+            .as_ref()?;
         Some(vec![self.returned_sql(&member.object, field)?])
     }
 
@@ -143,7 +163,9 @@ impl ScopeVisitor<'_> {
         let mut seen = crate::fx::FxHashSet::default();
         for prop in &object.properties {
             let name = key(&prop.key)?;
-            let field = fields.get(&name)?;
+            let Some(field) = fields.get(&name)? else {
+                continue;
+            };
             if !seen.insert(name) {
                 return None;
             }
@@ -153,9 +175,10 @@ impl ScopeVisitor<'_> {
                 other => other,
             };
             match (target, field) {
-                (BindingPattern::BindingIdentifier(id), _) => {
+                (BindingPattern::BindingIdentifier(id), Returned::Sql(_)) => {
                     out.push((id.name.to_string(), self.returned_sql(expr, field)?));
                 }
+                (BindingPattern::BindingIdentifier(_), Returned::Record(_)) => {}
                 (_, Returned::Record(child)) => self.project_fields(expr, target, child, out)?,
                 _ => return None,
             }

@@ -231,3 +231,43 @@ fn destructured_builder_local_proof_requires_unique_static_fields() {
         assert_eq!(row.sql_text, None, "{row:?}");
     }
 }
+
+#[test]
+fn mixed_builder_fields_resolve_independently() {
+    let root = builder_root().with_file_name("mixed-builder");
+    let sources = ["load.ts", "helper.ts"].map(|name| ExecutedPostgresSource {
+        file_name: name.to_owned(),
+        source: std::fs::read_to_string(root.join(name)).unwrap(),
+    });
+    let options = EmbeddedSqlOptions::configured("db", &["read".into()]);
+    for imports in [false, true] {
+        let rows = if imports {
+            extract_executed_postgres_sql_with_imports(&sources, &options, &[]).unwrap()
+        } else {
+            extract_executed_postgres_sql(&sources, &options).unwrap()
+        };
+        let actual: Vec<_> = rows
+            .iter()
+            .map(|row| (row.line, row.sql_text.as_deref()))
+            .collect();
+        assert_eq!(
+            actual,
+            [
+                (25, Some("SELECT id FROM items FOR SHARE")),
+                (27, Some("SELECT id FROM posts FOR SHARE")),
+                (29, Some("SELECT id FROM users FOR SHARE")),
+                (30, None),
+                (32, Some("SELECT id FROM tags FOR SHARE")),
+                (33, None),
+                (
+                    35,
+                    imports.then_some("SELECT id FROM remote_items FOR SHARE")
+                ),
+                (41, None),
+                (44, None),
+                (54, None),
+            ],
+            "resolveImports={imports} {rows:?}"
+        );
+    }
+}

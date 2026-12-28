@@ -75,7 +75,7 @@ pub struct SchemaState {
     pub migration_order: Vec<String>,
     /// Proven no-ops keyed by file, statement and ADD COLUMN ordinal.
     #[serde(skip)]
-    pub skipped_additions: BTreeMap<String, BTreeSet<(usize, usize)>>,
+    pub skipped_additions: BTreeMap<String, BTreeSet<(Vec<usize>, usize)>>,
     /// Final search path after replay.
     pub search_path: Vec<String>,
     #[serde(skip)]

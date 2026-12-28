@@ -127,8 +127,10 @@ pub(in super::super) fn remap_fact_lines(
         table.line = dynamic.source_line(table.line);
     }
     for key in &mut facts.foreign_keys {
-        // Dynamic statement ordinals are local to their own SQL text.
-        key.conditional_addition = None;
+        // Keep the same nested statement path as the corresponding schema event.
+        if let Some((order, _)) = &mut key.conditional_addition {
+            order.splice(..0, dynamic.source_order.iter().copied());
+        }
         key.line = dynamic.source_line(key.line);
         key.table_line = key.table_line.map(|line| dynamic.source_line(line));
         key.replay_line = dynamic.source_line(key.replay_line);

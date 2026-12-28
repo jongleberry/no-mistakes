@@ -8,3 +8,4 @@ Pass `--include-skipped` with JSON or YAML to get an object with `rows` and
 the source policy. By default the command returns the rows as an array.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/infra-test-for.md)
+In Node, pass `includeSkipped: true` to `infraTestFor(options)` for the same details.

@@ -417,3 +417,29 @@ fn skipped_sources_are_reported_by_infra() {
         assert_eq!(report["skipped_files"], listed["skipped_files"]);
     }
 }
+
+#[test]
+fn skipped_sources_explain_unknown_terraform_addresses() {
+    let root = fixture("infra-skipped-outputs");
+    for flag in [None, Some("--include-skipped")] {
+        let mut args = vec!["infra", "resource-refs", "aws_sqs_queue.hidden", "--json"];
+        args.extend(flag);
+        let output = run_in(&root, &args);
+        assert!(!output.status.success());
+        let error = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            error.contains("unknown Terraform resource address: aws_sqs_queue.hidden"),
+            "{error}"
+        );
+        assert!(
+            error.contains("skipped Terraform files: infra/hidden.tf"),
+            "{error}"
+        );
+        args.extend(["--config", "control.yml"]);
+        let control = run_in(&root, &args);
+        assert!(
+            control.status.success() && control.stderr.is_empty(),
+            "{control:?}"
+        );
+    }
+}

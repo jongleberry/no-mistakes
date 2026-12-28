@@ -358,9 +358,9 @@ it.
 | `playwrightEdges` | `PlaywrightOptions` | `root`, `config`, `playwrightConfig`, `project`, `app`, `assertConditionalTests`, `allowSkippedTests` |
 | `playwrightCheck` | `PlaywrightCheckOptions` | those of `playwrightEdges`, `assertUniqueTestIds`, `assertUniqueHtmlIds` |
 | `playwrightTests`, `playwrightRelated` | `PlaywrightTestsOptions`, `PlaywrightRelatedOptions` | those of `playwrightEdges`, `files` |
-| `infraResourceRefs` | `InfraResourceRefsOptions` | `root`, `config`, `address` |
+| `infraResourceRefs` | `InfraResourceRefsOptions` | `root`, `config`, `address`, `includeSkipped` |
 | `infraOutputs` | `InfraOutputsOptions` | `root`, `config`, `moduleDir` |
-| `infraTestFor` | `InfraTestForOptions` | `root`, `config`, `tfFile` |
+| `infraTestFor` | `InfraTestForOptions` | `root`, `config`, `tfFile`, `includeSkipped` |
 | `symbols` in list mode | `SymbolsListOptions` | `root`, `tsconfig`, `files`, `mode`, `kinds`, `include`; `config` (no effect) |
 | `symbols` in signature-impact mode | `SymbolsSignatureImpactOptions` | `root`, `tsconfig`, `config`, `files`, `mode`, `symbol` |
 

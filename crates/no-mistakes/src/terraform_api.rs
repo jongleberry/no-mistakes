@@ -74,6 +74,13 @@ impl InfraReport {
 
     pub fn validate_resource_address(&self, address: &str) -> Result<()> {
         if !self.facts.declarations.contains_key(address) {
+            let skipped = self.skipped_files();
+            if !skipped.is_empty() {
+                anyhow::bail!(
+                    "unknown Terraform resource address: {address} (skipped Terraform files: {})",
+                    skipped.join(", ")
+                );
+            }
             anyhow::bail!("unknown Terraform resource address: {address}");
         }
         Ok(())

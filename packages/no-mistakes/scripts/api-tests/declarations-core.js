@@ -203,17 +203,3 @@ test("test-no-retries exposes the cap used for Bun defaults", () => {
   const declaration = readFileSync(join(packageRoot, "test-reliability-types.d.ts"), "utf8");
   assert.match(declaration, /export interface TestNoRetriesOptions \{[^}]*maxRetries\?: number;/);
 });
-
-test("Rust symbol owners have exported candidate and reference types", () => {
-  const impact = readFileSync(join(packageRoot, "signature-impact-types.d.ts"), "utf8");
-  const queries = readFileSync(join(packageRoot, "query-types.d.ts"), "utf8");
-  for (const types of [impact, queries]) {
-    assert.ok(types.includes("ambiguous?: boolean;"));
-    assert.match(types, /candidates\?: .*RustSymbolCandidate\[\];/);
-  }
-  assert.ok(impact.includes("references: RustSymbolReference[];"));
-  assert.match(
-    readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
-    /export type \{ RustSymbolCandidate, RustSymbolReference \}/,
-  );
-});

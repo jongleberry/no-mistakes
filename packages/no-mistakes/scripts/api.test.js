@@ -8,6 +8,7 @@ require("./api-tests/planning");
 require("./api-tests/exports");
 require("./api-tests/invocation-errors");
 require("./api-tests/declarations-core");
+require("./api-tests/declarations-rust");
 require("./api-tests/option-effects");
 require("./api-tests/declarations-finite-set");
 require("./api-tests/declarations-lockfile");

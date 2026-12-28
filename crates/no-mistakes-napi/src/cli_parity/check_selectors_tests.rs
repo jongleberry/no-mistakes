@@ -212,5 +212,5 @@ fn analyze_project_skips_graph_prerequisites_for_excluded_rules() {
     assert_eq!(batched, standalone);
 }
 
-#[path = "check_files_tests.rs"]
+#[path = "check_selectors_tests/files.rs"]
 mod check_files_tests;

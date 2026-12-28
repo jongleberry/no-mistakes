@@ -49,6 +49,9 @@ impl Reads<'_, '_> {
         match expr {
             Expr::Name(name) => self.imports.get(name.id.as_str()).cloned(),
             Expr::Attribute(attr) => {
+                if let Some(value) = super::binding(expr).and_then(|key| self.imports.get(&key)) {
+                    return Some(value.clone());
+                }
                 let mut base = self.reference(&attr.value)?;
                 if let Expr::Name(receiver) = attr.value.as_ref() {
                     if matches!(base.as_str(), "<parameter>" | "<django test>") {

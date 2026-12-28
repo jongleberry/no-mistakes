@@ -44,7 +44,7 @@ impl<'a> Reads<'_, 'a> {
             if let Some(kind) = &factory {
                 self.imports.insert(key, kind.clone());
             } else if key.starts_with("self.") {
-                self.imports.remove(&key);
+                self.imports.insert(key, "<instance override>".into());
             }
         }
     }

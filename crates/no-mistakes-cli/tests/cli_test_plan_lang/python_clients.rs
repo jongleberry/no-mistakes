@@ -99,7 +99,9 @@ fn python_formatted_clients_keep_candidates_and_report_unknown_destinations() {
     assert_eq!(report["fallback_triggered"], false);
     let expected = [
         "app/test_class.py",
+        "app/test_host.py",
         "app/test_imported.py",
+        "app/test_instance.py",
         "app/test_left.py",
         "app/test_literal.py",
         "app/test_mapping.py",
@@ -125,7 +127,15 @@ fn python_formatted_clients_keep_candidates_and_report_unknown_destinations() {
         .filter(|w| w["type"] == "python-http-unresolved")
         .map(|w| (w["file"].as_str().unwrap(), w["line"].as_u64().unwrap()))
         .collect();
-    assert_eq!(gaps, [("app/test_left.py", 4), ("app/test_unknown.py", 4)]);
+    assert_eq!(
+        gaps,
+        [
+            ("app/test_host.py", 5),
+            ("app/test_left.py", 4),
+            ("app/test_override.py", 12),
+            ("app/test_unknown.py", 4)
+        ]
+    );
     let edges = query(&root, DEFAULT, &["server", "edges", "--format", "json"]);
     let links: Vec<Value> = serde_json::from_str(&edges).unwrap();
     for route in ["/users/<str:id>/edit", "/users/current/edit"] {

@@ -797,7 +797,7 @@ Elixir, and .NET packages. Root-relative paths and literal HTTP(S) URLs on
 loopback hosts create `http` edges to matching routes across configured
 languages. `serverRouteEdges` reports those same literals as `client-call`.
 Python f-strings such as `requests.get(f"/users/{uid}")` also link when the
-client and local path are known. Other computed URLs and URLs on external
+client and local path are known. Calls using `.format()`, `%` or `+` retain possible local routes. URLs on external
 hosts produce no edge. Both entrypoints are the async functions the CLI JSON commands
 call.
 `symbols`, `deadExports`, and `callSites` return the same JSON rows as the

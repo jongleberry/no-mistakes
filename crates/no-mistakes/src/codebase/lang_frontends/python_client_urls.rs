@@ -105,6 +105,8 @@ pub(super) fn candidates(raw: &str, base: Option<&str>) -> Result<Option<String>
         ("", raw)
     };
     let uncertain = unknown_origin(origin);
+    // An absolute request overrides the client base even when its host is unknown.
+    let base = if uncertain { base.map(|_| "") } else { base };
     let origin = if uncertain { "" } else { origin };
     let mut known = false;
     let widened = path
@@ -127,5 +129,6 @@ pub(super) fn candidates(raw: &str, base: Option<&str>) -> Result<Option<String>
 }
 
 pub(super) fn unknown_origin(raw: &str) -> bool {
+    let raw = raw.split(['?', '#']).next().unwrap_or_default();
     raw.starts_with('\0') || (is_absolute(raw) && absolute(raw).is_err())
 }

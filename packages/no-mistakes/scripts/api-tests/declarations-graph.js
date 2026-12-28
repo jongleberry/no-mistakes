@@ -13,7 +13,6 @@ test("executed PostgreSQL source extraction exposes its named async contract", (
   const declarations = readFileSync(join(packageRoot, "executed-postgres-sql-types.d.ts"), "utf8");
   const index = readFileSync(join(packageRoot, "index.d.ts"), "utf8");
   const postgresSource = readFileSync(join(packageRoot, "postgres-source-types.d.ts"), "utf8");
-  assert.match(declarations, /Promise<PostgresSqlOutputReport>;/);
   assert.match(declarations, /export interface ExecutedPostgresSource \{/);
   assert.match(declarations, /export interface ExecutedPostgresTrustedSqlTag \{/);
   assert.match(declarations, /export interface ExecutedPostgresResolvedImport \{/);

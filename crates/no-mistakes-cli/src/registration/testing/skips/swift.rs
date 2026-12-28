@@ -1,6 +1,6 @@
-use crate::codebase::ts_source::{relative_slash_path, SourceStore};
-use crate::fx::FxHashMap;
+use no_mistakes_core::codebase::ts_source::{relative_slash_path, SourceStore};
 use no_mistakes_rules_testing::test_no_skips::{judge_swift, parse_swift, JudgedSkips, Options};
+use no_mistakes_ts_facts::fx::FxHashMap;
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
@@ -14,14 +14,15 @@ pub(super) fn judge(
 ) -> FxHashMap<PathBuf, Result<JudgedSkips, String>> {
     let parsed = selected
         .par_iter()
-        .filter(|path| path.extension().is_some_and(|extension| extension == "swift"))
+        .filter(|path| {
+            path.extension()
+                .is_some_and(|extension| extension == "swift")
+        })
         .map(|path| {
             let parsed = sources
                 .read_path(path)
                 .map_err(|error| error.to_string())
-                .and_then(|source| {
-                    parse_swift(&relative_slash_path(root, path), &source, options)
-                });
+                .and_then(|source| parse_swift(&relative_slash_path(root, path), &source, options));
             (path.clone(), parsed)
         })
         .collect();

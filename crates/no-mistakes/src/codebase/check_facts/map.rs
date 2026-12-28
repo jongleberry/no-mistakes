@@ -54,9 +54,9 @@ pub struct CheckFactMap {
     pub sql_verdicts:
         Option<Arc<Mutex<Vec<crate::codebase::postgres_analysis::verdict::SqlObligationVerdict>>>>,
     pub(crate) baseline_sql_gaps: Option<crate::codebase::postgres_analysis::SqlGapSink>,
-    pub(crate) test_body_selection:
+    pub test_body_selection:
         Option<Arc<crate::codebase::rules::test_no_duplicate_bodies::TestBodySelection>>,
-    pub(crate) duplicate_body_identities:
+    pub duplicate_body_identities:
         Option<Arc<crate::codebase::rules::test_no_duplicate_bodies::baseline::Identities>>,
     pub sql_advisories: Arc<
         OnceLock<Mutex<Vec<crate::codebase::postgres_analysis::verdict::SqlObligationVerdict>>>,
@@ -155,7 +155,7 @@ pub struct CheckFileFacts {
     #[doc(hidden)]
     pub test_reliability: Vec<crate::codebase::testing_analysis::reliability::Location>,
     pub(crate) duplicate_body_directives: Option<Arc<[crate::codebase::ts_source::HostDirective]>>,
-    pub(crate) test_bodies: Option<Vec<crate::codebase::rules::test_no_duplicate_bodies::TestBody>>,
+    pub test_bodies: Option<Vec<crate::codebase::rules::test_no_duplicate_bodies::TestBody>>,
     pub(crate) fixture_initializers: Option<FixtureInitializers>,
     #[doc(hidden)]
     pub exported_project_lists: Option<ExportedProjectLists>,

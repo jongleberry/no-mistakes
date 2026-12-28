@@ -11,11 +11,8 @@ mod rust;
 pub(crate) mod swift;
 
 pub use no_mistakes_testing_engine::csharp_usings::CsharpUsings;
+pub use no_mistakes_testing_engine::test_no_duplicate_bodies::is_native_test_source;
 pub use swift::{parse as parse_swift, JudgedBodies, SwiftBodies};
-
-pub fn is_native_test_source(path: &Path) -> bool {
-    crate::test_no_skips::is_native_source(path)
-}
 
 pub fn judge_swift(
     parsed: Vec<(PathBuf, Parsed<(String, SwiftBodies)>)>,

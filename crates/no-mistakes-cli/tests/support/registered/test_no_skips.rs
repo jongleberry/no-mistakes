@@ -1,8 +1,9 @@
-use super::{check_prepared, scan_source, Options};
-use crate::codebase::analysis_session::AnalysisSession;
-use crate::codebase::ts_source::{FileInventory, SourceStore};
-use crate::config::v2::load_v2_config;
-use crate::diagnostics::InvocationObserver;
+use no_mistakes_core::codebase::analysis_session::AnalysisSession;
+use no_mistakes_core::codebase::rules::test_no_skips::check_prepared;
+use no_mistakes_core::codebase::ts_source::{FileInventory, SourceStore};
+use no_mistakes_core::config::v2::load_v2_config;
+use no_mistakes_core::diagnostics::InvocationObserver;
+use no_mistakes_rules_testing::test_no_skips::{scan_source, Options};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -156,7 +157,7 @@ fn cargo_submodule_does_not_fall_back_to_parent_dir_decoy() {
 
 #[test]
 fn cargo_target_roots_classifies_auto_targets_relative_to_root() {
-    use crate::codebase::dependencies::graph::rust_test_facts::cargo_target_roots;
+    use no_mistakes_core::codebase::dependencies::graph::rust_test_facts::cargo_target_roots;
     use no_mistakes_rules_testing::test_no_skips::RustModuleRootKind;
 
     let root = fixture_root("cargo-targets");
@@ -313,11 +314,15 @@ fn broken_child_keeps_proven_skip_in_partial_check() {
     assert_eq!(failures.len(), 2, "{failures:#?}");
     assert!(failures.iter().any(|failure| {
         failure.file.as_deref() == Some(Path::new("unreadable.rs"))
-            && failure.message.contains("failed to read Rust module `harness`")
+            && failure
+                .message
+                .contains("failed to read Rust module `harness`")
     }));
     assert!(failures.iter().any(|failure| {
         failure.file.as_deref() == Some(Path::new("syntax.rs"))
-            && failure.message.contains("failed to parse Rust module `harness`")
+            && failure
+                .message
+                .contains("failed to parse Rust module `harness`")
     }));
 }
 
@@ -346,19 +351,32 @@ fn unreadable_cargo_toml_reports_manifest_failure() {
     let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&files)));
     let err = check_prepared(&root, &config, &files, &sources, None, false)
         .expect_err("unreadable Cargo.toml must fail strict check");
-    assert!(err.to_string().contains("failed to read Cargo manifest `Cargo.toml`"), "{err}");
+    assert!(
+        err.to_string()
+            .contains("failed to read Cargo manifest `Cargo.toml`"),
+        "{err}"
+    );
 
     let session = AnalysisSession::disabled();
     session.enable_partial_checks();
-    let findings =
-        check_prepared(&root, &config, &files, &sources, Some(session.as_ref()), false).unwrap();
+    let findings = check_prepared(
+        &root,
+        &config,
+        &files,
+        &sources,
+        Some(session.as_ref()),
+        false,
+    )
+    .unwrap();
     assert!(findings.is_empty(), "{findings:?}");
     let failures = session.check_failures();
     assert_eq!(failures.len(), 1, "{failures:?}");
-    assert!(failures[0].message.contains("failed to read Cargo manifest `Cargo.toml`"));
+    assert!(failures[0]
+        .message
+        .contains("failed to read Cargo manifest `Cargo.toml`"));
 
     // Non-Rust files selected alongside Rust must not inherit a Cargo manifest gap.
-    let mixed_config: crate::config::v2::NoMistakesConfig = serde_yaml::from_str(
+    let mixed_config: no_mistakes_core::config::v2::NoMistakesConfig = serde_yaml::from_str(
         "rules:\n  - rule: test-no-skips\n    scope: repository\n    include:\n      - src/**/*.rs\n      - pkg/**/*.go\n",
     )
     .expect("mixed config");
@@ -378,7 +396,10 @@ fn unreadable_cargo_toml_reports_manifest_failure() {
     assert!(mixed_findings.is_empty(), "{mixed_findings:?}");
     let mixed_failures = mixed_session.check_failures();
     assert_eq!(mixed_failures.len(), 1, "{mixed_failures:?}");
-    assert_eq!(mixed_failures[0].file.as_deref(), Some(Path::new("src/lib.rs")));
+    assert_eq!(
+        mixed_failures[0].file.as_deref(),
+        Some(Path::new("src/lib.rs"))
+    );
 
     let clean = base.join("clean");
     let clean_config = load_v2_config(&clean, None).expect("clean fixture config");

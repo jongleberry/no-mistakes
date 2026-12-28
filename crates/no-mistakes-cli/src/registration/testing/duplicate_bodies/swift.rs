@@ -1,8 +1,8 @@
-use crate::codebase::ts_source::{relative_slash_path, SourceStore};
-use crate::fx::FxHashMap;
+use no_mistakes_core::codebase::ts_source::{relative_slash_path, SourceStore};
 use no_mistakes_rules_testing::test_no_duplicate_bodies::native::{
     judge_swift, parse_swift, JudgedBodies,
 };
+use no_mistakes_ts_facts::fx::FxHashMap;
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
@@ -15,7 +15,10 @@ pub(super) fn judge(
 ) -> FxHashMap<PathBuf, Result<JudgedBodies, String>> {
     let parsed = selected
         .par_iter()
-        .filter(|path| path.extension().is_some_and(|extension| extension == "swift"))
+        .filter(|path| {
+            path.extension()
+                .is_some_and(|extension| extension == "swift")
+        })
         .map(|path| {
             let parsed = sources
                 .read_path(path)

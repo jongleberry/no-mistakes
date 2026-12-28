@@ -21,7 +21,7 @@ pub(super) fn findings(
 }
 
 impl Cases {
-    pub(in crate::codebase::rules) fn judged(self, file: &str, rule: &str) -> JudgedBodies {
+    pub(in crate::registration::testing) fn judged(self, file: &str, rule: &str) -> JudgedBodies {
         JudgedBodies {
             bodies: self.bodies,
             unknown: findings(self.body_gaps, file, rule),

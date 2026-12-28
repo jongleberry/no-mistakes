@@ -11,8 +11,8 @@ mod swift;
 
 pub use no_mistakes_testing_engine::ids::TEST_NO_SKIPS as RULE_ID;
 pub use no_mistakes_testing_engine::test_no_skips::{
-    parse_rust_file_facts, AllowKind, Options, RustFileFacts, RustModuleFactsLoader,
-    RustModuleLoadError, RustModuleLoadOutcome, RustModuleRootKind,
+    is_native_source, parse_rust_file_facts, AllowKind, Options, RustFileFacts,
+    RustModuleFactsLoader, RustModuleLoadError, RustModuleLoadOutcome, RustModuleRootKind,
 };
 pub use rust::RustModuleContexts;
 pub use swift::{parse as parse_swift, JudgedSkips, SwiftSkips};
@@ -26,13 +26,6 @@ pub(crate) fn guarded_skip(call: tree_sitter::Node<'_>) -> AllowKind {
     } else {
         AllowKind::Skip
     }
-}
-
-pub fn is_native_source(path: &Path) -> bool {
-    matches!(
-        path.extension().and_then(|ext| ext.to_str()),
-        Some("rs" | "cs" | "swift" | "go" | "py" | "php" | "rb" | "java" | "kt" | "kts")
-    )
 }
 
 /// Scans one file. Swift files need each other, so they go through

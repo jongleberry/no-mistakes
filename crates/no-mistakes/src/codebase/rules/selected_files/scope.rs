@@ -90,7 +90,8 @@ fn source_selection(
     )
 }
 
-pub(crate) fn select_with_scope(
+#[doc(hidden)]
+pub fn select_with_scope(
     root: &Path,
     config: &NoMistakesConfig,
     rule: &RuleDef,

@@ -1,4 +1,5 @@
 use crate::codebase::analysis_session::AnalysisSession;
+use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::ci_workflows::ParsedWorkflowSet;
 use crate::codebase::dependencies::graph::DepGraph;
 use crate::codebase::ts_source::SourceStore;
@@ -59,6 +60,23 @@ pub type TestCorrespondenceCheck = fn(
     &[PathBuf],
     Option<&SourceStore>,
     &mut dyn CorrespondenceBaselines,
+) -> Result<AnalysisDiagnostics>;
+pub type DuplicateBodiesCheck = fn(
+    &Path,
+    &NoMistakesConfig,
+    &[PathBuf],
+    Option<&CheckFactMap>,
+    &SourceStore,
+    Option<&AnalysisSession>,
+    bool,
+) -> Result<AnalysisDiagnostics>;
+pub type TestNoSkipsCheck = fn(
+    &Path,
+    &NoMistakesConfig,
+    &[PathBuf],
+    &SourceStore,
+    Option<&AnalysisSession>,
+    bool,
 ) -> Result<AnalysisDiagnostics>;
 pub type TestReliabilityCheck = fn(
     &str,

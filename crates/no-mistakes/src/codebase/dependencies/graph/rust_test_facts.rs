@@ -29,7 +29,8 @@ pub use manifests::workspace_deps::{RustManifestTarget, RustPackageMeta, Workspa
 use manifests::Package;
 use modules::Modules;
 use resolution::Resolver;
-pub(crate) use target_roots::{cargo_target_roots, CargoTargetRoots};
+#[doc(hidden)]
+pub use target_roots::{cargo_target_roots, CargoTargetRoots};
 pub use test_modules::RustTestModuleTarget;
 
 #[derive(Default)]

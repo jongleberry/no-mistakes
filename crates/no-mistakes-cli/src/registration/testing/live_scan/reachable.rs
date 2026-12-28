@@ -54,9 +54,8 @@ pub(super) fn sources(
     }
     let modules: Vec<CallRoot> = test_modules.iter().cloned().map(CallRoot::Module).collect();
     let setup_modules = module_files(graph, runtime, &setup_files);
-    let mut all = roots.to_vec();
-    all.extend(graph.expand_call_roots(&modules));
-    all.extend(
+    let mut initializers = graph.expand_call_roots(&modules);
+    initializers.extend(
         graph.expand_call_roots(
             &setup_modules
                 .iter()
@@ -65,6 +64,8 @@ pub(super) fn sources(
                 .collect::<Vec<_>>(),
         ),
     );
+    let mut all = roots.to_vec();
+    all.extend_from_slice(&initializers);
     all.sort();
     all.dedup();
     let mut gate_roots = root_files.to_vec();
@@ -89,6 +90,7 @@ pub(super) fn sources(
     if let [file] = root_files {
         calls.suppress_sites(graph, file, &cuts.sites);
     }
+    let gap = cuts.suppress_helpers(graph, &mut calls, &all, &initializers, root_files);
     // Keep called functions available for the vi.mock parameter-provenance advisory.
     let sources = calls.sources(graph, &all);
     let mut files: FxHashSet<PathBuf> = root_files.iter().cloned().collect();
@@ -111,6 +113,7 @@ pub(super) fn sources(
         files.extend(graph_files.iter().cloned());
     }
     Ok(Scope {
+        gap,
         calls,
         links: Default::default(),
         sources,
@@ -123,6 +126,7 @@ pub(super) fn sources(
 }
 
 pub(super) struct Scope {
+    pub(super) gap: bool,
     pub(super) calls: TestRuntimeCalls,
     pub(super) links: std::sync::Arc<super::links::Links>,
     pub(super) sources: FxHashSet<NodeId>,

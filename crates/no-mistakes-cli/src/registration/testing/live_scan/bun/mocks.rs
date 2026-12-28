@@ -11,6 +11,7 @@ pub(in super::super) struct Cuts {
     pub blocked: Vec<PathBuf>,
     pub sites: Vec<u32>,
     pub gap: bool,
+    pub(super) replacements: super::helpers::Replacements,
 }
 
 type Resolve<'a> = dyn Fn(&[String], &Path) -> HashSet<PathBuf> + 'a;
@@ -53,16 +54,30 @@ impl Cuts {
         if test.bun.factories.is_empty() && cuts.blocked.is_empty() {
             return cuts;
         }
-        let targets = |names: &[String]| resolve(names, file);
-        let loaded = graph.import_sources_with_projection(
-            &[super::NodeId::file(file)],
-            None,
-            Some(graph.test_runtime_overlay()),
-        );
+        cuts.local(file, test, graph, &|names| resolve(names, file));
+        cuts
+    }
+
+    fn local(
+        &mut self,
+        file: &Path,
+        test: &TestFacts,
+        graph: &DepGraph,
+        targets: &dyn Fn(&[String]) -> HashSet<PathBuf>,
+    ) {
+        let loaded = if test.bun.factories.is_empty() {
+            Default::default()
+        } else {
+            graph.import_sources_with_projection(
+                &[super::NodeId::file(file)],
+                None,
+                Some(graph.test_runtime_overlay()),
+            )
+        };
         let mut inert = Vec::new();
         for factory in &test.bun.factories {
             let Some(name) = &factory.name else {
-                cuts.gap = true;
+                self.gap = true;
                 continue;
             };
             let paths = targets(std::slice::from_ref(name));
@@ -80,18 +95,26 @@ impl Cuts {
                         !uses.is_empty()
                             && !paths.is_disjoint(&targets(std::slice::from_ref(specifier)))
                     });
+                for path in paths {
+                    let replacement = self.replacements.entry(path).or_default();
+                    if !has_calls {
+                        replacement
+                            .exports
+                            .extend(factory.exports.iter().flatten().cloned());
+                    }
+                }
                 if unused {
                     inert.push(body.clone());
                 } else {
-                    cuts.gap |= has_calls || factory.exports.is_none();
+                    self.gap |= has_calls || factory.exports.is_none();
                 }
             } else {
-                cuts.gap = true;
+                self.gap = true;
             }
         }
         for site in graph.call_sites_in_file(file) {
             if inert.iter().any(|body| body.contains(&site.offset)) {
-                cuts.sites.push(site.offset);
+                self.sites.push(site.offset);
                 continue;
             }
             let ResolvedCallTarget::ModuleExport {
@@ -104,8 +127,8 @@ impl Cuts {
             };
             let paths = targets(std::slice::from_ref(specifier));
             let matches = |active: HashSet<PathBuf>| !paths.is_disjoint(&active);
-            if cuts.blocked.iter().any(|path| paths.contains(path)) {
-                cuts.sites.push(site.offset);
+            if self.blocked.iter().any(|path| paths.contains(path)) {
+                self.sites.push(site.offset);
                 continue;
             }
             // Imported references in immediate helpers carry their actual call
@@ -124,14 +147,26 @@ impl Cuts {
                 .is_none()
                 .then_some(std::slice::from_ref(&site.offset));
             let mut uncertain = false;
-            let covered = positions.chain(fallback).all(|pos| {
+            let mut covered = true;
+            for pos in positions.chain(fallback) {
                 let active = |maybe| test.bun.covered(pos, maybe, targets);
-                uncertain |= !active(false).is_some_and(matches);
-                active(true).is_none_or(matches)
-            });
-            cuts.gap |= covered && uncertain;
+                let certain = active(false);
+                let possible = active(true);
+                if let Some(node) = &site.target_node {
+                    for (path, replacement) in &mut self.replacements {
+                        replacement.record(
+                            node,
+                            possible.as_ref().is_none_or(|p| p.contains(path)),
+                            certain.as_ref().is_some_and(|p| p.contains(path)),
+                        );
+                    }
+                }
+                uncertain |= !certain.is_some_and(matches);
+                covered &= possible.is_none_or(matches);
+            }
+            self.gap |= covered && uncertain;
             if covered {
-                cuts.gap |= !test.bun.factories.iter().any(|factory| {
+                self.gap |= !test.bun.factories.iter().any(|factory| {
                     factory
                         .name
                         .as_ref()
@@ -141,9 +176,8 @@ impl Cuts {
                             .as_ref()
                             .is_some_and(|exports| exports.contains(export_path))
                 });
-                cuts.sites.push(site.offset);
+                self.sites.push(site.offset);
             }
         }
-        cuts
     }
 }

@@ -12,6 +12,23 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "before.ts",
+          "import": "readdirSync",
+          "line": 2,
+          "message": "live repository scan: `readdirSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "export function scan() { return readdirSync(process.cwd()); }",
+          "target": "live repository scan"
+        },
+        {
+          "file": "conditional.test.ts",
+          "line": 1,
+          "message": "Cannot determine which repository scans run because a Bun preload, mock factory or registration order is unresolved. Use a literal preload path and an unconditional mock.module with a literal replacement before calling the import.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "import { mock, test } from \"bun:test\";",
+          "target": "unanalyzable"
+        },
+        {
           "file": "control.ts",
           "import": "readdirSync",
           "line": 2,
@@ -55,6 +72,24 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ]
         }
       ],
+      "warnings": []
+    }
+  },
+  "invalid": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "test-no-live-repository-scan",
+          "message": "test-no-live-repository-scan: configured root `broken.test.ts` failed to parse: 2:16: syntax error: Unexpected token"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "warnings": []
     }
   },

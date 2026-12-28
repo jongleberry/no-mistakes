@@ -32,8 +32,11 @@ at the top level, the rule still reports that call. If only its exported
 `mock.module("./scan", () => ({ scan: () => [] }))` prevents a later
 `test("scan", () => scan())` from reaching the original body. A Bun preload
 can register the replacement before even the module initializer runs.
-A conditional registration can leave the call target unknown. The rule
-uses the configured `unanalyzable` policy for that test.
+The same timing applies when an imported helper calls `scan()`. If the test
+calls that helper both before and after registration, the first call still
+reaches the original body. When registration order is uncertain, the rule
+uses the configured `unanalyzable` policy for that test. A selected Bun test
+that fails to read or parse makes the check incomplete.
 
 ## What it catches
 

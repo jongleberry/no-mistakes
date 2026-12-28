@@ -105,6 +105,10 @@ fn check_with_graph(request: LiveScanGraphRequest<'_>) -> Result<AnalysisDiagnos
             let mut scope = trace("test-no-live-repository-scan.reachability", || {
                 reachable::sources(graph, &roots, &root_files, graph_files, &setups, &cuts)
             })?;
+            if scope.gap {
+                diagnostics.unanalyzable(policy, bun::gap(&root, &root_files[0], application));
+                continue;
+            }
             setups.report_gaps(&scope.files, &mut diagnostics, policy);
             let filter = path_filter::RulePathFilter::new(&root, config, application)?;
             for (site, expr) in trace("test-no-live-repository-scan.registry", || {

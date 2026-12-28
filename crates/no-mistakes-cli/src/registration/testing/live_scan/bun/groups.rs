@@ -31,7 +31,9 @@ impl Catalog {
                 return true;
             };
             for cuts in executions {
-                let isolated = (cuts.gap || !cuts.sites.is_empty()).then(|| file.clone());
+                let isolated =
+                    (cuts.gap || !cuts.replacements.is_empty() || !cuts.sites.is_empty())
+                        .then(|| file.clone());
                 batches
                     .entry((isolated, cuts.clone()))
                     .or_default()

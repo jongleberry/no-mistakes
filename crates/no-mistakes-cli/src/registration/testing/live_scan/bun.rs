@@ -1,4 +1,5 @@
 //! Keep each Bun execution separate from Vitest setup and mock state.
+mod helpers;
 mod mocks;
 use super::{owned::setups::ConfiguredSetups, Resolution};
 pub(super) use mocks::Cuts;
@@ -41,8 +42,10 @@ impl Catalog {
         let candidates: Vec<_> = graph_files
             .iter()
             .filter_map(|file| {
-                let test = facts.ts.get(file)?.dynamic_imports.as_ref()?;
-                test.bun.imported.then_some((file, test))
+                let source = facts.ts.get(file)?;
+                let test = source.dynamic_imports.as_ref().filter(|t| t.bun.imported);
+                // Failed roots still need SharedRoots' parse-error check after exclusions.
+                (source.parse_error.is_some() || test.is_some()).then_some((file, test))
             })
             .collect();
         if candidates.is_empty() {
@@ -106,6 +109,7 @@ impl Catalog {
                 continue;
             };
             result.files.push(file.clone());
+            let Some(test) = test else { continue };
             for project in matches.filter(|p| depth(p) == deepest) {
                 let cuts = Cuts::prepare(file, test, project, graph, facts, &resolve);
                 result

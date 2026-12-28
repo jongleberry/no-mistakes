@@ -3,4 +3,4 @@ rules:
   - rule: test-no-live-repository-scan
     scope: repository
     options:
-      excludeRoots: ["control.test.ts", "maybe.test.ts", "timing.test.ts"]
+      excludeRoots: ["before.test.ts", "control.test.ts", "maybe.test.ts", "conditional.test.ts", "timing.test.ts"]

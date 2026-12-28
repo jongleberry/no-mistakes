@@ -51,9 +51,11 @@ mod dual_export;
 fn bun_live_scan_execution_order() {
     let root =
         crate::check_json_snapshot::rules_path("test-no-live-repository-scan", "bun-runtime", "");
+    let invalid = root.with_file_name("bun-invalid");
     let report = crate::check_json_snapshot::assert_saved_fixture_report(
         "bun_live_scan_execution_order",
         &[
+            ("invalid", invalid.clone(), invalid.join(".no-mistakes.yml")),
             ("all", root.clone(), root.join(".no-mistakes.yml")),
             ("mocked", root.clone(), root.join("ignore.yml")),
         ],
@@ -73,6 +75,8 @@ fn bun_live_scan_execution_order() {
     assert_eq!(
         locations,
         [
+            ("before.ts", 2),
+            ("conditional.test.ts", 1),
             ("control.ts", 2),
             ("eager.ts", 2),
             ("early.ts", 2),

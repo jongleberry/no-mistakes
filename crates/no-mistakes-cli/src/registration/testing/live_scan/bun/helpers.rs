@@ -1,0 +1,100 @@
+//! A helper inherits registration order from its entry calls, never from
+//! comparing byte offsets across files.
+use super::{BTreeMap, Cuts, DepGraph, NodeId, PathBuf};
+use no_mistakes_core::codebase::{
+    dependencies::graph::{ResolvedCallTarget, TestRuntimeCalls},
+    rules::call_policy::site_source_node,
+};
+use no_mistakes_core::fx::FxHashSet;
+
+pub(super) type Replacements = BTreeMap<PathBuf, Replacement>;
+
+#[derive(Clone, Default, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) struct Replacement {
+    pub exports: Vec<String>,
+    before: Vec<NodeId>,
+    after: Vec<NodeId>,
+    uncertain: Vec<NodeId>,
+}
+
+impl Replacement {
+    pub(super) fn record(&mut self, node: &NodeId, possible: bool, certain: bool) {
+        let entries = if certain {
+            &mut self.after
+        } else if possible {
+            &mut self.uncertain
+        } else {
+            &mut self.before
+        };
+        entries.push(node.clone());
+    }
+}
+
+impl Cuts {
+    pub(in super::super) fn suppress_helpers(
+        &self,
+        graph: &DepGraph,
+        calls: &mut TestRuntimeCalls,
+        roots: &[NodeId],
+        initializers: &[NodeId],
+        tests: &[PathBuf],
+    ) -> bool {
+        if self.blocked.is_empty() && self.replacements.is_empty() {
+            return false;
+        }
+        let reached = calls.sources(graph, roots);
+        let files: FxHashSet<_> = reached.iter().filter_map(NodeId::as_file).collect();
+        let mut sites = BTreeMap::<_, Vec<_>>::new();
+        let mut timing = BTreeMap::new();
+        for file in files {
+            if tests.iter().any(|test| test == file) {
+                continue;
+            }
+            for site in graph.call_sites_in_file(file) {
+                let ResolvedCallTarget::ModuleExport {
+                    export_path,
+                    repository_target: Some((path, _)),
+                    ..
+                } = &site.target
+                else {
+                    continue;
+                };
+                if self.blocked.binary_search(path).is_ok() {
+                    sites.entry(file).or_default().push(site.offset);
+                    continue;
+                }
+                let Some(mock) = self.replacements.get(path) else {
+                    continue;
+                };
+                let caller = site_source_node(site);
+                if !reached.contains(&caller) {
+                    continue;
+                }
+                let (before, after, uncertain) = timing.entry(path).or_insert_with(|| {
+                    let mut before = mock.before.clone();
+                    before.extend_from_slice(initializers);
+                    (
+                        calls.sources(graph, &before),
+                        calls.sources(graph, &mock.after),
+                        calls.sources(graph, &mock.uncertain),
+                    )
+                });
+                // One real invocation suffices, even when the helper runs again later.
+                if before.contains(&caller) {
+                    continue;
+                }
+                if uncertain.contains(&caller)
+                    || !after.contains(&caller)
+                    || !mock.exports.contains(export_path)
+                {
+                    return true;
+                }
+                sites.entry(file).or_default().push(site.offset);
+            }
+        }
+        for (file, offsets) in sites {
+            calls.suppress_sites(graph, file, &offsets);
+        }
+        false
+    }
+}

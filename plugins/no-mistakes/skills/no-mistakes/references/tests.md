@@ -595,7 +595,12 @@ to the declaring YAML file. A concrete child inherits the nearest explicit
 class through `parent:`, including templates in imported files. Inspect
 any file in the parent chain to see the effective child class. Unused
 templates, aliases and synthetic services supply no class edge themselves.
-A failed resolution marks the child and the parent files it reached.
+Follow imports from each configured app separately. A template under
+another app root participates when the importing app loads its YAML.
+A failed resolution keeps a valid explicit child class and marks the
+child and all reached parent files, including every ambiguous candidate's
+ancestors. Check both `warnings` and `fallback_triggered`. In CI, inspect
+the dependencies group to distinguish traced tests from fallback picks.
 If only another app declares the class, check unreadable PHP in the
 registering app before relying on a narrow plan.
 

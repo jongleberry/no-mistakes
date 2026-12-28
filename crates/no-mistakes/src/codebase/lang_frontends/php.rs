@@ -35,10 +35,10 @@ pub(crate) fn collect_php_facts(
         parse_php_file(path, &roots, apps, laravel, symfony, source)
     });
     let declarations = imports::declarations(&facts);
+    imports::link(&mut facts, &declarations);
     if symfony {
         services::link(&mut facts, &roots, apps, sources, &declarations);
     }
-    imports::link(&mut facts, &declarations);
     facts
 }
 #[path = "php_imports.rs"]

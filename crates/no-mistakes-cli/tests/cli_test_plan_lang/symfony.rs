@@ -159,3 +159,73 @@ fn symfony_template_file_changes_follow_the_effective_child_class() {
     let class = ci_service_plan(&root, DEFAULT, "src/Mailer.php");
     assert_eq!(selected(&class), ["tests/MailerTest.php"]);
 }
+
+#[test]
+fn symfony_parent_gaps_keep_known_tests_and_report_every_supplier() {
+    let root = fixture("issue-10184");
+    let order = "tests/OrderTest.php";
+    let mailer = "tests/MailerTest.php";
+    for (file, gap, traced) in [
+        (
+            "config/missing.yml",
+            Some("missing parent vendor_base"),
+            vec![order],
+        ),
+        (
+            "config/ancestor.yml",
+            Some("ambiguous parent duplicate"),
+            vec![order],
+        ),
+        ("foreign/config/shared.yml", None, vec![mailer, order]),
+        ("config/control.yml", None, vec![order]),
+    ] {
+        for ci in [false, true] {
+            let plan = if ci {
+                ci_service_plan(&root, DEFAULT, file)
+            } else {
+                let args = [
+                    "tests",
+                    "plan",
+                    "php",
+                    "--changed-file",
+                    file,
+                    "--format",
+                    "json",
+                ];
+                serde_json::from_str(&super::query(&root, DEFAULT, &args)).unwrap()
+            };
+            let fallback = ci && gap.is_some();
+            assert_eq!(plan["fallback_triggered"], fallback, "{plan}");
+            let warning = plan["warnings"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|w| w["file"] == file);
+            if let Some(detail) = gap {
+                assert!(
+                    warning.unwrap()["message"]
+                        .as_str()
+                        .unwrap()
+                        .contains(detail),
+                    "{plan}"
+                );
+            } else {
+                assert!(warning.is_none(), "{plan}");
+            }
+            if fallback {
+                assert_eq!(
+                    plan["groups"][0]["selected"],
+                    serde_json::json!(traced),
+                    "{plan}"
+                );
+                assert_eq!(
+                    plan["groups"][1]["selected"],
+                    serde_json::json!([mailer]),
+                    "{plan}"
+                );
+            } else {
+                assert_eq!(selected(&plan), traced, "{plan}");
+            }
+        }
+    }
+}

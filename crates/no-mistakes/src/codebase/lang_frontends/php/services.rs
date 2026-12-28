@@ -5,11 +5,11 @@ use super::{LangFactMap, SourceLanguage, SourceStore};
 use crate::codebase::ts_resolver::normalize_path;
 use anyhow::{ensure, Context, Result};
 use no_mistakes_invocation::RepoPath;
-use no_mistakes_rule_kernel::source_access::reread_source;
 use serde_yaml::{Mapping, Value};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
+mod container;
 mod definition;
 mod resource;
 
@@ -27,42 +27,6 @@ pub(super) fn link(
     sources: &SourceStore,
     declarations: &super::imports::Declarations,
 ) {
-    let mut pending = Vec::new();
-    for root in roots {
-        for name in [
-            "services.yaml",
-            "services.yml",
-            "services_test.yaml",
-            "services_test.yml",
-        ] {
-            let path = RepoPath::resolve_os_path(root, &format!("config/{name}"));
-            if facts.files.contains_key(&path) {
-                pending.push(path);
-            }
-        }
-    }
-    let mut containers = std::collections::BTreeMap::new();
-    let mut seen = BTreeSet::new();
-    while let Some(path) = pending.pop() {
-        if !seen.insert(path.clone()) {
-            continue;
-        }
-        // The route pass already populated the shared source store.
-        let Some(source) = reread_source(sources, &path) else {
-            continue;
-        };
-        let mut services = Services::default();
-        let parsed = services.parse(&path, &source, facts);
-        pending.extend(services.imports.iter().cloned());
-        let file = facts.files.get_mut(&path).expect("queued inventory file");
-        file.resolved_imports.append(&mut services.imports);
-        file.resolved_imports.append(&mut services.classes);
-        containers
-            .entry(file.package.clone())
-            .or_insert_with(Vec::new)
-            .push((path, services, parsed));
-    }
-
     // An unreadable source can declare any class. A foreign match alone
     // cannot prove that the local implementation was accounted for.
     let unread_apps: BTreeSet<_> = facts
@@ -71,12 +35,19 @@ pub(super) fn link(
         .filter(|path| path.extension().is_some_and(|ext| ext == "php"))
         .map(|path| super::owning_package(path, roots, apps))
         .collect();
-    for (package, files) in containers {
+    // Parse a shared file once, but look up its parents separately in
+    // each container that loads it. Graph edges accumulate across apps.
+    let mut loaded = BTreeMap::new();
+    for (root, app) in roots.iter().zip(apps) {
+        let package = Some(app.trim_end_matches('/').to_owned());
         let unread = unread_apps.contains(&package);
-        let resolved = definition::resolve(&files);
-        for ((path, _, parsed), registration) in files.into_iter().zip(resolved) {
-            let file = facts.files.get_mut(&path).expect("loaded service file");
+        let paths = container::load(root, &mut loaded, facts, sources);
+        let files: Vec<_> = paths.iter().map(|path| &loaded[path].0).collect();
+        for (path, registration) in paths.iter().zip(definition::resolve(&files)) {
+            let parsed = &loaded[path].1;
+            let file = facts.files.get_mut(path).expect("loaded service file");
             let message = parsed
+                .as_ref()
                 .err()
                 .map(|e| format!("{e:#}"))
                 .or(registration.gap)
@@ -90,16 +61,20 @@ pub(super) fn link(
                         })
                     })
                 });
+            file.resolved_imports.extend(
+                super::imports::targets(&package, &registration.names, declarations).cloned(),
+            );
             file.php_names
                 .get_or_insert_with(Default::default)
-                .php_imports = registration.names;
+                .php_imports
+                .extend(registration.names);
             if let Some(message) = message {
                 let error = std::io::Error::new(
                     std::io::ErrorKind::InvalidData,
                     format!("{SERVICE_ANALYSIS}{message}"),
                 );
-                sources.record_unread_source(&path, SourceLanguage::Php, &error);
-                facts.unread_files.insert(path);
+                sources.record_unread_source(path, SourceLanguage::Php, &error);
+                facts.unread_files.insert(path.clone());
             }
         }
     }

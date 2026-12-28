@@ -1344,6 +1344,12 @@ test dependency.
 A service file depends on classes named by `class:`, class-name IDs and
 PSR-4 directories after exclusions. A child can inherit its class through
 a chain of parents, including abstract templates in imported files.
+Each app resolves that chain against its own YAML imports, even when a
+template lives under another app root. A child with an explicit class
+still selects that class's tests when its parent is missing. The plan
+warns about the gap. If several definitions match a parent, the warning
+also covers the ancestors of every candidate, so a traced sibling cannot
+prevent fallback for a changed ancestor.
 Changing any file in that chain selects tests for the effective child
 class, even when the child overrides its parent. Changing one PHP class
 exposes the service files as dependents without selecting tests for sibling

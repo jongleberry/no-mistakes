@@ -2,7 +2,7 @@ use super::{identifier, present, resource, LangFactMap, Services};
 use anyhow::{ensure, Context, Result};
 use serde_yaml::Value;
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 pub(super) struct Definition {
     id: String,
@@ -22,10 +22,10 @@ pub(super) struct Registration {
 
 // An abstract template has no class edge of its own. Each concrete use
 // contributes its effective class (including overrides) to every supplier.
-pub(super) fn resolve(files: &[(PathBuf, Services, Result<()>)]) -> Vec<Registration> {
+pub(super) fn resolve(files: &[&Services]) -> Vec<Registration> {
     let mut parents = Parents::new();
     let mut results = Vec::with_capacity(files.len());
-    for (owner, (_, services, _)) in files.iter().enumerate() {
+    for (owner, services) in files.iter().enumerate() {
         results.push(Registration::default());
         for definition in &services.definitions {
             parents
@@ -34,7 +34,7 @@ pub(super) fn resolve(files: &[(PathBuf, Services, Result<()>)]) -> Vec<Registra
                 .push((owner, definition));
         }
     }
-    for (owner, (_, services, _)) in files.iter().enumerate() {
+    for (owner, services) in files.iter().enumerate() {
         for child in services.definitions.iter().filter(|d| !d.template) {
             let mut suppliers = vec![owner];
             let mut name = None;
@@ -130,6 +130,7 @@ impl Definition {
     ) -> Result<()> {
         let mut current = self;
         let mut seen = BTreeSet::new();
+        *resolved = self.class.as_deref().and_then(class_name);
         let mut class = self.class.as_deref();
         let mut factory = self.factory;
         while let Some(id) = current.parent.as_deref() {
@@ -139,6 +140,17 @@ impl Definition {
                 .with_context(|| format!("missing parent {id}"))?;
             suppliers.extend(candidates.iter().map(|(owner, _)| *owner));
             let [(_, parent)] = candidates.as_slice() else {
+                // All candidates can supply the child, even through other
+                // ambiguous definitions. Visit each parent ID at most once.
+                let mut pending: Vec<_> = candidates.iter().map(|(_, d)| *d).collect();
+                while let Some(candidate) = pending.pop() {
+                    if let Some(id) = candidate.parent.as_deref().filter(|id| seen.insert(*id)) {
+                        for &(owner, ancestor) in parents.get(id).into_iter().flatten() {
+                            suppliers.push(owner);
+                            pending.push(ancestor);
+                        }
+                    }
+                }
                 anyhow::bail!("ambiguous parent {id}");
             };
             current = parent;
@@ -146,15 +158,22 @@ impl Definition {
             factory |= current.factory;
         }
         let name = class.unwrap_or(&current.id);
-        let name = name.strip_prefix('\\').unwrap_or(name);
-        ensure!(name.split('\\').all(identifier), "unresolved class {name}");
-        *resolved = Some(name.replace('\\', ".").to_ascii_lowercase());
+        if resolved.is_none() {
+            *resolved = Some(class_name(name).with_context(|| format!("unresolved class {name}"))?);
+        }
         ensure!(
             class.is_some() || !factory,
             "factory without explicit class"
         );
         Ok(())
     }
+}
+
+fn class_name(name: &str) -> Option<String> {
+    let name = name.strip_prefix('\\').unwrap_or(name);
+    name.split('\\')
+        .all(identifier)
+        .then(|| name.replace('\\', ".").to_ascii_lowercase())
 }
 
 fn inline(value: &Value) -> bool {

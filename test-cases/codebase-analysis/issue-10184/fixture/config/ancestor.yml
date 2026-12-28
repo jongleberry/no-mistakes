@@ -1,0 +1,3 @@
+services:
+  base: { abstract: true, class: App\Mailer }
+  traced: { class: App\Order }

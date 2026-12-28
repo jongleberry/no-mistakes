@@ -24,3 +24,18 @@ fn postgres_identifier_vitest_each() {
     lines.sort_unstable();
     assert_eq!(lines, [9, 14, 17, 22]);
 }
+
+#[test]
+fn postgres_shared_each() {
+    let root = rules_path(
+        "postgres-no-unbounded-sql-identifier",
+        "fixture",
+        "shared-each",
+    );
+    assert_saved_fixture_report(
+        "postgres_shared_each",
+        &[("shared", root.clone(), root.join("check.yml"))],
+        &[],
+        &[],
+    );
+}

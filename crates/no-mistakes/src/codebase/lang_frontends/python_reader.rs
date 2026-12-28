@@ -5,10 +5,10 @@ impl Names {
         package: Option<&str>,
         root: Option<&Path>,
         source: &str,
-        monkeypatch: BTreeSet<u32>,
+        patch_params: BTreeSet<u32>,
     ) -> Self {
         let mut reader = Reader {
-            monkeypatch,
+            patch_params,
             route_strings: BTreeMap::new(),
             file: Self {
                 newlines: memchr::memchr_iter(b'\n', source.as_bytes()).collect(),

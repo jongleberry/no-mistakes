@@ -3,7 +3,6 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::paths::relative_slash_path;
 use no_mistakes_rule_kernel::source_access::{read_language_source, RuleSources};
 use regex::Regex;
-use serde::Deserialize;
 use std::cell::Cell;
 use std::collections::HashSet;
 use std::path::Path;
@@ -18,7 +17,8 @@ mod scan;
 use domain::{banned_domain_needles, email_domain, message, normalize_domain};
 pub use scan::{check_file_with_sources, scan_email_lines, AuditSink};
 
-pub const RULE_ID: &str = "test-email-domain-policy";
+pub use no_mistakes_testing_engine::ids::TEST_EMAIL_DOMAIN_POLICY as RULE_ID;
+pub use no_mistakes_testing_engine::test_email_domain_policy::Options;
 
 const DEFAULT_EXTENSIONS: &[&str] = &[
     ".cjs", ".css", ".csv", ".cts", ".html", ".js", ".jsx", ".json", ".jsonc", ".md", ".mjs",
@@ -27,18 +27,6 @@ const DEFAULT_EXTENSIONS: &[&str] = &[
 
 const EMAIL_PATTERN: &str = r"(?i)[a-z0-9._%+\$\{\}-]+@[a-z0-9.-]+\.[a-z]{2,}|[a-z0-9._%+\$\{\}-]+%40[a-z0-9.-]*(?:\.|%2e)[a-z0-9.%+-]+";
 
-#[derive(Deserialize, Default)]
-#[serde(rename_all = "camelCase")]
-pub struct Options {
-    pub banned_domains: Option<Vec<String>>,
-    #[serde(default)]
-    pub allowed_email_patterns: Vec<String>,
-    #[serde(default)]
-    pub replacement: Option<String>,
-    #[serde(default)]
-    pub extensions: Vec<String>,
-}
-
 pub struct CompiledOptions {
     pub(super) email: Regex,
     pub(super) banned_domains: HashSet<String>,
@@ -46,16 +34,6 @@ pub struct CompiledOptions {
     pub(super) allowed: Vec<Regex>,
     pub extensions: Vec<String>,
     pub(super) replacement: Option<String>,
-}
-
-impl Options {
-    pub fn validate(&self) -> Result<()> {
-        anyhow::ensure!(
-            self.banned_domains.is_some(),
-            "{RULE_ID}: bannedDomains is required; list the domains to ban, or `[]` for none"
-        );
-        compile_options(self).map(drop)
-    }
 }
 
 pub fn compile_options(opts: &Options) -> Result<CompiledOptions> {

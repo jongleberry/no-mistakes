@@ -10,15 +10,17 @@ mod binding_scan_count;
 #[macro_use]
 mod binding_scan_count;
 
-fn scalar(value: &Value) -> bool {
+fn scalar(value: &Value, seen: &mut crate::fx::FxHashSet<*const ()>) -> bool {
     match value {
         Value::Unknown | Value::Prefix(_, _, None) => true,
-        Value::Evaluated(inner, _) => scalar(inner),
+        Value::Evaluated(inner, _) => scalar(inner, seen),
         Value::Aggregate(values)
         | Value::References(values)
         | Value::Object(values)
         | Value::Record(values, _)
-        | Value::Joined(values) => values.iter().all(scalar),
+        | Value::Joined(values) => {
+            !seen.insert(values.identity()) || values.iter().all(|item| scalar(item, seen))
+        }
         _ => false,
     }
 }
@@ -99,7 +101,10 @@ pub(super) fn join_with_sql(
                     continue;
                 }
             }
-            *value = if !whole_sql && scalar(value) && scalar(next) {
+            *value = if !whole_sql
+                && scalar(value, &mut Default::default())
+                && scalar(next, &mut Default::default())
+            {
                 Value::Unknown
             } else {
                 let mut values = Vec::new();

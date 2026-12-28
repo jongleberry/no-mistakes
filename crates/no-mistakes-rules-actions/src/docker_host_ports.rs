@@ -1,6 +1,6 @@
 use serde::Deserialize;
 
-mod flags;
+pub(crate) mod flags;
 mod mapping;
 mod ports;
 mod publish;

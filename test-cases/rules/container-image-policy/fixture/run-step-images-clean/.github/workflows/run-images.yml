@@ -1,0 +1,78 @@
+name: Run step images clean
+on: push
+env:
+  CLEAN_IMAGE: ghcr.io/acme/env-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+  CLEAN_FLAGS: --rm
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Build local image
+        run: docker build -t registry.example.test/local-clean:1 .
+      - name: Quiet image commands
+        run: |
+          docker run registry.example.test/local-clean:1
+          docker run "$CLEAN_IMAGE"
+          docker run $CLEAN_FLAGS "$CLEAN_IMAGE"
+          docker run '${{ matrix.approved_image }}'
+          CLEAN_ASSIGNED=ghcr.io/acme/assigned-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+          docker run "$CLEAN_ASSIGNED"
+          export CLEAN_EXPORTED=ghcr.io/acme/exported-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+          docker run "$CLEAN_EXPORTED"
+          docker run ghcr.io/acme/literal-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef echo registry.example.test/not-image:1
+          APPROVED_ASSIGNED='${{ matrix.approved_image }}'
+          docker run "$APPROVED_ASSIGNED"
+          sh -c 'IMAGE=ghcr.io/acme/nested-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef; docker run "$IMAGE"'
+          PREFIXED_CLEAN=ghcr.io/acme/prefix-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef sh -c 'docker run "$PREFIXED_CLEAN"'
+          env WRAPPER_CLEAN=ghcr.io/acme/wrapper-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef sh -c 'docker run "$WRAPPER_CLEAN"'
+          echo "docker run registry.example.test/echoed:1"
+          docker compose run registry.example.test/composed:1
+      - name: Build local image with a separate long tag
+        run: |
+          docker buildx build --tag registry.example.test/long-clean:1 --load .
+          docker run registry.example.test/long-clean:1
+          docker buildx build --output type=docker -t registry.example.test/exporter-clean:1 .
+          docker run registry.example.test/exporter-clean:1
+          docker build --output type=docker -t registry.example.test/docker-output-clean:1 .
+          docker run registry.example.test/docker-output-clean:1
+          docker build -t registry.example.test/implicit-clean .
+          docker run registry.example.test/implicit-clean:latest
+          docker build -t registry.example.test/explicit-clean:latest .
+          docker run registry.example.test/explicit-clean
+          docker --context runner build -t registry.example.test/context-clean:1 .
+          docker --context runner run registry.example.test/context-clean:1
+          DOCKER_CONTEXT=runner docker build -t registry.example.test/prefix-context-clean:1 .
+          DOCKER_CONTEXT=runner docker run registry.example.test/prefix-context-clean:1
+      - name: Build and use in one conditional step
+        if: ${{ matrix.experimental }}
+        run: |
+          docker build -t registry.example.test/conditional-clean:1 .
+          docker run registry.example.test/conditional-clean:1
+      - name: Build action image
+        uses: docker/build-push-action@v6
+        with:
+          load: true
+          tags: registry.example.test/action-clean:1
+      - name: Use action image
+        run: docker create registry.example.test/action-clean:1
+      - name: Pipeline build ordering clean
+        shell: bash
+        run: |
+          docker build -t registry.example.test/pipeline-clean:1 . | cat
+          docker run registry.example.test/pipeline-clean:1
+      - name: Final pipeline build clean
+        run: |
+          cat Dockerfile | docker build -t registry.example.test/pipeline-final-clean:1 -
+          docker run registry.example.test/pipeline-final-clean:1
+      - name: Successful continuation clean
+        run: docker build -t registry.example.test/and-clean:1 . && docker run registry.example.test/and-clean:1
+      - name: Container exec environment clean
+        run: docker exec -e CLEAN_IMAGE=ghcr.io/acme/exec-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef builder sh -c 'docker run "$CLEAN_IMAGE"'
+      - name: Container run environment clean
+        run: docker run --rm -e CLEAN_IMAGE=ghcr.io/acme/run-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef ghcr.io/acme/runner:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef bash -c 'docker run "$CLEAN_IMAGE"'
+      - name: Explicit entrypoint commands clean
+        run: |
+          docker run --entrypoint /bin/echo ghcr.io/acme/runner:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef sh -c 'docker pull registry.example.test/entrypoint-echo-clean:1'
+          docker run --entrypoint /bin/sh ghcr.io/acme/runner:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef -c 'docker pull ghcr.io/acme/entrypoint-shell-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
+      - name: Container wrapper environment clean
+        run: docker exec -e CLEAN_IMAGE=registry.example.test/exec-outer-clean:1 builder env CLEAN_IMAGE=ghcr.io/acme/exec-inner-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef sh -c 'docker run "$CLEAN_IMAGE"'

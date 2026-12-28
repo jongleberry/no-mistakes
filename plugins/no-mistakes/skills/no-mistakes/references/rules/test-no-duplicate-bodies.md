@@ -30,10 +30,30 @@ Ruby compares RSpec example blocks, including `example`, `xexample` and
 compare JUnit `@Test`, `@TestFactory` and `@TestTemplate` bodies, excluding
 repeated and parameterized cases.
 
+A Python assignment such as `test_a = pytest.mark.skip(test_a)` keeps
+the original body in the comparison. Assigning that mark to a second
+name does not create a second source body. Assigned parametrization,
+like `test_a = pytest.mark.parametrize("n", [1])(test_a)`, excludes it.
+A wrapper such as `test_a = decorate(test_a)` keeps the original body
+just like `@decorate`. This includes a definition and wrapper in the same
+`if` block and literal settings such as `retry(test_a, times=3)`.
+In a chain such as `test_a = test_b = decorate(test_a)`, either target
+order preserves the original body and flags the unknown alias. Wrapping
+a pytest fixture does not turn it into a test.
+Pytest collects a marked helper or eligible class under a test name. In
+`helper = test_b = pytest.mark.skip(test_a)`, pytest still skips `test_b`
+after `del test_a`. Runtime choices, calls taking several functions and
+unknown wrappers assigned to another test name produce an analysis gap.
+This includes tests passed by keyword or in a conditional expression.
+Apply the mark directly to the
+definition or use one unconditional assignment. Use `unanalyzable` to
+control how the rule reports unresolved assignments.
+
 Nested pytest classes inherit outer parametrization. Local Python bases
 contribute parametrization, constructors, collection flags and methods even
-when the base is not collected directly. Overrides replace inherited methods.
-Several subclasses sharing one method do not duplicate its source body. Each level must pass
+when the base is not collected directly. Overrides replace inherited methods only when every
+path through the subclass body binds the name; otherwise the competing definitions produce an
+analysis gap. Several subclasses sharing one method do not duplicate its source body. Each level must pass
 the same collection checks, so an excluded parent hides its descendants.
 When an unresolved Python or PHP base leaves comparable methods out, the
 rule reports one analysis gap per class even without a skip. This includes
@@ -81,7 +101,7 @@ are supported. The rule skips `test.skip.only` and tests nested inside
 
 The rule recognizes globals and direct named imports from Vitest, Playwright,
 `@jest/globals`, and `node:test`, plus the default `node:test` import. Indirect callbacks and parameterized
-registrations such as `it.each` are skipped. The `unanalyzable` option governs unresolved Swift, Python and PHP bases and PHPUnit trait bodies.
+registrations such as `it.each` are skipped. The `unanalyzable` option governs unresolved Swift, Python and PHP bases, competing or conditionally reassigned Python definitions, and PHPUnit trait bodies. Rewrite a competing Python name as one unconditional definition, or delete the conditional write when the inherited definition should be compared; move runtime-dependent behavior into that one test body.
 
 ### Swift base classes
 

@@ -8,7 +8,8 @@ use std::hash::{Hash, Hasher};
 ///
 /// The caller may still hold the same mutable builder, so a helper may copy the
 /// text but never append to the fragment or hand it back.
-#[derive(Debug, Clone, Eq)]
+#[derive(Debug, Eq)]
+#[cfg_attr(not(test), derive(Clone))]
 pub struct FragmentArg(pub Box<RecoveredSql>);
 
 /// Unlike [`RecoveredSql`], two call sites of one text stay distinct: helper
@@ -29,29 +30,29 @@ impl Hash for FragmentArg {
 impl SiteArg {
     /// Whether the value is a [`SiteArg::Fragment`] or holds one.
     pub fn holds_fragment(&self) -> bool {
-        match self {
-            Self::Fragment(_) => true,
-            Self::Array(items) => items.iter().any(Self::holds_fragment),
-            Self::Object(props) | Self::OpenObject(props) => {
-                props.iter().any(|(_, value)| value.holds_fragment())
-            }
-            _ => false,
-        }
+        self.any_leaf(|arg| matches!(arg, Self::Fragment(_)))
     }
 }
 
 impl SiteArg {
+    /// Whether the value is or holds a conditional arm choice.
+    pub fn holds_choice(&self) -> bool {
+        self.any_leaf(|arg| matches!(arg, Self::Choice(_)))
+    }
+
+    pub fn holds_imported(&self) -> bool {
+        self.any_leaf(|arg| {
+            matches!(
+                arg,
+                Self::WrittenImports(_) | Self::Imported(_) | Self::ImportedCall(_)
+            )
+        })
+    }
+
     /// Whether the value is or holds one that may be or hold a builder: the
     /// fixed shape of a helper summary would bind it as a plain value.
     pub fn holds_hidden(&self) -> bool {
-        match self {
-            Self::Hidden => true,
-            Self::Array(items) => items.iter().any(Self::holds_hidden),
-            Self::Object(props) | Self::OpenObject(props) => {
-                props.iter().any(|(_, value)| value.holds_hidden())
-            }
-            _ => false,
-        }
+        self.any_leaf(|arg| matches!(arg, Self::Hidden | Self::Spread))
     }
 }
 
@@ -73,3 +74,6 @@ impl ImportedSite {
         (fragments.next().is_none() && !self.args.contains(&SiteArg::Builder)).then_some(base)
     }
 }
+
+#[cfg(test)]
+mod tests;

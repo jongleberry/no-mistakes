@@ -1,9 +1,21 @@
 # `no-mistakes tests plan`
 
+When a Fastify prefix hides a changed handler, the plan follows possible
+links from configured clients so their tests remain eligible. The
+`omitted-server-route` warning explains why the plan includes these links.
 <!-- cspell:ignore testdata -->
 
 The plan identifies tests relevant to a change. It records selection reasons and
 fallback decisions so reviewers can judge the scope of the proposed run.
+
+In a Python plan, assigning a request URL to a variable preserves the
+HTTP reason for selecting a test. For example, `url = "/health"` followed
+by `requests.get(url)` can select the test when the health route changes.
+A branch can supply more than one path or client base. A local client
+on one arm can reach the route even when another arm uses an external host.
+A request in `finally` can see a value from an interrupted `try` body.
+A request after the block sees only values from paths that continue.
+When the destination remains unknown, `python-http-unresolved` identifies the call for review.
 
 A custom Vitest runner can fail a file after its assertions pass. A change to
 the runner or a module it imports selects the tests in projects that use it.
@@ -243,6 +255,13 @@ literal, because a spec that still opens the old route is about to fail. A
 navigation whose URL is not readable, or a page object that does not parse, is
 reported when it can be the reason a spec is missing, so an incomplete plan does
 not look complete. See [route-test edges](../graph-edges.md#examples-and-counterexamples).
+
+For helpers listed in `tests.playwright.navigationHelpers`, the plan reads
+the URL at the call site even if the helper delegates to an npm package.
+For example, `navigateTo(page, path)` selects the spec when `path` is a
+constant, a loop value or a template that points to a changed page. If the
+URL cannot be read and the spec could be missing from the plan, the plan
+reports `playwright-navigation-unresolved` at the call.
 
 Playwright planning exits with code 2 when a project depends on a `testDir`
 accessor or a dynamic value that discovery cannot resolve. Even a run-all

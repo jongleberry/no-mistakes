@@ -42,3 +42,30 @@ fn vitest_default_excludes_spreads_check_json_snapshot() {
         ],
     );
 }
+
+#[test]
+fn vitest_default_excludes_later_spread_snapshot() {
+    let root = rules_path("vitest-default-excludes", "fixture", "later-spread");
+    assert_saved_fixture(
+        "vitest_default_excludes_later_spread",
+        &[
+            ("reproduction", root.clone(), root.join(".no-mistakes.yml")),
+            ("order", root.clone(), root.join("order.yml")),
+            ("config", root.clone(), root.join("config.yml")),
+        ],
+    );
+}
+
+#[test]
+fn vitest_default_excludes_project_spreads_snapshot() {
+    let root = rules_path("vitest-default-excludes", "fixture", "review");
+    assert_saved_fixture(
+        "vitest_default_excludes_project_spreads",
+        &[
+            ("projects", root.clone(), root.join(".no-mistakes.yml")),
+            ("config-only", root.clone(), root.join("single.yml")),
+            ("overlap", root.clone(), root.join("overlap.yml")),
+            ("imported-var", root.clone(), root.join("enforced.yml")),
+        ],
+    );
+}

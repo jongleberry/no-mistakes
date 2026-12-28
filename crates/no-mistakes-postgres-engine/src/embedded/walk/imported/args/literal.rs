@@ -40,7 +40,7 @@ pub(super) fn object_literal(
         };
         props.push((key, held(visitor, &property.value)?));
     }
-    Some(SiteArg::Object(props))
+    Some(SiteArg::Object(props.into()))
 }
 
 /// Exactly as an object literal's properties: a mutation one element
@@ -61,5 +61,5 @@ pub(super) fn array_literal(
     for element in &array.elements {
         items.push(held(visitor, element.as_expression()?)?);
     }
-    Some(SiteArg::Array(items))
+    Some(SiteArg::Array(items.into()))
 }

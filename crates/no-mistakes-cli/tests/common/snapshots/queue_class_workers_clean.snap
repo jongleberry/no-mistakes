@@ -11,7 +11,9 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
-      "warnings": []
+      "warnings": [
+        "queues-check: src/processors.ts:31 unmatched-producer was not judged because queue worker dispatch is uncertain"
+      ]
     }
   },
   "unnamed": {

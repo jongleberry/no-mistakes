@@ -1,0 +1,10 @@
+on: push
+env:
+  DOCKER_HOST: tcp://docker:2375
+jobs:
+  test:
+    steps:
+      - run: |
+          DOCKER_HOST=tcp://localhost:2376
+          docker build -t redis:local .
+          docker run redis:local

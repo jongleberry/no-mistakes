@@ -10,6 +10,13 @@ Use this rule to record the lock surface of selected code and review changes to
 that surface over time. The baseline makes new lock sites visible for review;
 it does not assert that an existing lock is safe or that a project has no locks.
 
+A local builder can return two queries in one object. When
+`const { query: q } = selectIds(n)` selects a query containing `FOR UPDATE`,
+`read(q)` contributes a lock site at the SQL source. Returning a limit or a
+list of values alongside the query preserves the site. A getter, computed key,
+possible spread override or intervening write prevents that proof and leaves
+the executor call unanalyzed.
+
 A TypeScript parameter such as `options: QueryOptions & { signedAt?: Date }`
 keeps the configured executor identity of `QueryOptions`. When both
 `options.query` and the imported `write` are proven executors, a call through
@@ -173,6 +180,39 @@ once and used by several queries. The inventory follows the call and reads the
 fragments, so a `FOR SHARE` in any part of the query is listed where it is
 written, and a query without one needs no baseline entry. A fragment whose text
 is not known leaves a gap at the query.
+
+A helper in the query's own file is also run at the call when its fixed SQL
+would otherwise swallow a caller-supplied fragment. A conditional argument is
+read as its alternatives: a lock in any readable arm counts, and an arm that
+cannot be read leaves the query unresolved. A spread argument has no proven
+arity, so it leaves the query unresolved. Alternatives are multiplied only at
+that same-file boundary; a helper in another module keeps the unresolved
+reading for a conditional call shape it would have to multiply.
+
+A local function can replace a field that started as a number. After
+`set(options, value)` writes `options.lock = value`, a query that passes
+`options.lock` to a helper stays unresolved unless the replacement is proven
+scalar. A literal number, a named numeric constant and an imported numeric
+constant stay quiet. A write through `for (const o of [options])` also reaches
+the original object. An untouched sibling such as `options.page` stays usable.
+
+A wrapper that passes an imported value to a same-file helper can hide a
+lock behind a placeholder. The inventory follows the argument into the
+helper. It reads fixed SQL from project calls and reports a gap for unread
+callables, unresolved local re-exports and calls that may forward a fragment.
+Imported literal constants bind as data. Calls to external packages outside
+the configured SQL tag module also bind as data.
+
+A relative barrel can re-export a SQL tag under a different name. A tagged
+template using that import can splice SQL into a helper argument or directly
+into another template. Without a trusted tag binding, the inventory reports
+a gap because the tag can change the text. An unrelated package tag keeps
+its existing behavior.
+
+A fragment assigned
+through a destructuring default to an exported mutable binding is also a
+fragment export, so using it fails closed instead of disappearing from the
+inventory.
 
 A helper can pick between constant texts by an option, such as one conditional
 that chooses one of two `sql` templates. Every combination of the constant

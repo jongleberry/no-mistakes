@@ -1,6 +1,5 @@
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::ts_source::SourceStore;
-
 fn graph_edge_sources(
     session: &AnalysisSession,
     edge_inputs: &GraphEdgeBuildInputs<'_>,
@@ -21,8 +20,8 @@ fn graph_edge_sources(
             ))
         })
 }
-
 struct GraphEdgeBuildInputs<'a> {
+    route_projection: Arc<RouteProjection>,
     root: &'a Path,
     tsconfig: &'a TsConfig,
     tsconfig_catalog: Option<&'a crate::codebase::ts_resolver::TsConfigCatalog>,
@@ -104,6 +103,7 @@ fn collect_swift_edges_for_plan(
     }
     collect_swift_edges_with_facts(
         SwiftEdgeInputs {
+            route_projection: inputs.route_projection.clone(),
             root: inputs.root,
             tsconfig: inputs.tsconfig,
             tsconfig_catalog: inputs.tsconfig_catalog,

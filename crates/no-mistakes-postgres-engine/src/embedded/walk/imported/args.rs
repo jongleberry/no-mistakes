@@ -2,8 +2,12 @@
 
 mod alias;
 mod assigned;
+mod call_result;
 mod capture_guard;
+mod conditional;
 mod destructured;
+pub(super) mod fixed;
+mod fragment;
 mod holder_arms;
 mod holder_copy;
 pub(in crate::embedded::walk) mod holders;
@@ -13,11 +17,12 @@ mod read_source;
 mod shaped;
 mod var_pattern;
 
-use super::super::resolve::compose::{builder_binding_recovered, static_fragment};
-use super::super::resolve::functions::provenance::RecoveredSql;
+use super::super::resolve::compose::static_fragment;
 use super::super::ScopeVisitor;
-use crate::embedded::helpers::{sentinel, FragmentArg, LiteralArg, SiteArg};
+use crate::embedded::helpers::{LiteralArg, SiteArg};
 use crate::embedded::EmbeddedSqlKind;
+use fragment::fragment;
+pub(in crate::embedded::walk) use fragment::named_fragment;
 use no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{BinaryOperator, CallExpression, Expression};
@@ -48,7 +53,23 @@ pub(super) fn classify<'a>(
     let mut args = Vec::with_capacity(call.arguments.len());
     let mut builder = None;
     let mut literals = Vec::new();
-    for argument in &call.arguments {
+    let spread_at = call
+        .arguments
+        .iter()
+        .position(|argument| matches!(argument, oxc_ast::ast::Argument::SpreadElement(_)));
+    for (index, argument) in call.arguments.iter().enumerate() {
+        // A spread expands zero or more values at runtime. It is marked so the
+        // helper fails closed; positional arguments after it are hidden rather
+        // than rebound to the wrong parameter slot.
+        if spread_at.is_some_and(|at| index >= at) {
+            let spread = matches!(argument, oxc_ast::ast::Argument::SpreadElement(_));
+            args.push(if spread {
+                SiteArg::Spread
+            } else {
+                SiteArg::Hidden
+            });
+            continue;
+        }
         let expression = argument.as_expression()?;
         let arg = match unwrap_ts_wrappers(expression) {
             Expression::Identifier(ident) if is_builder(visitor, ident.name.as_str()) => {
@@ -57,6 +78,16 @@ pub(super) fn classify<'a>(
             Expression::TaggedTemplateExpression(_) => {
                 static_fragment(expression, visitor)?;
                 fragment(visitor, expression).unwrap_or(SiteArg::Builder)
+            }
+            // Arithmetic and comparisons yield primitives. Keep the fixed same-file helper's bind
+            // when another argument needs cross-module settlement.
+            Expression::BinaryExpression(_)
+            | Expression::UnaryExpression(_)
+            | Expression::UpdateExpression(_)
+                if matches!(unwrap_ts_wrappers(&call.callee), Expression::Identifier(id)
+                        if visitor.functions.has_static_helper(id.name.as_str())) =>
+            {
+                SiteArg::ProvenScalar
             }
             _ => value(visitor, expression, true)?,
         };
@@ -83,36 +114,6 @@ pub(super) fn classify<'a>(
         (builder, _) => builder,
     };
     Some((args, base))
-}
-
-/// A fragment whose text is known here, given to a helper to read.
-fn fragment(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>) -> Option<SiteArg> {
-    match unwrap_ts_wrappers(expression) {
-        Expression::Identifier(ident) => named_fragment(visitor, ident.name.as_str()),
-        Expression::TaggedTemplateExpression(_) => complete(RecoveredSql::literal(
-            expression,
-            visitor.source,
-            static_fragment(expression, visitor)?,
-        )),
-        _ => None,
-    }
-}
-
-pub(in crate::embedded::walk) fn named_fragment(
-    visitor: &ScopeVisitor<'_>,
-    name: &str,
-) -> Option<SiteArg> {
-    // A later iteration or another function may append to it first.
-    if !is_builder(visitor, name) || visitor.loop_depth > 0 || visitor.append_crosses_function(name)
-    {
-        return None;
-    }
-    complete(builder_binding_recovered(name, visitor)?)
-}
-
-/// Only text already complete can be read: nothing fills a hole in here.
-fn complete(sql: RecoveredSql) -> Option<SiteArg> {
-    (!sentinel::contains(&sql.sql)).then(|| SiteArg::Fragment(FragmentArg(Box::new(sql))))
 }
 
 /// A value held by an object or array argument.
@@ -169,24 +170,18 @@ fn value(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>, nested: bool) 
         Expression::NullLiteral(_) => SiteArg::Null,
         Expression::Identifier(ident) if ident.name == "undefined" => SiteArg::Undefined,
         Expression::Identifier(ident) => holders::identifier_arg(visitor, ident, expression)?,
+        Expression::CallExpression(nested) => return call_result::value(visitor, nested),
+        Expression::ChainExpression(chain) => match &chain.expression {
+            oxc_ast::ast::ChainElement::StaticMemberExpression(member) => {
+                return holders::member(visitor, expression, member)
+            }
+            _ => return None,
+        },
         Expression::StaticMemberExpression(member) => {
             return holders::member(visitor, expression, member);
         }
-        // Both arms of a conditional may hold the value: only what they agree
-        // on is certain. An arm is at the conditional's own depth, so object
-        // literals classify exactly as the conditional itself does, and what
-        // they disagree on is hidden rather than bound as a plain scalar.
         Expression::ConditionalExpression(conditional) => {
-            // The test evaluates before either arm: one that writes makes
-            // what the arms read unproven exactly as a writey initializer
-            // does, whatever the arms agree on.
-            if pattern_writes::contains_mutation(&conditional.test, visitor) {
-                SiteArg::Hidden
-            } else {
-                let then = value(visitor, &conditional.consequent, nested)?;
-                let otherwise = value(visitor, &conditional.alternate, nested)?;
-                holder_arms::merge_arms(then, otherwise)
-            }
+            conditional::value(visitor, conditional, nested)?
         }
         Expression::ObjectExpression(object) if nested => literal::object_literal(visitor, object)?,
         Expression::ArrayExpression(array) if nested => literal::array_literal(visitor, array)?,

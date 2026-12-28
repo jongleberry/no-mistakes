@@ -1,0 +1,202 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "config": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "config.mts",
+          "line": 10,
+          "message": "A later spread may replace test.exclude. Use a literal object or a statically known const object for the spread.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "{ test: { exclude: [] }, ...runtime() },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "config.mts",
+          "line": 5,
+          "message": "Add **/node_modules/**, **/.git/** to test.exclude. Setting test.exclude replaces Vitest's default exclusions.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "exclude: [],"
+        },
+        {
+          "file": "config.mts",
+          "line": 9,
+          "message": "Add **/node_modules/** to test.exclude. Setting test.exclude replaces Vitest's default exclusions.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "{ test: { ...partial }, ...timeouts },"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-default-excludes"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "order": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "order.mts",
+          "line": 11,
+          "message": "Add **/node_modules/**, **/.git/** to test.exclude. Setting test.exclude replaces Vitest's default exclusions.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "{ test: { ...shared, exclude: [], ...budget } },"
+        },
+        {
+          "file": "order.mts",
+          "line": 12,
+          "message": "Add **/node_modules/** to test.exclude. Setting test.exclude replaces Vitest's default exclusions.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "{ test: { ...shared, ...partial, ...budget } },"
+        },
+        {
+          "file": "order.mts",
+          "line": 14,
+          "message": "A later spread may replace test.exclude. Use a literal object or a statically known const object for the spread.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "{ test: { exclude: [], ...mutated } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "order.mts",
+          "line": 15,
+          "message": "A later spread may replace test.exclude. Use a literal object or a statically known const object for the spread.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "{ test: { exclude: [], ...reassigned } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "order.mts",
+          "line": 16,
+          "message": "A later spread may replace test.exclude. Use a literal object or a statically known const object for the spread.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "{ test: { exclude: [], ...changed } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "order.mts",
+          "line": 17,
+          "message": "A later spread may replace test.exclude. Use a literal object or a statically known const object for the spread.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "{ test: { exclude: [], ...runtime() } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "order.mts",
+          "line": 19,
+          "message": "Add **/node_modules/** to test.exclude. Setting test.exclude replaces Vitest's default exclusions.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "{ test: { ...runtime(), ...partial } },"
+        },
+        {
+          "file": "order.mts",
+          "line": 20,
+          "message": "Add **/node_modules/**, **/.git/** to test.exclude. Setting test.exclude replaces Vitest's default exclusions.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "{ test: { exclude: [] }, ...budget },"
+        },
+        {
+          "file": "order.mts",
+          "line": 21,
+          "message": "Add **/.git/** to test.exclude. Setting test.exclude replaces Vitest's default exclusions.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "{ test: { exclude: [] }, ...replacement },"
+        },
+        {
+          "file": "order.mts",
+          "line": 22,
+          "message": "A later spread may replace test.exclude. Use a literal object or a statically known const object for the spread.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "{ test: { exclude: [] }, ...runtime() },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "order.mts",
+          "line": 27,
+          "message": "A later spread may replace test.exclude. Use a literal object or a statically known const object for the spread.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "{ test: { exclude: [], ...runtime(), ...budget } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "order.mts",
+          "line": 3,
+          "message": "Add **/.git/** to test.exclude. Setting test.exclude replaces Vitest's default exclusions.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "const local = { exclude: ['**/node_modules/**'] };"
+        },
+        {
+          "file": "order.mts",
+          "line": 30,
+          "message": "A later spread may replace test.exclude. Use a literal object or a statically known const object for the spread.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "return { test: { exclude: [], ...budget } };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "order.mts",
+          "line": 9,
+          "message": "Add **/node_modules/**, **/.git/** to test.exclude. Setting test.exclude replaces Vitest's default exclusions.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "{ test: { exclude: [], ...budget } },"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-default-excludes"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "reproduction": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "projects.mts",
+          "line": 3,
+          "message": "Add **/node_modules/**, **/.git/** to test.exclude. Setting test.exclude replaces Vitest's default exclusions.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "{ extends: true, test: { name: 'a', exclude: ['**/zz/**'], ...budget } },"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-default-excludes"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

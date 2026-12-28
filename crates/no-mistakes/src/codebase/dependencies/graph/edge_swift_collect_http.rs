@@ -8,10 +8,13 @@ fn collect_swift_http_edges(
     interner: &PathInterner,
 ) {
     let typed_routes = swift_typed_route_defs(&route_def_inputs);
-    if typed_routes.is_empty() {
+    if typed_routes.is_empty() && !route_def_inputs.route_projection.incomplete() {
         return;
     }
     for file in facts.files.values() {
+        if !file.http_call_facts.is_empty() || !file.endpoint_paths.is_empty() {
+            route_def_inputs.route_projection.client(&file.path, EdgeKind::HttpCall);
+        }
         if !file.http_call_facts.is_empty() {
             for call in &file.http_call_facts {
                 for (def_file, def_method, def_pattern, implicit_head) in &typed_routes {
@@ -71,7 +74,7 @@ fn swift_typed_route_defs(inputs: &SwiftRouteDefInputs<'_>) -> Vec<(PathBuf, Str
         }
     }
     if let Some(route_globset) = config_options.project_route_globset.as_ref() {
-        for route in collect_project_server_routes(ProjectRouteDefInputs {
+        for route in inputs.route_projection.routes(ProjectRouteDefInputs {
             root,
             all_files: inputs.all_files,
             tsconfig: inputs.tsconfig,

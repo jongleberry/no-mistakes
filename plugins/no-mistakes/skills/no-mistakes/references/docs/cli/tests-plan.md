@@ -1,7 +1,20 @@
 # `no-mistakes tests plan`
 
+When a Fastify prefix hides a changed handler, the plan follows possible
+links from configured clients so their tests remain eligible. The
+`omitted-server-route` warning explains why the plan includes these links.
+
 Select tests to run from changed files, diffs, configured environments, and
 dependency graph analysis.
+
+For Python route changes, inspect `selected_tests`, `warnings` and
+`fallback_triggered` with `--format json`. A full-package fallback can
+include a test with no HTTP edge. Check `python-http-unresolved` even
+when a known branch of the same call selected the test. Keep the URL
+assignment visible in the calling function or a module constant.
+When debugging a relative URL, check each possible client base, including
+a previous binding that can survive a suppressed exception in `with`.
+For a call after `finally`, trace the paths that continue past the block.
 
 For a changed `use.storageState` file, run `tests plan playwright --changed-file
 auth/state.json` from the runner working directory. The reason has

@@ -1,0 +1,30 @@
+name: Buildx rootless
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          driver: kubernetes
+          driver-opts: rootless=true
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          driver: kubernetes
+          driver-opts: rootless=false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          driver: kubernetes
+          driver-opts: rootless=${{ matrix.rootless_mode }}
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          driver: kubernetes
+          driver-opts: rootless=${{ matrix.approved_rootless }}
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          driver: kubernetes
+          driver-opts: rootless=${{ matrix.approved_rootless }},rootless=true
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          driver: ${{ matrix.driver }}
+          driver-opts: rootless=${{ matrix.approved_rootless }}

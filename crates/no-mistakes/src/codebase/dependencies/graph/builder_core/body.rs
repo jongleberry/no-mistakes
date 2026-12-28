@@ -138,6 +138,7 @@
         let edge_sources = graph_edge_sources(&session, &edge_inputs);
         let (owned_dotnet, owned_swift) = prepare_native_graph_facts(&session, &edge_inputs, &edge_sources);
         let edge_inputs = GraphEdgeBuildInputs {
+            route_projection: edge_inputs.route_projection.clone(),
             dotnet_facts: owned_dotnet.as_deref().or(edge_inputs.dotnet_facts),
             swift_facts: owned_swift.as_deref().or(edge_inputs.swift_facts),
             interner: edge_inputs.interner.clone(),

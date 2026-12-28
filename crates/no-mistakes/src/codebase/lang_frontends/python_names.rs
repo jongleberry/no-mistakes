@@ -42,6 +42,7 @@ pub(super) struct Names {
     newlines: Vec<usize>,
     prefixes: BTreeSet<String>,
     relative: BTreeSet<String>,
+    pub(super) relative_modules: BTreeMap<u32, String>,
 }
 
 impl Names {
@@ -69,13 +70,7 @@ pub(super) fn link(
     exports::gaps(facts, names, modules, gaps);
     for (source, scope) in names {
         link_routes(facts, names, modules, source, scope, gaps);
-        gaps.extend(
-            scope
-                .gaps
-                .iter()
-                .filter(|gap| gap.visible(modules, names, source, facts, active))
-                .map(|gap| (source.clone(), gap.value.clone())),
-        );
+        scope.patch_gaps(source, modules, names, facts, active, gaps);
         link_tasks(facts, names, modules, source, scope);
         let imports = scope.lines.iter().map(|((module, name), line)| {
             (source, name, std::slice::from_ref(module), *line, false)

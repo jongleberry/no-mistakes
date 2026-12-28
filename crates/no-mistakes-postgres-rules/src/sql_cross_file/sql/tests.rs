@@ -50,6 +50,7 @@ fn embedded(
         imported_record_escapes: Vec::new(),
         exported_programs: Default::default(),
         silent_functions: Default::default(),
+        function_return_fragments: Default::default(),
         pending_imported: Vec::new(),
         imported_call_lines: Default::default(),
         source_comment_spans: Vec::new(),

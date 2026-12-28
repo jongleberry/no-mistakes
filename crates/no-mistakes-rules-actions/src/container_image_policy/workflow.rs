@@ -10,6 +10,7 @@ use no_mistakes_rule_kernel::{
 use std::path::Path;
 
 mod image;
+mod run;
 mod scan;
 
 use scan::scan_document_with_custom_message;
@@ -56,14 +57,40 @@ pub(super) fn scan_workflow_file_with_custom_message(
         custom_message: audit.message,
         usage: audit.usage,
     };
+    let action = crate::rules::workflow_files::gha_kind(rel).unwrap_or(false);
     let mut scanned =
         scan_document_with_custom_message(&positional.document, 0, &scan_opts, &mut diagnostics);
+    scanned &= run::scan_document_runs(
+        run::ScanInput {
+            document: &positional.document,
+            source: &content,
+            rel,
+            opts,
+            audit,
+        },
+        0,
+        action,
+        &mut diagnostics,
+    );
     if positional.incomplete_line.is_some() {
         if let Some(recovery) = &positional.recovery {
+            let start_root = positional.document.roots().len();
             scanned &= scan_document_with_custom_message(
                 recovery,
-                positional.document.roots().len(),
+                start_root,
                 &scan_opts,
+                &mut diagnostics,
+            );
+            scanned &= run::scan_document_runs(
+                run::ScanInput {
+                    document: recovery,
+                    source: &content,
+                    rel,
+                    opts,
+                    audit,
+                },
+                start_root,
+                action,
                 &mut diagnostics,
             );
         }

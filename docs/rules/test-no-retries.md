@@ -6,6 +6,27 @@ Reports explicit test retries above a configured cap and retry settings whose
 count cannot be determined. Retries can hide the first failing result and let
 timing or shared-state bugs persist.
 
+With a cap of one, a package that sets `retry = 2` under `[test]` in
+`bunfig.toml` gets one finding at the setting when a Bun test inherits it.
+Bun reads only the `bunfig.toml` in the directory where `bun test` starts.
+Because the source does not say where the command starts, the rule checks
+every `bunfig.toml` from the test file's directory through the repository
+root. It reports each one over the cap once, and the message names the
+directory whose invocation makes it apply. A harmless nested file therefore
+does not hide a root file over the cap.
+
+A numeric timeout such as `10 * 1000` inherits the default. If a positional
+value is hard to classify, use a numeric literal or `{ timeout: value }`.
+A spread such as `test("x", ...args)` can supply its own retry options.
+The cap applies to explicit counts even on `test.skip`, including counts
+from an unchanged constant or object spread. The last setting wins.
+
+An explicit `retry`, including `{ retry: 0 }`, stops inheritance. When an options
+value cannot be read, or a spread or computed key may add `retry`, the rule
+reports the registration through `unanalyzable` only when an applicable
+`bunfig.toml` is over the cap or unreadable. A Vitest test in the same
+package cannot activate a Bun default.
+
 ## Why and when
 
 A suite that passes on its second attempt can look healthy in CI even when
@@ -16,7 +37,7 @@ visible in review.
 
 | Runner | Settings and calls |
 | --- | --- |
-| Bun | Literal `retry` counts in options on `test` or `it` imported from `bun:test`. |
+| Bun | Each `bunfig.toml` from the test's directory through the repository root can supply `test.retry` when `bun test` starts in that file's directory. Runnable `test` and `it` registrations without their own proven `retry` inherit it, including `each`, `if`, `skipIf`, `todoIf`, `serial`, `concurrent`, `only`, `failing` and chains; `skip` and `todo` do not run. A numeric timeout argument is not an override. |
 | Vitest | `test.retry` in configuration, including `mergeConfig` layers, configuration callbacks and inline project configuration, and `retry` in the options of `test`, `it`, `describe` and `suite`, also through `each`, `for`, `skipIf`, `runIf` and `extend`. |
 | Playwright | `retries` in configuration, inline projects, selected config factories, and `test.describe.configure()` calls on Playwright's `test` or local fixtures extended from it. |
 | Jest | `jest.retryTimes()`. |

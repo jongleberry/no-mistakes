@@ -60,27 +60,42 @@ impl<'a> Visitor<'a> for Reader<'_> {
         match stmt {
             Stmt::FunctionDef(_) | Stmt::ClassDef(_) | Stmt::TypeAlias(_) => return,
             Stmt::If(branch) => {
-                self.visit_expr(&branch.test);
+                let entry = self.imports.clone();
+                for arm in self.arms(branch) {
+                    self.guarded = saved || arm.guarded;
+                    if let Some(test) = arm.test {
+                        self.visit_expr(test);
+                    }
+                    self.guarded |= arm.condition.is_none();
+                    self.visit_body(arm.body);
+                    self.imports.clone_from(&entry);
+                }
+                self.bind_global(stmt);
+            }
+            Stmt::Try(t) => {
+                let entry = self.imports.clone();
                 self.guarded = true;
-                let condition = branch.test.as_boolean_literal_expr().map(|flag| flag.value);
+                self.visit_body(&t.body);
+                self.visit_body(&t.orelse);
+                for handler in &t.handlers {
+                    self.imports.clone_from(&entry);
+                    self.visit_except_handler(handler);
+                }
+                self.guarded = saved;
+                self.imports = entry;
+                self.bind_try(t);
+                self.visit_body(&t.finalbody);
+            }
+            Stmt::While(branch) => {
+                self.visit_expr(&branch.test);
+                let condition = self.truth(&branch.test);
+                self.guarded |= condition.is_none();
                 if condition != Some(false) {
                     self.visit_body(&branch.body);
                 }
                 if condition != Some(true) {
-                    for clause in &branch.elif_else_clauses {
-                        self.visit_elif_else_clause(clause);
-                    }
+                    self.visit_body(&branch.orelse);
                 }
-            }
-            Stmt::Try(_) => {
-                self.guarded = true;
-                walk_stmt(self, stmt);
-            }
-            Stmt::While(branch) => {
-                self.visit_expr(&branch.test);
-                self.guarded = true;
-                self.visit_body(&branch.body);
-                self.visit_body(&branch.orelse);
             }
             Stmt::For(branch) => {
                 self.visit_expr(&branch.iter);

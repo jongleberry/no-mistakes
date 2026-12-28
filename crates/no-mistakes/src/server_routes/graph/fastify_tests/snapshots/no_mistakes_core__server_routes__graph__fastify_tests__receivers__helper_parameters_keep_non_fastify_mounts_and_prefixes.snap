@@ -1,0 +1,10 @@
+---
+source: crates/no-mistakes/src/server_routes/graph/fastify_tests/receivers.rs
+expression: snapshot
+---
+express-helper-mount get /api/birds
+express-helper-mount get /saved
+koa-helper-prefix get /v1/birds
+hono-helper-mount get /api/birds
+hono-helper-mount post /api/eggs
+hono-helper-mount get /health

@@ -63,7 +63,7 @@ impl<'a> Reads<'_, 'a> {
 }
 
 impl<'a> Reads<'_, 'a> {
-    pub(super) fn from_import(&mut self, import: &ruff_python_ast::StmtImportFrom) {
+    pub(super) fn bind_from_import(&mut self, import: &ruff_python_ast::StmtImportFrom) {
         let module = if import.level == 0 {
             import.module.as_ref().map(|m| m.as_str())
         } else {

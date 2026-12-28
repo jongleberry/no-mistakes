@@ -89,7 +89,7 @@ impl<'a> Visitor<'a> for Reads<'_, 'a> {
                     self.imports.insert(local.into(), target.into());
                 }
             }
-            Stmt::ImportFrom(import) => self.from_import(import),
+            Stmt::ImportFrom(import) => self.bind_from_import(import),
             Stmt::AugAssign(a) => self.augment(stmt, a),
             Stmt::For(_) | Stmt::While(_) => self.loop_bindings(stmt),
             Stmt::FunctionDef(f) => {

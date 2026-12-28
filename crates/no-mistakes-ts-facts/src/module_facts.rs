@@ -174,8 +174,5 @@ mod path_provenance_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod mock_boundary_tests;
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod source_tests;
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod provenance_behavior_boundary_tests;

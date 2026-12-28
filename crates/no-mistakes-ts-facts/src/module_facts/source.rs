@@ -8,6 +8,9 @@ mod calls;
 mod objects;
 pub use objects::*;
 
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;
+
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct SourceFacts {
     pub calls: Vec<SourceCall>,

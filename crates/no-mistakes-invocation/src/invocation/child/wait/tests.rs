@@ -142,3 +142,36 @@ fn assert_leader_waitable() {
     assert!(observed, "cleanup must still own the group number");
     assert!(!super::owns_leader(group));
 }
+
+#[cfg(unix)]
+#[test]
+fn deadline_terminates_only_registered_groups() {
+    use super::super::{process_tree, ParentSignalForwardingGuard, ProcessTree};
+    use std::os::unix::process::ExitStatusExt;
+    use std::process::{Command, Stdio};
+
+    crate::invocation::test_worker_process::run_isolated(
+        module_path!(),
+        "deadline_terminates_only_registered_groups",
+        "NO_MISTAKES_REGISTERED_GROUP_SUBPROCESS",
+        || {
+            let _forwarder = ParentSignalForwardingGuard::install(true).unwrap();
+            // Both children block on stdin until signaled or waited on.
+            let spawn = || {
+                let mut command = Command::new("cat");
+                command.stdin(Stdio::piped());
+                process_tree::configure_process_group(&mut command);
+                let child = command.spawn().unwrap();
+                let tree = ProcessTree::attach(&child);
+                (child, tree)
+            };
+            let (mut active, registered) = spawn();
+            let (mut detached, registration) = spawn();
+            drop(registration);
+            process_tree::terminate_registered_groups();
+            drop(registered);
+            assert_eq!(active.wait().unwrap().signal(), Some(libc::SIGKILL));
+            assert!(detached.wait().unwrap().success());
+        },
+    );
+}

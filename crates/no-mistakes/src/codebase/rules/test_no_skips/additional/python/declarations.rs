@@ -22,6 +22,7 @@ pub(super) struct Declaration<'a> {
     pub certain: bool,
     pub dynamic: bool,
     ambiguous: bool,
+    fixture: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -54,10 +55,12 @@ impl<'a> Scope<'a, '_> {
             _ => None,
         };
         let dynamic = value.is_some_and(|value| !value.is_literal_expr());
+        let mut fixture = false;
         let mut candidate = match stmt {
             Stmt::FunctionDef(f) => {
                 bindings = reader.imports.clone();
-                if reader.is_test(f) {
+                fixture = reader.is_fixture(f);
+                if name.starts_with("test") && !fixture {
                     Candidate::Test
                 } else if self.module.is_none() && calls::module_hook(f)
                     || self.module.is_some()
@@ -112,6 +115,7 @@ impl<'a> Scope<'a, '_> {
                 certain: guard.is_none(),
                 dynamic,
                 ambiguous,
+                fixture,
             },
         );
         true

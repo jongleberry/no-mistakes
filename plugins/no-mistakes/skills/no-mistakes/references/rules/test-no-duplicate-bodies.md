@@ -37,7 +37,10 @@ like `test_a = pytest.mark.parametrize("n", [1])(test_a)`, excludes it.
 A wrapper such as `test_a = decorate(test_a)` keeps the original body
 just like `@decorate`. This includes a definition and wrapper in the same
 `if` block and literal settings such as `retry(test_a, times=3)`.
-Pytest collects a marked helper or class under a matching test name. In
+In a chain such as `test_a = test_b = decorate(test_a)`, either target
+order preserves the original body and flags the unknown alias. Wrapping
+a pytest fixture does not turn it into a test.
+Pytest collects a marked helper or eligible class under a test name. In
 `helper = test_b = pytest.mark.skip(test_a)`, pytest still skips `test_b`
 after `del test_a`. Runtime choices, calls taking several functions and
 unknown wrappers assigned to another test name produce an analysis gap.

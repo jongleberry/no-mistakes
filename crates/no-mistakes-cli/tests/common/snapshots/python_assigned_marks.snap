@@ -229,6 +229,38 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "test-no-skips",
           "sourceLine": "test_other = pytest.mark.skip(test_source) if os.getenv(\"OFFLINE\") else test_source",
           "target": "unanalyzable"
+        },
+        {
+          "file": "test_identity.py",
+          "line": 19,
+          "message": "Cannot resolve the assigned test body. Apply the decorator directly.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_first = test_alias = deco(test_first)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_identity.py",
+          "line": 19,
+          "message": "Cannot resolve the assigned test mark. Apply the decorator directly.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_first = test_alias = deco(test_first)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_identity.py",
+          "line": 26,
+          "message": "Cannot resolve the assigned test body. Apply the decorator directly.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_other = test_last = deco(test_last)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_identity.py",
+          "line": 26,
+          "message": "Cannot resolve the assigned test mark. Apply the decorator directly.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_other = test_last = deco(test_last)",
+          "target": "unanalyzable"
         }
       ],
       "codebase": [],
@@ -382,6 +414,37 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "Identical test bodies: \"test_decorated\" at test_decorators.py:9, \"test_assigned\" at test_decorators.py:13. Merge these cases into one test or make each assert something different.",
           "rule": "test-no-duplicate-bodies",
           "sourceLine": "def test_decorated():"
+        },
+        {
+          "file": "test_identity.py",
+          "line": 15,
+          "message": "Identical test bodies: \"test_first\" at test_identity.py:15, \"test_last\" at test_identity.py:22, \"test_control\" at test_identity.py:29. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_first():"
+        },
+        {
+          "file": "test_identity.py",
+          "line": 16,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"identity\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_identity.py",
+          "line": 23,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"identity\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_identity.py",
+          "line": 30,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"identity\")",
+          "target": "skip"
         },
         {
           "file": "test_marks.py",

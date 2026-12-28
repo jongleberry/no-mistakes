@@ -94,12 +94,10 @@ impl Reader<'_> {
         }
     }
 
-    fn is_test(&self, f: &StmtFunctionDef) -> bool {
-        f.name.starts_with("test")
-            && !f
-                .decorator_list
-                .iter()
-                .any(|d| self.name(&d.expression) == "pytest.fixture")
+    fn is_fixture(&self, f: &StmtFunctionDef) -> bool {
+        f.decorator_list
+            .iter()
+            .any(|d| self.name(&d.expression) == "pytest.fixture")
     }
 
     fn function(

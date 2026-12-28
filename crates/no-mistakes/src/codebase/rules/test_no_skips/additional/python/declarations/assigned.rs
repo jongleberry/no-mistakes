@@ -1,5 +1,8 @@
 mod arguments;
+mod resolution;
 use super::{Candidate, Declaration, Expr, Reader, Scope, Stmt};
+use arguments::Targets;
+use resolution::resolve;
 use ruff_text_size::{Ranged, TextSize};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -51,17 +54,17 @@ impl<'a> Scope<'a, '_> {
             _ => return,
         };
         // Python evaluates the RHS once, before rebinding any target.
-        let decorated = targets
-            .iter()
-            .filter_map(Expr::as_name_expr)
-            .max_by_key(|n| n.id.starts_with("test") || n.id.starts_with("Test"))
-            .and_then(|n| self.decorated(reader, value, &n.id, guard));
+        let targets = Targets(targets);
+        let decorated = self.decorated(reader, value, targets, guard);
         reader.bind_global(stmt);
-        for name in targets.iter().filter_map(Expr::as_name_expr) {
-            if let Some(decl) = &decorated {
-                self.install(reader, &name.id, decl.clone(), flow);
-            } else if self.write(&name.id, stmt, reader, guard) {
-                flow.write(&name.id, stmt.start());
+        for name in targets.names() {
+            if let Some((decl, _)) = decorated
+                .as_ref()
+                .filter(|(_, only)| only.is_none_or(|source| source == name))
+            {
+                self.install(reader, name, decl.clone(), flow);
+            } else if self.write(name, stmt, reader, guard) {
+                flow.write(name, stmt.start());
             }
         }
     }
@@ -99,9 +102,9 @@ impl<'a> Scope<'a, '_> {
         &self,
         reader: &mut Reader,
         value: &'a Expr,
-        target: &str,
+        targets: Targets,
         guard: Option<TextSize>,
-    ) -> Option<Declaration<'a>> {
+    ) -> Option<(Declaration<'a>, Option<&'a str>)> {
         if let Expr::If(branch) = value {
             if let Expr::BooleanLiteral(test) = branch.test.as_ref() {
                 let arm = if test.value {
@@ -109,74 +112,70 @@ impl<'a> Scope<'a, '_> {
                 } else {
                     &branch.orelse
                 };
-                return self.decorated(reader, arm, target, guard);
+                return self.decorated(reader, arm, targets, guard);
             }
             for arm in [&branch.body, &branch.orelse] {
-                self.decorated(reader, arm, target, Some(value.start()));
+                self.decorated(reader, arm, targets, Some(value.start()));
             }
             return None;
         }
         let mut decorators = Vec::new();
         let mut inner = value;
         while let Expr::Call(call) = inner {
-            let arg = self.argument(reader, call, target)?;
+            let arg = self.argument(reader, call, targets)?;
             decorators.push(call.func.as_ref());
             inner = arg;
         }
+        self.apply_decorators(reader, value, targets, guard, inner, decorators)
+    }
+
+    fn apply_decorators(
+        &self,
+        reader: &mut Reader,
+        value: &Expr,
+        targets: Targets,
+        guard: Option<TextSize>,
+        inner: &'a Expr,
+        decorators: Vec<&Expr>,
+    ) -> Option<(Declaration<'a>, Option<&'a str>)> {
         let source = inner.as_name_expr()?.id.as_str();
         let prior = self.last.get(source)?;
         let class = matches!(prior.stmt, Stmt::ClassDef(_));
-        if decorators.is_empty() || (!class && !matches!(prior.stmt, Stmt::FunctionDef(_))) {
+        if prior.fixture
+            || decorators.is_empty()
+            || (!class && !matches!(prior.stmt, Stmt::FunctionDef(_)))
+        {
             return None;
         }
-        if !class && prior.candidate != Candidate::Test && !target.starts_with("test") {
+        let test_name = targets.names().any(|name| name.starts_with("test"));
+        if !class && prior.candidate != Candidate::Test && !test_name {
             return None;
         }
         let mut decl = prior.clone();
-        let marks = resolve(reader, decorators, source == target);
-        if marks.is_none() || guard != decl.guard || decl.ambiguous {
-            if source != target
-                && (target.starts_with("test")
-                    || target.starts_with("Test")
-                    || marks.is_some() && decl.candidate == Candidate::Test)
+        let same = targets.contains(source);
+        let resolved = resolve(reader, decorators, same);
+        if resolved.is_none() || guard != decl.guard || decl.ambiguous {
+            if targets.test_alias(source)
+                || !same && resolved.is_some() && decl.candidate == Candidate::Test
             {
                 reader.assignment_gap(value);
             }
             return None;
         }
-        for (line, name) in marks? {
+        let (marks, opaque) = resolved?;
+        if opaque && targets.test_alias(source) {
+            reader.assignment_gap(value);
+        }
+        for (line, name) in marks {
             if !class && name.starts_with("unittest.") {
                 let copied = decl.assigned.0.borrow().clone();
                 decl.assigned = Assigned(Rc::new(RefCell::new(copied)));
             }
             decl.assigned.0.borrow_mut().push((line, name));
         }
-        if source != target && !class && !target.starts_with("test") {
+        if !same && !class && !test_name {
             return None;
         }
-        Some(decl)
+        Some((decl, opaque.then_some(source)))
     }
-}
-
-// For f = deco(f), inspect the same body and known marks as @deco.
-// An opaque wrapper does not establish identity under a second name.
-fn resolve(reader: &Reader, decorators: Vec<&Expr>, same_name: bool) -> Option<Vec<Mark>> {
-    let mut marks = Vec::new();
-    for decorator in decorators.into_iter().rev() {
-        let name = reader
-            .alias(decorator)
-            .unwrap_or_else(|| reader.name(decorator));
-        if decorator.is_if_expr() || name == super::super::marks::UNKNOWN {
-            return None;
-        }
-        if name == "functools.wraps" {
-            continue;
-        }
-        if super::super::marks::is_decorator(&name) {
-            marks.push((reader.line(decorator), name));
-        } else if !same_name {
-            return None;
-        }
-    }
-    Some(marks)
 }

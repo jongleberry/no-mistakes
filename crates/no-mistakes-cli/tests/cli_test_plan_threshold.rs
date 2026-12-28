@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: CLI subprocess tests exercise the compiled no-mistakes binary.
 use crate::common::run;
 use serde_json::Value;
 use std::path::PathBuf;

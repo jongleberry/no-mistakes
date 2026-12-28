@@ -1071,7 +1071,12 @@ or `patch.multiple("shop.pricing", price=5)` on them.
 For either `mocker` or `monkeypatch`, return or yield the parameter directly,
 including inside `with`, `try` or `if`. Lookup starts on the test class and its
 bases, then checks the module and each enclosing `conftest.py` from nearest
-to farthest. An autouse fixture can store the receiver on `self` or `cls`
+to farthest. This order also applies inside fixtures. A parameter with the
+fixture's own name requests the next definition out. Use an imported base
+such as `base.PriceBase` directly. For a fresh receiver, yield
+`pytest.MonkeyPatch()` or yield `mp` inside
+`with pytest.MonkeyPatch.context() as mp:`. If a factory hides the base,
+declare the class directly or run the package tests. An autouse fixture can store the receiver on `self` or `cls`
 and clear it after `yield`. If a wrapper obscures the receiver, return the
 parameter directly or run the package tests. Use bound aliases such as `p = mocker.patch` or
 `remove = monkeypatch.delattr`. Reassignment replaces the binding. For

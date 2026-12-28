@@ -8,6 +8,9 @@ use std::path::{Path, PathBuf};
 
 #[derive(Debug, Default)]
 pub(in crate::codebase::lang_frontends) struct Providers {
+    pub factories: BTreeMap<String, String>,
+    local_classes: BTreeMap<u32, String>,
+    pub factory_calls: BTreeMap<String, String>,
     pub returns: BTreeMap<String, Vec<u32>>,
     pub methods: BTreeMap<String, String>,
     pub classes: BTreeMap<String, Class>,
@@ -61,6 +64,42 @@ impl<'a> Visitor<'a> for Values<'_> {
 }
 
 impl Providers {
+    // A factory call cannot prove the runtime base. Keep a returned local
+    // class only as evidence for a warning on a matching receiver.
+    pub(super) fn factory(&mut self, stmt: &Stmt) {
+        match stmt {
+            Stmt::FunctionDef(f) => {
+                let Some(Stmt::Return(ret)) = f.body.last() else {
+                    return;
+                };
+                let Some(Expr::Name(n)) = ret.value.as_deref() else {
+                    return;
+                };
+                let mut key = n.id.to_string();
+                for stmt in &f.body {
+                    if let Stmt::ClassDef(class) = stmt {
+                        if class.name.as_str() == n.id.as_str() {
+                            let offset = class.start().to_u32();
+                            key = format!("<class:{offset}>");
+                            self.local_classes.insert(offset, key.clone());
+                        }
+                    }
+                }
+                self.factories.insert(f.name.to_string(), key);
+            }
+            Stmt::Assign(a) => {
+                let (Some(Expr::Name(n)), Expr::Call(call)) = (a.targets.first(), a.value.as_ref())
+                else {
+                    return;
+                };
+                if let Some(factory) = super::names::dotted(&call.func) {
+                    self.factory_calls.insert(n.id.to_string(), factory);
+                }
+            }
+            _ => {}
+        }
+    }
+
     pub(super) fn fixture(&mut self, name: &str, function: &StmtFunctionDef) {
         Values {
             returns: self.returns.entry(name.to_owned()).or_default(),
@@ -70,11 +109,16 @@ impl Providers {
     }
 
     pub(super) fn class(&mut self, class: &StmtClassDef, names: &Names) {
+        let key = self
+            .local_classes
+            .get(&class.start().to_u32())
+            .cloned()
+            .unwrap_or_else(|| class.name.to_string());
         let mut info = Class::default();
         if let Some(args) = &class.arguments {
             for base in &args.args {
-                if let Expr::Name(name) = base {
-                    info.bases.push(name.id.to_string());
+                if let Some(name) = super::names::dotted(base) {
+                    info.bases.push(name);
                 }
             }
         }
@@ -85,7 +129,7 @@ impl Providers {
             let fixture = names.declared(method).and_then(|d| d.name);
             for arg in method.parameters.iter_non_variadic_params() {
                 let offset = arg.name().start().to_u32();
-                self.parameters.insert(offset, class.name.to_string());
+                self.parameters.insert(offset, key.clone());
                 if fixture.as_deref() == Some(arg.name().as_str()) {
                     self.extensions.insert(offset);
                 }
@@ -94,7 +138,7 @@ impl Providers {
             if let Some(receiver) = first {
                 self.methods.insert(
                     format!("<parameter:{}>", receiver.start().to_u32()),
-                    class.name.to_string(),
+                    key.clone(),
                 );
             }
             if let Some(name) = fixture {
@@ -105,13 +149,13 @@ impl Providers {
                 .visit_body(&method.body);
             }
         }
-        self.classes.insert(class.name.to_string(), info);
+        self.classes.insert(key, info);
     }
 }
 
 pub(in crate::codebase::lang_frontends) fn fixture_provider(
     name: &str,
-    offset: u32,
+    skip: usize,
     imported: impl Fn(&Path) -> Option<(PathBuf, String)>,
     path: &Path,
     files: &resolve::Files,
@@ -119,12 +163,15 @@ pub(in crate::codebase::lang_frontends) fn fixture_provider(
 ) -> Option<(PathBuf, String)> {
     let test = facts.files.get(path)?;
     std::iter::once(path.to_owned())
-        .chain(path.ancestors().skip(1).map(|dir| dir.join("conftest.py")))
-        .find_map(|provider| {
+        .chain(
+            path.ancestors()
+                .skip(1)
+                .map(|dir| dir.join("conftest.py"))
+                .filter(|p| p != path),
+        )
+        .filter_map(|provider| {
             let file = files.get(&provider)?;
-            if provider == path && file.extensions.contains(&offset)
-                || facts.files.get(&provider)?.package != test.package
-            {
+            if facts.files.get(&provider)?.package != test.package {
                 return None;
             }
             if file.module.definitions.contains_key(name) {
@@ -139,4 +186,5 @@ pub(in crate::codebase::lang_frontends) fn fixture_provider(
                 .contains_key(&original)
                 .then_some((path, original))
         })
+        .nth(skip)
 }

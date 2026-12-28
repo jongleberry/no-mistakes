@@ -27,6 +27,7 @@ impl Reader {
         };
         let mut scope = Scope::default();
         for stmt in &module.body {
+            reader.facts.receivers.factory(stmt);
             match (kind, stmt) {
                 (Kind::Conftest, _) => reader.provider(stmt, false, &mut scope),
                 (_, Stmt::ClassDef(class)) if is_test_class(class) => reader.class(class),

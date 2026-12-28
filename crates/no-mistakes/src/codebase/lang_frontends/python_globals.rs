@@ -17,7 +17,7 @@ impl<'a> Global<'a> {
     }
 
     fn ambiguous_provider(&self, other: &Self) -> bool {
-        self != other && (self.module.is_some() || other.module.is_some())
+        self != other && (provider(self.module).is_some() || provider(other.module).is_some())
     }
 }
 
@@ -43,5 +43,26 @@ impl Branch {
             Some(value) => Global::written(value, self.global_imports.get(name)),
             None => reader.visible_global(name, reader.scopes.len() - 1),
         }
+    }
+}
+
+impl Reader<'_> {
+    fn executing(&self) -> bool {
+        self.scopes.len() == 1
+            || self
+                .scopes
+                .last()
+                .is_some_and(|scope| scope.executing || scope.deferred_body)
+    }
+
+    fn in_deferred_body(&self) -> bool {
+        self.scopes.iter().any(|scope| scope.deferred_body)
+    }
+
+    fn writes_exports(&self) -> bool {
+        self.scopes.len() == 1
+            || self.scopes.last().is_some_and(|scope| {
+                scope.executing && scope.globals.contains("__all__") && !self.in_deferred_body()
+            })
     }
 }

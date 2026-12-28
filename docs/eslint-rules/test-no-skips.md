@@ -7,11 +7,15 @@ Conditional skips also let required credentials or setup failures silently
 remove a test from CI. Lint only the test files you choose, so production code
 and unrelated fixtures are unaffected.
 
+With `bun:test`, the rule checks `.skip`, `.only`, `.todo`, `.skipIf` and `.runIf`.
+Bun’s `.if` follows the `runIf` allowance and `.todoIf` follows `todo`. Context skips
+apply to `test.for` and extended tests.
+
 ## Disallowed
 
 By default, the rule reports Vitest and Playwright test modifiers `skip`,
 `skipIf`, `runIf`, `only`, `todo`, and `fixme`. It recognizes named, aliased,
-and namespace imports from `vitest` and `@playwright/test`, statically named
+and namespace imports from `vitest`, `bun:test` and `@playwright/test`, statically named
 `const` bindings from CommonJS `require()`, TypeScript `import name = require("...")`,
 and awaited dynamic `import()` calls,
 including defaults and nested object patterns, plus the unbound `it`, `test`,

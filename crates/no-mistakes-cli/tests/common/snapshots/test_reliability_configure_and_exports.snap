@@ -542,7 +542,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/configure-options.spec.ts",
           "line": 28,
-          "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "message": "Playwright retries configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
           "rule": "test-no-retries",
           "sourceLine": "test.describe.configure({ mode: \"serial\", retries: 2, ...remoteOptions });",
           "target": "Playwright retries"
@@ -1450,7 +1450,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/configure-options.spec.ts",
           "line": 28,
-          "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "message": "Playwright retries configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
           "rule": "test-no-retries",
           "sourceLine": "test.describe.configure({ mode: \"serial\", retries: 2, ...remoteOptions });",
           "target": "Playwright retries"
@@ -1741,7 +1741,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/configure-options.spec.ts",
           "line": 28,
-          "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "message": "Playwright retries configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
           "rule": "test-no-retries",
           "sourceLine": "test.describe.configure({ mode: \"serial\", retries: 2, ...remoteOptions });",
           "target": "Playwright retries"

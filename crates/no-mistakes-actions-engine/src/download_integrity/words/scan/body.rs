@@ -7,7 +7,7 @@ use crate::download_integrity::words::Word;
 
 /// What is open inside a function body or subshell, outermost first.
 pub(super) enum Open {
-    Body,
+    Body(usize),
     Paren,
     /// A `case`: a `)` with nothing opened since ends one of its patterns.
     Case,
@@ -40,7 +40,7 @@ impl Scan<'_> {
                 }
                 self.header_open = false;
             }
-            self.open.push(Open::Body);
+            self.open.push(Open::Body(self.commands.len()));
             self.index += 1;
             return true;
         }
@@ -48,9 +48,19 @@ impl Scan<'_> {
             self.flush_word();
         }
         match self.open.last() {
-            Some(Open::Body) => {
+            Some(&Open::Body(first)) => {
                 self.open.pop();
                 self.flush_word();
+                // The last command is still pending until its separator. Keep
+                // the earlier end of any nested subshell already closed.
+                for command in self.commands[first..]
+                    .iter_mut()
+                    .chain(std::iter::once(&mut self.current))
+                {
+                    if command.redirected_output {
+                        command.shell_end.get_or_insert(self.index + 1);
+                    }
+                }
                 self.index += 1;
                 true
             }

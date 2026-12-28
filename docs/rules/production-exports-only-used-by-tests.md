@@ -40,7 +40,8 @@ manifest owns is reported as unanalyzable instead of being skipped.
 In Rust, a type parameter can hide a module imported by a glob. In
 `fn run<crop: Default>()`, the call `crop::default()` uses the parameter.
 It cannot keep an unrelated `crop::default` module function in production.
-A call through that module outside the function still counts.
+The same applies to an implementation or a trait with a default method.
+A call through the module outside the generic item still counts.
 
 A literal `require("./config.cjs")` or a loader created with `createRequire(import.meta.url)`
 counts as a consumer of the selected properties. Passing the whole module on

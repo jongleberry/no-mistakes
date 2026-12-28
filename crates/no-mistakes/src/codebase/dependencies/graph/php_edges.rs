@@ -37,6 +37,7 @@ fn php_name_files(
     };
     // A file edge may concern another class in the same file. Resolve a short
     // query against the declaration before comparing it with a source's names.
+    let target_file = &facts.php.files[declaration];
     let name = name.to_ascii_lowercase();
     let names: Vec<_> = target
         .declarations
@@ -47,8 +48,13 @@ fn php_name_files(
         .iter()
         .filter(|path| {
             symbols.subject(path).is_some_and(|source| {
+                let file = &facts.php.files[path.as_path()];
                 names.iter().any(|full| {
-                    source.php_imports.contains(*full) || source.references.contains(*full)
+                    // Both edge kinds prefer every local declaration of this exact
+                    // name. Only names absent from the app can reach another app.
+                    (source.php_imports.contains(*full) || source.references.contains(*full))
+                        && (same_lang_package(file, target_file)
+                            || !symbols.php_declares(&file.package, full))
                 })
             })
         })

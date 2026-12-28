@@ -14,7 +14,7 @@ fn open_tail() -> SiteArg {
         positions: Vec::new(),
         invocations: Default::default(),
     })));
-    SiteArg::OpenObject(vec![("tail".into(), tail)])
+    SiteArg::OpenObject(vec![("tail".into(), tail)].into())
 }
 
 /// Neither an empty fragment nor a plain value: both would hide its lock.
@@ -73,11 +73,13 @@ fn a_value_from_outside_may_be_sql() {
         builders_in(value, &mut found);
         found
     };
-    let outside = Val::Arr(vec![Val::Unknown, Val::Free]);
+    let outside = Val::Arr(vec![Val::Unknown, Val::Free].into());
     assert!(may_hold_sql(&outside));
     assert_eq!(builders(&outside), Vec::<usize>::new());
-    let hidden = Val::Arr(vec![Val::Hidden(vec![2])]);
+    let hidden = Val::Arr(vec![Val::Hidden(vec![2])].into());
     assert!(may_hold_sql(&hidden));
     assert_eq!(builders(&hidden), vec![2]);
-    assert!(!may_hold_sql(&Val::Arr(vec![Val::Unknown, Val::Null])));
+    assert!(!may_hold_sql(&Val::Arr(
+        vec![Val::Unknown, Val::Null].into()
+    )));
 }

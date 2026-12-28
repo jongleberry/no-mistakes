@@ -23,6 +23,9 @@ test. Files selected by a Playwright project and files that import the
 `test` function from `@playwright/test` are skipped. Importing only
 `expect` or a type leaves the file subject to the rule. A Playwright
 `testIgnore` pattern can therefore leave a spec without an owner.
+A file that imports `test`, `it`, `describe`, `suite` or `bench` from `vitest`
+is a Vitest test. It is always checked, even when a Playwright config cannot be
+read or its `testDir` covers the file, because Playwright cannot run it.
 Playwright matches string globs without regard to case at any depth below
 `testDir`. A single star only matches within one path segment. An explicit
 `projects: []` selects no specs. If an extended glob, a brace range such as

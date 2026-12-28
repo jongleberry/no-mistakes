@@ -136,7 +136,7 @@ src/other.mts
 - `route-import` is excluded from unfiltered traversal and `all`; request it by
   name because its deliberately conservative closure is an alternate view.
 - Route/queue edges are only active when `.no-mistakes.yml` defines the relevant config
-- `http` edges connect static HTTP client paths, including non-interpolated template literals and configured Python, Go, Rust, Rails, PHP, Java, Kotlin, Elixir, and .NET client literals, to the file that stores the matching route. Computed URLs are non-edges
+- `http` edges connect static HTTP client paths, including non-interpolated template literals and configured Python, Go, Rust, Rails, PHP, Java, Kotlin, Elixir, and .NET client literals, to the file that stores the matching route. Python f-strings also link when a known client calls a local path with whole-segment interpolations. Other computed URLs are non-edges
 - `process` edges connect process launches (`spawn`, `exec`, `fork` and their `Sync` forms, `Bun.spawn`, `Bun.$`, Playwright `webServer`) to their entry files; [supported forms](limits-and-fallbacks.md#process-launch-forms)
 - Patterns ending in `/` in `--filter` collapse results to that folder level
 
@@ -154,7 +154,11 @@ Use `dependents src/Feeds/OrderMap.php --relationship php --format json` to
 inspect `php-ref` alongside `php-use`. A class can refer to a neighbor in
 its namespace without a file-level import. Fully qualified names and names
 under a namespace alias also resolve to the declaring file.
-A directly imported class, including a simple alias, uses `php-use` alone.
+An import gives `php-use`. Using the imported short name or its alias adds
+no `php-ref`. The same file can show both edges to one declaration when it
+also uses a fully qualified name. For example, the Laravel routes import
+`App\Http\Controllers\UserController` and separately refer to
+`\App\Http\Controllers\UserController::class`.
 
 ## Unplaced Rust names
 

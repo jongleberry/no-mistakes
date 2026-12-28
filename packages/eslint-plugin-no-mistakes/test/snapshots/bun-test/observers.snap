@@ -1,0 +1,45 @@
+{
+  "test-no-skips": [],
+  "no-vitest-sequential": [],
+  "test-no-config-mirror-assertion": [],
+  "test-no-style-class-assertion": [],
+  "vitest-mock-test-file-naming": [],
+  "test-no-async-to-throw": [],
+  "test-no-wall-time-assertions": [],
+  "test-no-unfailable-assertion": [],
+  "test-no-delayed-rejects": [],
+  "vitest-timeout-cap": [],
+  "module-mock-preserve-exports": [],
+  "module-mock-boundary": [],
+  "test-no-shared-state": [],
+  "test-no-error-message-matching": [],
+  "test-no-fixed-temp-paths": [],
+  "test-no-nullish-tolerant-assertion": [
+    {
+      "column": 7,
+      "endColumn": 59,
+      "endLine": 18,
+      "file": "suite.test.ts",
+      "line": 18,
+      "message": "'.resolves.not.toThrow()' always passes when the resolved value is not a function; it only checks that the promise resolves. Assert on the resolved value (for example '.resolves.toBeUndefined()') or side effect instead.",
+      "messageId": "resolves-not-to-throw",
+      "ruleId": "no-mistakes/test-no-nullish-tolerant-assertion",
+      "severity": 2
+    }
+  ],
+  "test-no-typed-enqueue-fake": [
+    {
+      "column": 1,
+      "endColumn": 31,
+      "endLine": 12,
+      "file": "suite.test.ts",
+      "line": 12,
+      "message": "Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.",
+      "messageId": "typedEnqueueFake",
+      "ruleId": "no-mistakes/test-no-typed-enqueue-fake",
+      "severity": 2
+    }
+  ],
+  "async-call-disposition": [],
+  "no-import-only-test-files": []
+}

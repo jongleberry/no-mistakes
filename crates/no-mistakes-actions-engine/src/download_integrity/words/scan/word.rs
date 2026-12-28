@@ -52,9 +52,20 @@ impl Scan<'_> {
         }
         let ansi_c = ch == '\'' && is_ansi_c_start(self.chars, self.index);
         self.quoting = Some(if ansi_c { ANSI_C } else { ch });
+        self.word_quotes.empty_fragment |= self.chars.get(self.index + 1) == Some(&ch);
         self.word_quoted = true;
         self.index += 1;
         true
+    }
+
+    fn record_parameter(&mut self, reference: Option<(usize, usize)>) {
+        if let Some(reference) = reference {
+            self.word_parameter_expansions.push(reference);
+        } else if self.quoting.is_none()
+            && matches!(self.chars.get(self.index + 1), Some('*' | '@' | '!'))
+        {
+            self.word_quotes.substitution_bytes += 2;
+        }
     }
 
     pub(super) fn expansion(&mut self, ch: char) -> bool {
@@ -78,9 +89,7 @@ impl Scan<'_> {
             .or_else(|| quoted_special_len(self.quoting, ch, self.chars.get(self.index + 1)))
             .map(|len| (self.word.len(), len));
         if ch == '$' {
-            if let Some(reference) = reference {
-                self.word_parameter_expansions.push(reference);
-            }
+            self.record_parameter(reference);
         }
         if self.quoting.is_none() {
             self.word_bare_expansion = self.word_bare_expansion.or(reference);
@@ -130,6 +139,9 @@ impl Scan<'_> {
             self.unterminated_substitution = true;
         } else if open == '(' && self.chars.get(body_start) != Some(&'(') {
             let body: String = self.chars[body_start..next - 1].iter().collect();
+            if self.quoting.is_none() {
+                self.word_quotes.substitution_bytes += self.word.len() - word_at;
+            }
             self.dollar_body(body_line, body_start, body);
         } else {
             self.record_inner(body_start, next, body_line);

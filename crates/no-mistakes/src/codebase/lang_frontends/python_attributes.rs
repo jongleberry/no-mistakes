@@ -95,7 +95,7 @@ impl Reader<'_> {
             }
         }
         if self.scopes.len() == 1 {
-            if name == "__all__" && module.is_some() {
+            if name == "__all__" && provider(module.as_ref()).is_some() {
                 self.file.exports = super::exports::Exports::Unknown;
             }
             self.file.uncertain.remove(name);
@@ -108,6 +108,7 @@ impl Reader<'_> {
                 .insert(name.to_owned(), self.file.stars.len());
         }
         let scope = self.scopes.last_mut().expect("module scope");
+        scope.factories.remove(name);
         if scope.globals.contains(name) {
             scope.global_writes.insert(name.to_owned(), module);
             scope.uncertain_globals.remove(name);
@@ -117,7 +118,14 @@ impl Reader<'_> {
         }
     }
 
+    // Patch provenance travels with lexical bindings but does not turn a
+    // parameter or string into an imported task, route or module.
     fn lookup_binding(&self, name: &str) -> (Option<&String>, usize) {
+        let (binding, owner) = self.patch_binding(name);
+        (provider(binding), owner)
+    }
+
+    fn patch_binding(&self, name: &str) -> (Option<&String>, usize) {
         for (depth, scope) in self.scopes.iter().rev().enumerate() {
             if depth == 0 || !scope.class {
                 if depth + 1 == self.scopes.len() || scope.globals.contains(name) {

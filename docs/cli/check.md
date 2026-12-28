@@ -1,5 +1,9 @@
 # `no-mistakes check`
 
+For [`test-no-retries`](../rules/test-no-retries.md), a Bun default above the
+cap produces one finding in `bunfig.toml` even if several tests inherit it.
+An explicit override above the cap points to the test call.
+
 Configured `playwright-test-flow` checks can recognize wrapped shared fixtures through `registrationPackages`. Unproven registrars still produce incomplete diagnostics.
 
 Repository checks surface policy violations across files. A finding identifies
@@ -81,6 +85,11 @@ For expensive generated callers, `valueFlowExclude` trades that proof for a
 smaller value-flow analysis. Affected graph checks report incomplete analysis
 and a warning. Import checks can still report forbidden dependencies in the
 same file. With no exclusions, callers outside reporting filters still count.
+For [vendored files](../configuration/filesystem.md#vendored-files), excluding
+the folder or file can also avoid the cost of parsing it. With the complexity
+rule enabled and default reporting, a JS or TS file over 1,000,000 bytes can
+change the exit code from 0 to 1 because the rule cannot verify it. A file
+explicitly listed in `filesystem.skipFiles` produces no complexity finding.
 The measured end-to-end cost and exact revision provenance are in the
 [valueFlowExclude performance comparison](../development/value-flow-exclude-performance.md).
 

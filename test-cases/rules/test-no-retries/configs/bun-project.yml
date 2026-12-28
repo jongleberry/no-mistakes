@@ -1,0 +1,10 @@
+projects:
+  app:
+    root: packages/above
+    type: nextjs
+rules:
+  - rule: test-no-retries
+    projects: [app]
+    options:
+      maxRetries: 2
+      unanalyzable: report

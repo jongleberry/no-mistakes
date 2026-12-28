@@ -127,3 +127,18 @@ fn memo_warmth_is_not_semantic_and_cow_does_not_reuse_identity() {
     cold.push(Value::Unknown);
     assert!(a != Value::Record(cold, vec!["name".into()]));
 }
+
+#[test]
+fn distinct_shared_records_compare_each_pair_once() {
+    let chain = || {
+        (0..25).fold(Value::Number(1), |child, _| {
+            Value::Record(
+                vec![child.clone(), child].into(),
+                vec!["x".into(), "y".into()],
+            )
+        })
+    };
+    let (equal, work) = hooks::measure(false, || chain() == chain());
+    assert!(equal);
+    assert!(work <= 51, "{work} comparisons");
+}

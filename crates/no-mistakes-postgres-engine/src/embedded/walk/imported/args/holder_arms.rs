@@ -1,6 +1,7 @@
 //! What one arm of a conditional object or array may hand a helper.
 
 use super::holders::const_holder;
+use crate::embedded::helpers::dag::{Container, Pairs};
 use crate::embedded::helpers::program::exec::ops::SPREAD;
 use crate::embedded::helpers::SiteArg;
 use crate::embedded::walk::const_literals::Holder;
@@ -65,10 +66,15 @@ impl<'a> ArmIndex<'a> {
 
     /// The property's effective value: what it and every spread written
     /// after it agree on, since the spread may overwrite it.
-    fn effective(&self, at: usize) -> SiteArg {
+    fn effective(
+        &self,
+        at: usize,
+        merged: &mut Pairs<SiteArg>,
+        equal: &mut Pairs<bool>,
+    ) -> SiteArg {
         let mut value = self.props[at].1.clone();
         for &position in &self.spreads[self.spreads.partition_point(|&pos| pos <= at)..] {
-            value = merge_arms(value, self.props[position].1.clone());
+            value = merge(&value, &self.props[position].1, merged, equal);
         }
         value
     }
@@ -77,16 +83,51 @@ impl<'a> ArmIndex<'a> {
 /// What two possible values agree on. Equal values keep theirs; objects with
 /// the same keys merge property by property; any other choice is hidden.
 pub(super) fn merge_arms(then: SiteArg, otherwise: SiteArg) -> SiteArg {
-    if then == otherwise {
-        return then;
-    }
+    // Keep the inputs alive throughout the walk. The result memo also owns
+    // every intermediate object produced while applying spreads, so none of
+    // the identities used by either table can be recycled during the merge.
+    merge(
+        &then,
+        &otherwise,
+        &mut Pairs::default(),
+        &mut Pairs::default(),
+    )
+}
+
+fn merge(
+    then: &SiteArg,
+    otherwise: &SiteArg,
+    merged: &mut Pairs<SiteArg>,
+    equal: &mut Pairs<bool>,
+) -> SiteArg {
+    then.pair(
+        otherwise,
+        merged,
+        || then.clone(),
+        |merged| {
+            // Remember unequal subtrees too. A fresh comparison at every level
+            // would repeatedly descend to the first differing leaf.
+            if then.same(otherwise, equal) {
+                return then.clone();
+            }
+            merge_objects(then, otherwise, merged, equal)
+        },
+    )
+}
+
+fn merge_objects(
+    then: &SiteArg,
+    otherwise: &SiteArg,
+    merged: &mut Pairs<SiteArg>,
+    equal: &mut Pairs<bool>,
+) -> SiteArg {
     let (then, otherwise) = match (then, otherwise) {
         (SiteArg::Object(then), SiteArg::Object(otherwise)) => (then, otherwise),
         (SiteArg::OpenObject(then), SiteArg::OpenObject(otherwise)) => (then, otherwise),
         _ => return SiteArg::Hidden,
     };
-    let mine = ArmIndex::build(&then);
-    let other = ArmIndex::build(&otherwise);
+    let mine = ArmIndex::build(then);
+    let other = ArmIndex::build(otherwise);
     // Repeated keys collapse to their last definition, so the shapes the
     // merge compares are the sets of distinct keys, not the raw entries:
     // the same cardinality with one side inside the other is the same set.
@@ -107,13 +148,13 @@ pub(super) fn merge_arms(then: SiteArg, otherwise: SiteArg) -> SiteArg {
                 if key == SPREAD {
                     return (key.clone(), value.clone());
                 }
-                let mine = mine.effective(at);
+                let mine = mine.effective(at, merged, equal);
                 let other = other
                     .keyed
                     .get(key.as_str())
-                    .map(|&at| other.effective(at))
+                    .map(|&at| other.effective(at, merged, equal))
                     .unwrap_or(SiteArg::Hidden);
-                (key.clone(), merge_arms(mine, other))
+                (key.clone(), merge(&mine, &other, merged, equal))
             })
             .collect(),
     )
@@ -130,3 +171,6 @@ pub(in crate::embedded::walk) enum Destructured {
     /// held unproven, exactly as an unclassifiable assignment does.
     Unproven,
 }
+
+#[cfg(test)]
+mod tests;

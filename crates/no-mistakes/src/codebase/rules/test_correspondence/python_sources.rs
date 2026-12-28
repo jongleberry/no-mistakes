@@ -1,4 +1,6 @@
-use super::{Path, NoMistakesConfig, PathBuf, PathSet, RULE_ID, Options, Language, Check};
+use super::{Language, NoMistakesConfig, Options, Path, PathBuf, RULE_ID};
+use crate::fx::PathSet;
+use no_mistakes_testing_engine::test_correspondence::Check;
 
 pub(crate) fn python_source_directories(
     root: &Path,

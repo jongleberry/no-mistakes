@@ -135,7 +135,9 @@ fn argument_shapes_decide_whether_a_hole_is_recorded() {
     let object = pending_for(&facts, 13).map(|pending| pending.sites[0].1.args.clone());
     assert_eq!(
         object,
-        Some(vec![SiteArg::Object(vec![("a".into(), SiteArg::Scalar)])])
+        Some(vec![SiteArg::Object(
+            vec![("a".into(), SiteArg::Scalar)].into()
+        )])
     );
     // Spread and two-builder arguments cannot be reasoned about.
     for index in [12, 14] {

@@ -1,0 +1,9 @@
+tests:
+  vitest:
+    configs:
+      - root.config.mts
+      - module.config.mts
+      - unsafe.config.mts
+rules:
+  - rule: test-no-retries
+    scope: repository

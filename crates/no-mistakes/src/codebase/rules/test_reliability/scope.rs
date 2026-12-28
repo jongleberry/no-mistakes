@@ -10,7 +10,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-pub(crate) struct ConfigPaths {
+#[doc(hidden)]
+pub struct ConfigPaths {
     vitest: Option<BTreeSet<PathBuf>>,
     playwright: Option<BTreeSet<PathBuf>>,
     workflows: BTreeSet<PathBuf>,
@@ -19,7 +20,8 @@ pub(crate) struct ConfigPaths {
 }
 
 impl ConfigPaths {
-    pub(crate) fn new(root: &Path, config: &NoMistakesConfig) -> Result<Self> {
+    #[doc(hidden)]
+    pub fn new(root: &Path, config: &NoMistakesConfig) -> Result<Self> {
         let playwright = &config.tests.playwright;
         Ok(Self {
             vitest: configured_paths(root, config.tests.vitest.configs.as_ref()),
@@ -39,7 +41,8 @@ impl ConfigPaths {
         })
     }
 
-    pub(crate) fn workflow(&self, path: &Path) -> bool {
+    #[doc(hidden)]
+    pub fn workflow(&self, path: &Path) -> bool {
         path.extension()
             .and_then(|ext| ext.to_str())
             .is_some_and(|ext| ext.eq_ignore_ascii_case("yml") || ext.eq_ignore_ascii_case("yaml"))
@@ -48,13 +51,15 @@ impl ConfigPaths {
                 .is_some_and(|parent| self.workflows.contains(parent))
     }
 
-    pub(crate) fn native(&self, path: &Path, rule: &crate::config::v2::schema::RuleDef) -> bool {
+    #[doc(hidden)]
+    pub fn native(&self, path: &Path, rule: &crate::config::v2::schema::RuleDef) -> bool {
         rule.rule == TEST_NO_RETRIES
             && !rule.include.is_empty()
-            && no_mistakes_rules_testing::test_reliability::native::is_native_retry_source(path)
+            && no_mistakes_testing_engine::test_reliability::is_native_retry_source(path)
     }
 
-    pub(crate) fn source(
+    #[doc(hidden)]
+    pub fn source(
         &self,
         root: &Path,
         path: &Path,

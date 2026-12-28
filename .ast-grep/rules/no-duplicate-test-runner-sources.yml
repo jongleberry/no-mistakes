@@ -1,0 +1,35 @@
+id: no-duplicate-test-runner-sources
+language: JavaScript
+severity: error
+message: Use the runner sets in test-modules.js so new runners are handled consistently.
+files:
+  - packages/eslint-plugin-no-mistakes/src/rules/**/*.js
+ignores:
+  - packages/eslint-plugin-no-mistakes/src/rules/test-modules.js
+utils:
+  runner:
+    kind: string
+    regex: ^["'](vitest|@jest/globals|bun:test|@playwright/test)["']$
+rule:
+  any:
+    - all:
+        - kind: array
+        - has:
+            matches: runner
+            precedes:
+              stopBy: end
+              matches: runner
+    - all:
+        - any:
+            - pattern: $SOURCE === $A || $SOURCE === $B
+            - pattern: $SOURCE !== $A && $SOURCE !== $B
+        - has:
+            field: left
+            has:
+              field: right
+              matches: runner
+        - has:
+            field: right
+            has:
+              field: right
+              matches: runner

@@ -21,6 +21,7 @@ pub(super) struct Diagnostics {
     unknown_fixture_users: OnceLock<BTreeSet<PathBuf>>,
     unknown_test_users: OnceLock<BTreeSet<PathBuf>>,
     in_report: OnceLock<()>,
+    client_gaps: OnceLock<BTreeSet<(PathBuf, usize)>>,
     route_gaps: OnceLock<Vec<(PathBuf, usize, String)>>,
 }
 
@@ -102,6 +103,7 @@ impl SourceStore {
     pub fn print_python_import_gaps(&self, root: &Path) {
         if self.python_diagnostics.in_report.get().is_some() {
             self.print_django_gaps(root);
+            self.print_client_gaps(root);
         }
         let gaps = self.python_import_gaps().iter();
         let entries: Vec<_> = gaps
@@ -192,3 +194,5 @@ pub(crate) fn parse_python(source: &str) -> Result<ModModule, String> {
         .map(ruff_python_parser::Parsed::into_syntax)
         .map_err(|error| error.to_string())
 }
+
+include!("python_client_gaps.rs");

@@ -1,7 +1,8 @@
 "use strict";
+const { TEST_MODULES: ASSERTION_MODULES } = require("./test-modules");
 
 const { options } = require("../helpers");
-const { EXPECT_MODULES, isExpectCallee, memberName, unwrap } = require("./test-message-expect");
+const { isExpectCallee, memberName, unwrap } = require("./test-message-expect");
 const { moduleLoad } = require("./module-load");
 const {
   canonicalPath,
@@ -13,7 +14,6 @@ const {
 const { moduleMember } = require("./test-no-wall-time-assertions-bindings");
 const { repeatedExpression } = require("./test-no-unfailable-assertion-repeated");
 
-const ASSERTION_MODULES = new Set([...EXPECT_MODULES, "@playwright/test"]);
 const SAME_VALUE_MATCHERS = new Set(["toBe", "toEqual", "toStrictEqual"]);
 const {
   isConstPrimitiveLiteral,

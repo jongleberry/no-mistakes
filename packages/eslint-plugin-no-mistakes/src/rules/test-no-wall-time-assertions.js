@@ -1,26 +1,17 @@
 "use strict";
+const { MOCK_APIS: TIMER_MODULES, TEST_MODULES: ASSERTION_MODULES } = require("./test-modules");
 
 const { posix, relative } = require("node:path");
 const { rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
 const { isUnresolved, moduleLoad } = require("./module-load");
 const { reportUnanalyzable, UNANALYZABLE_SCHEMA } = require("./rule-unanalyzable");
-const {
-  EXPECT_MODULES,
-  isExpectCallee,
-  isNamespace,
-  memberName,
-  unwrap,
-} = require("./test-message-expect");
+const { isExpectCallee, isNamespace, memberName, unwrap } = require("./test-message-expect");
 const { resolveVariable } = require("./test-no-shared-state-aliases");
 const { localOrigin, moduleMember } = require("./test-no-wall-time-assertions-bindings");
 
 const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
-const ASSERTION_MODULES = new Set([...EXPECT_MODULES, "@playwright/test"]);
-const TIMER_MODULES = new Map([
-  ["vi", new Set(["vitest"])],
-  ["jest", new Set(["@jest/globals"])],
-]);
+
 const CLOCKS = new Set(["Date", "performance"]);
 const PERFORMANCE_MODULES = new Set(["node:perf_hooks", "perf_hooks"]);
 const MATCHERS = new Set([

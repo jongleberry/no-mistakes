@@ -2,7 +2,7 @@ use super::super::playwright_provenance::{ImportRef, WrapperCall};
 use super::bindings::Runner::{Jest, Playwright};
 use super::configs::{Choices, ChoicesFeasibility, RetryEval};
 use super::playwright_bindings::ValueTrace;
-use super::{literal_object, property, Collector, Origin, Shape};
+use super::{Collector, Origin, Shape};
 use crate::test_reliability::Position;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::CallExpression;
@@ -10,10 +10,12 @@ use oxc_span::GetSpan;
 use std::sync::Arc;
 
 mod receiver;
+mod retry;
 use receiver::receiver_label;
 
 enum TestCall {
-    RetryOptions(&'static str),
+    BunRetry { inherits: bool },
+    VitestRetry,
     PlaywrightConfigure,
     PlaywrightSerial,
     JestRetry,
@@ -76,10 +78,10 @@ impl<'ast> Collector<'_, 'ast> {
             } else {
                 Origin::Standard
             };
-            return Some((TestCall::RetryOptions("Vitest retry"), origin, None));
+            return Some((TestCall::VitestRetry, origin, None));
         }
-        if self.bindings.bun_registration(&call.callee) {
-            return Some((TestCall::RetryOptions("Bun retry"), Origin::Standard, None));
+        if let Some(inherits) = self.bindings.bun_registration(&call.callee) {
+            return Some((TestCall::BunRetry { inherits }, Origin::Standard, None));
         }
         let Some((runner, members)) = self.bindings.call(&call.callee) else {
             return self.playwright_fixture_call(call);
@@ -151,16 +153,8 @@ impl<'ast> Collector<'_, 'ast> {
         choices: &Choices<'ast>,
     ) {
         match kind {
-            TestCall::RetryOptions(label) => {
-                for argument in call.arguments.iter().skip(1) {
-                    if let Some(retry) = argument
-                        .as_expression()
-                        .and_then(literal_object)
-                        .and_then(|object| property(object, "retry"))
-                    {
-                        self.property_retry(label, retry, None, choices);
-                    }
-                }
+            TestCall::BunRetry { .. } | TestCall::VitestRetry => {
+                self.retry_arguments(call, kind, choices);
             }
             TestCall::PlaywrightConfigure => {
                 if let Some(argument) = call.arguments.first() {

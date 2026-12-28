@@ -4,7 +4,7 @@
 
 Run `no-mistakes check --root <root> --format json` with this rule enabled.
 
-Check Bun test and it retry options, Vitest `test.retry` and suite or test `retry` options, Playwright
+Check Bun `test.retry` defaults and per-test retry options, Vitest `test.retry` and suite or test `retry` options, Playwright
 `retries` and `test.describe.configure()`, Jest `jest.retryTimes()`, GitHub
 Actions retry steps, and opt-in `include`-matched `.config/nextest.toml` /
 `*.nextest.toml` and NUnit `[Retry(N)]` C# files. The rule reports counts
@@ -15,8 +15,26 @@ above the cap and settings whose count it cannot determine.
 Bun tests can enable retries in the last argument, for example
 `test.serial("load", load, { retry: 2 })`. The same check applies to
 `test.concurrent`, `test.if`, `test.skipIf`, `test.todoIf` and `test.each`.
-A zero retry count passes. This check does not read `[test] retry` in
-`bunfig.toml`.
+An explicit zero overrides the default. Without a retry override, runnable
+tests inherit the applicable `[test]` retry setting.
+
+For Bun, check every `bunfig.toml` from each test file's directory through
+the repository root. Bun reads only the file in the directory where `bun test`
+starts; the source does not say where that is, so each file over the cap is
+reported once with the invocation directory that makes it apply. A `test` or
+`it` imported from `bun:test` inherits the `[test]` table’s `retry` unless the
+call proves that its options set `retry`, including zero. Numeric timeouts do
+not override it, including arithmetic such as `10 * 1000`. If a positional
+timeout is unreadable, use a numeric literal or `{ timeout: value }`. Pass
+the callback and options separately instead of spreading the argument list.
+Keep the final explicit count within the cap even on `test.skip`, including
+when a constant or spread supplies the count. Runnable forms include `each`, `if`, `skipIf`, `todoIf`,
+`serial`, `concurrent`, `only`, `failing` and chains; `skip` and `todo` do not
+run and do not inherit. An unreadable options value, spread, or computed key
+follows `options.unanalyzable` when an applicable `bunfig.toml` is over the
+cap or unreadable. A missing setting defaults to zero. Malformed TOML and
+nonnumeric counts also follow `options.unanalyzable`. The check models file
+settings, so it cannot see a `bun test --retry` command-line override.
 
 ## Configuration
 
@@ -121,6 +139,26 @@ The rule also follows imported project objects in the list. For example,
 an imported project with `test: { retry: 0 }` passes, while `retry: 2` is
 reported at its definition under the default limit.
 
+The root config and an imported project list both follow unchanged constants
+in their own file. If `one` is a local object, `...one.test` can include another
+spread such as `...budget`. The rule reports a retry at the property that sets
+it. Vitest's `retry: { count: 2 }` and `retry: process.env.CI ? 2 : undefined`
+both specify two retries on a reachable path. A branch above the limit still
+produces a finding when another branch is unreadable. An explicit value such
+as `retry: process.env.RETRY` still produces an unverified count. So does
+`Number({ count: 0, valueOf: () => 2 })`, because numeric conversion can
+ignore the object's `count`. A later spread or computed key can replace a
+count, so the rule does not claim that number is proven. This also applies
+to Vitest and Bun test options and Playwright config and configure calls.
+A write to a different setting leaves the count intact when the rule can
+identify which property changed.
+
+In `retry: process.env.CI ? (isSlow() ? 2 : 0) : 0`, only the nested call
+can select two retries. The rule cannot compare that condition safely, so
+`options.unanalyzable` decides how to report it. This also applies when a
+constant, object member or spread supplies that branch. A short circuit
+such as `false && 2` never selects two retries.
+
 A later Playwright layer may override an imported project by name. Counts at
 or below `maxRetries` in the import stay clean. If a higher count may be
 overridden, put the final count directly in the exported project to make
@@ -165,7 +203,7 @@ the config sets the count:
 | No default export | `export const config = { ... }` |
 | Function of the file with parameters, or with more than one `return` | `suite("orders", 2)`, `...overrides()` |
 | List built by a method | `browsers.map(...)`, `desktop.concat(phones)`, `projects.filter(Boolean)` |
-| Member of a local object | `{ test: shared.test }` |
+| Member of an object returned by an unknown factory | `{ test: makeProject().test }` |
 | Variable that is not a `const` | `let test = { retry: 0 }` |
 | `const` or imported object or list that a module changes | `config.workers = 4`, `projects.push(...)`, `Object.assign(base, ...)` |
 | Later or partial write to `module.exports` | `module.exports.retries = 2`, `Object.assign(module.exports, ...)` |

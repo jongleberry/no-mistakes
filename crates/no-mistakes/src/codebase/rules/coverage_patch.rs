@@ -6,19 +6,15 @@ use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use anyhow::Result;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use no_mistakes_rules_testing::coverage_patch::{
-    lcov_files, CoveragePatchRuleOptions, PatchCoverage,
-};
+use no_mistakes_testing_engine::coverage_patch::{Aggregate, CoveragePatchRuleOptions};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-pub use no_mistakes_rules_testing::coverage_patch::RULE_ID;
+pub use no_mistakes_testing_engine::ids::COVERAGE_PATCH as RULE_ID;
 
 mod allowances;
 mod demands;
-mod measure_files;
-mod reconcile;
 pub(super) use demands::add_demands;
 mod scope;
 pub(super) use scope::PatchScope;
@@ -101,75 +97,51 @@ fn run_application(
     };
     let changed = super::changed_lines::changed_lines_cached(session, root, spec, &paths, RULE_ID)?;
     let adds_lines = changed.values().any(|lines| !lines.added.is_empty());
-    let allowances = allowances::Allowances::read(
-        root, config, rule, &options, sources, session, adds_lines,
-    )?;
+    let allowances =
+        allowances::Allowances::read(root, config, rule, &options, sources, session, adds_lines)?;
     let baseline = allowances.index()?;
+    let hooks = &super::rule_set::testing().coverage_patch;
     let mut output = AnalysisDiagnostics::default();
     if !adds_lines {
         if options.require_records && !paths.is_empty() {
-            let resolved =
-                lcov_files::resolve_lcov_files(root, &root.canonicalize()?, &options.lcov_files)?;
-            measure_files::require_records(&resolved, sources)?;
+            (hooks.require_records)(root, &options.lcov_files, sources)?;
         }
         // A change that only deletes files leaves their rows behind.
         output.findings = allowances.findings(|_| false);
         return Ok(output);
     }
     let policy = config.effective_rule_analysis(rule)?.unanalyzable;
-    let mut coverage = PatchCoverage::with_strip_prefixes(
-        &no_mistakes_invocation::RepoPath::slash_os_display(root),
-        &options.strip_prefixes,
-    );
-    let canonical_root = root.canonicalize()?;
-    let resolved_lcovs =
-        lcov_files::resolve_lcov_files(root, &canonical_root, &options.lcov_files)?;
-    if options.require_records {
-        measure_files::require_records(&resolved_lcovs, sources)?;
-    }
-    let coverage_incomplete = measure_files::load_lcovs(
-        policy,
-        &mut coverage,
-        &resolved_lcovs,
-        sources,
-        &mut output,
-    )?;
-    let measured = measure_files::measure_changed(
+    let changed_added = changed
+        .iter()
+        .map(|(file, lines)| (file.clone(), &lines.added))
+        .collect();
+    let evaluated = (hooks.evaluate)(super::rule_set::CoveragePatchEvalRequest {
         root,
+        options: &options,
+        entry: entry.as_deref(),
+        message: rule.message.as_deref(),
         policy,
-        &coverage,
-        &baseline,
-        &changed,
+        baseline: &baseline,
+        changed_added: &changed_added,
         sources,
-        &mut output,
-    );
-    for finding in output.findings.iter_mut().chain(&mut output.advisories) {
-        finding.message = rule.with_message(std::mem::take(&mut finding.message));
+    })?;
+    for file in &evaluated.used_allowance_files {
+        allowances.mark_used(file);
     }
-    let unproven_files = &measured.unproven_files;
-    let measured = measured.counts;
-    let (evaluated, allowance_used) =
-        options.evaluate(&measured, entry.as_deref(), rule.message.as_deref());
-    for (counts, used) in measured.iter().zip(&allowance_used) {
-        if *used {
-            allowances.mark_used(counts);
-        }
-    }
-    output.findings.extend(evaluated);
+    output.findings.extend(evaluated.findings);
+    output.advisories.extend(evaluated.advisories);
     // Diff aggregation judges the pool as a whole, so one changed executable
     // file missing from LCOV makes every staleness judgment inconclusive.
     // File aggregation stays file-local: only entries in unproven files defer.
-    let pool_unproven = matches!(
-        options.aggregate,
-        no_mistakes_rules_testing::coverage_patch::Aggregate::Diff
-    ) && !unproven_files.is_empty();
+    let pool_unproven =
+        matches!(options.aggregate, Aggregate::Diff) && !evaluated.unproven_files.is_empty();
     output.findings.extend(allowances.findings(|file| {
-        !coverage_incomplete
+        !evaluated.coverage_incomplete
             && !pool_unproven
             && changed
                 .get(file)
                 .is_some_and(|lines| !lines.added.is_empty())
-            && !unproven_files.contains(file)
+            && !evaluated.unproven_files.contains(file)
     }));
     Ok(output)
 }

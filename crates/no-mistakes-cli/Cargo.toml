@@ -25,6 +25,9 @@ test-instrumentation = ["no-mistakes-core/test-instrumentation"]
 
 [dependencies]
 no-mistakes-rules-actions.workspace = true
+no-mistakes-rules-testing.workspace = true
+no-mistakes-ts-facts.workspace = true
+oxc_ast = "0.163.0"
 no-mistakes-invocation.workspace = true
 serde = { version = "1", features = ["derive", "rc"] }
 serde_yaml = "0.9"

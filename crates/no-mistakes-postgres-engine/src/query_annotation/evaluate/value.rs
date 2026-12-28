@@ -31,13 +31,6 @@ impl Clone for Data {
 #[derive(Clone)]
 pub struct Values(Arc<Data>);
 
-impl PartialEq for Values {
-    fn eq(&self, other: &Self) -> bool {
-        Arc::ptr_eq(&self.0, &other.0) || self.0.values == other.0.values
-    }
-}
-impl Eq for Values {}
-
 impl Values {
     // Only direct identities belong to the snapshot. Reachability through
     // mutable heaps and frames is resolved afresh by the current evaluator.

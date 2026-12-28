@@ -1,4 +1,5 @@
 "use strict";
+const { BUN } = require("./test-modules");
 
 const { propertyName, memberPropertyName, logicalCall, literalString } = require("./logical-call");
 const { unwrapSequence } = require("./async-ast");
@@ -7,10 +8,12 @@ const {
   expressionName,
   frameworkBindingModule,
   frameworkBindingOpaque,
+  bunExport,
   isFrameworkBinding,
 } = require("./module-mock-framework");
 
 const MODULE_MOCK_METHODS = new Set([
+  "module",
   "doMock",
   "doUnmock",
   "importMock",
@@ -19,7 +22,7 @@ const MODULE_MOCK_METHODS = new Set([
   "unmock",
   "unstable_mockModule",
 ]);
-const PRESERVE_METHODS = new Set(["mock", "doMock", "unstable_mockModule"]);
+const PRESERVE_METHODS = new Set(["module", "mock", "doMock", "unstable_mockModule"]);
 const DEFAULT_INTERNAL_SPECIFIERS = ["./**", "../**", "/**"];
 
 function normalizeFilename(filename) {
@@ -100,19 +103,26 @@ function moduleMockSpecifierArgument(node) {
   return { dynamic: true };
 }
 
+function frameworkMock(object, method, context) {
+  if (method === "module")
+    return bunExport(object, context, "mock")
+      ? { framework: BUN, method, namespace: expressionName(object) }
+      : null;
+  if (!isFrameworkBinding(object, context)) return null;
+  const framework = frameworkBindingModule(object, context);
+  return { framework, method, namespace: expressionName(object) };
+}
+
 function isModuleMockMemberCall(node, context) {
   const callee = unwrapSequence(node.callee);
   if (callee?.type !== "MemberExpression") return false;
   const method = memberPropertyName(callee);
   if (!MODULE_MOCK_METHODS.has(method)) return false;
-  if (!isFrameworkBinding(callee.object, context)) {
-    return frameworkBindingOpaque(callee.object, context) ? { unanalyzable: true, method } : false;
-  }
-  return {
-    framework: frameworkBindingModule(callee.object, context),
-    method,
-    namespace: expressionName(callee.object),
-  };
+  const mock = frameworkMock(callee.object, method, context);
+  if (mock) return mock;
+  return method !== "module" && frameworkBindingOpaque(callee.object, context)
+    ? { unanalyzable: true, method }
+    : false;
 }
 
 function isPreserveMockCall(node, context) {
@@ -127,6 +137,8 @@ function importSpecifierName(specifier) {
 }
 
 module.exports = {
+  frameworkMock,
+  PRESERVE_METHODS,
   collectPatternNames,
   expressionName,
   frameworkBindingModule,

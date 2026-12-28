@@ -1,5 +1,7 @@
 //! Prove that a project base supplies no runnable methods. Missing or
 //! ambiguous providers keep the test in the plan.
+mod definition;
+
 use super::cases::{helper_statement, Cases};
 use super::{is_test_name, read_frontend_source, SourceStore, Stmt};
 use crate::codebase::lang_frontends::package_initializers;
@@ -172,8 +174,13 @@ fn could_shadow(sources: &SourceStore, init: &Path, member: &str) -> bool {
             f.name.as_str() == member
                 || f.name.as_str() == "__getattr__"
                 || !f.decorator_list.is_empty()
+                || definition::may_rebind(stmt, member)
         }
-        Stmt::ClassDef(c) => c.name.as_str() == member || !c.decorator_list.is_empty(),
+        Stmt::ClassDef(c) => {
+            c.name.as_str() == member
+                || !c.decorator_list.is_empty()
+                || definition::may_rebind(stmt, member)
+        }
         Stmt::Assign(assign) if assign.value.is_literal_expr() => assign
             .targets
             .iter()

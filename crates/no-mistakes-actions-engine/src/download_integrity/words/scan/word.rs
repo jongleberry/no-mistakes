@@ -58,6 +58,16 @@ impl Scan<'_> {
         true
     }
 
+    fn record_parameter(&mut self, reference: Option<(usize, usize)>) {
+        if let Some(reference) = reference {
+            self.word_parameter_expansions.push(reference);
+        } else if self.quoting.is_none()
+            && matches!(self.chars.get(self.index + 1), Some('*' | '@' | '!'))
+        {
+            self.word_quotes.substitution_bytes += 2;
+        }
+    }
+
     pub(super) fn expansion(&mut self, ch: char) -> bool {
         if self.escaped_expansion(ch) {
             return false;
@@ -79,13 +89,7 @@ impl Scan<'_> {
             .or_else(|| quoted_special_len(self.quoting, ch, self.chars.get(self.index + 1)))
             .map(|len| (self.word.len(), len));
         if ch == '$' {
-            if let Some(reference) = reference {
-                self.word_parameter_expansions.push(reference);
-            } else if self.quoting.is_none()
-                && matches!(self.chars.get(self.index + 1), Some('*' | '@' | '!'))
-            {
-                self.word_quotes.substitution_bytes += 2;
-            }
+            self.record_parameter(reference);
         }
         if self.quoting.is_none() {
             self.word_bare_expansion = self.word_bare_expansion.or(reference);

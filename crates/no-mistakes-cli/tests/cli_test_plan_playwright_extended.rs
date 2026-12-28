@@ -157,3 +157,37 @@ fn check_route_and_plan(
     }
     plan
 }
+
+#[test]
+fn suite_choices_keep_readable_destinations_without_claiming_coverage() {
+    let case = "playwright-suite-choices";
+    let check = report_status(case, &["playwright", "check", "--json"], 1);
+    let uncertain = ["imported", "local", "mixed"];
+    let warnings = check["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), uncertain.len(), "{check}");
+    for name in uncertain {
+        assert!(warnings.iter().any(|warning| warning
+            .as_str()
+            .unwrap()
+            .starts_with(&format!("specs/{name}.spec.ts:"))));
+    }
+    for (base, covered) in [("cart", &["literal", "spread"][..]), ("photo", &[])] {
+        let plan = check_route_and_plan(case, &check, base, covered, &uncertain);
+        for name in uncertain {
+            assert!(
+                plan["selected_tests"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|test| test["test_file"] == format!("specs/{name}.spec.ts")),
+                "{name} missing from {base}: {plan}"
+            );
+        }
+    }
+    // The imported choice already retained the project candidate before linking.
+    let home = check_route_and_plan(case, &check, "home", &[], &uncertain);
+    assert_eq!(
+        home["selected_tests"][0]["test_file"],
+        "specs/imported.spec.ts"
+    );
+}

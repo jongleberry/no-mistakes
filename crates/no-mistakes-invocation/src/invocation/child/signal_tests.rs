@@ -153,7 +153,8 @@ fn a_host_that_ignores_sigchld_gets_the_wait_error_body() {
     let _forwarder = super::ParentSignalForwardingGuard::install(true).unwrap();
     assert_descendant_stopped("deadline forwarding", |command| {
         let (mut child, tree) = super::spawn_group(command).unwrap();
-        assert_eq!(child.wait().unwrap_err().raw_os_error(), Some(libc::ECHILD));
+        let error = super::wait::wait_until_deadline(&mut child).unwrap_err();
+        assert_eq!(error.raw_os_error(), Some(libc::ECHILD));
         super::process_tree::terminate_registered_groups();
         tree.terminate(&mut child).unwrap();
     });

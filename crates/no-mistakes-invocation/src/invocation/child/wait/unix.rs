@@ -45,6 +45,10 @@ pub(super) fn wait_watching(
 }
 
 pub(super) fn block_until_exit(pid: u32) -> io::Result<()> {
+    #[cfg(target_os = "macos")]
+    if super::discards_status()? {
+        return watch_discarded_exit(pid);
+    }
     observe(pid, 0)
 }
 
@@ -69,4 +73,34 @@ pub(super) fn observe(pid: u32, flags: libc::c_int) -> io::Result<()> {
             return Err(error);
         }
     }
+}
+
+// Darwin wakes a parent waiting for an auto-reaped child only when its
+// last child exits. Our group leader must stay alive through cleanup, so
+// observe the command itself. Its exit status is unavailable in this mode.
+#[cfg(target_os = "macos")]
+fn watch_discarded_exit(pid: u32) -> io::Result<()> {
+    use nix::sys::event::{EvFlags, EventFilter, FilterFlag, KEvent, Kqueue};
+    let queue = Kqueue::new()?;
+    let change = KEvent::new(
+        pid as usize,
+        EventFilter::EVFILT_PROC,
+        EvFlags::EV_ADD | EvFlags::EV_ONESHOT,
+        FilterFlag::NOTE_EXIT,
+        0,
+        0,
+    );
+    let mut events = [change];
+    match queue.kevent(&[change], &mut events, None) {
+        Err(nix::errno::Errno::ESRCH) => {}
+        Err(error) => return Err(error.into()),
+        Ok(_) if events[0].flags().contains(EvFlags::EV_ERROR) => {
+            let error = events[0].data() as i32;
+            if error != libc::ESRCH {
+                return Err(io::Error::from_raw_os_error(error));
+            }
+        }
+        Ok(_) => {}
+    }
+    Err(io::Error::from_raw_os_error(libc::ECHILD))
 }

@@ -9,6 +9,18 @@ mod unix;
 #[cfg(unix)]
 pub(super) use unix::wait_for;
 
+#[cfg(unix)]
+pub(super) fn discards_status() -> io::Result<bool> {
+    // SAFETY: a null action only queries the disposition into writable storage.
+    unsafe {
+        let mut action = std::mem::zeroed::<libc::sigaction>();
+        if libc::sigaction(libc::SIGCHLD, std::ptr::null(), &mut action) == -1 {
+            return Err(io::Error::last_os_error());
+        }
+        Ok(action.sa_sigaction == libc::SIG_IGN || action.sa_flags & libc::SA_NOCLDWAIT != 0)
+    }
+}
+
 /// A host ignoring SIGCHLD can cause the kernel to discard the child
 /// without a wait. Never target a group known to have lost its leader.
 #[cfg(unix)]

@@ -6,7 +6,7 @@ use std::process::{Child, Command, Stdio};
 impl ProcessTree {
     pub(crate) fn spawn(command: &mut Command) -> io::Result<(Child, Self)> {
         configure_process_group(command);
-        if !discards_status()? {
+        if !super::super::wait::discards_status()? {
             let child = command.spawn()?;
             let tree = Self::attach(&child);
             return Ok((child, tree));
@@ -52,17 +52,6 @@ impl ProcessTree {
     }
 }
 
-fn discards_status() -> io::Result<bool> {
-    // SAFETY: a null action only queries the disposition into writable storage.
-    unsafe {
-        let mut action = std::mem::zeroed::<libc::sigaction>();
-        if libc::sigaction(libc::SIGCHLD, std::ptr::null(), &mut action) == -1 {
-            return Err(io::Error::last_os_error());
-        }
-        Ok(action.sa_sigaction == libc::SIG_IGN || action.sa_flags & libc::SA_NOCLDWAIT != 0)
-    }
-}
-
 pub(super) struct Leader(Child);
 
 impl Leader {
@@ -90,8 +79,13 @@ impl Leader {
 
 impl Drop for Leader {
     fn drop(&mut self) {
-        // wait closes stdin first, including when spawning the command failed.
-        // Auto-reaping normally makes this return ECHILD.
-        let _ = self.0.wait();
+        // EOF releases the helper even if spawning the command failed.
+        // Darwin may not wake a blocking wait while another child lives.
+        drop(self.0.stdin.take());
+        if super::super::wait::discards_status().unwrap_or(false) {
+            let _ = self.0.try_wait();
+        } else {
+            let _ = self.0.wait();
+        }
     }
 }

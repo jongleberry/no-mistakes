@@ -12,3 +12,11 @@ pub mod mermaid_validation {
 }
 
 mod registration;
+
+ctor::declarative::ctor! {
+    // SAFETY: Only publish an immutable static. No allocation, I/O or worker startup.
+    #[ctor(unsafe)]
+    fn install_rules() {
+        no_mistakes_core::codebase::rules::rule_set::install(registration::rules());
+    }
+}

@@ -1,7 +1,8 @@
 use crate::registration::quality::markdown::mermaid_validation::{
-    check_with_files, check_with_files_and_facts, fact_candidate_files,
+    check_with_files_and_facts, fact_candidate_files,
 };
 use crate::{codebase, config};
+use codebase::rules::markdown_mermaid_validation::check_with_files;
 use no_mistakes_rules_quality::markdown_facts::{MarkdownFactMap, MarkdownFactPlan};
 use std::path::PathBuf;
 

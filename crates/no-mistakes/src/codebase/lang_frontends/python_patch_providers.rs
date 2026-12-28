@@ -47,63 +47,72 @@ fn visible_provider<'a>(
     Some(star_alias(modules, names, provider, name, later_imports)?.unwrap_or((provider, scope)))
 }
 
-fn bound_receiver<'a>(
-    path: &Path,
-    offset: u32,
+type Binding<'a> = (&'a Path, &'a str);
+
+struct Lookup<'a, 'b> {
+    orders: BTreeMap<Owner<'a>, Vec<Owner<'a>>>,
     names: &'a BTreeMap<PathBuf, Names>,
-) -> Option<(&'a Path, &'a str)> {
-    let (path, scope) = names.get_key_value(path)?;
-    let marker = scope.flow.values.get(&offset)?;
-    Some((path, marker))
+    fixtures: &'b FixtureFiles,
+    facts: &'b LangFactMap,
+    modules: &'b Modules,
 }
 
-fn returned_receiver<'a>(
-    name: &str,
-    path: &Path,
-    fixtures: &FixtureFiles,
-    names: &'a BTreeMap<PathBuf, Names>,
-) -> Option<(&'a Path, &'a str)> {
-    let offset = fixtures.get(path)?.receivers.returns.get(name)?;
-    bound_receiver(path, *offset, names)
-}
-
-// Resolve a method's first parameter against its own class before walking bases.
-// A local assignment to an unrelated object masks an inherited receiver.
-fn attribute_source<'a>(
-    id: &str,
-    source: &'a Path,
-    fixtures: &FixtureFiles,
-    facts: &LangFactMap,
-    modules: &Modules,
-    names: &'a BTreeMap<PathBuf, Names>,
-) -> Option<(&'a Path, &'a str)> {
-    let (receiver, attr) = id.split_once('.')?;
-    let class = fixtures.get(source)?.receivers.methods.get(receiver)?;
-    let mut pending = vec![(source, class.clone())];
-    let mut seen = BTreeSet::new();
-    while let Some((path, class)) = pending.pop() {
-        if !seen.insert((path, class.clone())) {
-            continue;
-        }
-        let Some(info) = fixtures
-            .get(path)
-            .and_then(|f| f.receivers.classes.get(&class))
-        else {
-            continue;
+impl<'a> Lookup<'a, '_> {
+    fn values(&self, path: &Path, offsets: &[u32]) -> Vec<Binding<'a>> {
+        let Some((path, scope)) = self.names.get_key_value(path) else {
+            return vec![];
         };
-        if let Some(marker) = info.attributes.get(attr) {
-            return bound_receiver(path, *marker, names);
-        }
-        for base in info.bases.iter().rev() {
-            if let Some((provider, original)) = imported_fixture(path, base, facts, modules, names)
-            {
-                if let Some((provider, _)) = names.get_key_value(&provider) {
-                    pending.push((provider.as_path(), original));
+        offsets
+            .iter()
+            .filter_map(|offset| Some((path.as_path(), scope.flow.values.get(offset)?.as_str())))
+            .collect()
+    }
+
+    // An empty result still shadows outer scopes when the fixture returns
+    // an ordinary object or has no return statement.
+    fn fixture(&mut self, source: &'a Path, offset: u32, name: &str) -> Option<Vec<Binding<'a>>> {
+        let providers = &self.fixtures.get(source)?.receivers;
+        if let Some(class) = providers.parameters.get(&offset) {
+            let skip = usize::from(providers.extensions.contains(&offset));
+            for (path, owner) in self.classes(source, class).into_iter().skip(skip) {
+                let info = &self.fixtures.get(path)?.receivers.classes[&owner];
+                if let Some(offsets) = info.returns.get(name) {
+                    return Some(self.values(path, offsets));
                 }
-            } else {
-                pending.push((path, base.clone()));
             }
         }
+        let (path, original) = super::super::pytest::fixture_provider(
+            name,
+            offset,
+            |path| imported_fixture(path, name, self.facts, self.modules, self.names),
+            source,
+            self.fixtures,
+            self.facts,
+        )?;
+        let offsets = self.fixtures.get(&path)?.receivers.returns.get(&original)?;
+        Some(self.values(&path, offsets))
     }
-    None
+
+    fn attributes(&mut self, source: &'a Path, id: &str) -> Vec<Binding<'a>> {
+        let Some((receiver, attr)) = id.split_once('.') else {
+            return vec![];
+        };
+        let Some(class) = self
+            .fixtures
+            .get(source)
+            .and_then(|f| f.receivers.methods.get(receiver))
+        else {
+            return vec![];
+        };
+        let mut values = Vec::new();
+        for (path, owner) in self.classes(source, class) {
+            let info = &self.fixtures[path].receivers.classes[&owner];
+            if let Some(offsets) = info.attributes.get(attr) {
+                values.extend(self.values(path, offsets));
+            }
+        }
+        values
+    }
 }
+
+include!("python_patch_classes.rs");

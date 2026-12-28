@@ -967,8 +967,9 @@ are configured domain extractors on top of it.
 Python plans follow literal module names in dynamic imports and mock targets.
 A change to a patched module can select tests that never import it directly.
 Python plans follow pytest-mock and `monkeypatch` through helper parameters,
-fixtures that return or yield the receiver, and attributes assigned in a
-fixture or setup method, including on a base class. A saved patch method
+fixture returns and yields inside control flow, and attributes stored by
+fixtures that run automatically before teardown. Class fixtures and inherited fixtures
+take precedence over module and ancestor `conftest.py` fixtures. A saved patch method
 keeps its receiver until the alias is reassigned. Dictionary patches through
 a local re-export of `patch` also count. Computed targets produce a warning,
 including unresolved objects passed to `mocker.patch.object` or `mocker.spy`. A missing child of a proven local package

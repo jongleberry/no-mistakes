@@ -119,6 +119,9 @@ impl Reader {
             scope.dynamic_name = true;
             return;
         };
+        if !method {
+            self.facts.receivers.fixture(&name, function);
+        }
         match declared.autouse {
             Some(true) => {
                 scope.autouse.insert(name.clone());

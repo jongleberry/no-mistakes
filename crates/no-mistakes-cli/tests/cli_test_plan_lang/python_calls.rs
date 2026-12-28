@@ -275,14 +275,14 @@ fn python_pytest_mock_resolves_upstream_and_imported_fixtures() {
 }
 
 #[test]
-fn python_patch_receivers_follow_setup_fixtures_and_bound_methods() {
+fn python_patch_receivers_follow_fixtures_and_bound_methods() {
     let root = fixture("python-10185");
     let report = plan(&root, DEFAULT, "shop/pricing.py", &[]);
     assert_eq!(report["fallback_triggered"], false);
     let mut expected = vec!["tests/test_anchor.py".to_owned(), "tests/test_direct.py".to_owned()];
     for receiver in ["mocker", "monkeypatch"] {
         for form in ["alias", "fixture", "imported", "local", "local_fixture", "return",
-            "self", "setUp", "setup_class", "setup_method", "yield"] {
+            "self", "yield"] {
             expected.push(format!("tests/test_{receiver}_{form}.py"));
         }
     }
@@ -310,4 +310,27 @@ fn python_patch_receivers_follow_setup_fixtures_and_bound_methods() {
                 && w["message"].as_str().unwrap().contains(&format!("computed {api} target"))), "{file}");
         }
     }
+}
+
+#[test]
+fn python_patch_receivers_respect_fixture_scopes_and_teardown() {
+    let root = fixture("python-10221");
+    let report = plan(&root, DEFAULT, "shop/pricing.py", &[]);
+    assert_eq!(report["fallback_triggered"], false);
+    assert_eq!(selected(&report), [
+        "tests/test_anchor.py",
+        "tests/test_class.py",
+        "tests/test_context.py",
+        "tests/test_control.py",
+        "tests/test_diamond.py",
+        "tests/test_inherited.py",
+        "tests/test_module.py",
+        "tests/test_teardown.py",
+        "tests/test_try.py",
+    ]);
+    let warnings = report["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 1, "{warnings:?}");
+    assert_eq!(warnings[0]["file"], "tests/test_uncertain.py");
+    assert_eq!(warnings[0]["type"], "python-import-unresolved");
+    assert!(warnings[0]["message"].as_str().unwrap().contains("possible mocker receiver"));
 }

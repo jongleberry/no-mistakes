@@ -114,3 +114,34 @@ fn imported_fixture(
         false,
     )
 }
+
+impl Names {
+    fn patch_gaps(
+        &self,
+        source: &Path,
+        modules: &Modules,
+        names: &BTreeMap<PathBuf, Names>,
+        facts: &LangFactMap,
+        active: &Receivers<'_>,
+        gaps: &mut Vec<(PathBuf, String)>,
+    ) {
+        for gap in &self.gaps {
+            if gap.visible(modules, names, source, facts, active) {
+                gaps.push((source.to_owned(), gap.value.clone()));
+            }
+        }
+        for target in self.targets.iter().chain(&self.gaps) {
+            let (id, kind, api) = match &target.origin {
+                Origin::Parameter(id) => (id, PatchReceiver::MaybeMonkey, "monkeypatch"),
+                Origin::Mocker(id) => (id, PatchReceiver::MaybeMocker, "mocker"),
+                _ => continue,
+            };
+            if active.contains(&((source, id.as_str()), kind))
+                && target.unshadowed(modules, names, source)
+                && !target.visible(modules, names, source, facts, active)
+            {
+                gaps.push((source.to_owned(), format!("Cannot resolve possible {api} receiver. Return the fixture directly or run the package tests.")));
+            }
+        }
+    }
+}

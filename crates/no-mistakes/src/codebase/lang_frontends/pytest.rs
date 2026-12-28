@@ -36,7 +36,7 @@ pub(super) struct Fixtures {
     pub(super) receivers: receivers::Providers,
     /// Same-name requests start outside the defining fixture scope.
     extensions: BTreeSet<u32>,
-    /// Parameter offsets supplied by pytest patch fixtures.
+    /// Offsets of potential pytest fixture requests, including indirect patch receivers.
     pub(super) patch_params: BTreeSet<u32>,
     pub(super) plugins: BTreeSet<String>,
     templates: BTreeSet<std::path::PathBuf>,

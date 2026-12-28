@@ -18,7 +18,7 @@ pub(super) struct Names {
     unreadable_paths: Vec<(Router, usize, String)>,
     imported_routes: Vec<(Router, super::super::http_evidence::NativeRouteFact)>,
     gaps: BTreeSet<StringTarget>,
-    enqueues: BTreeMap<usize, (String, usize, bool)>,
+    enqueues: BTreeMap<usize, Enqueue>,
     workers: BTreeMap<usize, (String, usize)>,
     task_names: BTreeMap<String, String>,
     incomplete_calls: bool,

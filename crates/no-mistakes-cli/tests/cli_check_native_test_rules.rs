@@ -312,3 +312,21 @@ fn python_helper_marks_check_json_snapshot() {
         &[("default", root.clone(), root.join(".no-mistakes.yml"))],
     );
 }
+
+#[test]
+fn python_surviving_bindings_check_json_snapshot() {
+    let root = rules_path("test-no-skips", "python-survivors", "");
+    assert_saved_fixture(
+        "python_survivors",
+        &[("default", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}
+
+#[test]
+fn python_marked_alias_survives_source_deletion() {
+    let root = rules_path("test-no-skips", "python-mark-deletion", "");
+    assert_saved_fixture(
+        "python_mark_deletion",
+        &[("default", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}

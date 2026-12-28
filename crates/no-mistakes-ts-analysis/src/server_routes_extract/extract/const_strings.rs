@@ -23,7 +23,7 @@ enum LocalValue {
 }
 
 pub(super) struct ConstStringScopes {
-    constants: Constants,
+    pub(super) constants: Constants,
     scopes: Vec<HashMap<String, LocalValue>>,
 }
 

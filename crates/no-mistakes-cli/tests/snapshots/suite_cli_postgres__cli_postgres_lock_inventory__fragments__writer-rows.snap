@@ -7,6 +7,42 @@ expression: "serde_json::to_string_pretty(&inventory).unwrap()"
   "counts": {},
   "unanalyzed": [
     {
+      "file": "src/aliases-tagged.mts",
+      "line": 8,
+      "reason": "executor SQL could not be resolved",
+      "key": "951437216c8f41fb343818e58a8e77dd#1"
+    },
+    {
+      "file": "src/aliases-tagged.mts",
+      "line": 15,
+      "reason": "executor SQL could not be resolved",
+      "key": "ea1ad31fdacd2abad9de1dfdc78ec3a1#1"
+    },
+    {
+      "file": "src/aliases-tagged.mts",
+      "line": 25,
+      "reason": "executor SQL could not be resolved",
+      "key": "c59a3205a2fae75705b782a3788c6937#1"
+    },
+    {
+      "file": "src/aliases.mts",
+      "line": 8,
+      "reason": "executor SQL could not be resolved",
+      "key": "9e8e9b5a3697d2f85844e9b3f94040c5#1"
+    },
+    {
+      "file": "src/aliases.mts",
+      "line": 15,
+      "reason": "executor SQL could not be resolved",
+      "key": "76a631eb2f933da674fa8016ac5ac499#1"
+    },
+    {
+      "file": "src/aliases.mts",
+      "line": 25,
+      "reason": "executor SQL could not be resolved",
+      "key": "0ab9f2e9e526c1af7266ad9f0d46c93f#1"
+    },
+    {
       "file": "src/nested-tagged.mts",
       "line": 7,
       "reason": "executor SQL could not be resolved",
@@ -92,10 +128,10 @@ expression: "serde_json::to_string_pretty(&inventory).unwrap()"
     }
   ],
   "unanalyzedByReason": {
-    "executor SQL could not be resolved": 14
+    "executor SQL could not be resolved": 20
   },
   "unanalyzedByDirectory": {
-    "src": 14
+    "src": 20
   },
   "baselineFile": ".no-mistakes/postgres-locks.json",
   "baselineUnanalyzed": false,

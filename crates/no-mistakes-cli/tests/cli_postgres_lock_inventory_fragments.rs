@@ -388,6 +388,8 @@ fn query_row_writes_only_expose_fragments_in_the_selected_field() {
             "src/untagged.mts",
             "src/nested.mts",
             "src/nested-tagged.mts",
+            "src/aliases.mts",
+            "src/aliases-tagged.mts",
         ],
     );
 }

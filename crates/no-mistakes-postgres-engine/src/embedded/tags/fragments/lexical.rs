@@ -86,7 +86,7 @@ pub(in crate::embedded::tags) struct FragmentBindings {
     pub(super) objects: FxHashMap<Key, Vec<Field>>,
     pub(super) related: FxHashSet<Binding>,
     pub(super) written_related: FxHashSet<Binding>,
-    pub(super) non_plain_subtrees: FxHashSet<Key>,
+    pub(super) non_plain_subtrees: FxHashMap<Binding, bool>,
     pub(super) opaque: FxHashSet<Key>,
     pub(super) sources: FxHashMap<Binding, Source>,
     pub(super) parameter_writes: FxHashMap<Binding, Vec<(String, Source)>>,

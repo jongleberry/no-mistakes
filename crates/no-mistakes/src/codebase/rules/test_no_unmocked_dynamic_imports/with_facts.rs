@@ -11,6 +11,7 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+mod bun;
 mod entrypoints;
 mod graph;
 pub use entrypoints::{check_with_facts, check_with_prepared_facts};
@@ -27,7 +28,6 @@ mod setup_mocks;
 mod tsconfig_catalog;
 
 pub(crate) use graph::check_with_prepared_facts_and_session;
-
 use no_mistakes_rules_testing::test_no_unmocked_dynamic_imports::report::{
     assemble, PerTestResult,
 };
@@ -102,6 +102,7 @@ pub(crate) fn check_with_prepared_facts_graph_and_session_with_suppression(
         projections: &projections,
         audit: &audit,
         root,
+        bun: &bun::projects(root, config, &files, tsconfig_catalog, session, shared)?,
         test_files,
         setup_data: prepared.setup_data(),
         selected: config::SelectedRunners::for_config(config),
@@ -147,6 +148,7 @@ pub(crate) fn check_with_prepared_facts_graph_and_session_with_suppression(
                                     visible_files: &visible_files,
                                     manual_mocks: &manual_mocks,
                                     setup_mocks,
+                                    setup_files: &execution.files,
                                     shared,
                                     dependency_cache: &projection.cache,
                                     runtime: projection.edges.as_deref().map(|edges| (edges, &projections.gaps)),
@@ -194,6 +196,5 @@ pub(crate) fn check_with_prepared_facts_graph_and_session_with_suppression(
         advisories,
     })
 }
-
 #[cfg(test)]
 mod tests;

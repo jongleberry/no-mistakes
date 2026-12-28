@@ -65,6 +65,13 @@ fn from_group(
             anyhow::bail!("missing dynamic import facts for {}", setup.display());
         };
         mocks.extend(resolve_loads(
+            &facts.bun.deferred(),
+            setup,
+            request.resolver,
+            request.graph_files,
+            request.runtime,
+        ));
+        mocks.extend(resolve_loads(
             &facts.mock_specifiers,
             setup,
             request.resolver,

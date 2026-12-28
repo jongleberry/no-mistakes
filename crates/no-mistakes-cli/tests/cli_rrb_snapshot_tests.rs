@@ -1,3 +1,5 @@
+#[path = "cli_rrb_snapshot_tests/bun.rs"]
+mod bun;
 #[path = "cli_rrb_snapshot_tests/duplicate_body_baseline.rs"]
 mod duplicate_body_baseline;
 #[path = "cli_rrb_snapshot_tests/duplicate_body_output.rs"]

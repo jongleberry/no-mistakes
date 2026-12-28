@@ -205,9 +205,13 @@ fn selection_and_transitive_helpers_cover_skip_paths() {
                     dynamic_imports: Some(
                         crate::codebase::rules::test_no_unmocked_dynamic_imports::ast::TestFacts {
                             dynamic_imports: vec![crate::codebase::rules::test_no_unmocked_dynamic_imports::ast::DynamicImport {
+                                offset: 0,
+                                deferred: false,
                                 specifier: Some("./components/SameProject".to_string()),
                                 line: 1,
                             }, crate::codebase::rules::test_no_unmocked_dynamic_imports::ast::DynamicImport {
+                                offset: 0,
+                                deferred: false,
                                 specifier: Some("./components/MissingDynamic".to_string()),
                                 line: 2,
                             }],
@@ -224,6 +228,8 @@ fn selection_and_transitive_helpers_cover_skip_paths() {
                     dynamic_imports: Some(
                         crate::codebase::rules::test_no_unmocked_dynamic_imports::ast::TestFacts {
                             dynamic_imports: vec![crate::codebase::rules::test_no_unmocked_dynamic_imports::ast::DynamicImport {
+                                offset: 0,
+                                deferred: false,
                                 specifier: Some("./OtherProject".to_string()),
                                 line: 1,
                             }],

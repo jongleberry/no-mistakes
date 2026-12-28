@@ -35,6 +35,7 @@ pub(crate) struct ImportReachability {
     pub(crate) evaluation: HashSet<CallableId>,
     pub(crate) exported: HashSet<CallableId>,
     pub(crate) resource: HashSet<CallableId>,
+    pub(crate) dynamic_import_reachers: HashSet<CallableId>,
 }
 
 #[derive(Debug, Clone, Default)]

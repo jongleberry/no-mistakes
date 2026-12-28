@@ -161,7 +161,7 @@ fn compare_graph_reports(projects: &[&str]) -> std::collections::BTreeSet<String
     problems
 }
 
-#[path = "graph_parity_tests.rs"]
+#[path = "graph_parity_groups.rs"]
 mod graph_parity_tests;
 
 #[test]

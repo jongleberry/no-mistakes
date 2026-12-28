@@ -4,6 +4,8 @@
 //! function keeps the finding. A module outside that closure does not.
 mod argument_step;
 mod call_guards;
+mod call_sources;
+pub(super) use call_sources::CallSources;
 mod caller_escape;
 mod cause;
 mod closure;
@@ -34,7 +36,6 @@ pub(super) use env_cause::EnvCause;
 
 use crate::codebase::dependencies::extract::InvocationKind;
 use crate::codebase::dependencies::graph::{DepGraph, NodeId, ResolvedCallSite, TsFactLookup};
-use crate::codebase::rules::call_policy::site_source_node;
 use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::codebase::ts_source::module_facts::arguments::PathProvenance;
 use crate::fx::{FxHashMap, FxHashSet};
@@ -100,30 +101,16 @@ impl<'g> Owners<'g> {
     ) -> Self {
         let mut callers: FxHashMap<NodeId, Vec<&ResolvedCallSite>> = FxHashMap::default();
         let mut nodes: FxHashMap<PathBuf, FxHashMap<u32, NodeId>> = FxHashMap::default();
-        for (index, site) in graph.resolved_call_sites().iter().enumerate() {
-            for node in std::iter::once(site_source_node(site)).chain(
-                scope
-                    .calls
-                    .callers(index, site)
-                    .map(|(target, _)| target.clone()),
-            ) {
-                if let NodeId::Symbol {
-                    file,
-                    callable_id: Some(id),
-                    ..
-                } = &node
-                {
-                    nodes
-                        .entry(file.to_path_buf())
-                        .or_default()
-                        .insert(id.0, node);
-                }
-            }
-            if site.invocation == InvocationKind::Call
-                && scope.sources.contains(&site_source_node(site))
-            {
-                for (target, site) in scope.calls.callers(index, site) {
-                    callers.entry(target.clone()).or_default().push(site);
+        for (source, range) in environment.sources.runs() {
+            let reachable = scope.sources.contains(source);
+            for index in range.clone() {
+                let site = &graph.resolved_call_sites()[index];
+                call_sources::record(&mut nodes, source);
+                for (target, effective) in scope.calls.callers(index, site) {
+                    call_sources::record(&mut nodes, target);
+                    if reachable && site.invocation == InvocationKind::Call {
+                        callers.entry(target.clone()).or_default().push(effective);
+                    }
                 }
             }
         }
@@ -192,6 +179,7 @@ impl<'g> Owners<'g> {
 }
 
 pub(super) struct Environment<'a> {
+    pub(super) sources: &'a CallSources<'a>,
     pub(super) root: &'a std::path::Path,
     pub(super) config: &'a crate::config::v2::NoMistakesConfig,
     pub(super) fixture_dirs: Vec<String>,

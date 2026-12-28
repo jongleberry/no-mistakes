@@ -24,7 +24,6 @@ use enumerators::{scan_of, Scan};
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use provenance::Verdict;
 use std::path::{Path, PathBuf};
-
 pub const RULE_ID: &str = super::call_policy::TEST_NO_LIVE_REPOSITORY_SCAN_RULE_ID;
 pub(crate) use config::{graph_plan, uses_default_roots};
 pub use config::{has_native_application, has_rust_application, has_typescript_application, vitest_roots_configured};
@@ -42,6 +41,7 @@ pub(crate) fn check_with_graph(
     let root = crate::codebase::ts_resolver::normalize_path(root);
     let mut diagnostics = AnalysisDiagnostics::default();
     let mut asset_paths = assets::AssetPaths::new(&root);
+    let sources = owned::CallSources::new(graph);
     for application in config.rule_applications(RULE_ID) {
         let options: Options = application.try_rule_options()?;
         options.validate()?;
@@ -137,7 +137,7 @@ pub(crate) fn check_with_graph(
                                         resolution,
                                         setups.clone(),
                                         owned::Environment {
-                                            root: &root,
+                                            root: &root, sources: &sources,
                                             config,
                                             fixture_dirs: fixture_dirs
                                                 .iter()

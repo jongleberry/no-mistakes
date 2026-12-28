@@ -30,11 +30,7 @@ impl<'a> Visitor<'a> for Loose<'_> {
             let loose = self.may_request(function);
             let offset = function.name.range.start().to_u32();
             let declared = self.names.declared(function);
-            if let Some(name) = declared.as_ref().and_then(|d| d.name.as_deref()) {
-                self.facts.receivers.fixture(name, function);
-            }
             let pytest_parameter = declared.is_some()
-                || super::receivers::setup(function)
                 || matches!(self.facts.kind, super::Kind::Test(true))
                     && (self.renamed || function.name.starts_with("test"));
             if pytest_parameter {
@@ -53,20 +49,12 @@ impl<'a> Visitor<'a> for Loose<'_> {
                             .iter()
                             .any(|d| self.names.direct_params(&d.expression).contains(name))
                         && !self.facts.classes.iter().any(|class| {
-                            class.methods.contains(&offset)
-                                && (class.direct_params.contains(name)
-                                    || !extension && class.definitions.contains_key(name))
+                            class.methods.contains(&offset) && class.direct_params.contains(name)
                         })
                     {
                         let param = arg.parameter.name.range.start().to_u32();
                         self.facts.patch_params.insert(param);
-                        if extension
-                            && !self
-                                .facts
-                                .classes
-                                .iter()
-                                .any(|class| class.methods.contains(&offset))
-                        {
+                        if extension && !self.facts.receivers.parameters.contains_key(&param) {
                             self.facts.extensions.insert(param);
                         }
                     }

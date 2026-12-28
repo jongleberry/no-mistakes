@@ -7,6 +7,7 @@ struct PatchFlow {
     transfers: Vec<Transfer>,
     // Bindings at the assignment, return or yield, before any subsequent rebinding.
     values: BTreeMap<u32, String>,
+    uncertain: Vec<(String, String)>,
     nested: BTreeMap<String, usize>,
 }
 
@@ -31,6 +32,8 @@ enum Origin {
 pub(super) enum PatchReceiver {
     Monkey,
     Mocker,
+    MaybeMonkey,
+    MaybeMocker,
 }
 
 pub(super) type Receivers<'a> = BTreeSet<((&'a Path, &'a str), PatchReceiver)>;
@@ -41,18 +44,23 @@ pub(super) fn receivers<'a>(
     names: &'a BTreeMap<PathBuf, Names>,
     fixtures: &FixtureFiles,
 ) -> Receivers<'a> {
+    let mut lookup = Lookup {
+        orders: BTreeMap::new(),
+        names,
+        fixtures,
+        facts,
+        modules,
+    };
     let mut pending = Vec::new();
     let mut forwarding = BTreeMap::<_, Vec<_>>::new();
     for (source, scope) in names {
+        for (input, result) in &scope.flow.uncertain {
+            forwarding
+                .entry((source.as_path(), input.as_str()))
+                .or_default()
+                .push((source.as_path(), result.as_str()));
+        }
         for (marker, (offset, name)) in &scope.flow.fixtures {
-            let provider = super::super::pytest::fixture_provider(
-                name,
-                *offset,
-                |path| imported_fixture(path, name, facts, modules, names),
-                source,
-                fixtures,
-                facts,
-            );
             if let Some(args) = scope.mock_args.get(offset) {
                 let count = args
                     .injected
@@ -63,8 +71,8 @@ pub(super) fn receivers<'a>(
                     continue;
                 }
             }
-            if let Some((provider, original)) = provider {
-                if let Some(from) = returned_receiver(&original, &provider, fixtures, names) {
+            if let Some(values) = lookup.fixture(source, *offset, name) {
+                for from in values {
                     forwarding
                         .entry(from)
                         .or_default()
@@ -86,7 +94,7 @@ pub(super) fn receivers<'a>(
             let (Origin::Parameter(id) | Origin::Mocker(id)) = &target.origin else {
                 continue;
             };
-            if let Some(from) = attribute_source(id, source, fixtures, facts, modules, names) {
+            for from in lookup.attributes(source, id) {
                 forwarding
                     .entry(from)
                     .or_default()
@@ -114,6 +122,15 @@ pub(super) fn receivers<'a>(
     }
     let mut active = Receivers::new();
     while let Some((receiver, kind)) = pending.pop() {
+        let kind = match kind {
+            PatchReceiver::Monkey if receiver.1.starts_with("<unknown:") => {
+                PatchReceiver::MaybeMonkey
+            }
+            PatchReceiver::Mocker if receiver.1.starts_with("<unknown:") => {
+                PatchReceiver::MaybeMocker
+            }
+            other => other,
+        };
         if active.insert((receiver, kind)) {
             pending.extend(
                 forwarding

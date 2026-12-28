@@ -5,17 +5,45 @@ fn provider(binding: Option<&String>) -> Option<&String> {
 
 impl Reader<'_> {
     fn receiver_value(&mut self, stmt: &Stmt, attributes: &[String], marked: Option<&Marked<'_>>) {
-        let value = match stmt {
-            Stmt::Return(ret) => ret.value.as_deref().and_then(|v| self.patch_qualified(v)),
+        let expr = match stmt {
+            Stmt::Return(ret) => ret.value.as_deref(),
             Stmt::Expr(e) => match e.value.as_ref() {
-                Expr::Yield(y) => y.value.as_deref().and_then(|v| self.patch_qualified(v)),
+                Expr::Yield(y) => y.value.as_deref(),
                 _ => None,
             },
-            _ if !attributes.is_empty() => marked.map(|(_, marker, _)| marker.clone()),
+            Stmt::Assign(a) if !attributes.is_empty() => Some(a.value.as_ref()),
+            Stmt::AnnAssign(a) if !attributes.is_empty() => a.value.as_deref(),
             _ => None,
         };
+        let Some(expr) = expr else { return };
+        let offset = stmt.start().to_u32();
+        let value = marked
+            .map(|(_, marker, _)| marker.clone())
+            .or_else(|| self.patch_qualified(expr));
         if let Some(marker) = value.filter(|m| Self::patch_parameter(m)) {
-            self.file.flow.values.insert(stmt.start().to_u32(), marker);
+            self.file.flow.values.insert(offset, marker);
+        } else {
+            // A wrapper may pass its input through. Keep the input as evidence
+            // for a diagnostic only, never as a verified dependency.
+            let mut inputs = Vec::new();
+            match expr {
+                Expr::Call(call) => {
+                    inputs.extend(call.arguments.args.iter());
+                    inputs.extend(call.arguments.keywords.iter().map(|k| &k.value));
+                }
+                Expr::If(cond) => inputs.extend([cond.body.as_ref(), cond.orelse.as_ref()]),
+                _ => return,
+            }
+            for input in inputs {
+                if let Some(marker) = self
+                    .patch_qualified(input)
+                    .filter(|m| Self::patch_parameter(m))
+                {
+                    let result = format!("<unknown:{offset}>");
+                    self.file.flow.uncertain.push((marker, result.clone()));
+                    self.file.flow.values.insert(offset, result);
+                }
+            }
         }
     }
 

@@ -446,7 +446,7 @@ fn redirect_task_propagates_rule_and_other_filesystem_errors() {
                     options: serde_yaml::from_str(options).unwrap(),
                     ..Default::default()
                 });
-                let result = no_mistakes_core::check_tasks::filesystem::run_filesystem_rules_check_with_facts(
+                let result = no_mistakes_core::check_tasks::run_filesystem_rules_check_with_facts(
                     &root,
                     &config,
                     true,

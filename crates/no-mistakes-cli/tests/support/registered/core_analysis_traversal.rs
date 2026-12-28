@@ -36,18 +36,37 @@ fn core_analysis_traversal_reuses_workspace_manifest_documents_across_lazy_and_s
     let session = crate::codebase::analysis_session::AnalysisSession::new(Some(Arc::clone(
         &observer,
     )));
-    let mut shared = SharedTraversalContext::prepare_with_session(
-        root.clone(),
-        None,
-        None,
-        crate::graph::GraphBuildPlan {
-            imports: true,
-            symbols: true,
-            ..Default::default()
-        },
-        Arc::clone(&session),
-    )
-    .unwrap();
+    let build_plan = crate::codebase::dependencies::graph::GraphBuildPlan {
+        imports: true,
+        symbols: true,
+        ..Default::default()
+    };
+    let visible_paths = Arc::new(
+        crate::codebase::ts_source::VisiblePathSnapshot::new_observed(
+            &root,
+            Some(Arc::clone(&observer)),
+        ),
+    );
+    let mut shared =
+        SharedTraversalContext::prepare_with_snapshot_session_check_and_framework_plan(
+            root.clone(),
+            None,
+            None,
+            build_plan,
+            crate::codebase::dependencies::SnapshotTraversalPreparation {
+                config: None,
+                visible_paths,
+                session: Arc::clone(&session),
+                include_check_plan: false,
+                needs_reverse_graph: false,
+                covering_ownership: false,
+                framework_plan:
+                    crate::codebase::testing_analysis::plan::FrameworkPreparationPlan::for_graph(
+                        build_plan,
+                    ),
+            },
+        )
+        .unwrap();
     let baseline_work = observer.snapshot().work;
     let baseline = baseline_work.get("manifest.parses").copied().unwrap_or(0);
     let baseline_hits = baseline_work

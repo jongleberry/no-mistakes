@@ -275,17 +275,24 @@ fn configured_navigation_reads_arguments_before_the_package_boundary() {
             "app/settings/page.tsx",
             &[
                 "tests/pw/dotted.spec.mts",
+                "tests/pw/goto.spec.mts",
                 "tests/pw/literal.spec.mts",
                 "tests/pw/local.spec.mts",
                 "tests/pw/loop.spec.mts",
+                "tests/pw/mixed.spec.mts",
                 "tests/pw/module.spec.mts",
                 "tests/pw/relative.spec.mts",
                 "tests/pw/template.spec.mts",
+                "tests/pw/wrapped.spec.mts",
             ][..],
         ),
         (
             "app/profile/page.tsx",
-            &["tests/pw/loop.spec.mts", "tests/pw/other.spec.mts"][..],
+            &[
+                "tests/pw/loop.spec.mts",
+                "tests/pw/mixed.spec.mts",
+                "tests/pw/other.spec.mts",
+            ][..],
         ),
     ] {
         let plan = query(&["tests", "plan", "playwright", "--changed-file", changed]);

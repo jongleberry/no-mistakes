@@ -106,16 +106,21 @@ impl Evaluator<'_> {
             Expr::Member(receiver, name) if self.facts(file).text(name) == "goto" => Some(receiver),
             _ => None,
         };
-        if self.is_navigation_helper(site) {
-            self.record_helper(site, inputs, &arguments);
-        } else if let Some(receiver) = goto_receiver {
+        let helper = self.is_navigation_helper(site);
+        if let Some(receiver) = goto_receiver {
             // `goto()` and `goto(undefined)` are not navigations. A URL that only
             // turns out to be `undefined` can be one that other code sets.
             let url = self.list(file, inputs).first().copied();
             let given =
                 url.is_some_and(|url| !matches!(self.expression(file, url), Expr::Undefined));
             let project_page = super::navigations::uses_project_page(&self.eval(file, receiver));
-            self.record_navigation(site, open && given, project_page, &arguments);
+            if helper && !project_page {
+                self.record_helper(site, inputs, &arguments);
+            } else {
+                self.record_navigation(site, open && given, project_page, &arguments);
+            }
+        } else if helper {
+            self.record_helper(site, inputs, &arguments);
         }
         if open {
             values.extend(&self.call_unknown(site, callee_expression, &arguments));

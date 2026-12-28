@@ -68,30 +68,46 @@ impl Evaluator<'_> {
         // Like the literal collector, take the first URL-bearing argument.
         // Some helpers take a label between the page and the destination.
         let page = arguments.given.first().is_some_and(uses_project_page);
-        let url = arguments
-            .given
-            .iter()
-            .chain([&arguments.missing])
-            .find(|values| {
-                values.iter().any(
-                    |v| matches!(v, Value::Text(id) if is_candidate_url(&self.texts[id as usize])),
-                )
-            });
         // A single remaining argument can be relative. With several, a
         // label must not become a route just because the path is unknown.
         let remaining = &self.list(site.0, inputs)[usize::from(page)..];
-        let values = match (url, remaining) {
-            (Some(values), _) => values.clone(),
-            (None, [id]) if !matches!(self.expression(site.0, *id), Expr::Undefined) => {
+        let values = match remaining {
+            [id] if !matches!(self.expression(site.0, *id), Expr::Undefined) => {
                 arguments.get(usize::from(page))
             }
-            (None, [_, _, ..]) => Values::one(Value::Unknown),
+            [_, _, ..] => self.helper_urls(arguments, usize::from(page)),
             _ => {
                 self.navigations.remove(&site);
                 return;
             }
         };
         self.navigations.insert(site, (values, page));
+    }
+
+    fn helper_urls(&self, arguments: &Arguments, start: usize) -> Values {
+        let mut urls = Values::default();
+        for slot in arguments
+            .given
+            .iter()
+            .skip(start)
+            .chain([&arguments.missing])
+        {
+            // A loop can put a path here on one iteration and a label on
+            // another. Only stop if every alternative is a destination.
+            let mut certain = !slot.is_empty();
+            for value in slot.iter() {
+                if matches!(value, Value::Text(id) if is_candidate_url(&self.texts[id as usize])) {
+                    urls.insert(value);
+                } else {
+                    certain = false;
+                }
+            }
+            if certain {
+                return urls;
+            }
+        }
+        urls.insert(Value::Unknown);
+        urls
     }
 
     pub(super) fn navigations(&mut self) -> Navigations {

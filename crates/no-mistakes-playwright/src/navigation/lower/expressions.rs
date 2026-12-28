@@ -135,7 +135,7 @@ impl<'a> Lowerer<'_> {
         let goto = matches!(self.file.expressions[callee as usize],
             Expr::Member(_, name) if self.file.text(name) == "goto");
         self.file.has_goto |= goto;
-        let path = crate::ast::expression_path(&call.callee);
+        let path = crate::playwright_urls::callee::helper_path(&call.callee);
         if goto || path.is_some() {
             let newlines = self.newlines.get_or_init(|| {
                 self.source
@@ -147,7 +147,7 @@ impl<'a> Lowerer<'_> {
             self.file.lines.push((id, line as u32 + 1));
         }
         if let Some(path) = path {
-            let name = self.text(&path.join("."));
+            let name = self.text(&path);
             self.file.callees.push((id, name));
         }
         id

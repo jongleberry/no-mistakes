@@ -284,3 +284,23 @@ fn test_no_live_repository_scan_dynamic_launches_check_json_snapshot() {
         19
     );
 }
+
+#[test]
+fn bun_glob_scan_sync_checks_the_directory_only_when_enumerating() {
+    let root = crate::check_json_snapshot::rules_path(RULE, "bun-glob", "");
+    let report = crate::check_json_snapshot::assert_saved_fixture_report(
+        "test_no_live_repository_scan_bun_glob",
+        &[("configured", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let findings = report["configured"]["report"]["rules"].as_array().unwrap();
+    let lines: Vec<_> = findings
+        .iter()
+        .map(|finding| {
+            assert_eq!(finding["file"], "glob.test.ts");
+            finding["line"].as_u64().unwrap()
+        })
+        .collect();
+    assert_eq!(lines, [3, 4]);
+}

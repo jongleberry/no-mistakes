@@ -388,3 +388,7 @@ commands and commands hidden by wrappers such as `pnpm exec`. A known, unrelated
 executable stays quiet. In Bun shell templates, interpolated strings are
 arguments. For example, a semicolon inside an interpolated string cannot
 start a second analyzer command.
+
+A direct `new Bun.Glob("*.ts").scanSync(".")` reads the working tree just
+like a directory scan. Constructing the glob alone reads nothing. Passing
+`"./fixtures"` to `scanSync` bounds the scan to fixture data.

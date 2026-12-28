@@ -17,6 +17,11 @@ pub(super) enum Scan {
 }
 
 pub(super) fn scan_of(site: &ResolvedCallSite, extra: &[Enumerator]) -> Option<Scan> {
+    // Bun takes the directory as the first scanSync argument. The constructor
+    // holds the pattern, so use the ordinary directory provenance checks.
+    if is_bun_glob_scan(site) {
+        return Some(Scan::Resolved);
+    }
     // Only the language's import.meta receiver has this unshadowable spelling.
     if is_import_meta_glob(site) {
         return Some(Scan::Resolved);
@@ -33,6 +38,10 @@ pub(super) fn scan_of(site: &ResolvedCallSite, extra: &[Enumerator]) -> Option<S
     }
     let terminal = site.source_callee.rsplit('.').next().unwrap_or_default();
     (site.has_unknown_target() && UNRESOLVED_NAMES.contains(&terminal)).then_some(Scan::Unresolved)
+}
+
+pub(super) fn is_bun_glob_scan(site: &ResolvedCallSite) -> bool {
+    site.source_callee == "new Bun.Glob().scanSync"
 }
 
 pub(super) fn is_import_meta_glob(site: &ResolvedCallSite) -> bool {

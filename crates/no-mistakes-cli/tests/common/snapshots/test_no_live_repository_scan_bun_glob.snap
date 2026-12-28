@@ -1,0 +1,44 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "configured": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "glob.test.ts",
+          "import": "globSync",
+          "line": 3,
+          "message": "live repository scan: `globSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "test(\"control\",()=>expect(globSync(\"*.ts\")).toContain(\"glob.test.ts\"))",
+          "target": "live repository scan"
+        },
+        {
+          "file": "glob.test.ts",
+          "import": "new Bun.Glob().scanSync",
+          "line": 4,
+          "message": "live repository scan: `new Bun.Glob().scanSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "test(\"bun\",()=>expect([...new Bun.Glob(\"*.ts\").scanSync(\".\")]).toContain(\"glob.test.ts\"))",
+          "target": "live repository scan"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -146,7 +146,9 @@ fn collect_call<'a>(
         result.pass_through.insert(call.span.start, spied);
     }
     consumers::from_call(projector, call, result);
-    if callee_root(&call.callee).is_some() && !call_args::rebinds_callee(&call.callee) {
+    if crate::extract::is_bun_glob_scan(&call.callee)
+        || (callee_root(&call.callee).is_some() && !call_args::rebinds_callee(&call.callee))
+    {
         if let [_, callback] = call.arguments.as_slice() {
             if callback
                 .as_expression()

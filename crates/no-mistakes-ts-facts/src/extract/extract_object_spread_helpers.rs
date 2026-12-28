@@ -1,4 +1,20 @@
+pub(crate) fn is_bun_glob_scan(callee: &Expression<'_>) -> bool {
+    let Expression::StaticMemberExpression(member) = callee.get_inner_expression() else {
+        return false;
+    };
+    member.property.name == "scanSync"
+        && matches!(member.object.get_inner_expression(), Expression::NewExpression(new)
+            if simple_callee_name(&new.callee).as_deref() == Some("Bun.Glob"))
+}
+
 fn recorded_call_callee(collector: &ImportCollector, call: &CallExpression<'_>) -> Option<String> {
+    // Preserve the receiver shape for directory-scan checks. A plain member
+    // call on a local object named Bun must not acquire this identity.
+    if is_bun_glob_scan(&call.callee)
+        && collector.call_target_identity("Bun.Glob") == CallTargetIdentity::Global
+    {
+        return Some("new Bun.Glob().scanSync".to_owned());
+    }
     let callee = object_literal_spread_call_callee(collector, call)
         .or_else(|| simple_callee_name(&call.callee))?;
     Some(normalize_function_prototype_call_apply(collector, callee))

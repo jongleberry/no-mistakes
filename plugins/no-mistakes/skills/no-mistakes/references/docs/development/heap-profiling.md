@@ -33,16 +33,24 @@ the build identity even though release optimization remains enabled.
 
 On x86-64 Linux with glibc, the default CLI uses jemalloc. Heaptrack can
 miss Rust allocations made through this allocator. For allocation stacks,
-build a separate profiling binary with the system allocator by adding
-`--no-default-features --features mermaid-validation` to the build above.
-Record the allocator change and use the default build for production timing.
+use the system allocator in a separate target directory. This preserves
+the default build for production timing.
+
+```sh
+CARGO_TARGET_DIR=target/heaptrack CARGO_PROFILE_RELEASE_DEBUG=1 CARGO_PROFILE_RELEASE_STRIP=none \
+  cargo build --release --locked -p no-mistakes --bin no-mistakes \
+  --no-default-features --features mermaid-validation
+```
+
+Record the allocator change. On Linux targets that already use the system
+allocator, use the original executable path in the command below.
 
 Install [KDE heaptrack](https://github.com/KDE/heaptrack) using your system's
 package manager. From the analyzer checkout, replace `/path/to/project` with the
 repository being analyzed and retain its intended check profile and arguments:
 
 ```sh
-heaptrack target/release/no-mistakes check \
+heaptrack target/heaptrack/release/no-mistakes check \
   --root /path/to/project --jobs 1 --verbose-timings --format json \
   > no-mistakes-profile.log 2> no-mistakes-profile.stderr
 ```

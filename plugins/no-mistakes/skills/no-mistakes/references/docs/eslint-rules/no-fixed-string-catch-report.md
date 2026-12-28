@@ -145,7 +145,7 @@ followed.
 try {
   await run();
 } catch (error) {
-  // no-mistakes-disable-next-line no-fixed-string-catch-report -- error handled upstream
+  // no-mistakes-disable-next-line no-fixed-string-catch-report -- the public toast must omit private error details
   toast.error("Failed");
 }
 ```

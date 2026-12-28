@@ -197,11 +197,11 @@ check("hidden", () => {
 
 ```ts
 let sharedConnection;
-test("connects", () => {
+test("reuses the singleton connection", () => {
   // eslint-disable-next-line no-mistakes/test-no-shared-state -- suite intentionally tests module singleton initialization
   sharedConnection = createConnection();
+  expect(createConnection()).toBe(sharedConnection);
 });
-test("reuses the connection", () => expect(sharedConnection).toBeDefined());
 ```
 
 `no-mistakes-disable-line`, `no-mistakes-disable-next-line`, and

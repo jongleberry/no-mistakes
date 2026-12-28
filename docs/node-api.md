@@ -1,5 +1,10 @@
 # Node/N-API Guide
 
+[Selected TS/JS modules](node-api/typescript-modules.md) are available through
+`analyzeTypeScriptModules({ root, files, sources, sourceFacts })` in both Node
+entry points. This Node-only analysis can inspect unsaved edits and distinguish
+calls from other references without resolving a project.
+
 `infraOutputs()` includes `skipped_files` when the source policy excludes
 configured Terraform inputs. For `infraResourceRefs()` and `infraTestFor()`,
 pass `includeSkipped: true` to receive `{ rows, skipped_files }`. These two

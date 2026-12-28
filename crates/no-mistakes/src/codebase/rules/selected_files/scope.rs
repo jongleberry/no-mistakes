@@ -23,7 +23,8 @@ pub(crate) fn selected_rule_files_with_roots(
 }
 
 /// Preserve companion-file visibility before an application's include/exclude filter.
-pub(crate) fn rule_scope_files_with_roots(
+#[doc(hidden)]
+pub fn rule_scope_files_with_roots(
     root: &Path,
     config: &NoMistakesConfig,
     rule: &RuleDef,

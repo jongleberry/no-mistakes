@@ -28,7 +28,8 @@ pub(crate) fn retain_scoped(
     Ok(())
 }
 
-pub(crate) fn filter_rule_files(
+#[doc(hidden)]
+pub fn filter_rule_files(
     root: &Path,
     config: &NoMistakesConfig,
     rule: &RuleDef,

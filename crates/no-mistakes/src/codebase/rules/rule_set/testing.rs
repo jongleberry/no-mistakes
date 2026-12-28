@@ -14,6 +14,7 @@ pub struct TestingRules {
     pub test_fixture_size_cap: TestFixtureSizeCapRule,
     pub test_no_dependency_pins: TestNoDependencyPinsRule,
     pub test_no_duplicate_bodies: TestNoDuplicateBodiesRule,
+    pub test_no_live_repository_scan: TestNoLiveRepositoryScanRule,
     pub test_no_skips: TestNoSkipsRule,
     pub test_no_unmocked_dynamic_imports: TestNoUnmockedDynamicImportsRule,
     pub test_reliability: TestReliabilityRule,
@@ -50,6 +51,13 @@ pub struct TestNoDependencyPinsRule {
 
 pub struct TestNoDuplicateBodiesRule {
     pub diagnostics_prepared: DuplicateBodiesCheck,
+}
+
+#[derive(Clone, Copy)]
+pub struct TestNoLiveRepositoryScanRule {
+    pub scan_rust_parsed: LiveScanRustParsed,
+    pub check_rust: LiveScanNativeCheck,
+    pub check_native: LiveScanNativeCheck,
 }
 
 pub struct TestNoSkipsRule {

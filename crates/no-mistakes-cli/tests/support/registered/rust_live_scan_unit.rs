@@ -1,7 +1,9 @@
-use super::super::{check_rust, check_rust_findings, has_rust_application, has_typescript_application};
-use crate::codebase::rules::filesystem_dispatch::run_filesystem_rules_with_config_and_snapshot;
-use crate::codebase::ts_source::{discover_with_extensions, VisiblePathSnapshot};
-use crate::config::v2::load_v2_config;
+use no_mistakes_core::codebase::rules::filesystem_dispatch::run_filesystem_rules_with_config_and_snapshot;
+use no_mistakes_core::codebase::rules::test_no_live_repository_scan::{
+    check_rust, check_rust_findings, has_rust_application, has_typescript_application,
+};
+use no_mistakes_core::codebase::ts_source::{discover_with_extensions, VisiblePathSnapshot};
+use no_mistakes_core::config::v2::load_v2_config;
 use std::path::PathBuf;
 
 fn rust_fixture(name: &str) -> PathBuf {
@@ -74,8 +76,16 @@ fn rust_baseline_fixture_suppresses_matched_and_flags_new_and_stale() {
     assert_eq!(
         summary,
         vec![
-            (".test-no-live-repository-scan-rust-baseline.json", "tests/stale.rs", 8),
-            ("tests/baselined.rs", "entrypoint:generate_impacted_checks", 14),
+            (
+                ".test-no-live-repository-scan-rust-baseline.json",
+                "tests/stale.rs",
+                8
+            ),
+            (
+                "tests/baselined.rs",
+                "entrypoint:generate_impacted_checks",
+                14
+            ),
         ]
     );
 
@@ -88,15 +98,10 @@ fn rust_baseline_fixture_suppresses_matched_and_flags_new_and_stale() {
 fn missing_baseline_file_returns_error() {
     let root = rust_fixture("pass");
     let mut config = load_v2_config(&root, None).unwrap();
-    config
-        .rules[0]
-        .options
-        .as_mapping_mut()
-        .unwrap()
-        .insert(
-            serde_yaml::Value::String("baselineFile".into()),
-            serde_yaml::Value::String("missing.json".into()),
-        );
+    config.rules[0].options.as_mapping_mut().unwrap().insert(
+        serde_yaml::Value::String("baselineFile".into()),
+        serde_yaml::Value::String("missing.json".into()),
+    );
     let snapshot = VisiblePathSnapshot::new(&root);
     let files = discover_with_extensions(&root, &config.filesystem.skip_directories, &["rs"]);
     let sources = snapshot.source_store_for(&root);
@@ -121,15 +126,29 @@ fn rust_extended_and_broken_fixtures_cover_variants_and_parse_errors() {
     assert!(targets.contains(&"WalkDir::new"), "{targets:?}");
     assert!(targets.contains(&"WalkBuilder::new"), "{targets:?}");
     assert!(targets.contains(&"glob::glob"), "{targets:?}");
-    assert!(targets.contains(&"entrypoint:analyze_method"), "{targets:?}");
+    assert!(
+        targets.contains(&"entrypoint:analyze_method"),
+        "{targets:?}"
+    );
     assert!(targets.contains(&"analyzer:no-mistakes"), "{targets:?}");
     assert!(targets.contains(&"fs::read_dir"), "{targets:?}");
     // Four analyzer:no-mistakes (no --root, `--root .`, `--root=.`, and `--root=./fixtures/sample/../..`);
     // explicit fixture `--root &p`, `--root ./fixtures/sample`, `--root=./fixtures/sample`, and `/tmp/fixture` stay clean.
-    assert_eq!(targets.iter().filter(|t| **t == "analyzer:no-mistakes").count(), 4, "{targets:?}");
+    assert_eq!(
+        targets
+            .iter()
+            .filter(|t| **t == "analyzer:no-mistakes")
+            .count(),
+        4,
+        "{targets:?}"
+    );
 
-    let escapes: Vec<_> = out.findings.iter().filter(|finding| finding.line >= 95)
-        .map(|finding| finding.line).collect();
+    let escapes: Vec<_> = out
+        .findings
+        .iter()
+        .filter(|finding| finding.line >= 95)
+        .map(|finding| finding.line)
+        .collect();
     assert_eq!(escapes, [95, 96, 97]);
 
     let broken = rust_fixture("broken");

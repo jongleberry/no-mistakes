@@ -1,4 +1,5 @@
 use super::{CheckFactMap, DepGraph, Path, PathBuf};
+use no_mistakes_core::codebase::dependencies::extract::InvocationKind;
 use no_mistakes_core::codebase::dependencies::graph::ResolvedCallTarget;
 use no_mistakes_core::integration_tests::types::ConfigProject;
 use no_mistakes_rules_testing::test_no_unmocked_dynamic_imports::TestFacts;
@@ -40,10 +41,9 @@ impl Cuts {
             cuts.gap |= setup.bun.factories.iter().any(|factory| {
                 factory.exports.is_none()
                     || factory.body.as_ref().is_some_and(|range| {
-                        graph
-                            .call_sites_in_file(path)
-                            .iter()
-                            .any(|site| range.contains(&site.offset))
+                        graph.call_sites_in_file(path).iter().any(|site| {
+                            site.invocation == InvocationKind::Call && range.contains(&site.offset)
+                        })
                     })
             });
             cuts.blocked.extend(possible);
@@ -72,10 +72,9 @@ impl Cuts {
             } else if let Some(body) = &factory.body {
                 // A file root includes every nested callable. Registering an
                 // object of functions never invokes its unused exports.
-                let has_calls = graph
-                    .call_sites_in_file(file)
-                    .iter()
-                    .any(|site| body.contains(&site.offset));
+                let has_calls = graph.call_sites_in_file(file).iter().any(|site| {
+                    site.invocation == InvocationKind::Call && body.contains(&site.offset)
+                });
                 let unused = factory.exports.is_some()
                     && !test.bun.uses.iter().any(|(specifier, uses)| {
                         !uses.is_empty()

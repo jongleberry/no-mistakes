@@ -1,38 +1,5 @@
 use super::*;
-use std::collections::HashSet;
 use std::path::PathBuf;
-
-pub(super) fn edge_index_from_test_maps(
-    forward: EdgeMap,
-    reverse: EdgeMap,
-) -> EdgeIndex<NodeId, EdgeKind> {
-    // Some graph unit tests intentionally provide only the direction under
-    // test. Preserve the historical constructor's union semantics here while
-    // keeping the production constructor on the direct forward-map path.
-    let mut canonical_forward = forward
-        .keys()
-        .cloned()
-        .map(|node| (node, Vec::new()))
-        .collect::<EdgeMap>();
-    let mut edges = forward
-        .into_iter()
-        .flat_map(|(from, adjacent)| {
-            adjacent
-                .into_iter()
-                .map(move |(to, kind)| (from.clone(), to, kind))
-        })
-        .collect::<HashSet<_>>();
-    edges.extend(reverse.into_iter().flat_map(|(to, adjacent)| {
-        adjacent
-            .into_iter()
-            .map(move |(from, kind)| (from, to.clone(), kind))
-    }));
-
-    for (from, to, kind) in edges {
-        canonical_forward.entry(from).or_default().push((to, kind));
-    }
-    edge_index_from_forward_map(canonical_forward)
-}
 
 pub(crate) fn add_distinct_worker_file_edges(
     forward: &mut EdgeMap,

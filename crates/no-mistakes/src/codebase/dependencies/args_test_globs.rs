@@ -1,4 +1,5 @@
-pub(crate) const VITEST_JEST_TEST_GLOBS: &[&str] = &[
+#[doc(hidden)]
+pub const VITEST_JEST_TEST_GLOBS: &[&str] = &[
     "**/*.test.mts",
     "**/*.spec.mts",
     "**/*.test.ts",

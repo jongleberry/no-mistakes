@@ -95,7 +95,7 @@ impl DepGraph {
 include!("module_matches.rs");
 
 impl DepGraph {
-    pub(crate) fn file_export_binding(
+    #[doc(hidden)] pub fn file_export_binding(
         &self,
         file: &std::path::Path,
         export: &str,
@@ -114,7 +114,7 @@ impl DepGraph {
 }
 
 impl DepGraph {
-    pub(crate) fn file_export_receiver_safe(
+    #[doc(hidden)] pub fn file_export_receiver_safe(
         &self,
         file: &std::path::Path,
         export: &str,
@@ -141,7 +141,7 @@ impl DepGraph {
 
 impl DepGraph {
     /// A resolved native export cannot expose one of the importing project's callables.
-    pub(crate) fn file_export_is_node_builtin(&self, file: &std::path::Path, name: &str) -> bool {
+    #[doc(hidden)] pub fn file_export_is_node_builtin(&self, file: &std::path::Path, name: &str) -> bool {
         matches!(
             self.callable_export_resolutions.get(&(file.to_path_buf(), name.to_owned())),
             Some(ExportedCallableResolution::ExternalModuleExport(specifier, _))

@@ -44,10 +44,11 @@ impl ServerRouteVisitor<'_> {
         expr: &oxc_ast::ast::AssignmentExpression<'_>,
     ) {
         use oxc_ast::ast::AssignmentTarget;
+        self.reassign(expr);
         let (object, key) = match &expr.left {
             AssignmentTarget::ComputedMemberExpression(m) => {
                 let Some(key) = const_string(&m.expression) else {
-                    return;
+                    return self.metadata_write(&m.object, None, expr);
                 };
                 (&m.object, std::borrow::Cow::Owned(key))
             }
@@ -58,6 +59,7 @@ impl ServerRouteVisitor<'_> {
             _ => return,
         };
         if key == "exports" && matches!(object, Expression::Identifier(id) if id.name == "module") {
+            self.replace_plugin();
             if let Expression::Identifier(id) = &expr.right {
                 self.facts.plugin_name = Some(id.name.to_string());
             }
@@ -74,13 +76,7 @@ impl ServerRouteVisitor<'_> {
         {
             self.commonjs_function(&key, &expr.right);
         }
-        let owner = match object {
-            Expression::Identifier(id) if id.name == "exports" => None,
-            Expression::Identifier(id) => Some(id.name.as_str()),
-            expr if expr.is_specific_member_access("module", "exports") => None,
-            _ => return,
-        };
-        self.plugin_option(owner, &key, &expr.right);
+        self.metadata_write(object, Some(&key), expr);
     }
 }
 

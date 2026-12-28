@@ -17,41 +17,23 @@ impl<'a> ServerRouteVisitor<'a> {
         }
         if let Some(source) = commonjs_source {
             self.record_commonjs_module(name, source);
+            if source.starts_with("./") || source.starts_with("../") {
+                self.const_strings.required(name, source);
+            }
             self.commonjs_plugins
                 .insert(name.into(), (source.into(), "default".into()));
         }
         if let Some(binding) = self.binding_from_expr(init) {
             if binding.framework == Framework::Express {
-                self.const_strings.mark_router(name);
+                if let Some((owner, route)) = self.endpoint(init) {
+                    self.const_strings.endpoint(name, owner, route);
+                } else {
+                    self.const_strings.mark_router(name);
+                }
             }
             self.facts.bindings.insert(name.to_owned(), binding);
         }
         self.bind_hono_chain(name, init);
-    }
-
-    pub(super) fn record_default_export(
-        &mut self,
-        export: &oxc_ast::ast::ExportDefaultDeclaration<'_>,
-    ) {
-        use oxc_ast::ast::ExportDefaultDeclarationKind as DefaultExport;
-        let params = match &export.declaration {
-            DefaultExport::FunctionDeclaration(f) => Some(f.params.as_ref()),
-            DefaultExport::ArrowFunctionExpression(f) => Some(f.params.as_ref()),
-            _ => None,
-        };
-        self.facts.plugin_name = match &export.declaration {
-            DefaultExport::FunctionDeclaration(f) => f.id.as_ref().map(|id| id.name.to_string()),
-            _ => default_export_name(&export.declaration),
-        };
-        self.facts.plugin_receiver = params.and_then(super::fastify::receiver);
-        self.hono_default(&export.declaration);
-        let local =
-            default_export_name(&export.declaration).unwrap_or_else(|| "default".to_string());
-        if let Some(expr) = export.declaration.as_expression() {
-            self.plugin_wrapper(expr);
-            self.bind_hono_chain(&local, expr);
-        }
-        self.facts.exports.insert("default".to_string(), local);
     }
 
     pub(super) fn new(
@@ -70,6 +52,7 @@ impl<'a> ServerRouteVisitor<'a> {
             express_names: HashSet::new(),
             commonjs_plugins: HashMap::new(),
             plugin_params: HashMap::new(),
+            runtime: Default::default(),
             fastify_names: HashSet::new(),
             hono: Default::default(),
             hono_names: HashSet::new(),

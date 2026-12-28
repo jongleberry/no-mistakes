@@ -13,9 +13,7 @@ listings as the source of truth couples business state to queue storage. Enable
 
 ## What it catches
 
-When enabled under `queues.jobStateAsRecord`, [`queues check`](../docs/cli/queues-check.md#queue-job-state-as-record-of-work)
-and aggregate `no-mistakes check` emit an advisory `job-state-as-record`
-finding (`severity: "advisory"`) for two patterns on resolved queue bindings:
+Enable `queues.jobStateAsRecord` to flag two patterns on resolved queue bindings:
 
 - `getJob(...)` followed by `getState()`, `isFailed()`, or `isCompleted()`
   whose result guards `retry()`, `remove()`, or a queue `add` / `addBulk` in
@@ -30,9 +28,14 @@ A call on a receiver that does not resolve is not judged, and
 says, by default as an advisory, when the file, or the file that declares an imported receiver, imports a queue
 package, or when a configured queue factory returns the receiver. To have a
 receiver without such a sign noticed, import its `Queue` type in that file.
-Non-queue objects such as `Set.add` are ignored. Because findings are advisory, `queues check`
-still exits `0` when only advisory findings are present, and aggregate
-`no-mistakes check` reports them under `advisories`.
+Non-queue objects such as `Set.add` are ignored.
+
+Both commands exit `0` when these advisories are the only findings.
+
+- [`queues check`](../docs/cli/queues-check.md#queue-job-state-as-record-of-work)
+  returns `kind: "job-state-as-record"` and `severity: "advisory"`.
+- Aggregate `no-mistakes check` puts the message in `advisories` with
+  `rule: "queues-check"`. These entries omit `kind` and `severity`.
 
 ## Queues held in a class field
 

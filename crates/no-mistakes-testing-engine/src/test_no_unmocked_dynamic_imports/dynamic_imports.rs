@@ -1,5 +1,6 @@
 mod aliases;
 mod bindings;
+mod bun;
 pub mod setup;
 mod syntax;
 pub use bindings::{framework_export, ReceiverImport};
@@ -16,12 +17,15 @@ use std::collections::HashSet;
 
 #[derive(Clone)]
 pub struct DynamicImport {
+    pub offset: u32,
+    pub deferred: bool,
     pub specifier: Option<String>,
     pub line: usize,
 }
 
 #[derive(Clone, Default)]
 pub struct TestFacts {
+    pub bun: bun::Bun,
     /// Calls with imported receivers need the prepared graph to confirm a re-export.
     pub receiver_imports: Vec<(usize, ReceiverImport)>,
     pub dynamic_imports: Vec<DynamicImport>,
@@ -49,7 +53,12 @@ impl<'s> Collector<'s> {
     ) -> Self {
         Self {
             source,
-            facts: TestFacts::default(),
+            facts: TestFacts {
+                bun: semantic
+                    .map(|s| bun::collect(source, s))
+                    .unwrap_or_default(),
+                ..Default::default()
+            },
             mock_import_starts: HashSet::new(),
             reachability: setup::Scan::new(source, program, semantic),
         }
@@ -59,9 +68,13 @@ impl<'s> Collector<'s> {
         let mut facts = self.facts;
         facts.setup_reachability = self.reachability.into_reachability();
         facts
+            .setup_reachability
+            .accepted_mocks
+            .extend(facts.bun.deferred());
+        facts
     }
 
-    pub fn record_import_expression(&mut self, import: &ImportExpression<'_>) {
+    pub fn record_import_expression(&mut self, import: &ImportExpression<'_>, deferred: bool) {
         self.reachability.record_import(import);
         if self.mock_import_starts.contains(&import.span.start) {
             return;
@@ -71,6 +84,8 @@ impl<'s> Collector<'s> {
             import.span.start as usize,
         ) as usize;
         self.facts.dynamic_imports.push(DynamicImport {
+            offset: import.span.start,
+            deferred: deferred && !self.facts.bun.eager.contains(&import.span.start),
             specifier: string_expr(&import.source),
             line,
         });
@@ -135,7 +150,7 @@ impl<'s> Collector<'s> {
 
 impl<'a> Visit<'a> for Collector<'_> {
     fn visit_import_expression(&mut self, import: &ImportExpression<'a>) {
-        self.record_import_expression(import);
+        self.record_import_expression(import, false);
         walk::walk_import_expression(self, import);
     }
 

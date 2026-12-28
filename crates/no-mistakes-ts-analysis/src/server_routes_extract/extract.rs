@@ -45,7 +45,6 @@ pub fn extract_program(
     visitor.classify_commonjs_middleware(program);
     visitor.facts
 }
-
 pub(super) struct ServerRouteVisitor<'a> {
     pub(super) path: &'a Path,
     pub(super) source: &'a str,
@@ -57,6 +56,7 @@ pub(super) struct ServerRouteVisitor<'a> {
     pub(super) express_names: HashSet<String>,
     commonjs_plugins: HashMap<String, (String, String)>,
     plugin_params: HashMap<u32, String>,
+    runtime: fastify::Runtime,
     pub(super) fastify_names: HashSet<String>,
     pub(super) hono_names: HashSet<String>,
     pub(super) koa_router_names: HashSet<String>,

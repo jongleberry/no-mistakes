@@ -6,6 +6,8 @@ use oxc_semantic::{Scoping, SymbolId};
 #[derive(Clone, PartialEq, Eq)]
 pub enum SuiteOptions {
     Imported(String),
+    Promise(Box<SuiteOptions>),
+    Awaited(Box<SuiteOptions>),
     Combined {
         parts: Vec<SuiteOptions>,
         conditional: bool,
@@ -15,9 +17,11 @@ pub enum SuiteOptions {
     Nullish,
     False,
     Base(String),
+    InitialBase(String),
     Inherit,
     Replace,
     Unknown,
+    Unreadable(Option<String>),
     Ambiguous,
 }
 
@@ -26,7 +30,7 @@ use SuiteOptions::{Base, Factory, Inherit, Replace, Unknown};
 mod combine;
 use combine::combine;
 mod factory;
-mod keys;
+pub(super) mod keys;
 use factory::literal;
 pub use factory::{factory_options, function_options, KeyStatus};
 
@@ -110,6 +114,10 @@ impl Computed {
 
     pub(super) fn options(&self, value: &Expression<'_>, scope: &Scoping) -> Option<SuiteOptions> {
         match value.get_inner_expression() {
+            Expression::AwaitExpression(expr) => {
+                let result = self.branch(&expr.argument, scope);
+                Some(SuiteOptions::Awaited(Box::new(result)))
+            }
             Expression::CallExpression(call) => {
                 let Some(id) = stable_symbol(&call.callee, scope) else {
                     return Some(Unknown);
@@ -152,6 +160,7 @@ impl Computed {
             {
                 Some(Inherit)
             }
+            Expression::ComputedMemberExpression(_) => Some(SuiteOptions::Unreadable(None)),
             Expression::StaticMemberExpression(_) => Some(Unknown),
             Expression::LogicalExpression(expr) => {
                 let left = if expr.operator == oxc_ast::ast::LogicalOperator::And {

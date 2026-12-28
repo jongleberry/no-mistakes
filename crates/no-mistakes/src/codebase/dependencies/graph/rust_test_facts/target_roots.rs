@@ -8,7 +8,7 @@ use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-pub(crate) struct CargoTargetRoots {
+pub struct CargoTargetRoots {
     root: PathBuf,
     packages: FxHashMap<PathBuf, Package>,
     explicit_roots: PathSet,
@@ -16,7 +16,7 @@ pub(crate) struct CargoTargetRoots {
 }
 
 impl CargoTargetRoots {
-    pub(crate) fn manifest_error(&self, path: &Path) -> Option<(&Path, &str)> {
+    pub fn manifest_error(&self, path: &Path) -> Option<(&Path, &str)> {
         let normalized = normalize_path(path);
         normalized.ancestors().skip(1).find_map(|dir| {
             self.failed_manifests
@@ -25,20 +25,20 @@ impl CargoTargetRoots {
         })
     }
 
-    pub(crate) fn classify(&self, path: &Path) -> RustModuleRootKind {
+    pub fn classify(&self, path: &Path) -> RustModuleRootKind {
         if path.ends_with("mod.rs") {
             return RustModuleRootKind::TargetRoot;
         }
         self.target_kind(path)
     }
 
-    pub(crate) fn owner<'a>(&'a self, path: &'a Path) -> &'a Path {
+    pub fn owner<'a>(&'a self, path: &'a Path) -> &'a Path {
         path.ancestors()
             .find(|dir| self.packages.contains_key(*dir))
             .unwrap_or(&self.root)
     }
 
-    pub(crate) fn target_kind(&self, path: &Path) -> RustModuleRootKind {
+    pub fn target_kind(&self, path: &Path) -> RustModuleRootKind {
         let normalized = normalize_path(path);
         if self.explicit_roots.contains(&normalized) {
             return RustModuleRootKind::TargetRoot;
@@ -59,7 +59,7 @@ impl CargoTargetRoots {
     }
 }
 
-pub(crate) fn cargo_target_roots(
+pub fn cargo_target_roots(
     root: &Path,
     files: &[PathBuf],
     sources: &SourceStore,

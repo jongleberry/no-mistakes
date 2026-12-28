@@ -1226,8 +1226,10 @@ This does not replace `allow`, which exempts a relation everywhere. `no-mistakes
 
 ## Suppression
 
-SQL and TypeScript honor `-- no-mistakes-disable-line`, `-- no-mistakes-disable-next-line`
-and `-- no-mistakes-disable-file` for `postgres-bounded-statements`. To exempt a table
+Use `-- no-mistakes-disable-next-line postgres-bounded-statements` in SQL
+or `// no-mistakes-disable-next-line postgres-bounded-statements` in TypeScript.
+Use the same comment syntax for `no-mistakes-disable-line` on the finding
+or `no-mistakes-disable-file` at the start of the file. To exempt a table
 everywhere, use `allow: [{object: 'table:<name>', reason}]`.
 
 SQL recovered from an imported helper is reported at the executing caller; the grouped message names the helper's contributing file and line. Suppression still checks the helper's physical SQL location before grouping. A directive in the helper's file suppresses that contribution, and so does a directive in the calling file (file-level, on the executor call, or on the imported-helper call).

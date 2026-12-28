@@ -7,6 +7,11 @@ Configure custom TypeScript factories and language/project queue globs in
 queries. Queue analysis is opt-in and scoped; it does not infer repository-wide
 conventions.
 
+Use `queues check --include-diagnostics --format json` to read the file,
+line and warning for each selected TypeScript or JavaScript file with a syntax
+error. Plain checks, edges and related queries warn on stderr. Fix the syntax
+error and rerun before treating a missing relationship as conclusive.
+
 Configured Celery, Asynq, Kafka, Active Job, Sidekiq, Laravel, and Symfony Messenger
 sites emit the same canonical `queue-enqueue` / `queue-worker` graph edges.
 Swift, .NET, Java, Kotlin, Elixir, Dart, and Rust frontends record no

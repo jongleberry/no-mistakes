@@ -1743,7 +1743,10 @@ backstop only restores the Rust cache (`save-if: "false"`), so it does not
 compete with Test CI's push-time cache saves for a key. A failed push run opens
 (or comments on) an open `ci` issue titled "Rust backstop failed on main" with
 the run and the commit linked, because a failed push run notifies only the
-pusher, often the merge queue.
+pusher, often the merge queue. Its shards fetch their bundle with
+[`download-rust-test-bundle.py`](../../.github/scripts/download-rust-test-bundle.py),
+as the queue shards do, so a stalled transfer is dropped and resumed instead of
+failing the run and reopening that issue without a failed test.
 [`rust-crate-scope.test.mts`](../../.github/scripts/rust-crate-scope.test.mts)
 locks the base wiring, the fail-open inputs, the gate skips, and the parity of
 the backstop matrix with the queue matrix.
@@ -2232,6 +2235,18 @@ tests execute. Each run writes `impacted-checks.json`, `vitest-plan.json`,
 summary so planner selections, fallback triggers, timings, and any planner errors
 can be compared against the full CI run before switching JavaScript shard
 selection onto the planner ([#5819](https://github.com/jongleberry/no-mistakes/issues/5819)).
+
+## Checkout transfers
+
+A checkout normally fetches its 45 MB in under 20 seconds, but a transfer can
+also crawl. One merge queue fetch averaged about 150 KB/s and used the whole
+five-minute step, which failed the shard and removed the pull request from the
+queue. Workflows that run on `main` therefore set `GIT_HTTP_LOW_SPEED_LIMIT` and
+`GIT_HTTP_LOW_SPEED_TIME`, so Git gives up on a fetch that stays below 300 KB/s
+for 20 seconds and `actions/checkout` starts it again on a new connection. At
+that rate the fetch would need more than two minutes, so a retry costs less than
+waiting. A network that stays slower than this on all three attempts still
+fails, and does so sooner than the step limit.
 
 ## Rust test bundle transfers
 

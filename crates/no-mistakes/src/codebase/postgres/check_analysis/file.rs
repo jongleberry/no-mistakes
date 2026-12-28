@@ -7,7 +7,6 @@ use std::{
     path::Path,
     sync::{Arc, LazyLock},
 };
-
 mod collect;
 pub(crate) use collect::{collect_program, failed_source, recover_program};
 use no_mistakes_postgres_engine::lock_reason::LockReasonSyntax;
@@ -197,3 +196,5 @@ fn lock_syntax(
         })
         .then(|| LockReasonSyntax::collect(source, program))
 }
+#[cfg(any(test, feature = "test-support"))]
+mod test_support;

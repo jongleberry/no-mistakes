@@ -61,7 +61,10 @@ fn print_edge_paths(edges: &[Edge]) {
 
 pub(super) fn print_graph_warnings(report: &PreparedProjectReport) {
     for diagnostic in &report.report().diagnostics {
-        if diagnostic.kind == DiagnosticKind::ProcessorWarning {
+        if matches!(
+            diagnostic.kind,
+            DiagnosticKind::ProcessorWarning | DiagnosticKind::UnreadSource
+        ) {
             no_mistakes::diagnostics::print_stderr(format_args!(
                 "{}",
                 format_diagnostic(diagnostic)

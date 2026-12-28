@@ -17,6 +17,7 @@ pub use catalog::analyze_project_with_prepared_facts_and_catalog_and_session_for
 mod fact_sources;
 mod resolve;
 mod standalone;
+mod warnings;
 use fact_sources::{queue_project_facts_from_shared, queue_project_facts_from_ts};
 use resolve::resolve_legacy_queue_relationships;
 pub(super) use resolve::resolve_queue_relationships_with_resolver;
@@ -138,12 +139,15 @@ pub fn analyze_project_with_prepared_facts_indexed_and_catalog_and_session(
         root,
         tsconfig_catalog,
         config,
-        filters,
+        Some(filters),
         shared,
         session,
         build_prepared_report,
     )
-    .map(|(report, _)| report.with_topic_clusters(config))
+    .map(|(mut report, _, diagnostics)| {
+        warnings::append(&mut report.report, diagnostics);
+        report.with_topic_clusters(config)
+    })
 }
 
 #[doc(hidden)]

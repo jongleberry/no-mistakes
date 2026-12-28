@@ -48,7 +48,7 @@ pub(super) fn built(expr: &Expr) -> Option<Built<'_>> {
         }
         Expr::MethodCall(call) => {
             let method = call.method.unraw();
-            if (method == "bind" || method == "persistent") && call.args.len() == 1 {
+            if is_query_adapter(&method) && call.args.len() == 1 {
                 let mut built = built(&call.receiver)?;
                 let argument = call.args.first()?;
                 // The receiver captures its binds before this argument runs.
@@ -112,7 +112,7 @@ pub(super) fn allow_chain(allowed: &mut crate::fx::FxHashSet<usize>, expr: &Expr
         Expr::Paren(inner) => allow_chain(allowed, &inner.expr),
         Expr::MethodCall(call) => {
             let method = call.method.unraw();
-            if ((method == "bind" || method == "persistent") && call.args.len() == 1)
+            if (is_query_adapter(&method) && call.args.len() == 1)
                 || (method == "clone" && call.args.is_empty())
             {
                 allow_chain(allowed, &call.receiver);
@@ -122,7 +122,7 @@ pub(super) fn allow_chain(allowed: &mut crate::fx::FxHashSet<usize>, expr: &Expr
             mark_callee_expr(allowed, &call.func);
             if let Some(path) = super::super::callee::path(&call.func) {
                 if let Some(inner) = clone_call_target(path, &call.args) {
-                    mark_ref_arg(allowed, &call.args[0]);
+                    mark_callee_expr(allowed, &call.args[0]);
                     allow_chain(allowed, inner);
                 }
             }
@@ -131,22 +131,15 @@ pub(super) fn allow_chain(allowed: &mut crate::fx::FxHashSet<usize>, expr: &Expr
     }
 }
 
+fn is_query_adapter(method: &Ident) -> bool {
+    method == "bind" || method == "persistent" || method == "map" || method == "try_map"
+}
+
 fn mark_callee_expr(allowed: &mut crate::fx::FxHashSet<usize>, mut expr: &Expr) {
     loop {
         allowed.insert(std::ptr::from_ref(expr) as usize);
         let Expr::Paren(inner) = expr else { break };
         expr = &inner.expr;
-    }
-}
-
-fn mark_ref_arg(allowed: &mut crate::fx::FxHashSet<usize>, mut expr: &Expr) {
-    loop {
-        allowed.insert(std::ptr::from_ref(expr) as usize);
-        match expr {
-            Expr::Paren(inner) => expr = &inner.expr,
-            Expr::Reference(_) => break,
-            _ => break,
-        }
     }
 }
 

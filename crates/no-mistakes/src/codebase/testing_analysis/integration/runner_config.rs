@@ -53,20 +53,22 @@ pub(crate) struct ProjectResult {
 }
 
 #[derive(Clone, Default)]
-pub(crate) struct RunnerConfigFileFacts {
+#[doc(hidden)]
+pub struct RunnerConfigFileFacts {
     /// Missing inputs retain evidence without satisfying legacy integration coverage.
     pub(crate) unavailable: bool,
     pub(crate) results: Vec<ProjectResult>,
     pub(crate) analyses: BTreeMap<PathBuf, FileAnalysis>,
     pub(crate) has_config_export: bool,
     /// Written Vitest test patterns for broad rule fallback, separate from effective projects.
-    pub(crate) vitest_patterns: WrittenPatterns,
+    pub vitest_patterns: WrittenPatterns,
     /// Vitest configs behind these results whose projects are not proven.
-    pub(crate) unresolved_vitest: BTreeMap<PathBuf, u32>,
+    pub unresolved_vitest: BTreeMap<PathBuf, u32>,
 }
 
 #[derive(Clone, Default)]
-pub(crate) struct WrittenPatterns {
-    pub(crate) include: Vec<String>,
-    pub(crate) exclude: Vec<String>,
+#[doc(hidden)]
+pub struct WrittenPatterns {
+    pub include: Vec<String>,
+    pub exclude: Vec<String>,
 }

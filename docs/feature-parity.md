@@ -17,7 +17,8 @@ for the individual inputs and earlier diagnostics.
 
 TS/JS graph queries and test planning follow direct literal
 [`import.meta.glob` loads](graph-edges.md) in Vite and Bun projects through
-the same graph in CLI and Node requests.
+the same graph in CLI and Node requests. Bun tests also follow literal
+`Bun.file` reads and local module scripts in HTML pages imported as routes.
 
 The opt-in [`complexity`](rules/complexity.md) rule computes per-function
 McCabe cyclomatic complexity for TS/JS (`oxc`, reusing the single shared parse),
@@ -44,8 +45,13 @@ no offset, transformed UUID predicates, statement and shape policies, required p
 statement facts used for SQL files and TypeScript and JavaScript executors.
 `postgres-lock-written-rows-only` and `postgres-require-query-annotation` also
 prove awaited Rust SQLx execution on a pool, a connection, or a borrowed
-transaction, including a same-file helper whose caller awaits execution through
-`persistent` or directly polls a `fetch` stream with `next` or `try_next`. A builder that is never awaited, a pool call inside a transaction scope, dynamic
+transaction. This includes a same-file helper whose caller awaits execution
+or directly polls a `fetch` stream with `next` or `try_next`. Calls to
+`persistent`, `map` and `try_map` preserve the query and its binds.
+SQLx functions can read a unique immutable local initialized with one string
+literal in the same function or closure. Out-of-scope, shadowed, branch-assigned
+or potentially macro-bound names stay unresolved.
+A builder that is never awaited, a pool call inside a transaction scope, dynamic
 SQL, a shadowed executor, a missing leading comment, another driver, and
 catalog replay stay unproven. So do a transaction binding that differs across
 `if` branches, a write after a path that can return early, a write inside an
@@ -1995,6 +2001,12 @@ propagation or incomplete reports for dynamic projects. Unreadable or malformed
 selected sources produce incomplete evidence. Application include/exclude filters
 and source suppressions apply to declaration diagnostics. Config is never executed
 and the rule does not discover repository files.
+
+For Bun, [dynamic import checks](rules/test-no-unmocked-dynamic-imports.md)
+recognize `mock.module`, hoisted `vi.mock` and test preloads.
+[Retry checks](rules/test-no-retries.md) cover test options, while
+[duplicate body checks](rules/test-no-duplicate-bodies.md) exclude
+parameterized cases. Neither rule needs a Vitest import.
 
 Opt-in [`test-no-retries`](rules/test-no-retries.md) checks literal TypeScript
 and JavaScript retry settings for Bun, Vitest, Playwright, and Jest,

@@ -28,6 +28,11 @@ pub(super) const RULE: TestReliabilityRule = TestReliabilityRule {
     diagnostics_prepared: |rule_id, config, inputs, defer_suppression| {
         diagnostics_prepared(rule_id, config, inputs, defer_suppression)
     },
+    collect_reliability: no_mistakes_rules_testing::test_reliability::ast::collect,
+    has_local_project_list_exports:
+        no_mistakes_rules_testing::test_reliability::ast::has_local_project_list_exports,
+    collect_exported_project_lists:
+        no_mistakes_rules_testing::test_reliability::ast::collect_exported_project_lists,
 };
 
 fn diagnostics_prepared(

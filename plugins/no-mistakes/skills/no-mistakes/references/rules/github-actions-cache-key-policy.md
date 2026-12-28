@@ -112,8 +112,10 @@ The key must also prove a digest of the configured lockfile, in either of these 
   expression that reads a `run` step output proven in that same action, and the cache key must
   read `steps.<step id>.outputs.<name>` for the workflow step's `id` and that declared output.
   A missing file, a non-composite action, an output with no `value`, a constant, or a nested
-  `uses` inside the action is not proof. A local action reference with an
-  empty, `.`, or `..` path segment cannot supply the digest.
+  `uses` inside the action is not proof. The rule strips leading and trailing
+  slashes after the `./` prefix. Both `./` and `./.` refer to the repository root,
+  and `./tool/` refers to `./tool`. In a non-root path, any remaining empty,
+  `.` or `..` segment prevents the action from proving the digest.
 
 `rejectRestoreKeys` defaults to true. Any non-empty `restore-keys` value, including a YAML
 sequence, is a finding. An empty or missing value is allowed. Set `rejectRestoreKeys` to false to

@@ -16,6 +16,11 @@ rules:
         - {name: Generic, file: Generic.mts, kind: ts-literal-union, target: Generic, property: state}
         - {name: Urgency, file: Ticket.mts, kind: ts-literal-union, target: Ticket, property: urgency}
         - {name: Named, file: Response.mts, kind: ts-literal-union, target: Named, property: state}
+        - {name: IndexAlias, file: Direct.mts, kind: ts-literal-union, target: IndexAlias, property: state}
+        - {name: IndexInterface, file: Direct.mts, kind: ts-literal-union, target: IndexInterface, property: state}
+        - {name: SymbolAlias, file: Direct.mts, kind: ts-literal-union, target: SymbolAlias, property: state}
+        - {name: SymbolInterface, file: Direct.mts, kind: ts-literal-union, target: SymbolInterface, property: state}
+        - {name: SuppressedInterface, file: Direct.mts, kind: ts-literal-union, target: SuppressedInterface, property: state}
       comparisons:
         - {left: Named, right: Expected}
         - {left: Urgency, right: Expected}
@@ -28,3 +33,8 @@ rules:
         - {left: Mixed, right: Expected}
         - {left: Duplicate, right: Expected}
         - {left: Generic, right: Expected}
+        - {left: IndexAlias, right: Expected}
+        - {left: IndexInterface, right: Expected}
+        - {left: SymbolAlias, right: Expected}
+        - {left: SymbolInterface, right: Expected}
+        - {left: SuppressedInterface, right: Expected}

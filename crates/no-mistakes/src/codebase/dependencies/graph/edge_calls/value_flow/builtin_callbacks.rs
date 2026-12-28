@@ -78,11 +78,6 @@ impl CallableFileIndex {
                     .context
                     .and_then(|id| self.values.scopes.get(&id))
                     .cloned();
-                self.values
-                    .sites
-                    .entry(offset)
-                    .or_default()
-                    .insert(name.clone(), (offset, end));
                 self.values.native_callbacks.insert(offset);
                 let forwarded = match (call.source_callee.rsplit('.').next(), positions) {
                     (Some("run"), [1]) => Some(2),
@@ -92,24 +87,21 @@ impl CallableFileIndex {
                 if forwarded.is_some() {
                     self.values.forwarded_callbacks.insert(offset);
                 }
-                self.values.calls.insert(
-                    (offset, end),
-                    std::sync::Arc::new(ValueCall {
-                        offset,
-                        end,
-                        context: call.context,
-                        source_callee: name.clone(),
-                        callee: argument.clone(),
-                        arguments: std::sync::Arc::new(
-                            forwarded.map_or_else(Vec::new, |start| call.arguments[start..].to_vec()),
-                        ),
-                        last_argument_literal: false,
-                        bound: false,
-                        spread_at: forwarded.and_then(|start| call.spread_at.map(|spread| spread - start)),
-                        once: false,
-                        repeated: call.repeated,
-                    }),
-                );
+                self.values.index_call(std::sync::Arc::new(ValueCall {
+                    offset,
+                    end,
+                    context: call.context,
+                    source_callee: name.clone(),
+                    callee: argument.clone(),
+                    arguments: std::sync::Arc::new(
+                        forwarded.map_or_else(Vec::new, |start| call.arguments[start..].to_vec()),
+                    ),
+                    last_argument_literal: false,
+                    bound: false,
+                    spread_at: forwarded.and_then(|start| call.spread_at.map(|spread| spread - start)),
+                    once: false,
+                    repeated: call.repeated,
+                }));
                 if scope.is_none() {
                     self.values.synthetic_callbacks.insert(name.clone());
                 }

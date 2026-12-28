@@ -24,14 +24,14 @@ pub(super) fn record_arg_text(
             .all(|arg| arg.as_expression().is_some()))
     .then_some(call.arguments.len());
     out.arg_counts.insert(call.span.start, count);
-    let mut texts: Vec<_> = call
-        .arguments
-        .iter()
-        .take(MAX_ARGUMENTS)
-        .enumerate()
-        .map(|(index, argument)| argument_text(source, index, None, argument.span()))
-        .filter(|argument| !argument.text.is_empty())
-        .collect();
+    let direct = call.arguments.iter().take(MAX_ARGUMENTS);
+    let mut texts = Vec::with_capacity(direct.len() + members.len());
+    for (index, argument) in direct.enumerate() {
+        let text = argument_text(source, index, None, argument.span());
+        if !text.text.is_empty() {
+            texts.push(text);
+        }
+    }
     texts.extend(members);
     if !texts.is_empty() {
         out.arg_text.insert(call.span.start, texts);
@@ -44,17 +44,19 @@ pub(super) fn argument_text(
     property: Option<String>,
     span: oxc_span::Span,
 ) -> ArgumentText {
-    let mut text = String::new();
-    for word in crate::ast::span_text(source.text, span).split_whitespace() {
+    let raw = crate::ast::span_text(source.text, span);
+    let mut text = String::with_capacity(raw.len().min(ARG_TEXT_LIMIT));
+    for word in raw.split_whitespace() {
         if !text.is_empty() {
             text.push(' ');
         }
-        text.push_str(word);
-        if text.len() >= ARG_TEXT_LIMIT {
+        let remaining = ARG_TEXT_LIMIT - text.len();
+        if word.len() >= remaining {
+            text.push_str(&word[..word.floor_char_boundary(remaining)]);
             break;
         }
+        text.push_str(word);
     }
-    text.truncate(text.floor_char_boundary(ARG_TEXT_LIMIT));
     ArgumentText {
         index,
         property,

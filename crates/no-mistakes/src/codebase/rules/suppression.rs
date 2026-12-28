@@ -9,7 +9,8 @@ pub use accounting::{
     suppress_domain_findings_with_source_files, suppress_domain_findings_with_source_locations,
     suppress_domain_findings_with_sources,
 };
-pub(crate) use no_mistakes_rule_kernel::suppression::{
+#[doc(hidden)]
+pub use no_mistakes_rule_kernel::suppression::{
     suppress_rule_findings_with_sources, suppress_rule_findings_with_sources_except,
 };
 pub use no_mistakes_rule_kernel::suppression::{

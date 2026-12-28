@@ -13,6 +13,7 @@ mod context;
 mod variables;
 
 mod fixture_writes;
+pub use fixture_writes::option_writes;
 mod project_base;
 pub use bindings::SuiteUse;
 use bindings::{test_bindings, Receivers};

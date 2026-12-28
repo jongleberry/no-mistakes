@@ -163,9 +163,8 @@ fn check_path(
 
 fn read_local_action(host: &impl ActionsRuleHost, root: &Path, uses: &str) -> Option<String> {
     let rel = local_action_dir(uses)?;
-    let action_dir = RepoPath::resolve_native_path(root, Path::new(rel));
-    for name in ["action.yml", "action.yaml"] {
-        let path = action_dir.join(name);
+    for manifest in crate::workflow_script_paths::action_manifest_paths(rel) {
+        let path = RepoPath::resolve_native_path(root, Path::new(&manifest));
         // Returning None leaves the local action unproven so the cache step fails closed.
         // ast-grep-ignore: no-discarded-source-read
         if let Ok(text) = host.read_path(&path) {

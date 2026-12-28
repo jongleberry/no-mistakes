@@ -15,22 +15,28 @@ struct BodySource<'a, 's> {
     imported_sql_tags: &'s SqlTagNames,
 }
 
+#[derive(Clone, Copy)]
+pub(super) struct LocalBinding {
+    pub(super) index: usize,
+    pub(super) immutable: bool,
+}
+
 /// Local names point to SQL values so aliases observe later in-place appends.
 #[derive(Default)]
 struct LocalSql<'a> {
-    names: FxHashMap<String, usize>,
+    names: FxHashMap<String, LocalBinding>,
     values: Vec<RecoveredSql>,
     opaque: FxHashMap<String, &'a oxc_ast::ast::Expression<'a>>,
 }
 
 impl LocalSql<'_> {
     fn get(&self, name: &str) -> Option<&RecoveredSql> {
-        self.values.get(*self.names.get(name)?)
+        self.values.get(self.names.get(name)?.index)
     }
 
     fn append(&mut self, name: &str, fragment: RecoveredSql) -> Option<()> {
         self.values
-            .get_mut(*self.names.get(name)?)?
+            .get_mut(self.names.get(name)?.index)?
             .append(fragment);
         Some(())
     }
@@ -151,8 +157,8 @@ fn bind_declarator<'a>(
     if let oxc_ast::ast::Expression::Identifier(alias) =
         no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(init)
     {
-        if let Some(&index) = locals.names.get(alias.name.as_str()) {
-            locals.names.insert(name.to_string(), index);
+        if let Some(&binding) = locals.names.get(alias.name.as_str()) {
+            locals.names.insert(name.to_string(), binding);
             return Some(());
         }
     }
@@ -165,6 +171,12 @@ fn bind_declarator<'a>(
     };
     let index = locals.values.len();
     locals.values.push(text);
-    locals.names.insert(name.to_string(), index);
+    let immutable = matches!(
+        init.get_inner_expression(),
+        oxc_ast::ast::Expression::StringLiteral(_)
+    );
+    locals
+        .names
+        .insert(name.to_string(), LocalBinding { index, immutable });
     Some(())
 }

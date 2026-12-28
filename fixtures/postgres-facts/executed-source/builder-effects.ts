@@ -44,3 +44,17 @@ export async function unrelated() {
   const { rows } = await read('SELECT 6')
   return read(query)
 }
+
+function stringBind() {
+  const state = 'ready'
+  return { query: sql`SELECT id FROM items WHERE state = ${state} FOR UPDATE` }
+}
+export function stringRead() {
+  const { query } = stringBind()
+  return read(query)
+}
+export async function exposedToRows() {
+  const query = sql`SELECT 7`
+  const { rows } = await read(query)
+  return read(query)
+}

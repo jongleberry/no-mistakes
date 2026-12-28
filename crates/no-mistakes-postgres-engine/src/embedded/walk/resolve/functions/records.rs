@@ -1,5 +1,5 @@
 //! Fresh records returned by straight-line local SQL builders.
-use super::{call, provenance::RecoveredSql, FxHashMap, ScopeVisitor};
+use super::{body::LocalBinding, call, provenance::RecoveredSql, FxHashMap, ScopeVisitor};
 use crate::embedded::walk::{resolve::compose::tag_shadowed, variants::Recovered};
 use oxc_ast::ast::{
     BindingPattern, Expression, ObjectExpression, ObjectPropertyKind, PropertyKey,
@@ -16,13 +16,13 @@ pub(super) enum Returned {
 // would need to observe each other's later appends.
 pub(super) fn collect(
     object: &ObjectExpression<'_>,
-    names: &FxHashMap<String, usize>,
+    names: &FxHashMap<String, LocalBinding>,
     values: &[RecoveredSql],
     mut inline: impl FnMut(&Expression<'_>) -> Option<RecoveredSql>,
 ) -> Option<Returned> {
     fn visit(
         object: &ObjectExpression<'_>,
-        names: &FxHashMap<String, usize>,
+        names: &FxHashMap<String, LocalBinding>,
         values: &[RecoveredSql],
         seen: &mut crate::fx::FxHashSet<usize>,
         inline: &mut impl FnMut(&Expression<'_>) -> Option<RecoveredSql>,
@@ -36,8 +36,8 @@ pub(super) fn collect(
             // Keep the key even for opaque values so duplicate keys still fail.
             let value = match prop.value.get_inner_expression() {
                 Expression::Identifier(id) => match names.get(id.name.as_str()) {
-                    Some(&index) if seen.insert(index) => {
-                        Some(Returned::Sql(values[index].clone()))
+                    Some(binding) if binding.immutable || seen.insert(binding.index) => {
+                        Some(Returned::Sql(values[binding.index].clone()))
                     }
                     Some(_) => return None,
                     None => None,
@@ -60,12 +60,18 @@ pub(super) fn collect(
 
 // An opaque sibling may run code, but cannot mutate a local builder
 // unless it can reach it. Include references captured in closures.
-pub(super) fn references_builder(expr: &Expression<'_>, names: &FxHashMap<String, usize>) -> bool {
+pub(super) fn references_builder(
+    expr: &Expression<'_>,
+    names: &FxHashMap<String, LocalBinding>,
+) -> bool {
     use oxc_ast_visit::Visit;
-    struct References<'a>(&'a FxHashMap<String, usize>, bool);
+    struct References<'a>(&'a FxHashMap<String, LocalBinding>, bool);
     impl<'a> Visit<'a> for References<'_> {
         fn visit_identifier_reference(&mut self, id: &oxc_ast::ast::IdentifierReference<'a>) {
-            self.1 |= self.0.contains_key(id.name.as_str());
+            self.1 |= self
+                .0
+                .get(id.name.as_str())
+                .is_some_and(|binding| !binding.immutable);
         }
     }
     let mut references = References(names, false);

@@ -287,11 +287,13 @@ fn builder_effects_preserve_only_proven_queries() {
     let options = EmbeddedSqlOptions::configured("db", &["read".into()]);
     let local = extract_executed_postgres_sql(&sources, &options).unwrap();
     let imported = extract_executed_postgres_sql_with_imports(&sources, &options, &[]).unwrap();
+    assert_eq!(imported[5].sql_text.as_deref(), Some("SELECT 5 FOR SHARE"));
+    assert_eq!(local.len(), 9);
+    assert_eq!(imported[8].sql_text, None);
     assert_eq!(
-        imported.last().unwrap().sql_text.as_deref(),
-        Some("SELECT 5 FOR SHARE")
+        local[6].sql_text.as_deref(),
+        Some("SELECT id FROM items WHERE state = $1 FOR UPDATE")
     );
-    assert_eq!(local.len(), 6);
     for call in &local[..4] {
         assert_eq!(call.sql_text, None, "{call:?}");
     }

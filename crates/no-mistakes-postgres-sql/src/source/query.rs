@@ -18,6 +18,7 @@ mod bodies;
 mod clauses;
 mod ctes;
 mod predicates;
+mod reads;
 mod relations;
 mod resolution;
 mod span_bounds;
@@ -40,6 +41,7 @@ struct Collector<'a, 's> {
     /// Reset at each query boundary; not part of the serialized facts.
     not_depth: u32,
     insert_source: bool,
+    read_proofs: bool,
     span_bounds: QuerySpanBounds,
     expression_delimiters: Vec<PostgresSqlSpan>,
     cte_predicates: &'a [super::insert::parsing::CtePredicate],
@@ -50,43 +52,23 @@ pub(super) fn project(
     tokens: &[TokenWithSpan],
     cte_predicates: &[super::insert::parsing::CtePredicate],
 ) -> PostgresSqlQuery {
-    let mut collector = Collector {
-        locations,
-        tokens,
-        facts: PostgresSqlQuery {
-            complete: true,
-            ..Default::default()
-        },
-        states: Vec::new(),
-        depth: 0,
-        not_depth: 0,
-        insert_source: false,
-        span_bounds: QuerySpanBounds::new(tokens, locations),
-        expression_delimiters: super::insert::spans::locate_delimiters(
-            &super::insert::spans::delimiters(tokens),
-            locations,
-        ),
-        cte_predicates,
-    };
-    collector.query(
-        query,
-        None,
-        None,
-        PostgresSqlQueryClause::Root,
-        &CteEnvironment::new(),
-        None,
-    );
-    collector.finish_ctes();
-    collector
-        .facts
-        .nested_statements
-        .sort_by_key(|statement| statement.span.as_ref().map(|span| span.start.offset));
-    for (ordinal, statement) in collector.facts.nested_statements.iter_mut().enumerate() {
-        statement.ordinal = ordinal;
-    }
-    collector.facts
+    let mut collector = Collector::new(locations, tokens, cte_predicates);
+    collector.root(query);
+    collector.finish(false)
 }
+mod prepared;
+pub(crate) use prepared::ResolvedQueries;
 impl Collector<'_, '_> {
+    fn root(&mut self, query: &Query) {
+        self.query(
+            query,
+            None,
+            None,
+            PostgresSqlQueryClause::Root,
+            &CteEnvironment::new(),
+            None,
+        );
+    }
     /// Prepared tokens that overlap one nested statement, in parser order.
     fn statement_tokens(&self, span: sqlparser::tokenizer::Span) -> &[TokenWithSpan] {
         let start = self

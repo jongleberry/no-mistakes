@@ -1,3 +1,4 @@
+require("./declarations-required-predicates");
 const { assert, test, readFileSync, join, packageRoot } = require("./context");
 
 test("PostgreSQL executor syntax is named and shared by source and annotation options", () => {

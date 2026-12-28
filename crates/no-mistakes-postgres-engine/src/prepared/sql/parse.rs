@@ -78,7 +78,8 @@ impl Recovery {
                 prepared.adopt_recovered_arbiters(&mut located);
                 statement_locations
                     .extend(located.iter().map(|statement| statement.policy_start()));
-                let statement_complete = (plan.postgres_grouping
+                let statement_complete = (plan.postgres_resolved_queries
+                    || plan.postgres_grouping
                     || plan.postgres_duplicate_keyed_lookups
                     || plan.postgres_view_uses)
                     .then(|| {

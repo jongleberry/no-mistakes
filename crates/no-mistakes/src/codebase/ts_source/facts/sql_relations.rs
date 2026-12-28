@@ -16,7 +16,7 @@ pub type SqlRelationTargets = BTreeMap<PathBuf, Vec<TemplateRelationOptions>>;
 #[derive(Debug, Clone)]
 pub(crate) struct SqlRelationFact {
     pub(crate) target: TemplateRelationOptions,
-    pub(crate) facts: TemplateRelationFacts,
+    pub(crate) facts: Selection,
 }
 
 /// The facts of one file, when a `sqlRelations` query names it. `source` is
@@ -39,7 +39,7 @@ pub(crate) fn for_plan(
     });
     let facts = wanted.iter().map(|target| SqlRelationFact {
         target: target.clone(),
-        facts: template_relations_with_options(path, program, source, target, failure),
+        facts: selected_relations(path, program, source, target, failure),
     });
     Some(Arc::new(facts.collect()))
 }
@@ -70,6 +70,63 @@ pub fn add_target(targets: &mut SqlRelationTargets, path: &Path, target: &Templa
     if !lists.iter().any(|list| list == target) {
         lists.push(target.clone());
     }
+}
+
+pub(crate) type Selection = Result<TemplateRelationFacts, String>;
+
+/// Validate against explicit exports before extracting SQL. A recovered
+/// program cannot prove absence, so preserve its parse diagnostic.
+pub(crate) fn selected_relations(
+    path: &Path,
+    program: &Program<'_>,
+    source: &str,
+    target: &TemplateRelationOptions,
+    failure: Option<ParseFailure>,
+) -> Selection {
+    if let Some(names) = target.constants.get(path).filter(|_| failure.is_none()) {
+        let mut missing = names.clone();
+        for statement in &program.body {
+            use oxc_ast::ast::{Declaration, Statement};
+            match statement {
+                Statement::ExportDeclaration(export) => {
+                    if let Declaration::VariableDeclaration(vars) = &export.declaration {
+                        for var in &vars.declarations {
+                            for id in var.id.get_binding_identifiers() {
+                                missing.remove(id.name.as_str());
+                            }
+                        }
+                    } else if let Some(id) = export.declaration.id() {
+                        missing.remove(id.name.as_str());
+                    }
+                }
+                Statement::ExportNamedDeclaration(export) => {
+                    for spec in &export.specifiers {
+                        missing.remove(spec.exported.name().as_str());
+                    }
+                }
+                Statement::ExportFromDeclaration(export) => {
+                    for spec in &export.specifiers {
+                        missing.remove(spec.exported.name().as_str());
+                    }
+                }
+                Statement::ExportAllDeclaration(export) => {
+                    if let Some(name) = &export.exported {
+                        missing.remove(name.name().as_str());
+                    }
+                }
+                Statement::ExportDefaultDeclaration(_) => {
+                    missing.remove("default");
+                }
+                _ => {}
+            }
+        }
+        if !missing.is_empty() {
+            return Err(missing.into_iter().collect::<Vec<_>>().join(", "));
+        }
+    }
+    Ok(template_relations_with_options(
+        path, program, source, target, failure,
+    ))
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

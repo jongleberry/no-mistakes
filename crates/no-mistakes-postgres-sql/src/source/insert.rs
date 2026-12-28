@@ -19,16 +19,9 @@ pub(in crate::source) use returning::cte_column_sources;
 pub(super) mod spans;
 mod targets;
 mod values;
-use provenance::{provenance, supported_modifiers, syntax_complete};
-pub(super) fn project(
-    value: &ast::Insert,
-    facts: Option<&parsing::ConflictFacts>,
-    locations: &Locations<'_>,
-    tokens: &[TokenWithSpan],
-) -> PostgresSqlInsert {
-    project_inner(value, facts, locations, false, tokens, &[])
-}
-pub(super) use cte_projection::project_cte_core;
+pub(super) use cte_projection::{project, project_cte_core};
+pub(super) use provenance::supported_modifiers;
+use provenance::{provenance, syntax_complete};
 pub(super) fn project_inner(
     value: &ast::Insert,
     facts: Option<&parsing::ConflictFacts>,

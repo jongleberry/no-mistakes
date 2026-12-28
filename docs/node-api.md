@@ -17,6 +17,11 @@ A clean `CheckReport` with `partial: true` covers only named files and eligible
 one-file rules. `skippedRules` explains omissions. Baseline writes require the
 full scope.
 
+Async `check()` and the `check` report in `analyzeProject()` enforce
+`postgres-required-predicates` key matches on SQL files and recovered executor
+SQL. Configuration authors can use `PostgresRequiredPredicatesOptions` and
+`PostgresRequiredMatch` from the package.
+
 Async `check()` and the check report in `analyzeProject()` both report inherited
 Bun retry defaults at the setting in `bunfig.toml` for
 [`test-no-retries`](rules/test-no-retries.md).
@@ -214,6 +219,12 @@ For example, `callSites()` returns `partial: true` and names omitted callers
 in `incompleteFiles`. Dependency reports retain edges to those paths.
 `effects()` and `rscCallers()` add `partial: true` and `incompleteFiles` when
 skipped sources could hide calls or callers, including in `analyzeProject()`.
+`sqlRelations()` and its `analyzeProject()` report can inventory named SQL
+constants with `sqlConstants`. A missing export rejects the request with the
+file and name. Existing exports without a qualifying literal are ignored.
+Rows point to the source of the SQL even when
+another file executes it. A declaration alone gives no evidence of execution.
+
 `sqlRelations()` keeps skipped files in `unresolved` with reason
 `unreadable-file` and a `message` naming the filesystem setting.
 `complexity()` names skipped files and their reasons in `unanalyzable`.

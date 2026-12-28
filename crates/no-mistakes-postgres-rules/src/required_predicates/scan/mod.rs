@@ -2,6 +2,7 @@ use super::CompiledOptions;
 pub(super) mod catalog;
 mod check;
 pub(super) mod columns;
+mod keys;
 mod probes;
 mod verdicts;
 pub use catalog::catalog_findings;

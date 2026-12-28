@@ -53,6 +53,9 @@ pub(super) fn looks_like_url(raw: &str) -> bool {
 
 pub(super) fn local_path(raw: &str, base: Option<&str>) -> Result<Option<String>, ()> {
     let raw = raw.split(['?', '#']).next().unwrap_or_default();
+    if raw.starts_with('\0') {
+        return Err(());
+    }
     let path = if is_absolute(raw) {
         let Some(path) = absolute(raw)? else {
             return Ok(None);
@@ -71,7 +74,7 @@ pub(super) fn local_path(raw: &str, base: Option<&str>) -> Result<Option<String>
         } else {
             return Err(());
         };
-        if raw.starts_with('\0') || prefix.contains('\0') {
+        if prefix.contains('\0') {
             return Err(());
         }
         format!(
@@ -104,7 +107,7 @@ pub(super) fn candidates(raw: &str, base: Option<&str>) -> Result<Option<String>
     } else {
         ("", raw)
     };
-    let uncertain = unknown_origin(origin);
+    let uncertain = unknown_origin(raw);
     // An absolute request overrides the client base even when its host is unknown.
     let base = if uncertain { base.map(|_| "") } else { base };
     let origin = if uncertain { "" } else { origin };

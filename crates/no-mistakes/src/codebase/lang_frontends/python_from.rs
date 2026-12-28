@@ -27,6 +27,9 @@ impl Reader<'_> {
                 return;
             };
             module = prefix_package(self.package, target);
+            self.file
+                .relative_modules
+                .insert(import.start().to_u32(), module.clone());
             if import.module.is_none() {
                 self.file.relative.insert(module.clone());
             }

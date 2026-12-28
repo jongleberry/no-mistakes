@@ -166,3 +166,63 @@ fn python_route_decorators_are_not_client_calls() {
         .iter()
         .all(|warning| warning["type"] != "python-http-unresolved"));
 }
+
+#[test]
+fn python_request_values_follow_reaching_assignments() {
+    let root = fixture("python-request-values");
+    let report = plan(&root, DEFAULT, "app/routes.py", &[]);
+    assert_eq!(report["fallback_triggered"], false);
+    assert_eq!(
+        selected(&report),
+        [
+            "app/test_append.py",
+            "app/test_branch.py",
+            "app/test_choice.py",
+            "app/test_constant.py",
+            "app/test_control.py",
+            "app/test_format.py",
+            "app/test_formatted.py",
+            "app/test_inline.py",
+            "app/test_literal.py",
+            "app/test_map.py",
+            "app/test_missing.py",
+            "app/test_partial.py",
+            "app/test_percent.py",
+            "app/test_plain.py",
+            "app/test_plus.py",
+            "app/test_prefix.py",
+            "app/test_relative.py",
+            "app/test_stored_map.py",
+        ]
+    );
+    let gaps: Vec<_> = report["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|w| w["type"] == "python-http-unresolved")
+        .map(|w| w["file"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        gaps,
+        [
+            "app/test_fixture.py",
+            "app/test_loop.py",
+            "app/test_missing.py",
+            "app/test_opaque.py",
+            "app/test_parameter.py",
+            "app/test_partial.py",
+            "app/test_prefix.py",
+            "app/test_prefix_f.py",
+            "app/test_setup.py",
+            "app/test_unknown.py",
+        ]
+    );
+    let edges = query(&root, DEFAULT, &["server", "edges", "--format", "json"]);
+    let links: Vec<Value> = serde_json::from_str(&edges).unwrap();
+    let routes: Vec<_> = links
+        .iter()
+        .filter(|e| e["kind"] == "client-call" && e["from"] == "app/test_branch.py")
+        .map(|e| e["to"].as_str().unwrap())
+        .collect();
+    assert_eq!(routes, ["/health", "/users/<str:id>/edit"]);
+}

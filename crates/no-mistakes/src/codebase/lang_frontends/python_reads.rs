@@ -17,10 +17,12 @@ pub(super) use clients::project;
 pub(super) fn extract(
     file: &Path,
     tree: &ModModule,
+    scope: Option<&super::Names>,
     inventory: &FileInventory,
 ) -> (Vec<PathBuf>, Vec<PathBuf>, clients::Clients) {
     let mut reads = Reads {
         clients: Default::default(),
+        scope,
         file,
         inventory,
         imports: BTreeMap::new(),
@@ -36,6 +38,7 @@ pub(super) fn extract(
 
 struct Reads<'a, 'ast> {
     clients: clients::Clients,
+    scope: Option<&'a super::Names>,
     deferred: Vec<&'ast StmtFunctionDef>,
     function_scope: bool,
     file: &'a Path,
@@ -86,18 +89,9 @@ impl<'a> Visitor<'a> for Reads<'_, 'a> {
                     self.imports.insert(local.into(), target.into());
                 }
             }
-            Stmt::ImportFrom(import) => {
-                for alias in &import.names {
-                    let local = alias.asname.as_ref().unwrap_or(&alias.name);
-                    if let Some(module) = import.module.as_ref().filter(|_| import.level == 0) {
-                        self.imports
-                            .insert(local.to_string(), format!("{module}.{}", alias.name));
-                    } else {
-                        self.imports
-                            .insert(local.to_string(), "<relative import>".into());
-                    }
-                }
-            }
+            Stmt::ImportFrom(import) => self.from_import(import),
+            Stmt::AugAssign(a) => self.augment(stmt, a),
+            Stmt::For(_) | Stmt::While(_) => self.loop_bindings(stmt),
             Stmt::FunctionDef(f) => {
                 for decorator in &f.decorator_list {
                     self.visit_decorator(decorator);

@@ -11,7 +11,7 @@ impl<'a> Reads<'_, 'a> {
             // Only effects of evaluating the conditions reach a later arm.
             let next = self.imports.clone();
             self.visit_body(&clause.body);
-            intersect(&mut common, &self.imports);
+            intersect(&mut common, &self.imports, &mut self.clients);
             self.imports = next;
         }
         if branch
@@ -19,7 +19,7 @@ impl<'a> Reads<'_, 'a> {
             .last()
             .is_none_or(|c| c.test.is_some())
         {
-            intersect(&mut common, &self.imports);
+            intersect(&mut common, &self.imports, &mut self.clients);
         }
         self.imports = common;
     }
@@ -27,7 +27,12 @@ impl<'a> Reads<'_, 'a> {
 
 // After a join, only an unambiguous binding proves a file read. Absence
 // normally means unknown, except for the two implicit Python names.
-fn intersect(common: &mut BTreeMap<String, String>, other: &BTreeMap<String, String>) {
+fn intersect(
+    common: &mut BTreeMap<String, String>,
+    other: &BTreeMap<String, String>,
+    clients: &mut clients::Clients,
+) {
+    let alternatives = clients.alternatives(common, other);
     for name in ["open", "__file__"] {
         if common.get(name) != other.get(name)
             && !common.get(name).is_some_and(|s| clients::may_be_client(s))
@@ -52,4 +57,5 @@ fn intersect(common: &mut BTreeMap<String, String>, other: &BTreeMap<String, Str
         }
         matches!(key.as_str(), "open" | "__file__")
     });
+    common.extend(alternatives);
 }

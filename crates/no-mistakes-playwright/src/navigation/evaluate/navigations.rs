@@ -99,6 +99,11 @@ impl Evaluator<'_> {
                 if matches!(value, Value::Text(id) if is_candidate_url(&self.texts[id as usize])) {
                     urls.insert(value);
                 } else {
+                    // An unknown argument may itself be the destination.
+                    // Keep the warning even if a later URL is certain.
+                    if value == Value::Unknown {
+                        urls.insert(value);
+                    }
                     certain = false;
                 }
             }

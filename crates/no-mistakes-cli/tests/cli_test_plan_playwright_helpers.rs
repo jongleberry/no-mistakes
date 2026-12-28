@@ -289,9 +289,11 @@ fn configured_navigation_reads_arguments_before_the_package_boundary() {
         (
             "app/profile/page.tsx",
             &[
+                "tests/pw/controls.spec.mts",
                 "tests/pw/loop.spec.mts",
                 "tests/pw/mixed.spec.mts",
                 "tests/pw/other.spec.mts",
+                "tests/pw/unreadable.spec.mts",
             ][..],
         ),
     ] {
@@ -303,12 +305,25 @@ fn configured_navigation_reads_arguments_before_the_package_boundary() {
             .map(|test| test["test_file"].as_str().unwrap())
             .collect();
         assert_eq!(selected, expected, "{changed}: {plan}");
+        assert_eq!(plan["fallback_triggered"], false);
         let warnings = plan["warnings"].as_array().unwrap();
-        assert_eq!(warnings.len(), 2, "{changed}: {plan}");
-        assert_eq!(warnings[0]["type"], "playwright-navigation-unresolved");
-        assert_eq!(warnings[0]["file"], "tests/pw/dynamic.spec.mts");
-        assert_eq!(warnings[0]["line"], 5);
-        assert_eq!(warnings[1]["line"], 6);
+        let mut expected = vec![
+            ("tests/pw/dynamic.spec.mts", 5),
+            ("tests/pw/dynamic.spec.mts", 6),
+        ];
+        // The literal already selects this spec for profile changes.
+        if changed == "app/settings/page.tsx" {
+            expected.extend([
+                ("tests/pw/unreadable.spec.mts", 5),
+                ("tests/pw/unreadable.spec.mts", 6),
+            ]);
+        }
+        assert_eq!(warnings.len(), expected.len(), "{changed}: {plan}");
+        for (warning, (file, line)) in warnings.iter().zip(expected) {
+            assert_eq!(warning["type"], "playwright-navigation-unresolved");
+            assert_eq!(warning["file"], file);
+            assert_eq!(warning["line"], line);
+        }
     }
 
     let direct = query(&[

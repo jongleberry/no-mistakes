@@ -7,8 +7,8 @@ use rayon::prelude::*;
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 
-/// Evaluates only specs whose static import closure can reach a `.goto` member,
-/// an unparsed file, a pre-lowered navigation line, or a computed import.
+/// Evaluates every spec when any navigation helper is configured. Otherwise,
+/// uses static reachability to skip specs that cannot navigate.
 pub(super) fn evaluate_active_specs(
     modules: &Navigations<'_>,
     specs: &[PathBuf],
@@ -54,7 +54,8 @@ pub(super) fn evaluate_active_specs(
 
 /// Returns indices of specs whose static import closure can reach a `.goto` member,
 /// an unparsed file, a pre-lowered navigation line, or a computed import.
-/// Evaluates every spec when lowering or import facts are unavailable.
+/// Returns every index when any navigation helper is configured or when
+/// lowering or import facts are unavailable.
 fn specs_reaching_navigation(modules: &Navigations<'_>, specs: &[PathBuf]) -> Vec<usize> {
     let required_facts = crate::codebase::ts_source::facts::TsFactPlan {
         imports: true,

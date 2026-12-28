@@ -132,6 +132,8 @@ pub(super) struct SnapshotIndex {
     pub(super) state_unobserved: bool,
     #[serde(skip)]
     pub(super) migration_index_proof: bool,
+    #[serde(skip)]
+    pub(super) migration_lookup_proof: bool,
 }
 
 #[derive(Debug, Clone, Default, Deserialize, serde::Serialize, PartialEq)]

@@ -1695,3 +1695,11 @@ inline `options.schema`), scoped `options.allowScans`, `options.tenantKey`,
 Enable [`dynamodb-access-budgets`](../../rules/dynamodb-access-budgets.md) with
 `scope: repository` or `projects:` and point `options.metricsPaths` at sanitized
 JSON/YAML metrics files alongside `options.budgets` or `options.defaultBudget`.
+
+## PostgreSQL predicate indexes
+
+For [`postgres-indexed-predicates`](../../rules/postgres-indexed-predicates.md),
+set `options.tables` to the large tables that require indexed lookups.
+Supply migrations through `postgresCatalog.sqlInclude` and use
+`options.sqlInclude` for standalone queries. An external catalog can supply
+the schema through `options.schemaCatalogPath`.

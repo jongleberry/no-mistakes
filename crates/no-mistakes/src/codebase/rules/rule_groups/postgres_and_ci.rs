@@ -19,6 +19,7 @@ pub(super) const POSTGRES_RULES: &[&str] = &[
     "postgres-held-client-imported-calls",
     "postgres-idempotent-insert",
     "postgres-identifier-length",
+    "postgres-indexed-predicates",
     "postgres-json-relation-ids",
     "postgres-key-column-types",
     "postgres-lock-inventory",

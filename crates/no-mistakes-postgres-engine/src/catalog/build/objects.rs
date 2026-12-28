@@ -59,6 +59,7 @@ pub(super) fn indexes(indexes: &BTreeMap<String, SnapshotIndex>) -> Vec<CatalogI
 fn index_info(name: &str, index: &SnapshotIndex) -> CatalogIndexInfo {
     CatalogIndexInfo {
         state_unobserved: index.state_unobserved,
+        migration_lookup_proof: index.migration_lookup_proof,
         static_uniqueness: index.static_uniqueness,
         immediate: index.immediate.unwrap_or(true),
         valid: index.valid,

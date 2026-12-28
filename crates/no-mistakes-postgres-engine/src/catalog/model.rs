@@ -60,6 +60,7 @@ pub struct CatalogUnique {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CatalogIndexInfo {
     pub state_unobserved: bool,
+    pub migration_lookup_proof: bool,
     pub static_uniqueness: bool,
     pub immediate: bool,
     pub valid: bool,

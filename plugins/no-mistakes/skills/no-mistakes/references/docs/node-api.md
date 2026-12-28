@@ -2006,3 +2006,10 @@ selection used the same whole-file tests as the policy-disabled plan. Key
 selection can only narrow that plan. Multiple potential ID levels or competing matches
 produce the same warning and keep the ordinary tests. See
 [JSON asset configuration](configuration/test-plan.md#json-assets).
+
+## PostgreSQL predicate indexes
+
+Use [`postgres-indexed-predicates`](../rules/postgres-indexed-predicates.md)
+with async `check()` or a `check` report in `analyzeProject()`. Import
+`PostgresIndexedPredicatesOptions` from the package root to type the required
+nonempty `tables` list and optional `schemaCatalogPath`.

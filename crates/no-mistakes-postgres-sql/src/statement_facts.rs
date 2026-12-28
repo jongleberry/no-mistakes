@@ -3,6 +3,7 @@ mod plan_query;
 pub use plan_query::{PlanStatementKey, SqlPlanQuery};
 mod debug;
 mod grouping;
+pub mod index_filter;
 mod insert;
 mod isolation;
 mod iteration;

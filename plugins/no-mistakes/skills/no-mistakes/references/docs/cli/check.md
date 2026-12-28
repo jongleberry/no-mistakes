@@ -867,3 +867,10 @@ files under Oxlint, flat or legacy ESLint, or Biome. The JSON finding includes t
 path in `import`.
 
 Configure [`test-correspondence`](../../rules/test-correspondence.md) to check test location and the test's resolved subject within a package or crate.
+
+## PostgreSQL predicate indexes
+
+Run `no-mistakes check --root . --format json` with
+[`postgres-indexed-predicates`](../../rules/postgres-indexed-predicates.md)
+enabled. Findings name the table and predicate keys. The target
+`unanalyzable` marks missing evidence or an unresolved lookup.

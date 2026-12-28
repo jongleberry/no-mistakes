@@ -1,0 +1,9 @@
+rules:
+  - rule: postgres-indexed-predicates
+    scope: repository
+    options:
+      tables: [uploads]
+      sqlInclude: ["none.sql"]
+      importSpecifier: db
+      executorNames: [query]
+      trustedSqlTags: [{module: db, name: sql}]

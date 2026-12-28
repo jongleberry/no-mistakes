@@ -1,0 +1,17 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "uploads": {
+      "columns": {"batch_id": {"dataType": "bigint"}, "body": {"dataType": "text"}},
+      "indexes": {
+        "batch_idx": {
+          "valid": true, "ready": true, "live": true,
+          "accessMethod": "btree",
+          "keys": [{"column": "batch_id", "expression": "batch_id"}]
+        }
+      }
+    }
+  }
+}

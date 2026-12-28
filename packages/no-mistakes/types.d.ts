@@ -31,6 +31,7 @@ export type * from "./forbidden-call-types";
 export type * from "./forbidden-dependency-types";
 export type * from "./gh-api-argument-safety-types";
 export type * from "./postgres-mutable-sql-registry-types";
+export type * from "./postgres-indexed-predicates-types";
 export type * from "./postgres-uuid-predicate-types";
 export type * from "./postgres-test-state-mutation-types";
 export type * from "./postgres-sql-identifier-assertion-types";

@@ -130,6 +130,7 @@ struct IndexExpect<'a> {
 fn index(expect: IndexExpect<'_>) -> CatalogIndexInfo {
     CatalogIndexInfo {
         state_unobserved: false,
+        migration_lookup_proof: false,
         static_uniqueness: false,
         attached_partition: None,
         immediate: true,

@@ -1,0 +1,252 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "cases": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<repo>/test-cases/rules/postgres-indexed-predicates/configs/cases.yml",
+          "import": "absent",
+          "line": 8,
+          "message": "tables entry absent matches no known table. Check the name, sqlInclude and schemaCatalogPath.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "tables: [uploads, absent]",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "check.sql",
+          "line": 11,
+          "message": "No usable index on uploads leads with a required predicate (body). Add a matching index or filter on an indexed key to avoid a full scan.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "SELECT id FROM uploads WHERE body = 'example';",
+          "target": "uploads"
+        },
+        {
+          "file": "check.sql",
+          "line": 14,
+          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "SELECT u.id FROM uploads u JOIN other o ON u.id = o.id WHERE o.id = 2;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "check.sql",
+          "line": 15,
+          "message": "Cannot determine index coverage (unknown column). Use static predicates and provide the complete table and index definitions.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "SELECT id FROM uploads WHERE missing = 4;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "check.sql",
+          "line": 16,
+          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "SELECT id FROM uploads WHERE batch_id = 2 OR slug = 'b';",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "check.sql",
+          "line": 17,
+          "message": "No usable index on uploads leads with a required predicate (batch_id). Add a matching index or filter on an indexed key to avoid a full scan.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "UPDATE uploads SET body = 'ok' WHERE batch_id IN (1,2);",
+          "target": "uploads"
+        },
+        {
+          "file": "check.sql",
+          "line": 18,
+          "message": "No usable index on uploads leads with a required predicate (batch_id). Add a matching index or filter on an indexed key to avoid a full scan.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "DELETE FROM uploads WHERE batch_id > 5;",
+          "target": "uploads"
+        },
+        {
+          "file": "check.sql",
+          "line": 19,
+          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "SELECT u.id FROM uploads u JOIN other o ON u.batch_id = o.id;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "check.sql",
+          "line": 8,
+          "message": "No usable index on uploads leads with a required predicate (batch_id). Add a matching index or filter on an indexed key to avoid a full scan.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "DELETE FROM uploads WHERE batch_id BETWEEN 1 AND 4;",
+          "target": "uploads"
+        },
+        {
+          "file": "query.ts",
+          "line": 3,
+          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "await query(sql`SELECT id FROM uploads WHERE ${predicate}`);",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-indexed-predicates"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "catalog": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "check.sql",
+          "line": 2,
+          "message": "No usable index on uploads leads with a required predicate (body). Add a matching index or filter on an indexed key to avoid a full scan.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "DELETE FROM uploads WHERE body = 'test';",
+          "target": "uploads"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-indexed-predicates"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "empty": {
+    "exitCode": 2,
+    "stderr": "error: ../../configs/empty.yml:4: postgres-indexed-predicates: tables must contain at least one non-empty table name\n"
+  },
+  "missing": {
+    "exitCode": 2,
+    "stderr": "error: ../../configs/missing.yml:4: postgres-indexed-predicates: tables must contain at least one non-empty table name\n"
+  },
+  "stage1": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "query.ts",
+          "line": 3,
+          "message": "No usable index on uploads leads with a required predicate (batch_id). Add a matching index or filter on an indexed key to avoid a full scan.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "await query(sql`SELECT id FROM uploads WHERE batch_id = ${batchId} ORDER BY id`);",
+          "target": "uploads"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-indexed-predicates"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "stage2": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "stage3": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "query.ts",
+          "line": 3,
+          "message": "No usable index on uploads leads with a required predicate (batch_id). Add a matching index or filter on an indexed key to avoid a full scan.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "await query(sql`SELECT id FROM uploads WHERE batch_id = ${batchId} ORDER BY id`);",
+          "target": "uploads"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-indexed-predicates"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unknown": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<repo>/test-cases/rules/postgres-indexed-predicates/configs/unknown.yml",
+          "import": "uploads",
+          "line": 5,
+          "message": "tables entry uploads matches no known table. Check the name, sqlInclude and schemaCatalogPath.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "tables: [uploads]",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "query.ts",
+          "line": 3,
+          "message": "Cannot determine index coverage (unknown table). Use static predicates and provide the complete table and index definitions.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "await query(sql`SELECT id FROM uploads WHERE batch_id = ${batchId} ORDER BY id`);",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-indexed-predicates"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

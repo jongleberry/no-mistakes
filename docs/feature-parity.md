@@ -2101,3 +2101,8 @@ loop whose only statement fetches the next page. Other loops and wrappers
 do not establish safety. Other native SDKs remain unsupported.
 
 The opt-in [`dynamodb-access-budgets`](rules/dynamodb-access-budgets.md) rule, [`dynamodb budgets`](cli/dynamodb-budgets.md), and async `dynamodbBudgets()` evaluate sanitized synthetic and runtime metrics against cost, amplification, capacity, and fault-resilience budgets without live AWS credentials.
+
+## PostgreSQL predicate indexes
+
+[`postgres-indexed-predicates`](rules/postgres-indexed-predicates.md)
+The CLI and Node check API share PostgreSQL migration and external catalog evidence.

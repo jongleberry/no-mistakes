@@ -28,6 +28,7 @@ pub const SCHEMA_CATALOG_RULE_IDS: &[&str] = &[
     "postgres-sql-shape-policy",
     "postgres-array-columns",
     "postgres-key-column-types",
+    "postgres-indexed-predicates",
     "postgres-no-transformed-uuid-predicates",
     "postgres-required-predicates",
     "postgres-explicit-columns",
@@ -129,6 +130,7 @@ pub fn supports_non_ts(rule_id: &str) -> bool {
         "postgres-bounded-statements"
             | "postgres-explicit-columns"
             | "postgres-no-offset"
+            | "postgres-indexed-predicates"
             | "postgres-no-transformed-uuid-predicates"
     )
 }

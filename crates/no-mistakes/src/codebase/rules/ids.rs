@@ -89,6 +89,7 @@ pub use super::postgres_generated_column_predicates::RULE_ID as POSTGRES_GENERAT
 pub use super::postgres_grouping_not_aggregation::RULE_ID as POSTGRES_GROUPING_NOT_AGGREGATION;
 pub use super::postgres_idempotent_insert::RULE_ID as POSTGRES_IDEMPOTENT_INSERT;
 pub use super::postgres_identifier_length::RULE_ID as POSTGRES_IDENTIFIER_LENGTH;
+pub use super::postgres_indexed_predicates::RULE_ID as POSTGRES_INDEXED_PREDICATES;
 pub use super::postgres_json_relation_ids::RULE_ID as POSTGRES_JSON_RELATION_IDS;
 pub use super::postgres_key_column_types::RULE_ID as POSTGRES_KEY_COLUMN_TYPES;
 pub use super::postgres_lock_inventory::RULE_ID as POSTGRES_LOCK_INVENTORY;

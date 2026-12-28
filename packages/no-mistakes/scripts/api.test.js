@@ -854,6 +854,7 @@ test("PostgreSQL executor options expose additive selection and final exclusions
     "postgres-grouping-not-aggregation-types.d.ts",
     "postgres-duplicate-keyed-lookups-types.d.ts",
     "postgres-idempotent-insert-types.d.ts",
+    "postgres-indexed-predicates-types.d.ts",
     "postgres-uuid-predicate-types.d.ts",
     "postgres-unbounded-identifier-types.d.ts",
   ]) {

@@ -4,6 +4,10 @@ const test = globalThis.test || require("node:test").test;
 const compiled = process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH?.endsWith(".node");
 
 const cases = [
+  ["postgres-indexed-predicates/fixture/stages", "../../configs/stage1.yml", 1],
+  ["postgres-indexed-predicates/fixture/stages", "../../configs/stage2.yml", 0],
+  ["postgres-indexed-predicates/fixture/stages", "../../configs/stage3.yml", 1],
+  ["postgres-indexed-predicates/fixture/catalog", "../../configs/catalog.yml", 1],
   ["postgres-bounded-statements/statement-groups/fixture", "valid.yml", 7],
   ["postgres-bounded-statements/statement-groups/fixture", "controls.yml", 6],
   ["postgres-bounded-statements/statement-groups/fixture", "embedded.yml", 4],

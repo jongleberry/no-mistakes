@@ -63,6 +63,7 @@ pub(crate) const SELF_PREFIXED_RULES: &[&str] = &[
     "postgres-explain-write-rollback",
     "postgres-finite-text-columns",
     "postgres-held-client-imported-calls",
+    "postgres-indexed-predicates",
     "postgres-key-column-types",
     "postgres-lock-reason",
     "postgres-materialized-view-shape",

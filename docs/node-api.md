@@ -261,3 +261,8 @@ routes caused by an unresolved mount.
 `serverRoutes()`, `serverRouteList()` and `serverRouteEdges()` follow mounted
 Hono constructor chains. `serverContracts()` includes query keys read by named
 local Hono middleware alongside the final handler's keys.
+
+## PostgreSQL predicate indexes
+
+[`postgres-indexed-predicates`](rules/postgres-indexed-predicates.md)
+The async `check` API runs the same rule as `no-mistakes check`. The package exports `PostgresIndexedPredicatesOptions` for its configuration.

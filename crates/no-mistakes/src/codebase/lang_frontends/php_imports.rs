@@ -35,19 +35,29 @@ pub(super) fn link(facts: &mut LangFactMap, declarations: &Declarations) {
         let Some(names) = &file.php_names else {
             continue;
         };
-        for targets in names
-            .php_imports
-            .iter()
-            .filter_map(|name| declarations.get(name))
-        {
-            // A bootstrap can select one of several implementations of the
-            // same class. Keep every exact local candidate in that case.
-            let has_local = targets.iter().any(|(package, _)| package == &file.package);
-            for (package, path) in targets {
-                if (!has_local || package == &file.package) && path != &file.path {
-                    file.resolved_imports.push(path.clone());
-                }
-            }
-        }
+        file.resolved_imports.extend(
+            targets(&file.package, &names.php_imports, declarations)
+                .filter(|path| *path != &file.path)
+                .cloned(),
+        );
     }
+}
+
+// A bootstrap can select any exact local declaration. A shared service
+// file uses the package loading it, which may differ from its owner.
+pub(super) fn targets<'a>(
+    package: &'a Option<String>,
+    names: &'a std::collections::BTreeSet<String>,
+    declarations: &'a Declarations,
+) -> impl Iterator<Item = &'a PathBuf> {
+    names
+        .iter()
+        .filter_map(move |name| declarations.get(name))
+        .flat_map(move |matches| {
+            let local = matches.iter().any(|(app, _)| app == package);
+            matches
+                .iter()
+                .filter(move |(app, _)| !local || app == package)
+                .map(|(_, path)| path)
+        })
 }

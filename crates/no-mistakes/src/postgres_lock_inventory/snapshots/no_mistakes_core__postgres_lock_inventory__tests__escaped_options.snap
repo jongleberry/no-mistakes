@@ -1,0 +1,126 @@
+---
+source: crates/no-mistakes/src/postgres_lock_inventory/tests.rs
+expression: "serde_json::to_string_pretty(&report).unwrap()"
+---
+{
+  "sites": [
+    {
+      "key": "9257d612a0d1b29982e7eae6fc16c8de#1",
+      "file": "direct.mts",
+      "line": 10,
+      "category": "for-update"
+    },
+    {
+      "key": "4848cadaf2814c20bf79ce02f3e2059b#1",
+      "file": "escaped.mts",
+      "line": 10,
+      "category": "for-update"
+    },
+    {
+      "key": "0006ad5a0d0aea8c8a96712acb01a380#1",
+      "file": "plain.mts",
+      "line": 10,
+      "category": "for-update"
+    },
+    {
+      "key": "69d569df3e4e6a9540e22a4cdb68b5d4#1",
+      "file": "property.mts",
+      "line": 10,
+      "category": "for-update"
+    },
+    {
+      "key": "0961a7a41579222d380a64a37ea0bda2#1",
+      "file": "structural.mts",
+      "line": 13,
+      "category": "for-update"
+    },
+    {
+      "key": "0a1fb8438465c62759c2ab6d393be477#1",
+      "file": "untouched.mts",
+      "line": 8,
+      "category": "for-update"
+    }
+  ],
+  "counts": {
+    "for-update": 6
+  },
+  "unanalyzed": [
+    {
+      "file": "reassigned.mts",
+      "line": 9,
+      "reason": "executor SQL could not be resolved",
+      "key": "c251e8173ab97713990a2bd8966de9b5#1"
+    },
+    {
+      "file": "reassigned.mts",
+      "line": 11,
+      "reason": "executor SQL could not be resolved",
+      "key": "bb70b3ec9552ce95601db9e0110a9635#1"
+    }
+  ],
+  "unanalyzedByReason": {
+    "executor SQL could not be resolved": 2
+  },
+  "unanalyzedByDirectory": {
+    ".": 2
+  },
+  "baselineFile": ".no-mistakes/postgres-locks.json",
+  "baselineUnanalyzed": true,
+  "added": [
+    {
+      "key": "9257d612a0d1b29982e7eae6fc16c8de#1",
+      "file": "direct.mts",
+      "line": 10,
+      "category": "for-update"
+    },
+    {
+      "key": "4848cadaf2814c20bf79ce02f3e2059b#1",
+      "file": "escaped.mts",
+      "line": 10,
+      "category": "for-update"
+    },
+    {
+      "key": "0006ad5a0d0aea8c8a96712acb01a380#1",
+      "file": "plain.mts",
+      "line": 10,
+      "category": "for-update"
+    },
+    {
+      "key": "69d569df3e4e6a9540e22a4cdb68b5d4#1",
+      "file": "property.mts",
+      "line": 10,
+      "category": "for-update"
+    },
+    {
+      "key": "0961a7a41579222d380a64a37ea0bda2#1",
+      "file": "structural.mts",
+      "line": 13,
+      "category": "for-update"
+    },
+    {
+      "key": "0a1fb8438465c62759c2ab6d393be477#1",
+      "file": "untouched.mts",
+      "line": 8,
+      "category": "for-update"
+    }
+  ],
+  "removed": [],
+  "unanalyzedAdded": [
+    {
+      "file": "reassigned.mts",
+      "key": "bb70b3ec9552ce95601db9e0110a9635#1",
+      "reason": "executor SQL could not be resolved",
+      "baselineCount": 0,
+      "currentCount": 1
+    },
+    {
+      "file": "reassigned.mts",
+      "key": "c251e8173ab97713990a2bd8966de9b5#1",
+      "reason": "executor SQL could not be resolved",
+      "baselineCount": 0,
+      "currentCount": 1
+    }
+  ],
+  "unanalyzedRemoved": [],
+  "baselineUpdated": false
+}

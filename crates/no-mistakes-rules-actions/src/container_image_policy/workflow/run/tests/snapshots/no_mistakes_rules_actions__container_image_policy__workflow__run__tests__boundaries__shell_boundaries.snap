@@ -1,3 +1,7 @@
+---
+source: crates/no-mistakes-rules-actions/src/container_image_policy/workflow/run/tests/boundaries.rs
+expression: actual
+---
 9 unanalyzable
 16 redis:ssh
 19 redis:source

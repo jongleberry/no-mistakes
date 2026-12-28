@@ -14,9 +14,5 @@ fn shell_boundaries_preserve_only_proven_local_images() {
         .map(|f| format!("{} {}", f.line, f.target.as_deref().unwrap()))
         .collect::<Vec<_>>()
         .join("\n");
-    let expected = include_str!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/fixtures/container-image-policy/shell-boundaries.snap"
-    ));
-    assert_eq!(actual, expected.trim_end());
+    insta::assert_snapshot!("shell_boundaries", actual);
 }

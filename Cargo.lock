@@ -2073,6 +2073,7 @@ dependencies = [
  "csv",
  "globset",
  "granit-parser 3.1.1",
+ "insta",
  "no-mistakes-actions-engine",
  "no-mistakes-invocation",
  "no-mistakes-rule-kernel",

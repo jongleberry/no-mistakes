@@ -84,6 +84,11 @@ fn render_queue_report(
     report: &ProjectReport,
     indexed: Option<&PreparedProjectReport>,
 ) -> Result<Box<RawValue>> {
+    if matches!(report_type, "queueEdges" | "queueRelated")
+        || report_type == "queueCheck" && !options.include_diagnostics
+    {
+        crate::queue::warn_unread(report);
+    }
     match report_type {
         "queues" => Ok(json_raw(report)),
         "queueEdges" => {

@@ -32,6 +32,7 @@ pub(crate) fn queue_edges_json_impl(options: serde_json::Value) -> napi::Result<
         analyze_project_indexed_with_config(&root, tsconfig.as_deref(), config, &options.filters)
             .map_err(to_napi_error)?;
     let files = project_roots(&options);
+    warn_unread(report.report());
     let spellings = report.resolve_roots(&root, &files).map_err(to_napi_error)?;
     let depth = root_scoped_edge_depth(&files, options.depth);
     let edges = report.edge_view(&spellings, depth);
@@ -50,6 +51,7 @@ pub(crate) fn queue_related_json_impl(options: serde_json::Value) -> napi::Resul
     let report =
         analyze_project_indexed_with_config(&root, tsconfig.as_deref(), config, &options.filters)
             .map_err(to_napi_error)?;
+    warn_unread(report.report());
     let spellings = report.resolve_roots(&root, &files).map_err(to_napi_error)?;
     let direction = parse_queue_direction(options.direction.as_deref()).map_err(to_napi_error)?;
     let edges = report.related(&spellings, direction);
@@ -67,6 +69,19 @@ pub(crate) fn queue_check_json_impl(options: serde_json::Value) -> napi::Result<
             diagnostics: &report.diagnostics,
         }))
     } else {
+        warn_unread(&report);
         Ok(no_mistakes::cli::json_string(&report.check))
+    }
+}
+
+pub(crate) fn warn_unread(report: &no_mistakes::queue::ProjectReport) {
+    use no_mistakes::queue::{format_diagnostic, DiagnosticKind};
+    for diagnostic in &report.diagnostics {
+        if diagnostic.kind == DiagnosticKind::UnreadSource {
+            no_mistakes::diagnostics::print_stderr(format_args!(
+                "{}",
+                format_diagnostic(diagnostic)
+            ));
+        }
     }
 }

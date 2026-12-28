@@ -197,3 +197,35 @@ fn destructured_condition_properties_are_indexed_once_per_declaration() {
         .count();
     assert_eq!(count, 32);
 }
+
+#[test]
+fn bun_inheritance_is_not_assumed_when_options_may_override_retry() {
+    let demand = SourceDemand {
+        standard_tests: true,
+        ..Default::default()
+    };
+    for (body, want) in [
+        ("test(\"x\", () => {});", true),
+        ("test(\"x\", () => {}, { timeout: 1000 });", true),
+        ("test(\"x\", () => {}, { retry: 0 });", false),
+        (
+            "const opts = { retry: 0 }; test(\"x\", () => {}, opts);",
+            false,
+        ),
+        (
+            "const opts = {}; test(\"x\", () => {}, { ...opts });",
+            false,
+        ),
+        (
+            "const key = \"timeout\"; test(\"x\", () => {}, { [key]: 1 });",
+            false,
+        ),
+    ] {
+        let source = format!("import {{ test }} from \"bun:test\";\n{body}\n");
+        let locations = collect_demand(&source, "x.test.ts", demand);
+        let inherited = locations
+            .iter()
+            .any(|location| matches!(location.shape, Shape::BunDefault));
+        assert_eq!(inherited, want, "{body}");
+    }
+}

@@ -23,8 +23,9 @@ use config::Options;
 use enumerators::{scan_of, Scan};
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use provenance::Verdict;
-use std::path::{Path, PathBuf};
 use rayon::prelude::*;
+use std::path::{Path, PathBuf};
+
 pub const RULE_ID: &str = super::call_policy::TEST_NO_LIVE_REPOSITORY_SCAN_RULE_ID;
 pub(crate) use config::{graph_plan, uses_default_roots};
 pub use config::{has_native_application, has_rust_application, has_typescript_application, vitest_roots_configured};

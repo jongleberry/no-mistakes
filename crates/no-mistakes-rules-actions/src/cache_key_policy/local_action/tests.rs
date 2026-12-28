@@ -9,7 +9,9 @@ fn local_action_dirs_reject_parents_and_keep_quotes() {
     );
     assert!(local_action_dir("actions/cache@v4").is_none());
     assert!(local_action_dir("./../widgets").is_none());
-    assert!(local_action_dir("./").is_none());
+    assert_eq!(local_action_dir("./"), Some(""));
+    assert_eq!(local_action_dir("./."), Some(""));
+    assert_eq!(local_action_dir("./tool/"), Some("tool"));
     assert!(local_action_dir("./.github//actions").is_none());
 }
 

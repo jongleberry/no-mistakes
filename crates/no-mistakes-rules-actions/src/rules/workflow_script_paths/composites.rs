@@ -1,5 +1,7 @@
 use super::super::host::ActionsRuleHost;
+pub(super) use crate::workflow_script_paths::normalize_local_uses;
 use crate::workflow_script_paths::{
+    action_manifest_paths,
     scripts::{self, ScriptHit, ScriptHitKind, WorkingDir},
     working_dir::parse_working_dir,
 };
@@ -55,11 +57,7 @@ fn walk_action(
     state: &mut WalkState,
 ) -> String {
     let Some((action_path, full_path, source)) = read_action(host, rel_dir) else {
-        let missing = if rel_dir.is_empty() {
-            "action.yml".to_string()
-        } else {
-            format!("{rel_dir}/action.yml")
-        };
+        let [missing, _] = action_manifest_paths(rel_dir);
         if state.reported.insert(format!("missing:{missing}")) {
             state.hits.push(unanalyzable_hit(
                 &missing,
@@ -164,12 +162,7 @@ fn step_working_dir(step: &Mapping) -> WorkingDir {
 
 fn read_action(host: &impl ActionsRuleHost, rel_dir: &str) -> Option<(String, PathBuf, String)> {
     let root = host.root();
-    for filename in ["action.yml", "action.yaml"] {
-        let rel = if rel_dir.is_empty() {
-            filename.to_string()
-        } else {
-            format!("{rel_dir}/{filename}")
-        };
+    for rel in action_manifest_paths(rel_dir) {
         let full = RepoPath::resolve_native_path(root, Path::new(&rel));
         // `walk_action` turns `None` into an unanalyzable hit routed through `options.unanalyzable`.
         // ast-grep-ignore: no-discarded-source-read
@@ -178,15 +171,6 @@ fn read_action(host: &impl ActionsRuleHost, rel_dir: &str) -> Option<(String, Pa
         }
     }
     None
-}
-
-pub(super) fn normalize_local_uses(uses: &str) -> Option<String> {
-    let trimmed = uses.trim();
-    let rest = trimmed.strip_prefix("./")?;
-    if rest.contains("${{") {
-        return None;
-    }
-    scripts::resolve_rel_path("", rest)
 }
 
 fn mapping_get<'a>(map: &'a Mapping, key: &str) -> Option<&'a Value> {

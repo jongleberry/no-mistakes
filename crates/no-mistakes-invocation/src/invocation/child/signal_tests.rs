@@ -124,18 +124,18 @@ fn assert_descendant_stopped(name: &str, run: impl FnOnce(&mut Command)) {
     let pid = std::fs::read_to_string(log).unwrap();
     assert!(pid.trim().parse::<u32>().is_ok());
     // EOF observes exit even when the orphan is waiting for init to reap it.
-    reader
-        .set_read_timeout(Some(Duration::from_secs(1)))
-        .unwrap();
-    assert_eq!(
-        reader.read(&mut [0]).unwrap_or_else(|error| {
+    // Darwin can reject SO_RCVTIMEO after the peer has already closed.
+    let (sender, receiver) = std::sync::mpsc::channel();
+    std::thread::spawn(move || sender.send(reader.read(&mut [0])));
+    let read = receiver
+        .recv_timeout(Duration::from_secs(1))
+        .unwrap_or_else(|error| {
             panic!(
                 "{name}: descendant {} kept its socket open: {error}",
                 pid.trim()
             )
-        }),
-        0
-    );
+        });
+    assert_eq!(read.unwrap(), 0);
 }
 
 fn a_host_that_ignores_sigchld_gets_the_wait_error_body() {

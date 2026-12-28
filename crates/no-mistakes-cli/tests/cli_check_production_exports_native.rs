@@ -445,3 +445,16 @@ fn production_exports_rust_generic_scope_snapshot() {
         &[("rust", root.clone(), root.join("default.yml"))],
     );
 }
+
+#[test]
+fn production_exports_rust_shadow_repros_snapshot() {
+    let root = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/rust-shadow-repros",
+        ".",
+    );
+    assert_saved_fixture(
+        "production_exports_rust_shadow_repros",
+        &[("rust", root.clone(), root.join("default.yml"))],
+    );
+}

@@ -9,6 +9,7 @@ mod parse_refs_scope;
 mod resolve;
 mod resolve_exports;
 mod resolve_index;
+mod resolve_modules;
 mod resolve_paths;
 mod resolve_report;
 mod resolve_reexports;

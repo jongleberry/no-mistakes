@@ -18,6 +18,11 @@ mod external {
         crop::value();
     }
 
+    fn unknown() {
+        use std::mem::drop as crop;
+        crop::ambiguous();
+    }
+
     fn ty() {
         use std::primitive::u32 as crop;
         let _ = crop::from_str_radix("1", 10);
@@ -29,5 +34,6 @@ fn check() {
     crate::tools::crop::default();
     crate::tools::crop::outside();
     crate::tools::crop::value();
+    crate::tools::crop::ambiguous();
     crate::tools::crop::from_str_radix();
 }

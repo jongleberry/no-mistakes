@@ -146,7 +146,13 @@ fn collect_call<'a>(
         result.pass_through.insert(call.span.start, spied);
     }
     consumers::from_call(projector, call, result);
-    if callee_root(&call.callee).is_some() && !call_args::rebinds_callee(&call.callee) {
+    if let Some(glob) = crate::extract::bun_glob_constructor(&call.callee) {
+        let path = projector.bun_scan_path(call, glob);
+        result.arg_paths.insert(
+            call.span.start,
+            vec![(0, projector.immutable.share_origin(path))],
+        );
+    } else if callee_root(&call.callee).is_some() && !call_args::rebinds_callee(&call.callee) {
         if let [_, callback] = call.arguments.as_slice() {
             if callback
                 .as_expression()

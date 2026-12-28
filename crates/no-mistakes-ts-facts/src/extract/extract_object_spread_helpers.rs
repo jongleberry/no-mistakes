@@ -1,4 +1,26 @@
+pub(crate) fn bun_glob_constructor<'a, 'b>(
+    callee: &'b Expression<'a>,
+) -> Option<&'b oxc_ast::ast::NewExpression<'a>> {
+    let Expression::StaticMemberExpression(member) = callee.get_inner_expression() else {
+        return None;
+    };
+    if member.property.name != "scanSync" {
+        return None;
+    }
+    let Expression::NewExpression(new) = member.object.get_inner_expression() else {
+        return None;
+    };
+    (simple_callee_name(&new.callee).as_deref() == Some("Bun.Glob")).then_some(new)
+}
+
 fn recorded_call_callee(collector: &ImportCollector, call: &CallExpression<'_>) -> Option<String> {
+    // Preserve the receiver shape for directory-scan checks. A plain member
+    // call on a local object named Bun must not acquire this identity.
+    if bun_glob_constructor(&call.callee).is_some()
+        && collector.call_target_identity("Bun.Glob") == CallTargetIdentity::Global
+    {
+        return Some("new Bun.Glob().scanSync".to_owned());
+    }
     let callee = object_literal_spread_call_callee(collector, call)
         .or_else(|| simple_callee_name(&call.callee))?;
     Some(normalize_function_prototype_call_apply(collector, callee))
@@ -63,8 +85,7 @@ fn known_object_spread_source(
     collector: &ImportCollector,
     argument: &Expression<'_>,
 ) -> Option<(String, CallableId)> {
-    let Expression::Identifier(identifier) =
-        crate::syntax_helpers::unwrap_ts_wrappers(argument)
+    let Expression::Identifier(identifier) = crate::syntax_helpers::unwrap_ts_wrappers(argument)
     else {
         return None;
     };

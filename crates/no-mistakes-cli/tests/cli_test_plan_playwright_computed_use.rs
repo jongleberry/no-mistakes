@@ -131,7 +131,8 @@ fn readable_overrides_win_and_opaque_calls_require_a_test_receiver() {
     // Check each spec independently so an extra warning cannot mask a missing one.
     for (name, route, warning_line) in [
         ("merged", None, Some(5)),
-        ("barrel", Some("photo"), Some(5)),
+        // The star export proves cartTest is a test, but the options are opaque.
+        ("barrel", None, Some(5)),
         ("opaque-forms", None, Some(6)),
         ("harmless", Some("photo"), None),
         ("page-first", None, None),
@@ -408,13 +409,21 @@ mod extended;
 
 pub(super) fn check_relative_warnings(coverage: &Value) {
     assert_eq!(coverage["warnings"],serde_json::json!([
+    "specs/apricot.spec.ts:3: cannot determine whether orchard.use changes the project page. Use a statically bound test and literal options.",
     "specs/custom-browser.spec.ts:12: cannot determine whether the fixture chain for test changes the project page. Use a statically bound test and literal options.",
     "specs/custom-context.spec.ts:8: cannot determine whether the fixture chain for test changes the project page. Use a statically bound test and literal options.",
     "specs/custom-page.spec.ts:8: cannot determine whether the fixture chain for test changes the project page. Use a statically bound test and literal options.",
+    "specs/default-extend.spec.ts:5: cannot determine whether the fixture chain for test changes the project page. Use a statically bound test and literal options.",
+    "specs/default.spec.ts:3: cannot determine whether the fixture chain for test changes the project page. Use a statically bound test and literal options.",
+    "specs/external-only.spec.ts:3: cannot determine whether the fixture chain for test changes the project page. Use a statically bound test and literal options.",
     "specs/fixture-neighbors.spec.ts:15: cannot determine whether the fixture chain for opaque changes the project page. Use a statically bound test and literal options.",
     "specs/linden-key.spec.ts:4: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options.",
     "specs/merged.spec.ts:6: cannot determine whether the fixture chain for test changes the project page. Use a statically bound test and literal options.",
+    "specs/package-extend.spec.ts:5: cannot determine whether the fixture chain for test changes the project page. Use a statically bound test and literal options.",
+    "specs/package.spec.ts:3: cannot determine whether test.use changes the project page. Use a statically bound test and literal options.",
+    "specs/package.spec.ts:5: cannot determine whether the fixture chain for test changes the project page. Use a statically bound test and literal options.",
     "specs/spread.spec.ts:5: cannot determine whether the fixture chain for test changes the project page. Use a statically bound test and literal options.",
+    "specs/sprig.spec.ts:4: cannot determine whether orchard.use changes the project page. Use a statically bound test and literal options.",
     "specs/unknown.spec.ts:3: cannot determine whether test.use changes the project page. Use a statically bound test and literal options."
 ]));
 }

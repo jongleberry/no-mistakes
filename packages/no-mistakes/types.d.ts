@@ -72,6 +72,7 @@ export type * from "./postgres-polymorphic-target-types";
 export type * from "./postgres-relational-storage-types";
 
 export type * from "./postgres-grouping-not-aggregation-types";
+export type * from "./postgres-required-predicates-types";
 export type * from "./postgres-duplicate-keyed-lookups-types";
 export type * from "./postgres-idempotent-insert-types";
 

@@ -131,6 +131,7 @@ pub fn fact_plan(enabled: EnabledChecks) -> CheckFactPlan {
         postgres_view_uses: false,
         postgres_grouping: false,
         postgres_body_bounds: false,
+        postgres_resolved_queries: false,
         postgres_index_probes: false,
         postgres_fragments: false,
         graph: if enabled.dynamic_import_rules {

@@ -20,8 +20,43 @@ Require configured predicates whenever a query reads a named PostgreSQL
 relation. A relation may require textual predicate fragments, named columns,
 or — when `partitionKeys` is `require` — every column of its catalog partition
 key. Table names come from configuration and the schema catalog, not from
-hardcoded conventions. With `relations` empty and `partitionKeys` left at
+hardcoded conventions. With `requireMatches` omitted, `relations` empty and `partitionKeys` left at
 `off`, the rule reports nothing.
+
+## Require a key match for each read
+
+```yaml
+rules:
+  - rule: postgres-required-predicates
+    scope: repository
+    options:
+      sqlInclude: ["**/*.sql"]
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      requireMatches:
+        - sourceTable: records
+          sourceColumn: id
+          table: visibility
+          column: record_id
+```
+
+Each entry requires a separate instance of `table` for every read of
+`sourceTable`. Use PostgreSQL identifiers for both relations and single
+identifiers for the columns. Qualify the tables with a schema to restrict
+the match. Omit `requireMatches` to disable it. An empty list is invalid.
+The option works alone or alongside `relations` and `partitionKeys`.
+
+Fix an unmatched alias with a mandatory inner join such as
+`JOIN visibility v ON v.record_id = r.id`, a mandatory WHERE equality, or
+`WHERE EXISTS (SELECT 1 FROM visibility v WHERE v.record_id = r.id)`.
+Reversing the operands works. Check every alias and UNION branch separately.
+A shadowing CTE or inner alias cannot prove the outer match. Unused SELECT
+CTEs are skipped. Modifying CTEs run even without a reference, so check their
+FROM, USING and INSERT inputs. Pure write targets are excluded.
+
+Incomplete query facts or uncertain key ownership follow `unanalyzableSql`.
+Qualify both columns to resolve ambiguous ownership. Use the same suppression
+directives as for other predicate findings at the reported read.
 
 The rule reads prepared statement facts (`CheckFactPlan.postgres_dml`):
 matching `.sql` files plus statically recoverable embedded executor SQL. It

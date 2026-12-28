@@ -1,0 +1,494 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "empty": {
+    "exitCode": 2,
+    "stderr": "error: empty.yml:11: postgres-required-predicates option requireMatches: expected at least one key pair\n"
+  },
+  "ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "query.ts",
+          "import": "r.id",
+          "line": 5,
+          "message": "query.ts:5: read of records as r must match r.id = visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "UNION ALL SELECT r.id FROM records r WHERE r.id = $1`);",
+          "target": "records"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
+      "sqlVerdicts": [
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "query.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            204,
+            72
+          ],
+          "status": "violation",
+          "subcheck": "match:records.id=visibility.record_id"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "query.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            246,
+            345
+          ],
+          "status": "proven-clear",
+          "subcheck": "match:records.id=visibility.record_id"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "query.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "unknown-relation-owner"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            389,
+            458
+          ],
+          "status": "abstain",
+          "subcheck": "match:records.id=visibility.record_id"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "invalid": {
+    "exitCode": 2,
+    "stderr": "error: invalid.yml:11: postgres-required-predicates option requireMatches.sourceColumn: expected a column identifier, got \"a.id\"\n"
+  },
+  "off": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "reads.sql",
+          "import": "r.id",
+          "line": 4,
+          "message": "reads.sql:4: SELECT on records does not constrain required column id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT r.id FROM records r;",
+          "target": "records"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
+      "sqlVerdicts": [],
+      "warnings": []
+    }
+  },
+  "on": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "reads.sql",
+          "import": "r.id",
+          "line": 2,
+          "message": "reads.sql:2: read of records as r must match r.id = visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT r.id FROM records r JOIN unrelated v ON v.record_id = r.id;",
+          "target": "records"
+        },
+        {
+          "file": "reads.sql",
+          "import": "r.id",
+          "line": 3,
+          "message": "reads.sql:3: read of records as r must match r.id = visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT r.id FROM records r WHERE r.id = $1;",
+          "target": "records"
+        },
+        {
+          "file": "reads.sql",
+          "import": "r.id",
+          "line": 4,
+          "message": "reads.sql:4: SELECT on records does not constrain required column id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT r.id FROM records r;",
+          "target": "records"
+        },
+        {
+          "file": "reads.sql",
+          "import": "r.id",
+          "line": 4,
+          "message": "reads.sql:4: read of records as r must match r.id = visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT r.id FROM records r;",
+          "target": "records"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
+      "sqlVerdicts": [],
+      "warnings": []
+    }
+  },
+  "scopes": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "query.ts",
+          "import": "r.id",
+          "line": 5,
+          "message": "query.ts:5: read of records as r must match r.id = visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "UNION ALL SELECT r.id FROM records r WHERE r.id = $1`);",
+          "target": "records"
+        },
+        {
+          "file": "query.ts",
+          "import": "x.id",
+          "line": 13,
+          "message": "query.ts:13: could not prove which relation the predicate constrains for match:records.id=visibility.record_id (unknown-relation-owner)",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return query(\"SELECT * FROM records x, visibility y WHERE x.id = record_id\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scopes.sql",
+          "import": "a.id",
+          "line": 10,
+          "message": "scopes.sql:10: read of records as a must match a.id = visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT EXISTS (SELECT 1 FROM visibility b WHERE a.id = b.record_id) FROM records a;",
+          "target": "records"
+        },
+        {
+          "file": "scopes.sql",
+          "import": "a.id",
+          "line": 11,
+          "message": "scopes.sql:11: read of records as a must match a.id = visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM records a WHERE EXISTS (SELECT 1 FROM visibility b, unrelated a WHERE b.record_id = a.id);",
+          "target": "records"
+        },
+        {
+          "file": "scopes.sql",
+          "import": "a.id",
+          "line": 12,
+          "message": "scopes.sql:12: read of records as a must match a.id = visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM records a JOIN visibility b ON a.id = b.other_id;",
+          "target": "records"
+        },
+        {
+          "file": "scopes.sql",
+          "import": "a.id",
+          "line": 13,
+          "message": "scopes.sql:13: read of records as a must match a.id = visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "WITH visibility AS (SELECT * FROM unrelated) SELECT * FROM records a JOIN visibility b ON a.id = b.record_id;",
+          "target": "records"
+        },
+        {
+          "file": "scopes.sql",
+          "import": "a.id",
+          "line": 15,
+          "message": "scopes.sql:15: read of records as a must match a.id = visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "WITH src AS (SELECT * FROM records a), used AS (SELECT * FROM src) SELECT * FROM used;",
+          "target": "records"
+        },
+        {
+          "file": "scopes.sql",
+          "import": "a.id",
+          "line": 16,
+          "message": "scopes.sql:16: read of records as a must match a.id = visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "WITH src AS (SELECT * FROM records a), ins AS (INSERT INTO archive SELECT * FROM src) SELECT 1;",
+          "target": "records"
+        },
+        {
+          "file": "scopes.sql",
+          "import": "a.id",
+          "line": 17,
+          "message": "scopes.sql:17: read of records as a must match a.id = visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "WITH ins AS (INSERT INTO archive SELECT * FROM records a) SELECT 1;",
+          "target": "records"
+        },
+        {
+          "file": "scopes.sql",
+          "import": "a.id",
+          "line": 19,
+          "message": "scopes.sql:19: read of records as a must match a.id = visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "WITH upd AS (UPDATE archive SET id = a.id FROM records a) SELECT 1;",
+          "target": "records"
+        },
+        {
+          "file": "scopes.sql",
+          "import": "a.id",
+          "line": 20,
+          "message": "scopes.sql:20: read of records as a must match a.id = visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "WITH del AS (DELETE FROM archive USING records a WHERE archive.id = a.id) SELECT 1;",
+          "target": "records"
+        },
+        {
+          "file": "scopes.sql",
+          "import": "a.id",
+          "line": 23,
+          "message": "scopes.sql:23: could not prove which relation the predicate constrains for match:records.id=visibility.record_id (unknown-relation-owner)",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM records a, visibility b WHERE id = b.record_id;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scopes.sql",
+          "import": "a.id",
+          "line": 24,
+          "message": "scopes.sql:24: read of records as a must match a.id = visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM records a WHERE EXISTS (SELECT 1 FROM visibility b WHERE b.record_id = a.id) OR TRUE;",
+          "target": "records"
+        },
+        {
+          "file": "scopes.sql",
+          "import": "a.id",
+          "line": 25,
+          "message": "scopes.sql:25: could not prove which relation the predicate constrains for match:records.id=visibility.record_id (unknown-relation-owner)",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM records a CROSS JOIN generate_series(1, 3) n;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scopes.sql",
+          "import": "a.id",
+          "line": 6,
+          "message": "scopes.sql:6: read of records as a must match a.id = visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "UNION ALL SELECT * FROM records a;",
+          "target": "records"
+        },
+        {
+          "file": "scopes.sql",
+          "import": "a.id",
+          "line": 7,
+          "message": "scopes.sql:7: read of records as a must match a.id = visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM records a LEFT JOIN visibility b ON a.id = b.record_id;",
+          "target": "records"
+        },
+        {
+          "file": "scopes.sql",
+          "import": "a.id",
+          "line": 8,
+          "message": "scopes.sql:8: read of records as a must match a.id = visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM records a, visibility b WHERE a.id = b.record_id OR TRUE;",
+          "target": "records"
+        },
+        {
+          "file": "scopes.sql",
+          "import": "a.id",
+          "line": 9,
+          "message": "scopes.sql:9: read of records as a must match a.id = visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM records a WHERE NOT EXISTS (SELECT 1 FROM visibility b WHERE a.id = b.record_id);",
+          "target": "records"
+        },
+        {
+          "file": "scopes.sql",
+          "import": "other.id",
+          "line": 4,
+          "message": "scopes.sql:4: read of records as other must match other.id = visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM records a JOIN visibility b ON a.id = b.record_id CROSS JOIN records other;",
+          "target": "records"
+        },
+        {
+          "file": "scopes.sql",
+          "import": "r.id",
+          "line": 30,
+          "message": "scopes.sql:30: read of records as r must match r.id = visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM records r WHERE r.id = $1 LIMIT 1;",
+          "target": "records"
+        },
+        {
+          "file": "scopes.sql",
+          "import": "records.id",
+          "line": 26,
+          "message": "scopes.sql:26: read of records as records must match records.id = visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "INSERT INTO archive SELECT * FROM records;",
+          "target": "records"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
+      "sqlVerdicts": [
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "query.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            204,
+            72
+          ],
+          "status": "violation",
+          "subcheck": "match:records.id=visibility.record_id"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "query.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            246,
+            345
+          ],
+          "status": "proven-clear",
+          "subcheck": "match:records.id=visibility.record_id"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "query.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "unknown-relation-owner"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            389,
+            458
+          ],
+          "status": "abstain",
+          "subcheck": "match:records.id=visibility.record_id"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

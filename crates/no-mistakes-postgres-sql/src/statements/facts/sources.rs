@@ -15,6 +15,7 @@ pub struct StatementPolicySources<'a> {
     pub collect_lookup_steps: bool,
     pub collect_view_uses: bool,
     pub collect_plan_queries: bool,
+    pub collect_resolved_queries: bool,
     pub collect_grouping: bool,
     pub synthetic_fragment_where: bool,
     pub complete_recovered_selects_only: bool,
@@ -96,6 +97,10 @@ impl StatementSources<'_> {
 }
 
 impl<'a> StatementSources<'a> {
+    pub(super) fn recovered_tokens(&self, index: usize) -> Option<&Arc<[TokenWithSpan]>> {
+        self.tokens?.get(index)?.as_ref()
+    }
+
     pub(super) fn grouping_requested(&self, index: usize) -> bool {
         self.policy.collect_grouping && self.statement_is_complete(index)
     }

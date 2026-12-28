@@ -4,6 +4,17 @@ pub(super) fn policy_lines(
     facts: &mut SqlStatementFileFacts,
     line: &impl Fn(SqlFactSite, usize, usize) -> usize,
 ) {
+    for (i, query) in facts.resolved_queries.iter_mut().enumerate() {
+        for relation in &mut query.relations {
+            if let Some(span) = &mut relation.span {
+                span.start.line = line(
+                    SqlFactSite::QueryRelation(i, relation.id),
+                    span.start.line,
+                    span.start.column,
+                );
+            }
+        }
+    }
     for (i, failure) in facts.parse_failures.iter_mut().enumerate() {
         failure.line = line(SqlFactSite::ParseFailure(i), failure.line, failure.column);
     }

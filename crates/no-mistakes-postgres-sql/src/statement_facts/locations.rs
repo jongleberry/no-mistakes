@@ -47,6 +47,7 @@ pub enum SqlFactSite {
     Limit(usize),
     Sweep(usize),
     RangeSweep(usize),
+    QueryRelation(usize, usize),
     QueryShape(usize),
     Bound(usize),
     BoundStatement(usize),

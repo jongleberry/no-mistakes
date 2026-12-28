@@ -1,6 +1,6 @@
-use crate::registration::quality::path_layout::strict_package_layout::{check, check_with_files};
+use crate::registration::quality::path_layout::strict_package_layout::check_with_files;
 use crate::{codebase, config};
-use codebase::rules::strict_package_layout::RULE_ID;
+use codebase::rules::strict_package_layout::{check, RULE_ID};
 use config::v2::{
     schema::{RuleDef, RuleScope},
     NoMistakesConfig,

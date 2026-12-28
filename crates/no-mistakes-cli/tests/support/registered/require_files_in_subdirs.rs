@@ -1,8 +1,8 @@
 use crate::registration::quality::path_layout::require_files_in_subdirs::{
-    check, check_with_files, scan, Options,
+    check_with_files, scan, Options,
 };
 use crate::{codebase, config, test_support};
-use codebase::rules::require_files_in_subdirs::RULE_ID;
+use codebase::rules::require_files_in_subdirs::{check, RULE_ID};
 use config::v2::{
     schema::{RuleDef, RuleScope},
     NoMistakesConfig,

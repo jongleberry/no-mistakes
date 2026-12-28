@@ -16,7 +16,7 @@ fn filesystem_entrypoints_match_prepared_inventory_on_saved_positive_and_negativ
             "pass",
             "backend-ts.yml",
             false,
-            path_layout::file_extension_policy::check,
+            codebase::rules::file_extension_policy::check,
             |root, config, files| {
                 let sources = codebase::rules::source_store_for_files(files);
                 path_layout::file_extension_policy::check_with_files_and_sources(
@@ -29,7 +29,7 @@ fn filesystem_entrypoints_match_prepared_inventory_on_saved_positive_and_negativ
             "fail",
             "backend-js.yml",
             true,
-            path_layout::file_extension_policy::check,
+            codebase::rules::file_extension_policy::check,
             |root, config, files| {
                 let sources = codebase::rules::source_store_for_files(files);
                 path_layout::file_extension_policy::check_with_files_and_sources(
@@ -42,7 +42,7 @@ fn filesystem_entrypoints_match_prepared_inventory_on_saved_positive_and_negativ
             "pass",
             "middleware-web.yml",
             false,
-            path_layout::banned_renamed_files::check,
+            codebase::rules::banned_renamed_files::check,
             path_layout::banned_renamed_files::check_with_files,
         ),
         (
@@ -50,7 +50,7 @@ fn filesystem_entrypoints_match_prepared_inventory_on_saved_positive_and_negativ
             "fail",
             "middleware-web.yml",
             true,
-            path_layout::banned_renamed_files::check,
+            codebase::rules::banned_renamed_files::check,
             path_layout::banned_renamed_files::check_with_files,
         ),
         (
@@ -58,7 +58,7 @@ fn filesystem_entrypoints_match_prepared_inventory_on_saved_positive_and_negativ
             "email-with-test",
             "agents-test-mts.yml",
             false,
-            path_layout::require_test_per_subdir::check,
+            codebase::rules::require_test_per_subdir::check,
             path_layout::require_test_per_subdir::check_with_files,
         ),
         (
@@ -66,7 +66,7 @@ fn filesystem_entrypoints_match_prepared_inventory_on_saved_positive_and_negativ
             "email-source-only",
             "agents-test-mts.yml",
             true,
-            path_layout::require_test_per_subdir::check,
+            codebase::rules::require_test_per_subdir::check,
             path_layout::require_test_per_subdir::check_with_files,
         ),
         (
@@ -74,7 +74,7 @@ fn filesystem_entrypoints_match_prepared_inventory_on_saved_positive_and_negativ
             "pass",
             "queues-required.yml",
             false,
-            path_layout::require_files_in_subdirs::check,
+            codebase::rules::require_files_in_subdirs::check,
             path_layout::require_files_in_subdirs::check_with_files,
         ),
         (
@@ -82,7 +82,7 @@ fn filesystem_entrypoints_match_prepared_inventory_on_saved_positive_and_negativ
             "fail",
             "queues-required.yml",
             true,
-            path_layout::require_files_in_subdirs::check,
+            codebase::rules::require_files_in_subdirs::check,
             path_layout::require_files_in_subdirs::check_with_files,
         ),
     ];

@@ -18,6 +18,8 @@ An explicit file and export name can also select a constant that holds a
 quoted string or untagged template. A write in that row describes the SQL
 at its declaration, even if no code executes it. Executor rows describe the
 SQL supplied at a call. Selecting a declaration does not resolve imports at
-the call site. Other strings remain outside the declaration inventory.
+the call site. A missing export fails the request and identifies the file
+and name. Existing exports such as re-exports, aliases of other values and
+call results are ignored.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/sql-relations.md)

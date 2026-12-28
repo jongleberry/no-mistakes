@@ -28,9 +28,11 @@ Pass `sqlConstants: [{ module: "src/queries.mts", name: "insertItem" }]` to
 `sqlRelations` or its `analyzeProject` report. Repeat the flag or list more
 selectors for additional exports. The module must name an exact TS/JS input
 file relative to the root or absolute. Use the exported identifier, including
-a local export alias. Only local `const` declarations initialized with a
-quoted string or untagged template qualify. Re-exports and unrelated strings
-are ignored.
+a local export alias. The final `#` separates the name, so paths can contain
+`#`. A missing explicit export (including a private binding) fails the CLI
+and rejects the Node request with the file and name. Only local `const`
+declarations initialized with a quoted string or untagged template qualify.
+Re-exports, aliases of other values and call results are ignored.
 
 Rows locate the relation in the declaration. A dynamic table name produces
 `dynamic-relation` in `unresolved`. A declaration does not prove execution.

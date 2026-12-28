@@ -56,7 +56,7 @@ impl PreparedSqlRelations {
                 anyhow!("invalid sql constant `{selector}`: expected FILE#NAME with a TS/JS input file and exported identifier")
             };
             let (module, name) = selector
-                .split_once('#')
+                .rsplit_once('#')
                 .filter(|(module, name)| {
                     !module.trim().is_empty()
                         && !module.contains('\0')

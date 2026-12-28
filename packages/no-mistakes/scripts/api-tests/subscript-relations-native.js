@@ -100,3 +100,25 @@ test(
     );
   },
 );
+
+test(
+  "SQL selectors preserve hashes in paths and reject absent exports",
+  { skip: !addon?.endsWith(".node") },
+  async () => {
+    const api = require("../../index.js");
+    const root = join(__dirname, "../../../../test-cases/codebase-analysis/sql-relations/fixture");
+    const file = "src/query#archive.mts";
+    const options = (name) => ({ files: [file], sqlConstants: [{ module: file, name }] });
+    const result = await api.sqlRelations({ root, ...options("statement") });
+    assert.deepEqual(result.relations, [
+      { file, line: 1, relation: "archived_items", access: "read" },
+    ]);
+    const missing = options("missingQuery");
+    const error = /src\/query#archive\.mts.*missingQuery/;
+    await assert.rejects(api.sqlRelations({ root, ...missing }), error);
+    await assert.rejects(
+      api.analyzeProject({ root, reports: [{ type: "sqlRelations", ...missing }] }),
+      error,
+    );
+  },
+);

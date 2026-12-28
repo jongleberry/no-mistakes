@@ -467,30 +467,5 @@ fn merge_default_relations_with_leading_and_enclosing_ctes() {
 #[path = "cli_sql_relations_handed.rs"]
 mod handed;
 
-#[test]
-fn only_selected_exported_constants_are_sql() {
-    let output = run(&[
-        "src/queries.mts",
-        "--sql-constant=src/queries.mts#insertItem",
-        "--sql-constant=src/queries.mts#resetInventory",
-        "--sql-constant=src/queries.mts#privateQuery",
-        "--sql-constant=src/queries.mts#mutable",
-        "--sql-constant=src/queries.mts#alias",
-        "--json",
-    ]);
-    let report = serde_json::from_str(&stdout(&output)).unwrap();
-    assert_eq!(
-        rows(&report, "relations", &["line", "access", "relation"]),
-        ["1 write items", "3 write inventory"]
-    );
-    assert!(rows(&report, "unresolved", &["reason"]).is_empty());
-}
-
-#[test]
-fn malformed_constant_selectors_fail_before_reading_files() {
-    for bad in ["bad", "#x", "missing.ts#", "a.ts#1", "b.ts#x"] {
-        let output = run(&["missing.ts", "--sql-constant", bad]);
-        assert!(!output.status.success());
-        assert!(String::from_utf8_lossy(&output.stderr).contains("expected FILE#NAME"));
-    }
-}
+#[path = "cli_sql_relations_constants.rs"]
+mod constants;

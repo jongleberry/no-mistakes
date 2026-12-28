@@ -233,6 +233,13 @@ returns `PostgresIdempotentInsertReport` (`{ findings, advisories, diagnostics }
 with source attribution and explicit `PostgresIdempotentInsertDiagnostic`
 entries for SQL that cannot be parsed.
 
+The asynchronous `serverRouteList()`, `serverRouteEdges()` and
+`serverRouteRelated()` return arrays by default. With `includeDiagnostics: true`,
+the list returns `ServerRouteListReport` and the two graph queries return
+`ServerRouteEdgesReport`. Each pairs the selected rows with the same warnings
+the CLI prints, so callers can distinguish an empty result from missing
+routes caused by an unresolved mount.
+
 `serverRoutes()`, `serverRouteList()` and `serverRouteEdges()` follow mounted
 Hono constructor chains. `serverContracts()` includes query keys read by named
 local Hono middleware alongside the final handler's keys.

@@ -138,6 +138,32 @@ export function collectDiagnostics(
   DiagnosticsResult<Api.ReactViolation[] | Api.WithInvocationResult<Api.ReactCheckReport>>
 >;
 
+export function collectDiagnostics(
+  operation: "serverRouteList",
+  options: Api.WithInvocationOptions<Api.ServerRouteListOptions & { includeDiagnostics: true }>,
+): Promise<DiagnosticsResult<Api.WithInvocationResult<Api.ServerRouteListReport>>>;
+export function collectDiagnostics(
+  operation: "serverRouteList",
+  options?: Api.WithInvocationOptions<Api.ServerRouteListOptions & { includeDiagnostics?: false }>,
+): Promise<DiagnosticsResult<Api.ServerRoute[]>>;
+export function collectDiagnostics(
+  operation: "serverRouteEdges",
+  options: Api.WithInvocationOptions<Api.ServerRouteEdgesOptions & { includeDiagnostics: true }>,
+): Promise<DiagnosticsResult<Api.WithInvocationResult<Api.ServerRouteEdgesReport>>>;
+export function collectDiagnostics(
+  operation: "serverRouteEdges",
+  options?: Api.WithInvocationOptions<Api.ServerRouteEdgesOptions & { includeDiagnostics?: false }>,
+): Promise<DiagnosticsResult<Api.GraphEdge[]>>;
+export function collectDiagnostics(
+  operation: "serverRouteRelated",
+  options: Api.WithInvocationOptions<Api.ServerRouteRelatedOptions & { includeDiagnostics: true }>,
+): Promise<DiagnosticsResult<Api.WithInvocationResult<Api.ServerRouteEdgesReport>>>;
+export function collectDiagnostics(
+  operation: "serverRouteRelated",
+  options: Api.WithInvocationOptions<
+    Api.ServerRouteRelatedOptions & { includeDiagnostics?: false }
+  >,
+): Promise<DiagnosticsResult<Api.GraphEdge[]>>;
 /** Arguments must satisfy every operation in a selector union. */
 export type DiagnosticArguments<K extends keyof DiagnosticOperations> = (
   K extends unknown ? (...args: Parameters<DiagnosticOperations[K]>) => void : never

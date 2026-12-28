@@ -1,0 +1,168 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "references": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "awaited.test.ts",
+          "import": "./awaited-barrel",
+          "line": 3,
+          "message": "dynamic import dependency `awaited-barrel.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "const barrel = await import(\"./awaited-barrel\");",
+          "target": "awaited-barrel.ts"
+        },
+        {
+          "file": "awaited.test.ts",
+          "import": "./awaited-barrel",
+          "line": 3,
+          "message": "dynamic import dependency `awaited.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "const barrel = await import(\"./awaited-barrel\");",
+          "target": "awaited.ts"
+        },
+        {
+          "file": "awaited.test.ts",
+          "import": "./awaited-barrel",
+          "line": 3,
+          "message": "dynamic import dependency `dep.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "const barrel = await import(\"./awaited-barrel\");",
+          "target": "dep.ts"
+        },
+        {
+          "file": "computed.ts",
+          "import": "./dep",
+          "line": 1,
+          "message": "dynamic import dependency `dep.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const load = () => import(\"./dep\");",
+          "target": "dep.ts"
+        },
+        {
+          "file": "computed.ts",
+          "line": 2,
+          "message": "dynamic import dependency `dynamic import` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const locale = (n: string) => import(n);"
+        },
+        {
+          "file": "default.ts",
+          "import": "./dep",
+          "line": 1,
+          "message": "dynamic import dependency `dep.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export default () => import(\"./dep\");",
+          "target": "dep.ts"
+        },
+        {
+          "file": "destructure.ts",
+          "import": "./dep",
+          "line": 1,
+          "message": "dynamic import dependency `dep.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const load = () => import(\"./dep\");",
+          "target": "dep.ts"
+        },
+        {
+          "file": "forward.ts",
+          "import": "./dep",
+          "line": 1,
+          "message": "dynamic import dependency `dep.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const load = () => import(\"./dep\");",
+          "target": "dep.ts"
+        },
+        {
+          "file": "method.ts",
+          "import": "./dep",
+          "line": 1,
+          "message": "dynamic import dependency `dep.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export class Loader { load() { return import(\"./dep\"); } }",
+          "target": "dep.ts"
+        },
+        {
+          "file": "named.ts",
+          "import": "./dep",
+          "line": 1,
+          "message": "dynamic import dependency `dep.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const load = () => import(\"./dep\");",
+          "target": "dep.ts"
+        },
+        {
+          "file": "object.ts",
+          "import": "./dep",
+          "line": 1,
+          "message": "dynamic import dependency `dep.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const load = () => import(\"./dep\");",
+          "target": "dep.ts"
+        },
+        {
+          "file": "returned.ts",
+          "import": "./dep",
+          "line": 1,
+          "message": "dynamic import dependency `dep.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const load = () => import(\"./dep\");",
+          "target": "dep.ts"
+        },
+        {
+          "file": "shared.ts",
+          "import": "./a",
+          "line": 1,
+          "message": "dynamic import dependency `a.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const loadA = () => import(\"./a\");",
+          "target": "a.ts"
+        },
+        {
+          "file": "shared.ts",
+          "import": "./b",
+          "line": 2,
+          "message": "dynamic import dependency `b.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const loadB = () => import(\"./b\");",
+          "target": "b.ts"
+        },
+        {
+          "file": "shared.ts",
+          "import": "./unused",
+          "line": 3,
+          "message": "dynamic import dependency `unused.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const unused = () => import(\"./unused\");",
+          "target": "unused.ts"
+        },
+        {
+          "file": "star.ts",
+          "import": "./dep",
+          "line": 1,
+          "message": "dynamic import dependency `dep.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const load = () => import(\"./dep\");",
+          "target": "dep.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -6,6 +6,14 @@ Reports explicit test retries above a configured cap and retry settings whose
 count cannot be determined. Retries can hide the first failing result and let
 timing or shared-state bugs persist.
 
+## Bun
+
+Bun tests can enable retries in the last argument, for example
+`test.serial("load", load, { retry: 2 })`. The same check applies to
+`test.concurrent`, `test.if`, `test.skipIf`, `test.todoIf` and `test.each`.
+An explicit zero overrides the default. Without a retry override, runnable
+tests inherit the applicable `[test]` retry setting.
+
 With a cap of one, a package that sets `retry = 2` under `[test]` in
 `bunfig.toml` gets one finding at the setting when a Bun test inherits it.
 Bun reads only the `bunfig.toml` in the directory where `bun test` starts.

@@ -74,7 +74,8 @@ pub fn format_diagnostic(diagnostic: &Diagnostic) -> String {
 pub fn is_check_warning(diagnostic: &Diagnostic) -> bool {
     matches!(
         diagnostic.kind,
-        DiagnosticKind::WorkerRateLimitUnresolved
+        DiagnosticKind::UnreadSource
+            | DiagnosticKind::WorkerRateLimitUnresolved
             | DiagnosticKind::CheckAbstention
             | DiagnosticKind::PolicyAbstention
     )

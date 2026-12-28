@@ -223,6 +223,13 @@ Consumer `dotnet-test-filter` is a warning from test discovery only. It leaves
 baseline writes and stale and new site detection intact. Check the consumer
 before treating an incomplete entry as a failure.
 
+Queue queries report syntax errors in selected TypeScript and JavaScript files
+without dropping results from readable files. Both standalone calls and
+`analyzeProject()` return these warnings in `queues().diagnostics` and in
+`queueCheck({ includeDiagnostics: true }).diagnostics`. Array results keep
+their shape and send warnings to stderr. A batched `check` retains its own
+input scope and completeness report.
+
 The asynchronous `queueCheck` API reports the same `single-flight-ordering`
 findings as `queues check`. Each `QueueCheckFinding` identifies one enqueue
 and names both sites and keys in its message. The aggregate check includes

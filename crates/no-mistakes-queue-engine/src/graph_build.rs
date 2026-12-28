@@ -126,6 +126,7 @@ pub fn build_report_and_relationships<S: TestScopeMatcher>(
     };
     report.producers.sort();
     report.workers.sort();
+    relationships.sort_unstable();
     (report, relationships)
 }
 

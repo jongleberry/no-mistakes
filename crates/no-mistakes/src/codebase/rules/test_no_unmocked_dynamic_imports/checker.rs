@@ -47,6 +47,7 @@ pub(super) fn evaluate_dynamic_import(
         }
         return DynamicImportOutcome {
             key: DynamicImportKey {
+                offset: import.offset,
                 file: ctx.file.to_path_buf(),
                 line: import.line,
                 specifier: import.specifier,
@@ -82,4 +83,96 @@ pub(super) fn evaluate_dynamic_import(
             )
         },
     )
+}
+
+pub(super) type TimingGaps = Arc<dashmap::DashSet<(PathBuf, usize)>>;
+
+pub(super) struct Coverage {
+    certain: HashSet<PathBuf>,
+    // None means an unreadable registration could cover every use.
+    possible: Option<HashSet<PathBuf>>,
+}
+
+impl Coverage {
+    pub(super) fn intersect(&mut self, other: &Self) {
+        self.certain.retain(|path| other.certain.contains(path));
+        if let Some(paths) = &other.possible {
+            if let Some(current) = &mut self.possible {
+                current.retain(|path| paths.contains(path));
+            } else {
+                self.possible = Some(paths.clone());
+            }
+        }
+    }
+
+    pub(super) fn uncertain_timing(
+        certain: &HashSet<PathBuf>,
+        possible: &HashSet<PathBuf>,
+    ) -> Self {
+        Self {
+            certain: certain.clone(),
+            possible: Some(possible.clone()),
+        }
+    }
+
+    // Resolve before intersecting. Two uses can be protected by different
+    // registrations, even through different aliases of the same dependency.
+    pub(super) fn for_uses(
+        mocks: &HashSet<PathBuf>,
+        possible: &HashSet<PathBuf>,
+        offsets: &[Vec<u32>],
+        active: impl Fn(&[u32], bool) -> Option<HashSet<PathBuf>>,
+    ) -> Option<Self> {
+        if offsets.is_empty() && mocks == possible {
+            return None;
+        }
+        let common = |base: &HashSet<PathBuf>, maybe| {
+            if offsets.is_empty() {
+                return Some(base.clone());
+            }
+            let mut sets = offsets.iter().filter_map(|offset| active(offset, maybe));
+            let mut targets = sets.next()?;
+            for set in sets {
+                targets.retain(|target| set.contains(target));
+            }
+            targets.extend(base.iter().cloned());
+            Some(targets)
+        };
+        Some(Self {
+            certain: common(mocks, false).unwrap_or_else(|| mocks.clone()),
+            possible: common(possible, true),
+        })
+    }
+}
+
+pub(super) fn evaluate_timing<'a>(
+    ctx: &mut DynamicCheckContext<'a>,
+    import: ast::DynamicImport,
+    coverage: Option<&'a Coverage>,
+    gaps: &TimingGaps,
+) -> DynamicImportOutcome {
+    let Some(coverage) = coverage else {
+        return evaluate_dynamic_import(ctx, import);
+    };
+    ctx.mocks = &coverage.certain;
+    let Some(possible) = &coverage.possible else {
+        // ReceiverAudit already emits the configured diagnostic at the
+        // registration. Do not claim definite coverage for sibling tests.
+        let mut outcome = evaluate_dynamic_import(ctx, import);
+        outcome.findings.clear();
+        return outcome;
+    };
+    if &coverage.certain == possible {
+        return evaluate_dynamic_import(ctx, import);
+    }
+    let mut outcome = evaluate_dynamic_import(ctx, import.clone());
+    if !outcome.findings.is_empty() {
+        ctx.mocks = possible;
+        let optimistic = evaluate_dynamic_import(ctx, import);
+        if optimistic.findings != outcome.findings {
+            gaps.insert((ctx.file.to_path_buf(), outcome.key.line));
+            outcome.findings = optimistic.findings;
+        }
+    }
+    outcome
 }

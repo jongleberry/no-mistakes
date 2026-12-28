@@ -1,17 +1,12 @@
 //! Once replay is bounded, retain the old origins but lose proof that a
 //! captured binding (or the input of a lazy iterator) is still unchanged.
 use super::{frames, BTreeSet, Binding, ClosureCall, Effects, Scope};
-use no_mistakes_dynamodb_engine::python::scope_flow::{bind_params, ScopeBinding};
-
-use ruff_python_ast::{visitor::Visitor, StmtFunctionDef};
-use ruff_text_size::Ranged;
-use std::rc::Rc;
+use no_mistakes_dynamodb_engine::python::scope_flow::ScopeBinding;
 
 #[derive(Default)]
 pub(super) struct Writes {
     reads: BTreeSet<String>,
-    calls: BTreeSet<String>,
-    consumed: BTreeSet<String>,
+    copies: BTreeSet<String>,
     assigned: BTreeSet<String>,
     mutated: BTreeSet<String>,
 }
@@ -35,8 +30,28 @@ impl Effects {
             };
             let writes = self.skipped.entry(id).or_insert_with(|| Writes::scan(node));
             changed.mutated.extend(writes.mutated.iter().cloned());
+            // Only a standalone builtin list(name) on a known repeatable
+            // value proves that no shared cursor advances. Resolve the
+            // builtin here, outside the scope-independent cached scan.
+            for name in &writes.copies {
+                if scope.contains_key("list")
+                    || !matches!(scope.get(name), Some(Binding::Reiterable))
+                {
+                    changed.mutated.insert(name.clone());
+                }
+            }
+            for name in writes.reads.union(&writes.copies) {
+                // A referenced sibling can be handed to another consumer.
+                if let Some(Binding::Helper(helper)) = scope.get(name) {
+                    if helper.nested {
+                        pending.push(helper.id);
+                    }
+                }
+            }
             for name in &writes.reads {
-                if !matches!(scope.get(name), Some(Binding::Reiterable)) {
+                // Separate calls to the builtin range create independent
+                // iterators even when both bodies mention the same name.
+                if name != "range" || scope.contains_key(name) {
                     changed.reads.insert(name.clone());
                 }
                 if matches!(scope.get(name), Some(Binding::Deferred(_)))
@@ -46,13 +61,6 @@ impl Effects {
                 }
             }
             changed.rebound.extend(writes.assigned.iter().cloned());
-            for name in &writes.calls {
-                if let Some(Binding::Helper(helper)) = scope.get(name) {
-                    if helper.nested && (!helper.generator || writes.consumed.contains(name)) {
-                        pending.push(helper.id);
-                    }
-                }
-            }
         }
         changed.capture_inputs(scope);
         changed.names.extend(changed.rebound.iter().cloned());
@@ -93,82 +101,5 @@ pub(in super::super) fn changed_item(binding: Binding) -> Option<Binding> {
             Some(Binding::Uncertain(u))
         }
         _ => None,
-    }
-}
-
-struct Frame<'a> {
-    body: body::Body<'a>,
-    parent: Option<Rc<Self>>,
-}
-
-impl Frame<'_> {
-    fn owner(self: &Rc<Self>, name: &str) -> Option<Rc<Self>> {
-        let mut current = Some(self);
-        while let Some(frame) = current {
-            if !frame.body.shared.contains(name) && frame.body.assigned.contains(name) {
-                return Some(Rc::clone(frame));
-            }
-            current = frame.parent.as_ref();
-        }
-        None
-    }
-}
-
-impl Writes {
-    // Inner definitions have no runtime helper IDs because their enclosing
-    // body was skipped. Resolve direct calls in their lexical environment,
-    // visiting each definition at most once even across recursive calls.
-    fn scan(root: &StmtFunctionDef) -> Self {
-        let mut result = Self::default();
-        let mut pending = vec![(root, None)];
-        let mut seen = BTreeSet::new();
-        while let Some((node, parent)) = pending.pop() {
-            if !seen.insert(node.start()) {
-                continue;
-            }
-            let mut body = body::Body::default();
-            let mut params = std::collections::BTreeMap::new();
-            bind_params(&node.parameters, &mut params, ());
-            body.assigned.extend(params.into_keys());
-            for stmt in &node.body {
-                body.visit_stmt(stmt);
-            }
-            body.follow_aliases();
-            let frame = Rc::new(Frame { body, parent });
-            let body = &frame.body;
-            for name in body.shared.intersection(&body.assigned) {
-                if frame.owner(name).is_none() {
-                    result.assigned.insert(name.clone());
-                }
-            }
-            for name in &body.reads {
-                if frame.owner(name).is_none() {
-                    result.reads.insert(name.clone());
-                }
-            }
-            for name in &body.mutated {
-                if frame.owner(name).is_none() {
-                    result.mutated.insert(name.clone());
-                }
-            }
-            for name in &body.calls {
-                let Some(owner) = frame.owner(name) else {
-                    result.calls.insert(name.clone());
-                    if body.consumed.contains(name) {
-                        result.consumed.insert(name.clone());
-                    }
-                    continue;
-                };
-                if let Some(&child) = owner.body.defs.get(name) {
-                    if !child.is_async
-                        && (body.consumed.contains(name)
-                            || !super::super::generators::yields(&child.body))
-                    {
-                        pending.push((child, Some(owner)));
-                    }
-                }
-            }
-        }
-        result
     }
 }

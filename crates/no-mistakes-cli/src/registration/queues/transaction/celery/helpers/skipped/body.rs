@@ -1,185 +1,172 @@
-mod assignment;
-mod calls;
-
+//! Treat every load as a possible cursor read, including inside nested scopes.
+//! Overlapping names may cost precision, but cannot hide an escaping value.
+use super::Writes;
 use ruff_python_ast::visitor::{self, Visitor};
-use ruff_python_ast::{Alias, CmpOp, Comprehension, Expr, ExprContext, Stmt, StmtFunctionDef};
-use ruff_text_size::{Ranged, TextSize};
-use std::collections::{BTreeMap, BTreeSet};
+use ruff_python_ast::{Expr, ExprContext, Stmt, StmtFunctionDef};
+use std::collections::BTreeSet;
 
 #[derive(Default)]
-pub(super) struct Body<'a> {
-    lazy: BTreeSet<TextSize>,
-    walked: BTreeSet<TextSize>,
-    aliases: BTreeMap<String, Vec<&'a Expr>>,
-    pub(super) reads: BTreeSet<String>,
-    pub(super) defs: BTreeMap<String, &'a StmtFunctionDef>,
-    pub(super) calls: BTreeSet<String>,
-    pub(super) consumed: BTreeSet<String>,
-    pub(super) shared: BTreeSet<String>,
-    pub(super) assigned: BTreeSet<String>,
-    pub(super) mutated: BTreeSet<String>,
+struct Uses {
+    exposed: BTreeSet<String>,
+    shared: BTreeSet<String>,
+    globals: BTreeSet<String>,
+    dynamic: bool,
 }
 
-impl<'ast> Body<'ast> {
-    // Resolve stored adapters only when read. Removing each alias from the
-    // work list bounds cycles and repeated references to the same input.
-    pub(super) fn follow_aliases(&mut self) {
-        let aliases = std::mem::take(&mut self.aliases);
-        // Preserve the kind of access across aliases. A read can advance a
-        // deferred cursor, but only a store or mutator changes other roots.
-        let mut mutations = BTreeSet::new();
-        let mut reads = BTreeSet::new();
-        loop {
-            let (name, write) = if let Some(name) = self.mutated.pop_first() {
-                (name, true)
-            } else if let Some(name) = self.reads.pop_first() {
-                (name, false)
-            } else {
-                break;
-            };
-            let seen = if write { &mut mutations } else { &mut reads };
-            if seen.insert(name.clone()) {
-                for value in aliases.get(&name).into_iter().flatten() {
-                    self.process(value, write);
+impl<'ast> Visitor<'ast> for Uses {
+    fn visit_stmt(&mut self, stmt: &'ast Stmt) {
+        match stmt {
+            Stmt::Nonlocal(n) => self.shared.extend(n.names.iter().map(ToString::to_string)),
+            Stmt::Global(n) => self.globals.extend(n.names.iter().map(ToString::to_string)),
+            Stmt::AugAssign(n) => {
+                // Ruff marks the target Store even though the operation reads it.
+                if let Expr::Name(name) = n.target.as_ref() {
+                    self.exposed.insert(name.id.to_string());
                 }
             }
+            _ => {}
         }
-        self.mutated = mutations;
-        self.reads = reads;
-        let mut calls = self.calls.clone();
-        while let Some(name) = calls.pop_first() {
-            for value in aliases.get(&name).into_iter().flatten() {
-                if let Expr::Name(n) = value {
-                    // A later use can consume an already visited alias.
-                    let consumed =
-                        self.consumed.contains(&name) && self.consumed.insert(n.id.to_string());
-                    if self.calls.insert(n.id.to_string()) || consumed {
-                        calls.insert(n.id.to_string());
-                    }
-                }
+        visitor::walk_stmt(self, stmt);
+    }
+
+    fn visit_expr(&mut self, expr: &'ast Expr) {
+        if let Expr::Name(n) = expr {
+            if n.ctx == ExprContext::Load {
+                self.exposed.insert(n.id.to_string());
+                self.dynamic |= matches!(n.id.as_str(), "locals" | "vars" | "exec" | "eval");
             }
         }
+        visitor::walk_expr(self, expr);
+    }
+}
+
+impl Uses {
+    // Only a direct assignment in the skipped function itself can prove
+    // privacy. Never transfer that proof to a child of the assigned value.
+    fn construction<'a>(&self, stmt: &'a Stmt) -> Option<&'a Expr> {
+        let Stmt::Assign(a) = stmt else { return None };
+        let [Expr::Name(n)] = a.targets.as_slice() else {
+            return None;
+        };
+        let Expr::Generator(g) = a.value.as_ref() else {
+            return None;
+        };
+        if self.dynamic
+            || self.exposed.contains(n.id.as_str())
+            || self.shared.contains(n.id.as_str())
+            || self.globals.contains(n.id.as_str())
+        {
+            return None;
+        }
+        Some(&g.generators.first()?.iter)
+    }
+}
+
+fn copied_name(stmt: &Stmt) -> Option<&str> {
+    let Stmt::Expr(e) = stmt else { return None };
+    let Expr::Call(c) = e.value.as_ref() else {
+        return None;
+    };
+    let Expr::Name(func) = c.func.as_ref() else {
+        return None;
+    };
+    let [Expr::Name(arg)] = c.arguments.args.as_ref() else {
+        return None;
+    };
+    (func.id.as_str() == "list" && c.arguments.keywords.is_empty()).then_some(arg.id.as_str())
+}
+
+impl Writes {
+    pub(super) fn scan(node: &StmtFunctionDef) -> Self {
+        let mut uses = Uses::default();
+        uses.visit_body(&node.body);
+        let mut writes = Self::default();
+        let local_list = super::super::lexical::declares(node, "list");
+        for stmt in &node.body {
+            if let Some(first) = uses.construction(stmt) {
+                // Construction evaluates the leftmost iterable immediately.
+                if !matches!(first, Expr::Name(_)) {
+                    writes.visit_expr(first);
+                }
+                continue;
+            }
+            if let Some(name) = copied_name(stmt).filter(|_| !local_list) {
+                writes.copies.insert(name.to_owned());
+                writes.reads.insert("list".to_owned());
+                continue;
+            }
+            writes.visit_stmt(stmt);
+        }
+        // A child nonlocal can refer to a local of the skipped helper.
+        // Global declarations always cross that boundary.
+        writes.assigned = uses.globals;
+        writes.assigned.extend(
+            uses.shared
+                .into_iter()
+                .filter(|name| !super::super::lexical::declares(node, name)),
+        );
+        writes
     }
 
-    fn read(&mut self, value: &'ast Expr) {
-        self.process(value, false);
-    }
-
-    fn process(&mut self, mut value: &'ast Expr, write: bool) {
+    fn mutate(&mut self, mut expr: &Expr) {
         loop {
-            match value {
+            match expr {
                 Expr::Name(n) => {
-                    let roots = if write {
-                        &mut self.mutated
-                    } else {
-                        &mut self.reads
-                    };
-                    roots.insert(n.id.to_string());
+                    self.mutated.insert(n.id.to_string());
                     return;
                 }
-                Expr::Attribute(a) => value = &a.value,
-                Expr::Subscript(s) => value = &s.value,
-                Expr::Call(c) => {
-                    if let Expr::Name(n) = c.func.as_ref() {
-                        self.consumed.insert(n.id.to_string());
-                        if let Some(inputs) = self.adapter_inputs(c, &n.id) {
-                            for input in inputs {
-                                self.read(input);
-                            }
-                        }
-                    }
-                    return;
-                }
-                Expr::Generator(_) => {
-                    if self.walked.insert(value.start()) {
-                        visitor::walk_expr(self, value);
-                    }
-                    return;
-                }
+                Expr::Attribute(a) => expr = &a.value,
+                Expr::Subscript(s) => expr = &s.value,
                 _ => return,
             }
         }
     }
 }
 
-impl<'ast> Visitor<'ast> for Body<'ast> {
-    fn visit_alias(&mut self, alias: &'ast Alias) {
-        let name = alias
-            .asname
-            .as_deref()
-            .unwrap_or_else(|| alias.name.split('.').next().unwrap_or_default());
-        self.assigned.insert(name.to_owned());
-    }
-
-    fn visit_comprehension(&mut self, c: &'ast Comprehension) {
-        self.read(&c.iter);
-        self.visit_expr(&c.iter);
-        for condition in &c.ifs {
-            self.visit_expr(condition);
-        }
-    }
-
+impl<'ast> Visitor<'ast> for Writes {
     fn visit_stmt(&mut self, stmt: &'ast Stmt) {
-        match stmt {
-            Stmt::Nonlocal(n) => self.shared.extend(n.names.iter().map(ToString::to_string)),
-            Stmt::Global(n) => self.shared.extend(n.names.iter().map(ToString::to_string)),
-            Stmt::FunctionDef(n) => {
-                self.defs.insert(n.name.to_string(), n);
-                self.assigned.insert(n.name.to_string());
-            }
-            Stmt::ClassDef(n) => {
-                self.assigned.insert(n.name.to_string());
-            }
-            Stmt::For(n) => {
-                self.read(&n.iter);
-                visitor::walk_stmt(self, stmt);
-            }
-            Stmt::Assign(n) => {
-                self.assignment(&n.targets, &n.value);
-                visitor::walk_stmt(self, stmt);
-            }
-            Stmt::AnnAssign(n) => {
-                if let Some(value) = &n.value {
-                    self.assignment(std::slice::from_ref(&*n.target), value);
-                }
-                visitor::walk_stmt(self, stmt);
-            }
-            _ => visitor::walk_stmt(self, stmt),
+        if let Stmt::AugAssign(a) = stmt {
+            self.mutate(&a.target);
         }
+        visitor::walk_stmt(self, stmt);
     }
 
     fn visit_expr(&mut self, expr: &'ast Expr) {
         match expr {
-            Expr::Lambda(_) => return,
-            Expr::Generator(g) if self.lazy.contains(&expr.start()) => {
-                if let Some(first) = g.generators.first() {
-                    self.visit_expr(&first.iter);
+            Expr::Name(n) if n.ctx == ExprContext::Load => {
+                self.reads.insert(n.id.to_string());
+            }
+            Expr::Attribute(a) if a.ctx != ExprContext::Load => self.mutate(&a.value),
+            Expr::Subscript(s) if s.ctx != ExprContext::Load => self.mutate(&s.value),
+            Expr::Call(call) => match call.func.as_ref() {
+                Expr::Attribute(a)
+                    if matches!(
+                        a.attr.as_str(),
+                        "append"
+                            | "extend"
+                            | "insert"
+                            | "remove"
+                            | "clear"
+                            | "pop"
+                            | "reverse"
+                            | "sort"
+                            | "update"
+                            | "__setitem__"
+                            | "__delitem__"
+                            | "__next__"
+                    ) =>
+                {
+                    self.mutate(&a.value)
                 }
-                return;
-            }
-            Expr::Generator(_) => return self.read(expr),
-            Expr::Name(n)
-                if n.ctx == ExprContext::Load
-                    && self.aliases.contains_key(n.id.as_str())
-                    && !self.lazy.contains(&expr.start()) =>
-            {
-                self.read(expr);
-            }
-            Expr::Starred(s) if s.ctx == ExprContext::Load => self.read(&s.value),
-            Expr::YieldFrom(y) => self.read(&y.value),
-            Expr::Compare(c) => {
-                for (op, rhs) in c.ops.iter().zip(c.comparators()) {
-                    if matches!(op, CmpOp::In | CmpOp::NotIn) {
-                        self.read(rhs);
+                Expr::Name(n)
+                    if matches!(n.id.as_str(), "list" | "tuple" | "next" | "set" | "sum") =>
+                {
+                    if let Some(arg) = call.arguments.args.first() {
+                        self.mutate(arg);
                     }
                 }
-            }
-            Expr::Name(n) if n.ctx != ExprContext::Load => {
-                self.assigned.insert(n.id.to_string());
-            }
-            Expr::Attribute(a) if a.ctx != ExprContext::Load => self.process(&a.value, true),
-            Expr::Subscript(s) if s.ctx != ExprContext::Load => self.process(&s.value, true),
-            Expr::Call(call) => self.call(call),
+                _ => {}
+            },
             _ => {}
         }
         visitor::walk_expr(self, expr);

@@ -22,7 +22,7 @@ impl Machine<'_> {
                 return None;
             }
             let mut paths = vec![path];
-            for element in elements {
+            for element in elements.iter() {
                 let mut next = Vec::new();
                 for mut path in paths {
                     if path.returned.is_some() {
@@ -67,7 +67,7 @@ pub(super) fn bounded_arrays(path: Path, name: &str, max: usize) -> Option<Vec<P
             .filter(|&len| nonempty.is_none_or(|known| known == (len != 0)))
             .map(|len| {
                 let mut branch = path.clone();
-                branch.bind(name, Val::Arr(vec![Val::Scalar; len]));
+                branch.bind(name, Val::Arr(vec![Val::Scalar; len].into()));
                 branch
             })
             .collect(),

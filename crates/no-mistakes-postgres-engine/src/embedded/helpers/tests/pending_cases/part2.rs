@@ -77,13 +77,16 @@ fn imported_helper_arguments_accept_shallow_values_and_reject_untracked_shapes()
         vec![
             SiteArg::Undefined,
             SiteArg::Scalar,
-            SiteArg::Array(vec![
-                SiteArg::Scalar,
-                SiteArg::Bool(true),
-                SiteArg::Null,
-                SiteArg::Undefined,
-            ]),
-            SiteArg::Object(vec![("id".into(), SiteArg::Scalar)]),
+            SiteArg::Array(
+                vec![
+                    SiteArg::Scalar,
+                    SiteArg::Bool(true),
+                    SiteArg::Null,
+                    SiteArg::Undefined,
+                ]
+                .into()
+            ),
+            SiteArg::Object(vec![("id".into(), SiteArg::Scalar)].into()),
         ]
     );
     // Builders in containers, nested containers, spread, computed/numeric keys,

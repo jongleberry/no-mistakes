@@ -80,6 +80,16 @@ fn bun_mock_order() {
                 ".no-mistakes.yml",
             ),
             c(
+                "static_unrelated_call",
+                "test-no-unmocked-dynamic-imports/fixture/bun-static-unrelated-call",
+                ".no-mistakes.yml",
+            ),
+            c(
+                "static_wrapper",
+                "test-no-unmocked-dynamic-imports/fixture/bun-static-wrapper",
+                ".no-mistakes.yml",
+            ),
+            c(
                 "static_async_order",
                 "test-no-unmocked-dynamic-imports/fixture/bun-static-async-order",
                 ".no-mistakes.yml",

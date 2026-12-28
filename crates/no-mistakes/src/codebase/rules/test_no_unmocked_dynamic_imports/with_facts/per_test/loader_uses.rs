@@ -2,6 +2,7 @@ use super::super::super::{
     ast,
     runtime::{runtime_deps_excluding_mocks, Runtime},
 };
+use super::loader_relevance::ResolvedLoader;
 use super::{DepGraph, HashSet, Path, PathBuf};
 type Positions = Vec<(u32, u32)>;
 
@@ -74,9 +75,9 @@ pub(super) fn initializers(
 ) -> std::collections::HashMap<PathBuf, bool> {
     let mut initialized = std::collections::HashMap::new();
     for call in calls.iter().filter(|call| call.initializer) {
-        for path in resolve_use(graph, shared, visible_files, mocks, call) {
+        for loader in resolve_use(graph, shared, visible_files, mocks, call) {
             initialized
-                .entry(path)
+                .entry(loader.file)
                 .and_modify(|uncertain| *uncertain &= call.timing_uncertain)
                 .or_insert(call.timing_uncertain);
         }
@@ -93,7 +94,11 @@ pub(super) fn invocations(
 ) -> HashSet<PathBuf> {
     let mut invoked = HashSet::new();
     for call in calls {
-        invoked.extend(resolve_use(graph, shared, visible_files, mocks, call));
+        invoked.extend(
+            resolve_use(graph, shared, visible_files, mocks, call)
+                .into_iter()
+                .map(|loader| loader.file),
+        );
     }
     invoked
 }
@@ -104,14 +109,15 @@ fn resolve_use(
     visible_files: &crate::fx::PathSet,
     mocks: &HashSet<PathBuf>,
     call: &LoaderUse,
-) -> Vec<PathBuf> {
+) -> Vec<ResolvedLoader> {
     let Some(loader) = graph.resolved_import_file(&call.source, &call.specifier) else {
         return Vec::new();
     };
     let mut seen = HashSet::new();
     exported_loader(graph, shared, loader, &call.name, &mut seen)
         .into_iter()
-        .filter(|path| visible_files.contains(path) && !mocks.contains(path))
+        .filter(|loader| visible_files.contains(&loader.file) && !mocks.contains(&loader.file))
+        .filter(|loader| super::loader_relevance::loader_relevant(shared, loader))
         .collect()
 }
 
@@ -121,12 +127,12 @@ fn exported_loader(
     file: &Path,
     name: &str,
     seen: &mut HashSet<(PathBuf, String)>,
-) -> Vec<PathBuf> {
+) -> Vec<ResolvedLoader> {
     if name == "*" || !seen.insert((file.to_path_buf(), name.to_string())) {
-        return vec![file.to_path_buf()];
+        return vec![unresolved(file)];
     }
     let Some(facts) = shared.ts.get(file) else {
-        return vec![file.to_path_buf()];
+        return vec![unresolved(file)];
     };
     let facts = &facts.ts;
     let mut resolved = Vec::new();
@@ -153,7 +159,10 @@ fn exported_loader(
                 continue;
             }
         }
-        resolved.push(file.to_path_buf());
+        resolved.push(ResolvedLoader {
+            file: file.to_path_buf(),
+            local: Some(export.local.clone()),
+        });
     }
     if !exact {
         for specifier in &facts.star_reexport_specifiers {
@@ -163,9 +172,16 @@ fn exported_loader(
         }
     }
     if resolved.is_empty() {
-        resolved.push(file.to_path_buf());
+        resolved.push(unresolved(file));
     }
-    resolved.sort();
+    resolved.sort_by(|a, b| (&a.file, &a.local).cmp(&(&b.file, &b.local)));
     resolved.dedup();
     resolved
+}
+
+fn unresolved(file: &Path) -> ResolvedLoader {
+    ResolvedLoader {
+        file: file.to_path_buf(),
+        local: None,
+    }
 }

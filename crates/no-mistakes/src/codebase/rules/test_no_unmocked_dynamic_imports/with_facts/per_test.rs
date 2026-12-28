@@ -14,6 +14,7 @@ use std::sync::Arc;
 
 mod delayed_coverage;
 pub(super) mod helper_mocks;
+mod loader_relevance;
 mod loader_uses;
 
 pub(super) struct Request<'a> {

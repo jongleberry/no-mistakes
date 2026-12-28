@@ -11,6 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: $/.github/actions/color
+      - uses: $/.github/actions/./color
   dot:
     uses: ./.github/workflows/child.yml
   dot-color:

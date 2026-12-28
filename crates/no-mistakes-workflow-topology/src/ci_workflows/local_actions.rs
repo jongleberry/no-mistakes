@@ -93,7 +93,7 @@ fn collect_local_uses(value: &Value, uses: &mut Vec<String>) {
     }
 }
 
-fn local_use_relative(uses: &str) -> Option<String> {
+pub(crate) fn local_use_relative(uses: &str) -> Option<String> {
     let uses =
         no_mistakes_invocation::RepoPath::slash_portable_display(std::path::Path::new(uses.trim()));
     let rest = crate::local_target(&uses)?;

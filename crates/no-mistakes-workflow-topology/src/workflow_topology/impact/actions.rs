@@ -38,7 +38,7 @@ pub(super) fn action_job_users(
                 step.uses
                     .as_deref()
                     .and_then(action_path)
-                    .is_some_and(|path| impacted.contains(path))
+                    .is_some_and(|path| impacted.contains(&path))
             })
         })
         .map(|job| job.id.clone())
@@ -73,7 +73,7 @@ fn collect_uses(value: &serde_yaml::Value, uses: &mut BTreeSet<String>) {
             for (key, value) in map {
                 if key.as_str() == Some("uses") {
                     if let Some(action) = value.as_str().and_then(action_path) {
-                        uses.insert(action.to_owned());
+                        uses.insert(action);
                     }
                 }
                 collect_uses(value, uses);
@@ -111,6 +111,6 @@ pub(super) fn action_descriptors_for_path(
     result
 }
 
-pub(super) fn action_path(uses: &str) -> Option<&str> {
-    crate::local_target(uses).map(|path| path.trim_start_matches("./").trim_end_matches('/'))
+pub(super) fn action_path(uses: &str) -> Option<String> {
+    crate::ci_workflows::local_actions::local_use_relative(uses)
 }

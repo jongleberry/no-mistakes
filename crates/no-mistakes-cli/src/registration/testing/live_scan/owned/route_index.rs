@@ -161,8 +161,6 @@ fn forms(path: &Path) -> Vec<PathBuf> {
 #[path = "route_hit.rs"]
 mod hit;
 use hit::push;
-#[cfg(test)]
-pub(super) use hit::specifier_line;
 pub(super) use hit::{load_kinds, site_import_kind, specifier_line_for_kind};
 
 #[cfg(test)]

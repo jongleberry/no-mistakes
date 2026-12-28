@@ -1,4 +1,5 @@
-use super::{specifier_line, RouteHit};
+use super::hit::specifier_line;
+use super::RouteHit;
 use no_mistakes_core::codebase::ts_resolver::normalize_path;
 use no_mistakes_core::codebase::ts_source::module_facts::arguments::{
     PathProvenance, RouteKind, RouteSite,

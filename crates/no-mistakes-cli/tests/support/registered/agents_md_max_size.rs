@@ -315,3 +315,35 @@ fn run_all_includes_filesystem_rule_advisories() {
             && finding.message.contains("8 remaining")
     }));
 }
+
+#[test]
+fn nonadopting_low_preserves_a_real_filesystem_finding_and_warns() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/rule-analysis-policy/fixture");
+    let report = |effort| {
+        check_runner::run_all_with_options(
+            root.clone(),
+            Some("nonadopter-agents.yml".into()),
+            None,
+            false,
+            false,
+            check_runner::AnalysisOptions {
+                effort,
+                include_sql_verdicts: false,
+                ..Default::default()
+            },
+        )
+        .unwrap()
+    };
+    let default = report(None);
+    assert_eq!(default.rules.len(), 1, "{:?}", default.rules);
+    assert_eq!(default.rules[0].rule, AGENTS_MD_MAX_SIZE);
+    let low = report(Some(no_mistakes::config::v2::Effort::Low));
+    assert_eq!(low.warnings, ["agents-md-max-size: requested effort low; effective effort max because this rule has no low implementation"]);
+    assert!(low.analysis_fallbacks.is_empty());
+    let mut default_json = check_runner::json_value(&default);
+    let mut low_json = check_runner::json_value(&low);
+    default_json.as_object_mut().unwrap().remove("warnings");
+    low_json.as_object_mut().unwrap().remove("warnings");
+    assert_eq!(low_json, default_json);
+}

@@ -248,6 +248,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "src/distinct.ts",
+          "line": 3,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter owner.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/distinct.ts",
+          "line": 31,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter owner.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(",
+          "target": "missing-canonical-order"
+        },
+        {
           "file": "src/reject.ts",
           "line": 15,
           "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter owner.id ASC NULLS LAST",

@@ -8,6 +8,12 @@ use oxc_ast::ast::Expression;
 /// independent choices reach it. Past it, the layers are joined instead.
 const MAX_CONFIGURATIONS: usize = 64;
 
+pub(in super::super) enum RetryOverride {
+    Absent,
+    Proven,
+    Uncertain,
+}
+
 /// The configurations that a config can evaluate to, one for each branch of a
 /// choice. None are left when every one needs opposite branches of a condition.
 #[derive(Clone)]
@@ -127,6 +133,48 @@ impl<'ast> Collector<'_, 'ast> {
             }));
         }
         combined
+    }
+
+    /// Whether the configurations prove that `retry` is always set, never set,
+    /// or neither. A readable literal key proves the setting even when its
+    /// count cannot be verified; an unread part that may add or replace the key
+    /// makes the override uncertain.
+    pub(in super::super) fn retry_override(
+        &mut self,
+        configs: Configs<'ast>,
+        choices: &Choices<'ast>,
+    ) -> RetryOverride {
+        let configs = self.within_choices(configs, choices);
+        let mut absent = false;
+        let mut proven = false;
+        let mut uncertain = false;
+        for config in &configs.0 {
+            let settings: Vec<_> = self
+                .config_settings(config, "retry")
+                .into_iter()
+                .filter(|setting| self.choices_feasible(&setting.choices))
+                .collect();
+            if !config.unread(self, "retry").is_empty()
+                || settings.len() > 1
+                || settings.iter().any(|setting| !setting.certain)
+            {
+                uncertain = true;
+            } else if settings.is_empty() {
+                absent = true;
+            } else {
+                proven = true;
+            }
+            for setting in settings {
+                self.setting_retry("Bun retry", setting, None);
+            }
+        }
+        if uncertain || (absent && proven) || (!absent && !proven) {
+            RetryOverride::Uncertain
+        } else if proven {
+            RetryOverride::Proven
+        } else {
+            RetryOverride::Absent
+        }
     }
 }
 

@@ -22,6 +22,9 @@ pub struct SqlTagNames {
     /// `trustedSqlTags` imports, under the file's local names.
     imported: HashSet<String>,
     member_roots: HashSet<String>,
+    /// A relative import or SQL module export may produce a fragment when
+    /// tagged. This never grants trust to read its template as SQL.
+    pub(in crate::embedded) possible_tags: HashSet<String>,
     shadows_string: bool,
     raw: HashSet<String>,
     template_strings: HashSet<String>,

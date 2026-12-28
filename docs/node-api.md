@@ -1,5 +1,9 @@
 # Node/N-API Guide
 
+Async `check()` and the check report in `analyzeProject()` both report inherited
+Bun retry defaults at the setting in `bunfig.toml` for
+[`test-no-retries`](rules/test-no-retries.md).
+
 The async [`fetches()`](cli/fetches.md) report includes calls behind rendered
 React lazy components with fixed imports. For a proven string constant, the
 call keeps the argument in `rawPath` and the resolved URL in `path`.
@@ -7,7 +11,9 @@ call keeps the argument in `rawPath` and the resolved URL in `path`.
 The async `importers()` result counts literal loads and TypeScript import type
 expressions in `directImporters`. Computed paths can leave `partial` true.
 The corresponding `dependencies()` and `dependents()` traversals identify
-uncertain callers with a `computed-import` diagnostic.
+uncertain callers with a `computed-import` diagnostic. An
+`omitted-server-route` diagnostic identifies a registration whose public
+path is unknown. Its `candidates` list names the affected handler files.
 
 `importers()`, `exportsOf()`, `deadExports()` and `callSites()` resolve callers
 with the nested project's `baseUrl` and effective `paths`. Mapped files can
@@ -228,6 +234,13 @@ executing SQL or caller code. It accepts the rule's trigger exceptions
 returns `PostgresIdempotentInsertReport` (`{ findings, advisories, diagnostics }`)
 with source attribution and explicit `PostgresIdempotentInsertDiagnostic`
 entries for SQL that cannot be parsed.
+
+The asynchronous `serverRouteList()`, `serverRouteEdges()` and
+`serverRouteRelated()` return arrays by default. With `includeDiagnostics: true`,
+the list returns `ServerRouteListReport` and the two graph queries return
+`ServerRouteEdgesReport`. Each pairs the selected rows with the same warnings
+the CLI prints, so callers can distinguish an empty result from missing
+routes caused by an unresolved mount.
 
 `serverRoutes()`, `serverRouteList()` and `serverRouteEdges()` follow mounted
 Hono constructor chains. `serverContracts()` includes query keys read by named

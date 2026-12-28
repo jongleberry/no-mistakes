@@ -113,6 +113,7 @@ pub(super) fn collect_swift_edges(
     };
     collect_swift_edges_with_facts(
         SwiftEdgeInputs {
+            route_projection: Default::default(),
             root,
             tsconfig,
             tsconfig_catalog: None,

@@ -1,0 +1,7 @@
+const SEND = "send";
+
+export default async function process(job) {
+  const { id } = job.data;
+  if (job.name === SEND) return handle(job.data);
+  return save(id);
+}

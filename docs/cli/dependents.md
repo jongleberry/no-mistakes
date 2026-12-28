@@ -1,5 +1,9 @@
 # `no-mistakes dependents`
 
+When a Fastify prefix is unknown, `omitted-server-route` identifies the
+registration that prevented matching callers to a handler. An empty result
+then cannot rule out clients of that handler.
+
 When a computed module path could change the answer, the traversal is partial.
 The `computed-import` diagnostic names the caller. The file list includes only
 known edges, so an empty list with this warning cannot rule out a dependency.

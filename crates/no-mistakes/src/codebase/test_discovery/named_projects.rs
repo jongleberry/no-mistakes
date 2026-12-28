@@ -87,8 +87,7 @@ impl NamedProjects {
         );
         let (projects, unresolved) = with_unresolved_vitest_projects(|| {
             if runner != TestRunner::Playwright
-                || !config
-                    .rule_configured(no_mistakes_rules_testing::vitest_project_mapping::RULE_ID)
+                || !config.rule_configured(no_mistakes_testing_engine::ids::VITEST_PROJECT_MAPPING)
             {
                 return projects::runner_projects_lossy_from_visible(
                     root, config, runner, visible, tsconfig,

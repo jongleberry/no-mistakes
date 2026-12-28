@@ -60,7 +60,12 @@ fn specs_reaching_navigation(modules: &Navigations<'_>, specs: &[PathBuf]) -> Ve
         imports: true,
         ..Default::default()
     };
-    if modules.lowering.is_none() || !modules.facts.covers_ts_fact_plan(required_facts) {
+    // Import facts flag .goto, but a configured helper can navigate entirely
+    // inside an external package. Only reached calls count in the evaluator.
+    if !modules.navigation_helpers().is_empty()
+        || modules.lowering.is_none()
+        || !modules.facts.covers_ts_fact_plan(required_facts)
+    {
         return (0..specs.len()).collect();
     }
     let mut visited: FxHashSet<PathBuf> = fx_set();

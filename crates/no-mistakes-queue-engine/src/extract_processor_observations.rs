@@ -1,3 +1,4 @@
+use super::work::{logging, Logging};
 use super::{mark_uncertain, QueueVisitor};
 use oxc_ast::ast::{BindingPattern, CallExpression, Expression, FormalParameters};
 use oxc_span::GetSpan;
@@ -21,18 +22,38 @@ pub(crate) fn note_return(visitor: &mut QueueVisitor<'_>, value: Option<&Express
 }
 
 pub(crate) fn note_log(visitor: &mut QueueVisitor<'_>, call: &CallExpression<'_>) {
-    let Expression::StaticMemberExpression(member) = &call.callee else {
+    if visitor.job_frames.is_empty() {
+        return;
+    }
+    let Some(mut kind) = logging(visitor, call) else {
         return;
     };
-    if member.property.name == "log"
-        && matches!(&member.object, Expression::Identifier(id) if id.name == "console"
-            && crate::extract_job_id::referenced_symbol(visitor, id).is_none())
-    {
-        for arg in &call.arguments {
-            if let Some(value) = arg.as_expression() {
-                observe_name(visitor, value);
+    for value in call.arguments.iter().filter_map(|arg| arg.as_expression()) {
+        let value = value.get_inner_expression();
+        if matches!(kind, Logging::Known) {
+            observe_name(visitor, value);
+            if visitor.tracks_job_object(value) {
+                visitor.workers.observations.insert(value.span().start);
+                visitor
+                    .workers
+                    .work
+                    .whole_job_logs
+                    .extend(visitor.function_stack.last().copied());
             }
+        } else if visitor.tracks_job_object(value) {
+            kind = Logging::Ambiguous;
         }
+    }
+    visitor.workers.work.logs.insert(call.span.end, kind);
+}
+
+// Without a name filter, suppressing a whole-job escape would invent a
+// wildcard worker. Concise arrows have no statement body to evaluate.
+pub(crate) fn finish_logging(visitor: &mut QueueVisitor<'_>) {
+    if visitor.function_stack.last().is_some_and(|id| {
+        visitor.workers.work.whole_job_logs.contains(id) && !visitor.dispatch_scopes.contains(id)
+    }) {
+        mark_uncertain(visitor);
     }
 }
 

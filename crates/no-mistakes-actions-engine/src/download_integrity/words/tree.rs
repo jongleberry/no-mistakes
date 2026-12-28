@@ -3,6 +3,7 @@ use crate::mask::mask_github_expressions;
 use std::ops::Range;
 use tree_sitter::{Node, Parser};
 
+mod branch;
 mod functions;
 mod heredoc;
 #[cfg(test)]
@@ -186,7 +187,7 @@ impl<'a> Walker<'a> {
         let mut command = Command {
             anchor: self.char_offset(node.start_byte()),
             shell_end: self.shell_end,
-            conditional: functions::conditional(node),
+            conditional_end: branch::end(node).map(|byte| self.char_offset(byte)),
             dynamic,
             pipeline,
             pipes_to_next,

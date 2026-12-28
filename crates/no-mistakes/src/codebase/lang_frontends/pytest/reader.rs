@@ -27,6 +27,7 @@ impl Reader {
         };
         let mut scope = Scope::default();
         for stmt in &module.body {
+            reader.facts.receivers.factory(stmt);
             match (kind, stmt) {
                 (Kind::Conftest, _) => reader.provider(stmt, false, &mut scope),
                 (_, Stmt::ClassDef(class)) if is_test_class(class) => reader.class(class),
@@ -56,19 +57,16 @@ impl Reader {
 
     fn class(&mut self, class: &StmtClassDef) {
         let mut scope = Scope {
-            direct_monkeypatch: expressions(&class.decorator_list)
-                .any(|mark| self.names.direct_monkeypatch(mark)),
+            direct_params: expressions(&class.decorator_list)
+                .flat_map(|mark| self.names.direct_params(mark))
+                .collect(),
             ..Default::default()
         };
         self.marks(expressions(&class.decorator_list), &mut scope);
         for stmt in &class.body {
             self.member(stmt, true, &mut scope);
-        }
-        if scope.direct_monkeypatch || scope.definitions.contains_key("monkeypatch") {
-            for stmt in &class.body {
-                if let Stmt::FunctionDef(method) = stmt {
-                    scope.overridden.insert(method.name.range.start().to_u32());
-                }
+            if let Stmt::FunctionDef(method) = stmt {
+                scope.methods.insert(method.name.range.start().to_u32());
             }
         }
         self.facts.classes.push(scope);
@@ -91,8 +89,9 @@ impl Reader {
             _ => return,
         };
         if matches!(target, Some(Expr::Name(name)) if name.id.as_str() == "pytestmark") {
-            scope.direct_monkeypatch |=
-                value.is_some_and(|expr| self.names.direct_monkeypatch(expr));
+            if let Some(expr) = value {
+                scope.direct_params.extend(self.names.direct_params(expr));
+            }
             match value {
                 Some(Expr::List(marks)) => self.marks(marks.elts.iter(), scope),
                 Some(Expr::Tuple(marks)) => self.marks(marks.elts.iter(), scope),
@@ -121,6 +120,9 @@ impl Reader {
             scope.dynamic_name = true;
             return;
         };
+        if !method {
+            self.facts.receivers.fixture(&name, function);
+        }
         match declared.autouse {
             Some(true) => {
                 scope.autouse.insert(name.clone());

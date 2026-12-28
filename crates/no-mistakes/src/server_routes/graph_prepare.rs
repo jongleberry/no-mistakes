@@ -48,6 +48,7 @@ pub fn prepare_analysis_with_config(
             crate::codebase::ts_source::facts::TsFactPlan {
                 route_refs: true,
                 server_routes: true,
+                imports: true,
                 ..Default::default()
             },
             &fact_context,
@@ -156,4 +157,15 @@ fn empty_tsconfig(root: &Path) -> TsConfig {
         paths: Vec::new(),
         base_url: None,
     }
+}
+
+pub(super) fn build_filter(filters: &[String]) -> anyhow::Result<Option<GlobSet>> {
+    if filters.is_empty() {
+        return Ok(None);
+    }
+    let mut builder = GlobSetBuilder::new();
+    for filter in filters {
+        builder.add(GlobBuilder::new(filter).literal_separator(false).build()?);
+    }
+    Ok(Some(builder.build()?))
 }

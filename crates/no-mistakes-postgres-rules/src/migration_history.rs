@@ -90,11 +90,11 @@ impl MigrationHistory {
         file: &str,
         key: &no_mistakes_postgres_sql::SqlForeignKeyMetadata,
     ) -> bool {
-        key.conditional_addition.is_some_and(|id| {
+        key.conditional_addition.as_ref().is_some_and(|id| {
             self.state
                 .skipped_additions
                 .get(file)
-                .is_some_and(|skips| skips.contains(&id))
+                .is_some_and(|skips| skips.contains(id))
         })
     }
 

@@ -17,7 +17,10 @@ fn every_readable_arm_supplies_its_own_targets() {
                     let file = format!("{name}.ts");
                     let arms = [left, right];
                     if arms.contains(&'x') {
-                        warnings.push(file.clone());
+                        warnings.push((file.clone(), DiagnosticKind::ProcessorWarning));
+                        if !arms.contains(&'u') && !arms.contains(&'l') {
+                            warnings.push((file.clone(), DiagnosticKind::CheckAbstention));
+                        }
                     }
                     for job in ["send-email", "send-digest", "send-invoice"] {
                         let mut matched = false;
@@ -51,10 +54,7 @@ fn every_readable_arm_supplies_its_own_targets() {
     let mut warned: Vec<_> = report
         .diagnostics
         .into_iter()
-        .map(|d| {
-            assert_eq!(d.kind, DiagnosticKind::ProcessorWarning);
-            d.file
-        })
+        .map(|d| (d.file, d.kind))
         .collect();
     warned.sort();
     warnings.sort();

@@ -81,7 +81,10 @@ impl<'ast> Collector<'_, 'ast> {
         }
         // A spread copies data properties, even when they came from another
         // spread. Keep rejecting accessors and custom prototypes.
-        let source = self.config_member(expr).map_or(expr, |(_, value)| value);
+        let source = self.literal_member_value(expr).unwrap_or(expr);
+        if matches!(source, Expression::ArrayExpression(_)) {
+            return true;
+        }
         if let Expression::ObjectExpression(obj) = unwrap_ts_wrappers(self.resolve_const(source)) {
             return self
                 .read_constants

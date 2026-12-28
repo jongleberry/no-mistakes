@@ -1,20 +1,14 @@
-use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
+use super::rule_set::{IncompleteFailure, PolicySourceAccess};
 use crate::codebase::check_outcome::CheckFailure;
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-pub(in crate::codebase::rules) use no_mistakes_rules_testing::vitest_project_policy::options;
-pub use no_mistakes_rules_testing::vitest_project_policy::RULE_ID;
-use no_mistakes_rules_testing::vitest_project_policy::{
-    evaluate_application, IncompleteFailure, Options, PolicySourceParser,
-};
+pub use no_mistakes_testing_engine::ids::VITEST_PROJECT_POLICY as RULE_ID;
 use oxc_ast::ast::Program;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod tests;
 
 pub use crate::codebase::testing_analysis::vitest_policy::Diagnostics;
 
@@ -23,7 +17,7 @@ struct SourceStoreParser<'a> {
     programs: crate::ast::ParsedProgramCache,
 }
 
-impl PolicySourceParser for SourceStoreParser<'_> {
+impl PolicySourceAccess for SourceStoreParser<'_> {
     fn read_lossy(&self, path: &Path) -> Option<Arc<str>> {
         // `lexical_policy::Reader` turns `None` into an opaque module (`IncompleteFailure`).
         // ast-grep-ignore: no-discarded-source-read
@@ -36,18 +30,22 @@ impl PolicySourceParser for SourceStoreParser<'_> {
         self.sources.read_path(path).ok()
     }
 
-    fn with_parsed_program<R>(
+    fn with_parsed_program_raw(
         &self,
         path: &Path,
         source: Arc<str>,
-        f: impl FnOnce(&Program<'_>, &str) -> R,
-    ) -> Option<R> {
+        f: &mut dyn FnMut(&Program<'_>, &str),
+    ) -> bool {
         let text = source.clone();
         crate::codebase::analysis_session::package_mode::with_commonjs_package_mode(
             self.sources,
             path,
             &text,
-            || self.programs.with_program(path, source, f).ok(),
+            || {
+                self.programs
+                    .with_program(path, source, |p, s| f(p, s))
+                    .is_ok()
+            },
         )
     }
 }
@@ -68,6 +66,7 @@ pub fn diagnostics_with_files_and_sources(
     sources: &SourceStore,
     defer_suppression: bool,
 ) -> Result<Diagnostics> {
+    let hooks = &super::rule_set::testing().vitest_project_policy;
     crate::ast::with_request_parse_cache(|| {
         let normalized_root = crate::codebase::ts_source::normalize_discovery_path(root);
         let root = normalized_root.as_path();
@@ -77,11 +76,12 @@ pub fn diagnostics_with_files_and_sources(
         };
         let mut output = Diagnostics::default();
         for rule in config.rule_applications(RULE_ID) {
-            let options: Options = rule.try_rule_options()?;
-            options.validate()?;
+            let opts: no_mistakes_testing_engine::vitest_project_policy::Options =
+                rule.try_rule_options()?;
+            opts.validate()?;
             let path = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
                 root,
-                Path::new(&options.config),
+                Path::new(&opts.config),
             ));
             let (selected, _) = super::selected_rule_files_with_roots(
                 root,
@@ -93,14 +93,20 @@ pub fn diagnostics_with_files_and_sources(
             if !selected.contains(&path) || !path_filter.is_match(&path) {
                 continue;
             }
-            let allowed = options.source_paths(root, &path, files)?;
+            let allowed = opts.source_paths(root, &path, files)?;
             let declaration_paths = allowed
                 .iter()
                 .filter(|path| path_filter.is_match(path))
                 .cloned()
                 .collect::<Vec<_>>();
-            let mut application =
-                evaluate_application(root, &options, &path, allowed, &declaration_paths, &parser);
+            let mut application = (hooks.evaluate_application)(
+                root,
+                rule,
+                &path,
+                allowed,
+                &declaration_paths,
+                &parser,
+            )?;
             application.incomplete.retain(|failure| {
                 !failure.file.as_ref().is_some_and(|file| {
                     no_mistakes_rule_kernel::source_access::reread_source(
@@ -121,7 +127,8 @@ pub fn diagnostics_with_files_and_sources(
             }
             if let Some(message) = &rule.message {
                 for finding in &mut application.findings {
-                    finding.message = with_message(Some(message), std::mem::take(&mut finding.message));
+                    finding.message =
+                        with_message(Some(message), std::mem::take(&mut finding.message));
                 }
             }
             for (failure, files) in application.analysis_gaps {
@@ -165,7 +172,8 @@ pub fn check_with_files_and_sources(
     Ok(output.findings)
 }
 
-pub(crate) fn check_with_files(
+#[doc(hidden)]
+pub fn check_with_files(
     root: &Path,
     config: &NoMistakesConfig,
     files: &[PathBuf],

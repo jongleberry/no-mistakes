@@ -59,12 +59,24 @@ fn domain_reports() -> Vec<(SeparateCall, Value)> {
             json!({"type": "serverRouteList"}),
         ),
         (
+            crate::server_route_list_json_impl,
+            json!({"type": "serverRouteList", "includeDiagnostics": true}),
+        ),
+        (
             crate::server_route_edges_json_impl,
             json!({"type": "serverRouteEdges"}),
         ),
         (
+            crate::server_route_edges_json_impl,
+            json!({"type": "serverRouteEdges", "includeDiagnostics": true}),
+        ),
+        (
             crate::server_route_related_json_impl,
             json!({"type": "serverRouteRelated", "roots": [server], "direction": "deps"}),
+        ),
+        (
+            crate::server_route_related_json_impl,
+            json!({"type": "serverRouteRelated", "roots": [server], "direction": "deps", "includeDiagnostics": true}),
         ),
         (
             crate::server_contracts_json_impl,

@@ -12,6 +12,7 @@ pub(super) struct Stdout {
 impl Stdout {
     pub(super) fn observe(&mut self, command: &Command) {
         let until = command.shell_end.unwrap_or(usize::MAX);
+        self.definite_until = self.definite_until.max(command.definite_until.min(until));
         match command.redirects_shell {
             Redirect::None => {}
             Redirect::Definite => self.definite_until = self.definite_until.max(until),

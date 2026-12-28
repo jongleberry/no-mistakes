@@ -27,9 +27,9 @@ fn answered_files<'a>(nodes: [&'a [NodeId]; 2], entries: &'a [graph::NodeEntry])
         .collect()
 }
 
-/// The unreadable launches and undecided Rust names that can change this answer.
-/// Each follows the relationship whose edge it stands in for: a launch
-/// `process`, a name `rust-use`.
+/// Unreadable launches, undecided Rust names and omitted server routes can
+/// change the answer. Each follows its missing edge kind (`process`,
+/// `rust-use`, or `route-ref` and `http-call` for routes).
 fn graph_gap_diagnostics(
     use_symbols: bool,
     shared: &SharedTraversalContext,
@@ -42,8 +42,13 @@ fn graph_gap_diagnostics(
     let wants = |kind| allowed.is_none_or(|kinds| kinds.contains(&kind));
     let (launches, names) = (wants(EdgeKind::ProcessSpawn), wants(EdgeKind::RustUse));
     let mut diagnostics = Vec::new();
-    if launches || names {
+    let routes = wants(EdgeKind::RouteRef) || wants(EdgeKind::HttpCall);
+    if launches || names || routes {
         let graph = report_graph(use_symbols, shared, allowed)?;
+        if routes && !graph.route_omissions().is_empty() {
+            let answered = answered_files([roots, before], entries);
+            diagnostics.extend(graph.route_diagnostics(&answered, matches!(direction, Direction::Deps), wants));
+        }
         if launches {
             // For dependencies, only what the report keeps starts a launch.
             let reached = match direction {

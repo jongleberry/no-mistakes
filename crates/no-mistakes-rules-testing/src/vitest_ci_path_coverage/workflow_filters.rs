@@ -10,22 +10,14 @@ use super::{
     RuleFinding, RULE_ID,
 };
 use no_mistakes_rule_kernel::source_access::RuleSources;
+pub use no_mistakes_testing_engine::vitest_ci_path_coverage::WorkflowSelector;
 use no_mistakes_workflow_topology::ci_workflows::{ParsedWorkflowSet, WorkflowDocumentErrorKind};
-use serde::Deserialize;
 use std::path::Path;
 use triggers::WorkflowTriggers;
 pub use triggers::{InvalidTriggerGlob, UnknownCaller};
 
 #[cfg(test)]
 mod tests;
-
-#[derive(Clone, Deserialize, Default)]
-#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
-pub struct WorkflowSelector {
-    pub path: String,
-    pub job: String,
-    pub step_id: String,
-}
 
 #[derive(Debug)]
 pub struct CiFilter {

@@ -23,6 +23,7 @@ fn collect_native_to_ts_http_edges(
     use crate::codebase::ts_routes::matcher;
 
     let ts_routes = swift_typed_route_defs(&SwiftRouteDefInputs {
+        route_projection: inputs.route_projection.clone(),
         root: inputs.root,
         tsconfig: inputs.tsconfig,
         tsconfig_catalog: inputs.tsconfig_catalog,
@@ -31,6 +32,11 @@ fn collect_native_to_ts_http_edges(
         ts_facts,
         session,
     });
+    if inputs.route_projection.incomplete() {
+        for caller in native_files.iter().filter(|file| !file.call_facts.is_empty()) {
+            inputs.route_projection.client(caller.path, EdgeKind::HttpCall);
+        }
+    }
     if ts_routes.is_empty() {
         return Vec::new();
     }

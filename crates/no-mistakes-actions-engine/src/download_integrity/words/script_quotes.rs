@@ -15,6 +15,11 @@ pub struct ScriptQuotes {
     /// An expansion between the script's own double quotes.
     inside: bool,
     outside: bool,
+    /// Bytes from unquoted command substitutions and possibly empty special
+    /// parameters outside the named parameter spans.
+    pub(super) substitution_bytes: usize,
+    /// Empty quotes preserve an argument even when adjacent expansions vanish.
+    pub(super) empty_fragment: bool,
 }
 
 impl ScriptQuotes {

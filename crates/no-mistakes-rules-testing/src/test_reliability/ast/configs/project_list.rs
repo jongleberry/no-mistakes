@@ -97,7 +97,14 @@ impl<'reader, 'scope, 'ast> ProjectList<'reader, 'scope, 'ast> {
 
     fn element(&mut self, element: &'ast ArrayExpressionElement<'ast>) {
         if let ArrayExpressionElement::SpreadElement(spread) = element {
-            self.value(&spread.argument);
+            let argument = &spread.argument;
+            if let Some(list) = self.reader.literal_member_value(argument) {
+                if !self.reader.reads_changed(argument) {
+                    self.value(list);
+                    return;
+                }
+            }
+            self.value(argument);
         } else if let Some(value) = element.as_expression() {
             // A string names another config file, which is judged on its own.
             let path = match unwrap_ts_wrappers(self.reader.resolve_const(value)) {

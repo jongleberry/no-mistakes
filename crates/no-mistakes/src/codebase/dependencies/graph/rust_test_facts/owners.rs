@@ -13,6 +13,8 @@ mod dispatch;
 mod origins;
 mod records;
 mod shadows;
+#[cfg(any(test, feature = "test-support"))]
+pub use records::parse_rust_for_test;
 pub(super) use records::{find_owner, record_owner, TargetOwners};
 
 pub(super) struct OwnershipInput<'a, 'b> {
@@ -177,7 +179,7 @@ pub(super) fn owned_files<'a>(
         .collect()
 }
 
-fn parse(file: &Path, sources: &SourceStore) -> Option<syntax::Parsed> {
+pub(super) fn parse(file: &Path, sources: &SourceStore) -> Option<syntax::Parsed> {
     if let Some(parsed) = sources.take_rust_projection(file) {
         return parsed.map(|projection| projection.0);
     }

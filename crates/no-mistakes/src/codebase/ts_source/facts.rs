@@ -169,6 +169,13 @@ pub struct TsFileFacts {
 
 include!("facts/slots.rs");
 
+impl TsFileFacts {
+    pub fn cached_dynamic_import_reachers(&self) -> Option<&std::collections::HashSet<CallableId>> {
+        let reachability = self.call_demand.import_reachability.as_ref()?;
+        Some(&reachability.dynamic_import_reachers)
+    }
+}
+
 #[derive(Clone)]
 pub struct TsFactMap {
     pub(crate) integration_route_links:

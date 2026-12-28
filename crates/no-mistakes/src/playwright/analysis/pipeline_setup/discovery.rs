@@ -9,13 +9,18 @@ pub(crate) fn discover_playwright_test_files(
     settings: &Settings,
     facts: Option<&dyn TsFactLookup>,
     snapshot: &VisiblePathSnapshot,
+    test_policy: crate::playwright::playwright_tests::TestPolicy,
 ) -> Result<PreparedPlaywrightTests> {
     let (tests, mut warnings) = discover_graph_tests(root, settings, facts, snapshot, None)?;
     for test in tests.iter() {
         let Some(prepared) = facts.and_then(|facts| facts.get_playwright_facts(&test.path)) else {
             continue;
         };
-        for usage in &prepared.suite_uses {
+        for usage in prepared
+            .suite_uses
+            .iter()
+            .filter(|usage| usage.affects(test_policy))
+        {
             let path = no_mistakes_playwright::facts::paths::relative_string(root, &test.path);
             Arc::make_mut(&mut warnings).push(format!(
                 "{path}:{}: cannot determine whether {}.use changes the project page. Use a statically bound test and literal options.",

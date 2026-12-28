@@ -1,4 +1,4 @@
-pub(crate) fn dynamic_import_reachers(
+pub fn dynamic_import_reachers(
     facts: &crate::codebase::ts_source::facts::TsFileFacts,
     calls: &[FunctionCall],
 ) -> HashSet<crate::codebase::dependencies::extract::CallableId> {

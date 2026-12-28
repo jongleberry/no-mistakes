@@ -1,41 +1,81 @@
-use super::super::computed::SuiteOptions;
+use super::super::{computed::SuiteOptions, may_override_base, UrlVisitor};
 use super::stable_symbol;
-use oxc_ast::ast::CallExpression;
 
 #[derive(Clone, PartialEq, Eq)]
 pub struct SuiteUse {
     pub receiver: String,
+    pub native: bool,
     pub factory_receiver: bool,
     pub bare_import: bool,
+    pub withheld: bool,
     pub argument: SuiteOptions,
     pub suite_path: Vec<u32>,
     pub line: u32,
+    pub affected_statuses: Vec<crate::test_calls::TestStatus>,
 }
 
-impl super::super::UrlVisitor<'_, '_> {
-    pub(in super::super) fn imported_use(&mut self, call: &CallExpression<'_>) -> Option<()> {
+impl SuiteUse {
+    pub fn affects(&self, policy: crate::test_calls::TestPolicy) -> bool {
+        self.affected_statuses.is_empty()
+            || self
+                .affected_statuses
+                .iter()
+                .any(|status| policy.allows(*status))
+    }
+}
+
+fn receiver_name(
+    value: &oxc_ast::ast::Expression<'_>,
+    scope: &oxc_semantic::Scoping,
+) -> Option<String> {
+    if let Some(id) = stable_symbol(value, scope) {
+        return Some(scope.symbol_name(id).to_string());
+    }
+    let member = value.as_member_expression()?;
+    if member.static_property_name()?.as_str()? != "test" {
+        return None;
+    }
+    let namespace = stable_symbol(member.object(), scope)?;
+    Some(format!("{}.test", scope.symbol_name(namespace)))
+}
+
+impl UrlVisitor<'_, '_> {
+    pub(in super::super) fn suite_use(
+        &mut self,
+        call: &oxc_ast::ast::CallExpression<'_>,
+    ) -> Option<()> {
         let member = call.callee.get_inner_expression().as_member_expression()?;
-        let receiver = stable_symbol(member.object(), self.scope)?;
+        let object = member.object().get_inner_expression();
+        let receiver = stable_symbol(object, self.scope);
+        let namespaced = receiver.is_none() && self.project_bindings.matches(object, self.scope);
         let value = call.arguments.first()?.as_expression()?;
         let bindings = &mut self.test_bindings;
-        let factory_receiver = bindings.factories.contains(&receiver);
-        // Factory results are proven across files later, so keep direct
-        // objects that imported receivers leave to extraction-time handling.
+        // Let may_override_base withhold visits even when another spread or
+        // conditional branch would otherwise claim this as a factory result.
+        let native =
+            namespaced || receiver.is_some_and(|id| self.project_bindings.direct.contains(&id));
+        let factory_receiver = receiver.is_some_and(|id| bindings.factories.contains(&id));
         if !factory_receiver
-            && (!bindings.option_receivers.contains(&receiver)
+            && (!(native || receiver.is_some_and(|id| bindings.option_receivers.contains(&id)))
                 || bindings.has_static_options(value, self.scope))
         {
             return None;
         }
-        let argument = bindings.computed.options(value, self.scope)?;
+        let argument = bindings.computed.options(value, self.scope).or_else(|| {
+            // A parameter or destructured binding may have no recorded initializer.
+            stable_symbol(value, self.scope).map(|_| SuiteOptions::Unknown)
+        })?;
         let bare_import = stable_symbol(value, self.scope)
             .is_some_and(|id| self.scope.symbol_flags(id).is_import());
         bindings.uses.push(SuiteUse {
-            receiver: self.scope.symbol_name(receiver).to_string(),
+            receiver: receiver_name(object, self.scope)?,
+            native,
             factory_receiver,
             argument,
             bare_import,
+            withheld: native && may_override_base(call, bindings, self.scope),
             suite_path: self.suite_path.clone(),
+            affected_statuses: Vec::new(),
             line: no_mistakes_ts_analysis::text::byte_offset_to_line(
                 self.source,
                 call.span.start as usize,

@@ -24,7 +24,8 @@ pub(crate) mod missing_paths;
 #[doc(hidden)]
 pub mod package_analysis;
 pub mod package_deps;
-pub(crate) mod playwright_facts;
+#[doc(hidden)]
+pub mod playwright_facts;
 pub(crate) mod playwright_hooks;
 pub mod pnpm_lock;
 pub mod posix_path;

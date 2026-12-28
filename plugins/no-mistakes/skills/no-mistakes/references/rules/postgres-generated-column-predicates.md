@@ -284,9 +284,10 @@ repository `unanalyzable` policies override these defaults.
 
 ## Suppression
 
-SQL and TypeScript honor `-- no-mistakes-disable-line`,
-`-- no-mistakes-disable-next-line`, and `-- no-mistakes-disable-file` for
-`postgres-generated-column-predicates`.
+Use `-- no-mistakes-disable-next-line postgres-generated-column-predicates` in SQL
+or `// no-mistakes-disable-next-line postgres-generated-column-predicates` in TypeScript.
+Use the same comment syntax for `no-mistakes-disable-line` on the finding
+or `no-mistakes-disable-file` at the start of the file.
 
 SQL recovered from an imported helper is reported in the helper's module at the helper's line. A directive in the helper's file suppresses it, and so does a directive in the calling file (file-level, on the executor call, or on the imported-helper call).
 

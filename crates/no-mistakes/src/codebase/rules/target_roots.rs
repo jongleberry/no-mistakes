@@ -1,7 +1,8 @@
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
-pub(crate) fn target_roots(
+#[doc(hidden)]
+pub fn target_roots(
     root: &Path,
     config: &crate::config::v2::NoMistakesConfig,
     rule: &crate::config::v2::schema::RuleDef,
@@ -38,7 +39,8 @@ pub(crate) fn target_roots_with_inferred(
     roots
 }
 
-pub(crate) fn file_allowed_by_roots_and_skip(
+#[doc(hidden)]
+pub fn file_allowed_by_roots_and_skip(
     root: &Path,
     skip: &HashSet<&str>,
     path: &Path,
@@ -66,7 +68,8 @@ pub(crate) fn file_allowed_by_roots_and_skip(
     })
 }
 
-pub(crate) fn skip_dir_set(config: &crate::config::v2::NoMistakesConfig) -> HashSet<&str> {
+#[doc(hidden)]
+pub fn skip_dir_set(config: &crate::config::v2::NoMistakesConfig) -> HashSet<&str> {
     config
         .filesystem
         .skip_directories

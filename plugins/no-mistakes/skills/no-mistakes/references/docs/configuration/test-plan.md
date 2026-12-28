@@ -93,6 +93,13 @@ declarations, and unsupported Playwright `testMatch` or `testIgnore`
 expressions for projects represented in the plan. An explicit Playwright
 include policy supplies its own matchers.
 
+For example, suppose the `browser` project calls a function to compute
+`testMatch` and the `safe` project uses a literal glob. With
+`--unresolved-config error`, changing only `safe/example.spec.ts` can select
+that spec without a fallback. Changing `browser/example.spec.ts` fails the
+plan. With the default `warn`, the latter plan keeps the browser spec and
+reports `test-config-fallback`.
+
 Unresolved Playwright project lists and
 [Vitest configs that are not fully read](../../tests.md#vitest-config-forms) are a
 config-wide fallback: they trigger this policy whenever the graph cannot

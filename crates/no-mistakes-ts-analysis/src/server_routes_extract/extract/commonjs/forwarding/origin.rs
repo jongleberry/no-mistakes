@@ -1,5 +1,5 @@
 use super::super::server_module_from_require;
-use super::{Calls, Flow, Helper};
+use super::{Calls, Flow, ForwardTarget, Helper};
 use oxc_ast::ast::Expression;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -18,7 +18,7 @@ pub(super) enum Origin<'a> {
 #[derive(Clone, Default)]
 pub(super) struct Targets<'a> {
     pub(super) helpers: BTreeMap<u32, Helper<'a>>,
-    pub(super) modules: BTreeSet<String>,
+    pub(super) modules: BTreeSet<ForwardTarget>,
     pub(super) unknown: bool,
     pub(super) flow: Flow,
 }
@@ -30,9 +30,11 @@ impl<'a> Origin<'a> {
         Self::Targets(targets)
     }
 
-    pub(super) fn module(source: String) -> Self {
+    pub(super) fn module(source: String, imported: String) -> Self {
         let mut targets = Targets::default();
-        targets.modules.insert(source);
+        targets
+            .modules
+            .insert(ForwardTarget::Module(source, imported));
         Self::Targets(targets)
     }
 
@@ -92,7 +94,7 @@ impl<'a> Calls<'a> {
                 Origin::local(Helper::Function(func, self.current))
             }
             Expression::CallExpression(call) => server_module_from_require(expr)
-                .map(|source| Origin::module(source.into_owned()))
+                .map(|source| Origin::module(source.into_owned(), "default".into()))
                 .unwrap_or_else(|| self.call_result(call)),
             Expression::ConditionalExpression(choice) => self
                 .origin(&choice.consequent)

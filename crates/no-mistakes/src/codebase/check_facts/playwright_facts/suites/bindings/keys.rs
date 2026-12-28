@@ -1,34 +1,35 @@
-use no_mistakes_playwright::playwright_urls::overrides_project_page;
+use super::{BindingPattern, Declaration, Expression, Program, Statement, VariableDeclaration};
 use no_mistakes_ts_facts::fx::{fx_map, FxHashMap};
-use oxc_ast::ast::{
-    BindingPattern, Declaration, Expression, Program, Statement, VariableDeclaration,
-};
 
-pub(super) fn status<'a>(
-    program: &'a Program<'a>,
-    values: &'a FxHashMap<String, bool>,
-) -> impl Fn(&Expression<'_>, bool) -> Option<bool> + 'a {
-    move |value, preset| match value.get_inner_expression() {
-        Expression::Identifier(id) if preset => Some(program.body.iter().any(|statement| {
-            let Statement::ImportDeclaration(import) = statement else {
-                return false;
-            };
-            matches!(
-                import.source.value.as_str(),
-                Some("@playwright/test" | "playwright/test")
-            ) && import.specifiers.iter().flatten().any(|spec| {
-                matches!(spec,
-                    oxc_ast::ast::ImportDeclarationSpecifier::ImportSpecifier(spec)
-                    if spec.local.name == id.name && spec.imported.name() == "devices")
+pub(in crate::codebase::check_facts) fn has_options(program: &Program<'_>) -> bool {
+    // A support module can mutate a live import and export it again
+    // without declaring any object of its own.
+    if program.body.iter().any(|stmt| {
+        matches!(stmt, Statement::ImportDeclaration(import)
+        if !import.import_kind.is_type() && import.specifiers.is_some())
+    }) && program.body.iter().any(|stmt| match stmt {
+        Statement::ExportNamedDeclaration(list) => !list.export_kind.is_type(),
+        Statement::ExportDefaultDeclaration(_) => true,
+        _ => variables(stmt).is_some_and(|vars| {
+            vars.declarations.iter().any(|var| {
+                matches!(
+                    var.init.as_ref().map(Expression::get_inner_expression),
+                    Some(Expression::Identifier(_))
+                )
             })
-        })),
-        _ if preset => None,
-        Expression::Identifier(id) => values.get(id.name.as_str()).copied(),
-        Expression::StringLiteral(key) => {
-            key.value.as_str().map(|key| !overrides_project_page(key))
-        }
-        _ => None,
+        }),
+    }) {
+        return true;
     }
+    program.body.iter().filter_map(variables).any(|vars| {
+        vars.kind.is_const()
+            && vars.declarations.iter().any(|var| {
+                matches!(
+                    var.init.as_ref().map(Expression::get_inner_expression),
+                    Some(Expression::ObjectExpression(_))
+                )
+            })
+    })
 }
 
 pub(super) fn key_values(program: &Program<'_>) -> FxHashMap<String, bool> {
@@ -47,7 +48,10 @@ pub(super) fn key_values(program: &Program<'_>) -> FxHashMap<String, bool> {
             match init.get_inner_expression() {
                 Expression::StringLiteral(value) => {
                     if let Some(key) = value.value.as_str() {
-                        values.insert(binding.name.to_string(), !overrides_project_page(key));
+                        values.insert(
+                            binding.name.to_string(),
+                            !super::overrides_project_page(key),
+                        );
                     }
                 }
                 Expression::Identifier(source) => {

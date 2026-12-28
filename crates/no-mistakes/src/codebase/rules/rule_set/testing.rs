@@ -13,6 +13,10 @@ pub struct TestingRules {
     pub test_email_domain_policy: TestEmailDomainPolicyRule,
     pub test_fixture_size_cap: TestFixtureSizeCapRule,
     pub test_no_dependency_pins: TestNoDependencyPinsRule,
+    pub test_no_duplicate_bodies: TestNoDuplicateBodiesRule,
+    pub test_no_live_repository_scan: TestNoLiveRepositoryScanRule,
+    pub test_no_skips: TestNoSkipsRule,
+    pub test_no_unmocked_dynamic_imports: TestNoUnmockedDynamicImportsRule,
     pub test_reliability: TestReliabilityRule,
     pub vitest_ci_path_coverage: VitestCiPathCoverageRule,
     pub vitest_project_mapping: VitestProjectMappingRule,
@@ -45,8 +49,36 @@ pub struct TestNoDependencyPinsRule {
     pub scan_with_sources: DependencyPinsScan,
 }
 
+pub struct TestNoDuplicateBodiesRule {
+    pub diagnostics_prepared: DuplicateBodiesCheck,
+    pub collect_test_bodies: CollectTestBodies,
+}
+
+#[derive(Clone, Copy)]
+pub struct TestNoLiveRepositoryScanRule {
+    pub scan_rust_parsed: LiveScanRustParsed,
+    pub check_rust: LiveScanNativeCheck,
+    pub check_native: LiveScanNativeCheck,
+    pub check_with_graph: LiveScanGraphCheck,
+}
+
+pub struct TestNoSkipsRule {
+    pub diagnostics_prepared: TestNoSkipsCheck,
+}
+
+#[derive(Clone, Copy)]
+pub struct TestNoUnmockedDynamicImportsRule {
+    pub check_standalone: DynamicImportsStandaloneCheck,
+    pub check_with_facts: DynamicImportsWithFactsCheck,
+    pub check_with_prepared_facts: DynamicImportsWithPreparedFactsCheck,
+    pub check_prepared_graph: DynamicImportsPreparedGraphCheck,
+}
+
 pub struct TestReliabilityRule {
     pub diagnostics_prepared: TestReliabilityCheck,
+    pub collect_reliability: CollectReliability,
+    pub has_local_project_list_exports: HasLocalProjectListExports,
+    pub collect_exported_project_lists: CollectExportedProjectLists,
 }
 
 pub struct VitestCiPathCoverageRule {

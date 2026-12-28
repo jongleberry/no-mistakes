@@ -146,7 +146,7 @@ pub(crate) fn collect_with_postgres(
         test_bodies: prepared.semantic.as_ref().and_then(|s| {
             let need = plan.test_body_paths.contains(path);
             let collect = |tokens: &_| {
-                crate::codebase::rules::test_no_duplicate_bodies::collect(
+                (crate::codebase::testing_analysis::hooks().collect_test_bodies)(
                     &s.semantic,
                     source,
                     tokens,

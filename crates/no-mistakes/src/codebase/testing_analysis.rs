@@ -61,6 +61,11 @@ type CollectFixtureInitializers =
     ) -> reliability::playwright_provenance::FixtureInitializers;
 type CollectExportedProjectLists =
     for<'a> fn(&str, &'a Program<'a>, &Semantic<'a>) -> reliability::ExportedProjectLists;
+type CollectTestBodies = fn(
+    &Semantic<'_>,
+    &str,
+    &[no_mistakes_ts_facts::ast::Token],
+) -> Vec<no_mistakes_testing_engine::test_no_duplicate_bodies::TestBody>;
 type CollectVitestExcludes =
     for<'a> fn(&'a Program<'a>, &str, &Semantic<'a>, bool) -> vitest_excludes::CollectedExcludes;
 type VitestPolicyDiagnostics = fn(
@@ -131,6 +136,7 @@ pub struct Hooks {
     pub(crate) collect_fixture_initializers: CollectFixtureInitializers,
     pub(crate) has_local_project_list_exports: fn(&Program<'_>) -> bool,
     pub(crate) collect_exported_project_lists: CollectExportedProjectLists,
+    pub(crate) collect_test_bodies: CollectTestBodies,
     pub has_vitest_candidate_exports: fn(&Program<'_>) -> bool,
     pub(crate) collect_vitest_excludes: CollectVitestExcludes,
     pub vitest_policy_rule_id: &'static str,

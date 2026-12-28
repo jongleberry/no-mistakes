@@ -14,7 +14,16 @@ impl<'a> Calls<'a> {
             }
         }
         let mut values = Vec::new();
-        for arg in args {
+        let mut bound = &[][..];
+        if let Expression::CallExpression(call) = target.get_inner_expression() {
+            if let Expression::StaticMemberExpression(member) = &call.callee {
+                if member.property.name == "bind" {
+                    target = &member.object;
+                    bound = call.arguments.get(1..).unwrap_or_default();
+                }
+            }
+        }
+        for arg in bound.iter().chain(args) {
             let (expr, spread) = match arg {
                 Argument::SpreadElement(spread) => (&spread.argument, true),
                 _ => {

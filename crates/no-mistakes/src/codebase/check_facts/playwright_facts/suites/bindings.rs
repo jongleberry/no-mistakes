@@ -1,18 +1,21 @@
 use no_mistakes_playwright::playwright_urls::computed::{KeyStatus, SuiteOptions};
 use no_mistakes_playwright::playwright_urls::overrides_project_page;
-use oxc_ast::ast::{
-    BindingPattern, Declaration, Expression, ObjectPropertyKind, Program, Statement,
-};
-
 mod keys;
 mod receivers;
-pub(in crate::codebase::check_facts) use receivers::has_factory_declaration;
+use keys::key_values;
+use oxc_ast::ast::{
+    BindingPattern, Declaration, Expression, ObjectPropertyKind, Program, Statement,
+    VariableDeclaration,
+};
+
+mod writes;
 
 pub(in super::super) type Bindings = std::collections::HashMap<String, Binding>;
 
 pub(in super::super) enum Binding {
     Local(String),
-    Object(bool),
+    Override,
+    Object(SuiteOptions),
     Factory(String),
     Function(SuiteOptions),
 }
@@ -21,8 +24,28 @@ pub(in super::super) fn bindings(
     program: &Program<'_>,
     scope: Option<&oxc_semantic::Scoping>,
 ) -> Bindings {
-    let values = keys::key_values(program);
-    let key_status = keys::status(program, &values);
+    let key_values = key_values(program);
+    let keys = |value: &Expression<'_>, preset: bool| match value.get_inner_expression() {
+        Expression::Identifier(id) if preset => Some(program.body.iter().any(|statement| {
+            let Statement::ImportDeclaration(import) = statement else {
+                return false;
+            };
+            matches!(
+                import.source.value.as_str(),
+                Some("@playwright/test" | "playwright/test")
+            ) && import.specifiers.iter().flatten().any(|spec| {
+                matches!(spec,
+                    oxc_ast::ast::ImportDeclarationSpecifier::ImportSpecifier(spec)
+                    if spec.local.name == id.name && spec.imported.name() == "devices")
+            })
+        })),
+        _ if preset => None,
+        Expression::Identifier(id) => key_values.get(id.name.as_str()).copied(),
+        Expression::StringLiteral(key) => {
+            key.value.as_str().map(|key| !overrides_project_page(key))
+        }
+        _ => None,
+    };
     let mut result = Bindings::new();
     for statement in &program.body {
         let decl = match statement {
@@ -32,10 +55,7 @@ pub(in super::super) fn bindings(
                     oxc_ast::ast::ExportDefaultDeclarationKind::FunctionDeclaration(f) => {
                         if f.id.is_none() || valid_function(f, scope) {
                             let name = f.id.as_ref().map_or("default", |id| id.name.as_str());
-                            result.insert(
-                                name.to_owned(),
-                                receivers::function_binding(f, &key_status),
-                            );
+                            result.insert(name.to_owned(), receivers::function_binding(f, &keys));
                         }
                     }
                     expr => {
@@ -46,7 +66,7 @@ pub(in super::super) fn bindings(
                         {
                             result.insert(
                                 "default".to_owned(),
-                                receivers::expression_binding(value, &key_status),
+                                receivers::expression_binding(value, &keys),
                             );
                         }
                     }
@@ -63,10 +83,7 @@ pub(in super::super) fn bindings(
         if let Declaration::FunctionDeclaration(f) = decl {
             if let Some(id) = &f.id {
                 if valid_function(f, scope) {
-                    result.insert(
-                        id.name.to_string(),
-                        receivers::function_binding(f, &key_status),
-                    );
+                    result.insert(id.name.to_string(), receivers::function_binding(f, &keys));
                 }
             }
         }
@@ -80,10 +97,13 @@ pub(in super::super) fn bindings(
             let (BindingPattern::BindingIdentifier(id), Some(init)) = (&var.id, &var.init) else {
                 continue;
             };
-            if let Some(value) = binding(init.get_inner_expression(), &key_status) {
+            if let Some(value) = binding(init.get_inner_expression(), &keys) {
                 result.insert(id.name.to_string(), value);
             }
         }
+    }
+    if let Some(scope) = scope {
+        writes::apply(program, &mut result, scope);
     }
     result
 }
@@ -109,13 +129,16 @@ fn binding(expr: &Expression<'_>, keys: &KeyStatus<'_>) -> Option<Binding> {
         Expression::Identifier(id) => Some(Binding::Local(id.name.to_string())),
         Expression::ObjectExpression(object) => {
             let mut opaque = false;
+            let mut options = SuiteOptions::Inherit;
             for prop in &object.properties {
                 if let ObjectPropertyKind::ObjectProperty(prop) = prop {
                     if let Some(key) =
                         no_mistakes_ts_facts::syntax_helpers::static_property_key_name(&prop.key)
                     {
-                        if overrides_project_page(&key) {
-                            return Some(Binding::Object(true));
+                        if key == "baseURL" {
+                            options = writes::initializer(&prop.value);
+                        } else if overrides_project_page(&key) {
+                            return Some(Binding::Override);
                         }
                         continue;
                     }
@@ -125,7 +148,7 @@ fn binding(expr: &Expression<'_>, keys: &KeyStatus<'_>) -> Option<Binding> {
                 }
                 opaque = true;
             }
-            (!opaque).then_some(Binding::Object(false))
+            (!opaque).then_some(Binding::Object(options))
         }
         Expression::CallExpression(call) => {
             if let Expression::Identifier(id) = call.callee.get_inner_expression() {
@@ -143,4 +166,8 @@ fn binding(expr: &Expression<'_>, keys: &KeyStatus<'_>) -> Option<Binding> {
         }
         _ => None,
     }
+}
+
+pub(in crate::codebase::check_facts) fn has_options(program: &Program<'_>) -> bool {
+    keys::has_options(program) || receivers::has_factory_declaration(program)
 }

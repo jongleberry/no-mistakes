@@ -7,7 +7,6 @@ use super::{
 use crate::codebase::rules::entrypoint_effect_barrier;
 use crate::codebase::rules::rule_set::CorrespondenceBaselines;
 use crate::codebase::rules::test_correspondence;
-use crate::codebase::rules::test_no_live_repository_scan::Resolution;
 
 mod correspondence;
 mod coverage;

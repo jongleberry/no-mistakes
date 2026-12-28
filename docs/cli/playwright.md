@@ -54,8 +54,19 @@ The mount applies at a segment boundary. Paths outside it, such as `/guide`
 and `/docs2/guide`, do not cover the mounted app. Projects with an origin-only
 base URL keep their existing route matching.
 
-An imported Playwright test can set suite options with a local or imported
-function that returns an object literal. If `cartTest.use(getOptions())`
+Playwright’s own test and an extended test can set suite options with a local
+or imported function that returns an object literal. An awaited call can also
+supply the result of an async factory. An imported plain options object can set a
+literal `baseURL` in its initializer. A later direct, top-level literal
+assignment in the defining module takes precedence. Writes through an import,
+a conditional alias or a helper parameter can invalidate that base.
+The check follows writes in modules that import and re-export the options.
+A writer outside the spec’s import and re-export chain can still change
+the object without the check noticing. Constant keys such as `locale`
+leave the page alone. When an outer suite is uncertain, a nested literal
+base remains a candidate for the test plan even when coverage cannot be
+established.
+If `cartTest.use(getOptions())`
 sets the base to `https://example.org/cart/`, a relative visit to `tools`
 can cover `/cart/tools` in that suite and its descendants. Sibling suites
 keep their own base. A page replacement still applies when the same suite
@@ -73,9 +84,17 @@ parameter shadows a same-named module constant. A factory returning null or
 false takes the fallback of `||`, while only null or undefined takes the
 fallback of `??`.
 
-For a receiver traced to a Playwright test, an unreadable call result keeps
-the visit and warns at `.use()`. This includes computed initializers held
-in `let` bindings, even after reassignment, a held object written through a
+A dynamic base, an indirect write to an imported page option or an indexed
+lookup such as `options[environment]` leaves the relative visit uncredited
+and warns at `.use()`. This includes writes inside control flow or functions,
+alias writes, unknown keys, `delete` and `Object.assign`. Writes confined to
+unrelated options such as `locale` leave the base unchanged.
+
+Other unreadable options can warn at `.use()` while preserving route credit.
+For example, a parameter or destructured value
+passed to an extended test keeps the project visit. An opaque call passed
+to Playwright’s own test still withholds that visit. Other uncertain cases
+include computed initializers held in `let` bindings, even after reassignment, a held object written through a
 property assignment through any of its aliases, opaque imported option
 spreads, `config.options` and choices that could change the page or base. A computed key that cannot be read,
 or that resolves to `baseURL`, warns; a constant computed key for a harmless
@@ -83,9 +102,8 @@ option does not. Only the right side of `&&` can supply settings. A bare
 imported options object that cannot be read still warns on an unresolved
 receiver such as a merged test. An unresolved receiver needs
 evidence of page options before a computed call can warn. This keeps
-`mockApi.use(handlers.users())` quiet. Assignments without a computed
-initializer and arbitrary bracket reads are
-outside this detection and can leave project credit unchanged.
+`mockApi.use(handlers.users())` quiet. An assignment to a variable without a known initializer can still leave
+project credit unchanged.
 
 A wrapped config without a `basePath` keeps the full resolved path. When a
 runtime value or an unknown spread could change which page opens, coverage

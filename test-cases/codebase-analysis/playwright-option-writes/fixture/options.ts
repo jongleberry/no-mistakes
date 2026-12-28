@@ -84,3 +84,15 @@ changeOther(argument)
 
 export const imported: Options = { baseURL: 'https://example.org/photo/' }
 export function getOptions() { return { baseURL: 'https://example.org/cart/' } }
+
+export const keyed: Options = {}
+const harmless = 'locale'
+keyed[harmless] = 'fr'
+export function translateKey() {
+  const key = harmless
+  keyed[key] = 'en'
+}
+
+export const pageKey: Options = {}
+const targetKey = 'baseURL'
+pageKey[targetKey] = cart

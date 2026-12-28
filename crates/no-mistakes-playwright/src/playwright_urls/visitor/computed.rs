@@ -31,7 +31,7 @@ mod base;
 mod combine;
 use combine::combine;
 mod factory;
-mod keys;
+pub(super) mod keys;
 pub use factory::{factory_options, function_options, literal, KeyStatus};
 
 #[derive(Default)]

@@ -3,7 +3,7 @@ use no_mistakes_ts_facts::fx::FxHashMap;
 use oxc_ast::ast::{BindingPattern, Declaration, Expression, Statement, VariableDeclaration};
 use oxc_semantic::{Scoping, SymbolId};
 
-pub(super) fn declare(
+pub(in super::super) fn declare(
     values: &mut FxHashMap<SymbolId, bool>,
     statements: &[Statement<'_>],
     scope: &Scoping,
@@ -65,7 +65,7 @@ fn variables<'a>(statement: &'a Statement<'a>) -> Option<&'a VariableDeclaration
     }
 }
 
-pub(super) fn status(
+pub(in super::super) fn status(
     values: &FxHashMap<SymbolId, bool>,
     value: &Expression<'_>,
     scope: &Scoping,

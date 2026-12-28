@@ -1,0 +1,6 @@
+tests:
+  vitest:
+    configs: [vitest.config.mts, projects.config.mts, escapes.config.mts]
+rules:
+  - rule: test-no-retries
+    scope: repository

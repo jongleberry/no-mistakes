@@ -34,7 +34,10 @@ pub(super) fn apply(mut path: Path, values: &[Val], outcome: Outcome) -> Option<
             let value = text.sql.clone();
             let prov = Some(text);
             props.push(("text".into(), Val::Str(Text { value, prov })));
-            Val::Obj(Obj { props, open: true })
+            Val::Obj(Obj {
+                props: props.into(),
+                open: true,
+            })
         }
         Ret::Param(index) => values.get(index)?.clone(),
     };

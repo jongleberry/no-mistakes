@@ -25,7 +25,11 @@ impl LocalFunctions {
         }
         if let Some(recovered) = self.resolved.get(name) {
             let mut shadowed = |tag: &str| tag_shadowed(tag, visitor);
-            if hides_fragment(recovered, call, &mut shadowed, self.imported_sql_tags()) {
+            let hides_import = recovered.sql.contains(INTERNAL_PLACEHOLDER)
+                && super::super::super::imported::has_imported_arg(visitor, call);
+            if hides_import
+                || hides_fragment(recovered, call, &mut shadowed, self.imported_sql_tags())
+            {
                 return super::super::super::imported::run_call(visitor, call, name);
             }
             return Some(recovered.clone());

@@ -6,6 +6,9 @@ export function filtered({ filter }: { filter: SQLStatement }) {
 export function nestedFiltered(options: { inner: { filter: SQLStatement } }) {
   return sql`SELECT id FROM members WHERE ${options.inner.filter}`;
 }
+export function memberFiltered(options: { filter: SQLStatement }) {
+  return sql`SELECT id FROM members WHERE ${options.filter}`;
+}
 export function anyOf(parts: SQLStatement[]) {
   const result = sql`SELECT id FROM members WHERE active = `;
   for (const part of parts) {

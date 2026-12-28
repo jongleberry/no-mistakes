@@ -58,7 +58,7 @@ pub(super) fn scan_xctest_skips(body: Node<'_>, display: &str, source: &str, out
                 if callee.kind() == "simple_identifier" {
                     let name = source.get(callee.byte_range()).unwrap_or("").trim();
                     let kind = match name {
-                        "XCTSkip" => Some(AllowKind::guarded_skip(node)),
+                        "XCTSkip" => Some(super::super::guarded_skip(node)),
                         "XCTSkipIf" | "XCTSkipUnless" => Some(AllowKind::Conditional),
                         _ => None,
                     };

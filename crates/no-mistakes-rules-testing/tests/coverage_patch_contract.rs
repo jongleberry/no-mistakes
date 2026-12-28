@@ -1,6 +1,6 @@
 use no_mistakes_rule_kernel::baseline::BaselineIndex;
 use no_mistakes_rules_testing::coverage_patch::{
-    measure, shards_omitting_zero_lines, CoveragePatchRuleOptions, PatchCoverage,
+    evaluate, measure, shards_omitting_zero_lines, CoveragePatchRuleOptions, PatchCoverage,
     RULE_ID as PATCH_RULE_ID, TARGET,
 };
 use std::collections::BTreeSet;
@@ -50,7 +50,7 @@ fn patch_coverage_merges_saved_lcov_shards_and_reports_missed_lines() {
         |_| false,
     )
     .unwrap();
-    let passing = patch_options(100).evaluate(&[merged], None, None).0;
+    let passing = evaluate(&patch_options(100), &[merged], None, None).0;
     assert!(passing.is_empty(), "{passing:#?}");
 
     let partial_lines = BTreeSet::from([5, 6, 7, 8]);
@@ -63,7 +63,7 @@ fn patch_coverage_merges_saved_lcov_shards_and_reports_missed_lines() {
         |_| false,
     )
     .unwrap();
-    let findings = patch_options(80).evaluate(&[partial], None, None).0;
+    let findings = evaluate(&patch_options(80), &[partial], None, None).0;
     assert_eq!(findings.len(), 1, "{findings:#?}");
     assert_eq!(findings[0].rule, PATCH_RULE_ID);
     assert_eq!(findings[0].file, "src/foo.mts");
@@ -91,7 +91,7 @@ fn patch_coverage_lists_every_uncovered_line_as_compact_ranges() {
     )
     .unwrap();
     let files = [measured];
-    let findings = patch_options(100).evaluate(&files, None, None).0;
+    let findings = evaluate(&patch_options(100), &files, None, None).0;
     assert_eq!(findings.len(), 1, "{findings:#?}");
     assert_eq!(findings[0].line, 1);
     assert_eq!(findings[0].uncovered_lines, [1, 2, 3, 5, 7, 8, 11]);
@@ -120,10 +120,10 @@ fn patch_coverage_excuses_only_uncovered_lines_and_keeps_covered_ones_counted() 
     )
     .unwrap();
     let files = [measured];
-    let findings = patch_options(50).evaluate(&files, None, None).0;
+    let findings = evaluate(&patch_options(50), &files, None, None).0;
     let lines: Vec<_> = findings.iter().map(|finding| finding.line).collect();
     assert_eq!(lines, [5, 7], "{findings:#?}");
-    let failing = patch_options(51).evaluate(&files, None, None).0;
+    let failing = evaluate(&patch_options(51), &files, None, None).0;
     let lines: Vec<_> = failing.iter().map(|finding| finding.line).collect();
     assert_eq!(lines, [5, 7, 8], "{failing:#?}");
     assert_eq!(failing[2].uncovered_lines, [8]);
@@ -188,7 +188,7 @@ fn patch_coverage_strip_prefixes_validates_and_matches_nested_ci_records() {
             |_| false,
         )
         .unwrap();
-        assert!(valid.evaluate(&[measured], None, None).0.is_empty());
+        assert!(evaluate(&valid, &[measured], None, None).0.is_empty());
     }
     let missed = measure(
         &coverage,
@@ -199,7 +199,7 @@ fn patch_coverage_strip_prefixes_validates_and_matches_nested_ci_records() {
         |_| false,
     )
     .unwrap();
-    let uncovered = valid.evaluate(&[missed], None, None).0;
+    let uncovered = evaluate(&valid, &[missed], None, None).0;
     assert_eq!(uncovered.len(), 1);
     assert_eq!(uncovered[0].target.as_deref(), Some(TARGET));
     assert_eq!(uncovered[0].uncovered_lines, [3]);
@@ -309,7 +309,7 @@ fn patch_coverage_retains_per_shard_omissions_and_reconciles_lines() {
         },
     )
     .unwrap();
-    let pass = patch_options(95).evaluate(&[page], None, None).0;
+    let pass = evaluate(&patch_options(95), &[page], None, None).0;
     assert!(pass.is_empty(), "{pass:#?}");
     assert!(!excused_called.get());
 }

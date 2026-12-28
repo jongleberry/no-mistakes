@@ -134,12 +134,21 @@ fn function_spec(function: SharedOptionsFunction, impact: bool) -> (&'static str
             "`queueCheck`",
             "config filters includeDiagnostics root tsconfig",
         ),
-        F::ServerRouteList => ("`serverRouteList`", LIST),
+        F::ServerRouteList => (
+            "`serverRouteList`",
+            "config files filters includeDiagnostics root roots tsconfig",
+        ),
         F::ServerContracts => ("`serverContracts`", LIST),
         F::QueueEdges => ("`queueEdges`", EDGES),
-        F::ServerRouteEdges => ("`serverRouteEdges`", EDGES),
+        F::ServerRouteEdges => (
+            "`serverRouteEdges`",
+            "config depth files filters includeDiagnostics root roots tsconfig",
+        ),
         F::QueueRelated => ("`queueRelated`", RELATED),
-        F::ServerRouteRelated => ("`serverRouteRelated`", RELATED),
+        F::ServerRouteRelated => (
+            "`serverRouteRelated`",
+            "config direction files filters includeDiagnostics root roots tsconfig",
+        ),
         F::ReactAnalyze => (
             "`reactAnalyze`",
             "config files includeDiagnostics root targets tsconfig",

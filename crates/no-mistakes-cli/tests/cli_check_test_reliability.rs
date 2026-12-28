@@ -113,6 +113,9 @@ fn test_reliability_top_level_and_loops_check_json_snapshot() {
 #[test]
 fn test_no_retries_imported_projects_check_json_snapshot() {
     let cases = [
+        ("member-spread", "member-spread"),
+        ("member-spread-destinations", "member-spread-destinations"),
+        ("member-spread-copies", "member-spread-copies"),
         ("indigo", "indigo"),
         ("indigo-layers", "indigo"),
         ("indigo-limit", "indigo"),
@@ -443,6 +446,27 @@ fn test_reliability_exclusions_check_json_snapshot() {
         });
         assert_saved_fixture(name, &cases);
     }
+}
+
+#[test]
+fn bun_retry_defaults_follow_selected_registrations() {
+    let cases = [
+        ("bun", "bun", "bun"),
+        ("bun-advise", "bun", "bun-advise"),
+        ("bun-ignore", "bun", "bun-ignore"),
+        ("bun-project", "bun", "bun-project"),
+        ("bun-review", "bun-review", "bun"),
+        ("bun-clean", "bun-clean", "bun"),
+        ("bun-uncertain", "bun-uncertain", "bun"),
+    ]
+    .map(|(name, fixture, config)| {
+        (
+            name,
+            rules_path("test-no-retries", "fixture", fixture),
+            rules_path("test-no-retries", "configs", &format!("{config}.yml")),
+        )
+    });
+    assert_saved_fixture("test_no_retries_bun", &cases);
 }
 
 #[test]

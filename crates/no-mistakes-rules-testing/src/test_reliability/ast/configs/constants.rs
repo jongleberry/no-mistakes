@@ -45,18 +45,44 @@ impl<'ast> Collector<'_, 'ast> {
             return None;
         };
         let init = self.bindings.constant_initializer(root)?;
-        let Expression::ObjectExpression(object) = unwrap_ts_wrappers(init) else {
+        let key = member.static_property_name()?;
+        Some((root, self.literal_property(init, key.as_str()?)?))
+    }
+
+    fn literal_property(
+        &self,
+        value: &'ast Expression<'ast>,
+        key: &str,
+    ) -> Option<&'ast Expression<'ast>> {
+        let Expression::ObjectExpression(object) = unwrap_ts_wrappers(value) else {
             return None;
         };
         let cache = &self.read_constants.fn_cache;
         if !cache.object_expr_safety(object).plain_literal {
             return None;
         }
-        let key = member.static_property_name()?;
-        let value = cache
-            .lookup_entry_property(&object.properties, key.as_str()?)?
-            .value?;
-        Some((root, value))
+        cache.lookup_entry_property(&object.properties, key)?.value
+    }
+
+    /// Follow only static properties of a local literal, without re-entering the write scan.
+    pub(super) fn literal_member_value(
+        &self,
+        expression: &'ast Expression<'ast>,
+    ) -> Option<&'ast Expression<'ast>> {
+        let mut member = unwrap_ts_wrappers(expression).as_member_expression()?;
+        let mut keys = Vec::new();
+        loop {
+            keys.push(member.static_property_name()?);
+            let object = unwrap_ts_wrappers(member.object());
+            if let Expression::Identifier(root) = object {
+                let mut value = self.bindings.constant_initializer(root)?;
+                for key in keys.into_iter().rev() {
+                    value = self.literal_property(value, key.as_str()?)?;
+                }
+                return Some(unwrap_ts_wrappers(value));
+            }
+            member = object.as_member_expression()?;
+        }
     }
 
     /// The configurations of a `const`, if `name` stands for one.
@@ -110,7 +136,7 @@ impl<'ast> Collector<'_, 'ast> {
     }
 
     /// The value of a `const`, or `expression` itself.
-    pub(super) fn resolve_const(
+    pub(in super::super) fn resolve_const(
         &self,
         expression: &'ast Expression<'ast>,
     ) -> &'ast Expression<'ast> {

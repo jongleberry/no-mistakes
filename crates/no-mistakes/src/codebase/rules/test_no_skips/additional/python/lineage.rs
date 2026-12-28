@@ -17,6 +17,7 @@ pub(super) enum Kind {
 pub(super) struct Definition<'a> {
     pub node: &'a StmtClassDef,
     pub decorators: Bindings,
+    pub assigned: super::declarations::assigned::Assigned,
     pub module: Option<Bindings>,
 }
 
@@ -35,6 +36,18 @@ pub(super) struct Lineage<'a> {
 pub(super) struct Classes<'a>(BTreeMap<String, Rc<Lineage<'a>>>);
 
 impl<'a> Classes<'a> {
+    pub(super) fn assigned_class(
+        &self,
+        class: &StmtClassDef,
+        name: &str,
+        unittest: bool,
+    ) -> Option<Rc<Lineage<'a>>> {
+        self.0
+            .get(&key(class))
+            .filter(|lineage| !unittest && lineage.collected(name))
+            .cloned()
+    }
+
     pub fn define(
         &mut self,
         reader: &Reader<'_>,
@@ -68,11 +81,12 @@ impl<'a> Classes<'a> {
         let mut order = vec![Rc::new(Definition {
             node,
             decorators: reader.imports.clone(),
+            assigned: Default::default(),
             module: module.cloned(),
         })];
         merge(&mut order, &parents);
         // Bind by declaration identity so rebinding a name cannot change older bases.
-        let key = format!("<class {}>", node.start().to_u32());
+        let key = key(node);
         let lineage = Rc::new(Lineage { kind, order });
         self.0.insert(key.clone(), lineage.clone());
         (key, lineage)
@@ -103,4 +117,8 @@ fn merge<'a>(order: &mut Vec<Rc<Definition<'a>>>, parents: &[&Lineage<'a>]) {
             }
         }
     }
+}
+
+pub(super) fn key(node: &StmtClassDef) -> String {
+    format!("<class {}>", node.start().to_u32())
 }

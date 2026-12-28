@@ -82,7 +82,7 @@ fn statements_outside_the_model_fail_when_reached() {
         exec(
             &programs,
             "loopWithPattern",
-            &[SiteArg::Array(vec![lit("a")])]
+            &[SiteArg::Array(vec![lit("a")].into())]
         ),
         None
     );
@@ -123,7 +123,7 @@ fn only_sqlstatement_annotated_parameters_take_a_builder() {
 #[test]
 fn bounded_search_respects_known_lengths_and_the_form_limit() {
     let programs = load("bounded-search.ts");
-    let one = SiteArg::Array(vec![lit("one")]);
+    let one = SiteArg::Array(vec![lit("one")].into());
     assert_eq!(
         super::one(&programs, "bounded", &[one]),
         "sql:SELECT 1 WHERE name LIKE $1"
@@ -131,7 +131,7 @@ fn bounded_search_respects_known_lengths_and_the_form_limit() {
     super::throws(
         &programs,
         "bounded",
-        &[SiteArg::Array(vec![lit("one"), lit("two")])],
+        &[SiteArg::Array(vec![lit("one"), lit("two")].into())],
     );
     for name in ["large", "minimum"] {
         super::fails(&programs, name, &[SiteArg::Scalar]);

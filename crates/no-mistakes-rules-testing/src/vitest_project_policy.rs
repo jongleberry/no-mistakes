@@ -1,42 +1,19 @@
 mod declared;
 mod evaluate;
 pub mod lexical_policy;
-pub mod options;
 
 use lexical_policy::{Kind, Reader, Value};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::paths::relative_slash_path;
-pub use options::{Declared, LiteralKind, Options};
 use oxc_ast::ast::Program;
-use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-pub const RULE_ID: &str = "vitest-project-policy";
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct Parity {
-    pub properties: [String; 2],
-    #[serde(default)]
-    pub compare_root: bool,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct IncompleteFailure {
-    pub consumer: String,
-    pub file: Option<PathBuf>,
-    pub property: Option<String>,
-    pub message: String,
-}
-
-#[derive(Default)]
-pub struct PolicyDiagnostics {
-    pub findings: Vec<RuleFinding>,
-    pub incomplete: Vec<IncompleteFailure>,
-    pub analysis_gaps: BTreeMap<IncompleteFailure, BTreeSet<PathBuf>>,
-}
+pub use no_mistakes_testing_engine::ids::VITEST_PROJECT_POLICY as RULE_ID;
+pub use no_mistakes_testing_engine::vitest_project_policy::{
+    Declared, IncompleteFailure, LiteralKind, Options, Parity, PolicyDiagnostics,
+};
 
 pub trait PolicySourceParser {
     fn read_lossy(&self, path: &Path) -> Option<Arc<str>>;
@@ -66,10 +43,6 @@ pub fn evaluate_application<P: PolicySourceParser>(
     application.findings.extend(declarations.findings);
     application.incomplete.extend(declarations.incomplete);
     application
-}
-
-pub(crate) fn resolve_path(root: &Path, path: &str) -> PathBuf {
-    no_mistakes_invocation::RepoPath::resolve_native_path(root, Path::new(path))
 }
 
 fn finding(root: &Path, value: &Value, project: &str, message: String) -> RuleFinding {

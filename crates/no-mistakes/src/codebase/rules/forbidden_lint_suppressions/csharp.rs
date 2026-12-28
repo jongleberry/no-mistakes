@@ -1,5 +1,5 @@
 use super::Suppression;
-use no_mistakes_rules_testing::test_no_duplicate_bodies::native::CsharpUsings;
+use no_mistakes_testing_engine::csharp_usings::CsharpUsings;
 use tree_sitter::{Node, Parser};
 
 mod strings;

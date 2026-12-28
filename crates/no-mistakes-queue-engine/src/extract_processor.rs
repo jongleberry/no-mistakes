@@ -63,6 +63,9 @@ pub(super) fn visit_member<'a>(
     member: &StaticMemberExpression<'a>,
 ) {
     if visitor.tracks_job_object(&member.object) {
+        if member.property.name == "data" {
+            work::read(visitor, member.span.start);
+        }
         if member.property.name == "name"
             && !visitor.workers.observations.contains(&member.span.start)
         {
@@ -80,9 +83,12 @@ pub(super) fn visit_computed_member<'a>(
 ) {
     if visitor.tracks_job_object(&member.object) {
         // Visit the key even for a static property. It can itself use the job.
-        if literal_expr(&member.expression, &visitor.const_strings).is_none_or(|key| key == "name")
-        {
-            note_dynamic(visitor);
+        match literal_expr(&member.expression, &visitor.const_strings).as_deref() {
+            Some("data") => {
+                work::read(visitor, member.span.start);
+            }
+            Some("name") | None => note_dynamic(visitor),
+            _ => {}
         }
         visitor.visit_expression(&member.expression);
         return;
@@ -91,6 +97,7 @@ pub(super) fn visit_computed_member<'a>(
 }
 
 pub(super) fn visit_identifier(visitor: &mut QueueVisitor<'_>, id: &IdentifierReference<'_>) {
+    work::identifier(visitor, id);
     // A function can also access its job through the implicit arguments object.
     if id.name == "arguments"
         && (visitor.active_processor.is_some() || !visitor.job_frames.is_empty())
@@ -116,6 +123,9 @@ pub(super) fn visit_identifier(visitor: &mut QueueVisitor<'_>, id: &IdentifierRe
     }
 }
 
+#[path = "extract_processor_work.rs"]
+pub(crate) mod work;
+
 #[path = "extract_processor_value.rs"]
 mod value;
 use value::dispatch_value;
@@ -123,7 +133,7 @@ pub(super) use value::note_string;
 
 #[path = "extract_processor_observations.rs"]
 mod observations;
-pub(super) use observations::{check_input, note_log, note_return};
+pub(super) use observations::{check_input, finish_logging, note_log, note_return};
 
 fn note_job(visitor: &mut QueueVisitor<'_>, job: String) {
     record_dispatch_scope(&mut visitor.dispatch_scopes, &visitor.function_stack);
@@ -176,12 +186,10 @@ pub(super) fn finish(visitor: &mut QueueVisitor<'_>) {
 
 #[path = "extract_processor_exports.rs"]
 pub(crate) mod exports;
-#[path = "extract_processor_fallback.rs"]
-mod fallback;
 
 #[path = "extract_processor_if.rs"]
 mod if_guards;
-pub(super) use if_guards::{entry_guard, has_fallback};
+pub(super) use if_guards::{entry_guard, has_fallback, note_throw};
 
 #[cfg(test)]
 #[path = "extract_processor_tests.rs"]

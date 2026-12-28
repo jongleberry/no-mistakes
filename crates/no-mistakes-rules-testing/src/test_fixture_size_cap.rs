@@ -11,7 +11,7 @@ use scan::scan_source_audited;
 use serde::Deserialize;
 use std::path::Path;
 
-pub const RULE_ID: &str = "test-fixture-size-cap";
+pub use no_mistakes_testing_engine::ids::TEST_FIXTURE_SIZE_CAP as RULE_ID;
 
 const SCRIPT_EXTENSIONS: &[&str] = &[".cjs", ".cts", ".js", ".jsx", ".mjs", ".mts", ".ts", ".tsx"];
 

@@ -159,6 +159,7 @@ pub struct FileData {
     pub referenced_job_imports: Vec<String>,
     /// A job-name use outside a comparison or switch label with a literal or resolved constant keeps imported processors open.
     pub referenced_jobs_dynamic: bool,
+    pub processes_other_names: bool,
     pub has_default_function: bool,
     pub default_function_name: Option<String>,
     /// The default function's input was covered by the job-name visitor.

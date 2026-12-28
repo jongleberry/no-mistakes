@@ -4,4 +4,5 @@ pub mod crop {
     pub fn outside() {}
     pub fn inner() {}
     pub fn seasonal() {}
+    pub fn harvest() {}
 }

@@ -1,0 +1,227 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "config-only": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "overlap.mts",
+          "line": 4,
+          "message": "Add **/node_modules/** to test.exclude. Setting test.exclude replaces Vitest's default exclusions.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "exclude: ['**/.git/**'],"
+        },
+        {
+          "file": "overlap.mts",
+          "line": 5,
+          "message": "Add **/.git/** to test.exclude. Setting test.exclude replaces Vitest's default exclusions.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "...replacement,"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-default-excludes"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "imported-var": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "vitest.config.mjs",
+          "line": 3,
+          "message": "test.exclude contains an unanalyzable spread or entry. Use a literal string array or a statically known const array for each spread.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "test: { ...settings },",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-default-excludes"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "overlap": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "overlap.mts",
+          "line": 4,
+          "message": "Add **/node_modules/** to test.exclude. Setting test.exclude replaces Vitest's default exclusions.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "exclude: ['**/.git/**'],"
+        },
+        {
+          "file": "overlap.mts",
+          "line": 5,
+          "message": "Add **/.git/** to test.exclude. Setting test.exclude replaces Vitest's default exclusions.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "...replacement,"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-default-excludes"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "projects": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "after-projects.mts",
+          "line": 5,
+          "message": "Add **/node_modules/**, **/.git/** to test.exclude. Setting test.exclude replaces Vitest's default exclusions.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "{ test: { exclude: [], ...budget, hookTimeout: 1 } },"
+        },
+        {
+          "file": "after-projects.mts",
+          "line": 6,
+          "message": "Add **/node_modules/** to test.exclude. Setting test.exclude replaces Vitest's default exclusions.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "{ test: { ...budget, exclude: ['**/.git/**'] } },"
+        },
+        {
+          "file": "after-root.mts",
+          "line": 3,
+          "message": "Add **/node_modules/**, **/.git/** to test.exclude. Setting test.exclude replaces Vitest's default exclusions.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "test: { projects: [{ test: { exclude: [] } }] },"
+        },
+        {
+          "file": "arguments.mts",
+          "line": 9,
+          "message": "test.exclude contains an unanalyzable spread or entry. Use a literal string array or a statically known const array for each spread.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "projects: [{ test: { exclude: [...unsafeGlobs] } }],",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "assertion.ts",
+          "line": 1,
+          "message": "Add **/node_modules/**, **/.git/** to test.exclude. Setting test.exclude replaces Vitest's default exclusions.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "const settings = { exclude: [] };"
+        },
+        {
+          "file": "copy.mts",
+          "line": 7,
+          "message": "A later spread may replace test.exclude. Use a literal object or a statically known const object for the spread.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "{ test: { exclude: [], ...base } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "factory.mts",
+          "line": 11,
+          "message": "Add **/node_modules/**, **/.git/** to test.exclude. Setting test.exclude replaces Vitest's default exclusions.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "const local = { test: { exclude: [] } };"
+        },
+        {
+          "file": "factory.mts",
+          "line": 4,
+          "message": "Add **/node_modules/**, **/.git/** to test.exclude. Setting test.exclude replaces Vitest's default exclusions.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "return { ...project };"
+        },
+        {
+          "file": "replace-projects.mts",
+          "line": 3,
+          "message": "Add **/.git/** to test.exclude. Setting test.exclude replaces Vitest's default exclusions.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "test: { projects: [{ test: { exclude: [] } }], ...replacement },"
+        },
+        {
+          "file": "replace-root.mts",
+          "line": 1,
+          "message": "Add **/node_modules/** to test.exclude. Setting test.exclude replaces Vitest's default exclusions.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "const next = { test: { projects: [{ test: { exclude: ['**/.git/**'] } }] } };"
+        },
+        {
+          "file": "unknown-projects.mts",
+          "line": 4,
+          "message": "A later spread may replace test.exclude. Use a literal object or a statically known const object for the spread.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "{ test: { exclude: [] } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-root.mts",
+          "line": 2,
+          "message": "A later spread may replace test.exclude. Use a literal object or a statically known const object for the spread.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "test: { projects: [{ test: { exclude: [] } }] },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "wrapped.mts",
+          "line": 7,
+          "message": "Add **/node_modules/**, **/.git/** to test.exclude. Setting test.exclude replaces Vitest's default exclusions.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "{ test: { exclude: [], ...defaults } },"
+        },
+        {
+          "file": "wrapped.mts",
+          "line": 8,
+          "message": "Add **/node_modules/**, **/.git/** to test.exclude. Setting test.exclude replaces Vitest's default exclusions.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "{ test: { exclude: [], ...budget } },"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-default-excludes"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

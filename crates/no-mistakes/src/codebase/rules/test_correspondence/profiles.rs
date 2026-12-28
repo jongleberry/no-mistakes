@@ -1,13 +1,17 @@
 use super::Language;
-use crate::codebase::dependencies::graph::{DepGraph, EdgeKind, NodeId};
+use crate::codebase::dependencies::graph::{DepGraph, EdgeKind};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::config::v2::NoMistakesConfig;
-use crate::fx::FxHashMap;
-use no_mistakes_rules_testing::test_correspondence::subjects;
 use std::path::{Path, PathBuf};
 
-pub(super) fn frontend_edges(language: Language) -> Option<&'static [EdgeKind]> {
-    use EdgeKind::{PythonImport, PythonReference, GoImport, GoReference, RubyRequire, RubyReference, PhpUse, PhpReference, JavaImport, JavaReference, KotlinImport, KotlinReference, ElixirImport, ElixirReference, DartImport, DartReference, SwiftImport, SwiftReference, DotnetReference};
+#[doc(hidden)]
+pub fn frontend_edges(language: Language) -> Option<&'static [EdgeKind]> {
+    use EdgeKind::{
+        DartImport, DartReference, DotnetReference, ElixirImport, ElixirReference, GoImport,
+        GoReference, JavaImport, JavaReference, KotlinImport, KotlinReference, PhpReference,
+        PhpUse, PythonImport, PythonReference, RubyReference, RubyRequire, SwiftImport,
+        SwiftReference,
+    };
     let edges: &'static [EdgeKind] = match language {
         Language::Rust | Language::TypeScript => return None,
         Language::Python => &[PythonImport, PythonReference],
@@ -24,7 +28,8 @@ pub(super) fn frontend_edges(language: Language) -> Option<&'static [EdgeKind]> 
     Some(edges)
 }
 
-pub(super) fn package_roots(
+#[doc(hidden)]
+pub fn package_roots(
     language: Language,
     root: &Path,
     config: &NoMistakesConfig,
@@ -65,14 +70,6 @@ pub(super) fn package_roots(
         );
     }
     roots
-}
-
-pub(super) fn dotnet_project_subjects(graph: &DepGraph) -> FxHashMap<PathBuf, PathBuf> {
-    subjects::dotnet_project_subjects(&graph.dotnet_configured_projects, |test| {
-        graph.dependencies_of_node(&NodeId::file(test)).into_iter().flatten()
-            .filter(|(_, kind)| **kind == EdgeKind::DotnetProjectDependency)
-            .filter_map(|(target, _)| target.as_file())
-    })
 }
 
 #[cfg(test)]

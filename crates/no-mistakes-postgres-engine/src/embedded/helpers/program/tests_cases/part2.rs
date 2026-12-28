@@ -60,14 +60,14 @@ fn objects_arrays_and_members() {
     fails(&p, "spreadsString", &[]);
     fails(&p, "computedKey", &[]);
     assert_eq!(
-        one(&p, "arrayLength", &[SiteArg::Array(vec![lit("a")])]),
+        one(&p, "arrayLength", &[SiteArg::Array(vec![lit("a")].into())]),
         "sql:SELECT $1"
     );
     assert_eq!(
         one(
             &p,
             "arrayElementsAreBound",
-            &[SiteArg::Array(vec![lit("a")])]
+            &[SiteArg::Array(vec![lit("a")].into())]
         ),
         "sql:SELECT $1"
     );
@@ -76,20 +76,20 @@ fn objects_arrays_and_members() {
 #[test]
 fn loops_unroll_over_known_arrays() {
     let p = load("exec.ts");
-    let two = SiteArg::Array(vec![lit("a"), lit("b")]);
+    let two = SiteArg::Array(vec![lit("a"), lit("b")].into());
     assert_eq!(
         one(&p, "sumOver", std::slice::from_ref(&two)),
         "sql:SELECT 1 UNION SELECT 1 FROM a UNION SELECT 1 FROM b"
     );
     assert_eq!(
-        one(&p, "sumOver", &[SiteArg::Array(vec![])]),
+        one(&p, "sumOver", &[SiteArg::Array(vec![].into())]),
         "sql:SELECT 1"
     );
     fails(&p, "sumOver", &[SiteArg::Scalar]);
-    fails(&p, "sumOver", &[SiteArg::Array(vec![lit("a"); 17])]);
+    fails(&p, "sumOver", &[SiteArg::Array(vec![lit("a"); 17].into())]);
     assert_eq!(one(&p, "returnsInsideLoop", &[two]), "sql:SELECT 1 FROM a");
     assert_eq!(
-        one(&p, "returnsInsideLoop", &[SiteArg::Array(vec![])]),
+        one(&p, "returnsInsideLoop", &[SiteArg::Array(vec![].into())]),
         "sql:SELECT 0"
     );
     fails(&p, "loopOverUnknown", &[SiteArg::Scalar]);

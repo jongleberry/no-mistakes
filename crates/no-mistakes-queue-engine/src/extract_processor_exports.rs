@@ -95,37 +95,35 @@ pub(crate) fn index(program: &Program<'_>) -> FxHashMap<u32, String> {
     names
 }
 
-pub(crate) fn record<'a>(visitor: &mut QueueVisitor<'a>, body: &oxc_ast::ast::FunctionBody<'a>) {
-    capture(visitor, |visitor| {
-        oxc_ast_visit::walk::walk_function_body(visitor, body);
-        super::fallback::processes_other_names(visitor, body)
-    });
-}
-
 pub(crate) fn capture<'a>(
     visitor: &mut QueueVisitor<'a>,
-    walk: impl FnOnce(&mut QueueVisitor<'a>) -> bool,
+    walk: impl FnOnce(&mut QueueVisitor<'a>),
 ) {
-    let binding = visitor
+    let Some(binding) = visitor
         .function_stack
         .last()
         .and_then(|start| visitor.processor_consts.callables.get(start))
-        .cloned();
+        .cloned()
+    else {
+        walk(visitor);
+        return;
+    };
+    // Isolate this callable before the file-wide summary merges sibling exports.
     let jobs = visitor.facts.referenced_jobs.len();
     let imports = visitor.facts.referenced_job_imports.len();
     let dynamic = std::mem::take(&mut visitor.facts.referenced_jobs_dynamic);
-    let fallback = walk(visitor);
-    if fallback && visitor.active_processor == visitor.function_stack.last().copied() {
-        visitor.workers.note_fallback();
-    }
-    if let Some(binding) = binding {
-        let dispatch = Dispatch {
-            jobs: visitor.facts.referenced_jobs[jobs..].to_vec(),
-            imports: visitor.facts.referenced_job_imports[imports..].to_vec(),
-            uncertain: visitor.facts.referenced_jobs_dynamic || visitor.job_frames.is_empty(),
-            fallback,
-        };
-        visitor.facts.dispatch.insert(binding, dispatch);
-    }
-    visitor.facts.referenced_jobs_dynamic |= dynamic;
+    let fallback = std::mem::take(&mut visitor.facts.processes_other_names);
+    walk(visitor);
+    let facts = &mut visitor.facts;
+    facts.dispatch.insert(
+        binding,
+        Dispatch {
+            jobs: facts.referenced_jobs[jobs..].to_vec(),
+            imports: facts.referenced_job_imports[imports..].to_vec(),
+            uncertain: facts.referenced_jobs_dynamic,
+            fallback: facts.processes_other_names,
+        },
+    );
+    facts.referenced_jobs_dynamic |= dynamic;
+    facts.processes_other_names |= fallback;
 }

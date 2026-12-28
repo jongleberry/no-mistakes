@@ -79,3 +79,25 @@ it("preserves nested assertion counts and still fixes a separate test on both ho
     rmSync(scratch, { recursive: true, force: true });
   }
 });
+
+it("keeps helper assertions but fixes uncounted callbacks on both hosts", async () => {
+  const name = "helper-forms.test.ts";
+  const text = readFileSync(join(directory, name), "utf8");
+  const lines = [5, 8, 12, 15, 18, 23, 27, 31, 47, 50, 53];
+  const linter = getLinter(directory);
+  const findings = linter.verify(text, config, { filename: name });
+  expect(findings.map((m) => m.line)).toEqual([...lines, 57, 59, 62, 67]);
+  expect(findings.every((m) => m.messageId === "throwing-query")).toBe(true);
+  const result = linter.verifyAndFix(text, config, { filename: name });
+  expect(result.messages.map((m) => m.line)).toEqual(lines);
+  const scratch = mkdtempSync(join(tmpdir(), "helper-forms-"));
+  try {
+    const file = join(scratch, name);
+    copyFileSync(join(directory, name), file);
+    expect(fixWithOxlint(file).sort((a, b) => a - b)).toEqual(lines);
+    expect(readFileSync(file, "utf8")).toBe(result.output);
+    await expect(result.output).toMatchFileSnapshot("snapshots/helper-forms.snap");
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});

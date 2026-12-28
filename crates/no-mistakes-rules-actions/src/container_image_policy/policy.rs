@@ -39,7 +39,7 @@ pub(super) fn normalize_host_case(reference: &str) -> String {
     }
 }
 
-fn canonicalize_image(image: &str) -> String {
+pub(super) fn canonicalize_image(image: &str) -> String {
     match image.split_once('/') {
         Some((first, rest))
             if first.contains('.')
@@ -88,6 +88,20 @@ fn matches_repository_prefix(image: &str, prefix: &str) -> bool {
         .is_some_and(|rest| rest.is_empty() || rest.starts_with(['/', ':', '@']))
 }
 
+pub(super) fn allow_expression(
+    image: &str,
+    opts: &CompiledOptions,
+    audit: AuditContext<'_>,
+) -> bool {
+    if !image.contains("${{") || !opts.allowed_expressions.iter().any(|entry| entry == image) {
+        return false;
+    }
+    if let Some(usage) = audit.usage {
+        usage.suppress(opts.allowed_expressions.iter().map(|entry| entry == image));
+    }
+    true
+}
+
 pub(super) fn evaluate_image(
     rel: &str,
     line: usize,
@@ -110,10 +124,7 @@ pub(super) fn evaluate_image(
         return bytes;
     }
     if image.contains("${{") {
-        if opts.allowed_expressions.iter().any(|entry| entry == image) {
-            if let Some(usage) = audit.usage {
-                usage.suppress(opts.allowed_expressions.iter().map(|entry| entry == image));
-            }
+        if allow_expression(image, opts, audit) {
             return 0;
         }
         let item = finding(

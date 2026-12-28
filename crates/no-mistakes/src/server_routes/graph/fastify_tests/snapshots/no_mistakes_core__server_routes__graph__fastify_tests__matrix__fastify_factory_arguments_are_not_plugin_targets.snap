@@ -1,0 +1,7 @@
+---
+source: crates/no-mistakes/src/server_routes/graph/fastify_tests/matrix.rs
+expression: warnings
+---
+app.js:9 Cannot resolve Fastify plugin receiver
+app.js:10 Cannot resolve Fastify plugin receiver
+app.js:11 Cannot resolve Fastify autoload prefix. Use a static directory and literal prefix options. Omitted files: routes/users/index.js

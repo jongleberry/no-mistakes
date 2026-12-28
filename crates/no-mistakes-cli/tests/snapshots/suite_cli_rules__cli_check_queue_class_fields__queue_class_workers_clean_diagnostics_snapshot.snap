@@ -1,6 +1,5 @@
 ---
 source: crates/no-mistakes-cli/tests/cli_check_queue_class_fields.rs
-assertion_line: 92
 expression: "queues_check(\"class-workers-clean\")"
 ---
 {
@@ -11,6 +10,12 @@ expression: "queues_check(\"class-workers-clean\")"
       "file": "src/processors.ts",
       "line": 31,
       "message": "cannot determine job dispatch in queue worker processor"
+    },
+    {
+      "severity": "warning",
+      "file": "src/processors.ts",
+      "line": 31,
+      "message": "unmatched-producer was not judged because queue worker dispatch is uncertain"
     }
   ]
 }

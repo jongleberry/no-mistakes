@@ -40,6 +40,7 @@ fn call_resolution_inputs<'a>(
     graph_files: &'a GraphFiles,
 ) -> GraphEdgeBuildInputs<'a> {
     GraphEdgeBuildInputs {
+        route_projection: Default::default(),
         root,
         tsconfig,
         tsconfig_catalog: None,

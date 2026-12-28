@@ -8,6 +8,8 @@ mod exports;
 mod frozen;
 mod identifier_clauses;
 mod parameter;
+mod records;
+use records::Returned;
 mod positions;
 mod programs;
 pub mod provenance;
@@ -31,6 +33,7 @@ use std::collections::HashMap;
 pub(super) const MAX_RESOLVE_DEPTH: u8 = 8;
 pub struct LocalFunctions {
     pub(in crate::embedded::walk) returned_factories: FxHashMap<String, String>,
+    records: FxHashMap<String, records::Fields>,
     resolved: FxHashMap<String, provenance::RecoveredSql>,
     guarded_identifiers: FxHashMap<String, Vec<String>>,
     templates: FxHashMap<String, TemplateHelper>,
@@ -57,6 +60,7 @@ impl LocalFunctions {
     ) -> Self {
         Self {
             returned_factories: Default::default(),
+            records: Default::default(),
             resolved: Default::default(),
             guarded_identifiers: Default::default(),
             templates: Default::default(),
@@ -123,7 +127,7 @@ fn resolve_named(
     callables: &Callables<'_, '_>,
     resolving: &mut Vec<String>,
     tag_shadows: &TagShadows,
-) -> Option<provenance::RecoveredSql> {
+) -> Option<Returned> {
     if resolving.iter().any(|seen| seen == name) {
         return None;
     }
@@ -136,10 +140,20 @@ fn resolve_named(
         if let Some(template) = callables.templates.get(callee) {
             return call::apply_template(template, call, source);
         }
-        let text = resolve_named(callee, source, depth, callables, resolving, tag_shadows)?;
+        let Returned::Sql(text) =
+            resolve_named(callee, source, depth, callables, resolving, tag_shadows)?
+        else {
+            return None;
+        };
         let mut shadowed = |tag: &str| shadows_param(resolvable, tag) || tag_shadows.contains(tag);
         let hidden = call::hides_fragment(&text, call, &mut shadowed, tag_shadows.imported_tags());
-        (!hidden).then_some(text)
+        let imported = text
+            .sql
+            .contains(crate::embedded::placeholders::INTERNAL_PLACEHOLDER)
+            && super::super::imported::passes_import(call, &|name| {
+                tag_shadows.bindings.contains(name) && !shadows_param(resolvable, name)
+            });
+        (!hidden && !imported).then_some(text)
     };
     let mut is_shadowed = |tag: &str| shadows_param(resolvable, tag) || tag_shadows.contains(tag);
     let text = body::resolve(

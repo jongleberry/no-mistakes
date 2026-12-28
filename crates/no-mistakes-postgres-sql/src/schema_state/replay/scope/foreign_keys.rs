@@ -139,12 +139,10 @@ pub(in crate::schema_state::replay) fn skip_existing_column(
     {
         return false;
     }
-    if let [statement] = event.source_order.as_slice() {
-        state
-            .skipped_additions
-            .entry(file.to_owned())
-            .or_default()
-            .insert((*statement, *addition));
-    }
+    state
+        .skipped_additions
+        .entry(file.to_owned())
+        .or_default()
+        .insert((event.source_order.clone(), *addition));
     true
 }

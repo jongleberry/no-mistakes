@@ -80,40 +80,46 @@ impl Reader<'_> {
     // A test runs after the module loads. Only keep imports that agree on
     // all paths reaching the test. A handler that reraises cannot reach it.
     pub(super) fn bind_global(&mut self, stmt: &Stmt) {
-        let entry;
-        let mut branches = Vec::new();
-        let mut finally: &[Stmt] = &[];
         match stmt {
             Stmt::Try(t) => {
-                entry = self.imports.clone();
-                for ruff_python_ast::ExceptHandler::ExceptHandler(handler) in &t.handlers {
-                    branches.push(handler.body.as_slice());
-                }
-                self.bind_all(&t.body);
-                self.bind_all(&t.orelse);
-                finally = &t.finalbody;
+                self.bind_try(t);
+                self.bind_all(&t.finalbody);
             }
+            Stmt::With(w) => self.bind_all(&w.body),
             Stmt::If(branch) => {
-                entry = self.imports.clone();
-                let clauses = &branch.elif_else_clauses;
-                branches.extend(clauses.iter().map(|clause| clause.body.as_slice()));
-                if clauses.last().is_none_or(|clause| clause.test.is_some()) {
-                    branches.push(&[]);
+                let mut branches = self
+                    .arms(branch)
+                    .into_iter()
+                    .filter(|arm| arm.condition != Some(false));
+                let entry = self.imports.clone();
+                if let Some(first) = branches.next() {
+                    self.bind_all(first.body);
                 }
-                self.bind_all(&branch.body);
+                for arm in branches {
+                    self.join(&entry, arm.body);
+                }
             }
-            _ => return self.bind(stmt),
+            _ => self.bind(stmt),
         }
-        for branch in branches {
-            if matches!(branch.last(), Some(Stmt::Raise(_))) {
-                continue;
-            }
-            let mut agreed = std::mem::replace(&mut self.imports, entry.clone());
-            self.bind_all(branch);
-            super::marks::merge(&mut agreed, &self.imports);
-            self.imports = agreed;
+    }
+
+    pub(super) fn bind_try(&mut self, t: &ruff_python_ast::StmtTry) {
+        let entry = self.imports.clone();
+        self.bind_all(&t.body);
+        self.bind_all(&t.orelse);
+        for ruff_python_ast::ExceptHandler::ExceptHandler(handler) in &t.handlers {
+            self.join(&entry, &handler.body);
         }
-        self.bind_all(finally);
+    }
+
+    fn join(&mut self, entry: &super::lineage::Bindings, branch: &[Stmt]) {
+        if matches!(branch.last(), Some(Stmt::Raise(_))) {
+            return;
+        }
+        let mut agreed = std::mem::replace(&mut self.imports, entry.clone());
+        self.bind_all(branch);
+        super::marks::merge(&mut agreed, &self.imports);
+        self.imports = agreed;
     }
 
     fn bind_all(&mut self, body: &[Stmt]) {

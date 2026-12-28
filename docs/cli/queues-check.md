@@ -7,15 +7,27 @@ explanations with their locations, and ends with a count summary. A capped
 location group names the same invocation rerun with `--format json` as the
 complete list; structured output keeps one entry per finding.
 
-An observed job that reaches a fallback such as `default: return save(job.data)`
-has a matching worker. A fallback that only throws or returns does not handle
-other jobs. A function expression on the left of `||` or `??` always wins, so
-a producer handled only by the right side can trigger `unmatched-producer`.
-For an imported processor the check follows the selected export, including
-re-exports. It can report `unmatched-worker` if that processor filters on a
-name that no producer enqueues on the queue.
+For imported processors, the analyzer follows the selected export through
+re-exports and tracks its first parameter regardless of its name. A filter in
+a sibling export cannot restrict that processor. A function expression on the
+left of `||` or `??` always wins, so only its dispatch counts.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/queues-check.md)
+
+## Processor dispatch
+
+A chain of job-name comparisons leaves other producers unmatched unless
+the processor also handles those names. Work before the comparison
+or a reachable fallback call can cover every name, even without a
+payload. Binding or testing the payload alone does not handle the job.
+A worker that only logs an unknown name or updates progress still
+leaves that producer unmatched. A bare `log(job.data)` might call an
+application handler, so the check preserves proven matches and warns
+about the remaining jobs. A whole-job handoff can also hide a handler. When that uncertainty prevents
+a finding, the check warns that `unmatched-producer` was not judged.
+When the uncertain worker is in a test file or outside the worker globs,
+the warning points to the affected producer inside the enqueue globs.
+A processor that reads only the payload accepts all names without a warning.
 
 ## Shared processors
 

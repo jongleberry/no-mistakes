@@ -12,14 +12,17 @@ use std::path::{Path, PathBuf};
 
 #[path = "python_clients.rs"]
 mod clients;
+pub(super) use clients::project;
 
 pub(super) fn extract(
     file: &Path,
     tree: &ModModule,
+    scope: Option<&super::Names>,
     inventory: &FileInventory,
 ) -> (Vec<PathBuf>, Vec<PathBuf>, clients::Clients) {
     let mut reads = Reads {
         clients: Default::default(),
+        scope,
         file,
         inventory,
         imports: BTreeMap::new(),
@@ -27,15 +30,19 @@ pub(super) fn extract(
         links: Vec::new(),
         deferred: Vec::new(),
         function_scope: false,
+        exceptional: false,
     };
     reads.scope(&tree.body);
+    reads.clients.finish(reads.imports);
     (reads.files, reads.links, reads.clients)
 }
 
 struct Reads<'a, 'ast> {
     clients: clients::Clients,
+    scope: Option<&'a super::Names>,
     deferred: Vec<&'ast StmtFunctionDef>,
     function_scope: bool,
+    exceptional: bool,
     file: &'a Path,
     inventory: &'a FileInventory,
     imports: BTreeMap<String, String>,
@@ -64,10 +71,18 @@ impl<'a> Reads<'_, 'a> {
 }
 
 impl<'a> Visitor<'a> for Reads<'_, 'a> {
+    fn visit_decorator(&mut self, decorator: &'a ruff_python_ast::Decorator) {
+        // A route decorator registers a handler. Its arguments can still make requests.
+        walk_expr(self, &decorator.expression);
+    }
+
     fn visit_stmt(&mut self, stmt: &'a Stmt) {
         match stmt {
             Stmt::Assign(_) | Stmt::AnnAssign(_) => self.assignment(stmt),
             Stmt::If(branch) => self.conditional(branch),
+            Stmt::With(branch) => self.with_branches(branch),
+            Stmt::Try(branch) => self.try_branches(branch),
+            Stmt::Match(branch) => self.match_branches(branch),
             Stmt::Import(import) => {
                 for alias in &import.names {
                     let name = alias.name.as_str();
@@ -79,18 +94,9 @@ impl<'a> Visitor<'a> for Reads<'_, 'a> {
                     self.imports.insert(local.into(), target.into());
                 }
             }
-            Stmt::ImportFrom(import) => {
-                for alias in &import.names {
-                    let local = alias.asname.as_ref().unwrap_or(&alias.name);
-                    if let Some(module) = import.module.as_ref().filter(|_| import.level == 0) {
-                        self.imports
-                            .insert(local.to_string(), format!("{module}.{}", alias.name));
-                    } else {
-                        self.imports
-                            .insert(local.to_string(), "<relative import>".into());
-                    }
-                }
-            }
+            Stmt::ImportFrom(import) => self.bind_from_import(import),
+            Stmt::AugAssign(a) => self.augment(stmt, a),
+            Stmt::For(_) | Stmt::While(_) => self.loop_bindings(stmt),
             Stmt::FunctionDef(f) => {
                 for decorator in &f.decorator_list {
                     self.visit_decorator(decorator);
@@ -108,7 +114,7 @@ impl<'a> Visitor<'a> for Reads<'_, 'a> {
                 let outer_function = std::mem::replace(&mut self.function_scope, false);
                 walk_stmt(self, stmt);
                 self.function_scope = outer_function;
-                self.imports = outer;
+                self.bind_class(c, outer);
             }
             _ => walk_stmt(self, stmt),
         }
@@ -132,20 +138,6 @@ impl<'a> Visitor<'a> for Reads<'_, 'a> {
         }
     }
 
-    fn visit_except_handler(&mut self, handler: &'a ExceptHandler) {
-        let ExceptHandler::ExceptHandler(handler) = handler;
-        if let Some(expr) = &handler.type_ {
-            self.visit_expr(expr);
-        }
-        if let Some(name) = &handler.name {
-            self.hide(name.as_str());
-        }
-        self.visit_body(&handler.body);
-        if let Some(name) = &handler.name {
-            self.delete(name.as_str());
-        }
-    }
-
     fn visit_parameter(&mut self, parameter: &'a Parameter) {
         walk_parameter(self, parameter);
         self.hide(parameter.name.as_str());
@@ -164,6 +156,11 @@ impl<'a> Visitor<'a> for Reads<'_, 'a> {
             walk_expr(self, expr);
             self.imports = outer;
             return;
+        }
+        if matches!(expr, Expr::Attribute(a) if a.ctx == ExprContext::Del) {
+            if let Some(key) = clients::binding(expr) {
+                self.imports.remove(&key);
+            }
         }
         if let Expr::Name(name) = expr {
             match name.ctx {

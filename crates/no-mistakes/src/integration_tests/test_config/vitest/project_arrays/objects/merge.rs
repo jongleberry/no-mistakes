@@ -1,5 +1,5 @@
 use crate::integration_tests::test_config::vitest::Options;
-use no_mistakes_rules_testing::vitest_project_merge::RuntimeAliases;
+use no_mistakes_testing_engine::vitest_project_merge::RuntimeAliases;
 
 pub(super) fn merge_options(base: &mut Options, next: Options) {
     if next.nested_test_scope || !matches!(next.test_aliases, RuntimeAliases::Absent) {

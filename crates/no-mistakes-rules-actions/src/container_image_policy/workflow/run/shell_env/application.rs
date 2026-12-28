@@ -1,0 +1,79 @@
+//! Reachability-aware application of persistent shell assignments.
+
+use super::super::binding_updates::AssignedNames;
+use super::super::env::apply_shell_assignment;
+use super::super::judge::Reachability;
+use super::super::target_env::invalidate;
+use crate::shell_commands::{Assignment, Command};
+use rustc_hash::FxHashMap;
+
+pub(super) fn apply_assignment_reachability(
+    shell: &mut FxHashMap<String, String>,
+    child: &mut FxHashMap<String, String>,
+    assigned: &mut AssignedNames,
+    assignment: &Assignment,
+    original: &str,
+    reachability: Reachability,
+) {
+    match reachability {
+        Reachability::Reachable => {
+            apply_shell_assignment(shell, assignment, original);
+        }
+        Reachability::Unknown => {
+            invalidate(shell, &assignment.name);
+        }
+        Reachability::Unreachable => return,
+    }
+    sync_child(shell, child, &assignment.name);
+    assigned.remember(&assignment.name);
+}
+
+pub(super) fn before(command: &Command) -> usize {
+    command.range.as_ref().map_or_else(
+        || command.words.first().map_or(usize::MAX, |word| word.offset),
+        |range| range.start,
+    )
+}
+
+/// `set -a` exports subsequent assignments. Turning it off leaves already
+/// exported bindings intact.
+pub(super) fn set_export_mode(
+    command: &Command,
+    shell: &mut FxHashMap<String, String>,
+    assigned: &mut AssignedNames,
+) {
+    let Some((program, args)) = command.words.split_first() else {
+        return;
+    };
+    if program.text() != "set" {
+        return;
+    }
+    for arg in args {
+        let option = arg.text();
+        if !arg.literal || option == "--" || !option.starts_with(['-', '+']) {
+            break;
+        }
+        if option.contains('a') {
+            if option.starts_with('-') {
+                shell.insert(super::AUTO_EXPORT.to_owned(), String::new());
+            } else {
+                shell.remove(super::AUTO_EXPORT);
+            }
+            assigned.remember(super::AUTO_EXPORT);
+        }
+    }
+}
+
+/// Only Docker selectors use the precise process projection here. Other
+/// inherited shell expansions retain their conservative invalidation.
+pub(super) fn sync_child(
+    shell: &FxHashMap<String, String>,
+    child: &mut FxHashMap<String, String>,
+    name: &str,
+) {
+    if super::super::target_env::docker_target_name(name) {
+        super::copy_binding(shell, child, name);
+    } else {
+        invalidate(child, name);
+    }
+}

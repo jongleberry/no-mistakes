@@ -16,7 +16,7 @@ use scan::check_source;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
-pub const RULE_ID: &str = "test-no-dependency-pins";
+pub use no_mistakes_testing_engine::ids::TEST_NO_DEPENDENCY_PINS as RULE_ID;
 
 /// the supported test-file pattern.
 const DEFAULT_INCLUDE_RE: &str =

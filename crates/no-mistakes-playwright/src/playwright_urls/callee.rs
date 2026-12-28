@@ -9,11 +9,31 @@ pub fn callee_matches_navigation_helper(callee: &Option<Vec<String>>, helpers: &
     let Some(parts) = callee else {
         return false;
     };
-    let full_name = parts.join(".");
-    helpers.iter().any(|helper| {
-        helper == &full_name
-            || (!helper.contains('.') && parts.last().is_some_and(|part| part == helper))
-    })
+    matches_helper_name(&parts.join("."), helpers)
+}
+
+/// TypeScript assertions can wrap either the method or its receiver.
+pub(crate) fn helper_path(expression: &oxc_ast::ast::Expression<'_>) -> Option<String> {
+    use oxc_ast::ast::Expression;
+    match expression.get_inner_expression() {
+        Expression::Identifier(name) => Some(name.name.to_string()),
+        Expression::StaticMemberExpression(member) => {
+            let mut path = helper_path(&member.object).unwrap_or_default();
+            if !path.is_empty() {
+                path.push('.');
+            }
+            path.push_str(member.property.name.as_str());
+            Some(path)
+        }
+        _ => None,
+    }
+}
+
+pub(crate) fn matches_helper_name(path: &str, helpers: &[String]) -> bool {
+    let last = path.rsplit('.').next();
+    helpers
+        .iter()
+        .any(|helper| helper == path || Some(helper.as_str()) == last)
 }
 
 pub fn callee_has_not(callee: &Option<Vec<String>>) -> bool {

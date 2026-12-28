@@ -1,0 +1,4 @@
+tests:
+  playwright:
+    configs: playwright.config.mts
+    navigationHelpers: [navigateTo, navigation.openPage, page.goto]

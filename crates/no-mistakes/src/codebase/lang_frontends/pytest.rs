@@ -6,6 +6,9 @@ pub(crate) mod names;
 mod parameters;
 mod plugins;
 mod reader;
+mod receivers;
+pub(super) use parameters::patch_fixture;
+pub(super) use receivers::fixture_provider;
 mod resolve;
 mod shared;
 pub(super) mod templates;
@@ -30,8 +33,11 @@ enum Kind {
 
 #[derive(Debug, Default)]
 pub(super) struct Fixtures {
-    /// Function offsets that can receive the monkeypatch fixture.
-    pub(super) monkeypatch: BTreeSet<u32>,
+    pub(super) receivers: receivers::Providers,
+    /// Same-name requests start outside the defining fixture scope.
+    pub(super) extensions: BTreeSet<u32>,
+    /// Offsets of potential pytest fixture requests, including indirect patch receivers.
+    pub(super) patch_params: BTreeSet<u32>,
     pub(super) plugins: BTreeSet<String>,
     templates: BTreeSet<std::path::PathBuf>,
     kind: Kind,
@@ -61,8 +67,8 @@ pub(super) struct Fixtures {
 
 #[derive(Debug, Default)]
 struct Scope {
-    direct_monkeypatch: bool,
-    overridden: BTreeSet<u32>,
+    direct_params: BTreeSet<String>,
+    methods: BTreeSet<u32>,
     definitions: BTreeMap<String, Vec<String>>,
     autouse: BTreeSet<String>,
     requests: Vec<String>,
@@ -70,7 +76,16 @@ struct Scope {
 }
 
 fn has_pytest_markers(source: &str) -> bool {
-    source.contains("def pytest_") || source.contains("fixture") || source.contains("def test")
+    [
+        "def pytest_",
+        "fixture",
+        "def test",
+        "def setup_method",
+        "def setup_class",
+        "def setUp",
+    ]
+    .iter()
+    .any(|marker| source.contains(marker))
 }
 
 pub(crate) fn parse_gap_message(error: &str) -> String {
@@ -151,25 +166,4 @@ pub(super) fn extract(
         sources.record_python_error(path, "unresolved non-literal pytest fixture name".into());
     }
     Some(facts)
-}
-
-pub(super) fn overrides_monkeypatch(
-    path: &Path,
-    files: &resolve::Files,
-    facts: &LangFactMap,
-) -> bool {
-    let Some(test) = facts.files.get(path) else {
-        return false;
-    };
-    std::iter::once(path.to_owned())
-        .chain(path.ancestors().skip(1).map(|dir| dir.join("conftest.py")))
-        .any(|provider| {
-            files.get(&provider).is_some_and(|file| {
-                file.module.definitions.contains_key("monkeypatch")
-                    && facts
-                        .files
-                        .get(&provider)
-                        .is_some_and(|file| file.package == test.package)
-            })
-        })
 }

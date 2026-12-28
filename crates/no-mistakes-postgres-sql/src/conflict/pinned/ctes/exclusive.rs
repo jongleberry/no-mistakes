@@ -3,8 +3,8 @@
 use crate::conflict::single_row::{projection_expr, single_valued};
 use crate::idents::{ident_key, object_name_identity, relation_part_key};
 use sqlparser::ast::{
-    Cte, CteAsMaterialized, Expr, GroupByExpr, Query, Select, SetExpr, SetOperator, SetQuantifier,
-    Statement, TableFactor, TableWithJoins, UpdateTableFromKind, With,
+    Cte, CteAsMaterialized, Distinct, Expr, GroupByExpr, Query, Select, SetExpr, SetOperator,
+    SetQuantifier, Statement, TableFactor, TableWithJoins, UpdateTableFromKind, With,
 };
 
 pub(super) fn branches(query: &Query, with: &With) -> Option<(String, String)> {
@@ -103,6 +103,9 @@ fn plain_select(body: &SetExpr) -> Option<&Select> {
     };
     let simple = matches!(&select.group_by, GroupByExpr::Expressions(keys, _) if keys.is_empty())
         && select.having.is_none()
+        // PostgreSQL evaluates DISTINCT ON keys even when they are not projected.
+        && !matches!(&select.distinct, Some(Distinct::On(keys))
+            if keys.iter().any(|key| !single_valued(key, true, &[])))
         && select
             .projection
             .iter()

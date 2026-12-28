@@ -40,10 +40,11 @@ pub(crate) fn visit_body<'a>(visitor: &mut QueueVisitor<'a>, body: &FunctionBody
     mask_statements(visitor, &body.statements);
     let previous = visitor.entry_guard;
     visitor.entry_guard = crate::extract_processor::entry_guard(visitor, body);
-    let fallback = visitor.dispatch_fallback;
-    visitor.dispatch_fallback = crate::extract_processor::has_fallback(visitor, body);
-    crate::extract_processor::exports::record(visitor, body);
-    visitor.dispatch_fallback = fallback;
+    walk::walk_function_body(visitor, body);
+    if crate::extract_processor::has_fallback(visitor, body) {
+        visitor.workers.note_fallback();
+        visitor.facts.processes_other_names = true;
+    }
     visitor.entry_guard = previous;
 }
 

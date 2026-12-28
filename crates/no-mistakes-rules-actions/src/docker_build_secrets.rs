@@ -9,7 +9,6 @@ mod expr_values;
 pub mod findings;
 mod flag_value;
 mod invoked_scripts;
-use no_mistakes_actions_engine::mask;
 pub mod options;
 mod run_defaults;
 pub(crate) mod secret_expr;

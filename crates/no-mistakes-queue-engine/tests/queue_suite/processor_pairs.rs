@@ -23,7 +23,10 @@ fn every_readable_arm_supplies_its_own_targets() {
                     };
                     let arms = [left, right];
                     if arms.contains(&'x') {
-                        warnings.push(file.clone());
+                        warnings.push((file.clone(), DiagnosticKind::ProcessorWarning));
+                        if !arms.contains(&'u') && !arms.contains(&'l') {
+                            warnings.push((file.clone(), DiagnosticKind::CheckAbstention));
+                        }
                     }
                     for job in ["send-email", "send-digest", "send-invoice"] {
                         let mut matched = false;
@@ -57,10 +60,7 @@ fn every_readable_arm_supplies_its_own_targets() {
     let mut warned: Vec<_> = report
         .diagnostics
         .into_iter()
-        .map(|d| {
-            assert_eq!(d.kind, DiagnosticKind::ProcessorWarning);
-            d.file
-        })
+        .map(|d| (d.file, d.kind))
         .collect();
     warned.sort();
     warnings.sort();
@@ -104,6 +104,62 @@ fn shared_filter_checks_each_registration_against_its_own_queue() {
         [
             ("worker.ts#one", "worker.ts"),
             ("worker.ts#two", "worker.ts")
+        ]
+    );
+}
+
+#[test]
+fn selected_export_controls_edges_and_unmatched_producers() {
+    let report = analyze_project(&fixture("selected-export"), None, &[]).unwrap();
+    for name in [
+        "named",
+        "defaulted",
+        "filtered",
+        "barrel",
+        "choice",
+        "dead",
+        "importedFallback",
+        "opaque",
+    ] {
+        for job in ["a", "b"] {
+            let from = format!("{name}.ts#{job}");
+            let targets: Vec<_> = report
+                .edges
+                .iter()
+                .filter(|edge| edge.from == from)
+                .map(|edge| edge.to.as_str())
+                .collect();
+            let unmatched = job == "b" && matches!(name, "filtered" | "dead");
+            let expected = if unmatched || name == "opaque" {
+                vec![]
+            } else if name == "dead" {
+                vec!["workers.ts"]
+            } else {
+                vec!["real.ts"]
+            };
+            assert_eq!(targets, expected, "{from}: {:?}", report.diagnostics);
+            assert_eq!(
+                report
+                    .check
+                    .iter()
+                    .any(|finding| finding.kind == "unmatched-producer"
+                        && finding.queue_name.as_deref() == Some(name)
+                        && finding.job.as_deref() == Some(job)),
+                unmatched,
+                "{from}"
+            );
+        }
+    }
+    let notes: Vec<_> = report
+        .diagnostics
+        .iter()
+        .map(|note| (note.line, note.kind))
+        .collect();
+    assert_eq!(
+        notes,
+        [
+            (12, DiagnosticKind::ProcessorWarning),
+            (12, DiagnosticKind::CheckAbstention)
         ]
     );
 }

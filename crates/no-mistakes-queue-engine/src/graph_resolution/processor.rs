@@ -114,7 +114,7 @@ fn adopt_processor_jobs(site: &mut WorkerSite, facts: &HashMap<PathBuf, FileFact
     site.jobs = jobs;
     // Unknown dispatch prevents unmatched-producer findings without
     // inventing worker edges for jobs outside the literal set.
-    site.wildcard = module.uncertain_dispatch(processor);
+    site.wildcard = site.dispatch_uncertain || site.accepts_all_jobs(processor);
 }
 
 fn selected<'a, R: ImportResolverFacade>(

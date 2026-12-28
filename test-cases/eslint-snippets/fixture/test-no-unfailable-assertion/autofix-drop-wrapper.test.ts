@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { screen } from "@testing-library/react";
 
-export async function asyncQueries() {
+async function asyncQueries() {
   expect(screen.getByText("Save")).toBeDefined();
   expect(screen.getByText("Save")).not.toBeNull();
   expect(screen.getByText("Save")).not.toBeUndefined();
@@ -23,7 +23,7 @@ export async function asyncQueries() {
   expect(btn).toBeDefined();
 }
 
-export function syncQueries() {
+function syncQueries() {
   expect(screen.findByText("Loaded")).toBeDefined();
   expect(screen.findByText("Loaded")).resolves.toBeDefined();
   expect(screen.findAllByRole("listitem")).not.toBeNull();
@@ -31,27 +31,27 @@ export function syncQueries() {
 
 expect(screen.findByText("TopLevel")).toBeDefined();
 
-export function withAssertionCount() {
+function withAssertionCount() {
   expect.assertions(1);
   expect(screen.getByText("Save")).toBeDefined();
 }
 
-export async function withHasAssertions() {
+async function withHasAssertions() {
   expect.hasAssertions();
   expect(screen.findByText("Loaded")).toBeDefined();
 }
 
-export async function keepsOuterAwait() {
+async function keepsOuterAwait() {
   await expect(screen.getByText("Await")).toBeTruthy();
 }
 
-export async function paramInitializer(
+async function paramInitializer(
   value = expect(screen.findByText("Save")).toBeDefined(),
 ) {
   return value;
 }
 
-export function noSemicolonBoundary() {
+function noSemicolonBoundary() {
   const marker = 1
   expect(({}, screen.getByText("Save"))).toBeTruthy()
   return marker;

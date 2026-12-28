@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 mod report;
 
-pub const RULE_ID: &str = "test-no-duplicate-bodies";
+pub use no_mistakes_testing_engine::ids::TEST_NO_DUPLICATE_BODIES as RULE_ID;
 
 thread_local! {
     #[doc(hidden)]

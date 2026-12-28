@@ -47,6 +47,7 @@ pub(in crate::embedded::walk) use names::{for_each_assigned_name, for_each_loop_
 #[derive(Default)]
 pub(crate) struct ReassignedNames<'a> {
     names: HashSet<&'a str>,
+    shadowed_conversions: HashSet<&'a str>,
     param_stack: Vec<HashSet<&'a str>>,
 }
 
@@ -59,6 +60,12 @@ impl<'a> ReassignedNames<'a> {
 
     pub(crate) fn contains(&self, name: &str) -> bool {
         self.names.contains(name)
+    }
+
+    pub(crate) fn intrinsic_conversion(&self, name: &str) -> bool {
+        matches!(name, "String" | "Number" | "Boolean")
+            && !self.shadowed_conversions.contains(name)
+            && !self.contains(name)
     }
 
     fn records_name(&self, name: &str) -> bool {
@@ -86,6 +93,12 @@ impl<'a> ReassignedNames<'a> {
 }
 
 impl<'a> Visit<'a> for ReassignedNames<'a> {
+    fn visit_binding_identifier(&mut self, id: &oxc_ast::ast::BindingIdentifier<'a>) {
+        if matches!(id.name.as_str(), "String" | "Number" | "Boolean") {
+            self.shadowed_conversions.insert(id.name.as_str());
+        }
+    }
+
     fn visit_function(&mut self, function: &Function<'a>, flags: ScopeFlags) {
         self.push_params(&function.params);
         walk::walk_function(self, function, flags);

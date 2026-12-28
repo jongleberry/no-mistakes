@@ -15,7 +15,6 @@ use std::path::Path;
 #[derive(Default)]
 struct Scope {
     factories: BTreeSet<String>,
-    fixture: Option<u32>,
     guards: BTreeMap<String, Vec<super::StarGuard>>,
     modules: BTreeMap<String, Option<String>>,
     global_writes: BTreeMap<String, Option<String>>,
@@ -33,7 +32,7 @@ struct Scope {
 struct Reader<'a> {
     file: Names,
     route_strings: BTreeMap<String, String>,
-    monkeypatch: BTreeSet<u32>,
+    patch_params: BTreeSet<u32>,
     postponed: bool,
     annotation: bool,
     definitions: BTreeMap<usize, &'a ruff_python_ast::StmtFunctionDef>,
@@ -98,6 +97,22 @@ impl<'a> Visitor<'a> for Reader<'a> {
             self.file.exports.statement(stmt);
         }
         let marked = self.marked_targets(stmt);
+        let writes = match stmt {
+            Stmt::Assign(a) => a.targets.as_slice(),
+            Stmt::AnnAssign(a) if a.value.is_some() => std::slice::from_ref(a.target.as_ref()),
+            _ => &[],
+        };
+        let attributes = writes
+            .iter()
+            .filter_map(|target| {
+                let Expr::Attribute(attr) = target else {
+                    return None;
+                };
+                let base = self.patch_qualified(&attr.value)?;
+                Self::patch_parameter(&base).then(|| format!("{base}.{}", attr.attr))
+            })
+            .collect::<Vec<_>>();
+        self.receiver_value(stmt, &attributes, marked.as_ref());
         match stmt {
             Stmt::Return(_) => {
                 walk_stmt(self, stmt);
@@ -122,6 +137,9 @@ impl<'a> Visitor<'a> for Reader<'a> {
             }
             Stmt::ImportFrom(import) => self.from(import),
             _ => walk_stmt(self, stmt),
+        }
+        for key in attributes {
+            self.bind(&key, marked.as_ref().map(|(_, value, _)| value.clone()));
         }
         if let Some((targets, marker, guards)) = marked {
             for target in targets {

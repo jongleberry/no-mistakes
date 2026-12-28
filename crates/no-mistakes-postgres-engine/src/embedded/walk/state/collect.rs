@@ -145,6 +145,7 @@ pub(crate) fn collect_calls<'a>(
         declaring_plain_const: false,
         clause_unions: crate::fx::fx_set(),
         exported_constants: Default::default(),
+        function_return_fragments: Default::default(),
         exported_const_records: Default::default(),
         imported_record_escapes: Default::default(),
         plain: Default::default(),

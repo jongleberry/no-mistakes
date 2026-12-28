@@ -10,7 +10,7 @@ use std::path::Path;
 
 #[derive(Default)]
 struct RunnerDetails {
-    additional_suites: Vec<no_mistakes_rules_testing::vitest_project_merge::SuitePatterns>,
+    additional_suites: Vec<no_mistakes_testing_engine::vitest_project_merge::SuitePatterns>,
     setups: Vec<VitestSetupDependency>,
     storage_state: Option<(Vec<String>, bool)>,
     deadlines: DeclaredDeadlines,

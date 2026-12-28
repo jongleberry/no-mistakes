@@ -54,7 +54,7 @@ fn baseline(
 ) -> Updates {
     let mut values = Updates::default();
     if precise {
-        let mut visited = FxHashSet::default();
+        let mut visited = Visited::default();
         for scope in scopes {
             for value in scope.values() {
                 collect(value, arena, &mut visited, &mut values, definite);
@@ -66,10 +66,16 @@ fn baseline(
     values
 }
 
+#[derive(Default)]
+struct Visited {
+    slots: FxHashSet<u64>,
+    records: FxHashSet<*const ()>,
+}
+
 fn collect(
     value: &Value,
     arena: Arena<'_>,
-    visited: &mut FxHashSet<u64>,
+    visited: &mut Visited,
     values: &mut Updates,
     definite: &FxHashSet<(u64, usize)>,
 ) {
@@ -91,12 +97,14 @@ fn collect(
         | Value::Object(children)
         | Value::Record(children, _)
         | Value::Joined(children)
-        | Value::Possible(children) => {
+        | Value::Possible(children)
+            if visited.records.insert(children.identity()) =>
+        {
             for child in children {
                 collect(child, arena, visited, values, definite);
             }
         }
-        Value::Arguments(id) | Value::Array(id) if visited.insert(*id) => {
+        Value::Arguments(id) | Value::Array(id) if visited.slots.insert(*id) => {
             for (index, child) in arena.objects[id].iter().enumerate().chain(
                 arena
                     .extras

@@ -2,14 +2,18 @@
 
 Print queue files and virtual job nodes related to inputs.
 
+For an imported worker, inspect the selected export's first parameter in
+the defining file, including through barrels. A function literal before
+`||` or `??` makes the right processor unreachable.
+
 ```sh
 no-mistakes queues related src/jobs/enqueue.mts --direction both --format paths
 ```
 
 Use this to connect producers, queue definitions, processors, and workers. A
-worker receives queue-wide job edges only when its processor was read and is
-known not to filter on `job.name`; otherwise stderr warns and only proven
-literal dispatch edges remain. An input is a file or a node such as
+worker receives queue-wide job edges when the processor accepts all names or
+processes other names through a fallback. If dispatch is uncertain, the
+CLI warns and only proven dispatch edges remain. An input is a file or a node such as
 `src/jobs/enqueue.mts#welcome`. A file may be root-relative, start with `./` or
 `../`, or be absolute. A file that does not exist (and is not a known queue
 node or deleted file known to Git) is an error with exit code 2. See
@@ -39,8 +43,3 @@ forwarding the whole job can hide a name filter. Use `processors.default`
 to select the default function through a namespace import. A named export of
 the same function also works. Named imports cannot inherit links from an
 unrelated default export.
-
-For a named or default import the graph follows the selected export through
-re-exports to its defining file. The processor's first parameter can be
-called `task` or another name. A filter on `task.name` belongs only to that
-processor. Other functions in the module cannot supply its dispatch.

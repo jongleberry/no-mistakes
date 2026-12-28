@@ -11,11 +11,10 @@ pub(crate) fn note_export_default<'a>(
 ) {
     match &decl.declaration {
         ExportDefaultDeclarationKind::FunctionDeclaration(func) => {
-            // File-wide dispatch without a selected export keeps the
-            // conservative job parameter check.
             visitor.facts.has_default_function = true;
             visitor.facts.default_function_name = func.id.as_ref().map(|id| id.name.to_string());
-            visitor.facts.tracked_default_job = func.body.is_some() && tracked_input(&func.params);
+            visitor.facts.tracked_default_job =
+                func.body.is_some() && default_input(visitor, &func.params);
             crate::job_options::note_factory_default_function(visitor, func);
             visitor.facts.exported_values.insert("default".to_string());
         }
@@ -31,7 +30,7 @@ pub(crate) fn note_export_default<'a>(
                     let expr = expr.get_inner_expression();
                     if let Some(params) = callable_params(expr) {
                         visitor.facts.has_default_function = true;
-                        visitor.facts.tracked_default_job = tracked_input(params);
+                        visitor.facts.tracked_default_job = default_input(visitor, params);
                     }
                     visitor.note_default_queue(expr);
                     visitor.facts.exported_values.insert("default".to_string());
@@ -39,6 +38,27 @@ pub(crate) fn note_export_default<'a>(
             }
         }
     }
+}
+
+// A default export is visited before its body. Identify the exact parameter
+// list so unrelated helper functions cannot supply processor bindings.
+fn default_input(
+    visitor: &mut QueueVisitor<'_>,
+    params: &oxc_ast::ast::FormalParameters<'_>,
+) -> bool {
+    if let Some(oxc_ast::ast::BindingPattern::ObjectPattern(object)) =
+        params.items.first().map(|arg| &arg.pattern)
+    {
+        if object.properties.iter().any(|prop| {
+            !prop.key.is_computed()
+                && no_mistakes_ts_facts::ast::property_key_name(&prop.key).as_deref()
+                    == Some("name")
+        }) {
+            visitor.workers.work.default_pattern = Some(params.span.start);
+            return true;
+        }
+    }
+    tracked_input(params)
 }
 
 fn tracked_input(params: &oxc_ast::ast::FormalParameters<'_>) -> bool {

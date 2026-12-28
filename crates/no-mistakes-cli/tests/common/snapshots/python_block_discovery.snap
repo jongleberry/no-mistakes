@@ -1,0 +1,902 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "allow_conditional": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "test_resolution.py",
+          "line": 33,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_unknown(self): assert alternate()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_resolution.py",
+          "line": 33,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_unknown(self): assert alternate()",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "test_class.py",
+          "line": 112,
+          "message": "Identical test bodies: \"test_plain_try_else\" at test_class.py:112, \"test_copy_try_else\" at test_class.py:113. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_plain_try_else(self): assert plain_class_try_else()"
+        },
+        {
+          "file": "test_class.py",
+          "line": 20,
+          "message": "Identical test bodies: \"test_plain_elif\" at test_class.py:20, \"test_copy_elif\" at test_class.py:21. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_plain_elif(self): assert plain_class_elif()"
+        },
+        {
+          "file": "test_class.py",
+          "line": 32,
+          "message": "Identical test bodies: \"test_plain_else\" at test_class.py:32, \"test_copy_else\" at test_class.py:33. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_plain_else(self): assert plain_class_else()"
+        },
+        {
+          "file": "test_class.py",
+          "line": 42,
+          "message": "Identical test bodies: \"test_plain_try\" at test_class.py:42, \"test_copy_try\" at test_class.py:43. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_plain_try(self): assert plain_class_try()"
+        },
+        {
+          "file": "test_class.py",
+          "line": 56,
+          "message": "Identical test bodies: \"test_plain_except\" at test_class.py:56, \"test_copy_except\" at test_class.py:57. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_plain_except(self): assert plain_class_except()"
+        },
+        {
+          "file": "test_class.py",
+          "line": 66,
+          "message": "test disabled by `pytest.mark.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@pytest.mark.skip",
+          "target": "skip"
+        },
+        {
+          "file": "test_class.py",
+          "line": 68,
+          "message": "Identical test bodies: \"test_plain_finally\" at test_class.py:68, \"test_copy_finally\" at test_class.py:69. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_plain_finally(self): assert plain_class_finally()"
+        },
+        {
+          "file": "test_class.py",
+          "line": 72,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_inner(self): pytest.skip(\"class_finally\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_class.py",
+          "line": 76,
+          "message": "test disabled by `pytest.mark.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@pytest.mark.skip",
+          "target": "skip"
+        },
+        {
+          "file": "test_class.py",
+          "line": 78,
+          "message": "Identical test bodies: \"test_plain_with\" at test_class.py:78, \"test_copy_with\" at test_class.py:79. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_plain_with(self): assert plain_class_with()"
+        },
+        {
+          "file": "test_class.py",
+          "line": 8,
+          "message": "Identical test bodies: \"test_plain_if\" at test_class.py:8, \"test_copy_if\" at test_class.py:9. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_plain_if(self): assert plain_class_if()"
+        },
+        {
+          "file": "test_class.py",
+          "line": 82,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_inner(self): pytest.skip(\"class_with\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_literals.py",
+          "line": 14,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_one(self): pytest.skip(\"one\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_literals.py",
+          "line": 22,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"always\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_literals.py",
+          "line": 30,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"live else\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_literals.py",
+          "line": 43,
+          "message": "test disabled by `pytest.mark.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytestmark = pytest.mark.skip(reason=\"reachable\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_literals.py",
+          "line": 50,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"always expression\") if 1 else pytest.skip(\"dead expression\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_literals.py",
+          "line": 6,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_live(): pytest.skip(\"live\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_module.py",
+          "line": 102,
+          "message": "Identical test bodies: \"test_plain_try_else\" at test_module.py:102, \"test_copy_try_else\" at test_module.py:103. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_plain_try_else(): assert plain_module_try_else()"
+        },
+        {
+          "file": "test_module.py",
+          "line": 18,
+          "message": "Identical test bodies: \"test_plain_elif\" at test_module.py:18, \"test_copy_elif\" at test_module.py:19. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_plain_elif(): assert plain_module_elif()"
+        },
+        {
+          "file": "test_module.py",
+          "line": 29,
+          "message": "Identical test bodies: \"test_plain_else\" at test_module.py:29, \"test_copy_else\" at test_module.py:30. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_plain_else(): assert plain_module_else()"
+        },
+        {
+          "file": "test_module.py",
+          "line": 38,
+          "message": "Identical test bodies: \"test_plain_try\" at test_module.py:38, \"test_copy_try\" at test_module.py:39. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_plain_try(): assert plain_module_try()"
+        },
+        {
+          "file": "test_module.py",
+          "line": 51,
+          "message": "Identical test bodies: \"test_plain_except\" at test_module.py:51, \"test_copy_except\" at test_module.py:52. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_plain_except(): assert plain_module_except()"
+        },
+        {
+          "file": "test_module.py",
+          "line": 60,
+          "message": "test disabled by `pytest.mark.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@pytest.mark.skip",
+          "target": "skip"
+        },
+        {
+          "file": "test_module.py",
+          "line": 62,
+          "message": "Identical test bodies: \"test_plain_finally\" at test_module.py:62, \"test_copy_finally\" at test_module.py:63. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_plain_finally(): assert plain_module_finally()"
+        },
+        {
+          "file": "test_module.py",
+          "line": 66,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_inner(self): pytest.skip(\"module_finally\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_module.py",
+          "line": 69,
+          "message": "test disabled by `pytest.mark.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@pytest.mark.skip",
+          "target": "skip"
+        },
+        {
+          "file": "test_module.py",
+          "line": 7,
+          "message": "Identical test bodies: \"test_plain_if\" at test_module.py:7, \"test_copy_if\" at test_module.py:8. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_plain_if(): assert plain_module_if()"
+        },
+        {
+          "file": "test_module.py",
+          "line": 71,
+          "message": "Identical test bodies: \"test_plain_with\" at test_module.py:71, \"test_copy_with\" at test_module.py:72. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_plain_with(): assert plain_module_with()"
+        },
+        {
+          "file": "test_module.py",
+          "line": 75,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_inner(self): pytest.skip(\"module_with\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_resolution.py",
+          "line": 13,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "def teardown_method(self): pytest.skip(\"last\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_resolution.py",
+          "line": 22,
+          "message": "test disabled by `self.skipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "def tearDown(self): self.skipTest(\"last\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_resolution.py",
+          "line": 28,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_visible(self): pytest.skip(\"visible\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_resolution.py",
+          "line": 34,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_known(self): pytest.skip(\"known\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_resolution.py",
+          "line": 6,
+          "message": "Identical test bodies: \"test_old\" at test_resolution.py:6, \"test_new\" at test_resolution.py:9. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_old(self): assert active()"
+        },
+        {
+          "file": "test_resolution.py",
+          "line": 8,
+          "message": "test disabled by `pytest.mark.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@pytest.mark.skip",
+          "target": "skip"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-duplicate-bodies",
+            "test-no-skips"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "default": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "test_resolution.py",
+          "line": 33,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_unknown(self): assert alternate()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_resolution.py",
+          "line": 33,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_unknown(self): assert alternate()",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "test_class.py",
+          "line": 110,
+          "message": "test disabled by `pytest.mark.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@pytest.mark.skip",
+          "target": "conditional"
+        },
+        {
+          "file": "test_class.py",
+          "line": 112,
+          "message": "Identical test bodies: \"test_plain_try_else\" at test_class.py:112, \"test_copy_try_else\" at test_class.py:113. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_plain_try_else(self): assert plain_class_try_else()"
+        },
+        {
+          "file": "test_class.py",
+          "line": 116,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_inner(self): pytest.skip(\"class_try_else\")",
+          "target": "conditional"
+        },
+        {
+          "file": "test_class.py",
+          "line": 12,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_inner(self): pytest.skip(\"class_if\")",
+          "target": "conditional"
+        },
+        {
+          "file": "test_class.py",
+          "line": 18,
+          "message": "test disabled by `pytest.mark.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@pytest.mark.skip",
+          "target": "conditional"
+        },
+        {
+          "file": "test_class.py",
+          "line": 20,
+          "message": "Identical test bodies: \"test_plain_elif\" at test_class.py:20, \"test_copy_elif\" at test_class.py:21. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_plain_elif(self): assert plain_class_elif()"
+        },
+        {
+          "file": "test_class.py",
+          "line": 24,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_inner(self): pytest.skip(\"class_elif\")",
+          "target": "conditional"
+        },
+        {
+          "file": "test_class.py",
+          "line": 30,
+          "message": "test disabled by `pytest.mark.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@pytest.mark.skip",
+          "target": "conditional"
+        },
+        {
+          "file": "test_class.py",
+          "line": 32,
+          "message": "Identical test bodies: \"test_plain_else\" at test_class.py:32, \"test_copy_else\" at test_class.py:33. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_plain_else(self): assert plain_class_else()"
+        },
+        {
+          "file": "test_class.py",
+          "line": 36,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_inner(self): pytest.skip(\"class_else\")",
+          "target": "conditional"
+        },
+        {
+          "file": "test_class.py",
+          "line": 40,
+          "message": "test disabled by `pytest.mark.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@pytest.mark.skip",
+          "target": "conditional"
+        },
+        {
+          "file": "test_class.py",
+          "line": 42,
+          "message": "Identical test bodies: \"test_plain_try\" at test_class.py:42, \"test_copy_try\" at test_class.py:43. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_plain_try(self): assert plain_class_try()"
+        },
+        {
+          "file": "test_class.py",
+          "line": 46,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_inner(self): pytest.skip(\"class_try\")",
+          "target": "conditional"
+        },
+        {
+          "file": "test_class.py",
+          "line": 54,
+          "message": "test disabled by `pytest.mark.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@pytest.mark.skip",
+          "target": "conditional"
+        },
+        {
+          "file": "test_class.py",
+          "line": 56,
+          "message": "Identical test bodies: \"test_plain_except\" at test_class.py:56, \"test_copy_except\" at test_class.py:57. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_plain_except(self): assert plain_class_except()"
+        },
+        {
+          "file": "test_class.py",
+          "line": 6,
+          "message": "test disabled by `pytest.mark.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@pytest.mark.skip",
+          "target": "conditional"
+        },
+        {
+          "file": "test_class.py",
+          "line": 60,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_inner(self): pytest.skip(\"class_except\")",
+          "target": "conditional"
+        },
+        {
+          "file": "test_class.py",
+          "line": 66,
+          "message": "test disabled by `pytest.mark.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@pytest.mark.skip",
+          "target": "skip"
+        },
+        {
+          "file": "test_class.py",
+          "line": 68,
+          "message": "Identical test bodies: \"test_plain_finally\" at test_class.py:68, \"test_copy_finally\" at test_class.py:69. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_plain_finally(self): assert plain_class_finally()"
+        },
+        {
+          "file": "test_class.py",
+          "line": 72,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_inner(self): pytest.skip(\"class_finally\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_class.py",
+          "line": 76,
+          "message": "test disabled by `pytest.mark.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@pytest.mark.skip",
+          "target": "skip"
+        },
+        {
+          "file": "test_class.py",
+          "line": 78,
+          "message": "Identical test bodies: \"test_plain_with\" at test_class.py:78, \"test_copy_with\" at test_class.py:79. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_plain_with(self): assert plain_class_with()"
+        },
+        {
+          "file": "test_class.py",
+          "line": 8,
+          "message": "Identical test bodies: \"test_plain_if\" at test_class.py:8, \"test_copy_if\" at test_class.py:9. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_plain_if(self): assert plain_class_if()"
+        },
+        {
+          "file": "test_class.py",
+          "line": 82,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_inner(self): pytest.skip(\"class_with\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_literals.py",
+          "line": 14,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_one(self): pytest.skip(\"one\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_literals.py",
+          "line": 22,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"always\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_literals.py",
+          "line": 30,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"live else\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_literals.py",
+          "line": 35,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"guarded\")",
+          "target": "conditional"
+        },
+        {
+          "file": "test_literals.py",
+          "line": 43,
+          "message": "test disabled by `pytest.mark.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytestmark = pytest.mark.skip(reason=\"reachable\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_literals.py",
+          "line": 50,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"always expression\") if 1 else pytest.skip(\"dead expression\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_literals.py",
+          "line": 6,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_live(): pytest.skip(\"live\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_module.py",
+          "line": 100,
+          "message": "test disabled by `pytest.mark.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@pytest.mark.skip",
+          "target": "conditional"
+        },
+        {
+          "file": "test_module.py",
+          "line": 102,
+          "message": "Identical test bodies: \"test_plain_try_else\" at test_module.py:102, \"test_copy_try_else\" at test_module.py:103. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_plain_try_else(): assert plain_module_try_else()"
+        },
+        {
+          "file": "test_module.py",
+          "line": 106,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_inner(self): pytest.skip(\"module_try_else\")",
+          "target": "conditional"
+        },
+        {
+          "file": "test_module.py",
+          "line": 11,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_inner(self): pytest.skip(\"module_if\")",
+          "target": "conditional"
+        },
+        {
+          "file": "test_module.py",
+          "line": 16,
+          "message": "test disabled by `pytest.mark.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@pytest.mark.skip",
+          "target": "conditional"
+        },
+        {
+          "file": "test_module.py",
+          "line": 18,
+          "message": "Identical test bodies: \"test_plain_elif\" at test_module.py:18, \"test_copy_elif\" at test_module.py:19. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_plain_elif(): assert plain_module_elif()"
+        },
+        {
+          "file": "test_module.py",
+          "line": 22,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_inner(self): pytest.skip(\"module_elif\")",
+          "target": "conditional"
+        },
+        {
+          "file": "test_module.py",
+          "line": 27,
+          "message": "test disabled by `pytest.mark.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@pytest.mark.skip",
+          "target": "conditional"
+        },
+        {
+          "file": "test_module.py",
+          "line": 29,
+          "message": "Identical test bodies: \"test_plain_else\" at test_module.py:29, \"test_copy_else\" at test_module.py:30. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_plain_else(): assert plain_module_else()"
+        },
+        {
+          "file": "test_module.py",
+          "line": 33,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_inner(self): pytest.skip(\"module_else\")",
+          "target": "conditional"
+        },
+        {
+          "file": "test_module.py",
+          "line": 36,
+          "message": "test disabled by `pytest.mark.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@pytest.mark.skip",
+          "target": "conditional"
+        },
+        {
+          "file": "test_module.py",
+          "line": 38,
+          "message": "Identical test bodies: \"test_plain_try\" at test_module.py:38, \"test_copy_try\" at test_module.py:39. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_plain_try(): assert plain_module_try()"
+        },
+        {
+          "file": "test_module.py",
+          "line": 42,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_inner(self): pytest.skip(\"module_try\")",
+          "target": "conditional"
+        },
+        {
+          "file": "test_module.py",
+          "line": 49,
+          "message": "test disabled by `pytest.mark.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@pytest.mark.skip",
+          "target": "conditional"
+        },
+        {
+          "file": "test_module.py",
+          "line": 5,
+          "message": "test disabled by `pytest.mark.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@pytest.mark.skip",
+          "target": "conditional"
+        },
+        {
+          "file": "test_module.py",
+          "line": 51,
+          "message": "Identical test bodies: \"test_plain_except\" at test_module.py:51, \"test_copy_except\" at test_module.py:52. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_plain_except(): assert plain_module_except()"
+        },
+        {
+          "file": "test_module.py",
+          "line": 55,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_inner(self): pytest.skip(\"module_except\")",
+          "target": "conditional"
+        },
+        {
+          "file": "test_module.py",
+          "line": 60,
+          "message": "test disabled by `pytest.mark.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@pytest.mark.skip",
+          "target": "skip"
+        },
+        {
+          "file": "test_module.py",
+          "line": 62,
+          "message": "Identical test bodies: \"test_plain_finally\" at test_module.py:62, \"test_copy_finally\" at test_module.py:63. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_plain_finally(): assert plain_module_finally()"
+        },
+        {
+          "file": "test_module.py",
+          "line": 66,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_inner(self): pytest.skip(\"module_finally\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_module.py",
+          "line": 69,
+          "message": "test disabled by `pytest.mark.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@pytest.mark.skip",
+          "target": "skip"
+        },
+        {
+          "file": "test_module.py",
+          "line": 7,
+          "message": "Identical test bodies: \"test_plain_if\" at test_module.py:7, \"test_copy_if\" at test_module.py:8. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_plain_if(): assert plain_module_if()"
+        },
+        {
+          "file": "test_module.py",
+          "line": 71,
+          "message": "Identical test bodies: \"test_plain_with\" at test_module.py:71, \"test_copy_with\" at test_module.py:72. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_plain_with(): assert plain_module_with()"
+        },
+        {
+          "file": "test_module.py",
+          "line": 75,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_inner(self): pytest.skip(\"module_with\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_resolution.py",
+          "line": 13,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "def teardown_method(self): pytest.skip(\"last\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_resolution.py",
+          "line": 22,
+          "message": "test disabled by `self.skipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "def tearDown(self): self.skipTest(\"last\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_resolution.py",
+          "line": 28,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_visible(self): pytest.skip(\"visible\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_resolution.py",
+          "line": 34,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_known(self): pytest.skip(\"known\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_resolution.py",
+          "line": 44,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_inherited(self): pytest.skip(\"inherited\")",
+          "target": "conditional"
+        },
+        {
+          "file": "test_resolution.py",
+          "line": 50,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "def setup_method(self): pytest.skip(\"setup\")",
+          "target": "conditional"
+        },
+        {
+          "file": "test_resolution.py",
+          "line": 58,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_other(self): pytest.skip(\"guarded\")",
+          "target": "conditional"
+        },
+        {
+          "file": "test_resolution.py",
+          "line": 6,
+          "message": "Identical test bodies: \"test_old\" at test_resolution.py:6, \"test_new\" at test_resolution.py:9. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_old(self): assert active()"
+        },
+        {
+          "file": "test_resolution.py",
+          "line": 8,
+          "message": "test disabled by `pytest.mark.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@pytest.mark.skip",
+          "target": "skip"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-duplicate-bodies",
+            "test-no-skips"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "reproduction": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "test_cases.py",
+          "line": 13,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_disabled(self): pytest.skip(\"last\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_cases.py",
+          "line": 17,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"always\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_cases.py",
+          "line": 4,
+          "message": "test disabled by `pytest.mark.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@pytest.mark.skip",
+          "target": "conditional"
+        },
+        {
+          "file": "test_cases.py",
+          "line": 5,
+          "message": "Identical test bodies: \"test_nested\" at test_cases.py:5, \"test_copy\" at test_cases.py:6. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_nested(): assert ready()"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-duplicate-bodies",
+            "test-no-skips"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

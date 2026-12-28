@@ -1,13 +1,19 @@
 //! Match a direct argument to the property a local parameter receives.
 use super::{unwrap_ts_wrappers, ScopeVisitor};
-use crate::embedded::tags::{fragments::Read, SqlTagNames};
+use crate::embedded::tags::{
+    fragments::{Read, Source},
+    SqlTagNames,
+};
 use crate::fx::FxHashMap;
 use oxc_ast::ast::{BindingPattern, Expression, FormalParameters, VariableDeclarator};
+
+type FieldWrites = FxHashMap<String, Vec<(u32, Source)>>;
 
 #[derive(Default)]
 pub(super) struct Writes {
     parameters: FxHashMap<(usize, String), Vec<Option<u32>>>,
-    fields: FxHashMap<u32, FxHashMap<String, u32>>,
+    pub(super) arguments: FxHashMap<u32, Vec<Source>>,
+    fields: FxHashMap<u32, FieldWrites>,
 }
 
 impl Writes {
@@ -41,51 +47,67 @@ impl Writes {
         callee: (usize, &str),
         index: usize,
         object: u32,
-        start: u32,
+        timing: (u32, u32),
     ) {
-        let Some(Some(at)) = self
-            .parameters
-            .get(&(callee.0, callee.1.to_owned()))
-            .and_then(|params| params.get(index))
-        else {
+        let (start, end) = timing;
+        let Some(params) = self.parameters.get(&(callee.0, callee.1.to_owned())) else {
             return;
         };
-        if let Some(fields) = tags.parameter_writes(*at) {
-            let Some(id) = tags.object_id(object, &[]) else {
-                return;
-            };
-            let writes = self.fields.entry(id).or_default();
-            for field in fields {
-                let first = writes.entry(field.clone()).or_insert(start);
-                *first = (*first).min(start);
+        let Some(Some(at)) = params.get(index) else {
+            return;
+        };
+        let Some(id) = tags.object_id(object, &[]) else {
+            return;
+        };
+        let args = self.arguments.get(&end).map_or(&[][..], Vec::as_slice);
+        for (field, source) in tags.parameter_writes(*at) {
+            let value = tags.specialize(source, params, args);
+            if !matches!(value, Source::Plain) {
+                self.fields
+                    .entry(id)
+                    .or_default()
+                    .entry(field.clone())
+                    .or_default()
+                    .push((start, value));
             }
         }
     }
 }
 
 impl ScopeVisitor<'_> {
-    pub(in crate::embedded::walk) fn fragment_written(&self, read: &Read<'_, '_>) -> bool {
+    pub(in crate::embedded::walk) fn fragment_written(
+        &self,
+        read: &Read<'_, '_>,
+    ) -> Option<crate::embedded::helpers::SiteArg> {
+        use crate::embedded::helpers::SiteArg;
         let assigned = &self.domains().reassigned;
         let position = read.root.span.start;
-        let name = read.root.name.as_str();
-        let Some(&site) = assigned.sites.get(&position) else {
-            return false;
-        };
-        let owner = assigned.owner(site, name);
-        let Some((field, path)) = read.path.split_first() else {
-            return false;
-        };
-        let tags = self.functions.imported_sql_tags();
-        let Some(object) = tags.object_id(position, path) else {
-            return false;
-        };
-        assigned
+        let site = *assigned.sites.get(&position)?;
+        let owner = assigned.owner(site, read.root.name.as_str());
+        let (field, path) = read.path.split_first()?;
+        let object = self
+            .functions
+            .imported_sql_tags()
+            .object_id(position, path)?;
+        let mut imports = self
+            .functions
+            .imported_sql_tags()
+            .loop_imports(object, field);
+        let writes = assigned
             .fragments
             .fields
             .get(&object)
             .and_then(|fields| fields.get(field.as_ref()))
-            .is_some_and(|&first| {
-                first <= position || assigned.scopes[site].var != assigned.scopes[owner].var
-            })
+            .into_iter()
+            .flatten();
+        for (first, source) in writes {
+            if *first <= position || assigned.scopes[site].var != assigned.scopes[owner].var {
+                let Source::Name(_, name) = source else {
+                    return Some(SiteArg::Hidden);
+                };
+                imports.push(name.clone());
+            }
+        }
+        (!imports.is_empty()).then_some(SiteArg::WrittenImports(imports.into()))
     }
 }

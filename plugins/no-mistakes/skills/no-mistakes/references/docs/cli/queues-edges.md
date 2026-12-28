@@ -3,6 +3,10 @@
 Print queue dependency edges, including configured language
 `queue-enqueue` / `queue-worker` rows.
 
+For an imported worker, inspect the selected export's first parameter in
+the defining file, including through barrels. A function literal before
+`||` or `??` makes the right processor unreachable.
+
 ```sh
 no-mistakes queues edges src/jobs/enqueue.mts --format json
 ```
@@ -35,7 +39,7 @@ or returning the name directly (including an arrow expression) does not
 filter jobs.
 
 When a worker chooses between processors with `?:`, `||` or `??`, directly
-or through a `const`, each reachable arm contributes its own targets. For example,
+or through a `const`, each arm contributes its own targets. For example,
 with `flag ? emailOnly : allJobs`, email reaches both processor files and
 invoice reaches only the unfiltered `allJobs` file. Local functions and
 inline arrows target the registration file. An unreadable arm produces a
@@ -46,14 +50,30 @@ when a processor starts with a guard such as
 `if (job.name !== EMAIL) return` and `EMAIL` resolves to an imported
 string. Resolving that name leaves any other processor’s fallback intact.
 
-A literal branch can coexist with work for other names. For example, if
-`case "a"` returns early and `default` calls `save(job.data)`, both `a` and
-an observed job `b` reach the processor. The analyzer follows fallthrough
-and common processing after an `if`. A throw, a bare return or a default
-that ignores the payload adds no worker link for other names.
+An `else if` that compares another name adds a match. For other names the
+analyzer follows the final `else`, switch `default` (including fallthrough)
+and reachable common statements. A call that does work before the filter
+also handles all names. For example, `const saved = await save(job.data)`
+runs for every job. A plain binding such as `const data = job.data`
+only prepares the payload. Returning that data or calling `save(data)`
+in a fallback handles the remaining names. This also applies to
+`({ name, data })`, `const { data } = job` and `const { id } = job.data`.
 
-With a function expression on the left of `||` or `??`, the right side
-cannot supply the processor. A job accepted only there can be unmatched.
+A reachable non-logging call such as `refreshCache()` handles jobs even
+without a payload. A switch `break` can still reach common processing.
+An empty branch, bare return or throw alone adds no handlers. Logging,
+including the name in an error message, or testing `job.data.dryRun`
+alone does not handle a job. If work depends on another condition, as in
+`const result = enabled && save(data)`, the graph keeps the proven names
+and warns about the rest.
+
+A level method on `log`, `logger` or `console` adds no worker link, even
+through a member path or child logger. For example, `this.logger.warn(job.name)`
+and `ctx.log.child({}).info("skipped")` only report what happened.
+The tracked job’s own `log`, `updateProgress` and status queries also leave
+the graph unchanged. In `logger.warn(save(job.data))`, the save still runs.
+A bare `log(job.data)` or a level call on an unidentified receiver with
+the job or its payload keeps the proven links and warns about the rest.
 
 Other uses of the name make dispatch uncertain. Examples include a lookup
 like `handlers[job.name]`, a computed key that could read the name, or
@@ -105,8 +125,3 @@ Class-qualified calls use the registered method name. A parameter hiding a task
 name gives no evidence that the function enqueues that task.
 An imported task's `.delay()` or `.apply_async()` contributes one producer per
 call. Check the call and function definition lines in `queues check`.
-
-For a named or default import the graph follows the selected export through
-re-exports to its defining file. The processor's first parameter can be
-called `task` or another name. A filter on `task.name` belongs only to that
-processor. Other functions in the module cannot supply its dispatch.

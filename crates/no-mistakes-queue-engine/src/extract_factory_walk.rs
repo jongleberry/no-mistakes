@@ -25,9 +25,12 @@ pub(crate) fn visit_function<'a>(
     crate::number_scope::hide_params(visitor, &func.params);
     let worker = visitor.enter_worker(func.span);
     visitor.note_rate_limit_function(func);
-    let previous = enter_job(visitor, &func.params, func.span);
-    walk::walk_function(visitor, func, flags);
-    visitor.active_processor = previous;
+    crate::extract_processor::exports::capture(visitor, |visitor| {
+        let previous = enter_job(visitor, &func.params, func.span);
+        walk::walk_function(visitor, func, flags);
+        crate::extract_processor::finish_logging(visitor);
+        visitor.active_processor = previous;
+    });
     visitor.job_frames = frames;
     visitor.facts.const_numbers = numbers;
     if worker {
@@ -47,18 +50,13 @@ pub(crate) fn visit_arrow<'a>(visitor: &mut QueueVisitor<'a>, arrow: &ArrowFunct
     crate::number_scope::hide_params(visitor, &arrow.params);
     let worker = visitor.enter_worker(arrow.span);
     visitor.note_rate_limit_parameters(arrow.span, &arrow.params);
-    let previous = enter_job(visitor, &arrow.params, arrow.span);
-    crate::extract_processor::note_return(visitor, arrow.get_expression());
-    if arrow.get_expression().is_some() {
-        // Concise arrows do not visit a FunctionBody in Oxc.
-        crate::extract_processor::exports::capture(visitor, |visitor| {
-            walk::walk_arrow_function_expression(visitor, arrow);
-            false
-        });
-    } else {
+    crate::extract_processor::exports::capture(visitor, |visitor| {
+        let previous = enter_job(visitor, &arrow.params, arrow.span);
+        crate::extract_processor::note_return(visitor, arrow.get_expression());
         walk::walk_arrow_function_expression(visitor, arrow);
-    }
-    visitor.active_processor = previous;
+        crate::extract_processor::finish_logging(visitor);
+        visitor.active_processor = previous;
+    });
     visitor.job_frames = frames;
     visitor.facts.const_numbers = numbers;
     if worker {
@@ -73,14 +71,16 @@ fn enter_job(
     span: oxc_span::Span,
 ) -> Option<u32> {
     let previous = visitor.active_processor;
-    let processor = claim_processor(visitor, span);
+    let exported = visitor.processor_consts.callables.contains_key(&span.start);
+    let processor = claim_processor(visitor, span)
+        || exported
+        || visitor.workers.work.default_pattern == Some(params.span.start);
     if processor {
         visitor.active_processor = Some(span.start);
         crate::extract_processor::check_input(visitor, params);
+        crate::extract_processor::work::parameters(visitor, params);
     }
-    // An imported processor always receives its job in the first slot.
-    // Keep the existing named parameter handling for local factory callbacks.
-    let frame = if visitor.processor_consts.callables.contains_key(&span.start) {
+    let frame = if exported {
         params
             .items
             .first()

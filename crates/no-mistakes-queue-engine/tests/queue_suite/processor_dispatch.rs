@@ -146,24 +146,27 @@ fn dynamic_dispatch_keeps_wildcard_after_a_literal_branch() {
 }
 
 #[test]
-fn an_inner_callback_keeps_literal_jobs_and_reports_an_unmatched_producer() {
+fn an_unconditional_call_before_dispatch_keeps_the_named_job_and_handles_other_names() {
     let report = analyze_project(&fixture("processor-dispatch"), None, &[]).unwrap();
     let worker = report
         .workers
         .iter()
         .find(|worker| worker.queue_name.as_deref() == Some("callback"))
         .unwrap();
-    assert!(!worker.wildcard, "{worker:?}");
+    // The callback does not dispatch. The map call itself runs for every job.
+    assert!(worker.wildcard, "{worker:?}");
     assert_eq!(worker.jobs, ["imp-a"], "{worker:?}");
-    assert!(
-        report.check.iter().any(|finding| {
-            finding.queue_name.as_deref() == Some("callback")
-                && finding.job.as_deref() == Some("zzz")
-                && finding.kind == "unmatched-producer"
-        }),
-        "{:?}",
-        report.check
-    );
+    let jobs: Vec<_> = report
+        .edges
+        .iter()
+        .filter(|edge| edge.to == "callback.ts")
+        .map(|edge| edge.from.as_str())
+        .collect();
+    assert_eq!(jobs, ["queues.ts#imp-a", "queues.ts#zzz"]);
+    assert!(!report
+        .check
+        .iter()
+        .any(|row| row.queue_name == worker.queue_name));
 }
 
 #[test]
@@ -395,30 +398,18 @@ fn dispatch_matrix_preserves_literal_edges_and_reachable_fallbacks() {
 fn processor_scope_and_declaration_order_preserve_dispatch_coverage() {
     let report = analyze_project(&fixture("processor-recall"), None, &[]).unwrap();
     assert_eq!(report.workers.len(), 151);
-    let mut expected = vec!["data".to_owned()];
+    let mut expected = vec!["data".to_owned(), "template".to_owned()];
     for source in ["cast", "satisfies", "assertion", "late"] {
         for form in ["equal", "guard", "cases", "throws"] {
             expected.push(format!("{source}-{form}"));
         }
     }
-    // Only guards require a stable binding. A direct or imported processor
-    // with a reachable fallback handles the invoice too. A nested function
-    // cannot establish its enclosing processor's dispatch coverage.
+    // Every nested example ends in common processing. Only direct filters
+    // and external processors without a handling fallback exclude invoices.
     for source in ["stable", "variable", "changed"] {
-        for form in ["equal", "fallback", "cases", "handles", "throws"] {
-            for suffix in ["", "-named", "-callback", "-external"] {
-                let name = format!("{source}-{form}{suffix}");
-                if matches!(form, "fallback" | "handles") && matches!(suffix, "" | "-external") {
-                    let worker = report
-                        .workers
-                        .iter()
-                        .find(|w| w.queue_name.as_deref() == Some(name.as_str()))
-                        .unwrap();
-                    assert!(worker.wildcard, "{name}");
-                    assert_eq!(worker.jobs, ["send-email"], "{name}");
-                } else {
-                    expected.push(name);
-                }
+        for form in ["equal", "cases", "throws"] {
+            for suffix in ["", "-external"] {
+                expected.push(format!("{source}-{form}{suffix}"));
             }
         }
         if source != "changed" {

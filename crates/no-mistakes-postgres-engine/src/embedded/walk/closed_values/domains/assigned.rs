@@ -6,6 +6,7 @@ use oxc_ast_visit::Visit;
 
 mod array_shares;
 mod assignment_shares;
+mod call_results;
 mod components;
 mod defaulted;
 mod escapes;
@@ -47,6 +48,8 @@ pub(in crate::embedded::walk) struct Assigned {
     sites: FxHashMap<u32, usize>,
     current: usize,
     deferred_inits: usize,
+    field_reads: FxHashMap<u32, usize>,
+    call_results: Vec<call_results::ResultBinding>,
     loops: escapes::Loops,
     fragments: fragment_writes::Writes,
     /// Expression names bind in their own scope on entry.
@@ -61,8 +64,7 @@ pub(in crate::embedded::walk) struct Assigned {
     pub(super) iterable_shares: Option<Vec<String>>,
     /// Scope, root, optional bare callee and call end, resolved after declarations.
     pending_escapes: Vec<escapes::Escape>,
-    /// Sharing components with precomputed mutation flags, built once the
-    /// edges resolve: capture checks look up instead of traversing.
+    /// Precompute mutation flags so capture checks need no traversal.
     components: Option<components::Components>,
 }
 
@@ -81,6 +83,7 @@ impl Assigned {
             let owner = assigned.owner(scope, &name);
             assigned.scopes[owner].mutated.insert(name);
         }
+        assigned.link_written_results();
         let mut shares = Vec::new();
         for (scope, local, source) in std::mem::take(&mut assigned.pending_shares) {
             // Linking through an import would join unrelated local holders.

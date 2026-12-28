@@ -52,7 +52,7 @@ impl<'a> Visit<'a> for Assigned {
             AstKind::FormalParameter(param) => return self.note_formal_parameter(param),
             AstKind::FormalParameterRest(param) => return self.note_rest_parameter(param),
             AstKind::IdentifierReference(ident) => {
-                self.sites.insert(ident.span.start, self.current);
+                self.record_identifier(ident.span.start);
                 return self.read(ident.name.as_str());
             }
             AstKind::CatchParameter(param) => return self.note_catch_parameter(param),

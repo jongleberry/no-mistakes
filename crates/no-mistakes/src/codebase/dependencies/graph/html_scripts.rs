@@ -96,7 +96,7 @@ impl super::DepGraph {
                 kind: TsConfigDiagnosticKind::UnreadableSource,
                 file: Some(gap.consumer.clone()),
                 line: Some(u32::try_from(gap.line).unwrap_or(u32::MAX)),
-                detail: "Cannot read the bundled HTML page at this route. Its module scripts are unknown. Check the import path and file permissions.".into(),
+                detail: "Cannot read the bundled HTML page at this route. Its module scripts are unknown. Check the import path and file permissions".into(),
                 config: None,
                 candidates: Vec::new(),
             }).collect()

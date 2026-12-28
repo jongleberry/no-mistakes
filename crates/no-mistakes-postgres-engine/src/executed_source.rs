@@ -2,8 +2,8 @@ use crate::{EmbeddedSqlKind, UndeclaredExecutorTypeSummary};
 use serde::Serialize;
 pub mod imports;
 pub mod output;
-mod types;
 mod sql_outputs;
+mod types;
 pub use sql_outputs::{SqlOutput, SqlOutputKind};
 pub use types::{ExecutedPostgresResolvedImport, ExecutedPostgresSource, ExecutedPostgresSql};
 

@@ -156,7 +156,7 @@ impl<'ast> Visitor<'ast> for Writes {
                             | "__next__"
                     ) =>
                 {
-                    self.mutate(&a.value)
+                    self.mutate(&a.value);
                 }
                 Expr::Name(n)
                     if matches!(n.id.as_str(), "list" | "tuple" | "next" | "set" | "sum") =>

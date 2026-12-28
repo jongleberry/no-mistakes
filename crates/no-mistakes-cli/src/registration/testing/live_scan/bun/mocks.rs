@@ -1,71 +1,27 @@
-use super::{CheckFactMap, DepGraph, Path, PathBuf};
+use super::{DepGraph, Path, PathBuf};
 use no_mistakes_core::codebase::dependencies::extract::InvocationKind;
 use no_mistakes_core::codebase::dependencies::graph::ResolvedCallTarget;
-use no_mistakes_core::integration_tests::types::ConfigProject;
 use no_mistakes_rules_testing::test_no_unmocked_dynamic_imports::TestFacts;
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 
 #[derive(Clone, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub(in super::super) struct Cuts {
     pub preloads: Vec<PathBuf>,
     pub blocked: Vec<PathBuf>,
     pub sites: Vec<u32>,
+    // No target to project, e.g. a missing preload. Other gaps are scoped.
     pub gap: bool,
+    pub(super) conditional: BTreeSet<PathBuf>,
+    pub(super) opaque: BTreeSet<PathBuf>,
+    pub(super) uncertain_sites: BTreeSet<u32>,
+    pub(super) probe: bool,
     pub(super) windows: std::sync::Arc<super::BTreeMap<PathBuf, super::preload::Window>>,
     pub(super) replacements: super::helpers::Replacements,
 }
 
-type Resolve<'a> = dyn Fn(&[String], &Path) -> HashSet<PathBuf> + 'a;
+pub(super) type Resolve<'a> = dyn Fn(&[String], &Path) -> HashSet<PathBuf> + 'a;
 
 impl Cuts {
-    pub(super) fn prepare(
-        project: &ConfigProject,
-        graph: &DepGraph,
-        facts: &CheckFactMap,
-        resolve: &Resolve<'_>,
-    ) -> Self {
-        let mut cuts = Self::default();
-        for preload in &project.vitest_setup {
-            let Some(path) = &preload.resolved_path else {
-                cuts.gap = true;
-                continue;
-            };
-            cuts.preloads.push(path.clone());
-            let Some(setup) = facts.ts.get(path).and_then(|f| f.dynamic_imports.as_ref()) else {
-                cuts.gap = true;
-                continue;
-            };
-            let certain = resolve(&setup.bun.deferred(), path);
-            let possible = resolve(&setup.bun.deferred_names(true), path);
-            cuts.gap |= certain != possible || !setup.bun.unread.is_empty();
-            cuts.gap |= setup.bun.factories.iter().any(|factory| {
-                factory.exports.is_none()
-                    || factory.body.as_ref().is_some_and(|range| {
-                        graph.call_sites_in_file(path).iter().any(|site| {
-                            site.invocation == InvocationKind::Call && range.contains(&site.offset)
-                        })
-                    })
-            });
-            let windows = super::preload::Window::for_targets(
-                graph,
-                &cuts.preloads,
-                path,
-                setup,
-                &possible,
-                &|names| resolve(names, path),
-            );
-            for (target, window) in windows {
-                std::sync::Arc::make_mut(&mut cuts.windows)
-                    .entry(target)
-                    .or_insert(window);
-            }
-            cuts.blocked.extend(possible);
-        }
-        cuts.blocked.sort();
-        cuts.blocked.dedup();
-        cuts
-    }
-
     pub(super) fn for_test(
         &self,
         file: &Path,
@@ -74,6 +30,7 @@ impl Cuts {
         resolve: &Resolve<'_>,
     ) -> Self {
         let mut cuts = self.clone();
+        cuts.gap |= !test.bun.unread.is_empty();
         if test.bun.factories.is_empty() && cuts.blocked.is_empty() {
             return cuts;
         }
@@ -81,13 +38,13 @@ impl Cuts {
         cuts
     }
 
-    fn local(
+    fn factory_bodies(
         &mut self,
         file: &Path,
         test: &TestFacts,
         graph: &DepGraph,
         targets: &dyn Fn(&[String]) -> HashSet<PathBuf>,
-    ) {
+    ) -> Vec<(std::ops::Range<u32>, bool)> {
         let loaded = if test.bun.factories.is_empty() {
             Default::default()
         } else {
@@ -97,16 +54,17 @@ impl Cuts {
                 Some(graph.test_runtime_overlay()),
             )
         };
-        let mut inert = Vec::new();
+        let mut bodies = Vec::new();
         for factory in &test.bun.factories {
             let Some(name) = &factory.name else {
                 self.gap = true;
+                bodies.extend(factory.body.clone().map(|body| (body, false)));
                 continue;
             };
             let paths = targets(std::slice::from_ref(name));
             if paths.iter().all(|path| !loaded.contains(path)) && !test.bun.uses.contains_key(name)
             {
-                inert.extend(factory.body.clone());
+                bodies.extend(factory.body.clone().map(|body| (body, false)));
             } else if let Some(body) = &factory.body {
                 // A file root includes every nested callable. Registering an
                 // object of functions never invokes its unused exports.
@@ -126,17 +84,33 @@ impl Cuts {
                             .extend(factory.exports.iter().flatten().cloned());
                     }
                 }
-                if unused {
-                    inert.push(body.clone());
-                } else {
-                    self.gap |= has_calls || factory.exports.is_none();
+                if unused || has_calls {
+                    bodies.push((body.clone(), !unused));
                 }
             } else {
-                self.gap = true;
+                for path in paths {
+                    self.replacements.entry(path).or_default();
+                }
             }
         }
+        bodies
+    }
+
+    fn local(
+        &mut self,
+        file: &Path,
+        test: &TestFacts,
+        graph: &DepGraph,
+        targets: &dyn Fn(&[String]) -> HashSet<PathBuf>,
+    ) {
+        let bodies = self.factory_bodies(file, test, graph, targets);
         for site in graph.call_sites_in_file(file) {
-            if inert.iter().any(|body| body.contains(&site.offset)) {
+            if let Some((_, uncertain)) =
+                bodies.iter().find(|(body, _)| body.contains(&site.offset))
+            {
+                if *uncertain {
+                    self.uncertain_sites.insert(site.offset);
+                }
                 self.sites.push(site.offset);
                 continue;
             }
@@ -151,6 +125,9 @@ impl Cuts {
             let paths = targets(std::slice::from_ref(specifier));
             let matches = |active: HashSet<PathBuf>| !paths.is_disjoint(&active);
             if self.blocked.iter().any(|path| paths.contains(path)) {
+                if paths.iter().any(|path| self.unclear_preload(path)) {
+                    self.uncertain_sites.insert(site.offset);
+                }
                 self.sites.push(site.offset);
                 continue;
             }
@@ -170,11 +147,12 @@ impl Cuts {
                     }
                 }
                 uncertain |= !certain.is_some_and(matches);
-                covered &= possible.is_none_or(matches);
+                // An unread registration is a gap, not evidence that every
+                // external call (including a direct enumerator) was replaced.
+                covered &= possible.map_or(site.target_node.is_some(), matches);
             }
-            self.gap |= covered && uncertain;
             if covered {
-                self.gap |= !test.bun.factories.iter().any(|factory| {
+                uncertain |= !test.bun.factories.iter().any(|factory| {
                     factory
                         .name
                         .as_ref()
@@ -184,6 +162,9 @@ impl Cuts {
                             .as_ref()
                             .is_some_and(|exports| exports.contains(export_path))
                 });
+                if uncertain {
+                    self.uncertain_sites.insert(site.offset);
+                }
                 self.sites.push(site.offset);
             }
         }

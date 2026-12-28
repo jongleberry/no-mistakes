@@ -188,6 +188,10 @@ impl CallerFindings {
         }
     }
 
+    pub(super) fn adds_sites(&self, known: &Self) -> bool {
+        self.0.keys().any(|key| !known.0.contains_key(key))
+    }
+
     pub(super) fn into_findings(self) -> impl Iterator<Item = RuleFinding> {
         self.0.into_values().map(|(_, finding)| finding)
     }

@@ -98,81 +98,87 @@ fn check_with_graph(request: LiveScanGraphRequest<'_>) -> Result<AnalysisDiagnos
             graph_files,
             (roots, root_files),
         ) {
-            if cuts.gap {
-                diagnostics.unanalyzable(policy, bun::gap(&root, &root_files[0], application));
-                continue;
-            }
-            let mut scope = trace("test-no-live-repository-scan.reachability", || {
-                reachable::sources(graph, &roots, &root_files, graph_files, &setups, &cuts)
-            })?;
-            if scope.gap {
-                diagnostics.unanalyzable(policy, bun::gap(&root, &root_files[0], application));
-                continue;
-            }
-            setups.report_gaps(&scope.files, &mut diagnostics, policy);
-            let filter = path_filter::RulePathFilter::new(&root, config, application)?;
-            for (site, expr) in trace("test-no-live-repository-scan.registry", || {
-                registry::apply(
-                    graph,
-                    facts,
-                    &mut scope,
-                    &filter,
-                    &options.enumerators,
-                    &resolution,
-                    graph_files,
-                )
-            }) {
-                findings::unresolved_findings(&mut diagnostics, options.unresolved_root).push(
-                    findings::unresolved_dispatch(&root, application, site, &expr),
-                );
-            }
-            scope.links = std::sync::Arc::new(links::Links::collect(graph, &scope, facts));
-            let reachable = &scope.sources;
-            let fixture_dirs = options.fixture_dirs();
-            let analyzers =
-                subprocess::Gate::new(&root, application, facts, &options, &fixture_dirs);
-            let mut sites = requires::Sites::default();
-            let owners = std::cell::OnceCell::new();
-            let selected = scope.calls.effective_sites(graph).filter(|site| {
-                site.invocation
+            let gap =
+                bun::evaluate_group(&cuts, &mut diagnostics, &mut callers, |cuts, callers| {
+                    let mut diagnostics = AnalysisDiagnostics::default();
+                    let mut scope = trace("test-no-live-repository-scan.reachability", || {
+                        reachable::sources(graph, &roots, &root_files, graph_files, &setups, cuts)
+                    })?;
+                    setups.report_gaps(&scope.files, &mut diagnostics, policy);
+                    let filter = path_filter::RulePathFilter::new(&root, config, application)?;
+                    for (site, expr) in trace("test-no-live-repository-scan.registry", || {
+                        registry::apply(
+                            graph,
+                            facts,
+                            &mut scope,
+                            &filter,
+                            &options.enumerators,
+                            &resolution,
+                            graph_files,
+                        )
+                    }) {
+                        findings::unresolved_findings(&mut diagnostics, options.unresolved_root)
+                            .push(findings::unresolved_dispatch(
+                                &root,
+                                application,
+                                site,
+                                &expr,
+                            ));
+                    }
+                    scope.links = std::sync::Arc::new(links::Links::collect(graph, &scope, facts));
+                    let reachable = &scope.sources;
+                    let fixture_dirs = options.fixture_dirs();
+                    let analyzers =
+                        subprocess::Gate::new(&root, application, facts, &options, &fixture_dirs);
+                    let mut sites = requires::Sites::default();
+                    let owners = std::cell::OnceCell::new();
+                    let selected = scope.calls.effective_sites(graph).filter(|site| {
+                        site.invocation
                     == no_mistakes_core::codebase::dependencies::extract::InvocationKind::Call
                     && reachable.contains(&site_source_node(site))
                     && filter.is_match(&site.file)
-            });
-            if !options.runtime_assets.is_empty() {
-                asset_paths.prepare(selected.clone(), facts, &options);
-            }
-            let ctx = evaluate::Evaluation {
-                root: &root,
-                config,
-                application,
-                options: &options,
-                graph,
-                scope: &scope,
-                facts,
-                graph_files,
-                resolution: &resolution,
-                setups: &setups,
-                fixture_dirs: &fixture_dirs,
-                policy,
-            };
-            let mut state = evaluate::EvalState {
-                analyzers: &analyzers,
-                asset_paths: &mut asset_paths,
-                sites: &mut sites,
-                owners: &owners,
-                callers: &mut callers,
-                diagnostics: &mut diagnostics,
-            };
-            evaluate::evaluate_sites(&ctx, selected, &mut state);
-            for finding in
-                sites.unresolved_requires(&root, application, facts, &options.enumerators)
-            {
-                findings::unresolved_findings(&mut diagnostics, options.unresolved_root)
-                    .push(finding);
-            }
-            if let Some(owners) = owners.get() {
-                owners.report_scan_stats();
+                    });
+                    if !options.runtime_assets.is_empty() {
+                        asset_paths.prepare(selected.clone(), facts, &options);
+                    }
+                    let ctx = evaluate::Evaluation {
+                        root: &root,
+                        config,
+                        application,
+                        options: &options,
+                        graph,
+                        scope: &scope,
+                        facts,
+                        graph_files,
+                        resolution: &resolution,
+                        setups: &setups,
+                        fixture_dirs: &fixture_dirs,
+                        policy,
+                    };
+                    let mut state = evaluate::EvalState {
+                        analyzers: &analyzers,
+                        asset_paths: &mut asset_paths,
+                        sites: &mut sites,
+                        owners: &owners,
+                        callers,
+                        diagnostics: &mut diagnostics,
+                    };
+                    evaluate::evaluate_sites(&ctx, selected, &mut state);
+                    for finding in
+                        sites.unresolved_requires(&root, application, facts, &options.enumerators)
+                    {
+                        findings::unresolved_findings(&mut diagnostics, options.unresolved_root)
+                            .push(finding);
+                    }
+                    if let Some(owners) = owners.get() {
+                        owners.report_scan_stats();
+                    }
+                    Ok((diagnostics, scope.gap))
+                })?;
+            if gap {
+                for file in &root_files {
+                    diagnostics.unanalyzable(policy, bun::gap(&root, file, application));
+                }
             }
         }
         findings::unresolved_findings(&mut diagnostics, options.unresolved_root)

@@ -53,9 +53,12 @@ by the preload before registration still reach the original function, including
 calls made while the preload’s static imports initialize.
 The same timing applies when an imported helper calls `scan()`. If the test
 calls that helper both before and after registration, the first call still
-reaches the original body. When registration order is uncertain, the rule
-uses the configured `unanalyzable` policy for that test. A selected Bun test
-that fails to read or parse makes the check incomplete.
+reaches the original body. If uncertain registration order or a replacement
+could change which scans run, the rule uses the configured `unanalyzable`
+policy for that uncertainty. It still reports independent scans. For example,
+an unclear mock of a logger that never scans the repository leaves a direct
+`readdirSync(process.cwd())` finding unchanged. A selected Bun test that
+fails to read or parse makes the check incomplete.
 
 ## What it catches
 

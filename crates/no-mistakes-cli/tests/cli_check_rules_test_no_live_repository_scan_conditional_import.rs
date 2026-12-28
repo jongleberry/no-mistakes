@@ -112,3 +112,47 @@ fn bun_live_scan_preload_order() {
         "unanalyzable"
     );
 }
+
+#[test]
+fn bun_live_scan_gaps_preserve_independent_scans() {
+    let cases = [
+        "bun-gap",
+        "bun-gap-local",
+        "bun-gap-batch",
+        "bun-gap-missing",
+        "bun-gap-preload",
+    ]
+    .map(|name| {
+        let root = crate::check_json_snapshot::rules_path("test-no-live-repository-scan", name, "");
+        (name, root.clone(), root.join(".no-mistakes.yml"))
+    });
+    let report = crate::check_json_snapshot::assert_saved_fixture_report(
+        "bun_live_scan_gaps_preserve_independent_scans",
+        &cases,
+        &[],
+        &[],
+    );
+    for (name, _, _) in cases {
+        let case = &report[name];
+        assert_eq!(case["exitCode"], 1, "{name}");
+        let findings = case["report"]["rules"].as_array().unwrap();
+        assert!(
+            findings
+                .iter()
+                .all(|row| row["target"] == "live repository scan"
+                    && row["file"].as_str().unwrap().ends_with(".test.ts")),
+            "{name}"
+        );
+        let advisories = case["report"]["advisories"].as_array().unwrap();
+        if name == "bun-gap" {
+            assert!(advisories.is_empty());
+        } else if name == "bun-gap-preload" {
+            assert_eq!(advisories.len(), 3);
+            assert_eq!(advisories[0]["file"], "helper.test.ts");
+            assert_eq!(advisories[1]["file"], "initializer.test.ts");
+            assert_eq!(advisories[2]["file"], "mixed.test.ts");
+        } else {
+            assert_eq!(advisories.len(), findings.len(), "{name}");
+        }
+    }
+}

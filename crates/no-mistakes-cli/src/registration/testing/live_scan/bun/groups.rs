@@ -31,9 +31,12 @@ impl Catalog {
                 return true;
             };
             for cuts in executions {
-                let isolated =
-                    (cuts.gap || !cuts.replacements.is_empty() || !cuts.sites.is_empty())
-                        .then(|| file.clone());
+                // Only some tests may reach an uncertain preload target via a helper.
+                let isolated = (!cuts.opaque.is_empty()
+                    || !cuts.conditional.is_empty()
+                    || !cuts.replacements.is_empty()
+                    || !cuts.sites.is_empty())
+                .then(|| file.clone());
                 batches
                     .entry((isolated, cuts.clone()))
                     .or_default()

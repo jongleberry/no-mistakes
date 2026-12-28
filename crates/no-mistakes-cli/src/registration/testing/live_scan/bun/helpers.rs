@@ -43,6 +43,7 @@ impl Cuts {
         if self.blocked.is_empty() && self.replacements.is_empty() {
             return false;
         }
+        let mut gap = false;
         let reached = calls.sources(graph, roots);
         let files: FxHashSet<_> = reached.iter().filter_map(NodeId::as_file).collect();
         let mut sites = BTreeMap::<_, Vec<_>>::new();
@@ -69,11 +70,17 @@ impl Cuts {
                     let projection = windows
                         .entry(path)
                         .or_insert_with(|| window.project(graph, calls));
-                    match projection.order(site, &caller) {
-                        Order::Before => continue,
-                        Order::Unknown => return true,
-                        Order::After => sites.entry(file).or_default().push(site.offset),
+                    let order = projection.order(site, &caller);
+                    if order == Order::Before {
+                        continue;
                     }
+                    if order == Order::Unknown || self.unclear_preload(path) {
+                        gap = true;
+                        if self.probe {
+                            continue;
+                        }
+                    }
+                    sites.entry(file).or_default().push(site.offset);
                     continue;
                 }
                 let Some(mock) = self.replacements.get(path) else {
@@ -96,7 +103,10 @@ impl Cuts {
                     || !after.contains(&caller)
                     || !mock.exports.contains(export_path)
                 {
-                    return true;
+                    gap = true;
+                    if self.probe {
+                        continue;
+                    }
                 }
                 sites.entry(file).or_default().push(site.offset);
             }
@@ -107,6 +117,6 @@ impl Cuts {
                 .iter()
                 .map(|(&file, offsets)| (file, offsets.as_slice())),
         );
-        false
+        gap
     }
 }

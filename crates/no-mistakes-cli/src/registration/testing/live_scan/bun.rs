@@ -1,7 +1,10 @@
 //! Keep each Bun execution separate from Vitest setup and mock state.
+mod gaps;
+pub(super) use gaps::evaluate_group;
 mod helpers;
 mod mocks;
 mod preload;
+mod setup;
 use super::{owned::setups::ConfiguredSetups, Resolution};
 pub(super) use mocks::Cuts;
 use no_mistakes_core::codebase::{

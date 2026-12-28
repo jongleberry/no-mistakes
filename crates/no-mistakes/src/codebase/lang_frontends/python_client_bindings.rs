@@ -119,19 +119,12 @@ impl<'a> Reads<'_, 'a> {
         // A later test or body read can see a write from any earlier
         // iteration, including one ending in continue. Keep the first value
         // alongside uncertainty so derived URLs carry both through exits.
-        let mut carried = Vec::new();
+        let mut writes = Writes::default();
         if repeats && runs != Some(false) {
-            let mut writes = Writes::default();
             writes.visit_body(body);
-            for key in writes.0 {
-                if let Some(value) = self.imports.get_mut(&key).filter(|s| formats::is_value(s)) {
-                    let arms = BTreeSet::from([Some(value.clone()), None]);
-                    let widened = self.clients.store(formats::Value::Choices(arms));
-                    let original = std::mem::replace(value, widened.clone());
-                    carried.push((key, widened, original));
-                }
-            }
         }
+        let mut carried = Vec::new();
+        self.uncertain_urls(&writes, |url| carried.push(url));
         if let Stmt::While(branch) = stmt {
             self.visit_expr(&branch.test);
         }
@@ -150,10 +143,10 @@ impl<'a> Reads<'_, 'a> {
         // The skipped path never sees body writes. If every continuing
         // path also kept the exact entry binding, only a break could have
         // changed it, so remove this loop's uncertainty before else.
-        for (key, widened, original) in carried {
+        for url in carried {
             for state in skipped.iter_mut().chain(&mut paths.normal) {
-                if let Some(value) = state.get_mut(&key).filter(|v| **v == widened) {
-                    value.clone_from(&original);
+                if let Some(value) = state.get_mut(&url.key).filter(|v| **v == url.widened) {
+                    value.clone_from(&url.original);
                 }
             }
         }
@@ -172,28 +165,12 @@ impl<'a> Reads<'_, 'a> {
         if let Some(exits) = paths.breaks {
             self.imports = exits;
         }
+        // Preserve the post-loop warning for an unknown iteration count.
+        // Apply it after else so it cannot contaminate the skipped path.
+        if runs.is_none() {
+            self.uncertain_urls(&writes, |_| {});
+        }
     }
 }
 
-#[derive(Default)]
-struct Writes(BTreeSet<String>);
-
-impl<'a> Visitor<'a> for Writes {
-    fn visit_stmt(&mut self, stmt: &'a Stmt) {
-        if !matches!(stmt, Stmt::FunctionDef(_) | Stmt::ClassDef(_)) {
-            walk_stmt(self, stmt);
-        }
-    }
-
-    fn visit_expr(&mut self, expr: &'a Expr) {
-        use ruff_python_ast::ExprContext::Load;
-        if matches!(expr, Expr::Name(n) if n.ctx != Load)
-            || matches!(expr, Expr::Attribute(a) if a.ctx != Load)
-        {
-            if let Some(key) = binding(expr) {
-                self.0.insert(key);
-            }
-        }
-        ruff_python_ast::visitor::walk_expr(self, expr);
-    }
-}
+include!("python_client_loop_writes.rs");

@@ -101,6 +101,7 @@ pub(super) fn module_references(
     source: &str,
     tree: Option<&Tree>,
     imports: &[String],
+    mut visit_call: impl FnMut(Node<'_>),
 ) -> Vec<String> {
     let mut names = imports.to_vec();
     let mut prefixes = fx_map();
@@ -114,6 +115,7 @@ pub(super) fn module_references(
                 aliases::directive(node, source, end, &mut prefixes, &mut names);
                 continue;
             }
+            "call" => visit_call(node),
             "alias" if is_module_use(node, source) => {
                 names.push(aliases::expand(
                     &source[node.byte_range()],

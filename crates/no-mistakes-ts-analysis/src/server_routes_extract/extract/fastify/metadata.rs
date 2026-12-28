@@ -36,7 +36,6 @@ impl ServerRouteVisitor<'_> {
         expr: &oxc_ast::ast::AssignmentExpression<'_>,
     ) {
         use oxc_ast::ast::AssignmentTarget;
-        self.reassign(expr);
         let (object, key) = match &expr.left {
             AssignmentTarget::ComputedMemberExpression(m) => {
                 let Some(key) = const_string(&m.expression) else {

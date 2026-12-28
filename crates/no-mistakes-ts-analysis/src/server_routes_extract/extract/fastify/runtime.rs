@@ -57,7 +57,10 @@ impl ServerRouteVisitor<'_> {
             .then(|| self.const_strings.is_handler(name))
     }
 
-    pub(super) fn reassign(&mut self, expr: &AssignmentExpression<'_>) {
+    pub(in crate::server_routes_extract::extract) fn reassign(
+        &mut self,
+        expr: &AssignmentExpression<'_>,
+    ) {
         let AssignmentTarget::AssignmentTargetIdentifier(id) = &expr.left else {
             return;
         };
@@ -65,7 +68,7 @@ impl ServerRouteVisitor<'_> {
             return;
         }
         let name = id.name.as_str();
-        // Assignments are visited inside out, so the inner replacement
+        // Identifier assignments are applied inside out, so the inner replacement
         // already ran for `exports = module.exports = plugin`.
         if name == "exports" {
             let value = expr.right.get_inner_expression();

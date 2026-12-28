@@ -30,10 +30,11 @@ impl ProjectPage {
 pub(super) fn bound_page(
     call: &CallExpression<'_>,
     bindings: &Receivers,
+    suite: &Receivers,
     scope: &Scoping,
     index: usize,
     writes: &super::fixture_writes::Writes,
-) -> Option<ProjectPage> {
+) -> Option<(ProjectPage, Option<SymbolId>)> {
     use no_mistakes_ts_facts::syntax_helpers::static_property_key_name;
     use oxc_ast::ast::{Argument, BindingPattern};
     // Only registrations and hooks receive fixture arguments. A nested
@@ -46,15 +47,22 @@ pub(super) fn bound_page(
         }
         callee => callee,
     };
-    if !bindings.matches(test.get_inner_expression(), scope) {
-        return None;
-    }
+    let pending = if bindings.matches(test.get_inner_expression(), scope) {
+        None
+    } else {
+        let id = stable_symbol(test, scope)?;
+        if !suite.candidate(id) || scope.get_root_binding(scope.symbol_name(id).into()) != Some(id)
+        {
+            return None;
+        }
+        Some(id)
+    };
     let params = match call.arguments.get(index)? {
         Argument::ArrowFunctionExpression(arrow) => &arrow.params,
         Argument::FunctionExpression(function) => &function.params,
         _ => return None,
     };
-    match &params.items.first()?.pattern {
+    let page = match &params.items.first()?.pattern {
         BindingPattern::BindingIdentifier(id) => id
             .symbol_id
             .get()
@@ -70,7 +78,8 @@ pub(super) fn bound_page(
             local.symbol_id.get().map(ProjectPage::Destructured)
         }),
         _ => None,
-    }
+    }?;
+    Some((page, pending))
 }
 
 pub(super) fn stable_symbol(value: &Expression<'_>, scope: &Scoping) -> Option<SymbolId> {
@@ -112,7 +121,7 @@ pub(super) fn imported_suite(
         if member.static_property_name().and_then(|key| key.as_str()) == Some("describe") {
             return bindings.imported_receiver(member.object(), scope)
                 || stable_symbol(member.object(), scope)
-                    .is_some_and(|id| bindings.factories.contains(&id));
+                    .is_some_and(|id| bindings.factory_results.contains(&id));
         }
         callee = member.object().get_inner_expression();
     }

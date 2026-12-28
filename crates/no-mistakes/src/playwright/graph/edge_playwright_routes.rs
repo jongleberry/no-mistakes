@@ -151,7 +151,7 @@ fn collect_playwright_route_edges_for_settings(
                             navigations.uncertain_suites.insert((
                                 spec.path.clone(),
                                 usage.line,
-                                usage.receiver.clone(),
+                                usage.label(),
                             ));
                         }
                     }

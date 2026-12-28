@@ -22,18 +22,23 @@ pub(in crate::codebase::check_facts) fn has_factory_declaration(program: &Progra
 }
 
 pub(super) fn is_receiver_factory(function: &Function<'_>) -> bool {
-    output(function).and_then(output_binding).is_some()
+    output(function).is_some_and(|expr| {
+        matches!(
+            expr.get_inner_expression(),
+            Expression::Identifier(_) | Expression::CallExpression(_)
+        )
+    })
 }
 
 pub(super) fn function_binding(function: &Function<'_>, keys: &KeyStatus<'_>) -> Binding {
     output(function)
-        .and_then(output_binding)
+        .and_then(|value| output_binding(value, keys))
         .unwrap_or_else(|| Binding::Function(function_options(function, keys)))
 }
 
 pub(super) fn expression_binding(expr: &Expression<'_>, keys: &KeyStatus<'_>) -> Binding {
     expression_output(expr)
-        .and_then(output_binding)
+        .and_then(|value| output_binding(value, keys))
         .unwrap_or_else(|| {
             Binding::Function(factory_options(expr, keys).unwrap_or(SuiteOptions::Unknown))
         })
@@ -73,20 +78,10 @@ fn returned<'a>(body: &'a FunctionBody<'a>) -> Option<&'a Expression<'a>> {
     statement.argument.as_ref()
 }
 
-fn output_binding(value: &Expression<'_>) -> Option<Binding> {
+fn output_binding(value: &Expression<'_>, keys: &KeyStatus<'_>) -> Option<Binding> {
     match value.get_inner_expression() {
         Expression::Identifier(id) => Some(Binding::Local(id.name.to_string())),
-        Expression::CallExpression(call) => {
-            if let Expression::Identifier(id) = call.callee.get_inner_expression() {
-                return Some(Binding::Factory(id.name.to_string()));
-            }
-            let member = call.callee.get_inner_expression().as_member_expression()?;
-            let Expression::Identifier(id) = member.object().get_inner_expression() else {
-                return None;
-            };
-            (member.static_property_name()?.as_str()? == "extend")
-                .then(|| Binding::Local(id.name.to_string()))
-        }
+        Expression::CallExpression(call) => super::calls::binding(call, keys),
         _ => None,
     }
 }

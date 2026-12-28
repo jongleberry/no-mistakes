@@ -1,4 +1,4 @@
-use super::{Base, Inherit, Replace, SuiteOptions, Unknown};
+use super::{Base, Inherit, Replace, SuiteOptions, Unknown, UnknownBase};
 use oxc_ast::ast::{
     Expression, FormalParameters, Function, FunctionBody, ObjectExpression, ObjectPropertyKind,
     Statement,
@@ -6,12 +6,12 @@ use oxc_ast::ast::{
 
 pub type KeyStatus<'a> = dyn Fn(&Expression<'_>, bool) -> Option<bool> + 'a;
 
-pub(super) fn literal(value: &Expression<'_>, keys: &KeyStatus<'_>) -> SuiteOptions {
+pub fn literal(value: &Expression<'_>, keys: &KeyStatus<'_>) -> SuiteOptions {
     match value.get_inner_expression() {
         Expression::NullLiteral(_) => SuiteOptions::Nullish,
         Expression::BooleanLiteral(flag) if !flag.value => SuiteOptions::False,
         Expression::Identifier(id) if id.name == "undefined" => SuiteOptions::Nullish,
-        Expression::ObjectExpression(object) => object_options(object, keys, |arg| {
+        Expression::ObjectExpression(object) => object_options(object, keys, literal_base, |arg| {
             if let Expression::ComputedMemberExpression(member) = arg.get_inner_expression() {
                 if keys(&member.object, true) == Some(true) {
                     return Inherit;
@@ -23,9 +23,17 @@ pub(super) fn literal(value: &Expression<'_>, keys: &KeyStatus<'_>) -> SuiteOpti
     }
 }
 
+fn literal_base(value: &Expression<'_>) -> SuiteOptions {
+    match value.get_inner_expression() {
+        Expression::StringLiteral(s) => s.value.as_str().map_or(Unknown, |s| Base(s.to_owned())),
+        _ => UnknownBase,
+    }
+}
+
 pub(super) fn object_options(
     object: &ObjectExpression<'_>,
     keys: &KeyStatus<'_>,
+    base: impl Fn(&Expression<'_>) -> SuiteOptions,
     spread: impl Fn(&Expression<'_>) -> SuiteOptions,
 ) -> SuiteOptions {
     let mut result = Inherit;
@@ -53,13 +61,14 @@ pub(super) fn object_options(
             continue;
         };
         if key == "baseURL" {
-            // A final explicit base wins over earlier spreads, including
-            // Playwright device presets. A later spread can still change it.
-            result = match prop.value.get_inner_expression() {
-                Expression::StringLiteral(s) => {
-                    s.value.as_str().map_or(Unknown, |s| Base(s.to_owned()))
-                }
-                _ => Unknown,
+            // A final explicit base wins over another base, including
+            // Playwright device presets. It cannot prove that an unreadable
+            // earlier spread kept the project page.
+            let next = base(&prop.value);
+            let previous = std::mem::replace(&mut result, Inherit);
+            result = match previous {
+                Inherit | Base(_) | UnknownBase | SuiteOptions::InitialBase(_) => next,
+                unreadable => super::combine(unreadable, next, false),
             };
         } else if crate::playwright_urls::overrides_project_page(&key) {
             return Replace;

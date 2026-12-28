@@ -29,6 +29,10 @@ pub struct SqlRelationsArgs {
     #[arg(long = "sql-tag", value_name = "MODULE#NAME")]
     pub sql_tags: Vec<String>,
 
+    /// Read a literal const exported by this exact input file. Repeatable.
+    #[arg(long = "sql-constant", value_name = "FILE#NAME")]
+    pub sql_constants: Vec<String>,
+
     /// Module whose named imports provide configured SQL executors.
     #[arg(long = "import-specifier", value_name = "MODULE")]
     pub import_specifier: Option<String>,

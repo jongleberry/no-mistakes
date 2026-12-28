@@ -3,12 +3,15 @@ use super::stable_symbol;
 
 #[derive(Clone, PartialEq, Eq)]
 pub struct SuiteUse {
+    pub registration: bool,
+    pub static_options: bool,
     pub receiver: String,
     pub native: bool,
     pub factory_receiver: bool,
     pub bare_import: bool,
     pub withheld: bool,
     pub argument: SuiteOptions,
+    pub conditional: bool,
     pub suite_path: Vec<u32>,
     pub line: u32,
     pub affected_statuses: Vec<crate::test_calls::TestStatus>,
@@ -21,6 +24,14 @@ impl SuiteUse {
                 .affected_statuses
                 .iter()
                 .any(|status| policy.allows(*status))
+    }
+
+    pub fn label(&self) -> String {
+        if self.registration {
+            format!("the fixture chain for {}", self.receiver)
+        } else {
+            format!("{}.use", self.receiver)
+        }
     }
 }
 
@@ -54,10 +65,12 @@ impl UrlVisitor<'_, '_> {
         // conditional branch would otherwise claim this as a factory result.
         let native =
             namespaced || receiver.is_some_and(|id| self.project_bindings.direct.contains(&id));
-        let factory_receiver = receiver.is_some_and(|id| bindings.factories.contains(&id));
-        if !factory_receiver
-            && (!(native || receiver.is_some_and(|id| bindings.option_receivers.contains(&id)))
-                || bindings.has_static_options(value, self.scope))
+        let factory_receiver = receiver.is_some_and(|id| bindings.factory_results.contains(&id));
+        if !(factory_receiver
+            || native
+            || receiver.is_some_and(|id| {
+                bindings.direct.contains(&id) || bindings.option_receivers.contains(&id)
+            }))
         {
             return None;
         }
@@ -65,15 +78,29 @@ impl UrlVisitor<'_, '_> {
             // A parameter or destructured binding may have no recorded initializer.
             stable_symbol(value, self.scope).map(|_| SuiteOptions::Unknown)
         })?;
+        let static_options = !factory_receiver && bindings.has_static_options(value, self.scope);
+        // A literal base cannot prove that a spread did not replace the page.
+        if static_options
+            && (!bindings.plain_options(value, self.scope)
+                || !matches!(
+                    argument,
+                    SuiteOptions::Base(_) | SuiteOptions::Unknown | SuiteOptions::UnknownBase
+                ))
+        {
+            return None;
+        }
         let bare_import = stable_symbol(value, self.scope)
             .is_some_and(|id| self.scope.symbol_flags(id).is_import());
         bindings.uses.push(SuiteUse {
+            registration: false,
+            static_options,
             receiver: receiver_name(object, self.scope)?,
             native,
             factory_receiver,
             argument,
+            conditional: self.status == crate::test_calls::TestStatus::Conditional,
             bare_import,
-            withheld: native && may_override_base(call, bindings, self.scope),
+            withheld: static_options || native && may_override_base(call, bindings, self.scope),
             suite_path: self.suite_path.clone(),
             affected_statuses: Vec::new(),
             line: no_mistakes_ts_analysis::text::byte_offset_to_line(

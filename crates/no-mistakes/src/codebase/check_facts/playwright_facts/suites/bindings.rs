@@ -16,7 +16,9 @@ pub(in super::super) enum Binding {
     Local(String),
     Override,
     Object(SuiteOptions),
-    Factory(String),
+    Factory(String, Option<Vec<String>>),
+    Extended(String, SuiteOptions),
+    ExtendedMember(String, String, SuiteOptions),
     Function(SuiteOptions),
 }
 
@@ -150,17 +152,7 @@ fn binding(expr: &Expression<'_>, keys: &KeyStatus<'_>) -> Option<Binding> {
             }
             (!opaque).then_some(Binding::Object(options))
         }
-        Expression::CallExpression(call) => {
-            if let Expression::Identifier(id) = call.callee.get_inner_expression() {
-                return Some(Binding::Factory(id.name.to_string()));
-            }
-            let member = call.callee.get_inner_expression().as_member_expression()?;
-            let Expression::Identifier(id) = member.object().get_inner_expression() else {
-                return None;
-            };
-            (member.static_property_name()?.as_str()? == "extend")
-                .then(|| Binding::Local(id.name.to_string()))
-        }
+        Expression::CallExpression(call) => calls::binding(call, keys),
         Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_) => {
             Some(receivers::expression_binding(expr, keys))
         }
@@ -171,3 +163,4 @@ fn binding(expr: &Expression<'_>, keys: &KeyStatus<'_>) -> Option<Binding> {
 pub(in crate::codebase::check_facts) fn has_options(program: &Program<'_>) -> bool {
     keys::has_options(program) || receivers::has_factory_declaration(program)
 }
+mod calls;

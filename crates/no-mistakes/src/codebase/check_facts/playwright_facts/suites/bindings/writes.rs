@@ -24,14 +24,14 @@ pub(super) fn apply(program: &Program<'_>, bindings: &mut Bindings, scope: &Scop
         if scope.symbol_flags(symbol).is_import() {
             bindings.insert(
                 ident.to_string(),
-                Binding::Object(SuiteOptions::Unreadable(None)),
+                Binding::Object(SuiteOptions::Unreadable(Vec::new())),
             );
         } else if let Some(Binding::Object(options)) = bindings.get_mut(ident.as_str()) {
             let possible = match options {
                 SuiteOptions::Base(text) | SuiteOptions::InitialBase(text) => {
-                    Some(std::mem::take(text))
+                    vec![std::mem::take(text)]
                 }
-                _ => None,
+                _ => Vec::new(),
             };
             *options = SuiteOptions::Unreadable(possible);
         }
@@ -64,5 +64,5 @@ pub(super) fn initializer(expr: &Expression<'_>) -> SuiteOptions {
             return SuiteOptions::InitialBase(value.to_owned());
         }
     }
-    SuiteOptions::Unreadable(None)
+    SuiteOptions::Unreadable(Vec::new())
 }

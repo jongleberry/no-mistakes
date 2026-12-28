@@ -466,3 +466,6 @@ fn merge_default_relations_with_leading_and_enclosing_ctes() {
 
 #[path = "cli_sql_relations_handed.rs"]
 mod handed;
+
+#[path = "cli_sql_relations_constants.rs"]
+mod constants;

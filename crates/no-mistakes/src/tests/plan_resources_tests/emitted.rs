@@ -45,3 +45,31 @@ fn a_module_url_reaches_the_emitted_file_and_its_source() {
     assert!(output.status.success());
     assert_selected("untracked");
 }
+
+#[test]
+fn literal_import_meta_resolve_selects_only_relative_consumers() {
+    let root = no_mistakes::codebase::ts_resolver::normalize_path(
+        &no_mistakes_invocation::RepoPath::resolve_os_path(
+            Path::new(env!("CARGO_MANIFEST_DIR")),
+            "../../fixtures/test-plan/import-meta-resolve",
+        ),
+    );
+    let changed = no_mistakes_invocation::RepoPath::resolve_os_path(&root, "cli.mts");
+    let mut args = resource_plan_args(&root, changed);
+    args.framework = Some(crate::tests::TestFramework::Vitest);
+    let plan = generate_plan(&args).unwrap();
+    let selected = plan
+        .selected_tests
+        .iter()
+        .map(|test| test.test_file.as_str());
+    assert_eq!(
+        selected.collect::<Vec<_>>(),
+        [
+            "command.test.mts",
+            "direct.test.mts",
+            "indirect.test.mts",
+            "url.test.mts"
+        ]
+    );
+    assert!(!plan.fallback_triggered);
+}

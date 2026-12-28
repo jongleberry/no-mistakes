@@ -1,0 +1,157 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "root-broken": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/demo.yml",
+          "line": 8,
+          "message": ".github/workflows/demo.yml: job \"demo\" step 1 env `COLOR` may be read by opaque or unanalyzable code in scope (local action `action.yml` cannot be parsed as YAML), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "COLOR: blue",
+          "target": "COLOR"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-env-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "root-composite": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "root-docker": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/demo.yml",
+          "line": 8,
+          "message": ".github/workflows/demo.yml: job \"demo\" step 1 env `COLOR` may be read by opaque or unanalyzable code in scope (action `action.yml` uses unsupported runtime `docker`), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "COLOR: blue",
+          "target": "COLOR"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-env-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "root-missing": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/demo.yml",
+          "line": 8,
+          "message": ".github/workflows/demo.yml: job \"demo\" step 1 env `COLOR` may be read by opaque or unanalyzable code in scope (uses local action `./`, but its tracked action.yml or action.yaml cannot be read), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "COLOR: blue",
+          "target": "COLOR"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-env-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "root-nested": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "root-node": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "root-unused": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/demo.yml",
+          "line": 8,
+          "message": ".github/workflows/demo.yml: job \"demo\" step 1 sets env `COLOR`, but no step, action input, or tracked script in its scope reads it. Remove `COLOR` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "COLOR: blue",
+          "target": "COLOR"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-env-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

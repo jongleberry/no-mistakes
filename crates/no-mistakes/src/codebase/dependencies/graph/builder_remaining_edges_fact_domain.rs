@@ -138,6 +138,7 @@ fn collect_route_edges_for_plan(
     collect_route_edges_with_graph_files(
         edge_inputs.root,
         RouteGraphResolution {
+            route_projection: edge_inputs.route_projection.clone(),
             tsconfig: edge_inputs.tsconfig,
             tsconfig_catalog: edge_inputs.tsconfig_catalog,
             session,

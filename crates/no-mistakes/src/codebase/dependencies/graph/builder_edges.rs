@@ -1,5 +1,4 @@
 /// Collects every configured edge kind and merges each into `forward`.
-/// Independent core kinds collect in parallel and merge in historical order.
 struct EdgeMaps<'a> {
     supplemental_references: &'a mut FxHashSet<Edge>,
     forward: &'a mut EdgeMap,
@@ -87,6 +86,7 @@ fn collect_and_merge_all_edges(
     }
     let resolver = resolution.resolver;
     let edge_inputs = &GraphEdgeBuildInputs {
+        route_projection: edge_inputs.route_projection.clone(),
         playwright_settings: crate::codebase::playwright_hooks::PlaywrightGraphScope {
             imports: Some(crate::codebase::playwright_hooks::GraphImports {
                 targets: &import_targets,
@@ -197,5 +197,4 @@ fn collect_package_edges_for_core(
         &edge_inputs.interner,
     )
 }
-
 include!("builder_edges_symbols.rs");

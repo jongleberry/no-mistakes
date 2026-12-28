@@ -50,6 +50,7 @@ pub(crate) fn server_route_list_json_impl(options: serde_json::Value) -> napi::R
     let (options, root, prepared) = server_setup(SharedOptionsFunction::ServerRouteList, options)?;
     let report =
         analyze_project_with_prepared(&prepared, &options.filters).map_err(to_napi_error)?;
+    report.warn_diagnostics(&[]);
     let files = report
         .resolve_roots(&root, &project_roots(&options))
         .map_err(to_napi_error)?;
@@ -66,6 +67,7 @@ pub(crate) fn server_route_edges_json_impl(options: serde_json::Value) -> napi::
     let roots = project_roots(&options);
     let depth = root_scoped_edge_depth(&roots, options.depth);
     let spellings = report.resolve_roots(&root, &roots).map_err(to_napi_error)?;
+    report.report().warn_diagnostics(&[]);
     let edges = report.edge_view(&spellings, depth);
     Ok(no_mistakes::cli::json_string(&RouteView::edges(
         &options,
@@ -87,6 +89,7 @@ pub(crate) fn server_route_related_json_impl(options: serde_json::Value) -> napi
         .map_err(to_napi_error)?;
     let spellings = report.resolve_roots(&root, &roots).map_err(to_napi_error)?;
     let direction = parse_server_direction(options.direction.as_deref()).map_err(to_napi_error)?;
+    report.report().warn_diagnostics(&[]);
     let edges = report.related(&spellings, direction);
     Ok(no_mistakes::cli::json_string(&RouteView::edges(
         &options,

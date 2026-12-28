@@ -23,9 +23,7 @@ pub struct DepGraph {
     /// Class ancestry records; empty unless built with [`GraphBuildPlan::extends`].
     class_declarations: Vec<ClassDeclaration>,
     class_ancestry: Arc<crate::codebase::analysis_session::class_ancestry::ClassAncestry>,
-    /// Ranges into the sorted `resolved_call_sites` vector, keyed by file.
-    /// Per-file membership and scans must use this instead of walking the
-    /// whole-repo site list.
+    /// Per-file ranges avoid scanning all sorted `resolved_call_sites`.
     call_sites_by_file: FxHashMap<PathBuf, std::ops::Range<usize>>,
     vitest_setup_projects: Vec<VitestSetupProject>,
     playwright_owners: OnceLock<playwright_ownership::NestedOwners>,
@@ -37,6 +35,7 @@ pub struct DepGraph {
     pub(crate) go: go_graph_facts::GoGraphFacts,
     /// What the Swift facts behind these edges could not read.
     pub(crate) swift_warnings: Vec<crate::swift_api::SwiftWarning>,
+    route_gaps: RouteGaps,
     launch_gaps: Vec<crate::codebase::ts_process_spawn::LaunchGap>,
     name_gaps: Vec<NameGap>,
     version_gaps: Vec<crate::codebase::workspace_resolution::VersionGap>,
@@ -60,9 +59,7 @@ pub struct DepGraph {
     visible_files: Arc<Vec<PathBuf>>,
     backend_route_files: crate::fx::PathSet,
 }
-
 include!("builder_request_type.rs");
-
 impl DepGraph {
     pub(crate) fn build_with_plan_files_prepared_config_facts_and_resolution_cache(
         input: PreparedGraphBuild<'_>,
@@ -94,6 +91,7 @@ impl DepGraph {
         } = input;
         Self::build_with_plan_files_options_and_facts(
             GraphEdgeBuildInputs {
+                route_projection: Default::default(),
                 root,
                 tsconfig,
                 tsconfig_catalog,
@@ -130,6 +128,7 @@ impl DepGraph {
             crate::codebase::analysis_session::AnalysisSession::new(crate::diagnostics::current());
         Self::build_with_plan_files_options_and_facts(
             GraphEdgeBuildInputs {
+                route_projection: Default::default(),
                 root,
                 tsconfig,
                 tsconfig_catalog: None,
@@ -175,6 +174,7 @@ impl DepGraph {
         );
         Self::build_with_plan_files_options_and_facts(
             GraphEdgeBuildInputs {
+                route_projection: Default::default(),
                 root,
                 tsconfig,
                 tsconfig_catalog: None,

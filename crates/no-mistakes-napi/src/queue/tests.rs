@@ -1,4 +1,4 @@
-use crate::analyze_project_json_impl;
+use crate::analyze_project::analyze_project_json_impl;
 use serde_json::{json, Value};
 use std::path::PathBuf;
 

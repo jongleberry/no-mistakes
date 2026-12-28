@@ -50,6 +50,15 @@ impl Bindings<'_> {
         if let Some(unbounded) = self.assignment_unbounded(file, scope, name, at, path, &mut seen) {
             return unbounded;
         }
+        if self.facts.get_ts_facts(file).is_some_and(|ts| {
+            ts.value_flow
+                .identifiers
+                .mutated_each_parameters
+                .get(&scope)
+                .is_some_and(|names| names.contains(name))
+        }) {
+            return false;
+        }
         let Some(binding) = self.value(file, scope, name, at) else {
             return if path.is_empty() {
                 self.parameter_at(file, scope, name, at)

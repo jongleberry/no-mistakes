@@ -121,8 +121,8 @@ pub struct SqlForeignKeyMetadata {
     /// Line that schema replay records for this declaration.
     #[doc(hidden)]
     pub replay_line: usize,
-    /// Statement ordinal and ADD COLUMN ordinal, excluding standalone constraints.
-    pub conditional_addition: Option<(usize, usize)>,
+    /// Statement path and ADD COLUMN ordinal, excluding standalone constraints.
+    pub conditional_addition: Option<(Vec<usize>, usize)>,
 }
 
 /// A named constraint add or `VALIDATE CONSTRAINT`.

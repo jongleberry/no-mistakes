@@ -28,6 +28,7 @@ mod barrel_import_edge;
 mod barrel_index;
 mod barrel_reverse_bfs;
 mod go_graph_facts;
+mod html_scripts;
 mod playwright_ownership;
 #[doc(hidden)]
 pub mod rust_test_facts;
@@ -192,7 +193,6 @@ impl DepGraph {
         &self.rust_test_facts
     }
 }
-
 #[cfg(test)]
 pub(crate) mod test_support;
 

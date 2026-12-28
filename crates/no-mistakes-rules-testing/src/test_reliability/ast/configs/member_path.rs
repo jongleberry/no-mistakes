@@ -125,6 +125,7 @@ impl Collector<'_, '_> {
         let mut span = nodes.kind(reference).span();
         let mut path = MemberPath::new();
         let mut in_container = false;
+        let mut copy = None;
         let mut parents = nodes.ancestor_ids(reference).peekable();
         while let Some(parent_id) = parents.next() {
             let parent = nodes.kind(parent_id);
@@ -141,14 +142,23 @@ impl Collector<'_, '_> {
             }
             if !is_primitive && !self.is_provably_primitive_member(symbol, &path) {
                 let peeked = parents.peek().map(|&id| nodes.kind(id));
-                if self.spreads_primitive_member(parent, peeked) {
-                    return;
-                }
                 if let Some(container) = self.value_wrapper_kind(parent, peeked, span, true) {
+                    if let AstKind::SpreadElement(spread) = parent {
+                        if !in_container && path.has_member() {
+                            copy = self.literal_member_value(&spread.argument);
+                        }
+                    }
                     in_container |= container;
                     span = parent.span();
                     continue;
                 }
+            }
+            if matches!(
+                parent,
+                AstKind::VariableDeclarator(_) | AstKind::AssignmentExpression(_)
+            ) && self.copies_primitives(copy)
+            {
+                return;
             }
             match parent {
                 AstKind::VariableDeclarator(decl)

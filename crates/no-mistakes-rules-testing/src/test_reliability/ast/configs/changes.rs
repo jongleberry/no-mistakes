@@ -9,6 +9,7 @@ use oxc_span::{GetSpan, Span};
 use oxc_syntax::operator::UnaryOperator;
 
 mod call_args;
+mod container;
 mod effect;
 mod writes;
 pub(super) use call_args::{
@@ -104,7 +105,8 @@ impl<'ast> Collector<'_, 'ast> {
     ) -> Option<(u32, bool, WriteEffect<'ast>)> {
         let nodes = self.bindings.semantic.nodes();
         let (mut span, mut path) = (nodes.kind(reference).span(), MemberPath::new());
-        let (mut wrapped, mut in_container, mut saw_array_spread) = (false, false, None::<Span>);
+        let (mut wrapped, mut in_container) = (false, false);
+        let mut usage = container::Container::default();
         let mut parents = nodes.ancestor_kinds(reference).peekable();
         while let Some(parent) = parents.next() {
             if is_transparent_wrapper(parent) || (!in_container && path.step(parent, span)) {
@@ -113,18 +115,15 @@ impl<'ast> Collector<'_, 'ast> {
             }
             if !is_primitive && !self.is_provably_primitive_member(symbol, &path) {
                 let gp = parents.peek().copied();
-                let is_arr_spread = matches!(parent, AstKind::SpreadElement(s) if s.argument.span() == span)
-                    && matches!(gp, Some(AstKind::ArrayExpression(_)));
-                if self.spreads_primitive_member(parent, gp) {
-                    return None;
-                }
                 if let Some(container) = self.value_wrapper_kind(parent, gp, span, true) {
-                    if is_arr_spread && !self.is_unmutated_array_symbol(symbol) {
-                        saw_array_spread.get_or_insert(parent.span());
-                    }
+                    let member = !in_container && path.has_member();
+                    usage.wrap(self, parent, gp, member, symbol);
                     (wrapped, in_container, span) = (true, in_container | container, parent.span());
                     continue;
                 }
+            }
+            if usage.is_read(self, parent) {
+                return None;
             }
             if let Some((write_span, is_first_arg, is_array, force_opaque)) =
                 self.direct_write_target(symbol, parent, span, &path, is_primitive, wrapped)
@@ -143,12 +142,12 @@ impl<'ast> Collector<'_, 'ast> {
                 return Some((write_span.end, unconditional, effect));
             }
             if is_primitive || self.is_provably_primitive_member(symbol, &path) {
-                return saw_array_spread.map(|s| (s.end, false, WriteEffect::ArraySpread));
+                return usage.spread_effect();
             }
             let (write_span, rest) = (parent.span(), parents.collect::<Vec<_>>());
             let ancestors = rest.iter().copied();
             if self.is_safe_escape_parent(symbol, parent, ancestors, span, &path, in_nested_fn) {
-                return saw_array_spread.map(|s| (s.end, false, WriteEffect::ArraySpread));
+                return usage.spread_effect();
             }
             if in_nested_fn {
                 return Some((write_span.end, false, WriteEffect::Opaque));
@@ -157,7 +156,7 @@ impl<'ast> Collector<'_, 'ast> {
             let unconditional = matches!(guard, WriteGuard::Unconditional);
             return Some((write_span.end, unconditional, WriteEffect::Opaque));
         }
-        saw_array_spread.map(|s| (s.end, false, WriteEffect::ArraySpread))
+        usage.spread_effect()
     }
 
     fn direct_write_target(

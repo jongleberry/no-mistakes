@@ -73,8 +73,8 @@ rules:
 
 Each entry requires a separate instance of `table` for every read of
 `sourceTable`. Use PostgreSQL identifiers for both relations and single
-identifiers for the columns. Qualify the tables with a schema to restrict
-the match. Omit `requireMatches` to disable it. An empty list is invalid.
+identifiers for the columns. A bare name on either side matches by table name.
+When both names include a schema, the schemas must agree. Omit `requireMatches` to disable it. An empty list is invalid.
 The option works alone or alongside `relations` and `partitionKeys`.
 
 Fix an unmatched alias with a mandatory inner join such as
@@ -85,7 +85,10 @@ A shadowing CTE or inner alias cannot prove the outer match. Unused SELECT
 CTEs are skipped. Modifying CTEs run even without a reference, so check their
 FROM, USING and INSERT inputs. Pure write targets are excluded.
 
-Incomplete query facts or uncertain key ownership follow `unanalyzableSql`.
+Use a simple projection such as `SELECT 1` in EXISTS. An ungrouped aggregate,
+HAVING or an empty grouping set can produce a row without a matching input.
+These uncertain proofs, incomplete queries (even without a visible source)
+and uncertain key ownership follow `unanalyzableSql`.
 Qualify both columns to resolve ambiguous ownership. Use the same suppression
 directives as for other predicate findings at the reported read.
 

@@ -205,6 +205,352 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "proofs": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "proofs.sql",
+          "import": "r.id",
+          "line": 10,
+          "message": "proofs.sql:10: read of public.records as r must match r.id = public.visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM records r JOIN other.visibility v ON r.id = v.record_id;",
+          "target": "public.records"
+        },
+        {
+          "file": "proofs.sql",
+          "import": "r.id",
+          "line": 13,
+          "message": "proofs.sql:13: could not prove which relation the predicate constrains for match:public.records.id=public.visibility.record_id (unknown-relation-owner)",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM records r WHERE EXISTS (SELECT count(*) FROM visibility v WHERE v.record_id = r.id);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "proofs.sql",
+          "import": "r.id",
+          "line": 14,
+          "message": "proofs.sql:14: could not prove which relation the predicate constrains for match:public.records.id=public.visibility.record_id (unknown-relation-owner)",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM records r WHERE EXISTS (SELECT coalesce(max(v.id), 0) FROM visibility v WHERE v.record_id = r.id);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "proofs.sql",
+          "import": "r.id",
+          "line": 15,
+          "message": "proofs.sql:15: could not prove which relation the predicate constrains for match:public.records.id=public.visibility.record_id (unknown-relation-owner)",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM records r WHERE EXISTS (SELECT 1 FROM visibility v WHERE v.record_id = r.id HAVING true);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "proofs.sql",
+          "import": "r.id",
+          "line": 16,
+          "message": "proofs.sql:16: could not prove which relation the predicate constrains for match:public.records.id=public.visibility.record_id (unknown-relation-owner)",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM records r WHERE EXISTS (SELECT 1 FROM visibility v WHERE v.record_id = r.id ORDER BY sum(v.id));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "proofs.sql",
+          "import": "r.id",
+          "line": 17,
+          "message": "proofs.sql:17: could not prove which relation the predicate constrains for match:public.records.id=public.visibility.record_id (unknown-relation-owner)",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM records r WHERE EXISTS (SELECT 1 FROM visibility v WHERE v.record_id = r.id GROUP BY ROLLUP(v.id));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "proofs.sql",
+          "import": "r.id",
+          "line": 18,
+          "message": "proofs.sql:18: could not prove which relation the predicate constrains for match:public.records.id=public.visibility.record_id (unknown-relation-owner)",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM records r WHERE EXISTS (SELECT 1 FROM visibility v WHERE v.record_id = r.id GROUP BY GROUPING SETS ((), (v.id)));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "proofs.sql",
+          "import": "r.id",
+          "line": 19,
+          "message": "proofs.sql:19: could not prove which relation the predicate constrains for match:public.records.id=public.visibility.record_id (unknown-relation-owner)",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM records r WHERE EXISTS (SELECT custom_agg(v.id) FROM visibility v WHERE v.record_id = r.id);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "proofs.sql",
+          "import": "r.id",
+          "line": 21,
+          "message": "proofs.sql:21: read of public.records as r must match r.id = public.visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM records r WHERE coalesce(EXISTS (SELECT 1 FROM visibility v WHERE v.record_id = r.id), true);",
+          "target": "public.records"
+        },
+        {
+          "file": "proofs.sql",
+          "import": "r.id",
+          "line": 22,
+          "message": "proofs.sql:22: could not prove which relation the predicate constrains for match:public.records.id=public.visibility.record_id (unknown-relation-owner)",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM records r WHERE EXISTS (SELECT 1 FROM visibility v WHERE v.record_id = r.id GROUP BY ());",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "proofs.sql",
+          "import": "r.id",
+          "line": 23,
+          "message": "proofs.sql:23: could not prove which relation the predicate constrains for match:public.records.id=public.visibility.record_id (unknown-relation-owner)",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM records r WHERE EXISTS (SELECT 1 FROM visibility v WHERE v.record_id = r.id GROUP BY CUBE(v.id));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "proofs.sql",
+          "import": "r.id",
+          "line": 24,
+          "message": "proofs.sql:24: read of public.records as r must match r.id = public.visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM records r WHERE EXISTS (SELECT 1 FROM visibility v WHERE v.record_id = r.id UNION ALL SELECT 1);",
+          "target": "public.records"
+        },
+        {
+          "file": "proofs.sql",
+          "import": "r.id",
+          "line": 27,
+          "message": "proofs.sql:27: could not prove which relation the predicate constrains for match:public.records.id=public.visibility.record_id (unknown-relation-owner)",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM records r WHERE EXISTS (SELECT 1 FROM visibility v WHERE v.record_id = r.id WINDOW w AS (ORDER BY count(*)));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "proofs.sql",
+          "import": "r.id",
+          "line": 32,
+          "message": "proofs.sql:32: could not prove which relation the predicate constrains for match:public.records.id=public.visibility.record_id (unknown-relation-owner)",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM records r WHERE EXISTS (SELECT 1 FROM visibility v WHERE v.record_id = r.id ORDER BY custom_agg(v.id));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "proofs.sql",
+          "import": "r.id",
+          "line": 33,
+          "message": "proofs.sql:33: could not prove which relation the predicate constrains for match:public.records.id=public.visibility.record_id (unknown-relation-owner)",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM records r WHERE EXISTS (SELECT 1 FROM visibility v WHERE v.record_id = r.id WINDOW w AS (ORDER BY custom_agg(v.id)));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "proofs.sql",
+          "import": "r.id",
+          "line": 34,
+          "message": "proofs.sql:34: could not prove which relation the predicate constrains for match:public.records.id=public.visibility.record_id (unknown-relation-owner)",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM records r WHERE EXISTS (SELECT DISTINCT ON (custom_agg(v.id)) 1 FROM visibility v WHERE v.record_id = r.id);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "proofs.sql",
+          "import": "records.id",
+          "line": 11,
+          "message": "proofs.sql:11: read of public.records as records must match records.id = public.visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM audit a WHERE a.name LIKE (SELECT title FROM records LIMIT 1);",
+          "target": "public.records"
+        },
+        {
+          "file": "proofs.sql",
+          "import": "records.id",
+          "line": 12,
+          "message": "proofs.sql:12: read of public.records as records must match records.id = public.visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM generate_series(1, (SELECT id FROM records LIMIT 1));",
+          "target": "public.records"
+        },
+        {
+          "file": "proofs.sql",
+          "import": "records.id",
+          "line": 30,
+          "message": "proofs.sql:30: read of public.records as records must match records.id = public.visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM audit WHERE title LIKE (SELECT title FROM audit WHERE id IN (SELECT id FROM records) LIMIT 1);",
+          "target": "public.records"
+        },
+        {
+          "file": "proofs.sql",
+          "import": "records.id",
+          "line": 31,
+          "message": "proofs.sql:31: read of public.records as records must match records.id = public.visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "INSERT INTO archive VALUES (1) ON CONFLICT (id) DO UPDATE SET id = (SELECT id FROM records LIMIT 1);",
+          "target": "public.records"
+        },
+        {
+          "file": "proofs.sql",
+          "import": "records.id",
+          "line": 9,
+          "message": "proofs.sql:9: read of public.records as records must match records.id = public.visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM records;",
+          "target": "public.records"
+        },
+        {
+          "file": "proofs.sql",
+          "line": 20,
+          "message": "proofs.sql:20: could not prove which relation the predicate constrains for match:public.records.id=public.visibility.record_id (unknown-relation-owner)",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM audit TABLESAMPLE SYSTEM (5);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "proofs.ts",
+          "import": "r.id",
+          "line": 8,
+          "message": "proofs.ts:8: could not prove which relation the predicate constrains for match:public.records.id=public.visibility.record_id (unknown-relation-owner)",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return query(\"SELECT * FROM records r WHERE EXISTS (SELECT count(*) FROM visibility v WHERE v.record_id = r.id)\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "proofs.ts",
+          "import": "records.id",
+          "line": 12,
+          "message": "proofs.ts:12: read of public.records as records must match records.id = public.visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return query(\"SELECT * FROM audit WHERE name ILIKE (SELECT title FROM records LIMIT 1)\");",
+          "target": "public.records"
+        },
+        {
+          "file": "proofs.ts",
+          "line": 4,
+          "message": "proofs.ts:4: could not prove which relation the predicate constrains for match:public.records.id=public.visibility.record_id (unknown-relation-owner)",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return query(\"SELECT * FROM audit TABLESAMPLE SYSTEM (5)\");",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
+      "sqlVerdicts": [
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "proofs.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            320,
+            401
+          ],
+          "status": "violation",
+          "subcheck": "match:public.records.id=public.visibility.record_id"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "proofs.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            443,
+            537
+          ],
+          "status": "proven-clear",
+          "subcheck": "match:public.records.id=public.visibility.record_id"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "proofs.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "unknown-relation-owner"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            129,
+            78
+          ],
+          "status": "abstain",
+          "subcheck": "match:public.records.id=public.visibility.record_id"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "proofs.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "unknown-relation-owner"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            173,
+            279
+          ],
+          "status": "abstain",
+          "subcheck": "match:public.records.id=public.visibility.record_id"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "scopes": {
     "exitCode": 1,
     "report": {
@@ -335,10 +681,10 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "scopes.sql",
           "import": "a.id",
           "line": 25,
-          "message": "scopes.sql:25: could not prove which relation the predicate constrains for match:records.id=visibility.record_id (unknown-relation-owner)",
+          "message": "scopes.sql:25: read of records as a must match a.id = visibility.record_id",
           "rule": "postgres-required-predicates",
           "sourceLine": "SELECT * FROM records a CROSS JOIN generate_series(1, 3) n;",
-          "target": "unanalyzable"
+          "target": "records"
         },
         {
           "file": "scopes.sql",
@@ -486,6 +832,210 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "status": "abstain",
           "subcheck": "match:records.id=visibility.record_id"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "skipped": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "proofs.sql",
+          "import": "r.id",
+          "line": 10,
+          "message": "proofs.sql:10: read of public.records as r must match r.id = public.visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM records r JOIN other.visibility v ON r.id = v.record_id;",
+          "target": "public.records"
+        },
+        {
+          "file": "proofs.sql",
+          "import": "r.id",
+          "line": 21,
+          "message": "proofs.sql:21: read of public.records as r must match r.id = public.visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM records r WHERE coalesce(EXISTS (SELECT 1 FROM visibility v WHERE v.record_id = r.id), true);",
+          "target": "public.records"
+        },
+        {
+          "file": "proofs.sql",
+          "import": "r.id",
+          "line": 24,
+          "message": "proofs.sql:24: read of public.records as r must match r.id = public.visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM records r WHERE EXISTS (SELECT 1 FROM visibility v WHERE v.record_id = r.id UNION ALL SELECT 1);",
+          "target": "public.records"
+        },
+        {
+          "file": "proofs.sql",
+          "import": "records.id",
+          "line": 11,
+          "message": "proofs.sql:11: read of public.records as records must match records.id = public.visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM audit a WHERE a.name LIKE (SELECT title FROM records LIMIT 1);",
+          "target": "public.records"
+        },
+        {
+          "file": "proofs.sql",
+          "import": "records.id",
+          "line": 12,
+          "message": "proofs.sql:12: read of public.records as records must match records.id = public.visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM generate_series(1, (SELECT id FROM records LIMIT 1));",
+          "target": "public.records"
+        },
+        {
+          "file": "proofs.sql",
+          "import": "records.id",
+          "line": 30,
+          "message": "proofs.sql:30: read of public.records as records must match records.id = public.visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM audit WHERE title LIKE (SELECT title FROM audit WHERE id IN (SELECT id FROM records) LIMIT 1);",
+          "target": "public.records"
+        },
+        {
+          "file": "proofs.sql",
+          "import": "records.id",
+          "line": 31,
+          "message": "proofs.sql:31: read of public.records as records must match records.id = public.visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "INSERT INTO archive VALUES (1) ON CONFLICT (id) DO UPDATE SET id = (SELECT id FROM records LIMIT 1);",
+          "target": "public.records"
+        },
+        {
+          "file": "proofs.sql",
+          "import": "records.id",
+          "line": 9,
+          "message": "proofs.sql:9: read of public.records as records must match records.id = public.visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM records;",
+          "target": "public.records"
+        },
+        {
+          "file": "proofs.ts",
+          "import": "records.id",
+          "line": 12,
+          "message": "proofs.ts:12: read of public.records as records must match records.id = public.visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return query(\"SELECT * FROM audit WHERE name ILIKE (SELECT title FROM records LIMIT 1)\");",
+          "target": "public.records"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
+      "sqlVerdicts": [
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "proofs.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            320,
+            401
+          ],
+          "status": "violation",
+          "subcheck": "match:public.records.id=public.visibility.record_id"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "proofs.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            443,
+            537
+          ],
+          "status": "proven-clear",
+          "subcheck": "match:public.records.id=public.visibility.record_id"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "proofs.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "unknown-relation-owner"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            129,
+            78
+          ],
+          "status": "abstain",
+          "subcheck": "match:public.records.id=public.visibility.record_id"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "proofs.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "unknown-relation-owner"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            173,
+            279
+          ],
+          "status": "abstain",
+          "subcheck": "match:public.records.id=public.visibility.record_id"
         }
       ],
       "warnings": []

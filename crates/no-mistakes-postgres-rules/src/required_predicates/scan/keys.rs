@@ -24,7 +24,9 @@ fn table_matches(relation: &Relation, expected: &str) -> bool {
                 .map(|p| relation_part_key(&p.identity))
                 .collect::<Vec<_>>()
                 .join(".");
-            actual == expected || relation_suffix_key(&actual) == expected
+            actual == expected
+                || relation_suffix_key(&actual) == expected
+                || actual == relation_suffix_key(expected)
         })
 }
 
@@ -42,7 +44,8 @@ fn checks<'a>(
                 .relations
                 .iter()
                 .filter(move |read| {
-                    !targets.contains(&read.id)
+                    query.complete
+                        && !targets.contains(&read.id)
                         && reads::reachable(query, read)
                         && table_matches(read, &pair.source_table)
                 })
@@ -57,7 +60,17 @@ fn checks<'a>(
 }
 
 pub(super) fn judge(facts: &SqlStatementFileFacts, pair: &RequiredMatch) -> SqlBranchJudgment {
-    match checks(facts, pair).map(|(_, _, proof)| proof).min() {
+    match checks(facts, pair)
+        .map(|(_, _, proof)| proof)
+        .chain(
+            facts
+                .resolved_queries
+                .iter()
+                .filter(|q| !q.complete)
+                .map(|_| Proof::Unknown),
+        )
+        .min()
+    {
         Some(Proof::Missing) => SqlBranchJudgment::violation(false),
         Some(Proof::Unknown) => SqlBranchJudgment::abstain(SqlResidualReason::UnknownRelationOwner),
         _ => SqlBranchJudgment::clear(),
@@ -71,6 +84,23 @@ pub(super) fn findings(
 ) -> Vec<(SqlFactSite, Finding)> {
     let mut findings = Vec::new();
     for pair in &opts.require_matches {
+        for (index, query) in facts.resolved_queries.iter().enumerate() {
+            if query.complete {
+                continue;
+            }
+            let line = query
+                .scopes
+                .first()
+                .and_then(|scope| scope.span.as_ref())
+                .map_or(facts.origin_line.max(1), |span| span.start.line);
+            findings.push((
+                SqlFactSite::ResolvedQuery(index),
+                Finding {
+                    finding: sql_finding(file, line, "incomplete query", None, None),
+                    uncertain_subcheck: Some(pair.check()),
+                },
+            ));
+        }
         for (site, read, proof) in checks(facts, pair) {
             if proof == Proof::Present {
                 continue;

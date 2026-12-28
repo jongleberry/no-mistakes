@@ -5,6 +5,17 @@ pub(super) fn policy_lines(
     line: &impl Fn(SqlFactSite, usize, usize) -> usize,
 ) {
     for (i, query) in facts.resolved_queries.iter_mut().enumerate() {
+        if let Some(span) = query
+            .scopes
+            .first_mut()
+            .and_then(|scope| scope.span.as_mut())
+        {
+            span.start.line = line(
+                SqlFactSite::ResolvedQuery(i),
+                span.start.line,
+                span.start.column,
+            );
+        }
         for relation in &mut query.relations {
             if let Some(span) = &mut relation.span {
                 span.start.line = line(

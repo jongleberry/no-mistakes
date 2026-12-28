@@ -15,7 +15,7 @@ pub(super) enum Proof {
 }
 
 pub(super) fn check(query: &Query, read: &Relation, pair: &RequiredMatch) -> Proof {
-    if !query.complete || read.span.is_none() {
+    if read.span.is_none() {
         return Proof::Unknown;
     }
     let mut proof = Proof::Missing;
@@ -43,7 +43,8 @@ pub(super) fn check(query: &Query, read: &Relation, pair: &RequiredMatch) -> Pro
             if peer.scope_id != eq.scope_id || !table_matches(peer, &pair.table) {
                 continue;
             }
-            if source.relation_id.is_none()
+            if (eq.scope_id != read.scope_id && query.possible_empty_groups.contains(&eq.scope_id))
+                || source.relation_id.is_none()
                 || !read.column_aliases.is_empty()
                 || !peer.column_aliases.is_empty()
             {

@@ -34,6 +34,12 @@ branch of an OR leaves the read unguarded. Each alias and UNION branch needs
 its own proof. The rule follows referenced CTEs and reads in modifying CTEs,
 including INSERT inputs. Pure write targets are exempt.
 
+A bare table name matches a configured schema-qualified name and vice versa.
+Two explicit schemas must agree. A correlated EXISTS must need a matching
+input row. For example, `SELECT count(*)` without GROUP BY returns a row
+even for zero matches. The rule treats such proofs and incomplete queries
+as unanalyzable, including when the projection found no source table.
+
 ## Correlated subqueries on physical tables
 
 The rule can now report an unproven predicate on a physical table as well as

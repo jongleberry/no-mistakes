@@ -22,6 +22,7 @@ impl<'a, 's> Collector<'a, 's> {
             depth: 0,
             not_depth: 0,
             insert_source: false,
+            read_proofs: false,
             span_bounds: QuerySpanBounds::new(tokens, locations),
             expression_delimiters: crate::source::insert::spans::locate_delimiters(
                 &crate::source::insert::spans::delimiters(tokens),
@@ -79,6 +80,7 @@ impl<'a> ResolvedQueries<'a> {
         let tokens = &tokens[start..];
         let tokens = &tokens[..tokens.partition_point(|t| t.span.start < span.end)];
         let mut collector = Collector::new(locations, tokens, &[]);
+        collector.read_proofs = true;
         match statement {
             Statement::Query(query) => collector.root(query),
             _ => {

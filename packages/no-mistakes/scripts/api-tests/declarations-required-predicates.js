@@ -10,6 +10,7 @@ test("postgres-required-predicates exports named key match configuration", () =>
     types,
     /export interface PostgresRequiredPredicatesOptions \{\s*requireMatches\?: PostgresRequiredMatch\[\];/,
   );
+  assert.doesNotMatch(types, /sqlLiteralHelpers/);
   assert.ok(
     readFileSync(join(packageRoot, "types.d.ts"), "utf8").includes(
       'export type * from "./postgres-required-predicates-types";',

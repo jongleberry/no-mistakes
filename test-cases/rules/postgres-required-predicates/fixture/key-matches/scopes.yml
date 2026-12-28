@@ -4,6 +4,7 @@ rules:
     scope: repository
     options:
       sqlInclude: ["scopes.sql"]
+      include: ["query.ts", "scopes.sql"]
       importSpecifier: "@example/db"
       executorNames: [query]
       unanalyzableSql: fail

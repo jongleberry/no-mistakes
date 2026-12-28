@@ -36,7 +36,6 @@ export interface PostgresRequiredPredicatesOptions {
   executorTypeNames?: string[];
   executorOptionProperties?: string[];
   trustedSqlTags?: { module: string; name: string }[];
-  sqlLiteralHelpers?: string[];
   unanalyzable?: Unanalyzable;
   unanalyzableSql?: PostgresRequiredPredicatesUnanalyzableSql;
 }

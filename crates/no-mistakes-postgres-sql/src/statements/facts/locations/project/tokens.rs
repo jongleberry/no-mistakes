@@ -52,6 +52,9 @@ pub(super) fn collect(
         out.insert(Site::QueryShape(i), fact.line, fact.column);
     }
     for (i, query) in facts.resolved_queries.iter().enumerate() {
+        if let Some(span) = query.scopes.first().and_then(|scope| scope.span.as_ref()) {
+            out.insert(Site::ResolvedQuery(i), span.start.line, span.start.column);
+        }
         for relation in &query.relations {
             if let Some(span) = &relation.span {
                 out.insert(

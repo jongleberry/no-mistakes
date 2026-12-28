@@ -18,6 +18,7 @@ mod bodies;
 mod clauses;
 mod ctes;
 mod predicates;
+mod reads;
 mod relations;
 mod resolution;
 mod span_bounds;
@@ -40,6 +41,7 @@ struct Collector<'a, 's> {
     /// Reset at each query boundary; not part of the serialized facts.
     not_depth: u32,
     insert_source: bool,
+    read_proofs: bool,
     span_bounds: QuerySpanBounds,
     expression_delimiters: Vec<PostgresSqlSpan>,
     cte_predicates: &'a [super::insert::parsing::CtePredicate],

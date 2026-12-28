@@ -22,3 +22,12 @@ pub(in crate::source) fn project_cte_core(
 ) -> PostgresSqlInsert {
     project_inner(value, facts, locations, true, &[], &[])
 }
+
+pub(in crate::source) fn project(
+    value: &Insert,
+    facts: Option<&parsing::ConflictFacts>,
+    locations: &Locations<'_>,
+    tokens: &[TokenWithSpan],
+) -> PostgresSqlInsert {
+    project_with_cte_predicates(value, facts, locations, tokens, &[])
+}

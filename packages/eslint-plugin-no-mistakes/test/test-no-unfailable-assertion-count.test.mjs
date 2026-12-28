@@ -101,3 +101,22 @@ it("keeps helper assertions but fixes uncounted callbacks on both hosts", async 
     rmSync(scratch, { recursive: true, force: true });
   }
 });
+
+it("only removes assertions from callbacks bound to the test runner", async () => {
+  const name = "callbacks.test.ts";
+  const file = join(directory, name);
+  const result = getLinter(directory).verifyAndFix(readFileSync(file, "utf8"), config, {
+    filename: name,
+  });
+  expect(result.messages.map((finding) => finding.line)).toEqual([6, 8]);
+  const scratch = mkdtempSync(join(tmpdir(), "callbacks-"));
+  try {
+    const copy = join(scratch, name);
+    copyFileSync(file, copy);
+    expect(fixWithOxlint(copy).sort((a, b) => a - b)).toEqual([6, 8]);
+    expect(readFileSync(copy, "utf8")).toBe(result.output);
+    await expect(result.output).toMatchFileSnapshot("snapshots/unfailable-callbacks.snap");
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});

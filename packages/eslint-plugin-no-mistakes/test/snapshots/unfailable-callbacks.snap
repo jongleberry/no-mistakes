@@ -1,0 +1,9 @@
+import { it, test, expect } from "vitest";
+import { screen } from "@testing-library/react";
+it.each`name`("row", () => { screen.getByText("Row"); });
+test.extend({})("extended", () => { screen.getByText("Extended"); });
+{ const test = custom.test;
+  test("local", () => { expect(screen.getByText("Local")).toBeDefined(); });
+}
+custom.forEach(() => { expect(screen.getByText("Custom")).toBeDefined(); });
+it("normal", () => { screen.getByText("Normal"); });

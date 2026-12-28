@@ -284,8 +284,11 @@ applies under both `eslint --fix` and `oxlint --fix` (including
   assertions (including variable-bound queries such as
   `const btn = screen.getByRole("button"); expect(btn).toBeDefined();`) rewrite
   their matcher to `.toBeInTheDocument()`.
-- The rule withholds fixes that remove an assertion in a locally referenced
-  helper or method, even when the caller's count is unknown. This protects
+- The rule withholds fixes that remove an assertion in locally referenced or
+  exported helpers, methods, class fields, assigned functions and callbacks
+  passed to unrecognized calls. A local `test` wrapper or custom `forEach`
+  can retain a callback. Uncounted runner callbacks such as tagged `it.each`
+  and `test.extend(...)` still allow removal. This protects
   `expect.assertions(n)` and `expect.hasAssertions()`. The diagnostic remains.
   Matcher replacements that keep the assertion are still available.
 - Otherwise, the autofix drops the `expect(...)` wrapper and keeps only the

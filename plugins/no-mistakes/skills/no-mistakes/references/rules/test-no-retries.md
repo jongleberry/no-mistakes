@@ -151,6 +151,11 @@ can select two retries. The rule cannot compare that condition safely, so
 constant, object member or spread supplies that branch. A short circuit
 such as `false && 2` never selects two retries.
 
+In `retry: process.env.CI ? process.env.RETRY : (isSlow() ? 2 : 0)`,
+the nested condition takes precedence over the unreadable explicit count
+when two exceeds the limit. The rule reports the condition through
+`options.unanalyzable`.
+
 A later Playwright layer may override an imported project by name. Counts at
 or below `maxRetries` in the import stay clean. If a higher count may be
 overridden, put the final count directly in the exported project to make

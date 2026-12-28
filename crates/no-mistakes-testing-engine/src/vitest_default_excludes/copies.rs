@@ -45,7 +45,8 @@ fn track_copy<'a>(
     ancestors: impl Iterator<Item = AstKind<'a>>,
     pending: &mut Vec<SymbolId>,
 ) -> bool {
-    for ancestor in ancestors {
+    let mut ancestors = ancestors;
+    while let Some(ancestor) = ancestors.next() {
         match ancestor {
             AstKind::VariableDeclarator(decl) => {
                 let BindingPattern::BindingIdentifier(name) = &decl.id else {
@@ -68,11 +69,47 @@ fn track_copy<'a>(
             | AstKind::TSSatisfiesExpression(_)
             | AstKind::TSNonNullExpression(_) => {}
             AstKind::CallExpression(call) if imports.wrapped_object(call).is_some() => {}
-            AstKind::ReturnStatement(_)
-            | AstKind::ExportDefaultDeclaration(_)
-            | AstKind::ArrowFunctionExpression(_) => return true,
+            AstKind::ExportDefaultDeclaration(_) => return true,
+            // A locally used factory can expose the same array through its result.
+            // An uncalled config factory still supplies a readable literal.
+            AstKind::ReturnStatement(_) | AstKind::ArrowFunctionExpression(_) => {
+                return unused_factory(imports, ancestors);
+            }
             _ => return false,
         }
+    }
+    false
+}
+
+fn unused_factory<'a>(
+    imports: &VitestImports<'_, 'a>,
+    ancestors: impl Iterator<Item = AstKind<'a>>,
+) -> bool {
+    for node in ancestors {
+        let name = match node {
+            AstKind::Function(function)
+                if function.r#type == oxc_ast::ast::FunctionType::FunctionDeclaration
+                    && function.id.is_some() =>
+            {
+                function.id.as_ref()
+            }
+            AstKind::VariableDeclarator(var) => var.id.get_binding_identifier(),
+            AstKind::ExportDefaultDeclaration(_) => return true,
+            AstKind::FunctionBody(_)
+            | AstKind::BlockStatement(_)
+            | AstKind::Function(_)
+            | AstKind::ArrowFunctionExpression(_) => continue,
+            _ => return false,
+        };
+        return name
+            .and_then(|id| id.symbol_id.get())
+            .is_some_and(|symbol| {
+                imports
+                    .semantic
+                    .scoping()
+                    .get_resolved_references(symbol)
+                    .all(|r| r.is_type())
+            });
     }
     false
 }

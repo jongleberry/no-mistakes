@@ -367,7 +367,8 @@ imports select the owning tests through `vitest-setup`. A project with
 A built-in environment replaces an inherited custom one. Runner names
 such as `vitest`, `test`, `benchmark` and `default` resolve as packages.
 If a conditional spread could set a module option, the plan warns and
-selects the owner. Put a literal after the spread to settle that option.
+keeps literal module paths from the spread as possible dependencies, even
+when they point outside the project root. Put a literal after the spread to settle that option.
 
 For supported inline objects, nested `test` owns `setupFiles` and
 `globalSetup`; same-named outer fields are ignored regardless of direct or

@@ -1,0 +1,6 @@
+---
+source: crates/no-mistakes/src/check/analysis_policy_tests/rule_input_warnings.rs
+expression: "report.warnings.join(\"\\n\")"
+---
+complexity: include ["**/a.ts"] matches no supported source files. Check the paths and the languages supported by complexity.
+postgres-no-test-state-mutation: include ["src/next.config.mjs"] matches no supported source files. Check the paths and the languages supported by postgres-no-test-state-mutation.

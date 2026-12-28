@@ -10,6 +10,7 @@ use no_mistakes::queue::CheckFinding;
 use no_mistakes::react_traits;
 
 mod parse_gaps;
+pub(super) use parse_gaps::Origins;
 mod provenance;
 use provenance::suppress_rules_with_sources;
 mod react;
@@ -17,17 +18,16 @@ pub(crate) use react::suppress_react;
 use react::suppress_react_with_consumed;
 
 pub(super) struct SuppressionAccounting {
+    pub(super) origins: Origins,
     pub(super) suppressed: Vec<SuppressedFinding>,
     pub(super) consumed: Vec<ConsumedDisableDirective>,
 }
 
 impl SuppressionAccounting {
-    pub(super) fn into_public(self, requested: bool) -> Vec<SuppressedFinding> {
-        if requested {
-            self.suppressed
-        } else {
-            Vec::new()
-        }
+    pub(super) fn into_public(self, requested: bool) -> (Vec<SuppressedFinding>, Origins) {
+        requested
+            .then_some((self.suppressed, self.origins))
+            .unwrap_or_default()
     }
 }
 
@@ -69,9 +69,7 @@ pub(super) fn apply_if_requested(
     retain_accounting: bool,
     input: Inputs<'_>,
 ) -> SuppressionAccounting {
-    // Directive filtering is part of the ordinary check contract. The flag
-    // controls whether we retain the accounting records, not whether a
-    // directive hides its matching finding.
+    // Always filter directives, even when accounting is discarded.
     let mut accounting = apply(input, retain_accounting);
     if !retain_accounting {
         accounting.suppressed.clear();
@@ -130,7 +128,7 @@ fn apply(input: Inputs<'_>, retain_accounting: bool) -> SuppressionAccounting {
         "rules",
         &mut suppressed,
     );
-    parse_gaps::suppress(root, sources, filesystem, advisories, &mut suppressed);
+    let origins = parse_gaps::suppress(root, sources, filesystem, advisories, &mut suppressed);
     suppressed.extend(suppress_domain_findings_with_sources(
         root,
         integration,
@@ -170,6 +168,7 @@ fn apply(input: Inputs<'_>, retain_accounting: bool) -> SuppressionAccounting {
     }
     suppressed.sort();
     SuppressionAccounting {
+        origins,
         suppressed,
         consumed,
     }

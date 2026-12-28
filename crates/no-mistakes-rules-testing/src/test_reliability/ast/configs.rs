@@ -1,10 +1,10 @@
 use super::{bindings::Runner, Collector, Shape, SourceDemand};
 use crate::test_reliability::Position;
-use no_mistakes_ts_facts::{ast::js_literal, syntax_helpers::unwrap_ts_wrappers};
 use oxc_ast::ast::{Argument, Expression, Program};
 use oxc_span::GetSpan;
 
 mod alternatives;
+use alternatives::literal_name;
 mod arguments;
 mod changes;
 mod choices;
@@ -107,14 +107,14 @@ impl<'ast> Collector<'_, 'ast> {
             "workers",
             "Playwright workers: 1",
             project,
-            |value| matches!(value, Expression::NumericLiteral(number) if number.value == 1.0),
+            alternatives::workers,
         );
         self.serial_setting(
             config,
             "fullyParallel",
             "Playwright fullyParallel: false",
             project,
-            |value| matches!(value, Expression::BooleanLiteral(boolean) if !boolean.value),
+            |value| Some(matches!(value, Expression::BooleanLiteral(boolean) if !boolean.value)),
         );
     }
 
@@ -135,7 +135,7 @@ impl<'ast> Collector<'_, 'ast> {
                 "mode",
                 "Playwright describe serial mode",
                 None,
-                |value| literal_name(value).as_deref() == Some("serial"),
+                |value| Some(literal_name(value).as_deref() == Some("serial")),
             );
         }
     }
@@ -174,7 +174,7 @@ impl<'ast> Collector<'_, 'ast> {
         name: &str,
         target: &'static str,
         project: Option<&str>,
-        serial: impl Fn(&Expression<'_>) -> bool,
+        serial: impl Fn(&Expression<'_>) -> Option<bool>,
     ) {
         for setting in self.config_settings(config, name) {
             let Some(value) = setting.property.value else {
@@ -184,16 +184,10 @@ impl<'ast> Collector<'_, 'ast> {
                 SerialMatch::Clean => continue,
                 SerialMatch::Serial if setting.certain => Shape::Serial(target),
                 SerialMatch::Serial => Shape::ReplaceableSerial(target),
+                SerialMatch::UnknownWorkers => Shape::UnreadSerial("Playwright workers"),
                 SerialMatch::Unanalyzable => Shape::UnreadSerial(target),
             };
             self.record(shape, setting.property.key_span, project);
         }
-    }
-}
-
-fn literal_name<'a>(value: &'a Expression<'a>) -> Option<std::borrow::Cow<'a, str>> {
-    match unwrap_ts_wrappers(value) {
-        Expression::StringLiteral(name) => Some(js_literal(name)),
-        _ => None,
     }
 }

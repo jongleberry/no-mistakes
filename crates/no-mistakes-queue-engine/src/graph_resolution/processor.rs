@@ -24,7 +24,30 @@ pub(super) fn resolve<R: ImportResolverFacade>(
     let targets = &mut result.literal;
     let Some(modules) = alternatives else {
         site.processor_file = site.processor_specifier.as_ref().and_then(resolve_file);
-        adopt_processor_jobs(site, facts);
+        if let (Some(file), Some(export)) = (
+            &site.processor_file,
+            site.processor_specifier
+                .as_ref()
+                .and_then(|module| module.export.as_deref()),
+        ) {
+            site.dispatch_read = true;
+            let Some((path, dispatch)) = selected(file, export, facts, resolver, remapper) else {
+                site.dispatch_uncertain = true;
+                site.wildcard = true;
+                return result;
+            };
+            site.processor_file = Some(path.clone());
+            site.dispatch_uncertain = dispatch.uncertain;
+            site.jobs.clone_from(&dispatch.jobs);
+            site.jobs.sort();
+            site.jobs.dedup();
+            site.wildcard = dispatch.uncertain || dispatch.fallback || site.jobs.is_empty();
+            if site.wildcard && !dispatch.uncertain {
+                result.all.push(path);
+            }
+        } else {
+            adopt_processor_jobs(site, facts);
+        }
         return result;
     };
     for job in &site.jobs {
@@ -38,24 +61,21 @@ pub(super) fn resolve<R: ImportResolverFacade>(
             site.dispatch_uncertain = true;
             continue;
         };
-        let processor = &facts[&file];
-        if processor.has_default_function && !module.selects_default(processor) {
+        let Some((file, dispatch)) = module
+            .export
+            .as_deref()
+            .and_then(|name| selected(&file, name, facts, resolver, remapper))
+        else {
             site.dispatch_uncertain = true;
             continue;
-        }
+        };
         site.dispatch_read = true;
-        let uncertain = module.uncertain_dispatch(processor);
-        site.dispatch_uncertain |= uncertain;
-        if processor.referenced_jobs.is_empty() {
+        site.dispatch_uncertain |= dispatch.uncertain;
+        if !dispatch.uncertain && (dispatch.jobs.is_empty() || dispatch.fallback) {
             site.wildcard = true;
-            if module.selects_default(processor) && processor.tracked_default_job && !uncertain {
-                result.all.push(file);
-            } else {
-                site.dispatch_uncertain = true;
-            }
-            continue;
+            result.all.push(file.clone());
         }
-        for job in &processor.referenced_jobs {
+        for job in &dispatch.jobs {
             targets.entry(job.clone()).or_default().push(file.clone());
         }
     }
@@ -95,4 +115,33 @@ fn adopt_processor_jobs(site: &mut WorkerSite, facts: &HashMap<PathBuf, FileFact
     // Unknown dispatch prevents unmatched-producer findings without
     // inventing worker edges for jobs outside the literal set.
     site.wildcard = module.uncertain_dispatch(processor);
+}
+
+fn selected<'a, R: ImportResolverFacade>(
+    file: &std::path::Path,
+    export: &str,
+    facts: &'a HashMap<PathBuf, FileFacts>,
+    resolver: &R,
+    remapper: &dyn crate::PathRemapper,
+) -> Option<(PathBuf, &'a crate::extract_processor::exports::Dispatch)> {
+    use crate::{follow_export, ExportEnd, FollowKind};
+    let followed = follow_export(facts, resolver, remapper, file, export, FollowKind::Value);
+    let ExportEnd::Origin(origin) = followed.end? else {
+        return None;
+    };
+    let processor = facts.get(&origin.file)?;
+    let binding = if origin.binding == "default" {
+        processor
+            .default_function_name
+            .as_deref()
+            .unwrap_or("default")
+    } else {
+        &origin.binding
+    };
+    let dispatch = processor.dispatch.get(binding).or_else(|| {
+        (processor.default_function_name.as_deref() == Some(binding))
+            .then(|| processor.dispatch.get("default"))
+            .flatten()
+    })?;
+    Some((origin.file, dispatch))
 }

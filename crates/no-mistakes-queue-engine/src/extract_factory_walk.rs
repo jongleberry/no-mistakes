@@ -49,7 +49,15 @@ pub(crate) fn visit_arrow<'a>(visitor: &mut QueueVisitor<'a>, arrow: &ArrowFunct
     visitor.note_rate_limit_parameters(arrow.span, &arrow.params);
     let previous = enter_job(visitor, &arrow.params, arrow.span);
     crate::extract_processor::note_return(visitor, arrow.get_expression());
-    walk::walk_arrow_function_expression(visitor, arrow);
+    if arrow.get_expression().is_some() {
+        // Concise arrows do not visit a FunctionBody in Oxc.
+        crate::extract_processor::exports::capture(visitor, |visitor| {
+            walk::walk_arrow_function_expression(visitor, arrow);
+            false
+        });
+    } else {
+        walk::walk_arrow_function_expression(visitor, arrow);
+    }
     visitor.active_processor = previous;
     visitor.job_frames = frames;
     visitor.facts.const_numbers = numbers;
@@ -70,7 +78,17 @@ fn enter_job(
         visitor.active_processor = Some(span.start);
         crate::extract_processor::check_input(visitor, params);
     }
-    visitor.job_frames.extend(job_frame(params, processor));
+    // An imported processor always receives its job in the first slot.
+    // Keep the existing named parameter handling for local factory callbacks.
+    let frame = if visitor.processor_consts.callables.contains_key(&span.start) {
+        params
+            .items
+            .first()
+            .and_then(|param| frame_from_pattern(&param.pattern))
+    } else {
+        job_frame(params, processor)
+    };
+    visitor.job_frames.extend(frame);
     previous
 }
 

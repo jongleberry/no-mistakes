@@ -35,7 +35,7 @@ or returning the name directly (including an arrow expression) does not
 filter jobs.
 
 When a worker chooses between processors with `?:`, `||` or `??`, directly
-or through a `const`, each arm contributes its own targets. For example,
+or through a `const`, each reachable arm contributes its own targets. For example,
 with `flag ? emailOnly : allJobs`, email reaches both processor files and
 invoice reaches only the unfiltered `allJobs` file. Local functions and
 inline arrows target the registration file. An unreadable arm produces a
@@ -46,11 +46,14 @@ when a processor starts with a guard such as
 `if (job.name !== EMAIL) return` and `EMAIL` resolves to an imported
 string. Resolving that name leaves any other processor’s fallback intact.
 
-A literal filter limits the graph to the names it matches. The analyzer
-does not infer that a `default` branch processes other jobs or that code
-after an `if` runs for every name. A fallback that saves the job and one
-that immediately returns can therefore produce the same edges. Other
-names can appear unmatched even when the fallback processes them.
+A literal branch can coexist with work for other names. For example, if
+`case "a"` returns early and `default` calls `save(job.data)`, both `a` and
+an observed job `b` reach the processor. The analyzer follows fallthrough
+and common processing after an `if`. A throw, a bare return or a default
+that ignores the payload adds no worker link for other names.
+
+With a function expression on the left of `||` or `??`, the right side
+cannot supply the processor. A job accepted only there can be unmatched.
 
 Other uses of the name make dispatch uncertain. Examples include a lookup
 like `handlers[job.name]`, a computed key that could read the name, or
@@ -102,3 +105,8 @@ Class-qualified calls use the registered method name. A parameter hiding a task
 name gives no evidence that the function enqueues that task.
 An imported task's `.delay()` or `.apply_async()` contributes one producer per
 call. Check the call and function definition lines in `queues check`.
+
+For a named or default import the graph follows the selected export through
+re-exports to its defining file. The processor's first parameter can be
+called `task` or another name. A filter on `task.name` belongs only to that
+processor. Other functions in the module cannot supply its dispatch.

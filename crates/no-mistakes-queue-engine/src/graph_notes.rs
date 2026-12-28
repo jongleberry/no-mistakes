@@ -124,6 +124,12 @@ fn processor_warning(
     let Some(file) = &worker.site.processor_file else {
         return Some("cannot resolve queue worker processor");
     };
+    if worker.site.dispatch_read {
+        return worker
+            .site
+            .dispatch_uncertain
+            .then_some("cannot determine job dispatch in queue worker processor");
+    }
     let processor = &facts[file];
     (module.uncertain_dispatch(processor)
         || (worker.site.jobs.is_empty() && !worker.site.accepts_all_jobs(processor)))

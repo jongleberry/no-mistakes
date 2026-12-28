@@ -39,3 +39,8 @@ forwarding the whole job can hide a name filter. Use `processors.default`
 to select the default function through a namespace import. A named export of
 the same function also works. Named imports cannot inherit links from an
 unrelated default export.
+
+For a named or default import the graph follows the selected export through
+re-exports to its defining file. The processor's first parameter can be
+called `task` or another name. A filter on `task.name` belongs only to that
+processor. Other functions in the module cannot supply its dispatch.

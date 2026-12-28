@@ -1,5 +1,10 @@
 # `no-mistakes queues check`
 
+An observed job that reaches a fallback such as `default: return save(job.data)`
+has a matching worker. A fallback that only throws or returns does not handle
+other jobs. A function expression on the left of `||` or `??` always wins, so
+a producer handled only by the right side can trigger `unmatched-producer`.
+
 Check queue producers, workers, and the enqueue calls those workers make.
 
 ```sh

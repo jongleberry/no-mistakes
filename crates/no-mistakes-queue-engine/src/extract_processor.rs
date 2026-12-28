@@ -174,6 +174,11 @@ pub(super) fn finish(visitor: &mut QueueVisitor<'_>) {
     visitor.facts.referenced_job_imports.dedup();
 }
 
+#[path = "extract_processor_exports.rs"]
+pub(crate) mod exports;
+#[path = "extract_processor_fallback.rs"]
+mod fallback;
+
 #[path = "extract_processor_if.rs"]
 mod if_guards;
 pub(super) use if_guards::{entry_guard, has_fallback};

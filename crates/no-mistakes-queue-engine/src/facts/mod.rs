@@ -154,6 +154,7 @@ pub struct FileData {
     pub star_exports: Vec<String>,
     /// Static `job.name` / `case` names in this file, used when it is an imported processor.
     pub referenced_jobs: Vec<String>,
+    pub(crate) dispatch: HashMap<String, crate::extract_processor::exports::Dispatch>,
     /// Local names of imported constants in those comparisons, resolved after all exports are known.
     pub referenced_job_imports: Vec<String>,
     /// A job-name use outside a comparison or switch label with a literal or resolved constant keeps imported processors open.

@@ -15,6 +15,12 @@ fn every_readable_arm_supplies_its_own_targets() {
                 for right in ['u', 'f', 'l', 'i', 'x'] {
                     let name = format!("{form}-{op}-{left}{right}");
                     let file = format!("{name}.ts");
+                    // A function literal is always truthy and non-nullish.
+                    let right = if left == 'i' && op != "ternary" {
+                        left
+                    } else {
+                        right
+                    };
                     let arms = [left, right];
                     if arms.contains(&'x') {
                         warnings.push(file.clone());

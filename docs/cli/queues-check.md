@@ -7,6 +7,11 @@ explanations with their locations, and ends with a count summary. A capped
 location group names the same invocation rerun with `--format json` as the
 complete list; structured output keeps one entry per finding.
 
+An observed job that reaches a fallback such as `default: return save(job.data)`
+has a matching worker. A fallback that only throws or returns does not handle
+other jobs. A function expression on the left of `||` or `??` always wins, so
+a producer handled only by the right side can trigger `unmatched-producer`.
+
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/queues-check.md)
 
 ## Shared processors

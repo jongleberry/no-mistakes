@@ -32,6 +32,8 @@ mod job_state;
 mod priority_mix;
 #[path = "queue_suite/processor_dispatch.rs"]
 mod processor_dispatch;
+#[path = "queue_suite/processor_fallback.rs"]
+mod processor_fallback;
 #[path = "queue_suite/processor_identifiers.rs"]
 mod processor_identifiers;
 #[path = "queue_suite/processor_pairs.rs"]

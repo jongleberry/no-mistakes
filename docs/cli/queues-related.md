@@ -2,9 +2,14 @@
 
 The result connects files to related producers, processors and job nodes. A
 change in a producer can affect a worker in another project. A worker receives
-queue-wide job edges only when its processor was read and is known not to
-filter on `job.name`; otherwise the CLI warns and keeps only proven literal
-dispatch edges.
+links from jobs that reach a literal branch or a fallback such as
+`default: return save(job.data)`. The CLI warns about uncertain dispatch
+and keeps the literal links it can prove.
+
+For a named or default import the graph follows the selected export through
+re-exports to its defining file. The processor's first parameter can be
+called `task` or another name. A filter on `task.name` belongs only to that
+processor. Other functions in the module cannot supply its dispatch.
 
 A BullMQ worker can point to a file with `` `${__dirname}/worker.js` ``
 or `path.join(__dirname, "worker.js")`, directly or through a local

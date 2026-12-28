@@ -11,8 +11,8 @@ pub(crate) fn note_export_default<'a>(
 ) {
     match &decl.declaration {
         ExportDefaultDeclarationKind::FunctionDeclaration(func) => {
-            // Outside an inline processor, job_frame only follows a parameter
-            // named job. Silence about another parameter proves nothing.
+            // File-wide dispatch without a selected export keeps the
+            // conservative job parameter check.
             visitor.facts.has_default_function = true;
             visitor.facts.default_function_name = func.id.as_ref().map(|id| id.name.to_string());
             visitor.facts.tracked_default_job = func.body.is_some() && tracked_input(&func.params);

@@ -318,8 +318,9 @@ fn only_exhaustive_filters_can_exclude_an_invoice() {
     assert_eq!(report.workers.len(), 104);
     for worker in &report.workers {
         let name = worker.queue_name.as_deref().unwrap();
-        let filtered = name.ends_with("-filtered");
-        assert_eq!(worker.wildcard, !filtered, "{name}");
+        let dead = name.starts_with('i') && (name.contains("-or-") || name.contains("-coalesce-"));
+        let filtered = name.ends_with("-filtered") && !dead;
+        assert_eq!(worker.wildcard, !filtered && !dead, "{name}");
         if filtered {
             assert_eq!(worker.jobs, ["send-email", "send-text"], "{name}");
         } else {
@@ -331,7 +332,17 @@ fn only_exhaustive_filters_can_exclude_an_invoice() {
             .filter(|f| f.queue_name.as_deref() == Some(name))
             .map(|f| (f.kind.as_str(), f.job.as_deref()))
             .collect();
-        if filtered {
+        if dead {
+            assert!(
+                findings.contains(&("unmatched-producer", Some("send-invoice"))),
+                "{name}: {findings:?}"
+            );
+            assert_eq!(
+                findings.contains(&("unmatched-producer", Some("send-text"))),
+                name.ends_with("-filtered"),
+                "{name}"
+            );
+        } else if filtered {
             assert_eq!(
                 findings,
                 [("unmatched-producer", Some("send-invoice"))],
@@ -421,8 +432,9 @@ fn imported_name_guards_preserve_each_processor_alternative() {
     for worker in &report.workers {
         let name = worker.queue_name.as_deref().unwrap();
         let separate = name.contains("-separate-");
-        let filtered = name.ends_with("-filtered");
-        let exhaustive = filtered || (separate && name.ends_with("-absent"));
+        let dead = name.starts_with('i') && (name.contains("-or-") || name.contains("-coalesce-"));
+        let filtered = name.ends_with("-filtered") && !dead;
+        let exhaustive = dead || filtered || (separate && name.ends_with("-absent"));
         let has_job = |job: &str| {
             report
                 .workers
@@ -440,7 +452,17 @@ fn imported_name_guards_preserve_each_processor_alternative() {
             .filter(|row| row.queue_name == worker.queue_name)
             .map(|row| (row.kind.as_str(), row.job.as_deref()))
             .collect();
-        if exhaustive {
+        if dead {
+            assert!(
+                findings.contains(&("unmatched-producer", Some("send-invoice"))),
+                "{name}: {findings:?}"
+            );
+            assert_eq!(
+                findings.contains(&("unmatched-producer", Some("send-text"))),
+                name.ends_with("-filtered"),
+                "{name}"
+            );
+        } else if exhaustive {
             assert_eq!(
                 findings,
                 [("unmatched-producer", Some("send-invoice"))],

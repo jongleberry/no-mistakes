@@ -162,6 +162,11 @@ with that ref's merge base, the same way as `check --base`. An application
 outside the loaded file fails the call, and the error names that file. Batched check
 reports that differ only by `base` each use their own ref.
 
+Async `check()` and the check report in `analyzeProject()` run
+[`postgres-indexed-predicates`](rules/postgres-indexed-predicates.md) with the
+same table selection and index evidence as `no-mistakes check`. The package
+exports `PostgresIndexedPredicatesOptions` for its configuration.
+
 Standalone and batched checks retain PostgreSQL migration evidence when
 an optional catalog is absent. Both reports identify the missing file.
 
@@ -261,8 +266,3 @@ routes caused by an unresolved mount.
 `serverRoutes()`, `serverRouteList()` and `serverRouteEdges()` follow mounted
 Hono constructor chains. `serverContracts()` includes query keys read by named
 local Hono middleware alongside the final handler's keys.
-
-## PostgreSQL predicate indexes
-
-[`postgres-indexed-predicates`](rules/postgres-indexed-predicates.md)
-The async `check` API runs the same rule as `no-mistakes check`. The package exports `PostgresIndexedPredicatesOptions` for its configuration.

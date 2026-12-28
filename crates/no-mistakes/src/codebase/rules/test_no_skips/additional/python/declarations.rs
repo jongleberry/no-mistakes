@@ -73,7 +73,7 @@ impl<'a> Scope<'a, '_> {
                 let (key, defined) = self.classes.define(reader, c, self.module);
                 reader.imports.insert(name.to_owned(), key);
                 assigned = defined.order[0].assigned.clone();
-                if !reader.unittest && defined.collected(c) {
+                if !reader.unittest && defined.collected(name) {
                     lineage = Some(defined);
                     Candidate::Test
                 } else {

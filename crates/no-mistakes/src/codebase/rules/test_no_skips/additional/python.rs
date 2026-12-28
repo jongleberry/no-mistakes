@@ -58,8 +58,10 @@ pub(super) fn collect(module: &ModModule, source: &str) -> Cases {
             continue;
         }
         match decl.stmt {
-            Stmt::FunctionDef(f) if calls::module_hook(f) => reader.visit_calls(f, &globals),
-            Stmt::FunctionDef(f) => {
+            Stmt::FunctionDef(f) if decl.candidate == declarations::Candidate::Hook => {
+                reader.visit_calls(f, &globals)
+            }
+            Stmt::FunctionDef(f) if decl.candidate == declarations::Candidate::Test => {
                 let params = parametrized | decl.assigned.apply(&mut reader);
                 reader.function(f, params, &globals, None);
             }
@@ -107,9 +109,6 @@ impl Reader<'_> {
         globals: &BTreeMap<String, String>,
         suite: Option<u32>,
     ) {
-        if !self.is_test(f) {
-            return;
-        }
         for d in &f.decorator_list {
             params |= self.mark(&d.expression, false);
         }

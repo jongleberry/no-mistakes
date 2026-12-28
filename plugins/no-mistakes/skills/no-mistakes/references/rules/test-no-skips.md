@@ -57,10 +57,15 @@ such as `pytest.mark.slow(pytest.mark.skip(test_a))` keeps the inner skip.
 `unittest.skip("offline")(MyTests)` skips the class, while assigning the
 same decorator to a second function name skips only the wrapper.
 `pytest.mark.skipif(False, reason="offline")(test_a)` adds no skip.
-An unconditional assignment such as `test_a = decorate(test_a)` has
-the same effect on analysis as `@decorate`. Both forms keep the original
-body even when the decorator comes from project code. Runtime choices
-and calls that take several functions produce an analysis gap. Apply the mark directly to the
+A wrapper such as `test_a = decorate(test_a)` keeps the original body
+just like `@decorate`. This includes a definition and wrapper in the same
+`if` block and literal settings such as `retry(test_a, times=3)`.
+Pytest collects a marked helper or class under a matching test name. In
+`helper = test_b = pytest.mark.skip(test_a)`, pytest still skips `test_b`
+after `del test_a`. Runtime choices, calls taking several functions and
+unknown wrappers assigned to another test name produce an analysis gap.
+This includes tests passed by keyword or in a conditional expression.
+Apply the mark directly to the
 definition or use one unconditional assignment. Use `unanalyzable` to
 control how the rule reports unresolved assignments.
 

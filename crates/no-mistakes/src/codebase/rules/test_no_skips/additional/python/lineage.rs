@@ -36,6 +36,18 @@ pub(super) struct Lineage<'a> {
 pub(super) struct Classes<'a>(BTreeMap<String, Rc<Lineage<'a>>>);
 
 impl<'a> Classes<'a> {
+    pub(super) fn assigned_class(
+        &self,
+        class: &StmtClassDef,
+        name: &str,
+        unittest: bool,
+    ) -> Option<Rc<Lineage<'a>>> {
+        self.0
+            .get(&key(class))
+            .filter(|lineage| !unittest && lineage.collected(name))
+            .cloned()
+    }
+
     pub fn define(
         &mut self,
         reader: &Reader<'_>,

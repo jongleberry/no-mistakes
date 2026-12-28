@@ -1,3 +1,4 @@
+mod arguments;
 use super::{Candidate, Declaration, Expr, Reader, Scope, Stmt};
 use ruff_text_size::{Ranged, TextSize};
 use std::cell::RefCell;
@@ -52,7 +53,8 @@ impl<'a> Scope<'a, '_> {
         // Python evaluates the RHS once, before rebinding any target.
         let decorated = targets
             .iter()
-            .find_map(Expr::as_name_expr)
+            .filter_map(Expr::as_name_expr)
+            .max_by_key(|n| n.id.starts_with("test") || n.id.starts_with("Test"))
             .and_then(|n| self.decorated(reader, value, &n.id, guard));
         reader.bind_global(stmt);
         for name in targets.iter().filter_map(Expr::as_name_expr) {
@@ -68,14 +70,25 @@ impl<'a> Scope<'a, '_> {
         &mut self,
         reader: &mut Reader,
         name: &'a str,
-        decl: Declaration<'a>,
+        mut decl: Declaration<'a>,
         flow: &mut super::flow::Flow<'a>,
     ) {
         if let Stmt::ClassDef(class) = decl.stmt {
+            decl.lineage = self.classes.assigned_class(class, name, reader.unittest);
+            decl.candidate = if decl.lineage.is_some() {
+                Candidate::Test
+            } else {
+                Candidate::Data
+            };
             reader
                 .imports
                 .insert(name.to_owned(), super::super::lineage::key(class));
         } else {
+            decl.candidate = if name.starts_with("test") {
+                Candidate::Test
+            } else {
+                Candidate::Data
+            };
             reader.imports.remove(name);
         }
         flow.write(name, decl.stmt.start());
@@ -106,37 +119,28 @@ impl<'a> Scope<'a, '_> {
         let mut decorators = Vec::new();
         let mut inner = value;
         while let Expr::Call(call) = inner {
-            let [arg] = call.arguments.args.as_ref() else {
-                return None;
-            };
-            if !call.arguments.keywords.is_empty() {
-                return None;
-            }
+            let arg = self.argument(reader, call, target)?;
             decorators.push(call.func.as_ref());
             inner = arg;
         }
         let source = inner.as_name_expr()?.id.as_str();
         let prior = self.last.get(source)?;
         let class = matches!(prior.stmt, Stmt::ClassDef(_));
-        if decorators.is_empty() || (!class && prior.candidate != Candidate::Test) {
+        if decorators.is_empty() || (!class && !matches!(prior.stmt, Stmt::FunctionDef(_))) {
+            return None;
+        }
+        if !class && prior.candidate != Candidate::Test && !target.starts_with("test") {
             return None;
         }
         let mut decl = prior.clone();
         let marks = resolve(reader, decorators, source == target);
-        if marks.is_none() || guard.is_some() || decl.guard.is_some() || decl.ambiguous {
+        if marks.is_none() || guard != decl.guard || decl.ambiguous {
             if source != target
-                && decl.candidate == Candidate::Test
-                && (marks.is_some() || target.starts_with("test"))
+                && (target.starts_with("test")
+                    || target.starts_with("Test")
+                    || marks.is_some() && decl.candidate == Candidate::Test)
             {
-                let line = reader.line(value);
-                reader.cases.skip_gaps.insert(
-                    line,
-                    "Cannot resolve the assigned test mark. Apply the decorator directly.",
-                );
-                reader.cases.body_gaps.insert(
-                    line,
-                    "Cannot resolve the assigned test body. Apply the decorator directly.",
-                );
+                reader.assignment_gap(value);
             }
             return None;
         }

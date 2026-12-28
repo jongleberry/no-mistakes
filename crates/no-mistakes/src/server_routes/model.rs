@@ -141,3 +141,19 @@ pub(super) fn mount_evidence(routes: &FileFacts) -> FileFacts {
         ..FileFacts::default()
     }
 }
+
+pub(super) fn has_mount_evidence(routes: &FileFacts) -> bool {
+    !routes.hono_exports.is_empty()
+        || !routes.autoloads.is_empty()
+        || !routes.plugin_mounts.is_empty()
+        || !routes.plugin_stars.is_empty()
+        || !routes.reexports.is_empty()
+        || !routes.exports.is_empty()
+        || !routes.hono_mount_lines.is_empty()
+        || !routes.express_mounts.is_empty()
+        || !routes.dynamic_mount_lines.is_empty()
+        || !routes.commonjs_mounts.is_empty()
+        || routes.commonjs_export.is_some()
+        || routes.commonjs_middleware
+        || routes.commonjs_forwards.is_some()
+}

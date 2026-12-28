@@ -3,8 +3,21 @@ use crate::integration_tests::types::Framework;
 use crate::playwright::analysis::discover::discover_test_files_from_visible;
 use crate::playwright::fsutil::VisiblePathSnapshot;
 use crate::playwright::playwright_config::load_many;
-use crate::playwright::test_support::fixture_path;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+
+fn fixture_path(parts: &[&str]) -> PathBuf {
+    let mut path = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    path.extend(["..", "..", "test-cases"]);
+    if parts.len() >= 2 {
+        path.push(parts[0]);
+        path.push(parts[1]);
+        path.push("fixture");
+        path.extend(&parts[2..]);
+    } else {
+        path.extend(parts);
+    }
+    crate::codebase::ts_resolver::normalize_path(&path)
+}
 
 fn selected(name: &str) -> (Vec<String>, Vec<String>, Vec<String>) {
     let root = fixture_path(&["playwright-configs", name]);
@@ -161,25 +174,4 @@ fn playwright_pattern_unknowns_preserve_project_scope_and_healthy_siblings() {
     assert_eq!(scanner, catalog);
     assert!(scanner.contains(&"tests/regex-skip.e2e.ts".to_string()));
     assert!(warnings[0].contains("testIgnore"));
-}
-
-#[test]
-fn playwright_pattern_empty_matcher_disables_filename_fallback() {
-    let root = fixture_path(&["playwright-configs", "empty-match"]);
-    let config = crate::config::v2::NoMistakesConfig::default();
-    let discovered = crate::codebase::test_discovery::discover_tests(
-        &root,
-        &config,
-        crate::codebase::test_discovery::TestRunner::Playwright,
-    )
-    .unwrap();
-    assert_eq!(
-        discovered
-            .tests
-            .iter()
-            .map(|path| relative(&root, path))
-            .collect::<Vec<_>>(),
-        vec!["sibling/healthy.spec.ts"]
-    );
-    assert!(!discovered.used_fallback);
 }

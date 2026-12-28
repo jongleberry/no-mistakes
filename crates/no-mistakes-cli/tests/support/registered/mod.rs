@@ -26,6 +26,7 @@ mod markdown_reachability;
 mod markdown_structure_budget;
 mod partial;
 mod path_layout_parity;
+mod playwright_test_patterns;
 mod prepared;
 mod queues;
 mod ratchet;

@@ -168,3 +168,30 @@ fn banned_paths_uses_ignore_aware_files_outside_git() {
 
     assert_eq!(banned_path_files(dir.path()), ["untracked-visible.patch"]);
 }
+
+#[test]
+fn finite_set_effort_propagates_source_and_remaining_rule_errors() {
+    let root = no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/check-runner/finite-set-effort/fixture"),
+    );
+    let run = |config: &str| {
+        check_runner::run_all_with_options(
+            root.clone(),
+            Some(root.join(config)),
+            None,
+            false,
+            false,
+            check_runner::AnalysisOptions::default(),
+        )
+    };
+    let report = run("missing-source-ignore.yml").unwrap();
+    assert!(report
+        .incomplete
+        .iter()
+        .any(|failure| failure.message.contains("absent.ts")));
+    let error = run("remaining-rule-error.yml")
+        .err()
+        .expect("invalid sibling options must abort");
+    assert!(error.to_string().contains("banned-paths"), "{error:#}");
+}

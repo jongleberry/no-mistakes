@@ -50,8 +50,9 @@ fn stale_fingerprint_allowance_requires_catalog_in_scope() {
         &std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../fixtures/rules/unused-allow-other"),
     );
-    let config =
-        crate::config::v2::load_v2_config(&root, Some(&root.join(".no-mistakes.yml"))).unwrap();
+    let config: crate::config::v2::NoMistakesConfig =
+        serde_yaml::from_str(&std::fs::read_to_string(root.join(".no-mistakes.yml")).unwrap())
+            .unwrap();
     let files =
         crate::codebase::ts_source::discover_files(&root, &config.filesystem.skip_directories);
     let findings = check_with_files(&root, &config, &files).unwrap();

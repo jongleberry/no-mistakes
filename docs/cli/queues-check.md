@@ -12,6 +12,11 @@ re-exports and tracks its first parameter regardless of its name. A filter in
 a sibling export cannot restrict that processor. A function expression on the
 left of `||` or `??` always wins, so only its dispatch counts.
 
+An inline worker has its own job parameter. In a factory such as
+`start(config)`, checking `config.name` inside the worker cannot restrict
+which jobs it handles. Reassigning an exported processor or overriding a
+CommonJS callable's `default` property makes the original filter unreliable.
+
 A file worker can export its processor directly through CommonJS or through
 a default property. Conflicting exports leave dispatch uncertain. A nested
 comparison counts only when the processor calls the helper and the helper

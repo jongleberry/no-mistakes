@@ -3,6 +3,7 @@
 use super::QueueVisitor;
 use crate::extract_helpers::{binding_name, export_name};
 use no_mistakes_ts_facts::fx::FxHashMap;
+use oxc_ast::ast::BindingIdentifier;
 use oxc_ast::ast::{
     Declaration, ExportDefaultDeclarationKind, Expression, Program, Statement,
     VariableDeclarationKind,
@@ -20,6 +21,13 @@ pub(crate) struct Dispatch {
 #[path = "extract_processor_commonjs.rs"]
 mod commonjs;
 pub(crate) use commonjs::CommonJs;
+
+fn reassigned(visitor: &QueueVisitor<'_>, id: &BindingIdentifier<'_>) -> bool {
+    visitor
+        .scoping
+        .zip(id.symbol_id.get())
+        .is_some_and(|(scope, symbol)| scope.symbol_is_mutated(symbol))
+}
 
 pub(crate) fn index(visitor: &mut QueueVisitor<'_>, program: &Program<'_>) {
     // An export list may precede or follow its declaration. Private helpers
@@ -48,14 +56,15 @@ pub(crate) fn index(visitor: &mut QueueVisitor<'_>, program: &Program<'_>) {
         }
     }
     let mut names = FxHashMap::default();
-    visitor.facts.commonjs =
-        commonjs::processor(program, visitor.scoping, &mut aliases, &mut names);
+    visitor.facts.commonjs = commonjs::processor(program, visitor, &mut aliases, &mut names);
     for stmt in &program.body {
         let declaration = match stmt {
             Statement::ExportDefaultDeclaration(export) => {
                 let kind = &export.declaration;
                 if let ExportDefaultDeclarationKind::FunctionDeclaration(func) = kind {
-                    names.insert(func.span.start, "default".into());
+                    if !func.id.as_ref().is_some_and(|id| reassigned(visitor, id)) {
+                        names.insert(func.span.start, "default".into());
+                    }
                 } else if let Some(expr) =
                     kind.as_expression().map(Expression::get_inner_expression)
                 {
@@ -77,7 +86,11 @@ pub(crate) fn index(visitor: &mut QueueVisitor<'_>, program: &Program<'_>) {
             |name: &str| matches!(stmt, Statement::ExportDeclaration(_)) || aliases.contains(name);
         match declaration {
             Declaration::FunctionDeclaration(func) => {
-                if let Some(id) = func.id.as_ref().filter(|id| exported(id.name.as_str())) {
+                if let Some(id) = func
+                    .id
+                    .as_ref()
+                    .filter(|id| exported(id.name.as_str()) && !reassigned(visitor, id))
+                {
                     names.insert(func.span.start, id.name.to_string());
                 }
             }

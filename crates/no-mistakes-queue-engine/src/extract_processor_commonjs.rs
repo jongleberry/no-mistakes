@@ -1,10 +1,11 @@
 //! BullMQ unwraps the module default and then a default property on it.
+use super::QueueVisitor;
+use crate::extract_job_id::referenced_symbol;
 use no_mistakes_ts_facts::ast::property_key_name;
 use no_mistakes_ts_facts::fx::FxHashMap;
 use oxc_ast::ast::{
     AssignmentExpression, AssignmentTarget, Expression, ObjectPropertyKind, Program, Statement,
 };
-use oxc_semantic::Scoping;
 use oxc_span::GetSpan;
 use oxc_syntax::operator::AssignmentOperator;
 use std::collections::HashSet;
@@ -19,11 +20,11 @@ pub(crate) enum CommonJs {
 
 pub(super) fn processor(
     program: &Program<'_>,
-    scope: Option<&Scoping>,
+    visitor: &mut QueueVisitor<'_>,
     aliases: &mut HashSet<String>,
     names: &mut FxHashMap<u32, String>,
 ) -> CommonJs {
-    let Some(scope) = scope else {
+    let Some(scope) = visitor.scoping else {
         return CommonJs::Absent;
     };
     let globals = scope.root_unresolved_references();
@@ -55,21 +56,49 @@ pub(super) fn processor(
             return CommonJs::Binding("default".into());
         }
         if let Expression::Identifier(id) = value {
-            if id
-                .reference_id
-                .get()
-                .and_then(|r| scope.get_reference(r).symbol_id())
-                .is_some_and(|s| {
-                    !scope.symbol_is_mutated(s) && scope.symbol_redeclarations(s).is_empty()
-                })
-            {
-                aliases.insert(id.name.to_string());
-                return CommonJs::Binding(id.name.to_string());
+            let Some(symbol) = referenced_symbol(visitor, id) else {
+                return CommonJs::Unknown;
+            };
+            if scope.symbol_is_mutated(symbol) || !scope.symbol_redeclarations(symbol).is_empty() {
+                return CommonJs::Unknown;
             }
+            // Only a direct module.exports assignment leaves the callable's
+            // own default property for BullMQ to unwrap.
+            if matches!(&assign.left, AssignmentTarget::StaticMemberExpression(m) if m.property.name == "exports")
+                && matches!(
+                    assign.right.get_inner_expression(),
+                    Expression::Identifier(_)
+                )
+            {
+                visitor.processor_consts.commonjs_callable = Some(symbol);
+            }
+            aliases.insert(id.name.to_string());
+            return CommonJs::Binding(id.name.to_string());
         }
         return CommonJs::Unknown;
     }
     CommonJs::Absent
+}
+
+impl QueueVisitor<'_> {
+    pub(crate) fn note_callable_default(&mut self, assign: &AssignmentExpression<'_>) {
+        let Some(symbol) = self.processor_consts.commonjs_callable else {
+            return;
+        };
+        let Some(member) = assign.left.as_member_expression() else {
+            return;
+        };
+        if member
+            .static_property_name()
+            .is_some_and(|key| key.as_str() != Some("default"))
+        {
+            return;
+        }
+        let same = |expr: &Expression<'_>| matches!(expr.get_inner_expression(), Expression::Identifier(id) if referenced_symbol(self, id) == Some(symbol));
+        if same(member.object()) && !same(&assign.right) {
+            self.facts.commonjs = CommonJs::Unknown;
+        }
+    }
 }
 
 fn is_export(stmt: &Statement<'_>) -> bool {

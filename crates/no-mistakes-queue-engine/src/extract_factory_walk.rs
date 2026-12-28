@@ -72,9 +72,14 @@ fn enter_job(
 ) -> Option<u32> {
     let previous = visitor.active_processor;
     let exported = visitor.processor_consts.callables.contains_key(&span.start);
-    let processor = claim_processor(visitor, span)
-        || exported
-        || visitor.workers.work.default_pattern == Some(params.span.start);
+    // A registered processor owns its job. Its enclosing factory can have
+    // a candidate export frame of its own, restored by the caller on exit.
+    let registered = claim_processor(visitor, span);
+    if registered {
+        visitor.job_frames.clear();
+    }
+    let processor =
+        registered || exported || visitor.workers.work.default_pattern == Some(params.span.start);
     if processor {
         visitor.active_processor = Some(span.start);
         crate::extract_processor::check_input(visitor, params);

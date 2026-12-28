@@ -231,3 +231,73 @@ fn file_processors_and_nested_dispatch_keep_only_proven_edges() {
         .collect::<Vec<_>>();
     assert_eq!(warnings, [11, 12, 13, 15, 16, 21, 22, 23, 24]);
 }
+
+#[test]
+fn exported_factories_keep_their_arguments_out_of_inline_dispatch() {
+    let report = analyze_project(&fixture("processor-ownership"), None, &[]).unwrap();
+    for (queue, target) in [
+        ("config", "workers.ts"),
+        ("deps", "workers.ts"),
+        ("filter", "workers.ts"),
+        ("boot", "boot.js"),
+        ("alias", "alias.ts"),
+    ] {
+        for job in ["sync", "import"] {
+            let from = format!("{queue}Queue.ts#{job}");
+            let matched = report
+                .edges
+                .iter()
+                .any(|edge| edge.from == from && edge.to == target);
+            assert_eq!(matched, queue != "filter" || job == "sync", "{from}");
+        }
+    }
+    let findings: BTreeSet<_> = report
+        .check
+        .iter()
+        .map(|row| {
+            (
+                row.queue_name.as_deref(),
+                row.kind.as_str(),
+                row.job.as_deref(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        findings,
+        ["filter", "plain", "stable"]
+            .map(|name| { (Some(name), "unmatched-producer", Some("import")) })
+            .into()
+    );
+}
+
+#[test]
+fn changed_exports_cannot_supply_the_original_callable_filters() {
+    let report = analyze_project(&fixture("processor-ownership"), None, &[]).unwrap();
+    let notes: Vec<_> = report
+        .diagnostics
+        .iter()
+        .map(|note| (note.line, note.kind))
+        .collect();
+    let expected: Vec<_> = [22, 23, 24]
+        .into_iter()
+        .flat_map(|line| {
+            [
+                (line, DiagnosticKind::ProcessorWarning),
+                (line, DiagnosticKind::CheckAbstention),
+            ]
+        })
+        .collect();
+    assert_eq!(notes, expected);
+    for queue in ["overridden", "replaced", "swapped", "stable", "plain"] {
+        let jobs: Vec<_> = report
+            .edges
+            .iter()
+            .filter_map(|edge| edge.from.strip_prefix(&format!("{queue}Queue.ts#")))
+            .collect();
+        if matches!(queue, "plain" | "stable") {
+            assert_eq!(jobs, ["sync"], "{queue}");
+        } else {
+            assert!(jobs.is_empty(), "{queue}: {jobs:?}");
+        }
+    }
+}

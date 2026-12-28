@@ -67,8 +67,6 @@ fn possible_bases_keep_their_plan_edges_and_warn_without_claiming_coverage() {
             "tests",
             "plan",
             "playwright",
-            "--full-suite-threshold",
-            "off",
             "--changed-file",
             "app/cart/tools/page.tsx",
             "--json",

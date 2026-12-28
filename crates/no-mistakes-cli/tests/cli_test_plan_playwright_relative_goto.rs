@@ -13,6 +13,10 @@ fn report_for(case: &str, args: &[&str]) -> Value {
 fn report_status(case: &str, args: &[&str], status: i32) -> Value {
     let root = fixture(case);
     let mut full = args.to_vec();
+    // Option-write regressions inspect individual readers even on wide routes.
+    if case == "playwright-option-writes" && args.starts_with(&["tests", "plan"]) {
+        full.extend(["--full-suite-threshold", "off"]);
+    }
     full.extend_from_slice(&["--root", root.to_str().unwrap()]);
     let output = run(&full);
     assert_eq!(output.status.code(), Some(status), "{args:?}: {output:?}");
@@ -111,15 +115,8 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
             .find(|entry| entry["file"] == page)
             .unwrap();
         assert_eq!(covered["tests"], serde_json::json!(expected), "{coverage}");
-        let plan = report(&[
-            "tests",
-            "plan",
-            "playwright",
-            "--changed-file",
-            page,
-            "--format",
-            "json",
-        ]);
+        let args = ["tests", "plan", "playwright", "--changed-file", page];
+        let plan = report(&[&args[..], &["--format", "json"]].concat());
         let mut actual: Vec<_> = plan["selected_tests"]
             .as_array()
             .unwrap()

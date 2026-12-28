@@ -100,7 +100,7 @@ fn uses_initialized(
                 .bun
                 .registrations
                 .iter()
-                .map(|registration| registration.name.clone())
+                .filter_map(|registration| registration.name.clone())
                 .collect::<Vec<_>>();
             optimistic.extend((request.resolve)(&names, request.file));
             Some(Coverage::uncertain_timing(request.mocks, &optimistic))

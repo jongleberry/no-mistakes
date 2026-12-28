@@ -28,7 +28,7 @@ pub struct Bun {
 
 #[derive(Clone)]
 pub struct Registration {
-    pub name: String,
+    pub name: Option<String>,
     collection: bool,
     uncertain: bool,
     after: Vec<u32>,
@@ -102,29 +102,31 @@ pub(super) fn collect(source: &str, semantic: &Semantic<'_>) -> Bun {
 
 impl Bun {
     fn register(&mut self, source: &str, semantic: &Semantic<'_>, call: &CallExpression<'_>) {
-        if let Some(name) = call
+        let name = call
             .arguments
             .first()
             .and_then(string_arg)
-            .filter(|_| call.arguments.len() >= 2)
-        {
-            for site in execution::sites(semantic, call.node_id.get(), call.span.end) {
-                self.registrations.push(Registration {
-                    name: name.clone(),
-                    after: site.position,
-                    expanded: site.expanded,
-                    scope: site.scope,
-                    collection: false,
-                    uncertain: site.uncertain,
-                    hook: None,
-                });
-            }
-        } else {
+            .filter(|_| call.arguments.len() >= 2);
+        if name.is_none() {
             self.unread
                 .push(no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line(
                     source,
                     call.span.start as usize,
                 ) as usize);
+            if call.arguments.len() < 2 {
+                return;
+            }
+        }
+        for site in execution::sites(semantic, call.node_id.get(), call.span.end) {
+            self.registrations.push(Registration {
+                name: name.clone(),
+                after: site.position,
+                expanded: site.expanded,
+                scope: site.scope,
+                collection: false,
+                uncertain: site.uncertain,
+                hook: None,
+            });
         }
     }
 }

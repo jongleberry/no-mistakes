@@ -121,19 +121,32 @@ impl Bun {
         position: &[u32],
         possible: bool,
         resolve: impl Fn(&[String]) -> std::collections::HashSet<T>,
-    ) -> std::collections::HashSet<T> {
+    ) -> Option<std::collections::HashSet<T>> {
         let placements = self.hooks.iter().filter(|h| h.body.contains(&position[0]));
         // Optional placements can be skipped on the optimistic path. If
         // all are optional, at least one must actually admit the mock.
         let required = placements.clone().any(|h| !h.uncertain);
         let mut hooks = placements.filter(|h| !possible || !required || !h.uncertain);
-        let mut common = resolve(&self.active(position, possible, hooks.next()));
-        for hook in hooks {
-            let current = resolve(&self.active(position, possible, Some(hook)));
-            if possible && !required {
-                common.extend(current);
+        // None allows any possible target. A concrete earlier use still
+        // constrains the intersection even when another hook is unreadable.
+        let targets = |hook| {
+            let names = self.active(position, possible, hook);
+            if possible && names.iter().any(Option::is_none) {
+                None
             } else {
-                common.retain(|target| current.contains(target));
+                Some(resolve(&names.into_iter().flatten().collect::<Vec<_>>()))
+            }
+        };
+        let mut common = targets(hooks.next());
+        for hook in hooks {
+            let current = targets(Some(hook));
+            if possible && !required {
+                common.as_mut()?.extend(current?);
+            } else if let Some(mut current) = current {
+                if let Some(prior) = &common {
+                    current.retain(|target| prior.contains(target));
+                }
+                common = Some(current);
             }
         }
         common
@@ -144,7 +157,7 @@ impl Bun {
         position: &[u32],
         possible: bool,
         hook: Option<&super::callbacks::Hook>,
-    ) -> Vec<String> {
+    ) -> Vec<Option<String>> {
         let offset = position[0];
         let collection = self.suites.iter().any(|range| range.contains(&offset));
         let test = self.tests.iter().any(|range| range.contains(&offset));
@@ -160,6 +173,13 @@ impl Bun {
 
     // Only collection-time registrations can precede an arbitrary later call.
     pub fn deferred(&self) -> Vec<String> {
-        self.active(&[u32::MAX], false, None)
+        self.deferred_names(false)
+    }
+
+    pub fn deferred_names(&self, possible: bool) -> Vec<String> {
+        self.active(&[u32::MAX], possible, None)
+            .into_iter()
+            .flatten()
+            .collect()
     }
 }

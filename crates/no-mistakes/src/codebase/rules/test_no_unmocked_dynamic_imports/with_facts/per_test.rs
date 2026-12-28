@@ -76,9 +76,6 @@ pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResu
         anyhow::bail!("missing dynamic import facts for {}", file.display());
     };
     audit.record(shared, &file);
-    if !facts.bun.unread.is_empty() {
-        return Ok(PerTestResult::default());
-    }
     let mut mocks = manual_mocks.clone();
     mocks.extend(setup_mocks.iter().cloned());
     mocks.extend(resolve_loads(

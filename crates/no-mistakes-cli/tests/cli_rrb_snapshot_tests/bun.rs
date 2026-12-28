@@ -152,3 +152,20 @@ fn bun_projected_calls() {
     });
     assert_saved_fixture("bun_projected_calls", &cases);
 }
+
+#[test]
+fn bun_registration_timing_and_retry_defaults() {
+    let root = "test-no-unmocked-dynamic-imports/fixture/bun-unread";
+    assert_saved_fixture(
+        "bun_registration_timing_and_retry_defaults",
+        &[
+            c("report", root, ".no-mistakes.yml"),
+            c("ignore", root, "ignore.yml"),
+            c(
+                "inherited_retry",
+                "test-no-retries/fixture/bun-modified-default",
+                "../../configs/bun.yml",
+            ),
+        ],
+    );
+}

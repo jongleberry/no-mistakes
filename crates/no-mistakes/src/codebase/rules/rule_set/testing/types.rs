@@ -60,6 +60,12 @@ pub type TestCorrespondenceCheck = fn(
     Option<&SourceStore>,
     &mut dyn CorrespondenceBaselines,
 ) -> Result<AnalysisDiagnostics>;
+pub type TestReliabilityCheck = fn(
+    &str,
+    &NoMistakesConfig,
+    &crate::codebase::rules::test_reliability::Inputs<'_>,
+    bool,
+) -> Result<AnalysisDiagnostics>;
 
 pub trait CorrespondenceBaselines {
     fn fail(&mut self);

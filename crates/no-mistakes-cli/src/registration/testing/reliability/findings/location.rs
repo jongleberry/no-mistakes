@@ -1,10 +1,11 @@
 use super::super::imported_projects;
 use super::super::{Inputs, Location, Shape, PLAYWRIGHT_NO_SERIAL, TEST_NO_RETRIES};
 use super::RuleContext;
-use crate::codebase::check_outcome::CheckFailure;
-use crate::codebase::ts_source::SourceDisableComments;
-use crate::config::v2::Unanalyzable;
+use no_mistakes_core::codebase::check_outcome::CheckFailure;
+use no_mistakes_core::codebase::ts_source::SourceDisableComments;
+use no_mistakes_core::config::v2::Unanalyzable;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+use no_mistakes_rule_kernel::suppression::SuppressionIndex;
 use no_mistakes_rules_testing::test_reliability::{finding_details, unresolved_binding_message};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

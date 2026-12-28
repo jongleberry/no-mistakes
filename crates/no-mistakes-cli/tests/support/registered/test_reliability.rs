@@ -1,10 +1,20 @@
-use super::{configured, required_files, SourceDemand, PLAYWRIGHT_NO_SERIAL, TEST_NO_RETRIES};
-use crate::codebase::check_facts::CheckFactPlan;
-use crate::codebase::check_outcome::CheckInputFailure;
-use crate::codebase::rules::filesystem_dispatch::{
+use no_mistakes_core::codebase::rules::filesystem_dispatch::{
     run_filesystem_rules, run_filesystem_rules_with_files,
 };
+use no_mistakes_core::codebase::rules::source_store_for_files;
+use no_mistakes_core::codebase::rules::test_reliability::{
+    diagnostics_prepared, required_files, Inputs, PLAYWRIGHT_NO_SERIAL, TEST_NO_RETRIES,
+};
+use no_mistakes_core::codebase::{check_facts::CheckFactPlan, check_outcome::CheckInputFailure};
+use no_mistakes_rules_testing::test_reliability::SourceDemand;
 use std::{collections::BTreeMap, path::PathBuf, sync::Arc};
+
+mod nested;
+
+fn configured(cfg: &no_mistakes_core::config::v2::NoMistakesConfig) -> bool {
+    !cfg.rule_applications(TEST_NO_RETRIES).is_empty()
+        || !cfg.rule_applications(PLAYWRIGHT_NO_SERIAL).is_empty()
+}
 
 fn library_fixture() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-reliability/library")
@@ -22,9 +32,10 @@ fn filesystem_library_entrypoints_keep_rule_findings_messages_and_suppressions()
 
     let discovered = run_filesystem_rules(&root, None).unwrap();
     let explicit = run_filesystem_rules_with_files(&root, None, &tracked).unwrap();
-    let config = crate::config::v2::load_v2_config(&root, None).unwrap();
+    let config = no_mistakes_core::config::v2::load_v2_config(&root, None).unwrap();
     assert!(configured(&config));
-    let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::from_paths(&root, &tracked);
+    let snapshot =
+        no_mistakes_core::codebase::ts_source::VisiblePathSnapshot::from_paths(&root, &tracked);
     let sources = snapshot.source_store_for(&root);
     let demanded = required_files(&root, &config, &tracked, &sources).unwrap();
     assert_eq!(demanded.len(), 2);
@@ -144,9 +155,11 @@ fn imported_project_lists_parse_each_module_once() {
         .join("../../test-cases/rules/test-no-retries")
         .canonicalize()
         .unwrap();
-    let root = crate::codebase::ts_resolver::normalize_path(&fixture.join("fixture/imported-projects"));
+    let root = no_mistakes_core::codebase::ts_resolver::normalize_path(
+        &fixture.join("fixture/imported-projects"),
+    );
     let config_path = fixture.join("configs/imported-projects.yml");
-    let config = crate::config::v2::load_v2_config(&root, Some(&config_path)).unwrap();
+    let config = no_mistakes_core::config::v2::load_v2_config(&root, Some(&config_path)).unwrap();
     let tracked = [
         "vitest/named.config.ts",
         "vitest/reexport-chain.config.ts",
@@ -158,12 +171,12 @@ fn imported_project_lists_parse_each_module_once() {
         "src/nested-parent.ts",
         "src/nested-child.ts",
     ]
-    .map(|rel| crate::codebase::ts_resolver::normalize_path(&root.join(rel)));
+    .map(|rel| no_mistakes_core::codebase::ts_resolver::normalize_path(&root.join(rel)));
 
     // 1. test-no-retries alone: src/*.ts are resolved via wave without initial demand.
-    crate::ast::begin_parse_count(&root);
+    no_mistakes_core::ast::begin_parse_count(&root);
     let findings = run_filesystem_rules_with_files(&root, Some(&config_path), &tracked).unwrap();
-    let counts = crate::ast::finish_parse_count(&root);
+    let counts = no_mistakes_core::ast::finish_parse_count(&root);
     let summary: Vec<_> = findings
         .iter()
         .map(|f| (f.file.as_str(), f.line, f.target.as_deref()))
@@ -182,18 +195,19 @@ fn imported_project_lists_parse_each_module_once() {
     assert!(counts.values().all(|&n| n <= 1), "{counts:#?}");
 
     // 2. Shared check pass with graph.imports = true: src/*.ts are already parsed once.
-    let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::from_paths(&root, &tracked);
+    let snapshot =
+        no_mistakes_core::codebase::ts_source::VisiblePathSnapshot::from_paths(&root, &tracked);
     let sources = snapshot.source_store_for(&root);
     let demanded = required_files(&root, &config, &tracked, &sources).unwrap();
     let plan = CheckFactPlan {
         imports: true,
         test_reliability_project_lists: demanded.values().any(|d| d.retry_config),
         test_reliability_paths: demanded,
-        graph: crate::codebase::ts_source::facts::TsFactPlan::imports(),
+        graph: no_mistakes_core::codebase::ts_source::facts::TsFactPlan::imports(),
         ..CheckFactPlan::default()
     };
-    crate::ast::begin_parse_count(&root);
-    let facts = crate::codebase::check_facts::collect_check_facts_with_graph_files_playwright_and_sources(
+    no_mistakes_core::ast::begin_parse_count(&root);
+    let facts = no_mistakes_core::codebase::check_facts::collect_check_facts_with_graph_files_playwright_and_sources(
         &root,
         tracked.to_vec(),
         tracked.to_vec(),
@@ -201,9 +215,9 @@ fn imported_project_lists_parse_each_module_once() {
         None,
         sources,
     );
-    let counts = crate::ast::finish_parse_count(&root);
+    let counts = no_mistakes_core::ast::finish_parse_count(&root);
     for path in &tracked {
-        assert!(facts.ts.contains_key(path), "missing facts for {path:?}");
+        assert!(facts.ts.get(path).is_some(), "missing facts for {path:?}");
         assert_eq!(counts.get(path), Some(&1), "{path:?}: {counts:#?}");
     }
     assert!(counts.values().all(|&n| n <= 1), "{counts:#?}");
@@ -221,17 +235,20 @@ fn assert_barrel_mutation_and_commonjs_facts(root: &std::path::Path) {
         "mutations/barrel-delete.ts",
         "mutations/barrel-update.ts",
     ]
-    .map(|rel| crate::codebase::ts_resolver::normalize_path(&root.join(rel)));
-    let cjs = crate::codebase::ts_resolver::normalize_path(&root.join("mutations/commonjs-export.cjs"));
+    .map(|rel| no_mistakes_core::codebase::ts_resolver::normalize_path(&root.join(rel)));
+    let cjs = no_mistakes_core::codebase::ts_resolver::normalize_path(
+        &root.join("mutations/commonjs-export.cjs"),
+    );
     let mut tracked = barrels.to_vec();
     tracked.push(cjs.clone());
-    let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::from_paths(root, &tracked);
+    let snapshot =
+        no_mistakes_core::codebase::ts_source::VisiblePathSnapshot::from_paths(root, &tracked);
     let sources = snapshot.source_store_for(root);
     let plan = CheckFactPlan {
         test_reliability_project_lists: true,
         ..CheckFactPlan::default()
     };
-    let facts = crate::codebase::check_facts::collect_check_facts_with_graph_files_playwright_and_sources(
+    let facts = no_mistakes_core::codebase::check_facts::collect_check_facts_with_graph_files_playwright_and_sources(
         root,
         tracked.clone(),
         tracked,
@@ -251,7 +268,11 @@ fn assert_barrel_mutation_and_commonjs_facts(root: &std::path::Path) {
                 .iter()
                 .any(|c| c.name.as_ref() == "unmodifiedProjects"),
             "{path:?}: {:?}",
-            lists.changed_imports.iter().map(|c| &c.name).collect::<Vec<_>>()
+            lists
+                .changed_imports
+                .iter()
+                .map(|c| &c.name)
+                .collect::<Vec<_>>()
         );
     }
     let cjs_lists = facts
@@ -268,13 +289,13 @@ fn assert_barrel_mutation_and_commonjs_facts(root: &std::path::Path) {
 
 fn assert_unrelated_exports_skip_semantic_builds(
     root: &std::path::Path,
-    config: &crate::config::v2::NoMistakesConfig,
+    config: &no_mistakes_core::config::v2::NoMistakesConfig,
 ) {
-    use crate::diagnostics::{with_observer, InvocationObserver};
+    use no_mistakes_core::diagnostics::{with_observer, InvocationObserver};
 
-    crate::diagnostics::ts_facts_hooks::ensure_registered();
+    no_mistakes_core::diagnostics::ensure_ts_facts_hooks_registered();
     let base = ["vitest/named.config.ts", "src/billing-projects.ts"]
-        .map(|rel| crate::codebase::ts_resolver::normalize_path(&root.join(rel)));
+        .map(|rel| no_mistakes_core::codebase::ts_resolver::normalize_path(&root.join(rel)));
     let mut expanded = base.to_vec();
     for rel in [
         "unrelated/component.tsx",
@@ -284,22 +305,25 @@ fn assert_unrelated_exports_skip_semantic_builds(
         "unrelated/commonjs-object.cjs",
         "unrelated/barrel-with-helper.ts",
     ] {
-        expanded.push(crate::codebase::ts_resolver::normalize_path(&root.join(rel)));
+        expanded.push(no_mistakes_core::codebase::ts_resolver::normalize_path(
+            &root.join(rel),
+        ));
     }
     let count_builds = |tracked: &[PathBuf]| {
-        let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::from_paths(root, tracked);
+        let snapshot =
+            no_mistakes_core::codebase::ts_source::VisiblePathSnapshot::from_paths(root, tracked);
         let sources = snapshot.source_store_for(root);
         let demanded = required_files(root, config, tracked, &sources).unwrap();
         let plan = CheckFactPlan {
             imports: true,
             test_reliability_project_lists: demanded.values().any(|d| d.retry_config),
             test_reliability_paths: demanded,
-            graph: crate::codebase::ts_source::facts::TsFactPlan::imports(),
+            graph: no_mistakes_core::codebase::ts_source::facts::TsFactPlan::imports(),
             ..CheckFactPlan::default()
         };
         let observer = InvocationObserver::new(true);
         let facts = with_observer(Some(observer.clone()), || {
-            crate::codebase::check_facts::collect_check_facts_with_graph_files_playwright_and_sources(
+            no_mistakes_core::codebase::check_facts::collect_check_facts_with_graph_files_playwright_and_sources(
                 root,
                 tracked.to_vec(),
                 tracked.to_vec(),
@@ -309,7 +333,7 @@ fn assert_unrelated_exports_skip_semantic_builds(
             )
         });
         for path in tracked {
-            assert!(facts.ts.contains_key(path), "missing facts for {path:?}");
+            assert!(facts.ts.get(path).is_some(), "missing facts for {path:?}");
         }
         observer
             .snapshot()
@@ -332,12 +356,13 @@ fn advisories_prefix_configured_message_before_unread_text() {
         .unwrap();
     let root = fixture.join("fixture/unread");
     let config_path = fixture.join("configs/unread-advise.yml");
-    let mut config = crate::config::v2::load_v2_config(&root, Some(&config_path)).unwrap();
+    let mut config =
+        no_mistakes_core::config::v2::load_v2_config(&root, Some(&config_path)).unwrap();
     let custom = "Custom retry guidance.";
     config.rules[0].message = Some(custom.to_owned());
     let file = root.join("playwright/function.config.ts");
     let files = vec![file.clone()];
-    let sources = super::super::source_store_for_files(&files);
+    let sources = source_store_for_files(&files);
     let plan = CheckFactPlan {
         test_reliability_paths: Arc::new(BTreeMap::from([(
             file,
@@ -348,7 +373,7 @@ fn advisories_prefix_configured_message_before_unread_text() {
         )])),
         ..Default::default()
     };
-    let facts = crate::codebase::check_facts::collect_check_facts_with_graph_files_playwright_and_sources(
+    let facts = no_mistakes_core::codebase::check_facts::collect_check_facts_with_graph_files_playwright_and_sources(
         &root,
         files.clone(),
         Vec::new(),
@@ -356,11 +381,12 @@ fn advisories_prefix_configured_message_before_unread_text() {
         None,
         sources.clone(),
     );
-    let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::from_paths(&root, &files);
-    let advisories = super::diagnostics_prepared(
-        super::TEST_NO_RETRIES,
+    let snapshot =
+        no_mistakes_core::codebase::ts_source::VisiblePathSnapshot::from_paths(&root, &files);
+    let advisories = diagnostics_prepared(
+        TEST_NO_RETRIES,
         &config,
-        super::Inputs {
+        Inputs {
             root: &root,
             snapshot: &snapshot,
             files: &files,
@@ -396,97 +422,4 @@ fn destructured_vitest_registrations_use_the_namespace_binding() {
         .map(|finding| finding.line)
         .collect();
     assert_eq!(lines, [34, 35]);
-}
-
-#[test]
-fn nested_conditional_configure_options_carry_branch_choices_and_route_uncomparable() {
-    let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/rules/test-no-retries")
-        .canonicalize()
-        .unwrap();
-    let root = fixture.join("fixture/configure-and-exports");
-    let files = [
-        "playwright/serial-const-literal-clean.config.ts",
-        "tests/configure-nested-choice-clean.spec.ts",
-        "tests/configure-nested-choice.spec.ts",
-        "tests/configure-nested-uncomparable.spec.ts",
-    ]
-    .map(|rel| root.join(rel));
-    let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::from_paths(&root, &files);
-    let sources = snapshot.source_store_for(&root);
-    let demand = SourceDemand { playwright_tests: true, ..Default::default() };
-    let plan = CheckFactPlan {
-        test_reliability_paths: Arc::new(files.iter().map(|p| (p.clone(), demand)).collect()),
-        ..Default::default()
-    };
-    let facts = crate::codebase::check_facts::collect_check_facts_with_graph_files_playwright_and_sources(
-        &root, files.to_vec(), Vec::new(), plan, None, sources.clone(),
-    );
-    let run = |cfg: &str| {
-        let config = crate::config::v2::load_v2_config(&root, Some(&fixture.join(cfg))).unwrap();
-        let (mut findings, mut advisories) = (Vec::new(), Vec::new());
-        let inputs = |rule| super::diagnostics_prepared(
-            rule, &config,
-            super::Inputs { root: &root, snapshot: &snapshot, files: &files, sources: &sources, facts: Some(&facts), session: None },
-            true,
-        ).unwrap();
-        for rule in [PLAYWRIGHT_NO_SERIAL, TEST_NO_RETRIES] {
-            let batch = inputs(rule);
-            findings.extend(batch.findings);
-            advisories.extend(batch.advisories);
-        }
-        let map = |items: Vec<no_mistakes_rule_kernel::finding::RuleFinding>| {
-            let mut out = items
-                .into_iter()
-                .map(|f| (f.file, f.line, f.rule, f.target))
-                .collect::<Vec<_>>();
-            out.sort();
-            out
-        };
-        (map(findings), map(advisories))
-    };
-    let choice = "tests/configure-nested-choice.spec.ts";
-    let uncomp = "tests/configure-nested-uncomparable.spec.ts";
-    let ordinary = vec![
-        (choice.to_string(), 9, PLAYWRIGHT_NO_SERIAL.to_string(), Some("Playwright describe serial mode".to_string())),
-        (choice.to_string(), 10, PLAYWRIGHT_NO_SERIAL.to_string(), Some("Playwright describe serial mode".to_string())),
-        (choice.to_string(), 11, TEST_NO_RETRIES.to_string(), Some("Playwright retries".to_string())),
-        (choice.to_string(), 15, PLAYWRIGHT_NO_SERIAL.to_string(), Some("Playwright describe serial mode".to_string())),
-    ];
-    let unanalyzable = vec![
-        (uncomp.to_string(), 12, PLAYWRIGHT_NO_SERIAL.to_string(), Some("unanalyzable".to_string())),
-        (uncomp.to_string(), 13, PLAYWRIGHT_NO_SERIAL.to_string(), Some("unanalyzable".to_string())),
-        (uncomp.to_string(), 15, TEST_NO_RETRIES.to_string(), Some("unanalyzable".to_string())),
-        (uncomp.to_string(), 19, PLAYWRIGHT_NO_SERIAL.to_string(), Some("unanalyzable".to_string())),
-        (uncomp.to_string(), 25, PLAYWRIGHT_NO_SERIAL.to_string(), Some("unanalyzable".to_string())),
-        (uncomp.to_string(), 29, PLAYWRIGHT_NO_SERIAL.to_string(), Some("unanalyzable".to_string())),
-        (uncomp.to_string(), 33, PLAYWRIGHT_NO_SERIAL.to_string(), Some("unanalyzable".to_string())),
-        (uncomp.to_string(), 36, PLAYWRIGHT_NO_SERIAL.to_string(), Some("unanalyzable".to_string())),
-        (uncomp.to_string(), 36, TEST_NO_RETRIES.to_string(), Some("unanalyzable".to_string())),
-        (uncomp.to_string(), 40, PLAYWRIGHT_NO_SERIAL.to_string(), Some("unanalyzable".to_string())),
-        (uncomp.to_string(), 46, PLAYWRIGHT_NO_SERIAL.to_string(), Some("unanalyzable".to_string())),
-        (uncomp.to_string(), 49, PLAYWRIGHT_NO_SERIAL.to_string(), Some("unanalyzable".to_string())),
-        (uncomp.to_string(), 52, PLAYWRIGHT_NO_SERIAL.to_string(), Some("unanalyzable".to_string())),
-        (uncomp.to_string(), 54, PLAYWRIGHT_NO_SERIAL.to_string(), Some("unanalyzable".to_string())),
-        (uncomp.to_string(), 59, TEST_NO_RETRIES.to_string(), Some("unanalyzable".to_string())),
-        (uncomp.to_string(), 64, TEST_NO_RETRIES.to_string(), Some("unanalyzable".to_string())),
-        (uncomp.to_string(), 67, PLAYWRIGHT_NO_SERIAL.to_string(), Some("unanalyzable".to_string())),
-        (uncomp.to_string(), 78, TEST_NO_RETRIES.to_string(), Some("unanalyzable".to_string())),
-        (uncomp.to_string(), 86, TEST_NO_RETRIES.to_string(), Some("unanalyzable".to_string())),
-        (uncomp.to_string(), 96, TEST_NO_RETRIES.to_string(), Some("unanalyzable".to_string())),
-        (uncomp.to_string(), 100, PLAYWRIGHT_NO_SERIAL.to_string(), Some("unanalyzable".to_string())),
-        (uncomp.to_string(), 112, TEST_NO_RETRIES.to_string(), Some("unanalyzable".to_string())),
-        (uncomp.to_string(), 115, PLAYWRIGHT_NO_SERIAL.to_string(), Some("unanalyzable".to_string())),
-    ];
-    let (rep_f, rep_a) = run("configs/configure-and-exports.yml");
-    let mut rep_exp = ordinary.clone();
-    rep_exp.extend(unanalyzable.clone());
-    assert_eq!(rep_f, rep_exp);
-    assert!(rep_a.is_empty(), "{rep_a:?}");
-    let (adv_f, adv_a) = run("configs/configure-and-exports-advise.yml");
-    assert_eq!(adv_f, ordinary);
-    assert_eq!(adv_a, unanalyzable);
-    let (ign_f, ign_a) = run("configs/configure-and-exports-ignore.yml");
-    assert_eq!(ign_f, ordinary);
-    assert!(ign_a.is_empty(), "{ign_a:?}");
 }

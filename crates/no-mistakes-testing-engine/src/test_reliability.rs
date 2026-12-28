@@ -1,5 +1,13 @@
+pub mod options;
 pub mod playwright_provenance;
 use std::{path::PathBuf, sync::Arc};
+
+pub fn is_native_retry_source(path: &std::path::Path) -> bool {
+    let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
+    name == "nextest.toml"
+        || name.ends_with(".nextest.toml")
+        || path.extension().and_then(|e| e.to_str()) == Some("cs")
+}
 
 #[derive(Clone)]
 pub struct Location {

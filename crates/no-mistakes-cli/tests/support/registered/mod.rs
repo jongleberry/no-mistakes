@@ -21,6 +21,7 @@ mod sourced;
 mod test_email_domain_policy;
 mod test_fixture_size_cap;
 mod test_no_dependency_pins;
+mod test_reliability;
 mod testing_parse_cache;
 mod topology;
 mod tsconfig_gate_coverage;

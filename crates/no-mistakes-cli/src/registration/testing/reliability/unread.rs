@@ -1,11 +1,11 @@
 use super::{scope::ConfigPaths, Inputs, Location, Shape, SourceDemand};
-use crate::codebase::check_facts::CheckFactMap;
-use crate::codebase::check_outcome::CheckInputFailure;
-use crate::codebase::rules::path_filter::GlobMatcher;
-use crate::codebase::ts_source::has_disable_file_comment;
-use crate::config::v2::{schema::RuleDef, Unanalyzable};
 use anyhow::Result;
+use no_mistakes_core::codebase::check_facts::CheckFactMap;
+use no_mistakes_core::codebase::check_outcome::CheckInputFailure;
+use no_mistakes_core::codebase::ts_source::has_disable_file_comment;
+use no_mistakes_core::config::v2::{schema::RuleDef, Unanalyzable};
 use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rule_kernel::path_filter::GlobMatcher;
 use no_mistakes_rule_kernel::source_access::reread_source;
 use no_mistakes_rules_testing::test_reliability::{finding_details, Position, SettingsImport};
 use std::path::{Path, PathBuf};
@@ -94,7 +94,7 @@ impl Unread<'_> {
     }
 }
 
-pub(in crate::codebase::rules::test_reliability) fn unreadable(
+pub(super) fn unreadable(
     inputs: &Inputs<'_>,
     path: &Path,
     relative: &str,

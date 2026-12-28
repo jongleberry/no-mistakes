@@ -211,3 +211,55 @@ fn options_reject_unknown_fields() {
     assert!(parse_options::<InfraOptions>(&options).is_err());
     assert!(parse_options::<SwiftOptions>(&options).is_err());
 }
+
+#[test]
+fn skipped_sources_are_reported_by_infra() {
+    let root = fixture_root("infra-skipped-outputs");
+    let parse = |result: napi::Result<String>| {
+        serde_json::from_str::<serde_json::Value>(&result.unwrap()).unwrap()
+    };
+    let outputs = parse(infra_outputs_json_impl(
+        json!({"root": root, "moduleDir": "infra"}),
+    ));
+    assert_eq!(outputs["skipped_files"], json!(["infra/hidden.tf"]));
+    assert_eq!(outputs["exports"].as_array().unwrap().len(), 1);
+    assert_eq!(outputs["exports"][0]["name"], "visible");
+    let control = parse(infra_outputs_json_impl(
+        json!({"root": root, "moduleDir": "infra", "config": "control.yml"}),
+    ));
+    assert!(control.get("skipped_files").is_none());
+    assert_eq!(control["exports"].as_array().unwrap().len(), 2);
+    let refs = parse(infra_resource_refs_json_impl(
+        json!({"root": root, "address": "aws_sqs_queue.mail", "includeSkipped": true}),
+    ));
+    assert_eq!(refs["skipped_files"], outputs["skipped_files"]);
+    assert_eq!(refs["rows"][0]["address"], "output.visible");
+    let tests = parse(infra_test_for_json_impl(
+        json!({"root": root, "tfFile": "infra/hidden.tf", "includeSkipped": true}),
+    ));
+    assert_eq!(tests["skipped_files"], outputs["skipped_files"]);
+    assert_eq!(tests["rows"], json!([]));
+}
+
+#[test]
+fn skipped_sources_do_not_supply_queue_jobs() {
+    let output = crate::dependencies_json_impl(json!({
+        "root": fixture_root("queue-skipped-processors"), "files": ["producer.ts"], "relationships": ["queue"]
+    })).unwrap();
+    let report: serde_json::Value = serde_json::from_str(&output).unwrap();
+    let files = report["files"].to_string();
+    assert!(
+        files.contains("sms/processors.ts") && files.contains("sendCode"),
+        "{report}"
+    );
+    assert!(
+        !files.contains("email/processors.ts") && !files.contains("sendWelcome"),
+        "{report}"
+    );
+    assert!(
+        report["diagnostics"]
+            .to_string()
+            .contains("email/processors.ts"),
+        "{report}"
+    );
+}

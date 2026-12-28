@@ -176,9 +176,9 @@ export type AnalyzeProjectReportRequest =
   | ({
       type: "infraResourceRefs";
       id?: string;
-    } & BatchedRootConfigOptions<InfraResourceRefsOptions>)
+    } & BatchedRootConfigOptions<InfraResourceRefsOptions<boolean>>)
   | ({ type: "infraOutputs"; id?: string } & BatchedRootConfigOptions<InfraOutputsOptions>)
-  | ({ type: "infraTestFor"; id?: string } & BatchedRootConfigOptions<InfraTestForOptions>)
+  | ({ type: "infraTestFor"; id?: string } & BatchedRootConfigOptions<InfraTestForOptions<boolean>>)
   | ({
       type: "swiftImporters" | "swiftTestTargets";
       id?: string;

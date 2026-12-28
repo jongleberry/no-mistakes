@@ -1,0 +1,5 @@
+infra:
+  terraform:
+    moduleRoots: [infra]
+filesystem:
+  skipFiles: [infra/hidden.tf]

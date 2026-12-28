@@ -1,6 +1,7 @@
 fn extract_processor_job_names(
     processors_file: &Path,
     facts: Option<&dyn TsFactLookup>,
+    sources: &SourceStore,
 ) -> Option<Vec<String>> {
     use crate::codebase::ts_symbols::extract_symbols_at_path;
 
@@ -18,7 +19,10 @@ fn extract_processor_job_names(
         );
     }
 
-    let proc_source = std::fs::read_to_string(processors_file).unwrap_or_default();
+    // Graph discovery already reports unreadable and skipped TS inputs.
+    // The symbol fallback must only reread that same request's source.
+    let proc_source =
+        no_mistakes_rule_kernel::source_access::reread_source(sources, processors_file)?;
     let is_tsx = processors_file
         .extension()
         .and_then(|e| e.to_str())

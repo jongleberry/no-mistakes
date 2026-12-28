@@ -24,10 +24,17 @@ pub(super) enum Handle {
     Namespace,
 }
 
+pub(super) fn is_page(value: Value) -> bool {
+    matches!(
+        value,
+        Value::Page | Value::UnknownBase | Value::Playwright(Handle::Page)
+    )
+}
+
 impl Handle {
     fn receiver(value: Value) -> Option<Self> {
         match value {
-            Value::Page => Some(Page),
+            Value::Page | Value::UnknownBase => Some(Page),
             Value::Playwright(handle) => Some(handle),
             _ => None,
         }

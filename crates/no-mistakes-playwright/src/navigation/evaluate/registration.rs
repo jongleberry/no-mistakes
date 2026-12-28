@@ -69,7 +69,7 @@ impl Evaluator<'_> {
             TestCall::Extend => {
                 let (_, overrides) = self.fixture_properties(arguments.get(0));
                 if overrides {
-                    self.add(Cell::PageOverride(site), &Values::one(Value::Unknown));
+                    self.add(Cell::PageOverride(site), &Values::one(Value::UnknownBase));
                 }
                 let parent = Values::one(Value::Test(TestCall::Run, test));
                 self.add(Cell::Parents(site), &parent);

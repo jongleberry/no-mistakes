@@ -25,7 +25,7 @@ impl Evaluator<'_> {
             if &*evaluator.texts[key.name as usize] == "page"
                 && !evaluator.cell(Cell::PageOverride(level)).is_empty()
             {
-                values.insert(Value::Unknown);
+                values.insert(Value::UnknownBase);
             }
             if !key.overridden || options.is_known() {
                 for definition in evaluator.definitions(level).iter() {

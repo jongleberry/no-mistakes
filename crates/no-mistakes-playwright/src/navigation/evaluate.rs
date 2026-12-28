@@ -16,6 +16,7 @@ mod escape;
 mod eval;
 mod expressions;
 mod fixtures;
+mod helper_argument;
 mod instances;
 mod members;
 mod modules;

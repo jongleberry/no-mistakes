@@ -17,6 +17,8 @@ pub(super) enum Value {
     Undefined,
     /// What `a && b` leaves when an `a` the analysis cannot read is falsy.
     Falsy,
+    /// Marks a page fixture whose project base URL may be overridden.
+    UnknownBase,
     Text(TextId),
     Function(Site, Receiver),
     Class(Site),
@@ -155,8 +157,12 @@ impl Values {
 
     /// Whether some value here is known.
     pub(super) fn is_known(&self) -> bool {
-        self.iter()
-            .any(|value| !matches!(value, Value::Unknown | Value::Undefined | Value::Falsy))
+        self.iter().any(|value| {
+            !matches!(
+                value,
+                Value::Unknown | Value::UnknownBase | Value::Undefined | Value::Falsy
+            )
+        })
     }
 }
 

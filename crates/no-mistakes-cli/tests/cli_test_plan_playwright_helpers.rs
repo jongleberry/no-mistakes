@@ -294,6 +294,8 @@ fn configured_navigation_reads_arguments_before_the_package_boundary() {
                 "tests/pw/loop.spec.mts",
                 "tests/pw/mixed.spec.mts",
                 "tests/pw/other.spec.mts",
+                "tests/pw/overrides.spec.mts",
+                "tests/pw/template-arguments.spec.mts",
                 "tests/pw/unknown.spec.mts",
                 "tests/pw/unreadable.spec.mts",
             ][..],
@@ -315,6 +317,10 @@ fn configured_navigation_reads_arguments_before_the_package_boundary() {
         ];
         // The literal already selects this spec for profile changes.
         if changed == "app/settings/page.tsx" {
+            expected.extend([
+                ("tests/pw/overrides.spec.mts", 64),
+                ("tests/pw/template-arguments.spec.mts", 14),
+            ]);
             expected.extend((5..=12).map(|line| ("tests/pw/unknown.spec.mts", line)));
             expected.extend([
                 ("tests/pw/unreadable.spec.mts", 5),

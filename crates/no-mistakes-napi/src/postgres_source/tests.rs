@@ -292,4 +292,109 @@ mod sql_outputs {
         assert_eq!(rows[3]["complete"], false);
         assert_eq!(rows[3]["incompleteReason"], "unresolved-sql-fragment");
     }
+
+    #[test]
+    fn sql_outputs_join_paths_and_trace_executor_holes_and_live_builders() {
+        let source = include_str!("../../../../fixtures/node-api/sql-outputs/review.ts");
+        let a = json!({"module":"lib","name":"a"});
+        let b = json!({"module":"lib","name":"b"});
+        let mut request = json!({
+            "sources":[{"fileName":"review.ts","source":source}],
+            "importSpecifier":"db", "executorNames":["run"],
+            "executorSyntax":{"taggedTemplates":true},
+            "trustedSqlTags":[{"module":"db","name":"tag"}]
+        });
+        let defaults = extract(request.clone());
+        request["sqlOutputs"] = json!({"helpers":[a,b]});
+        let report = extract(request.clone());
+        assert_eq!(report["statements"], defaults);
+        let rows = report["sqlOutputs"].as_array().unwrap();
+        let expected = [
+            (5, "a"),
+            (6, "a"),
+            (7, ""),
+            (8, "a"),
+            (9, "a"),
+            (10, "a"),
+            (12, ""),
+            (13, "a"),
+            (14, "a"),
+            (15, "ab"),
+            (16, "ab"),
+            (17, "ab"),
+            (18, "a"),
+            (19, "ab"),
+            (20, "ab"),
+            (21, "ab"),
+            (22, "a"),
+            (22, "a"),
+            (23, "ab"),
+            (24, "a"),
+            (26, "b"),
+            (27, "b"),
+            (28, "ab"),
+            (29, "b"),
+            (29, "a"),
+            (30, "a"),
+            (30, ""),
+            (31, ""),
+            (33, "b"),
+            (35, ""),
+            (37, "a"),
+            (38, "ab"),
+            (39, "a"),
+            (40, "b"),
+            (41, "a"),
+            (42, "a"),
+            (43, ""),
+            (45, "a"),
+        ];
+        assert_eq!(rows.len(), expected.len());
+        for (row, (line, helpers)) in rows.iter().zip(expected) {
+            let start = row["start"].as_u64().unwrap() as usize;
+            let end = row["end"].as_u64().unwrap() as usize;
+            assert_eq!(source[..start].matches('\n').count() + 1, line);
+            let kind = match line {
+                8 | 35 => "executed",
+                10 | 33 | 45 => "exported",
+                23 => "pushed",
+                _ => "returned",
+            };
+            assert_eq!(row["kind"], kind, "line {line}");
+            let imports = match helpers {
+                "a" => json!([a]),
+                "b" => json!([b]),
+                "ab" => json!([a, b]),
+                _ => json!([]),
+            };
+            assert_eq!(row["helpers"], imports, "line {line}");
+            if !matches!(line, 7 | 30) {
+                assert_eq!(row["complete"], matches!(line, 31 | 35), "line {line}");
+            }
+            if row["complete"] == false {
+                assert!(row["incompleteReason"].is_string());
+            }
+            match line {
+                5 | 6 | 12 => assert!(row["sqlText"].is_null()),
+                7 => assert_eq!(row["sqlText"], "SELECT 3"),
+                8 => {
+                    assert_eq!(&source[start..end], "run`SELECT 4 ${h()}`");
+                    assert_eq!(row["sqlText"], "SELECT 4 $1");
+                }
+                45 => assert_eq!(row["sqlText"], "SELECT 20"),
+                _ => {}
+            }
+        }
+        request["executorSyntax"]["taggedTemplates"] = json!(false);
+        let calls = extract(request);
+        let executed = calls["sqlOutputs"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|r| r["kind"] == "executed")
+            .unwrap();
+        assert_eq!(executed["sqlText"], "SELECT 16");
+        assert_eq!(executed["complete"], true);
+        assert_eq!(executed["helpers"], json!([]));
+    }
 }

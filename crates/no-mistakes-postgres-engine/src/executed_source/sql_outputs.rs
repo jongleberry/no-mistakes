@@ -27,17 +27,26 @@ pub struct SqlOutput {
 
 impl Facts {
     pub fn execution(&mut self, span: (u32, u32), statements: &[ExecutedPostgresSql]) {
-        let helpers = self.executions.remove(&span).unwrap_or_default();
+        // Rejected forwarding slots and synthetic calls have no proven SQL input.
+        // Missing evidence cannot certify an empty contributor set.
+        let proof = self.executions.get(&span);
+        let unresolved = proof.is_none_or(|p| p.unresolved);
         for statement in statements {
             self.outputs.push(SqlOutput {
                 file_name: statement.file_name.clone(),
                 kind: SqlOutputKind::Executed,
                 start: span.0,
                 end: span.1,
-                sql_text: statement.sql_text.clone(),
-                complete: statement.complete,
-                incomplete_reason: statement.incomplete_reason.clone(),
-                helpers: helpers.clone(),
+                sql_text: statement
+                    .sql_text
+                    .clone()
+                    .map(|text| crate::embedded::publish_placeholders_with_positions(text).0),
+                complete: statement.complete && !unresolved,
+                incomplete_reason: statement
+                    .incomplete_reason
+                    .clone()
+                    .or_else(|| unresolved.then(|| "unresolved-sql-fragment".into())),
+                helpers: proof.map(|p| p.helpers.clone()).unwrap_or_default(),
             });
         }
     }

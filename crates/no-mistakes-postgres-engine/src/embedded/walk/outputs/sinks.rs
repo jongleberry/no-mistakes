@@ -1,4 +1,5 @@
 use super::{ast, unwrap_ts_wrappers, Expression, ScopeVisitor, SqlOutputKind, Value};
+use oxc_span::GetSpan;
 
 impl ScopeVisitor<'_> {
     pub(in crate::embedded::walk) fn return_output(&mut self, expr: &Expression<'_>) {
@@ -19,8 +20,13 @@ impl ScopeVisitor<'_> {
     fn export_output(&mut self, decl: &ast::ExportDeclaration<'_>) {
         if let ast::Declaration::VariableDeclaration(vars) = &decl.declaration {
             for var in &vars.declarations {
-                if let Some(init) = &var.init {
-                    self.emit_output(SqlOutputKind::Exported, init);
+                if let ast::BindingPattern::BindingIdentifier(id) = &var.id {
+                    let span = var.init.as_ref().map_or(id.span, GetSpan::span);
+                    self.outputs
+                        .as_mut()
+                        .expect("requested outputs")
+                        .exports
+                        .push((id.name.to_string(), span));
                 }
             }
         }
@@ -28,25 +34,12 @@ impl ScopeVisitor<'_> {
 
     fn export_default_output(&mut self, decl: &ast::ExportDefaultDeclaration<'_>) {
         if let Some(expr) = decl.declaration.as_expression() {
-            self.emit_output(SqlOutputKind::Exported, expr);
-        }
-    }
-
-    pub(in crate::embedded::walk) fn execution_output(
-        &mut self,
-        call: &ast::CallExpression<'_>,
-        expr: &Expression<'_>,
-    ) {
-        if let Some(value) = self.output_value(expr, 32) {
-            self.outputs
-                .as_mut()
-                .expect("requested outputs")
-                .facts
-                .executions
-                .insert(
-                    (call.span.start, call.span.end),
-                    value.helpers.into_iter().collect(),
-                );
+            if let Some(value) = self.output_value(expr, 32) {
+                self.outputs
+                    .as_mut()
+                    .expect("requested outputs")
+                    .default_export = Some((expr.span(), value));
+            }
         }
     }
 
@@ -58,21 +51,6 @@ impl ScopeVisitor<'_> {
             (&mut self.outputs, &param.pattern)
         {
             state.parameters.insert(id.span.start);
-        }
-    }
-
-    fn store_output(&mut self, name: &str, value: Option<Value>) {
-        let Some(scope) = self.capture_scope(name) else {
-            return;
-        };
-        let bindings = &mut self.outputs.as_mut().expect("requested outputs").bindings;
-        if let Some(value) = value {
-            bindings
-                .entry(scope)
-                .or_default()
-                .insert(name.into(), value);
-        } else if let Some(values) = bindings.get_mut(&scope) {
-            values.remove(name);
         }
     }
 
@@ -96,7 +74,14 @@ impl ScopeVisitor<'_> {
             let value = if assign.operator == ast::AssignmentOperator::Assign {
                 self.output_value(&assign.right, 32)
             } else {
-                None
+                let mut value = self.output_binding(id.name.as_str());
+                let rhs = self.output_value(&assign.right, 32);
+                if value.is_some() || rhs.is_some() {
+                    value
+                        .get_or_insert_with(Value::default)
+                        .combine(&rhs.unwrap_or_default());
+                }
+                value
             };
             self.store_output(id.name.as_str(), value);
         } else {
@@ -108,16 +93,23 @@ impl ScopeVisitor<'_> {
     }
 
     pub(in crate::embedded::walk) fn output_call(&mut self, call: &ast::CallExpression<'_>) {
-        let Some(state) = &self.outputs else {
+        let Some(state) = &mut self.outputs else {
             return;
         };
         let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) else {
             return;
         };
+        if member.property.name == "forEach" {
+            if let Some(arg) = call.arguments.first().and_then(|arg| arg.as_expression()) {
+                state.callbacks.insert(unwrap_ts_wrappers(arg).span().start);
+            }
+            return;
+        }
         let Expression::Identifier(id) = unwrap_ts_wrappers(&member.object) else {
             return;
         };
         let name = id.name.as_str();
+        let state = self.outputs.as_ref().expect("requested outputs");
         let Some(binding) = self.binding(name) else {
             return;
         };
@@ -134,24 +126,25 @@ impl ScopeVisitor<'_> {
         }
     }
 
-    pub(in crate::embedded::walk) fn output_link(
-        &mut self,
-        name: &str,
-        call: &ast::CallExpression<'_>,
-    ) {
-        if self.outputs.is_none() || self.append_crosses_function(name) {
-            return;
-        }
-        if let Some(mut value) = self.output_binding(name) {
-            self.append_output(&mut value, call, 32);
-            self.store_output(name, Some(value));
+    pub(in crate::embedded::walk) fn named_output(&mut self, id: &ast::IdentifierReference<'_>) {
+        if let Some(state) = &mut self.outputs {
+            state.exports.push((id.name.to_string(), id.span));
         }
     }
 
-    pub(in crate::embedded::walk) fn named_output(&mut self, id: &ast::IdentifierReference<'_>) {
-        if self.outputs.is_some() {
-            if let Some(value) = self.output_binding(id.name.as_str()) {
-                self.publish_output(SqlOutputKind::Exported, id.span, value);
+    pub(in crate::embedded::walk) fn finish_output_exports(&mut self) {
+        let Some(state) = &mut self.outputs else {
+            return;
+        };
+        let exports = std::mem::take(&mut state.exports);
+        // Default expressions capture a value, while named exports are live bindings.
+        if let Some((span, mut value)) = state.default_export.take() {
+            self.apply_effects(&mut value, None);
+            self.publish_output(SqlOutputKind::Exported, span, value);
+        }
+        for (name, span) in exports {
+            if let Some(value) = self.output_binding(&name) {
+                self.publish_output(SqlOutputKind::Exported, span, value);
             }
         }
     }

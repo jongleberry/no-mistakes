@@ -311,3 +311,8 @@ origin even when its SQL is unknown. Partial text and generated placeholders
 cannot establish a complete statement. The analysis follows local bindings
 and composition in the embedded SQL walk. It makes no whole-program flow claim.
 Omitting the option preserves executor-only extraction.
+
+When paths disagree, the fact includes possible contributors and marks the
+composition unresolved. Appends through aliases and later mutations of exported
+builders count. Tagged executors include helpers from interpolation holes.
+An incomplete fact can identify contributors even when no text is recoverable.

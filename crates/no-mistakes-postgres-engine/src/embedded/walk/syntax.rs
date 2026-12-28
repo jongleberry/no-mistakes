@@ -80,6 +80,7 @@ impl ScopeVisitor<'_> {
         if !direct && !opened && !self.inventory_helpers.queries.contains_key(&range) {
             return;
         }
+        self.tag_output(tag);
         let mut sql = String::new();
         for (index, quasi) in tag.quasi.quasis.iter().enumerate() {
             if index > 0 {

@@ -3,7 +3,7 @@ use super::{resolve, ScopeVisitor};
 use crate::embedded::{helpers::sentinel, placeholders, tags};
 use crate::executed_source::{SqlOutput, SqlOutputKind};
 use crate::fx::{FxHashMap, FxHashSet};
-use crate::{EmbeddedSqlKind, EmbeddedSqlOptions, TrustedSqlTag};
+use crate::{EmbeddedSqlOptions, TrustedSqlTag};
 use no_mistakes_ts_facts::{
     ast::{js_literal, module_export_name},
     syntax_helpers::unwrap_ts_wrappers,
@@ -12,12 +12,22 @@ use oxc_ast::ast::{self, Expression, ImportDeclarationSpecifier};
 use oxc_span::{GetSpan, Span};
 use std::collections::BTreeSet;
 
+mod executions;
+mod expressions;
+mod flow;
 mod sinks;
+pub(super) use flow::Bindings;
 
 #[derive(Default, Clone, Debug, PartialEq, Eq)]
 pub struct Facts {
     pub outputs: Vec<SqlOutput>,
-    pub executions: FxHashMap<(u32, u32), Vec<TrustedSqlTag>>,
+    pub executions: FxHashMap<(u32, u32), Execution>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Execution {
+    pub helpers: Vec<TrustedSqlTag>,
+    pub unresolved: bool,
 }
 
 #[derive(Default)]
@@ -26,7 +36,12 @@ pub(super) struct State {
     helpers: FxHashMap<String, TrustedSqlTag>,
     parameters: FxHashSet<u32>,
     // Only requested extractions pay for provenance. Scope IDs never repeat across siblings.
-    bindings: FxHashMap<u32, FxHashMap<String, Value>>,
+    bindings: Bindings,
+    callbacks: FxHashSet<u32>,
+    frames: Vec<(Option<Bindings>, bool)>,
+    exports: Vec<(String, Span)>,
+    default_export: Option<(Span, Value)>,
+    namespaces: FxHashMap<String, String>,
 }
 
 impl State {
@@ -43,6 +58,13 @@ impl State {
             ImportDeclarationSpecifier::ImportDefaultSpecifier(s) => {
                 (s.local.name.as_str(), "default".into())
             }
+            ImportDeclarationSpecifier::ImportNamespaceSpecifier(s) => {
+                self.namespaces.insert(
+                    s.local.name.to_string(),
+                    js_literal(&import.source).into_owned(),
+                );
+                return;
+            }
             _ => return,
         };
         let module = js_literal(&import.source);
@@ -57,32 +79,19 @@ impl State {
     }
 }
 
-#[derive(Default, Clone)]
+#[derive(Default, Clone, PartialEq, Eq)]
 pub(super) struct Value {
+    writers: BTreeSet<(u32, String)>,
+    origins: BTreeSet<u32>,
+    ambiguous: bool,
     helpers: BTreeSet<TrustedSqlTag>,
     text: Option<String>,
     unresolved: bool,
 }
 
 impl ScopeVisitor<'_> {
-    fn output_binding(&self, name: &str) -> Option<Value> {
-        let binding = self.binding(name)?;
-        let mut value = self
-            .outputs
-            .as_ref()?
-            .bindings
-            .get(&self.capture_scope(name)?)?
-            .get(name)?
-            .clone();
-        if let Some(sql) = &binding.sql {
-            value.text = Some(sql.clone());
-        }
-        value.unresolved |= binding.kind == EmbeddedSqlKind::Dynamic;
-        Some(value)
-    }
-
     fn output_value(&self, expr: &Expression<'_>, depth: u8) -> Option<Value> {
-        let state = self.outputs.as_ref()?;
+        self.outputs.as_ref()?;
         let next = depth.checked_sub(1)?;
         match unwrap_ts_wrappers(expr) {
             Expression::Identifier(id) => self.output_binding(id.name.as_str()),
@@ -94,6 +103,7 @@ impl ScopeVisitor<'_> {
                 ) =>
             {
                 let mut value = Value {
+                    origins: [tag.span.start].into(),
                     text: resolve::builder_fragment(expr, self),
                     ..Default::default()
                 };
@@ -105,30 +115,7 @@ impl ScopeVisitor<'_> {
                 }
                 Some(value)
             }
-            Expression::CallExpression(call) => match unwrap_ts_wrappers(&call.callee) {
-                Expression::Identifier(id)
-                    if self.with_depth == 0 && !self.shadowed_locally(id.name.as_str()) =>
-                {
-                    let helper = state.helpers.get(id.name.as_str())?;
-                    Some(Value {
-                        helpers: BTreeSet::from([helper.clone()]),
-                        text: None,
-                        unresolved: true,
-                    })
-                }
-                _ => {
-                    let (base, links) = super::composed_builders::links_of(call)?;
-                    let mut value = self.output_value(base, next)?;
-                    for link in links {
-                        self.append_output(&mut value, link, next);
-                    }
-                    let (text, kind) = resolve::compose::classify_init(expr, true, self);
-                    value.unresolved |= kind == EmbeddedSqlKind::Dynamic || text.is_none();
-                    value.text = text.or(value.text);
-                    Some(value)
-                }
-            },
-            _ => None,
+            _ => self.output_expression(expr, next),
         }
     }
 

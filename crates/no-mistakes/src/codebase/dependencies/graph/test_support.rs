@@ -19,15 +19,9 @@ mod playwright;
 
 pub(crate) use edge_maps::add_distinct_worker_file_edges;
 pub(super) use edge_maps::add_queue_edges;
-use edge_maps::edge_index_from_test_maps;
 pub(super) use playwright::{collect_playwright_route_edges, run_playwright_selector_analysis};
 
-pub(crate) use super::from_raw_maps;
-
-/// Construct a graph directly from typed edge maps for tests that need non-File nodes.
-pub(crate) fn from_typed_maps(root: PathBuf, forward: EdgeMap, reverse: EdgeMap) -> DepGraph {
-    DepGraph::from_edge_index(root, edge_index_from_test_maps(forward, reverse))
-}
+pub(crate) use super::{from_raw_maps, from_typed_maps};
 impl DepGraph {
     pub(crate) fn without_class_ancestry_metadata(mut self) -> Self {
         self.class_ancestry = Default::default();

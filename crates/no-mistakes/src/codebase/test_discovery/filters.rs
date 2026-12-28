@@ -10,7 +10,8 @@ pub use crate::codebase::testing_analysis::project_filter::{
 mod tests;
 
 /// The tests that rules judge as part of this project.
-pub(crate) fn compile_project_filter(project: &ConfigProject) -> anyhow::Result<ProjectTestFilter> {
+#[doc(hidden)]
+pub fn compile_project_filter(project: &ConfigProject) -> anyhow::Result<ProjectTestFilter> {
     let filter = ProjectTestFilter::from_patterns(&project.include, &project.exclude)?;
     if !project.matcher_warnings.is_empty()
         && project

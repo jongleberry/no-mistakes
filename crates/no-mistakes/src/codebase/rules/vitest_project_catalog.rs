@@ -90,7 +90,8 @@ impl PreparedVitestProjectCatalog {
             .any(|project| project.policy_name.as_deref() == Some(name))
     }
 
-    pub(crate) fn merged_projects(&self) -> anyhow::Result<Vec<ConfigProject>> {
+    #[doc(hidden)]
+    pub fn merged_projects(&self) -> anyhow::Result<Vec<ConfigProject>> {
         Ok(merge_explicit_vitest_projects(
             self.config_projects()?,
             self.explicit_projects.clone(),
@@ -175,5 +176,16 @@ pub(crate) fn config_projects_required(
     )
 }
 
-#[cfg(test)]
-mod tests;
+#[cfg(any(test, feature = "test-support"))]
+impl PreparedVitestProjectCatalog {
+    #[doc(hidden)]
+    pub fn from_load_result(
+        config_projects: Result<Vec<ConfigProject>, CheckInputFailure>,
+    ) -> Self {
+        Self {
+            config_projects,
+            explicit_projects: Vec::new(),
+            unresolved: Default::default(),
+        }
+    }
+}

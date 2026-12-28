@@ -39,3 +39,89 @@ impl Val {
         visit(self, &mut Memo::default(), &mut test)
     }
 }
+
+use super::super::CallArg;
+use crate::embedded::helpers::dag::Pairs;
+
+impl Container for CallArg {
+    fn node(&self) -> Option<Node> {
+        match self {
+            Self::Object(props, open) => Some(Node::Object(props.as_ptr().cast(), *open)),
+            _ => None,
+        }
+    }
+}
+
+fn properties<T>(
+    left: &[(String, T)],
+    right: &[(String, T)],
+    mut same: impl FnMut(&T, &T) -> bool,
+) -> bool {
+    left.len() == right.len()
+        && left
+            .iter()
+            .zip(right)
+            .all(|((key, value), (other, next))| key == other && same(value, next))
+}
+
+impl PartialEq for CallArg {
+    fn eq(&self, other: &Self) -> bool {
+        fn same(left: &CallArg, right: &CallArg, seen: &mut Pairs<bool>) -> bool {
+            left.pair(
+                right,
+                seen,
+                || true,
+                |seen| match (left, right) {
+                    (CallArg::Object(a, open), CallArg::Object(b, other)) => {
+                        open == other && properties(a, b, |x, y| same(x, y, seen))
+                    }
+                    (CallArg::Builder, CallArg::Builder)
+                    | (CallArg::NoBuilder, CallArg::NoBuilder)
+                    | (CallArg::MayHoldBuilder, CallArg::MayHoldBuilder) => true,
+                    _ => false,
+                },
+            )
+        }
+        same(self, other, &mut Pairs::default())
+    }
+}
+
+impl PartialEq for Val {
+    fn eq(&self, other: &Self) -> bool {
+        self.same(other, &mut Pairs::default())
+    }
+}
+
+impl Val {
+    fn same(&self, other: &Self, seen: &mut Pairs<bool>) -> bool {
+        self.pair(
+            other,
+            seen,
+            || true,
+            |seen| match (self, other) {
+                (Self::Obj(a), Self::Obj(b)) => {
+                    a.open == b.open && properties(&a.props, &b.props, |x, y| x.same(y, seen))
+                }
+                (Self::Arr(a), Self::Arr(b)) => {
+                    a.len() == b.len() && a.iter().zip(b.iter()).all(|(x, y)| x.same(y, seen))
+                }
+                (Self::Str(a), Self::Str(b)) => a == b,
+                (Self::Num(a), Self::Num(b)) => a == b,
+                (Self::Bool(a), Self::Bool(b)) => a == b,
+                (Self::Sql(a), Self::Sql(b)) => a == b,
+                (Self::Hidden(a), Self::Hidden(b)) => a == b,
+                (Self::Null, Self::Null)
+                | (Self::Undef, Self::Undef)
+                | (Self::Unknown, Self::Unknown)
+                | (Self::Plain, Self::Plain)
+                | (Self::Scalar, Self::Scalar)
+                | (Self::ScalarArray, Self::ScalarArray)
+                | (Self::Free, Self::Free) => true,
+                _ => false,
+            },
+        )
+    }
+}
+
+#[cfg(test)]
+mod tests;

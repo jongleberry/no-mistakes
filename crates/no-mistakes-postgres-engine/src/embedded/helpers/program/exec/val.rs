@@ -16,7 +16,7 @@ pub(super) struct Obj {
     pub(super) open: bool,
 }
 
-#[derive(Clone, PartialEq, Eq)]
+#[derive(Clone, Eq)]
 pub(super) enum Val {
     Str(Text),
     Bool(bool),

@@ -188,3 +188,18 @@ fn shared_helper_arguments_retain_annotation_findings() {
         }
     }
 }
+
+#[test]
+fn shared_pair_reports_match_the_released_annotation_check() {
+    let fixtures = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/performance/annotation-shared-record-dag");
+    for case in [
+        "unused", "read", "nested", "assigned", "wrapped", "call", "array",
+    ] {
+        let output = super::check_json(&fixtures.join(format!("pair-{case}"))).unwrap();
+        let report: serde_json::Value = serde_json::from_str(&output).unwrap();
+        for key in ["rules", "advisories", "warnings"] {
+            assert_eq!(report[key], serde_json::json!([]), "{case}: {output}");
+        }
+    }
+}

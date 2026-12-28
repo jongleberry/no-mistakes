@@ -5,15 +5,40 @@ use super::SiteArg;
 use crate::fx::FxHashMap;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub(super) enum Node {
+pub(in crate::embedded) enum Node {
     Object(*const (), bool),
     Array(*const ()),
 }
 
-pub(super) type Memo<T> = FxHashMap<Node, T>;
+pub(in crate::embedded) type Memo<T> = FxHashMap<Node, T>;
 
-pub(super) trait Container {
+pub(in crate::embedded) type Pairs<T> = FxHashMap<(Node, Node), T>;
+
+pub(in crate::embedded) trait Container {
     fn node(&self) -> Option<Node>;
+
+    /// Ordered pairs preserve property order and the left arm's spread markers.
+    fn pair<T: Clone>(
+        &self,
+        other: &Self,
+        seen: &mut Pairs<T>,
+        identical: impl FnOnce() -> T,
+        compute: impl FnOnce(&mut Pairs<T>) -> T,
+    ) -> T {
+        let Some(key) = self.node().zip(other.node()) else {
+            return compute(seen);
+        };
+        if key.0 == key.1 {
+            return identical();
+        }
+        if let Some(answer) = seen.get(&key) {
+            return answer.clone();
+        }
+        counter::visit();
+        let answer = compute(seen);
+        seen.insert(key, answer.clone());
+        answer
+    }
 
     fn memo<T: Clone>(&self, seen: &mut Memo<T>, compute: impl FnOnce(&mut Memo<T>) -> T) -> T {
         let Some(node) = self.node() else {

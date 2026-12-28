@@ -9,7 +9,7 @@
 mod argument_key;
 mod const_record;
 mod constant;
-mod dag;
+pub(in crate::embedded) mod dag;
 pub mod finalize;
 mod fragment_arg;
 mod given;

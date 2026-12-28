@@ -110,3 +110,22 @@ fn cache_keys_compare_contents_independently_of_sharing() {
     assert!(settled[0].holds_hidden());
     assert!(!settled[0].has_imported());
 }
+
+#[test]
+fn shared_pair_fixtures_bound_arm_comparisons_and_merges() {
+    for case in ["unused", "read", "nested", "assigned", "wrapped", "call"] {
+        let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/performance/annotation-shared-record-dag")
+            .join(format!("pair-{case}/root.mts"));
+        let source = std::fs::read_to_string(&path).unwrap();
+        VISITS.set(Some(0));
+        let facts = extract_embedded_sql_from_source(
+            &path,
+            &source,
+            &EmbeddedSqlOptions::configured("@data-stores/psql", &[]),
+        );
+        let work = VISITS.replace(None).unwrap();
+        assert_eq!(facts.calls.len(), 1, "{case}");
+        assert!((25..=8 * 25).contains(&work), "{case}: {work} visits");
+    }
+}

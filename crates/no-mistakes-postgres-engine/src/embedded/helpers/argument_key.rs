@@ -1,9 +1,8 @@
 //! Structural cache keys. Two equal arguments need the same hash even if only
 //! one shares its children. Memoize subtree hashes and pairs during comparison.
 
-use super::dag::{Container, Memo, Node};
+use super::dag::{Container, Memo, Pairs};
 use super::SiteArg;
-use crate::fx::FxHashSet;
 use std::hash::{DefaultHasher, Hash, Hasher};
 
 impl Hash for SiteArg {
@@ -44,41 +43,41 @@ impl SiteArg {
         })
     }
 
-    fn same(&self, other: &Self, seen: &mut FxHashSet<(Node, Node)>) -> bool {
-        if let (Some(a), Some(b)) = (self.node(), other.node()) {
-            if a == b || !seen.insert((a, b)) {
-                return true;
-            }
-        }
-        match (self, other) {
-            (Self::Object(a), Self::Object(b)) | (Self::OpenObject(a), Self::OpenObject(b)) => {
-                a.len() == b.len()
-                    && a.iter()
-                        .zip(b.iter())
-                        .all(|((key, left), (other_key, right))| {
-                            key == other_key && left.same(right, seen)
-                        })
-            }
-            (Self::Array(a), Self::Array(b)) => {
-                a.len() == b.len() && a.iter().zip(b.iter()).all(|(x, y)| x.same(y, seen))
-            }
-            (Self::Bool(a), Self::Bool(b)) => a == b,
-            (Self::Literal(a), Self::Literal(b)) => a == b,
-            (Self::Fragment(a), Self::Fragment(b)) => a == b,
-            (Self::Imported(a), Self::Imported(b)) => a == b,
-            (Self::Null, Self::Null)
-            | (Self::Undefined, Self::Undefined)
-            | (Self::Scalar, Self::Scalar)
-            | (Self::Plain, Self::Plain)
-            | (Self::Builder, Self::Builder)
-            | (Self::Hidden, Self::Hidden) => true,
-            _ => false,
-        }
+    pub(in crate::embedded) fn same(&self, other: &Self, seen: &mut Pairs<bool>) -> bool {
+        self.pair(
+            other,
+            seen,
+            || true,
+            |seen| match (self, other) {
+                (Self::Object(a), Self::Object(b)) | (Self::OpenObject(a), Self::OpenObject(b)) => {
+                    a.len() == b.len()
+                        && a.iter()
+                            .zip(b.iter())
+                            .all(|((key, left), (other_key, right))| {
+                                key == other_key && left.same(right, seen)
+                            })
+                }
+                (Self::Array(a), Self::Array(b)) => {
+                    a.len() == b.len() && a.iter().zip(b.iter()).all(|(x, y)| x.same(y, seen))
+                }
+                (Self::Bool(a), Self::Bool(b)) => a == b,
+                (Self::Literal(a), Self::Literal(b)) => a == b,
+                (Self::Fragment(a), Self::Fragment(b)) => a == b,
+                (Self::Imported(a), Self::Imported(b)) => a == b,
+                (Self::Null, Self::Null)
+                | (Self::Undefined, Self::Undefined)
+                | (Self::Scalar, Self::Scalar)
+                | (Self::Plain, Self::Plain)
+                | (Self::Builder, Self::Builder)
+                | (Self::Hidden, Self::Hidden) => true,
+                _ => false,
+            },
+        )
     }
 }
 
 impl PartialEq for SiteArg {
     fn eq(&self, other: &Self) -> bool {
-        self.same(other, &mut FxHashSet::default())
+        self.same(other, &mut Pairs::default())
     }
 }

@@ -3,7 +3,7 @@
 use crate::embedded::helpers::program::{Expr, Program, Stmt};
 
 /// Call-site builder status of one argument passed to a helper.
-#[derive(Clone, PartialEq, Eq)]
+#[derive(Clone, Eq)]
 pub enum CallArg {
     /// Holds no `SQLStatement` builder (plain data, NOT a callable receiver).
     NoBuilder,

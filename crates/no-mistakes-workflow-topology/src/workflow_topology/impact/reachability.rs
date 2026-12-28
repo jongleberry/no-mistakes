@@ -116,21 +116,17 @@ fn collect_local_use(
     workflows: &mut BTreeSet<String>,
     actions: &mut BTreeSet<String>,
 ) {
-    let Some(path) = value
-        .as_str()
-        .filter(|uses| uses.starts_with("./"))
-        .map(|uses| uses.trim_start_matches("./").trim_end_matches('/'))
-    else {
+    let Some(path) = value.as_str().and_then(super::actions::action_path) else {
         return;
     };
-    if is_reusable_workflow(path) {
-        if workflows.insert(path.to_owned()) {
-            if let Some(workflow) = yaml_at(repo, tree, path) {
+    if is_reusable_workflow(&path) {
+        if workflows.insert(path.clone()) {
+            if let Some(workflow) = yaml_at(repo, tree, &path) {
                 collect_reachable_uses(&workflow, tree, repo, workflows, actions);
             }
         }
-    } else if actions.insert(path.to_owned()) {
-        for descriptor in action_descriptor_paths(path) {
+    } else if actions.insert(path.clone()) {
+        for descriptor in action_descriptor_paths(&path) {
             if let Some(action) = yaml_at(repo, tree, &descriptor) {
                 collect_reachable_uses(&action, tree, repo, workflows, actions);
             }

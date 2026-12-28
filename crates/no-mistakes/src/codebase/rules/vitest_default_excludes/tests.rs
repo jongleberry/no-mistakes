@@ -47,6 +47,7 @@ fn reports_literal_overrides_and_unresolved_spreads() {
             ("vitest.config.ts", 22),
             ("vitest.config.ts", 23),
             ("vitest.config.ts", 24),
+            ("vitest.config.ts", 25),
             ("vitest.config.ts", 27),
             ("vitest.config.ts", 34),
         ]
@@ -56,10 +57,10 @@ fn reports_literal_overrides_and_unresolved_spreads() {
     assert!(findings[1]
         .message
         .contains("**/node_modules/**, **/.git/**"));
-    assert!(findings[2..6]
+    assert!(findings[2..7]
         .iter()
         .all(|finding| finding.target.as_deref() == Some("unanalyzable")));
-    assert_eq!(findings[7].message, findings[0].message);
+    assert_eq!(findings[8].message, findings[0].message);
 }
 
 #[test]
@@ -208,6 +209,7 @@ fn files_option_checks_factory_modules_and_deduplicates_with_config() {
         [
             ("factory.ts", 5),
             ("factory.ts", 13),
+            ("factory.ts", 29),
             ("vitest.external.ts", 1),
         ]
     );
@@ -216,6 +218,7 @@ fn files_option_checks_factory_modules_and_deduplicates_with_config() {
         .contains("**/node_modules/**, **/.git/**"));
     assert!(findings[1].message.contains("**/.git/**"));
     assert!(!findings[1].message.contains("**/node_modules/**"));
+    assert_eq!(findings[2].target.as_deref(), Some("unanalyzable"));
 }
 
 #[test]

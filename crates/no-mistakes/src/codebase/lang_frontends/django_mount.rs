@@ -17,6 +17,10 @@ pub(in crate::codebase::lang_frontends::python) fn mount(
         .collect();
     for (path, conf) in &mut urls {
         for (prefix, name, line) in &conf.includes {
+            if prefix.is_none() {
+                conf.gaps
+                    .push((*line, "Unresolved Django URL pattern".into()));
+            }
             if let Some(target) = resolve(facts, packages, path, name) {
                 if !analyzed.contains(&target) {
                     conf.gaps.push((

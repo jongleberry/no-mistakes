@@ -1,0 +1,431 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "catalog": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.json",
+          "line": 1099,
+          "message": "later_placement.later_placement_c: cannot verify postgres-redundant-index because the index has unsupported key ordering, operator class, or collation; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"later_placement\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 116,
+          "message": "equal_match.equal_match_a: cannot verify postgres-redundant-index because the index has unsupported key ordering, operator class, or collation; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"equal_match\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 116,
+          "message": "equal_match.equal_match_b: cannot verify postgres-redundant-index because the index has unsupported key ordering, operator class, or collation; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"equal_match\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 1240,
+          "message": "later_ops_match.later_ops_match_b: cannot verify postgres-redundant-index because the index has unsupported key ordering, operator class, or collation; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"later_ops_match\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 1240,
+          "message": "later_ops_match.later_ops_match_c: cannot verify postgres-redundant-index because the index has unsupported key ordering, operator class, or collation; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"later_ops_match\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 1321,
+          "message": "equal_all.equal_all_a: cannot verify postgres-redundant-index because the index has unsupported key ordering, operator class, or collation; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"equal_all\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 1321,
+          "message": "equal_all.equal_all_b: cannot verify postgres-redundant-index because the index has unsupported key ordering, operator class, or collation; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"equal_all\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 1383,
+          "message": "later_match.later_match_b: cannot verify postgres-redundant-index because the index has unsupported key ordering, operator class, or collation; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"later_match\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 1383,
+          "message": "later_match.later_match_c: cannot verify postgres-redundant-index because the index has unsupported key ordering, operator class, or collation; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"later_match\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 1466,
+          "message": "leading_match.leading_match_b: cannot verify postgres-redundant-index because the index has unsupported key ordering, operator class, or collation; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"leading_match\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 1466,
+          "message": "leading_match.leading_match_c: cannot verify postgres-redundant-index because the index has unsupported key ordering, operator class, or collation; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"leading_match\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 1538,
+          "message": "leading_miss.leading_miss_a: redundant index — its keys are a strict prefix of leading_miss_c with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"leading_miss\": {",
+          "target": "leading_miss.leading_miss_a"
+        },
+        {
+          "file": "schema.json",
+          "line": 1609,
+          "message": "unique_short.unique_short_c: cannot verify postgres-redundant-index because the index has unsupported key ordering, operator class, or collation; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"unique_short\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 1681,
+          "message": "unique_cover.unique_cover_b: cannot verify postgres-redundant-index because the index has unsupported key ordering, operator class, or collation; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"unique_cover\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 1681,
+          "message": "unique_cover.unique_cover_c: cannot verify postgres-redundant-index because the index has unsupported key ordering, operator class, or collation; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"unique_cover\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 1827,
+          "message": "attached_cover.attached_cover_a: redundant index — its keys are a strict prefix of attached_cover_c with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"attached_cover\": {",
+          "target": "attached_cover.attached_cover_a"
+        },
+        {
+          "file": "schema.json",
+          "line": 1901,
+          "message": "same_filter.same_filter_b: cannot verify postgres-redundant-index because the index has unsupported key ordering, operator class, or collation; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"same_filter\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 1901,
+          "message": "same_filter.same_filter_c: cannot verify postgres-redundant-index because the index has unsupported key ordering, operator class, or collation; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"same_filter\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 1976,
+          "message": "other_filter.other_filter_c: cannot verify postgres-redundant-index because the index has unsupported key ordering, operator class, or collation; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"other_filter\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 2051,
+          "message": "other_equal.other_equal_b: cannot verify postgres-redundant-index because the index has unsupported key ordering, operator class, or collation; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"other_equal\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 223,
+          "message": "wider_match.wider_match_b: cannot verify postgres-redundant-index because the index has unsupported key ordering, operator class, or collation; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"wider_match\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 223,
+          "message": "wider_match.wider_match_c: cannot verify postgres-redundant-index because the index has unsupported key ordering, operator class, or collation; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"wider_match\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 295,
+          "message": "both_widths.both_widths_a: redundant index — its keys are a strict prefix of both_widths_d with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"both_widths\": {",
+          "target": "both_widths.both_widths_a"
+        },
+        {
+          "file": "schema.json",
+          "line": 295,
+          "message": "both_widths.both_widths_b: cannot verify postgres-redundant-index because the index has unsupported key ordering, operator class, or collation; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"both_widths\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 385,
+          "message": "wider_miss.wider_miss_a: redundant index — its keys are a strict prefix of wider_miss_c with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"wider_miss\": {",
+          "target": "wider_miss.wider_miss_a"
+        },
+        {
+          "file": "schema.json",
+          "line": 456,
+          "message": "reverse_scan.reverse_scan_b: cannot verify postgres-redundant-index because the index has unsupported key ordering, operator class, or collation; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"reverse_scan\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 456,
+          "message": "reverse_scan.reverse_scan_c: cannot verify postgres-redundant-index because the index has unsupported key ordering, operator class, or collation; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"reverse_scan\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 528,
+          "message": "direction.direction_c: cannot verify postgres-redundant-index because the index has unsupported key ordering, operator class, or collation; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"direction\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 6,
+          "message": "prefix_only.prefix_only_a: cannot verify postgres-redundant-index because the index has unsupported key ordering, operator class, or collation; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"prefix_only\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 6,
+          "message": "prefix_only.prefix_only_b: cannot verify postgres-redundant-index because the index has unsupported key ordering, operator class, or collation; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"prefix_only\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 600,
+          "message": "placement.placement_c: cannot verify postgres-redundant-index because the index has unsupported key ordering, operator class, or collation; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"placement\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 63,
+          "message": "alone.alone_a: cannot verify postgres-redundant-index because the index has unsupported key ordering, operator class, or collation; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"alone\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 672,
+          "message": "later_collation.later_collation_c: cannot verify postgres-redundant-index because the index has unsupported key ordering, operator class, or collation; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"later_collation\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 815,
+          "message": "later_operator.later_operator_c: cannot verify postgres-redundant-index because the index has unsupported key ordering, operator class, or collation; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"later_operator\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 958,
+          "message": "later_direction.later_direction_c: cannot verify postgres-redundant-index because the index has unsupported key ordering, operator class, or collation; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"later_direction\": {",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "sql": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/001.sql",
+          "line": 104,
+          "message": "leading_miss.leading_miss_a: redundant index — its columns are a strict prefix of leading_miss_c with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX leading_miss_a ON leading_miss (email);",
+          "target": "leading_miss.leading_miss_a"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 11,
+          "message": "equal_match.equal_match_b: redundant index — its keys and included columns match equal_match_a with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX equal_match_b ON equal_match (email text_pattern_ops);",
+          "target": "equal_match.equal_match_b"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 115,
+          "message": "unique_cover.unique_cover_b: redundant index — its columns are a strict prefix of unique_cover_c with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX unique_cover_b ON unique_cover (email text_pattern_ops);",
+          "target": "unique_cover.unique_cover_b"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 127,
+          "message": "attached_cover.attached_cover_a: redundant index — its columns are a strict prefix of attached_cover_c with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX attached_cover_a ON attached_cover (email);",
+          "target": "attached_cover.attached_cover_a"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 134,
+          "message": "same_filter.same_filter_b: redundant index — its columns are a strict prefix of same_filter_c with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX same_filter_b ON same_filter (email text_pattern_ops) WHERE id IS NOT NULL;",
+          "target": "same_filter.same_filter_b"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 156,
+          "message": "public.bindings.narrow_binding: cannot verify predicate function equivalence with wide_binding",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX narrow_binding ON public.bindings (email) WHERE eligible(email);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 19,
+          "message": "wider_match.wider_match_b: redundant index — its columns are a strict prefix of wider_match_c with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX wider_match_b ON wider_match (email text_pattern_ops);",
+          "target": "wider_match.wider_match_b"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 2,
+          "message": "prefix_only.prefix_only_a: redundant index — its columns are a strict prefix of prefix_only_b with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX prefix_only_a ON prefix_only (email text_pattern_ops);",
+          "target": "prefix_only.prefix_only_a"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 23,
+          "message": "both_widths.both_widths_a: redundant index — its columns are a strict prefix of both_widths_d with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX both_widths_a ON both_widths (email);",
+          "target": "both_widths.both_widths_a"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 24,
+          "message": "both_widths.both_widths_b: redundant index — its columns are a strict prefix of both_widths_c with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX both_widths_b ON both_widths (email text_pattern_ops);",
+          "target": "both_widths.both_widths_b"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 29,
+          "message": "wider_miss.wider_miss_a: redundant index — its columns are a strict prefix of wider_miss_c with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX wider_miss_a ON wider_miss (email);",
+          "target": "wider_miss.wider_miss_a"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 35,
+          "message": "reverse_scan.reverse_scan_b: redundant index — its columns are a strict prefix of reverse_scan_c with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX reverse_scan_b ON reverse_scan (email text_pattern_ops);",
+          "target": "reverse_scan.reverse_scan_b"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 86,
+          "message": "later_ops_match.later_ops_match_b: redundant index — its columns are a strict prefix of later_ops_match_c with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX later_ops_match_b ON later_ops_match (email, username text_pattern_ops);",
+          "target": "later_ops_match.later_ops_match_b"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

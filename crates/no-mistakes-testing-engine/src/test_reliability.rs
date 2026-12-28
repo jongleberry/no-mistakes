@@ -1,5 +1,16 @@
+mod factory;
+pub use factory::ConfigExport;
+pub mod options;
 pub mod playwright_provenance;
+pub mod playwright_provenance_ast;
 use std::{path::PathBuf, sync::Arc};
+
+pub fn is_native_retry_source(path: &std::path::Path) -> bool {
+    let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
+    name == "nextest.toml"
+        || name.ends_with(".nextest.toml")
+        || path.extension().and_then(|e| e.to_str()) == Some("cs")
+}
 
 #[derive(Clone)]
 pub struct Location {
@@ -16,8 +27,8 @@ pub struct Location {
     pub unresolved_reason: Option<&'static str>,
     /// The import that an unread part of a configuration comes from.
     pub settings_import: Option<SettingsImport>,
-    /// The export of a factory module that `Shape::ReadFactory` stands for.
-    pub factory: Option<Arc<str>>,
+    /// Only judge this entry when a config uses this export.
+    pub factory: Option<Arc<ConfigExport>>,
     /// Entries resolved from imported project lists, project objects and identity-wrapper arguments.
     pub resolved_projects: Option<Vec<ImportedLocation>>,
 }
@@ -69,6 +80,18 @@ pub struct SettingsImport {
 
 #[derive(Clone, Copy)]
 pub enum Shape {
+    /// A Bun registration without a per-test retry override.
+    BunDefault,
+    /// A Bun registration whose options may or may not set a per-test retry override.
+    BunDefaultUncertain,
+    /// Vitest alternatives that require the configured limit to classify.
+    PartialRetry {
+        target: &'static str,
+        proven: u64,
+        replaceable: u64,
+        uncertain: Option<u64>,
+        unread: bool,
+    },
     Retry(&'static str, Option<u64>),
     /// A count that another value of the configuration may replace. Only one
     /// above the cap needs a finding, and which one applies is not known.
@@ -80,8 +103,36 @@ pub enum Shape {
     UnreadRetry(&'static str, Position),
     /// A serial setting whose branch condition cannot be compared safely.
     UnreadSerial(&'static str),
-    /// A factory function whose configurations are all read.
+    /// Marks a listed export even when it has no retry settings.
     ReadFactory,
+}
+
+impl Shape {
+    /// Only the rule knows whether the readable alternative suffices to report.
+    pub fn at_retry_limit(self, limit: u64) -> Self {
+        match self {
+            Self::PartialRetry {
+                target,
+                proven,
+                replaceable,
+                uncertain,
+                unread,
+            } => {
+                if proven > limit {
+                    Self::Retry(target, Some(proven))
+                } else if replaceable > limit {
+                    Self::ReplaceableRetry(target, Some(replaceable))
+                } else if uncertain.is_none_or(|n| n > limit) {
+                    Self::UnreadRetry(target, Position::Condition)
+                } else if unread {
+                    Self::Retry(target, None)
+                } else {
+                    Self::Retry(target, Some(proven))
+                }
+            }
+            other => other,
+        }
+    }
 }
 
 /// Where an unread part stands in a configuration.

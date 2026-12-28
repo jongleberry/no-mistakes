@@ -112,7 +112,7 @@ pub struct ResolvedCallTargets<'a> {
 }
 
 impl ResolvedCallTargets<'_> {
-    pub(crate) fn is_empty(&self) -> bool {
+    pub fn is_empty(&self) -> bool {
         self.single.is_none() && self.alternatives.as_slice().is_empty()
     }
 }

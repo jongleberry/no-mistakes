@@ -110,6 +110,28 @@ impl ImportCollector {
             return;
         }
         let flow = &mut self.value_flow;
+        // Object rows are shared by reference across registrations. A whole-row
+        // parameter can write a property read by another callback.
+        let mut receivers = FxHashMap::default();
+        for param in &flow.parameters {
+            if let Some(Table::Named(name)) = tables.callbacks.get(&param.owner) {
+                if param.index == 0
+                    && param.projection.is_empty()
+                    && matches!(tables.named.get(name), Some(Row::Object(_)))
+                {
+                    receivers.insert((param.scope, &param.name), name);
+                }
+            }
+        }
+        let mut changed = FxHashSet::default();
+        for write in &flow.identifier_writes {
+            if let (Some(name), Some(field)) = (
+                receivers.get(&(write.scope, &write.name)),
+                write.members.first(),
+            ) {
+                changed.insert((*name, field.as_ref()));
+            }
+        }
         let written: FxHashSet<_> = flow
             .identifier_writes
             .iter()
@@ -132,6 +154,19 @@ impl ImportCollector {
             let closed = match (shape, param.projection.as_slice()) {
                 (Some(Row::Positional(width)), []) => param.index < *width,
                 (Some(Row::Object(fields)), [ValueProjection::Member(key)]) => {
+                    if let Some(Table::Named(name)) = tables.callbacks.get(&param.owner) {
+                        if fields.contains(key)
+                            && (changed.contains(&(name, Some(key)))
+                                || changed.contains(&(name, None)))
+                        {
+                            flow.identifiers
+                                .mutated_each_parameters
+                                .entry(param.scope)
+                                .or_default()
+                                .insert(param.name.clone());
+                            continue;
+                        }
+                    }
                     param.index == 0 && fields.contains(key)
                 }
                 _ => false,

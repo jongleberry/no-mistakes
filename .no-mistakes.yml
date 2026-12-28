@@ -577,6 +577,7 @@ checks:
         - crates/no-mistakes/src/codebase/rules/complexity.rs
         - "crates/no-mistakes/src/codebase/rules/complexity/**"
         - "crates/no-mistakes-rules-testing/src/coverage_patch{.rs,/**}"
+        - crates/no-mistakes-testing-engine/src/coverage_patch.rs
         - crates/no-mistakes/src/codebase/rules/coverage_patch.rs
         - "crates/no-mistakes/src/codebase/rules/coverage_patch/**"
         - crates/no-mistakes/src/codebase/rules/crap.rs
@@ -1459,7 +1460,7 @@ rules:
             - rust-complexity-contract
             - rust-complexity-validation
         - files:
-            - crates/no-mistakes-rules-testing/src/coverage_patch/options.rs
+            - crates/no-mistakes-testing-engine/src/coverage_patch.rs
           programs: [cargo]
           expect:
             - rust-complexity-contract

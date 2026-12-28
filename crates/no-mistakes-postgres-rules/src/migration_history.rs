@@ -85,6 +85,19 @@ impl MigrationHistory {
         }
     }
 
+    pub(crate) fn skipped_addition(
+        &self,
+        file: &str,
+        key: &no_mistakes_postgres_sql::SqlForeignKeyMetadata,
+    ) -> bool {
+        key.conditional_addition.as_ref().is_some_and(|id| {
+            self.state
+                .skipped_additions
+                .get(file)
+                .is_some_and(|skips| skips.contains(id))
+        })
+    }
+
     pub(crate) fn relations(&self) -> impl Iterator<Item = &SchemaRelation> {
         self.state.relations.values()
     }

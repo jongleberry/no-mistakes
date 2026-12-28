@@ -10,6 +10,13 @@ use std::path::{Path, PathBuf};
 /// Any supported version: only a few old modules differ.
 const PYTHON_MINOR: u8 = 13;
 
+pub(super) fn note(diags: &mut super::Diagnostics, message: String, file: &Path, candidate: bool) {
+    diags
+        .entry(message)
+        .and_modify(|(_, keep)| *keep |= candidate)
+        .or_insert_with(|| (file.to_owned(), candidate));
+}
+
 /// The folder between the importer and its package that would resolve `import`.
 pub(super) fn missing_root<'a>(
     facts: &LangFactMap,
@@ -85,12 +92,12 @@ impl<'a> Holders<'a> {
         package: &Package,
         importer: &Path,
         import: &str,
-    ) -> Vec<String> {
+    ) -> Vec<(String, bool)> {
         if let Some(path) = bare_module(facts, package, import).filter(|path| *path != importer) {
-            return vec![unproven(self.root, import, path)];
+            return vec![(unproven(self.root, import, path), true)];
         }
         let dirs = self.unlisted(import).into_iter();
-        dirs.map(|dir| unconfigured(self.root, import, dir))
+        dirs.map(|dir| (unconfigured(self.root, import, dir), false))
             .collect()
     }
 

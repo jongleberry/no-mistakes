@@ -1,8 +1,7 @@
 use super::bindings::{Binding, Scope};
 use no_mistakes_dynamodb_engine::python::scope_flow::{hide_target, ScopeBinding};
 use ruff_python_ast::Expr;
-use std::collections::BTreeSet;
-use std::rc::Rc;
+use std::{collections::BTreeSet, rc::Rc};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum TxState {
@@ -15,7 +14,6 @@ impl TxState {
     pub(super) fn is_active(self) -> bool {
         self != Self::None
     }
-
     pub(super) fn enter(self, kind: TxState) -> Self {
         match (self, kind) {
             (Self::Definite, _) | (_, Self::Definite) => Self::Definite,
@@ -39,6 +37,7 @@ pub(super) struct CeleryUncertain {
     pub(super) external: bool,
     pub(super) module_argument: bool,
     pub(super) mutable_global: bool,
+    pub(super) changed_by_skip: bool,
     pub(super) dynamic_bind: bool,
     pub(super) deferred: super::generators::Origins,
 }
@@ -72,6 +71,7 @@ impl CeleryUncertain {
         self.external |= other.external;
         self.module_argument |= other.module_argument;
         self.mutable_global |= other.mutable_global;
+        self.changed_by_skip |= other.changed_by_skip;
         self.dynamic_bind |= other.dynamic_bind;
     }
 }
@@ -80,7 +80,7 @@ impl ScopeBinding for Binding {
     fn to_uncertain(&self) -> Self {
         let mut u = CeleryUncertain::default();
         match self {
-            Self::Local => {}
+            Self::Local | Self::Reiterable => {}
             Self::Deferred(body) => {
                 body.clone().insert(&mut u.deferred);
             }

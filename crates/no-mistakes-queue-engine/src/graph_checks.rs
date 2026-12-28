@@ -35,23 +35,40 @@ pub(super) fn index_workers<'a, 'b>(
     // wildcard alone can also mean unreadable dispatch, so it is insufficient.
     let mut by_queue = HashMap::<_, Vec<_>>::new();
     for worker in workers {
-        let (Some(queue), Some(file)) = (&worker.queue, &worker.site.processor_file) else {
+        let Some(queue) = &worker.queue else {
             continue;
         };
-        let processor = &facts[file];
-        if worker.site.accepts_all_jobs(processor) {
+        if !worker.alternative_targets.all.is_empty() || accepts_every_job(worker, facts) {
             by_queue.entry(queue).or_default().push(worker);
         }
     }
     for job in jobs {
         if let Some(processors) = by_queue.get(&queue_key(job)) {
-            index
-                .entry(job.clone())
-                .or_default()
-                .extend(processors.iter().copied());
+            index.entry(job.clone()).or_default().extend(
+                processors
+                    .iter()
+                    .copied()
+                    .filter(|worker| !worker.site.jobs.contains(&job.job)),
+            );
         }
     }
     index
+}
+
+fn accepts_every_job(
+    worker: &InternalWorker,
+    facts: &HashMap<std::path::PathBuf, crate::extract::FileFacts>,
+) -> bool {
+    if worker.site.dispatch_uncertain {
+        return false;
+    }
+    if worker.site.processor_specifier.is_some() {
+        let Some(file) = &worker.site.processor_file else {
+            return false;
+        };
+        return worker.site.accepts_all_jobs(&facts[file]);
+    }
+    worker.site.dispatch_read && worker.site.jobs.is_empty()
 }
 
 pub(super) fn queue_key(job: &JobKey) -> QueueKey {

@@ -9,13 +9,13 @@ use no_mistakes::codebase::rules::path_filter::GlobMatcher;
 use no_mistakes::codebase::test_filter::TestFileFilter;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
-
 include!("plan_extra_inputs.rs");
 #[path = "plan_vitest_setup.rs"]
 mod plan_vitest_setup;
 
 mod changed_inventory;
 pub mod changes;
+pub(super) mod symfony;
 mod unaccounted;
 pub(crate) use changed_inventory::{generate_plan_with_prepared, merge_selected_by_test_file};
 mod deleted_imports;

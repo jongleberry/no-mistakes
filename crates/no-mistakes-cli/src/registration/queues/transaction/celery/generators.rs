@@ -153,6 +153,9 @@ impl CallFinder<'_, '_, '_> {
             }
         }
         for action in &mut self.out.closures[start.2..] {
+            if let (Action::Publish(_, origin), Expr::Name(n)) = (&mut action.action, site) {
+                *origin = Some((n.id.to_string(), line));
+            }
             if let Action::Invoke {
                 line: location,
                 uncertain,

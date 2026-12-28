@@ -4,7 +4,7 @@ use crate::check_parallel::DomainResults;
 use domain_tasks::{
     err_codebase, err_filesystem_rules, err_integration, err_queues, err_react, err_rules,
 };
-use no_mistakes::codebase::rules::{RuleFinding, RUST_MAX_LINES_PER_FILE, RUST_NO_INLINE_TESTS};
+use no_mistakes::codebase::rules::RuleFinding;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
@@ -12,7 +12,6 @@ mod architecture;
 mod companion_redirect;
 mod config_path;
 mod consumers;
-mod coverage_patch_scope;
 mod domain_tasks;
 mod graph_scope;
 mod integration_gitignore;
@@ -137,31 +136,6 @@ fn disabled_filesystem_check_returns_no_findings_without_dispatching_rules() {
     .unwrap();
 
     assert!(task.findings.is_empty());
-}
-
-#[test]
-fn run_all_keeps_filesystem_files_when_fact_collection_is_needed() {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/check-runner/facts-and-filesystem/fixture");
-    let config = root.join(".no-mistakes.yml");
-
-    let results = run_all(root, Some(config), None).unwrap();
-
-    assert!(!results.rules.is_empty());
-    assert!(results
-        .rules
-        .iter()
-        .any(|finding| finding.rule == RUST_MAX_LINES_PER_FILE));
-    assert_eq!(results.rules.len(), 2);
-    let mut rule_ids = vec![
-        results.rules[0].rule.as_str(),
-        results.rules[1].rule.as_str(),
-    ];
-    rule_ids.sort_unstable();
-    assert_eq!(
-        rule_ids,
-        vec![RUST_MAX_LINES_PER_FILE, RUST_NO_INLINE_TESTS]
-    );
 }
 
 #[cfg(feature = "test-instrumentation")]
@@ -383,20 +357,6 @@ fn run_all_skips_discovery_for_forbidden_deps_only() {
 }
 
 #[test]
-fn run_all_dynamic_import_graph_excludes_gitignored_targets() {
-    let dir = crate::test_support::materialize_gitignore_fixture("transitive-visibility");
-    let results = run_all(dir.path().to_path_buf(), None, None).unwrap();
-    let finding = results
-        .rules
-        .iter()
-        .find(|finding| finding.file == "tests/ignored-target.test.ts")
-        .expect("ignored dynamic import remains reportable as unresolved");
-
-    assert_eq!(finding.import.as_deref(), Some("../dynamic/ignored-target"));
-    assert_eq!(finding.target, None);
-}
-
-#[test]
 fn integration_configured_covers_vitest_and_playwright_suites() {
     let empty = no_mistakes::config::v2::NoMistakesConfig::default();
     assert!(!integration_configured(&empty));
@@ -428,60 +388,3 @@ fn integration_configured_covers_vitest_and_playwright_suites() {
 mod domain_errors;
 
 mod prerequisite_failures;
-
-#[test]
-fn deferred_rust_live_scan_deduplicates_overlapping_applications() {
-    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/rules/test-no-live-repository-scan/rust/shared-overlapping");
-    let fixture = crate::test_support::materialize_saved_fixture(&source);
-    let root = fixture.path().canonicalize().unwrap();
-    let observer = no_mistakes::diagnostics::InvocationObserver::new(true);
-    let session = no_mistakes::codebase::analysis_session::AnalysisSession::new(Some(
-        std::sync::Arc::clone(&observer),
-    ));
-    let results = {
-        let _guard =
-            no_mistakes::diagnostics::InvocationGuard::install(std::sync::Arc::clone(&observer));
-        super::run_all::run_all_with_session_options(
-            &session,
-            root.clone(),
-            None,
-            None,
-            false,
-            false,
-            super::run_all::AnalysisOptions::default(),
-        )
-        .unwrap()
-    };
-    let store = session.visible_paths(&root).source_store_for(&root);
-    assert!(
-        store.has_prepared_rust_scans(),
-        "fixture must exercise the deferred Rust scan path"
-    );
-    let live_findings: Vec<_> = results
-        .rules
-        .iter()
-        .filter(|finding| finding.rule == "test-no-live-repository-scan")
-        .collect();
-    assert_eq!(live_findings.len(), 1, "{live_findings:#?}");
-    assert_eq!(live_findings[0].file, "src/lib.rs");
-    assert_eq!(
-        live_findings[0].target.as_deref(),
-        Some("entrypoint:PreparedGenericChecks::new")
-    );
-    let live_advisories: Vec<_> = results
-        .advisories
-        .iter()
-        .filter(|finding| finding.rule == "test-no-live-repository-scan")
-        .collect();
-    assert_eq!(live_advisories.len(), 1, "{live_advisories:#?}");
-    assert_eq!(live_advisories[0].file, "src/broken.rs");
-    assert_eq!(live_advisories[0].target.as_deref(), Some("unanalyzable"));
-    let work = observer.snapshot().work;
-    assert_eq!(
-        work.get("rust.syn_parses"),
-        Some(&2),
-        "overlapping Rust scans must reuse the shared Rust syntax parse: {work:#?}"
-    );
-    assert_eq!(store.rust_parse_count(), 2);
-}

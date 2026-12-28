@@ -1,4 +1,5 @@
-pub(crate) fn site_source_node(site: &ResolvedCallSite) -> NodeId {
+#[doc(hidden)]
+pub fn site_source_node(site: &ResolvedCallSite) -> NodeId {
     site.caller.as_deref().map_or_else(
         || NodeId::file(&site.file),
         |symbol| {
@@ -12,14 +13,16 @@ pub(crate) fn site_source_node(site: &ResolvedCallSite) -> NodeId {
 
 /// Per-occurrence targets for argument provenance and a sparse projection of
 /// the same typed edges for forward and reverse traversal.
+#[doc(hidden)]
 #[derive(Default)]
-pub(crate) struct TestRuntimeCalls {
+pub struct TestRuntimeCalls {
     sites: FxHashMap<usize, Vec<ResolvedCallSite>>,
     overlay: crate::edge_index::SetupEdgeOverlay<NodeId, EdgeKind>,
 }
 
 impl TestRuntimeEdges {
-    pub(crate) fn calls(
+    #[doc(hidden)]
+    pub fn calls(
         &self,
         graph: &DepGraph,
         loaded: &FxHashSet<PathBuf>,
@@ -131,7 +134,8 @@ fn runtime_call_overlay(
 impl TestRuntimeCalls {
     // External targets such as node:fs carry selector metadata without
     // producing repository edges. Classify them at the projected occurrence.
-    pub(crate) fn effective_sites<'a>(
+    #[doc(hidden)]
+    pub fn effective_sites<'a>(
         &'a self,
         graph: &'a DepGraph,
     ) -> impl Iterator<Item = &'a ResolvedCallSite> + Clone {
@@ -147,7 +151,8 @@ impl TestRuntimeCalls {
             })
     }
 
-    pub(crate) fn callers<'a>(
+    #[doc(hidden)]
+    pub fn callers<'a>(
         &'a self,
         index: usize,
         site: &'a ResolvedCallSite,
@@ -164,7 +169,8 @@ impl TestRuntimeCalls {
             )
     }
 
-    pub(crate) fn sources(&self, graph: &DepGraph, roots: &[NodeId]) -> FxHashSet<NodeId> {
+    #[doc(hidden)]
+    pub fn sources(&self, graph: &DepGraph, roots: &[NodeId]) -> FxHashSet<NodeId> {
         graph.call_source_nodes_with_edges(
             roots,
             CallTraversal::Transitive,

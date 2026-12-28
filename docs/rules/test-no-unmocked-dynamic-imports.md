@@ -5,6 +5,46 @@ Requires dynamic imports reachable from tests to be mocked.
 Counterexample: a test reaches `await import("external-lib")` without a manual
 mock.
 
+## Bun
+
+A Bun test can register a replacement before calling a lazy loader.
+A named import, an alias such as `import { mock as stub } from "bun:test"`,
+and `import * as bun from "bun:test"` identify the runner. A local object
+with a method called `module` does not.
+
+```ts
+import { mock, test } from "bun:test";
+mock.module("./dep", () => ({ a: 2 }));
+test("loads the replacement", async () => { await import("./dep"); });
+```
+
+Moving the import above `mock.module` leaves it uncovered. A top-level
+`vi.mock` from `bun:test` is hoisted. A matching Bun preload runs before
+the test module. A direct registration in a `describe` body runs during
+collection, so even a sibling declared earlier sees it when its tests run.
+A `beforeAll` or `beforeEach` hook covers only tests in its suite and nested
+suites. A mock inside one test does not cover a sibling test.
+
+Two tests can each register a replacement before calling the same loader.
+The rule groups loader calls by source module. If one module exports
+`loadA` and `loadB`, a test that mocks and calls only A and a second test
+that mocks and calls only B can still produce both findings. An unused
+third loader in that module can also be reported. Separate modules keep
+these checks independent.
+
+The rule skips an unused loader only when it can account for every
+reference. For example, `void load` discards a binding, while storing
+`load` in an object can let another module call it.
+A directly called setup helper counts at its call site.
+A conditional registration or an unfinished async setup can leave the
+order uncertain. The rule then uses the configured `unanalyzable` behavior.
+
+A loader or immediately invoked helper called while a static dependency
+initializes can start the import before the test module runs. A registration
+in that test module is then too late. When asynchronous evaluation makes
+that order uncertain, the rule uses the configured `unanalyzable` behavior;
+it cannot reconstruct arbitrary call order across modules.
+
 A named Bun project selects its own test files, including tests that use globals.
 A Vitest project with the same name can cover different files. For example,
 a Bun-only check skips a file that belongs only to Vitest.
@@ -16,7 +56,7 @@ filesystem, or environment-dependent modules through a dynamic import.
 
 ## What it catches/requires
 
-Every dynamic import reachable from a selected Bun, Vitest or Jest test must have a
+Every dynamic import reachable from a selected Vitest, Jest or Bun test must have a
 recognized mock. Static imports and the documented bare typed mock specifier
 forms are not findings.
 

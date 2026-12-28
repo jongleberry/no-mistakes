@@ -1,3 +1,4 @@
+mod exec;
 use crate::download_integrity::words::{self, Dialect, Parse};
 
 fn substitution_bodies(parsed: &Parse) -> Vec<(usize, String)> {

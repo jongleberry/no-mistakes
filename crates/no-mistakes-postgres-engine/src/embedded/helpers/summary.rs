@@ -1,7 +1,7 @@
 //! Summaries of exported SQL helpers and the call sites that need them.
 
 use super::fragment_arg::FragmentArg;
-use super::split::{with_origin_entry, Marker};
+use super::split::Marker;
 use super::template::{Spliced, TemplateHelper};
 use crate::embedded::walk::resolve::functions::provenance::RecoveredSql;
 use crate::embedded::EmbeddedSqlCall;
@@ -52,33 +52,50 @@ impl From<String> for LiteralArg {
 }
 
 /// One argument of an imported-helper call, as far as the walk can tell.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+/// Share immutable children so copying a holder costs one reference per
+/// edge, even when many paths lead to the same fragment.
+#[derive(Debug, Clone, Eq)]
 pub enum SiteArg {
     Literal(LiteralArg),
     Bool(bool),
     Null,
     Undefined,
     /// An object literal whose properties are all values the walk can classify.
-    Object(Vec<(String, SiteArg)>),
+    Object(std::sync::Arc<[(String, SiteArg)]>),
     /// An object that holds a fragment or a [`Self::Hidden`], and has other
     /// properties that are not known. Any other object with unknown properties is
     /// a [`Self::Scalar`].
-    OpenObject(Vec<(String, SiteArg)>),
+    OpenObject(std::sync::Arc<[(String, SiteArg)]>),
     /// An array literal whose elements are all classifiable values.
-    Array(Vec<SiteArg>),
+    Array(std::sync::Arc<[SiteArg]>),
     /// An identifier or number. It never contributes SQL text.
     Scalar,
+    /// Scalar data that can cross the helper boundary, including literal
+    /// exports and calls to external packages outside SQL tag modules.
+    ProvenScalar,
     /// An identifier bound by an import, whose export the per-file walk cannot
-    /// see. The completion resolves it against the exporting module: a proven
-    /// scalar becomes [`Self::Scalar`], a fragment with known text a
-    /// [`Self::Fragment`], anything else [`Self::Hidden`]. A program never
-    /// runs on it unresolved.
+    /// see. The completion resolves it against the exporting module: a recorded
+    /// scalar becomes [`Self::ProvenScalar`], a fragment with known text a
+    /// [`Self::Fragment`], a fragment without it [`Self::Hidden`], and an export
+    /// with no record [`Self::Scalar`]. A program never runs on it unresolved.
     Imported(String),
+    /// The object remains readable only if completion proves the earlier
+    /// imported call merely projected fields into a trusted SQL template.
+    AfterRead(std::sync::Arc<(String, SiteArg)>),
+    /// Possible field replacements. Only explicit scalar exports can discharge them.
+    WrittenImports(std::sync::Arc<[String]>),
+    /// A call of an imported function. The completion reads the export's
+    /// return before trusting the result as a scalar or a fragment.
+    ImportedCall(std::sync::Arc<(String, Vec<SiteArg>)>),
     /// Call-site value proven not to be or hold a builder.
     Plain,
+    /// One of these values, each the result of a conditional arm the walk read.
+    Choice(std::sync::Arc<[SiteArg]>),
     /// A value that is not known and may be a builder of the helper that makes
     /// the call, or hold one. The callee may carry it around, but has no text.
     Hidden,
+    /// A spread argument; runtime expansion makes parameter positions unprovable.
+    Spread,
     /// A SQL builder whose text precedes the call's hole.
     Builder,
     /// A SQL fragment whose text is known, given to be read (see [`ImportedSite::base`]).
@@ -158,39 +175,5 @@ pub struct BuilderHelper {
     pub suffix: RecoveredSql,
 }
 
-impl HelperSummary {
-    /// The text that fills a call's hole.
-    ///
-    /// Helper text is attributed to `helper`. A string literal spliced into a
-    /// template is attributed to `caller` instead, at the literal's own line.
-    pub fn fill(&self, site: &ImportedSite, helper: &Path, caller: &Path) -> Option<RecoveredSql> {
-        let builders = site
-            .args
-            .iter()
-            .filter(|arg| **arg == SiteArg::Builder)
-            .count();
-        let recovered = match self {
-            Self::Static(sql) if builders == 0 => sql.clone(),
-            Self::Template(template) if builders == 0 => {
-                let literals = site
-                    .args
-                    .iter()
-                    .map(|arg| match arg {
-                        SiteArg::Literal(literal) => Some(literal.splice(caller)),
-                        _ => None,
-                    })
-                    .collect::<Option<Vec<_>>>()?;
-                template.apply(&literals)?
-            }
-            Self::Builder(builder)
-                if builders == 1
-                    && site.args.len() == builder.parameter_count
-                    && site.args.get(builder.parameter_index) == Some(&SiteArg::Builder) =>
-            {
-                builder.suffix.clone()
-            }
-            _ => return None,
-        };
-        Some(with_origin_entry(recovered).with_source_file(helper))
-    }
-}
+#[path = "summary_fill.rs"]
+mod fill;

@@ -76,6 +76,20 @@ const runTestsGateCli = (results, extraEnv = {}) =>
   });
 const scopeFor = (...paths) => scopeOutput(paths.map((path) => ({ status: "M", path })));
 const fullScope = () => scopeOutput(null, { all: true });
+test("Actions rule edits with rule fixtures skip no-mistakes-core", () => {
+  const selection = select([
+    "crates/no-mistakes-rules-actions/src/docker_host_ports/publish.rs",
+    "test-cases/rules/github-actions-docker-host-ports/fixture/matrix/.github/workflows/preview.yml",
+    "test-cases/rules/docker-build-secrets/fixture/script-dir/kit/pack.sh",
+  ]);
+  assert.equal(selection.all, false);
+  assert.deepEqual([...selection.selectedCrates].sort(), [
+    "no-mistakes",
+    "no-mistakes-napi",
+    "no-mistakes-rules-actions",
+  ]);
+});
+
 test("cross-crate path imports retain their nested module owners", () => {
   const members = [
     { dir: "test-cases/standalone-shards/nested/host", name: "host", deps: [] },
@@ -672,8 +686,12 @@ test("ci.yml wires crate outputs and tests-gate accepts only explicit crate skip
       .map(({ id }) => id)
       .filter(Boolean)
       .join(","),
-    "ts-facts,rule-kernel,invocation,coverage,lockfile,complexity,actions-rules,postgres,queues-rules,playwright,impacted-checks,workflow-topology,tsconfig-gate,testing-rules,dynamodb",
+    "ts-facts,invocation,rules-crates,postgres",
   );
+  const rulesCratesStep = crateJob.steps.find(({ id }) => id === "rules-crates");
+  assert.ok(rulesCratesStep, "rules-crates");
+  assert.equal(rulesCratesStep.run, "node .github/scripts/rust-crate-tests.mts");
+  assert.equal(rulesCratesStep.env?.GITHUB_EVENT_NAME, "${{ github.event_name }}");
   for (const { job, stepId, output, env } of CRATE_JOBS) {
     assert.equal(
       workflow.jobs.changes.outputs[output],
@@ -704,15 +722,27 @@ test("ci.yml wires crate outputs and tests-gate accepts only explicit crate skip
         crateJob.if.includes(`${mergeGroupGuard}needs.changes.outputs.${output} == 'true'`),
         output,
       );
-      const step = crateJob.steps.find(({ id }) => id === stepId);
-      assert.ok(step, stepId);
       // A step naming a group outside the matrix would never run.
       const group = ["ts-facts", "postgres"].includes(stepId) ? "analysis" : "rules";
       assert.ok(crateJob.strategy.matrix.group.includes(group), group);
-      assert.equal(
-        step.if,
-        `\${{ !cancelled() && matrix.group == '${group}' && ${mergeGroupGuard}needs.changes.outputs.${output} == 'true' }}`,
-      );
+      if (["ts-facts", "postgres", "invocation"].includes(stepId)) {
+        const step = crateJob.steps.find(({ id }) => id === stepId);
+        assert.ok(step, stepId);
+        assert.equal(
+          step.if,
+          `\${{ !cancelled() && matrix.group == '${group}' && ${mergeGroupGuard}needs.changes.outputs.${output} == 'true' }}`,
+        );
+      } else {
+        assert.ok(
+          rulesCratesStep.if.includes(`${mergeGroupGuard}needs.changes.outputs.${output} == 'true'`),
+          `rules-crates if must check ${output}`,
+        );
+        assert.equal(
+          rulesCratesStep.env?.[env],
+          `\${{ needs.changes.outputs.${output} }}`,
+          `rules-crates env must pass ${env}`,
+        );
+      }
       const skipped = { changes: { result: "success" }, "crate-tests": { result: "skipped" } };
       assert.equal(runTestsGate(skipped, allCrateFalse).status, 0, stepId);
       for (const v of ["true", "", undefined]) {
@@ -767,15 +797,17 @@ test("CRATE_JOBS matches ci.yml step package flags and covers all non-core works
   const coveredCrates = new Set();
   for (const { job, stepId, crates } of CRATE_JOBS) {
     for (const crate of crates) coveredCrates.add(crate);
-    const step =
-      job === "napi-tests"
-        ? workflow.jobs[job].steps.find(({ name }) => name === "Test the N-API crate")
-        : workflow.jobs[job].steps.find(({ id }) => id === stepId);
-    assert.ok(step, `${job}/${stepId}`);
-    const stepPackages = [
-      ...new Set([...step.run.matchAll(/-p\s+([a-zA-Z0-9_-]+)/g)].map((m) => m[1])),
-    ];
-    assert.deepEqual(stepPackages.sort(), [...crates].sort(), `${job}/${stepId}`);
+    if (job === "napi-tests" || ["ts-facts", "postgres", "invocation"].includes(stepId)) {
+      const step =
+        job === "napi-tests"
+          ? workflow.jobs[job].steps.find(({ name }) => name === "Test the N-API crate")
+          : workflow.jobs[job].steps.find(({ id }) => id === stepId);
+      assert.ok(step, `${job}/${stepId}`);
+      const stepPackages = [
+        ...new Set([...step.run.matchAll(/-p\s+([a-zA-Z0-9_-]+)/g)].map((m) => m[1])),
+      ];
+      assert.deepEqual(stepPackages.sort(), [...crates].sort(), `${job}/${stepId}`);
+    }
   }
   const nonCore = [...graph.names]
     .filter((name) => name !== "no-mistakes" && name !== "no-mistakes-core")
@@ -992,12 +1024,25 @@ test("main and measurement pushes select all Rust jobs", (t) => {
       assert.deepEqual(full.strategy.matrix, queue.strategy.matrix);
       assert.equal(full["timeout-minutes"], queue["timeout-minutes"]);
       assert.deepEqual(
-        full.steps
-          .filter(({ name }) => name !== "Download backstop Rust tests")
-          .map(({ uses }) => uses)
-          .filter(Boolean),
+        full.steps.map(({ uses }) => uses).filter(Boolean),
         queue.steps.map(({ uses }) => uses).filter(Boolean),
       );
+      // A plain artifact action waits on a stalled transfer until the step times out.
+      const upload = step(build, "Upload backstop Rust tests");
+      const download = step(full, "Download backstop Rust tests");
+      const queueDownload = step(queue, "Download merge-queue Rust tests");
+      assert.equal(download.run, queueDownload.run);
+      assert.equal(download["timeout-minutes"], queueDownload["timeout-minutes"]);
+      assert.deepEqual(download.env, {
+        GH_TOKEN: "${{ github.token }}",
+        ARTIFACT_ID: `\${{ needs.${buildId}.outputs.artifact-id }}`,
+        ARTIFACT_DIGEST: `\${{ needs.${buildId}.outputs.artifact-digest }}`,
+      });
+      assert.deepEqual(build.outputs, {
+        "artifact-id": "${{ steps." + upload.id + ".outputs.artifact-id }}",
+        "artifact-digest": "${{ steps." + upload.id + ".outputs.artifact-digest }}",
+      });
+      assert.deepEqual(full.permissions, { contents: "read", actions: "read" });
       const fullRun = step(full, "Run Rust tests");
       assert.match(
         fullRun.run,
@@ -1108,43 +1153,43 @@ test("AST-derived owners match every entry from the retired EXTRA_PATH_OWNERS an
     ],
     [
       "test-cases/rules/github-actions-action-input-policy/fixture/violations/.github/workflows/widgets.yml",
-      ["no-mistakes-core", "no-mistakes-rules-actions"],
+      ["no-mistakes-rules-actions"],
     ],
     [
       "test-cases/rules/github-actions-checkout-credentials/fixture/3304-uses/.no-mistakes.yml",
-      ["no-mistakes-core", "no-mistakes-rules-actions"],
+      ["no-mistakes-rules-actions"],
     ],
     [
       "test-cases/rules/github-actions-composite-step-schema/fixture/fail/.no-mistakes.yml",
-      ["no-mistakes-core", "no-mistakes-rules-actions"],
+      ["no-mistakes-rules-actions"],
     ],
     [
       "test-cases/rules/github-actions-docker-host-ports/fixture/fail/.no-mistakes.yml",
-      ["no-mistakes-core", "no-mistakes-rules-actions"],
+      ["no-mistakes-rules-actions"],
     ],
     [
       "test-cases/rules/github-actions-download-integrity/fixture/helpers/.no-mistakes.yml",
-      ["no-mistakes-core", "no-mistakes-rules-actions"],
+      ["no-mistakes-rules-actions"],
     ],
     [
       "test-cases/rules/github-actions-action-timeout-pair/fixture/fail-step/.github/workflows/ci.yml",
-      ["no-mistakes-core", "no-mistakes-rules-actions"],
+      ["no-mistakes-rules-actions"],
     ],
     [
       "test-cases/rules/github-actions-cache-key-policy/fixture/broad-hash/.github/workflows/cache.yml",
-      ["no-mistakes-core", "no-mistakes-rules-actions"],
+      ["no-mistakes-rules-actions"],
     ],
     [
       "test-cases/rules/github-actions-cache-setup-policy/fixture/workflows/.github/workflows/steps.yml",
-      ["no-mistakes-core", "no-mistakes-rules-actions"],
+      ["no-mistakes-rules-actions"],
     ],
     [
       "test-cases/rules/github-actions-env-policy/fixture/violations/.github/workflows/ci.yml",
-      ["no-mistakes-core", "no-mistakes-rules-actions"],
+      ["no-mistakes-rules-actions"],
     ],
     [
       "test-cases/rules/github-actions-job-permissions/fixture/fail/.no-mistakes.yml",
-      ["no-mistakes-core", "no-mistakes-rules-actions"],
+      ["no-mistakes-rules-actions"],
     ],
     [
       "test-cases/rules/github-actions-job-timeouts/fixture/step-sum/.no-mistakes.yml",
@@ -1156,19 +1201,19 @@ test("AST-derived owners match every entry from the retired EXTRA_PATH_OWNERS an
     ],
     [
       "test-cases/rules/github-actions-no-insta-snapshot-updates/fixture/demo/.github/workflows/check.yml",
-      ["no-mistakes-core", "no-mistakes-rules-actions"],
+      ["no-mistakes-rules-actions"],
     ],
     [
       "test-cases/rules/github-actions-no-poll-wait-job/fixture/report/.no-mistakes.yml",
-      ["no-mistakes-core", "no-mistakes-rules-actions"],
+      ["no-mistakes-rules-actions"],
     ],
     [
       "test-cases/rules/github-actions-no-required-pr-path-filters/fixture/.github/workflows/required.yml",
-      ["no-mistakes-core", "no-mistakes-rules-actions"],
+      ["no-mistakes-rules-actions"],
     ],
     [
       "test-cases/rules/github-actions-max-inline-script-lines/fixture/boundary/.no-mistakes.yml",
-      ["no-mistakes-core", "no-mistakes-rules-actions"],
+      ["no-mistakes-rules-actions"],
     ],
     [
       "test-cases/rules/github-actions-pinned-hash/fixture/fail/.no-mistakes.yml",
@@ -1176,7 +1221,7 @@ test("AST-derived owners match every entry from the retired EXTRA_PATH_OWNERS an
     ],
     [
       "test-cases/rules/github-actions-pr-diff-range/fixture/report/.no-mistakes.yml",
-      ["no-mistakes-core", "no-mistakes-rules-actions"],
+      ["no-mistakes-rules-actions"],
     ],
     [
       "test-cases/rules/github-actions-script-expressions/fixture/pass/.no-mistakes.yml",
@@ -1184,15 +1229,15 @@ test("AST-derived owners match every entry from the retired EXTRA_PATH_OWNERS an
     ],
     [
       "test-cases/rules/github-actions-step-timeouts/fixture/missing/.no-mistakes.yml",
-      ["no-mistakes-core", "no-mistakes-rules-actions"],
+      ["no-mistakes-rules-actions"],
     ],
     [
       "test-cases/rules/github-actions-test-timeout-literals/fixture/fail/.no-mistakes.yml",
-      ["no-mistakes-core", "no-mistakes-rules-actions"],
+      ["no-mistakes-rules-actions"],
     ],
     [
       "test-cases/rules/github-actions-vitest-project-selection/fixture/fail/.no-mistakes.yml",
-      ["no-mistakes-core", "no-mistakes-rules-actions"],
+      ["no-mistakes-rules-actions"],
     ],
     [
       "test-cases/rules/github-actions-workflow-script-paths/fixture/reported/.no-mistakes.yml",

@@ -45,6 +45,7 @@ pub(crate) fn collect_python_facts(
     let roots = configured_roots(root, packages);
     let files = files_under(all_files, &roots, "py");
     let layout = PythonLayout::new(root, sources);
+    let clients = dashmap::DashMap::new();
     let urls = dashmap::DashMap::new();
     let fixtures = dashmap::DashMap::new();
     let language = SourceLanguage::Python;
@@ -54,9 +55,9 @@ pub(crate) fn collect_python_facts(
     let mut facts = collect_files_parallel(files, language, sources, |path, source| {
         let tree = super::pytest::parse(path, source, sources, &parse_gaps);
         let mut parsed = super::pytest::extract(path, source, sources, &layout, tree.as_deref());
-        let monkeypatch = parsed
+        let patch_params = parsed
             .as_mut()
-            .map(|p| std::mem::take(&mut p.monkeypatch))
+            .map(|p| std::mem::take(&mut p.patch_params))
             .unwrap_or_default();
         let (mut file, mut names, scope) = parse_python_file(
             root,
@@ -65,7 +66,7 @@ pub(crate) fn collect_python_facts(
             packages,
             source,
             tree.as_deref(),
-            monkeypatch,
+            patch_params,
         );
         if let Some(parsed) = parsed {
             // Pytest imports these absolute names through the same roots as
@@ -78,8 +79,10 @@ pub(crate) fn collect_python_facts(
             urls.insert(path.to_owned(), http::read(parsed, source));
         }
         if let Some(tree) = tree.as_deref() {
-            (file.runtime_files, file.runtime_links) =
-                reads::extract(path, tree, sources.inventory());
+            let calls;
+            (file.runtime_files, file.runtime_links, calls) =
+                reads::extract(path, tree, scope.as_ref(), sources.inventory());
+            clients.insert(path.to_owned(), calls.with_lines(source));
         }
         if let Some(scope) = scope {
             bindings.insert(path.to_owned(), scope);
@@ -89,6 +92,7 @@ pub(crate) fn collect_python_facts(
         }
         file
     });
+
     for (path, error) in sources.unread_sources(|_, unread| unread == language) {
         sources.record_python_error(&path, error);
     }
@@ -101,24 +105,26 @@ pub(crate) fn collect_python_facts(
     facts.template_users = super::pytest::templates::users(&fixtures, &roots);
 
     let absolute = absolute.into_iter().collect();
-    for mut entry in bindings.iter_mut().filter(|entry| entry.uses_monkeypatch()) {
-        if super::pytest::overrides_monkeypatch(entry.key(), &fixtures, &facts) {
-            entry.exclude_monkeypatch();
-        }
-    }
     let bindings = bindings.into_iter().collect();
-    let (modules, mut gaps, packages) = roots::resolve(
+    let roots::Resolution {
+        modules,
+        mut gaps,
+        packages,
+        active,
+    } = roots::resolve(
         root,
         all_files,
         (&roots, packages),
         &absolute,
-        &bindings,
+        (&bindings, &fixtures),
         &mut facts,
         &sources.inventory().paths(),
     );
+    let gaps_http = reads::project(&mut facts, &modules, clients.into_iter().collect());
+    sources.record_python_client_gaps(root, gaps_http);
     http::mount(&mut facts, urls.into_iter().collect(), &packages);
     sources.record_unknown_fixture_users(unknown_users);
-    names::link(&mut facts, &bindings, &modules, &mut gaps);
+    names::link(&mut facts, &bindings, &modules, &active, &mut gaps);
     gaps.extend(std::collections::BTreeMap::from_iter(parse_gaps));
     sources.record_python_import_gaps(root, gaps);
     facts
@@ -131,7 +137,7 @@ fn parse_python_file(
     packages: &[String],
     source: &str,
     tree: Option<&ruff_python_ast::ModModule>,
-    monkeypatch: std::collections::BTreeSet<u32>,
+    patch_params: std::collections::BTreeSet<u32>,
 ) -> (LangFileFacts, Vec<String>, Option<Names>) {
     let text = strip_comments_keep_strings(source);
     let symbols = super::strip::mask_strings(&text);
@@ -141,7 +147,7 @@ fn parse_python_file(
     });
     let dir = package_root.as_deref();
     let mut scope =
-        tree.map(|tree| Names::read(tree, path, package.as_deref(), dir, source, monkeypatch));
+        tree.map(|tree| Names::read(tree, path, package.as_deref(), dir, source, patch_params));
     let module = imports::python_module(package.as_deref(), package_root.as_deref(), path);
     let (imports, absolute) = match &mut scope {
         Some(scope) => scope.imports(),

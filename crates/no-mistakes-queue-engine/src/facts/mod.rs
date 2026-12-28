@@ -123,6 +123,10 @@ pub struct FileData {
     pub default_export_alias: Option<String>,
     pub producers: Vec<ProducerSite>,
     pub workers: Vec<WorkerSite>,
+    /// Imported alternatives by worker index, resolved with the ordinary processor catalog.
+    pub processor_alternatives: HashMap<usize, Vec<ProcessorModule>>,
+    /// Registrations with a proven unfiltered local alternative.
+    pub local_all_jobs: HashSet<usize>,
     pub diagnostics: Vec<(usize, String)>,
     pub policy_notes: Vec<(usize, &'static str, crate::types::DiagnosticKind)>,
     pub debounce_ttl_abstentions: Vec<usize>,
@@ -154,6 +158,7 @@ pub struct FileData {
     pub referenced_job_imports: Vec<String>,
     /// A job-name use outside a comparison or switch label with a literal or resolved constant keeps imported processors open.
     pub referenced_jobs_dynamic: bool,
+    pub processes_other_names: bool,
     pub has_default_function: bool,
     pub default_function_name: Option<String>,
     /// The default function's input was covered by the job-name visitor.

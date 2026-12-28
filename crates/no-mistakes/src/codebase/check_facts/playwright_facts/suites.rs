@@ -6,10 +6,12 @@ use std::path::Path;
 mod bindings;
 use bindings::Binding;
 pub(super) use bindings::{bindings, Bindings};
+use no_mistakes_playwright::playwright_urls::computed::SuiteOptions;
 
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, PartialEq)]
 enum Value {
     Test,
+    Function(SuiteOptions),
     Override,
     Other,
 }
@@ -44,6 +46,7 @@ fn resolve(
             (&i.specifier, &i.imported)
         } else {
             match file.visits.as_ref()?.bindings.get(&name)? {
+                Binding::Function(options) => return Some(Value::Function(options.clone())),
                 Binding::Object(overrides) => {
                     return Some(if *overrides {
                         Value::Override
@@ -72,6 +75,45 @@ fn resolve(
     None
 }
 
+fn linked(argument: &SuiteOptions, lookup: &impl Fn(&str) -> Option<Value>) -> SuiteOptions {
+    match argument {
+        SuiteOptions::Imported(name) => match lookup(name) {
+            Some(Value::Other | Value::Function(_)) => SuiteOptions::Inherit,
+            Some(Value::Override) => SuiteOptions::Replace,
+            _ => SuiteOptions::Unknown,
+        },
+        SuiteOptions::Factory(name) => match lookup(name) {
+            Some(Value::Function(options)) => options,
+            _ => SuiteOptions::Unknown,
+        },
+        SuiteOptions::Fallback(left, right, or) => match linked(left, lookup) {
+            SuiteOptions::Nullish => linked(right, lookup),
+            SuiteOptions::False if *or => linked(right, lookup),
+            value => value,
+        },
+        SuiteOptions::Combined { parts, conditional } => {
+            let mut result = SuiteOptions::Inherit;
+            for part in parts {
+                match linked(part, lookup) {
+                    SuiteOptions::Inherit | SuiteOptions::Nullish | SuiteOptions::False => {}
+                    SuiteOptions::Unknown if result == SuiteOptions::Inherit => {
+                        result = SuiteOptions::Unknown;
+                    }
+                    SuiteOptions::Unknown if result == SuiteOptions::Unknown => {}
+                    _ if *conditional => return SuiteOptions::Ambiguous,
+                    SuiteOptions::Replace => return SuiteOptions::Replace,
+                    SuiteOptions::Base(base) if result == SuiteOptions::Inherit => {
+                        result = SuiteOptions::Base(base);
+                    }
+                    _ => result = SuiteOptions::Ambiguous,
+                }
+            }
+            result
+        }
+        options => options.clone(),
+    }
+}
+
 pub(super) fn link(
     files: &mut FileIdMap<CheckFileFacts>,
     resolver: &PlaywrightModuleResolution,
@@ -84,6 +126,7 @@ pub(super) fn link(
         return;
     }
     let mut overrides = Vec::new();
+    let mut bases = Vec::new();
     let mut unknown = Vec::new();
     for usage in &test.suite_uses {
         if !test.variants.values().any(|v| {
@@ -95,13 +138,32 @@ pub(super) fn link(
             continue;
         }
         let receiver = resolve(files, resolver, spec, &usage.receiver);
-        if matches!(receiver, Some(Value::Other | Value::Override)) {
+        if matches!(
+            receiver,
+            Some(Value::Other | Value::Override | Value::Function(_))
+        ) {
             continue;
         }
-        let options = resolve(files, resolver, spec, &usage.argument);
+        let options = linked(&usage.argument, &|name| {
+            resolve(files, resolver, spec, name)
+        });
         match (receiver, options) {
-            (_, Some(Value::Other)) => {}
-            (Some(Value::Test), Some(Value::Override)) => overrides.push(usage.suite_path.clone()),
+            // An opaque call alone is no evidence that middleware sets page options.
+            (_, SuiteOptions::Inherit | SuiteOptions::Nullish | SuiteOptions::False) => {}
+            (None, SuiteOptions::Unknown) if !usage.bare_import => {}
+            (Some(Value::Test), SuiteOptions::Replace) => {
+                if matches!(usage.argument, SuiteOptions::Imported(_)) {
+                    overrides.push(usage.suite_path.clone());
+                } else {
+                    bases.push((usage.suite_path.clone(), None));
+                }
+            }
+            (Some(Value::Test), SuiteOptions::Base(base)) => match url::Url::parse(&base) {
+                Ok(url) if matches!(url.scheme(), "https" | "http") => {
+                    bases.push((usage.suite_path.clone(), Some(url)));
+                }
+                _ => unknown.push(usage.clone()),
+            },
             _ => unknown.push(usage.clone()),
         }
     }
@@ -109,6 +171,7 @@ pub(super) fn link(
         .get_mut(spec)
         .and_then(|f| f.playwright.as_mut())
         .expect("selected test");
+    test.suite_bases = bases;
     test.suite_uses = unknown;
     test.uncertain_visits.extend(
         test.suite_uses

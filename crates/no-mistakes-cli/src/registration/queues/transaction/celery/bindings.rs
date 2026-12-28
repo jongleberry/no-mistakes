@@ -15,6 +15,7 @@ pub(super) struct Helper {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum Binding {
     Local,
+    Reiterable,
     Argument,
     ModuleArgument,
     Deferred(super::generators::Deferred),
@@ -125,6 +126,9 @@ pub(super) fn apply_import_from(
 
 pub(super) fn resolve_expr(expr: &Expr, scope: &Scope) -> Option<Binding> {
     match expr {
+        Expr::Subscript(item) => {
+            super::helpers::skipped::changed_item(resolve_expr(&item.value, scope)?)
+        }
         Expr::Named(n) => resolve_expr(&n.value, scope),
         Expr::Name(name) => scope.get(name.id.as_str()).cloned(),
         Expr::Attribute(attr) => match resolve_expr(&attr.value, scope)? {

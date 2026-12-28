@@ -11,12 +11,12 @@ pub(super) struct Text {
 
 #[derive(Clone, PartialEq, Eq)]
 pub(super) struct Obj {
-    pub(super) props: Vec<(String, Val)>,
+    pub(super) props: std::sync::Arc<Vec<(String, Val)>>,
     /// Other properties exist whose values are not known.
     pub(super) open: bool,
 }
 
-#[derive(Clone, PartialEq, Eq)]
+#[derive(Clone, Eq)]
 pub(super) enum Val {
     Str(Text),
     Bool(bool),
@@ -44,7 +44,7 @@ pub(super) enum Val {
     Free,
     Obj(Obj),
     /// An array whose elements are all known.
-    Arr(Vec<Val>),
+    Arr(std::sync::Arc<[Val]>),
     /// An array of scalar data whose length and items are not known: the
     /// annotation proves no element can be or hold SQL, so it binds as one
     /// value, but reads of its length or items stay unknown.

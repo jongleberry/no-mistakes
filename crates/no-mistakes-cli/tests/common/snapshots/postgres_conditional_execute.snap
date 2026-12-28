@@ -1,0 +1,34 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "execute": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 6,
+          "message": "children.added: foreign key has no leading btree/hash index (predicate must be absent or `WHERE added IS NOT NULL`)",
+          "rule": "postgres-fk-index",
+          "sourceLine": "EXECUTE 'ALTER TABLE children ADD COLUMN IF NOT EXISTS added int REFERENCES parents(id)';",
+          "target": "children.added"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -22,6 +22,24 @@ and `server contracts`, client matching uses the complete route pattern for
 optional and repeating parameters (`:name?`, `:name*`, `:name+`), while the
 reported `route` stays normalized.
 
+For Fastify, follow the `@fastify/autoload` registration to check a plugin's
+public path. With `dir: path.join(import.meta.dirname, 'routes')`, a GET on
+`/boats` in `routes/harbor/index.ts` appears as `/harbor/boats`. The filename
+adds no segment. Node path joins and resolves can also start at `__dirname`.
+Use literal `dirNameRoutePrefix: false` to drop folder names, `routeParams: true`
+for parameter folders such as `_id`, and `options.prefix` for a shared base.
+A plugin's `autoPrefix` replaces the folder part and `prefixOverride` replaces
+the autoload prefix. Enclosing Fastify scopes still apply. Set `appendAutoPrefix: true` to keep the directory before
+the plugin prefix. Autoload concatenates the base and plugin prefix literally.
+Include a leading slash in `autoPrefix` to separate them. An index file excludes
+sibling files. Default hook files never count as ordinary plugins. A plugin exporting
+`autoload = false` contributes no routes. With `encapsulate: false`, routes
+inherit the parent scope directly. The `fastify-plugin` wrapper also uses the
+parent scope unless its options set `encapsulate: true`. A bare relative directory depends on the
+runtime working directory, so use a module-relative path join. A computed prefix, options spread, custom file selection, or enabled `autoHooks`
+produces a warning at the registration. Check the runtime configuration for
+omitted endpoints before concluding a client has no matching server route.
+
 Node APIs: `serverRoutes(options)` and `serverRouteList(options)`.
 
 For NestJS, keep the controller, module and top-level bootstrap together for
@@ -76,3 +94,16 @@ assuming a child is reachable without a prefix.
 Use a literal or an imported string constant for a mount prefix. An opaque
 property or call such as `config.apiPrefix` or `getPrefix()` can also be
 middleware. Without path evidence, `use()` keeps the child at `/` silently.
+
+If a wildcard import supplies `urlpatterns`, inspect the imported module for
+routes missing from the copy. Use a local list with explicit `include()`
+entries to make those mounts traceable.
+
+For a Django child with an unresolved mount, inspect the parent named in
+the warning. Use a literal prefix in `path()` so callers can be traced.
+Check `impacted-checks` warnings by file and line. Two entries in the same
+URL configuration can need separate fixes.
+
+An imported factory result can produce a receiver warning with either a
+literal decorator path or a same-file string constant. Run the package
+tests when the receiver cannot be verified.

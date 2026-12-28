@@ -2,16 +2,16 @@ use super::discovery::{
     build_globset, build_regexes, extract_property_strings, extract_test_property_strings,
     extract_test_regexes, ConfigFile,
 };
-use super::rule_targets::PreparedTargets;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_testing_engine::test_no_unmocked_dynamic_imports::paths::normalize_matcher_patterns;
 use std::path::{Path, PathBuf};
 
 pub use crate::codebase::testing_analysis::runner_filter::TestFilter;
 
 /// Match visible runner configs, omitting Vitest when prepared projects
 /// already supply its test patterns and suite-specific exclusions.
-pub(crate) fn runner_test_filter_from_visible(
+pub fn runner_test_filter_from_visible(
     root: &Path,
     config: &NoMistakesConfig,
     visible_files: &[PathBuf],
@@ -23,75 +23,19 @@ pub(crate) fn runner_test_filter_from_visible(
     if has_vitest {
         files.retain(|file| file.runner != super::discovery::Runner::Vitest);
     }
-    test_filter_with_targets(root, &files, None, &PreparedTargets::default(), true)
+    test_filter_from_configs(root, &files, None, true)
 }
 
-/// The test files that this rule checks. `candidates` holds the matchers of the
-/// prepared runner projects. With `default_names`, a test with a default name is checked
-/// when no config in `config_files` has a matcher.
-pub(super) fn rule_filter(
+fn test_filter_from_configs(
     root: &Path,
     config_files: &[ConfigFile],
     sources: Option<&crate::codebase::ts_source::SourceStore>,
-    targets: &PreparedTargets,
-    candidates: Vec<TestFilter>,
     default_names: bool,
 ) -> Result<TestFilter> {
-    let targeted = !targets.includes.is_empty() || !targets.executions.is_empty();
-    if targeted && targets.project_scope.is_empty() {
-        return test_filter_with_targets(root, config_files, sources, targets, default_names);
-    }
-    let mut untargeted = PreparedTargets::default();
-    untargeted.written.clone_from(&targets.written);
-    untargeted.excludes.clone_from(&targets.excludes);
-    let runner = test_filter_with_targets(root, config_files, sources, &untargeted, default_names)?;
-    let mut filters = candidates;
-    if targets.project_scope.is_empty() {
-        filters.push(runner);
-        return TestFilter::union(filters, &targets.excludes);
-    }
-    // A test can belong to a runner whose matcher the raw configs do not show,
-    // so a project also keeps the files with a default test name.
-    let named = crate::codebase::dependencies::VITEST_JEST_TEST_GLOBS;
-    filters.push(TestFilter {
-        include: build_globset(&named.iter().map(ToString::to_string).collect::<Vec<_>>())?,
-        ..runner.clone()
-    });
-    filters.push(runner);
-    let mut scoped = TestFilter::union(filters, &targets.excludes)?;
-    scoped.required = Some(build_globset(&targets.project_scope)?);
-    if !targeted {
-        return Ok(scoped);
-    }
-    let selected = test_filter_with_targets(root, config_files, sources, targets, default_names)?;
-    TestFilter::union(vec![scoped, selected], &targets.excludes)
-}
-
-fn test_filter_with_targets(
-    root: &Path,
-    config_files: &[ConfigFile],
-    sources: Option<&crate::codebase::ts_source::SourceStore>,
-    targets: &PreparedTargets,
-    default_names: bool,
-) -> Result<TestFilter> {
-    let mut includes = targets.includes.clone();
-    let mut excludes = targets.excludes.clone();
-    let has_rule_target_includes = !includes.is_empty() || !targets.executions.is_empty();
-    let alternatives = targets
-        .executions
-        .iter()
-        .map(|execution| execution.filter.clone())
-        .collect::<Vec<_>>();
     let mut include_regex = Vec::new();
     let mut config_includes = Vec::new();
-    if alternatives.is_empty() {
-        config_includes.clone_from(&targets.written.include);
-        excludes.extend_from_slice(&targets.written.exclude);
-    }
-    // Selected runner projects already carry their effective include/exclude
-    // pairs. Re-reading raw config exclusions here would let one project veto
-    // a test executed by another project in the same config file.
-    for config_file in config_files.iter().filter(|_| alternatives.is_empty()) {
+    let mut excludes = Vec::new();
+    for config_file in config_files {
         let source = match sources {
             Some(sources) => no_mistakes_rule_kernel::source_access::read_language_source(
                 sources,
@@ -102,53 +46,38 @@ fn test_filter_with_targets(
             None => std::fs::read_to_string(&config_file.path)?,
         };
         let base = config_file.path.parent().unwrap_or(root);
-        config_includes.extend(super::normalize_matcher_patterns(
+        config_includes.extend(normalize_matcher_patterns(
             root,
             base,
             extract_test_property_strings(&source, "include"),
         ));
-        config_includes.extend(super::normalize_matcher_patterns(
+        config_includes.extend(normalize_matcher_patterns(
             root,
             base,
             extract_property_strings(&source, "testMatch"),
         ));
         include_regex.extend(extract_test_regexes(&source));
-        excludes.extend(super::normalize_matcher_patterns(
+        excludes.extend(normalize_matcher_patterns(
             root,
             base,
             extract_test_property_strings(&source, "exclude"),
         ));
     }
-    if has_rule_target_includes {
-        include_regex.clear();
-    } else if !config_includes.is_empty() || !include_regex.is_empty() {
-        includes = config_includes;
+    let includes = if !config_includes.is_empty() || !include_regex.is_empty() {
+        config_includes
     } else if default_names {
-        includes = crate::codebase::dependencies::VITEST_JEST_TEST_GLOBS
+        crate::codebase::dependencies::VITEST_JEST_TEST_GLOBS
             .iter()
             .map(|s| (*s).to_string())
-            .collect();
-    }
+            .collect()
+    } else {
+        Vec::new()
+    };
     Ok(TestFilter {
-        alternatives,
+        alternatives: Vec::new(),
         include: build_globset(&includes)?,
         include_regex: build_regexes(&include_regex)?,
         exclude: build_globset(&excludes)?,
         required: None,
-    })
-}
-
-pub(super) fn execution(
-    project: &crate::integration_tests::types::ConfigProject,
-    scope: &[String],
-) -> Result<TestFilter> {
-    Ok(TestFilter {
-        alternatives: Vec::new(),
-        include: build_globset(&project.include)?,
-        include_regex: Vec::new(),
-        exclude: build_globset(&project.exclude)?,
-        required: (!scope.is_empty())
-            .then(|| build_globset(scope))
-            .transpose()?,
     })
 }

@@ -1,6 +1,6 @@
 use super::expressions::UNREADABLE_PART;
 use super::{Arguments, Evaluator, Site, Value, Values};
-use crate::navigation::ir::entries;
+use crate::navigation::ir::{entries, Expr, List};
 use crate::playwright_urls::callee::is_candidate_url;
 use std::collections::BTreeSet;
 use std::path::PathBuf;
@@ -47,6 +47,72 @@ impl Evaluator<'_> {
         } else {
             self.navigations.remove(&call);
         }
+    }
+
+    pub(super) fn is_navigation_helper(&self, (file, call): Site) -> bool {
+        let helpers = self.modules.navigation_helpers();
+        if helpers.is_empty() {
+            return false;
+        }
+        let facts = self.facts(file);
+        facts
+            .callees
+            .binary_search_by_key(&call, |&(id, _)| id)
+            .is_ok_and(|index| {
+                let name = facts.text(facts.callees[index].1);
+                crate::playwright_urls::callee::matches_helper_name(name, helpers)
+            })
+    }
+
+    pub(super) fn record_helper(&mut self, site: Site, inputs: List, arguments: &Arguments) {
+        // Like the literal collector, take the first URL-bearing argument.
+        // Some helpers take a label between the page and the destination.
+        let page = arguments.given.first().is_some_and(uses_project_page);
+        // A single remaining argument can be relative. With several, a
+        // label must not become a route just because the path is unknown.
+        let remaining = &self.list(site.0, inputs)[usize::from(page)..];
+        let values = match remaining {
+            [id] if !matches!(self.expression(site.0, *id), Expr::Undefined) => {
+                arguments.get(usize::from(page))
+            }
+            [_, _, ..] => self.helper_urls(arguments, usize::from(page)),
+            _ => {
+                self.navigations.remove(&site);
+                return;
+            }
+        };
+        self.navigations.insert(site, (values, page));
+    }
+
+    fn helper_urls(&self, arguments: &Arguments, start: usize) -> Values {
+        let mut urls = Values::default();
+        for slot in arguments
+            .given
+            .iter()
+            .skip(start)
+            .chain([&arguments.missing])
+        {
+            // A loop can put a path here on one iteration and a label on
+            // another. Only stop if every alternative is a destination.
+            let mut certain = !slot.is_empty();
+            for value in slot.iter() {
+                if matches!(value, Value::Text(id) if is_candidate_url(&self.texts[id as usize])) {
+                    urls.insert(value);
+                } else {
+                    // An unknown or partly unreadable argument may itself be
+                    // the destination. Keep the warning even if a later URL is certain.
+                    if super::helper_argument::is_unreadable(slot, value, &self.texts) {
+                        urls.insert(value);
+                    }
+                    certain = false;
+                }
+            }
+            if certain {
+                return urls;
+            }
+        }
+        urls.insert(Value::Unknown);
+        urls
     }
 
     pub(super) fn navigations(&mut self) -> Navigations {

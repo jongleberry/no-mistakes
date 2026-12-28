@@ -1,0 +1,210 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "scores": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "closures.php",
+          "line": 2,
+          "message": "function `make` has CRAP score 1.02 (complexity 1, 71.4% line coverage), above limit 1; add tests or simplify branching",
+          "rule": "crap",
+          "sourceLine": "function make() {",
+          "target": "make"
+        },
+        {
+          "file": "closures.php",
+          "line": 3,
+          "message": "function `make::<closure>` has CRAP score 6.00 (complexity 2, 0.0% line coverage), above limit 1; add tests or simplify branching",
+          "rule": "crap",
+          "sourceLine": "$unused = function ($n) {",
+          "target": "make::<closure>"
+        },
+        {
+          "file": "closures.php",
+          "line": 3,
+          "message": "function `make::<closure>` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "$unused = function ($n) {",
+          "target": "make::<closure>"
+        },
+        {
+          "file": "closures.php",
+          "line": 6,
+          "message": "function `make::<closure>#2` has CRAP score 2.00 (complexity 2, 100.0% line coverage), above limit 1; add tests or simplify branching",
+          "rule": "crap",
+          "sourceLine": "$used = function ($n) {",
+          "target": "make::<closure>#2"
+        },
+        {
+          "file": "closures.php",
+          "line": 6,
+          "message": "function `make::<closure>#2` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "$used = function ($n) {",
+          "target": "make::<closure>#2"
+        },
+        {
+          "file": "closures.php",
+          "line": 9,
+          "message": "function `make::<closure>#3` has CRAP score 6.00 (complexity 2, 0.0% line coverage), above limit 1; add tests or simplify branching",
+          "rule": "crap",
+          "sourceLine": "$arrow = fn($n) =>",
+          "target": "make::<closure>#3"
+        },
+        {
+          "file": "closures.php",
+          "line": 9,
+          "message": "function `make::<closure>#3` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "$arrow = fn($n) =>",
+          "target": "make::<closure>#3"
+        },
+        {
+          "file": "hooks.php",
+          "line": 11,
+          "message": "function `Price::$cost::set` has CRAP score 6.00 (complexity 2, 0.0% line coverage), above limit 1; add tests or simplify branching",
+          "rule": "crap",
+          "sourceLine": "set => $value ? 1 : 0;",
+          "target": "Price::$cost::set"
+        },
+        {
+          "file": "hooks.php",
+          "line": 11,
+          "message": "function `Price::$cost::set` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "set => $value ? 1 : 0;",
+          "target": "Price::$cost::set"
+        },
+        {
+          "file": "hooks.php",
+          "line": 14,
+          "message": "function `Price::__construct` has CRAP score 1.12 (complexity 1, 50.0% line coverage), above limit 1; add tests or simplify branching",
+          "rule": "crap",
+          "sourceLine": "public function __construct(",
+          "target": "Price::__construct"
+        },
+        {
+          "file": "hooks.php",
+          "line": 16,
+          "message": "function `Price::__construct::$rate::get` has CRAP score 6.00 (complexity 2, 0.0% line coverage), above limit 1; add tests or simplify branching",
+          "rule": "crap",
+          "sourceLine": "get => $this->rate ? 1 : 0;",
+          "target": "Price::__construct::$rate::get"
+        },
+        {
+          "file": "hooks.php",
+          "line": 16,
+          "message": "function `Price::__construct::$rate::get` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "get => $this->rate ? 1 : 0;",
+          "target": "Price::__construct::$rate::get"
+        },
+        {
+          "file": "hooks.php",
+          "line": 17,
+          "message": "function `Price::__construct::$rate::set` has CRAP score 2.00 (complexity 2, 100.0% line coverage), above limit 1; add tests or simplify branching",
+          "rule": "crap",
+          "sourceLine": "set { $this->rate = $value ? 1 : 0; }",
+          "target": "Price::__construct::$rate::set"
+        },
+        {
+          "file": "hooks.php",
+          "line": 17,
+          "message": "function `Price::__construct::$rate::set` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "set { $this->rate = $value ? 1 : 0; }",
+          "target": "Price::__construct::$rate::set"
+        },
+        {
+          "file": "hooks.php",
+          "line": 4,
+          "message": "function `Price::$cost::get` has CRAP score 2.15 (complexity 2, 66.7% line coverage), above limit 1; add tests or simplify branching",
+          "rule": "crap",
+          "sourceLine": "get {",
+          "target": "Price::$cost::get"
+        },
+        {
+          "file": "hooks.php",
+          "line": 4,
+          "message": "function `Price::$cost::get` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "get {",
+          "target": "Price::$cost::get"
+        },
+        {
+          "file": "hooks.php",
+          "line": 5,
+          "message": "function `Price::$cost::get::<closure>` has CRAP score 6.00 (complexity 2, 0.0% line coverage), above limit 1; add tests or simplify branching",
+          "rule": "crap",
+          "sourceLine": "$scale = function ($n) {",
+          "target": "Price::$cost::get::<closure>"
+        },
+        {
+          "file": "hooks.php",
+          "line": 5,
+          "message": "function `Price::$cost::get::<closure>` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "$scale = function ($n) {",
+          "target": "Price::$cost::get::<closure>"
+        },
+        {
+          "file": "twins.rb",
+          "line": 10,
+          "message": "function `other` has CRAP score 2.00 (complexity 2, 100.0% line coverage), above limit 1; add tests or simplify branching",
+          "rule": "crap",
+          "sourceLine": "def other(x)",
+          "target": "other"
+        },
+        {
+          "file": "twins.rb",
+          "line": 10,
+          "message": "function `other` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "def other(x)",
+          "target": "other"
+        },
+        {
+          "file": "twins.rb",
+          "line": 2,
+          "message": "function `pick#b059c59f4a679275` has CRAP score 2.00 (complexity 2, 100.0% line coverage), above limit 1; add tests or simplify branching",
+          "rule": "crap",
+          "sourceLine": "def pick(x)",
+          "target": "pick#b059c59f4a679275"
+        },
+        {
+          "file": "twins.rb",
+          "line": 2,
+          "message": "function `pick#b059c59f4a679275` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "def pick(x)",
+          "target": "pick#b059c59f4a679275"
+        },
+        {
+          "file": "twins.rb",
+          "line": 6,
+          "message": "function `pick#b059c59f4a679275` has CRAP score 6.00 (complexity 2, 0.0% line coverage), above limit 1; add tests or simplify branching",
+          "rule": "crap",
+          "sourceLine": "def pick(x)",
+          "target": "pick#b059c59f4a679275"
+        },
+        {
+          "file": "twins.rb",
+          "line": 6,
+          "message": "function `pick#b059c59f4a679275` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "def pick(x)",
+          "target": "pick#b059c59f4a679275"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

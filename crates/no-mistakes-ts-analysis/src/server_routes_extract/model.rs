@@ -2,6 +2,10 @@ use serde::Serialize;
 use std::collections::HashMap;
 use std::path::PathBuf;
 
+pub const UNRESOLVED_REGISTER: &str = "Cannot resolve Fastify register prefix";
+pub const UNRESOLVED_RECEIVER: &str = "Cannot resolve Fastify plugin receiver";
+pub const UNRESOLVED_ROUTE: &str = "Cannot resolve Fastify route method or URL";
+
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Framework {
@@ -53,17 +57,64 @@ pub struct ImportBinding {
 #[derive(Debug, Clone)]
 pub struct CommonJsMount {
     pub parent: String,
-    pub prefix: String,
+    pub prefix: Option<String>,
     pub source: String,
     pub line: usize,
 }
 
+#[derive(Debug, Clone)]
+pub struct PluginMount {
+    pub bound: bool,
+    pub imported: String,
+    pub wrapper_key: String,
+    pub wrapper: Option<PluginScope>,
+    pub loader: Autoload,
+    pub parent: String,
+    pub source: String,
+    pub prefix: Option<String>,
+    pub outer: Option<String>,
+    pub line: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct RegisterCallback {
+    pub parent: String,
+    pub child: String,
+    pub prefix: Option<String>,
+    pub line: usize,
+    pub routes: Vec<RouteSite>,
+    pub object_routes: Vec<RouteSite>,
+    pub diagnostics: Vec<(usize, String)>,
+    pub nested: Vec<RegisterCallback>,
+    pub loads: std::ops::Range<usize>,
+}
+
 #[derive(Debug, Default, Clone)]
 pub struct FileFacts {
+    pub mounted_receivers: std::collections::HashSet<String>,
+    pub plugin_wrappers: HashMap<String, (String, String)>,
+    pub plugin_scopes: HashMap<String, PluginScope>,
+    /// Written names for provisional Fastify receivers on ordinary routes.
+    pub route_parameters: HashMap<String, String>,
+    pub plugin_functions: HashMap<String, String>,
+    pub plugin_stars: Vec<String>,
+    pub plugin_mounts: Vec<PluginMount>,
+    pub plugin_routes: Vec<(String, usize, Option<RouteSite>)>,
+    pub register_callbacks: Vec<RegisterCallback>,
+    pub plugin_scope: PluginScope,
+    pub plugin_enabled: HashMap<Option<String>, Option<bool>>,
+    pub plugin_name: Option<String>,
+    pub plugin_assignments: HashMap<String, HashMap<String, Option<String>>>,
+    pub plugin_receiver: Option<String>,
+    pub plugin_prefixes: HashMap<String, Option<String>>,
+    pub autoloads: Vec<Autoload>,
     pub express_paths: Vec<(String, RouteSite)>,
     pub express_mounts: HashMap<usize, ExpressMount>,
     pub express_factories: HashMap<String, ExpressFactory>,
     pub commonjs_export: Option<String>,
+    pub commonjs_middleware: bool,
+    /// A present but empty list means forwarding to a dynamic target.
+    pub commonjs_forwards: Option<Vec<String>>,
     pub commonjs_mounts: Vec<CommonJsMount>,
     pub evidence_only: bool,
     pub reexports: HashMap<String, (String, String)>,
@@ -143,3 +194,6 @@ impl FileFacts {
         });
     }
 }
+
+mod autoload;
+pub use autoload::{Autoload, DirectoryOptions, PluginScope};

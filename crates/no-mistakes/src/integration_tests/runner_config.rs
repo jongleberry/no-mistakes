@@ -13,8 +13,10 @@ pub(crate) mod deadline_evidence;
 mod prepared;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 mod tests_access;
+#[doc(hidden)]
+pub use cache::with_request_sources;
 pub(in crate::integration_tests) use cache::{
     cached_sources, read_request_source, scoped_resolver, with_program,
 };
@@ -25,16 +27,19 @@ pub(in crate::integration_tests) use cache::{
 };
 pub(crate) use cache::{
     take_jest_gaps, take_unresolved_projects, take_unresolved_vitest_projects,
-    with_request_sources, with_unresolved_vitest_projects,
+    with_unresolved_vitest_projects,
 };
+#[doc(hidden)]
+pub use prepared::prepare_dynamic_configs;
 pub use prepared::{configured_runner_config_dirs, configured_runner_config_dirs_from_visible};
-pub(crate) use prepared::{prepare, prepare_dynamic_configs, prepare_with_catalog_and_sources};
+pub(crate) use prepared::{prepare, prepare_with_catalog_and_sources};
 pub use prepared::{
     prepare_runner_configs_with_catalog, prepare_runner_configs_with_deadline_evidence,
 };
 
 impl RunnerConfigFileFacts {
-    pub(crate) fn has_config_export(&self) -> bool {
+    #[doc(hidden)]
+    pub fn has_config_export(&self) -> bool {
         self.has_config_export
     }
     pub(crate) fn covers_spec(&self, framework: Framework, raw: &str) -> bool {
@@ -63,11 +68,13 @@ impl RunnerConfigFileFacts {
         }
     }
 
-    pub(crate) fn vitest_projects(&self) -> Option<Result<Vec<ConfigProject>, CheckInputFailure>> {
+    #[doc(hidden)]
+    pub fn vitest_projects(&self) -> Option<Result<Vec<ConfigProject>, CheckInputFailure>> {
         self.projects_for(Framework::Vitest)
     }
 
-    pub(crate) fn projects_for(
+    #[doc(hidden)]
+    pub fn projects_for(
         &self,
         framework: Framework,
     ) -> Option<Result<Vec<ConfigProject>, CheckInputFailure>> {
@@ -79,7 +86,8 @@ impl RunnerConfigFileFacts {
 }
 
 #[derive(Clone, Default)]
-pub(crate) struct ParsedRunnerConfigs {
+#[doc(hidden)]
+pub struct ParsedRunnerConfigs {
     files: BTreeMap<PathBuf, RunnerConfigFileFacts>,
     analyses: BTreeMap<PathBuf, FileAnalysis>,
 }

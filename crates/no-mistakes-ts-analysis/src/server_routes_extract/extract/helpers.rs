@@ -11,11 +11,14 @@ impl<'a> ServerRouteVisitor<'a> {
         init: &Expression<'_>,
         commonjs_source: Option<&str>,
     ) {
+        self.index_plugin_binding(name, init);
         if self.client_http_module_from_expr(init) || self.client_http_from_expr(init) {
             self.client_http_names.insert(name.to_owned());
         }
         if let Some(source) = commonjs_source {
             self.record_commonjs_module(name, source);
+            self.commonjs_plugins
+                .insert(name.into(), (source.into(), "default".into()));
         }
         if let Some(binding) = self.binding_from_expr(init) {
             if binding.framework == Framework::Express {
@@ -26,19 +29,29 @@ impl<'a> ServerRouteVisitor<'a> {
         self.bind_hono_chain(name, init);
     }
 
-    pub(super) fn record_export_variables(&mut self, export: &oxc_ast::ast::ExportDeclaration<'_>) {
-        if let oxc_ast::ast::Declaration::FunctionDeclaration(function) = &export.declaration {
-            if let Some(id) = self.exported_factory(function) {
-                self.facts.exports.insert(id.clone(), id);
-            }
+    pub(super) fn record_default_export(
+        &mut self,
+        export: &oxc_ast::ast::ExportDefaultDeclaration<'_>,
+    ) {
+        use oxc_ast::ast::ExportDefaultDeclarationKind as DefaultExport;
+        let params = match &export.declaration {
+            DefaultExport::FunctionDeclaration(f) => Some(f.params.as_ref()),
+            DefaultExport::ArrowFunctionExpression(f) => Some(f.params.as_ref()),
+            _ => None,
+        };
+        self.facts.plugin_name = match &export.declaration {
+            DefaultExport::FunctionDeclaration(f) => f.id.as_ref().map(|id| id.name.to_string()),
+            _ => default_export_name(&export.declaration),
+        };
+        self.facts.plugin_receiver = params.and_then(super::fastify::receiver);
+        self.hono_default(&export.declaration);
+        let local =
+            default_export_name(&export.declaration).unwrap_or_else(|| "default".to_string());
+        if let Some(expr) = export.declaration.as_expression() {
+            self.plugin_wrapper(expr);
+            self.bind_hono_chain(&local, expr);
         }
-        if let oxc_ast::ast::Declaration::VariableDeclaration(var_decl) = &export.declaration {
-            for decl in &var_decl.declarations {
-                if let Some(name) = binding_name(&decl.id) {
-                    self.facts.exports.insert(name.clone(), name);
-                }
-            }
-        }
+        self.facts.exports.insert("default".to_string(), local);
     }
 
     pub(super) fn new(
@@ -50,9 +63,14 @@ impl<'a> ServerRouteVisitor<'a> {
             path,
             source,
             facts: FileFacts::default(),
+            pending_register: None,
+            commonjs_function: None,
             direct_statements: HashSet::new(),
             const_strings: ConstStringScopes::new(program),
             express_names: HashSet::new(),
+            commonjs_plugins: HashMap::new(),
+            plugin_params: HashMap::new(),
+            runtime: Default::default(),
             fastify_names: HashSet::new(),
             hono: Default::default(),
             hono_names: HashSet::new(),

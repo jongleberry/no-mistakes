@@ -1,4 +1,5 @@
 struct RouteGraphResolution<'a> {
+    route_projection: Arc<RouteProjection>,
     tsconfig: &'a TsConfig,
     tsconfig_catalog: Option<&'a crate::codebase::ts_resolver::TsConfigCatalog>,
     session: &'a crate::codebase::analysis_session::AnalysisSession,
@@ -37,8 +38,8 @@ fn collect_route_edges_with_graph_files(
         return vec![];
     }
 
-    let project_routes = project_route_globset.map_or_else(Vec::new, |route_globset| {
-        collect_project_server_routes(ProjectRouteDefInputs {
+    let project_routes = project_route_globset.map_or(&[][..], |route_globset| {
+        resolution.route_projection.routes(ProjectRouteDefInputs {
             root,
             all_files: graph_files.all(),
             tsconfig: resolution.tsconfig,
@@ -54,7 +55,8 @@ fn collect_route_edges_with_graph_files(
             root,
             graph_files.indexable(),
             facts,
-            &project_routes,
+            project_routes,
+            &resolution.route_projection,
             interner,
             resolution.plan.barrel_reexport_selectors && !resolution.plan.symbol_import_selectors,
         )
@@ -117,7 +119,7 @@ fn collect_route_edges_with_graph_files(
     ));
     all_defs.sort();
     all_defs.dedup();
-    if all_defs.is_empty() {
+    if all_defs.is_empty() && !resolution.route_projection.incomplete() {
         return edges;
     }
 
@@ -149,6 +151,7 @@ fn collect_route_edges_with_graph_files(
                 ) {
                     continue;
                 }
+                resolution.route_projection.client(&path, EdgeKind::RouteRef);
                 push_matching_route_edges(
                     &mut edges,
                     &path,

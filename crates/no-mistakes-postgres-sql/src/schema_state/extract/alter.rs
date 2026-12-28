@@ -18,6 +18,7 @@ pub(super) fn extract_alter_table(
         return;
     };
     let noninheritable = crate::parse::noninheritable_inline_not_null_columns(tokens);
+    let mut addition = 0;
     for operation in mutations::in_execution_order(&alter.operations) {
         if let Some(event) =
             super::auxiliary::relation::alter(&table, alter.if_exists, alter.only, operation)
@@ -50,7 +51,9 @@ pub(super) fn extract_alter_table(
             } => {
                 let (mut column, constraints) = extract_column(column_def, line);
                 column.not_null_no_inherit = noninheritable.contains(&column_def.name.span.start);
+                addition += 1;
                 SqlSchemaEventKind::AddColumn {
+                    addition,
                     table: table.clone(),
                     table_if_exists: alter.if_exists,
                     only: alter.only,

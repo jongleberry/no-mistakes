@@ -1,0 +1,390 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "constants": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "module.mts",
+          "line": 11,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "const typedRetry: Budget = { testTimeout: 5000, retry: 2 };",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "module.mts",
+          "line": 14,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "const baseRetry = { testTimeout: 5000, retry: 2 };",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "module.mts",
+          "line": 17,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "const envRetry = { testTimeout: process.env.CI ? 5000 : 1000, retry: 2 };",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "module.mts",
+          "line": 19,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "const memberRetry = { test: { testTimeout: 5000, retry: 2 } };",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "module.mts",
+          "line": 21,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "const namedRetry = { test: { testTimeout: 5000, retry: 2 } };",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "module.mts",
+          "line": 23,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "export const exposedRetry = { testTimeout: 5000, retry: 2 };",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "module.mts",
+          "line": 38,
+          "message": "Vitest test.retry configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "const unknown = { retry: process.env.RETRY };",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "module.mts",
+          "line": 5,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "const literalRetry = { testTimeout: 5000, retry: 2 };",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "module.mts",
+          "line": 58,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { ...external } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "module.mts",
+          "line": 59,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { ...externalRetry } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "module.mts",
+          "line": 60,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { ...reassigned } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "module.mts",
+          "line": 61,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { ...reassignedRetry } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "module.mts",
+          "line": 62,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { ...mutated } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "module.mts",
+          "line": 63,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { ...mutatedRetry } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "module.mts",
+          "line": 64,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { ...escaped } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "module.mts",
+          "line": 65,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { ...escapedRetry } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "module.mts",
+          "line": 66,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { ...factory } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "module.mts",
+          "line": 67,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { ...factoryRetry } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "module.mts",
+          "line": 7,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "const frozenRetry = { testTimeout: 5000, retry: 2 } as const;",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "module.mts",
+          "line": 9,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "const checkedRetry = { testTimeout: 5000, retry: 2 } satisfies Budget;",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "root.config.mts",
+          "line": 11,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "const typedRetry: Budget = { testTimeout: 5000, retry: 2 };",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "root.config.mts",
+          "line": 14,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "const baseRetry = { testTimeout: 5000, retry: 2 };",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "root.config.mts",
+          "line": 17,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "const envRetry = { testTimeout: process.env.CI ? 5000 : 1000, retry: 2 };",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "root.config.mts",
+          "line": 19,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "const memberRetry = { test: { testTimeout: 5000, retry: 2 } };",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "root.config.mts",
+          "line": 21,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "const namedRetry = { test: { testTimeout: 5000, retry: 2 } };",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "root.config.mts",
+          "line": 23,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "export const exposedRetry = { testTimeout: 5000, retry: 2 };",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "root.config.mts",
+          "line": 38,
+          "message": "Vitest test.retry configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "const unknown = { retry: process.env.RETRY };",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "root.config.mts",
+          "line": 5,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "const literalRetry = { testTimeout: 5000, retry: 2 };",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "root.config.mts",
+          "line": 58,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { ...external } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "root.config.mts",
+          "line": 59,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { ...externalRetry } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "root.config.mts",
+          "line": 60,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { ...reassigned } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "root.config.mts",
+          "line": 61,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { ...reassignedRetry } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "root.config.mts",
+          "line": 62,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { ...mutated } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "root.config.mts",
+          "line": 63,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { ...mutatedRetry } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "root.config.mts",
+          "line": 64,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { ...escaped } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "root.config.mts",
+          "line": 65,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { ...escapedRetry } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "root.config.mts",
+          "line": 66,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { ...factory } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "root.config.mts",
+          "line": 67,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { ...factoryRetry } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "root.config.mts",
+          "line": 7,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "const frozenRetry = { testTimeout: 5000, retry: 2 } as const;",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "root.config.mts",
+          "line": 9,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "const checkedRetry = { testTimeout: 5000, retry: 2 } satisfies Budget;",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "unsafe.config.mts",
+          "line": 11,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { ...changed.test } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unsafe.config.mts",
+          "line": 12,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { ...hidden.test } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unsafe.config.mts",
+          "line": 13,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { ...accessor.test } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unsafe.config.mts",
+          "line": 14,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { ...makeProject().test } },",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-retries"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "constants-repro": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

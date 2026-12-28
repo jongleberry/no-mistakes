@@ -186,3 +186,13 @@ impl ServerRouteVisitor<'_> {
         self.binding_from_expr(object)
     }
 }
+
+impl ServerRouteVisitor<'_> {
+    pub(super) fn framework_for(&self, binding: &str) -> Framework {
+        self.facts
+            .bindings
+            .get(binding)
+            .map(|binding| binding.framework)
+            .unwrap_or(Framework::Heuristic)
+    }
+}

@@ -193,20 +193,34 @@ Worker job names come from dispatches on the processor's job name, such as
 same-file constants or imported strings, including renamed imports through a
 barrel and constants published with `export { SEND as JOB }`.
 Same-file constants can refer to other constants by lexical binding.
-For imports, later declarations and strings wrapped in `as const`, `satisfies`
-or `!`, equality and switch dispatch narrow only in the processor body when
-other names cannot reach a handler. A nested callback or named function alone
-cannot narrow these names. A simple `const data = job.data` is allowed before
-the comparison. A default that throws a literal error can narrow, but an
-interpolated error such as `` throw new Error(`unknown ${job.name}`) `` keeps
-wildcard coverage because it reads the job name outside dispatch.
+Imported constants can use `as const`, `satisfies` or `!`, including in
+a named export list or a module constant exported with `export default SEND`.
+Use an `else if` chain for multiple names. A final `else`, switch `default`
+or reachable common call such as `save(job.data)` covers other names.
+A bare return, throw or empty default alone leaves them unmatched.
+If a whole-job handoff hides dispatch, the check warns that
+`unmatched-producer` was not judged for otherwise unmatched names.
+For an excluded or test worker, look for the warning at the in-scope producer.
+A reachable non-logging call such as `refreshCache()` counts as work
+before or after the comparison. A conditional initializer such as
+`const result = enabled && save(data)` can leave dispatch uncertain.
+Simply testing `job.data.dryRun` does not process a job.
+Level calls on `log`, `logger`, `console` and their child loggers, plus
+`job.log()`, `job.updateProgress()` and status queries, leave unmatched
+names reportable. For an ambiguous `log(job.data)` or `sink.warn(job)`,
+use an explicit logger receiver for logging or a distinct handler name
+for processing. Check for work inside the arguments too.
+A simple `const data = job.data` is allowed before
+the comparison. A throw that includes the name in an error message,
+such as `throw new Error("unknown " + job.name)`, rejects the job.
 Earlier plain local string declarations (including `let` and `var`) retain
 their initial value for equality and switch matching even with fallback work
 or reassignment. Mismatch guards do not narrow reassigned bindings.
 A leading `if (task.name !== NAME) return;` (also `!=`) narrows the
 processor only as its first direct statement. The mismatch branch must contain
 only a bare return, a thrown string literal, or `throw new Error("skip")` with
-the global constructor and literal string arguments. Nested guards, consecutive
+the global constructor and string messages that may include the job name.
+Nested guards, consecutive
 filters, earlier work and throws that call a handler keep wildcard coverage.
 Shadowed imports, unresolved values and mutable exports stay dynamic.
 A processor with dynamic dispatch stays a wildcard, so its literal branches do

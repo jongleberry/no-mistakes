@@ -32,7 +32,7 @@ pub(crate) fn note_export(visitor: &mut QueueVisitor<'_>, decl: &ExportNamedDecl
 
 /// `export { local }` can appear before `const local = new Queue(...)`.
 pub(crate) fn publish_reexported_queues(facts: &mut FileData, program: &oxc_ast::ast::Program<'_>) {
-    if facts.reexports.is_empty() {
+    if facts.reexports.is_empty() && facts.default_export_alias.is_none() {
         return;
     }
     // Inspect only module declarations. The visitor's spelling map includes
@@ -47,7 +47,10 @@ pub(crate) fn publish_reexported_queues(facts: &mut FileData, program: &oxc_ast:
         for decl in &vars.declarations {
             if let (Some(name), Some(value)) = (
                 binding_name(&decl.id),
-                decl.init.as_ref().and_then(static_string),
+                decl.init
+                    .as_ref()
+                    .map(Expression::get_inner_expression)
+                    .and_then(static_string),
             ) {
                 facts.named_job_strings.insert(name, value);
             }
@@ -128,6 +131,15 @@ pub(crate) fn note_exported_declaration(
                         .facts
                         .exported_initializers
                         .insert(name.clone(), id.name.to_string());
+                }
+                if var_decl.kind == VariableDeclarationKind::Const {
+                    if let Some(value) = declarator
+                        .init
+                        .as_ref()
+                        .and_then(|expr| static_string(expr.get_inner_expression()))
+                    {
+                        visitor.facts.named_job_strings.insert(name.clone(), value);
+                    }
                 }
                 if let Some(value) = declarator.init.as_ref().and_then(static_string) {
                     visitor.facts.exported_strings.insert(name, value);

@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 pub struct DynamicImportKey {
+    pub offset: u32,
     pub file: PathBuf,
     pub line: usize,
     pub specifier: Option<String>,
@@ -34,6 +35,7 @@ impl Evaluation<'_> {
         runtime_deps_excluding_mocks: impl FnOnce(PathBuf) -> Vec<PathBuf>,
     ) -> DynamicImportOutcome {
         let key = DynamicImportKey {
+            offset: import.offset,
             file: self.file.to_path_buf(),
             line: import.line,
             specifier: import.specifier.clone(),

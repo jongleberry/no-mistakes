@@ -4,9 +4,10 @@ impl Reader<'_> {
     fn route_string(&self, value: &Expr) -> Option<String> {
         match value {
             Expr::StringLiteral(s) => Some(s.value.to_str().to_owned()),
-            Expr::Name(_) if self.star_guards(value).is_empty() => {
-                self.route_strings.get(&self.qualified(value)?).cloned()
-            }
+            Expr::Name(_) if self.star_guards(value).is_empty() => self
+                .route_strings
+                .get(&self.patch_qualified(value)?)
+                .cloned(),
             Expr::BinOp(sum) if sum.op == ruff_python_ast::Operator::Add => {
                 let mut left = self.route_string(&sum.left)?;
                 let right = self.route_string(&sum.right)?;
@@ -30,7 +31,12 @@ impl Reader<'_> {
                 let Expr::Attribute(attr) = call.func.as_ref() else {
                     return;
                 };
-                ("", attr.attr.as_str())
+                let receiver = if self.factory_result(&attr.value) {
+                    super::FACTORY
+                } else {
+                    ""
+                };
+                (receiver, attr.attr.as_str())
             }
         };
         if matches!(receiver, "unittest.mock" | "mock") {
@@ -66,7 +72,7 @@ impl Reader<'_> {
             for guards in paths {
                 self.file.unreadable_paths.push((
                     super::Router {
-                        literal_path: false,
+                        warn_unverified: false,
                         receiver: receiver.into(),
                         guards,
                     },
@@ -97,7 +103,7 @@ impl Reader<'_> {
         for guards in paths {
             self.file.imported_routes.push((
                 super::Router {
-                    literal_path: matches!(argument, Some(Expr::StringLiteral(_))),
+                    warn_unverified: matches!(argument, Some(Expr::StringLiteral(_))),
                     receiver: receiver.into(),
                     guards,
                 },
@@ -107,6 +113,9 @@ impl Reader<'_> {
     }
 
     fn assignment_identity(&self, value: &Expr) -> Option<(String, Vec<super::StarGuard>)> {
+        if self.factory_result(value) {
+            return Some((super::FACTORY.into(), self.star_guards(value)));
+        }
         if let Some(identity) = self.qualified(value) {
             return Some((identity, self.star_guards(value)));
         }

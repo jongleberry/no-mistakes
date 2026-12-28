@@ -2,21 +2,24 @@ mod deadlines;
 mod runner_config;
 mod vitest_setup;
 
+#[doc(hidden)]
+pub use deadlines::DeclaredDeadlines;
 pub(crate) use deadlines::{
     DeadlineDeclaration, DeadlineInheritance, DeadlineUnknownReason, DeadlineValue,
-    DeclaredDeadlines,
 };
 #[doc(hidden)]
 pub use runner_config::PreparedIntegrationRunnerConfigs;
-pub(crate) use runner_config::{
-    ProjectResult, RunnerConfigFactPlan, RunnerConfigFileFacts, RunnerConfigSpec, WrittenPatterns,
-};
-pub(crate) use vitest_setup::{VitestSetupDependency, VitestSetupField};
+pub(crate) use runner_config::{ProjectResult, RunnerConfigFactPlan, RunnerConfigSpec};
+#[doc(hidden)]
+pub use runner_config::{RunnerConfigFileFacts, WrittenPatterns};
+#[doc(hidden)]
+pub use vitest_setup::{VitestSetupDependency, VitestSetupField};
 
 use std::collections::HashMap;
 use std::path::PathBuf;
 
-pub(crate) use super::runner::TestRunner as Framework;
+#[doc(hidden)]
+pub use super::runner::TestRunner as Framework;
 
 impl Framework {
     pub(crate) fn has_js_runner_config(self) -> bool {
@@ -76,10 +79,13 @@ pub(crate) struct FileAnalysis {
 }
 
 pub(crate) use no_mistakes_testing_engine::vitest_project_merge::{
-    AnyFolder, JestMatchers, ModuleNameMapping, UnreadJestOption, UnreadJestReason,
+    AnyFolder, ModuleNameMapping, UnreadJestOption,
 };
+#[doc(hidden)]
+pub use no_mistakes_testing_engine::vitest_project_merge::{JestMatchers, UnreadJestReason};
 
-pub(crate) type ConfigProject = no_mistakes_testing_engine::vitest_project_merge::ConfigProject<
+#[doc(hidden)]
+pub type ConfigProject = no_mistakes_testing_engine::vitest_project_merge::ConfigProject<
     crate::codebase::playwright_facts::test_patterns::PatternWarning,
     VitestSetupDependency,
     DeclaredDeadlines,
@@ -87,7 +93,8 @@ pub(crate) type ConfigProject = no_mistakes_testing_engine::vitest_project_merge
 >;
 
 #[derive(Debug, Clone)]
-pub(crate) struct DirectoryFallback {
+#[doc(hidden)]
+pub struct DirectoryFallback {
     pub(crate) names_complete: bool,
     pub(crate) patterns: crate::codebase::playwright_facts::test_patterns::PatternOptions,
 }

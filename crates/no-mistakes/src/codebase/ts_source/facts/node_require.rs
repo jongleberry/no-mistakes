@@ -51,7 +51,8 @@ impl CreateRequire {
 
 impl super::TsFileFacts {
     /// Loader reads are appended in import order, including rebased loads.
-    pub(crate) fn is_loader_read(&self, index: usize) -> bool {
+    #[doc(hidden)]
+    pub fn is_loader_read(&self, index: usize) -> bool {
         self.namespaces
             .loader_reads
             .binary_search_by_key(&index, |&(site, _)| site)

@@ -49,6 +49,7 @@ impl ProcessorModule {
 
     pub(crate) fn uncertain_dispatch(&self, processor: &super::FileFacts) -> bool {
         processor.referenced_jobs_dynamic
+            || (processor.processes_other_names && !self.selects_default(processor))
             || (processor.has_default_function
                 && self.selects_default(processor)
                 && !processor.tracked_default_job)
@@ -71,12 +72,18 @@ pub struct WorkerSite {
     pub processor_file: Option<PathBuf>,
     pub sweep_calls: Vec<SweepCall>, // Direct single-flight calls of dispatch cases.
     pub wildcard: bool,
+    /// A local callable or a choice of processors, possibly all imported.
+    pub local_processor: bool,
+    /// At least one local or imported processor body was read.
+    pub dispatch_read: bool,
+    /// A processor is unreadable, unresolved, or has uncertain job dispatch.
+    pub dispatch_uncertain: bool,
     pub class_worker: bool, // `extends Worker` or `@Processor`.
 }
 
 impl WorkerSite {
     pub(crate) fn accepts_all_jobs(&self, processor: &super::FileFacts) -> bool {
-        self.jobs.is_empty()
+        (self.jobs.is_empty() || processor.processes_other_names)
             && self
                 .processor_specifier
                 .as_ref()

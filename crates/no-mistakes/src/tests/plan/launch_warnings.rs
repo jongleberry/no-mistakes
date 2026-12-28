@@ -49,6 +49,58 @@ pub(super) fn names(root: &Path, graph: &DepGraph, plan: &mut TestPlan) {
     plan.warnings.extend(warnings);
 }
 
+pub(super) fn graph_warnings(
+    prepared: &crate::tests::prepared_plan::PreparedTestPlanRequest,
+    args: &super::PlanArgs,
+    plan: &mut TestPlan,
+) -> anyhow::Result<()> {
+    let (graph, json_assets) = prepared.graph_with_json_assets()?;
+    if crate::tests::prepared_plan::javascript_dependency_framework(args.framework) {
+        json_assets.narrow_plan(&prepared.root, graph, plan);
+        extend(&prepared.root, graph, plan);
+        names(&prepared.root, graph, plan);
+    }
+    if graph.route_omissions().is_empty() {
+        return Ok(());
+    }
+    let reached: std::collections::HashSet<_> = plan
+        .selected_tests
+        .iter()
+        .flat_map(|test| &test.reasons)
+        .flat_map(|reason| &reason.path)
+        .map(|node| node.as_str())
+        .chain(plan.changed_files.iter().map(String::as_str))
+        .map(|file| file.split('#').next().unwrap_or_default())
+        .collect();
+    for gap in graph.route_omissions() {
+        if gap.affected_files.is_empty()
+            || reached.contains(gap.file.as_str())
+            || gap
+                .affected_files
+                .iter()
+                .any(|file| reached.contains(file.as_str()))
+        {
+            plan.warnings.push(Warning {
+                r#type: crate::tests::unresolved_config::warning_type(
+                    TsConfigDiagnosticKind::OmittedServerRoute,
+                )
+                .into(),
+                message: if gap.affected_files.is_empty() {
+                    gap.message.clone()
+                } else {
+                    format!(
+                        "The test plan includes possible client links. {}",
+                        gap.message
+                    )
+                },
+                file: gap.file.clone(),
+                line: Some(gap.line as u32),
+            });
+        }
+    }
+    Ok(())
+}
+
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "launch_warnings_tests.rs"]
 mod launch_warnings_tests;

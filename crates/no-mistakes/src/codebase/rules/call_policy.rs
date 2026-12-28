@@ -8,17 +8,21 @@ mod shared;
 
 pub(crate) use argument_scope::{argument_facts_covered, requires_arguments};
 pub use argument_scope::{configure_argument_facts, ArgumentFactScope};
-pub(crate) use shared::{expand_roots, root_options, SharedRoots};
+pub(crate) use shared::root_options;
+#[doc(hidden)]
+pub use shared::{expand_roots, SharedRoots};
 
-pub(crate) use crate::codebase::dependencies::graph::site_source_node;
+#[doc(hidden)]
+pub use crate::codebase::dependencies::graph::site_source_node;
 use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::codebase::ts_source::module_facts::arguments::ArgumentValues;
 use crate::config::v2::NoMistakesConfig;
 
 pub(crate) const FORBIDDEN_CALLS_RULE_ID: &str = "forbidden-calls";
-pub(crate) use no_mistakes_rules_testing::test_no_live_repository_scan::RULE_ID as TEST_NO_LIVE_REPOSITORY_SCAN_RULE_ID;
+pub(crate) use no_mistakes_testing_engine::ids::TEST_NO_LIVE_REPOSITORY_SCAN as TEST_NO_LIVE_REPOSITORY_SCAN_RULE_ID;
 
-pub(crate) fn call_argument_values(facts: &TsFileFacts, offset: u32) -> Option<&ArgumentValues> {
+#[doc(hidden)]
+pub fn call_argument_values(facts: &TsFileFacts, offset: u32) -> Option<&ArgumentValues> {
     // Recovered syntax and failed semantic ownership cannot prove a predicate.
     if facts.operational_error.is_some() || facts.parse_error.is_some() || facts.fatal_parse_error {
         return None;

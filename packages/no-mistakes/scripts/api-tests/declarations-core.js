@@ -198,3 +198,8 @@ test("query annotation configuration exposes the unknown SQL policy", () => {
     /export \* from "\.\/postgres-query-annotation-types";/,
   );
 });
+
+test("test-no-retries exposes the cap used for Bun defaults", () => {
+  const declaration = readFileSync(join(packageRoot, "test-reliability-types.d.ts"), "utf8");
+  assert.match(declaration, /export interface TestNoRetriesOptions \{[^}]*maxRetries\?: number;/);
+});

@@ -29,6 +29,44 @@ pub struct ProjectReport {
 }
 
 impl ProjectReport {
+    pub fn warn_diagnostics(&self, files: &[String]) {
+        self.warn_selected(files, false);
+    }
+
+    pub fn warn_routes(&self, root: &std::path::Path, files: &[String]) {
+        // Absolute files retain their original spelling alongside the relative one.
+        let has_url = files.iter().any(|name| {
+            let path = std::path::Path::new(name);
+            name.starts_with('/')
+                && (!path.starts_with(root)
+                    || path.extension().is_none()
+                    || self.routes.iter().any(|route| route.route == *name))
+        });
+        self.warn_selected(files, has_url);
+    }
+
+    fn warn_selected(&self, files: &[String], has_url: bool) {
+        let filters: HashSet<_> = files.iter().map(String::as_str).collect();
+        for diagnostic in &self.diagnostics {
+            if filters.is_empty()
+                || (has_url
+                    && (!diagnostic.affected_files.is_empty()
+                        || diagnostic.message
+                            == crate::server_routes::types::Diagnostic::UNKNOWN_AUTOLOAD))
+                || filters.contains(diagnostic.file.as_str())
+                || diagnostic
+                    .affected_files
+                    .iter()
+                    .any(|file| filters.contains(file.as_str()))
+            {
+                eprintln!(
+                    "warning: {}:{}: {}",
+                    diagnostic.file, diagnostic.line, diagnostic.message
+                );
+            }
+        }
+    }
+
     pub fn resolve_roots(
         &self,
         root: &std::path::Path,
@@ -66,6 +104,21 @@ impl ProjectReport {
 pub(super) fn mount_evidence(routes: &FileFacts) -> FileFacts {
     FileFacts {
         evidence_only: true,
+        plugin_wrappers: routes.plugin_wrappers.clone(),
+        plugin_scopes: routes.plugin_scopes.clone(),
+        plugin_functions: routes.plugin_functions.clone(),
+        plugin_stars: routes.plugin_stars.clone(),
+        register_callbacks: routes.register_callbacks.clone(),
+        autoloads: routes.autoloads.clone(),
+        plugin_mounts: routes.plugin_mounts.clone(),
+        plugin_scope: routes.plugin_scope,
+        plugin_enabled: routes.plugin_enabled.clone(),
+        plugin_name: routes.plugin_name.clone(),
+        plugin_assignments: routes.plugin_assignments.clone(),
+        plugin_receiver: routes.plugin_receiver.clone(),
+        plugin_prefixes: routes.plugin_prefixes.clone(),
+        commonjs_middleware: routes.commonjs_middleware,
+        commonjs_forwards: routes.commonjs_forwards.clone(),
         express_factories: routes.express_factories.clone(),
         express_mounts: routes.express_mounts.clone(),
         commonjs_mounts: routes.commonjs_mounts.clone(),

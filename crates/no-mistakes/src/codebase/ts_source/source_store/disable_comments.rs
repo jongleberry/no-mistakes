@@ -120,7 +120,8 @@ impl SourceStore {
         });
     }
 
-    pub(crate) fn suppressions_for_path(&self, path: &Path) -> Option<SharedDisableComments> {
+    #[doc(hidden)]
+    pub fn suppressions_for_path(&self, path: &Path) -> Option<Arc<SourceDisableComments>> {
         let normalized = super::super::normalize_discovery_path(path);
         let slots = self.disable_comments.get_or_init(DashMap::new);
         let slot = once_lock_slot(slots, normalized.clone());

@@ -33,7 +33,10 @@ pub struct FileNavigation {
     pub(super) module_variables: Vec<VariableId>,
     /// The class or type a declaration names, for a value nothing else proves.
     pub(super) variable_types: Vec<(VariableId, ExprId)>,
-    /// The line of each `goto` call, sorted by call.
+    pub(super) has_goto: bool,
+    /// Callee spellings survive binding resolution for project-specific helper names.
+    pub(super) callees: Vec<(ExprId, Text)>,
+    /// The line of each potential navigation, sorted by call.
     pub(super) lines: Vec<(ExprId, u32)>,
     pub(super) exports: Vec<(Text, ExprId)>,
     pub(super) star_exports: Vec<Text>,
@@ -141,7 +144,7 @@ pub(super) enum MemberKind {
 
 impl FileNavigation {
     pub fn has_goto(&self) -> bool {
-        !self.lines.is_empty()
+        self.has_goto
     }
 
     pub(super) fn text(&self, text: Text) -> &str {

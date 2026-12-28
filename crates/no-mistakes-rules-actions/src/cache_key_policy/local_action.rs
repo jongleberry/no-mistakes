@@ -69,11 +69,13 @@ fn trimmed_id(step: &Step) -> Option<&str> {
 
 pub fn local_action_dir(uses: &str) -> Option<&str> {
     let uses = uses.trim().trim_matches(['"', '\'']);
-    let rel = uses.strip_prefix("./")?.trim_start_matches('/');
-    if rel.is_empty()
-        || rel
-            .split('/')
-            .any(|part| part.is_empty() || part == "." || part == "..")
+    let rel = uses.strip_prefix("./")?.trim_matches('/');
+    if rel == "." || rel.is_empty() {
+        return Some("");
+    }
+    if rel
+        .split('/')
+        .any(|part| part.is_empty() || part == "." || part == "..")
     {
         return None;
     }

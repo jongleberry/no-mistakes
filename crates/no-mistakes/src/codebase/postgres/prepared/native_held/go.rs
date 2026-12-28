@@ -38,9 +38,10 @@ pub(super) struct GoCtx<'a> {
     uses_driver: bool,
     pub(super) pool_pkgs: Vec<String>,
     /// The structs of this file, which hide those another build of the package declares.
-    pub(super) structs: package::StructFields,
-    pub(super) package_structs: Rc<package::StructFields>,
+    structs: package::StructFields,
+    package_structs: Rc<package::StructFields>,
     pub(super) concrete_structs: Rc<BTreeSet<String>>,
+    begin_results: Rc<BTreeMap<String, BindingKind>>,
     pub(super) results: BTreeMap<String, Vec<BindingKind>>,
     /// The names that some checkout in the file sets to its error.
     pub(super) checkout_errors: BTreeSet<String>,
@@ -57,6 +58,7 @@ impl<'a> GoCtx<'a> {
             structs: BTreeMap::new(),
             package_structs: Rc::default(),
             concrete_structs: Rc::default(),
+            begin_results: Rc::default(),
             results: BTreeMap::new(),
             checkout_errors: BTreeSet::new(),
             handoffs: Handoffs::default(),
@@ -115,7 +117,6 @@ pub(super) fn extract(source: &str) -> Result<ModuleIr, String> {
 }
 
 fn extract_module(root: Node<'_>, mut ctx: GoCtx<'_>, init: Vec<StmtIr>) -> ModuleIr {
-    receivers::collect_results(root, &mut ctx);
     ctx.checkout_errors = failed_checkouts::collect_errors(root, &ctx);
     let mut funcs = Vec::new();
     let mut cursor = root.walk();

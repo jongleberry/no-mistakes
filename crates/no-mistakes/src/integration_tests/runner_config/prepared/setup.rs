@@ -47,7 +47,8 @@ pub(crate) fn prepare_with_catalog_and_sources(
     )
 }
 
-pub(crate) fn prepare_dynamic_configs(
+#[doc(hidden)]
+pub fn prepare_dynamic_configs(
     root: &Path,
     config: &NoMistakesConfig,
     visible_paths: &[PathBuf],

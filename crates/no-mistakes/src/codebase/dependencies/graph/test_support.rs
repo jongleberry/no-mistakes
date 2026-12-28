@@ -1,5 +1,4 @@
 use super::*;
-use std::collections::HashMap;
 use std::path::PathBuf;
 pub(crate) fn merge_import_target(
     map: &mut ImportTargetMap,
@@ -20,35 +19,9 @@ mod playwright;
 
 pub(crate) use edge_maps::add_distinct_worker_file_edges;
 pub(super) use edge_maps::add_queue_edges;
-use edge_maps::edge_index_from_test_maps;
 pub(super) use playwright::{collect_playwright_route_edges, run_playwright_selector_analysis};
 
-/// Construct a graph directly from pre-built maps for tests.
-pub(crate) fn from_raw_maps(
-    root: PathBuf,
-    forward: HashMap<PathBuf, Vec<PathBuf>>,
-    reverse: HashMap<PathBuf, Vec<PathBuf>>,
-) -> DepGraph {
-    from_typed_maps(root, import_edges(forward), import_edges(reverse))
-}
-
-fn import_edges(paths: HashMap<PathBuf, Vec<PathBuf>>) -> EdgeMap {
-    paths
-        .into_iter()
-        .map(|(file, targets)| {
-            let imports = targets
-                .into_iter()
-                .map(|target| (NodeId::file(target), EdgeKind::Import))
-                .collect();
-            (NodeId::file(file), imports)
-        })
-        .collect()
-}
-
-/// Construct a graph directly from typed edge maps for tests that need non-File nodes.
-pub(crate) fn from_typed_maps(root: PathBuf, forward: EdgeMap, reverse: EdgeMap) -> DepGraph {
-    DepGraph::from_edge_index(root, edge_index_from_test_maps(forward, reverse))
-}
+pub(crate) use super::{from_raw_maps, from_typed_maps};
 impl DepGraph {
     pub(crate) fn without_class_ancestry_metadata(mut self) -> Self {
         self.class_ancestry = Default::default();
@@ -113,6 +86,7 @@ pub(super) fn collect_swift_edges(
     };
     collect_swift_edges_with_facts(
         SwiftEdgeInputs {
+            route_projection: Default::default(),
             root,
             tsconfig,
             tsconfig_catalog: None,

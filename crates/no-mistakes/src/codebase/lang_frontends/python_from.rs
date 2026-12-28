@@ -1,4 +1,20 @@
 impl Reader<'_> {
+    fn plain_import(&mut self, import: &ruff_python_ast::StmtImport) {
+        for alias in &import.names {
+            let name = alias.name.as_str();
+            let local = alias.asname.as_ref().map_or(name, |a| a.as_str());
+            self.file
+                .import(name.to_owned(), alias.asname.as_ref(), true);
+            self.bind(local, Some(name.to_owned()));
+            if alias.asname.is_none() {
+                if let Some((top, _)) = name.split_once('.') {
+                    self.bind(top, Some(top.to_owned()));
+                    self.file.prefixes.insert(top.to_owned());
+                }
+            }
+        }
+    }
+
     fn from(&mut self, import: &StmtImportFrom) {
         let mut module = import
             .module
@@ -11,6 +27,9 @@ impl Reader<'_> {
                 return;
             };
             module = prefix_package(self.package, target);
+            self.file
+                .relative_modules
+                .insert(import.start().to_u32(), module.clone());
             if import.module.is_none() {
                 self.file.relative.insert(module.clone());
             }

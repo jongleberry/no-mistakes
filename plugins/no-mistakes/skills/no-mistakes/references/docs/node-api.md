@@ -329,7 +329,7 @@ A function rejects an option that it does not read. The error names the option
 and lists the accepted ones:
 
 ```text
-invalid options JSON: unknown field `depth` for `serverRouteList`, expected one of `config`, `files`, `filters`, `root`, `roots`, `tsconfig`
+invalid options JSON: unknown field `depth` for `serverRouteList`, expected one of `config`, `files`, `filters`, `includeDiagnostics`, `root`, `roots`, `tsconfig`
 ```
 
 These functions share option names, but each reads only its own. Every function
@@ -347,9 +347,12 @@ it.
 | --- | --- | --- |
 | `queues`, `serverRoutes` | `ProjectOptions` | `root`, `tsconfig`, `config`, `filters` |
 | `queueCheck` | `QueueCheckOptions` | those of `queues`, `includeDiagnostics` |
-| `serverRouteList`, `serverContracts` | `ServerRouteListOptions`, `ServerContractsOptions` | those of `queues`, `files`, `roots` |
-| `queueEdges`, `serverRouteEdges` | `QueueEdgesOptions`, `ServerRouteEdgesOptions` | those of `queues`, `files`, `roots`, `depth` |
-| `queueRelated`, `serverRouteRelated` | `QueueRelatedOptions`, `ServerRouteRelatedOptions` | those of `queues`, `files`, `roots`, `direction` |
+| `serverRouteList` | `ServerRouteListOptions & ServerRouteDiagnosticsOptions` | those of `queues`, `files`, `roots`, `includeDiagnostics` |
+| `serverContracts` | `ServerContractsOptions` | those of `queues`, `files`, `roots` |
+| `queueEdges` | `QueueEdgesOptions` | those of `queues`, `files`, `roots`, `depth` |
+| `serverRouteEdges` | `ServerRouteEdgesOptions & ServerRouteDiagnosticsOptions` | those of `queues`, `files`, `roots`, `depth`, `includeDiagnostics` |
+| `queueRelated` | `QueueRelatedOptions` | those of `queues`, `files`, `roots`, `direction` |
+| `serverRouteRelated` | `ServerRouteRelatedOptions & ServerRouteDiagnosticsOptions` | those of `queues`, `files`, `roots`, `direction`, `includeDiagnostics` |
 | `reactAnalyze` | `ReactAnalyzeOptions` | `root`, `tsconfig`, `config`, `targets`, `files`, `includeDiagnostics` |
 | `reactCheck` | `ReactCheckOptions` | those of `reactAnalyze`, `assertNoFetch` |
 | `reactUsages` | `ReactUsagesOptions` | `root`, `tsconfig`, `config`, `targets`, `files`, `target`, `include` |
@@ -358,9 +361,9 @@ it.
 | `playwrightEdges` | `PlaywrightOptions` | `root`, `config`, `playwrightConfig`, `project`, `app`, `assertConditionalTests`, `allowSkippedTests` |
 | `playwrightCheck` | `PlaywrightCheckOptions` | those of `playwrightEdges`, `assertUniqueTestIds`, `assertUniqueHtmlIds` |
 | `playwrightTests`, `playwrightRelated` | `PlaywrightTestsOptions`, `PlaywrightRelatedOptions` | those of `playwrightEdges`, `files` |
-| `infraResourceRefs` | `InfraResourceRefsOptions` | `root`, `config`, `address` |
+| `infraResourceRefs` | `InfraResourceRefsOptions` | `root`, `config`, `address`, `includeSkipped` |
 | `infraOutputs` | `InfraOutputsOptions` | `root`, `config`, `moduleDir` |
-| `infraTestFor` | `InfraTestForOptions` | `root`, `config`, `tfFile` |
+| `infraTestFor` | `InfraTestForOptions` | `root`, `config`, `tfFile`, `includeSkipped` |
 | `symbols` in list mode | `SymbolsListOptions` | `root`, `tsconfig`, `files`, `mode`, `kinds`, `include`; `config` (no effect) |
 | `symbols` in signature-impact mode | `SymbolsSignatureImpactOptions` | `root`, `tsconfig`, `config`, `files`, `mode`, `symbol` |
 
@@ -796,7 +799,9 @@ client literals for configured Python, Go, Rust, Rails, PHP, Java, Kotlin,
 Elixir, and .NET packages. Root-relative paths and literal HTTP(S) URLs on
 loopback hosts create `http` edges to matching routes across configured
 languages. `serverRouteEdges` reports those same literals as `client-call`.
-Computed URLs and URLs on other hosts produce no edge. Both entrypoints are the async functions the CLI JSON commands
+Python f-strings such as `requests.get(f"/users/{uid}")` also link when the
+client and local path are known. Calls using `.format()`, `%` or `+` retain possible local routes. URLs on external
+hosts produce no edge. Both entrypoints are the async functions the CLI JSON commands
 call.
 `symbols`, `deadExports`, and `callSites` return the same JSON rows as the
 CLI for a configured Swift, .NET, Python, Go, Rust, Rails, PHP, Java, Kotlin,
@@ -1012,9 +1017,9 @@ TypeScript `@deprecated` annotation.
 | `queueRelated` | `queueRelated(options)` accepts `QueueRelatedOptions` with at least one file or queue node in `files` |
 | `queues` | `queues(options)` |
 | `serverContracts` | `serverContracts(options)` |
-| `serverRouteEdges` | `serverRouteEdges(options)` |
-| `serverRouteList` | `serverRouteList(options)` returns `ServerRoute[]`, the same row type present in `serverRoutes()`. |
-| `serverRouteRelated` | `serverRouteRelated(options)` |
+| `serverRouteEdges` | `serverRouteEdges(options)` returns `GraphEdge[]` or, with `includeDiagnostics: true`, `{ edges, diagnostics }`. |
+| `serverRouteList` | `serverRouteList(options)` returns `ServerRoute[]` or, with `includeDiagnostics: true`, `{ routes, diagnostics }`. Each `ServerRouteDiagnostic` has `severity`, `file`, `line` and `message`. The same option works on each route view in `analyzeProject`. |
+| `serverRouteRelated` | `serverRouteRelated(options)` returns `GraphEdge[]` or, with `includeDiagnostics: true`, `{ edges, diagnostics }`. |
 | `serverRoutes` | `serverRoutes(options)` and `serverRouteList(options)` include static Laravel resource forms and Phoenix `resources` macros; Remix file-based routes appear when a `type: remix` project is configured |
 | `testsAudit` | `testsAudit(options)` |
 | `testsGraph` | `testsGraph(options)` |

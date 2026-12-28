@@ -1,13 +1,16 @@
 "use strict";
+const {
+  VI_MODULES,
+  EXPECT_MODULES,
+  TEST_MODULES: MESSAGE_MODULES,
+  BUN,
+} = require("./test-modules");
 
 const { unwrapSequence } = require("./async-ast");
 const { staticImportSource } = require("./async-target-bindings");
 const { requireSource } = require("./async-target-sources");
 const { literalString } = require("./module-mock-helpers");
 const { resolveVariable } = require("./test-no-shared-state-aliases");
-
-const EXPECT_MODULES = new Set(["vitest", "@jest/globals"]);
-const MESSAGE_MODULES = new Set([...EXPECT_MODULES, "@playwright/test"]);
 
 function propertyName(node) {
   if (!node) return null;
@@ -69,7 +72,7 @@ function isNamespace(node, context, seen, modules = null) {
     }
     if (def.node.type !== "ImportDefaultSpecifier") {
       const imported = def.node.imported;
-      return source === "vitest" && (imported?.name ?? imported?.value) === "default";
+      return VI_MODULES.has(source) && (imported?.name ?? imported?.value) === "default";
     }
     return !modules
       ? source === "@playwright/test" || EXPECT_MODULES.has(source)
@@ -104,10 +107,12 @@ function isExpectCallee(node, context, seen = new Set(), modules = null, mode = 
   }
   if (callee?.type !== "Identifier" || seen.has(callee.name)) return false;
   const variable = resolveVariable(callee, context);
-  if (!variable || variable.defs.length === 0) return callee.name === "expect";
+  if (!variable || variable.defs.length === 0)
+    return mode.allowGlobal !== false && callee.name === "expect";
   if (variable.defs.length !== 1) return false;
   const def = variable.defs[0];
   if (def.type === "Parameter") return false;
+  if (def.parent?.source?.value === BUN && !staticImportSource(def)) return false;
   if (isExpectBinding(def, modules)) return true;
   if (!modules && callee.name === "expect" && !isNestedBinding(variable)) return true;
   if (def.type !== "Variable" || def.node?.parent?.kind !== "const" || !def.node.init) return false;

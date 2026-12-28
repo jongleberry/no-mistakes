@@ -83,7 +83,8 @@ impl DepGraph {
         self.import_sources_with_projection(roots, max_depth, None)
     }
 
-    pub(crate) fn import_sources_with_projection(
+    #[doc(hidden)]
+    pub fn import_sources_with_projection(
         &self,
         roots: &[NodeId],
         max_depth: Option<usize>,

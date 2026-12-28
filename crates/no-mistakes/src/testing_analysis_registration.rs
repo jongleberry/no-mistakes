@@ -1,7 +1,8 @@
+use crate::codebase::rules::rule_set;
 use crate::codebase::rules::{
     coverage_producer_assertion_owner, test_no_live_repository_scan,
     test_no_unmocked_dynamic_imports::{self, config as dynamic_config},
-    test_reliability, vitest_default_excludes, vitest_project_policy,
+    vitest_default_excludes, vitest_project_policy,
 };
 use crate::codebase::test_discovery::traversal;
 use crate::codebase::testing_analysis::{
@@ -21,10 +22,22 @@ static TESTING_HOOKS: Hooks = Hooks {
     needs_vitest_configs: dynamic_config::needs_vitest_configs,
     jest_config_paths: dynamic_config::jest_config_paths,
     vitest_roots_configured: test_no_live_repository_scan::vitest_roots_configured,
-    collect_reliability: test_reliability::ast::collect,
-    collect_fixture_initializers: test_reliability::ast::fixture_initializers,
-    has_local_project_list_exports: test_reliability::ast::has_local_project_list_exports,
-    collect_exported_project_lists: test_reliability::ast::collect_exported_project_lists,
+    collect_reliability: |demand, source, program, semantic| {
+        (rule_set::testing().test_reliability.collect_reliability)(demand, source, program, semantic)
+    },
+    collect_fixture_initializers:
+        no_mistakes_testing_engine::test_reliability::playwright_provenance_ast::fixture_initializers,
+    has_local_project_list_exports: |program| {
+        (rule_set::testing().test_reliability.has_local_project_list_exports)(program)
+    },
+    collect_exported_project_lists: |source, program, semantic| {
+        (rule_set::testing().test_reliability.collect_exported_project_lists)(
+            source, program, semantic,
+        )
+    },
+    collect_test_bodies: |semantic, source, tokens| {
+        (rule_set::testing().test_no_duplicate_bodies.collect_test_bodies)(semantic, source, tokens)
+    },
     has_vitest_candidate_exports: vitest_default_excludes::has_candidate_exports,
     collect_vitest_excludes: vitest_default_excludes::collect_prepared,
     vitest_policy_rule_id: vitest_project_policy::RULE_ID,

@@ -12,6 +12,7 @@ mod exports;
 pub(super) struct Names {
     pub(super) targets: BTreeSet<StringTarget>,
     pub(super) routes: Vec<super::super::http_evidence::NativeRouteFact>,
+    flow: PatchFlow,
     mock_args: BTreeMap<u32, MockArgs>,
     alias_guards: BTreeMap<String, Vec<StarGuard>>,
     unreadable_paths: Vec<(Router, usize, String)>,
@@ -25,6 +26,7 @@ pub(super) struct Names {
     classes: Vec<String>,
     nested: BTreeSet<String>,
     attributes: Vec<Attribute>,
+    factories: BTreeSet<String>,
     aliases: BTreeMap<String, String>,
     imports: BTreeSet<String>,
     absolute: BTreeSet<String>,
@@ -40,6 +42,7 @@ pub(super) struct Names {
     newlines: Vec<usize>,
     prefixes: BTreeSet<String>,
     relative: BTreeSet<String>,
+    pub(super) relative_modules: BTreeMap<u32, String>,
 }
 
 impl Names {
@@ -61,18 +64,13 @@ pub(super) fn link(
     facts: &mut LangFactMap,
     names: &BTreeMap<PathBuf, Names>,
     modules: &Modules,
+    active: &Receivers<'_>,
     gaps: &mut Vec<(PathBuf, String)>,
 ) {
     exports::gaps(facts, names, modules, gaps);
     for (source, scope) in names {
         link_routes(facts, names, modules, source, scope, gaps);
-        gaps.extend(
-            scope
-                .gaps
-                .iter()
-                .filter(|gap| gap.visible(modules, names, source))
-                .map(|gap| (source.clone(), gap.value.clone())),
-        );
+        scope.patch_gaps(source, modules, names, facts, active, gaps);
         link_tasks(facts, names, modules, source, scope);
         let imports = scope.lines.iter().map(|((module, name), line)| {
             (source, name, std::slice::from_ref(module), *line, false)
@@ -84,20 +82,15 @@ pub(super) fn link(
         let ordinary = imports
             .chain(loads)
             .filter_map(|(from, name, providers, line, star)| {
-                if !facts.files[source].references.contains(name) {
-                    return None;
-                }
                 Some((
                     declaration(facts, names, modules, from, providers, name, star)?,
                     line,
                 ))
             });
-        let attributes = scope.attributes.iter().filter_map(|attr| {
-            if !facts.files[source].references.contains(&attr.name) {
-                return None;
-            }
-            Some((attr.resolve(facts, modules, names, source)?, attr.line))
-        });
+        let attributes = scope
+            .attributes
+            .iter()
+            .filter_map(|attr| Some((attr.resolve(facts, modules, names, source)?, attr.line)));
         let resolved: Vec<_> = ordinary.chain(attributes).collect();
         for ((target, original), line) in resolved {
             if source == &target {
@@ -195,4 +188,5 @@ include!("python_modules.rs");
 include!("python_imported_routes.rs");
 
 include!("python_string_targets.rs");
+include!("python_patch_flow.rs");
 include!("python_tasks.rs");

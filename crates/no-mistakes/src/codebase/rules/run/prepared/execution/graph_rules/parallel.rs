@@ -1,5 +1,5 @@
 //! Two adjacent read-only consumers of the prepared call graph.
-use super::{collect_application, Baselines, GraphRuleRequest, OnceLock, ProjectedGraph, Result};
+use super::{collect_application, GraphRuleRequest, OnceLock, ProjectedGraph, Result};
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_outcome::{check_application_key, Prerequisite};
 use crate::codebase::rules::query_reached_per_item::RULE_ID as QUERY;
@@ -53,7 +53,7 @@ pub(super) fn collect(
                 ..*request
             },
             Some(session),
-            &mut Baselines::default(),
+            &mut None,
             &mut output,
             projection,
         )?;

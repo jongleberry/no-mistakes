@@ -1,0 +1,243 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "extra_value": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "types.mts",
+          "line": 1,
+          "message": "ChoicePlus contains `done` but expected does not",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type State = 'new' | 'ready'",
+          "target": "done"
+        },
+        {
+          "file": "types.mts",
+          "line": 1,
+          "message": "CombinedPlus contains `done` but expected does not",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type State = 'new' | 'ready'",
+          "target": "done"
+        },
+        {
+          "file": "types.mts",
+          "line": 1,
+          "message": "ContainerPlus contains `done` but expected does not",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type State = 'new' | 'ready'",
+          "target": "done"
+        },
+        {
+          "file": "types.mts",
+          "line": 1,
+          "message": "TicketPlus contains `done` but expected does not",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type State = 'new' | 'ready'",
+          "target": "done"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "matching": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unsupported": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "types.mts",
+          "line": 14,
+          "message": "`Broad.state` is unanalyzable: missing or unsupported property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Broad = { state: string | null }",
+          "target": "Broad"
+        },
+        {
+          "file": "types.mts",
+          "line": 15,
+          "message": "`Unknown.state` is unanalyzable: missing or unsupported property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Unknown = { state: 'new' | Missing | null }",
+          "target": "Unknown"
+        },
+        {
+          "file": "types.mts",
+          "line": 16,
+          "message": "`Empty.state` is unanalyzable: missing or unsupported property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Empty = { state: null }",
+          "target": "Empty"
+        },
+        {
+          "file": "types.mts",
+          "line": 17,
+          "message": "`Conflict.state` is unanalyzable: declare the required property in exactly one intersection member and use only statically known object types. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Conflict = Combined & { state: 'done' }",
+          "target": "Conflict"
+        },
+        {
+          "file": "types.mts",
+          "line": 18,
+          "message": "`Duplicate.state` is unanalyzable: declare the required property in exactly one intersection member and use only statically known object types. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Duplicate = Combined & Combined",
+          "target": "Duplicate"
+        },
+        {
+          "file": "types.mts",
+          "line": 19,
+          "message": "`Opaque.state` is unanalyzable: missing or unsupported property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Opaque = Combined & Missing",
+          "target": "Opaque"
+        },
+        {
+          "file": "types.mts",
+          "line": 2,
+          "message": "`Ticket.state` is unanalyzable: missing or unsupported property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Ticket = { state: 'new' | 'ready' | null }",
+          "target": "Ticket"
+        },
+        {
+          "file": "types.mts",
+          "line": 20,
+          "message": "`Ambiguous.state` is unanalyzable: select exactly one branch with variant: {property: kind, value: issue} and a unique required string literal tag. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Ambiguous = { kind: 'issue'; state: 'new' } | { kind: 'issue'; state: 'other' }",
+          "target": "Ambiguous"
+        },
+        {
+          "file": "types.mts",
+          "line": 21,
+          "message": "`Uncertain.state` is unanalyzable: select exactly one branch with variant: {property: kind, value: issue} and a unique required string literal tag. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Uncertain = { kind: string; state: 'other' } | Note",
+          "target": "Uncertain"
+        },
+        {
+          "file": "types.mts",
+          "line": 24,
+          "message": "`Loop.state` is unanalyzable: declare the required property in exactly one intersection member and use only statically known object types. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Loop = Loop & { state: 'new' | 'ready' }",
+          "target": "Loop"
+        },
+        {
+          "file": "types.mts",
+          "line": 25,
+          "message": "`Wrong.state.[].value` is unanalyzable: use [] for each array element, for example tickets.[].state. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Wrong = { state: 'new' | 'ready' }",
+          "target": "Wrong"
+        },
+        {
+          "file": "types.mts",
+          "line": 26,
+          "message": "`Tagless.state` is unanalyzable: select exactly one branch with variant: {property: kind, value: issue} and a unique required string literal tag. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Tagless = { state: 'ready' } | Note",
+          "target": "Tagless"
+        },
+        {
+          "file": "types.mts",
+          "line": 27,
+          "message": "`MissingTag.state` is unanalyzable: select exactly one branch with variant: {property: kind, value: issue} and a unique required string literal tag. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type MissingTag = { kind: 'other'; state: 'new' } | Note",
+          "target": "MissingTag"
+        },
+        {
+          "file": "types.mts",
+          "line": 28,
+          "message": "`Misplaced.state` is unanalyzable: select exactly one branch with variant: {property: kind, value: issue} and a unique required string literal tag. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Misplaced = { kind: 'issue'; state: 'new' }",
+          "target": "Misplaced"
+        },
+        {
+          "file": "types.mts",
+          "line": 29,
+          "message": "`Shadow.state` is unanalyzable: missing or unsupported property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Shadow = { state: 'new' } & { state(): string }",
+          "target": "Shadow"
+        },
+        {
+          "file": "types.mts",
+          "line": 30,
+          "message": "`Indexed.state` is unanalyzable: missing or unsupported property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Indexed = { state: 'new' } & { [field: string]: 'other' }",
+          "target": "Indexed"
+        },
+        {
+          "file": "types.mts",
+          "line": 31,
+          "message": "`Qualified.state` is unanalyzable: missing or unsupported property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Qualified = Imported.Data & { state: 'new' }",
+          "target": "Qualified"
+        },
+        {
+          "file": "types.mts",
+          "line": 32,
+          "message": "`Generic.state` is unanalyzable: missing or unsupported property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Generic = Other<string> & { state: 'new' }",
+          "target": "Generic"
+        },
+        {
+          "file": "types.mts",
+          "line": 6,
+          "message": "`Choice.state` is unanalyzable: select exactly one branch with variant: {property: kind, value: issue} and a unique required string literal tag. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Choice = { kind: 'issue'; state: 'new' | 'ready' } | Note",
+          "target": "Choice"
+        },
+        {
+          "file": "types.mts",
+          "line": 7,
+          "message": "`Container.tickets.state` is unanalyzable: use [] for each array element, for example tickets.[].state. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Container = { tickets: { state: 'new' | 'ready' }[] }",
+          "target": "Container"
+        },
+        {
+          "file": "types.mts",
+          "line": 7,
+          "message": "`Container.tickets` is unanalyzable: use [] for each array element, for example tickets.[].state. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Container = { tickets: { state: 'new' | 'ready' }[] }",
+          "target": "Container"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

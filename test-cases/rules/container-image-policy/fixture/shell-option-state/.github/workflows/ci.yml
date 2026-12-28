@@ -1,0 +1,23 @@
+name: Runtime shell options
+on: push
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - shell: bash
+        run: |
+          set +e
+          docker build -t registry.example.test/errexit-open:1 .
+          docker run registry.example.test/errexit-open:1
+          set -e
+          docker build -t registry.example.test/errexit-restored:1 .
+          docker run registry.example.test/errexit-restored:1
+          (set +e)
+          docker build -t registry.example.test/after-errexit-subshell:1 .
+          docker run registry.example.test/after-errexit-subshell:1
+          sh -c 'set +e'
+          docker build -t registry.example.test/after-nested-errexit:1 .
+          docker run registry.example.test/after-nested-errexit:1
+          set -n | cat
+          docker build -t registry.example.test/after-isolated-noexec:1 .
+          docker run registry.example.test/after-isolated-noexec:1

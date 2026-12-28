@@ -31,7 +31,7 @@ pub(super) fn prepare(
                 .default_export
                 .iter()
                 .chain(&excludes.test_literals)
-                .flat_map(move |array| array.imports.iter().map(move |import| (path, import)))
+                .flat_map(move |array| array.imports().map(move |import| (path, import)))
         })
         .collect();
     if imports.is_empty() {
@@ -67,7 +67,7 @@ pub(super) fn prepare(
     );
     for (from, import, target) in imports {
         let exports = helpers.get(&target).or_else(|| facts.get(&target));
-        let Some(globs) = exports
+        let Some(export) = exports
             .filter(|facts| facts.parse_error.is_none())
             .and_then(|facts| facts.vitest_default_excludes.exports.get(&import.name))
         else {
@@ -76,7 +76,7 @@ pub(super) fn prepare(
         spreads
             .entry(from.clone())
             .or_default()
-            .insert(import.clone(), globs.clone());
+            .insert(import.clone(), export.clone());
     }
     // The SQL proof must reuse these helper programs, including failed reads.
     if demand.postgres_importer_evidence {

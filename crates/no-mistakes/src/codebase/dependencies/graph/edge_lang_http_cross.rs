@@ -23,6 +23,7 @@ fn collect_native_to_ts_http_edges(
     use crate::codebase::ts_routes::matcher;
 
     let ts_routes = swift_typed_route_defs(&SwiftRouteDefInputs {
+        route_projection: inputs.route_projection.clone(),
         root: inputs.root,
         tsconfig: inputs.tsconfig,
         tsconfig_catalog: inputs.tsconfig_catalog,
@@ -31,6 +32,11 @@ fn collect_native_to_ts_http_edges(
         ts_facts,
         session,
     });
+    if inputs.route_projection.incomplete() {
+        for caller in native_files.iter().filter(|file| !file.call_facts.is_empty()) {
+            inputs.route_projection.client(caller.path, EdgeKind::HttpCall);
+        }
+    }
     if ts_routes.is_empty() {
         return Vec::new();
     }
@@ -80,7 +86,7 @@ fn collect_ts_to_native_http_edges(
                 (
                     file.path,
                     r.method.as_str(),
-                    normalize_route_pattern(&r.path),
+                    normalize_route_pattern(&r.matching_path(file.routes)),
                     r.implicit_head,
                 )
             })
@@ -138,7 +144,7 @@ fn collect_native_route_defs(
             for file in map.files.values().filter(|f| route_file_allowed(root, &f.path, options)) {
                 let projected = mounted_routes(root, file, map, options);
                 let file = projected.as_ref().unwrap_or(file);
-                defs.extend(file.routes.iter().map(|r| (file.path.clone(), normalize_route_pattern(&r.path))));
+                defs.extend(file.routes.iter().map(|r| (file.path.clone(), normalize_route_pattern(&r.matching_path(&file.route_handlers)))));
             }
         }
     }

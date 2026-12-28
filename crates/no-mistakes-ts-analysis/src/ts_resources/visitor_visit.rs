@@ -165,6 +165,7 @@ impl<'a> Visit<'a> for ResourceVisitor<'a> {
                 .and_then(|method| method.as_str());
             self.mock_candidate = matches!(method, Some("mock" | "doMock"));
         }
+        self.record_import_meta_resolve(call);
         self.record_call(call);
         walk::walk_call_expression(self, call);
     }

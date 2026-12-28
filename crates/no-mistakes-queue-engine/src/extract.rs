@@ -137,7 +137,6 @@ fn extract_queue_facts<'a>(
         active_processor: None,
         current_case: None,
         entry_guard: None,
-        dispatch_fallback: true,
         sweep_labels: Vec::new(),
         single_flight: Default::default(),
         namespace_imports: HashMap::new(),
@@ -152,6 +151,7 @@ fn extract_queue_facts<'a>(
         ),
     };
     super::number_scope::seed_program(&mut visitor, program);
+    visitor.note_wrapper_replacements(program);
     visitor.visit_program(program);
     super::extract_factory::resolve_default_function(&mut visitor.facts, program);
     visitor.workers.settle(

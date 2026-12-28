@@ -1,5 +1,5 @@
 //! The structs that a Go file declares.
-use super::package::StructFields;
+use super::package::{Field, StructFields};
 use super::GoCtx;
 use tree_sitter::Node;
 
@@ -43,7 +43,18 @@ pub(super) fn collect_structs(root: Node<'_>, ctx: &GoCtx<'_>) -> Vec<StructDecl
 }
 
 pub(super) fn classify_fields(structs: &[StructDecl], ctx: &GoCtx<'_>) -> StructFields {
-    let classify = |(field, ty): &(String, String)| (field.clone(), ctx.classify_type(ty));
+    let classify = |(field, ty): &(String, String)| {
+        (
+            field.clone(),
+            Field {
+                kind: ctx.classify_type(ty),
+                begin: ctx
+                    .begin_results
+                    .get(super::receivers::base_type(ty))
+                    .copied(),
+            },
+        )
+    };
     structs
         .iter()
         .map(|decl| {

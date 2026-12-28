@@ -1,6 +1,5 @@
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::ts_source::SourceStore;
-
 fn graph_edge_sources(
     session: &AnalysisSession,
     edge_inputs: &GraphEdgeBuildInputs<'_>,
@@ -21,8 +20,8 @@ fn graph_edge_sources(
             ))
         })
 }
-
 struct GraphEdgeBuildInputs<'a> {
+    route_projection: Arc<RouteProjection>,
     root: &'a Path,
     tsconfig: &'a TsConfig,
     tsconfig_catalog: Option<&'a crate::codebase::ts_resolver::TsConfigCatalog>,
@@ -63,8 +62,9 @@ fn collect_http_process_edges(
     inputs: &GraphEdgeBuildInputs<'_>,
     facts: Option<&dyn TsFactLookup>,
     session: &crate::codebase::analysis_session::AnalysisSession,
-) -> Vec<Edge> {
+) -> (Vec<Edge>, Vec<Edge>) {
     let mut edges = Vec::new();
+    let mut supplemental = Vec::new();
     if inputs.plan.http {
         let sources = graph_edge_sources(session, inputs);
         edges.extend(collect_http_call_edges(
@@ -77,7 +77,7 @@ fn collect_http_process_edges(
             &sources,
             &inputs.interner,
         ));
-        edges.extend(collect_lang_http_client_edges(inputs, facts, session));
+        edges.extend(collect_lang_http_client_edges(inputs, facts, session, &mut supplemental));
     }
     if inputs.plan.process {
         edges.extend(collect_process_spawn_edges(
@@ -89,7 +89,7 @@ fn collect_http_process_edges(
             &inputs.interner,
         ));
     }
-    edges
+    (edges, supplemental)
 }
 
 fn collect_swift_edges_for_plan(
@@ -103,6 +103,7 @@ fn collect_swift_edges_for_plan(
     }
     collect_swift_edges_with_facts(
         SwiftEdgeInputs {
+            route_projection: inputs.route_projection.clone(),
             root: inputs.root,
             tsconfig: inputs.tsconfig,
             tsconfig_catalog: inputs.tsconfig_catalog,

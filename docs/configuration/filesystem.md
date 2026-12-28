@@ -26,9 +26,11 @@ A file excluded by `filesystem.skipFiles`, `filesystem.maxFileSize` or
 `filesystem.skipMinified` stays in the inventory. An import can still point to
 it and a change to it can select an importing test. Its own imports, exports
 and calls are unavailable. Reports that need this evidence can be incomplete,
-just as for an unreadable source.
+just as for an unreadable source. A skipped queue processor cannot supply
+job names for queue edges. [Terraform outputs](../cli/infra-outputs.md) list
+skipped inputs so you can see which files might explain a missing result.
 
-The default limit of 1,000,000 bytes applies only to JavaScript and TypeScript.
+The default limit of 1,000,000 bytes applies to JavaScript, TypeScript, Java and Kotlin.
 Large SQL schemas and lockfiles remain available. Explicit file exclusions and
 minified JavaScript detection are opt-in.
 

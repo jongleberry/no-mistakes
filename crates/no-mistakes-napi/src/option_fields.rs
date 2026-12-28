@@ -134,12 +134,21 @@ fn function_spec(function: SharedOptionsFunction, impact: bool) -> (&'static str
             "`queueCheck`",
             "config filters includeDiagnostics root tsconfig",
         ),
-        F::ServerRouteList => ("`serverRouteList`", LIST),
+        F::ServerRouteList => (
+            "`serverRouteList`",
+            "config files filters includeDiagnostics root roots tsconfig",
+        ),
         F::ServerContracts => ("`serverContracts`", LIST),
         F::QueueEdges => ("`queueEdges`", EDGES),
-        F::ServerRouteEdges => ("`serverRouteEdges`", EDGES),
+        F::ServerRouteEdges => (
+            "`serverRouteEdges`",
+            "config depth files filters includeDiagnostics root roots tsconfig",
+        ),
         F::QueueRelated => ("`queueRelated`", RELATED),
-        F::ServerRouteRelated => ("`serverRouteRelated`", RELATED),
+        F::ServerRouteRelated => (
+            "`serverRouteRelated`",
+            "config direction files filters includeDiagnostics root roots tsconfig",
+        ),
         F::ReactAnalyze => (
             "`reactAnalyze`",
             "config files includeDiagnostics root targets tsconfig",
@@ -172,9 +181,9 @@ fn function_spec(function: SharedOptionsFunction, impact: bool) -> (&'static str
         ),
         F::PlaywrightRelated => ("`playwrightRelated`", PW_RELATED),
         F::PlaywrightTests => ("`playwrightTests`", PW_RELATED),
-        F::InfraResourceRefs => ("`infraResourceRefs`", "address config root"),
+        F::InfraResourceRefs => ("`infraResourceRefs`", "address config includeSkipped root"),
         F::InfraOutputs => ("`infraOutputs`", "config moduleDir root"),
-        F::InfraTestFor => ("`infraTestFor`", "config root tfFile"),
+        F::InfraTestFor => ("`infraTestFor`", "config includeSkipped root tfFile"),
         F::Symbols if impact => (
             "`symbols` in signature-impact mode",
             "config files mode root symbol tsconfig",

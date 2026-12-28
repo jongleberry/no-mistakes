@@ -6,11 +6,13 @@ Print queue files and virtual job nodes related to inputs.
 no-mistakes queues related src/jobs/enqueue.mts --direction both --format paths
 ```
 
-Use this to connect producers, queue definitions, processors, and workers. An
-input is a file or a node such as `src/jobs/enqueue.mts#welcome`. A file may be
-root-relative, start with `./` or `../`, or be absolute. A file that does not
-exist (and is not a known queue node or deleted file known to Git) is an error
-with exit code 2. See
+Use this to connect producers, queue definitions, processors, and workers. A
+worker receives queue-wide job edges when the processor accepts all names or
+processes other names through a fallback. If dispatch is uncertain, the
+CLI warns and only proven dispatch edges remain. An input is a file or a node such as
+`src/jobs/enqueue.mts#welcome`. A file may be root-relative, start with `./` or
+`../`, or be absolute. A file that does not exist (and is not a known queue
+node or deleted file known to Git) is an error with exit code 2. See
 [paths that do not exist](README.md#paths-that-do-not-exist).
 
 Key option: `--direction deps|dependents|both`.

@@ -1,3 +1,15 @@
+use super::{Choices, Collector, Expression};
+
+impl<'ast> Collector<'_, 'ast> {
+    pub(in super::super::super) fn retry_count_under(
+        &self,
+        value: &'ast Expression<'ast>,
+        choices: &Choices<'ast>,
+    ) -> RetryEval {
+        self.config_retry_count(value, choices)
+    }
+}
+
 pub(in super::super::super) enum RetryEval {
     Known(u64),
     Unverified,

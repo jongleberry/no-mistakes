@@ -1,0 +1,1 @@
+module Parent::Billing; end

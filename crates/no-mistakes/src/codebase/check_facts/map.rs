@@ -4,27 +4,33 @@ mod types;
 mod views;
 use super::{CheckFactStats, PlaywrightSettingsKey, PlaywrightTestFacts};
 use crate::codebase::playwright_facts::{
-    selectors::AppSelector, text::AppTextTarget, StaticExportValues,
+    integration::RouteOccurrence, selectors::AppSelector, text::AppTextTarget, DiscoveredTestFile,
+    StaticExportValues,
 };
 use crate::codebase::testing_analysis::{
     dynamic_imports::TestFacts,
     integration::{FileAnalysis as IntegrationFileAnalysis, RunnerConfigFileFacts},
     reliability::{playwright_provenance::FixtureInitializers, ExportedProjectLists},
+    vitest_excludes::{CollectedExcludes, ResolvedSpreads},
 };
 use crate::codebase::ts_source::{
     facts::{
-        react_analysis::{component::FileAnalysis as ReactFileAnalysis, usages::UsageFileFacts},
+        react_analysis::{
+            component::FileAnalysis as ReactFileAnalysis, usages::UsageFileFacts,
+            ServerRouteClientBoundaryFacts,
+        },
         TsFileFacts,
     },
     FileIdMap,
 };
 use crate::codebase::{
-    rules::nextjs_no_caching::NextjsCachingFinding, storybook::StorybookFileFacts,
-    ts_symbols::FileSymbols,
+    dependencies::extract::ExtractedImport, rules::nextjs_no_caching::NextjsCachingFinding,
+    storybook::StorybookFileFacts, ts_symbols::FileSymbols,
 };
 use no_mistakes_dynamodb_engine::ts::PreparedDynamoFile;
 use std::{
-    collections::HashMap,
+    any::Any,
+    collections::{BTreeMap, HashMap},
     path::PathBuf,
     sync::{Arc, Mutex, OnceLock},
 };
@@ -33,19 +39,12 @@ use types::{
     RouteReachableFilesCache,
 };
 
-pub(crate) type PlaywrightTestFilesByProject = Arc<
-    Vec<(
-        Option<String>,
-        Arc<Vec<crate::codebase::playwright_facts::DiscoveredTestFile>>,
-    )>,
->;
+pub(crate) type PlaywrightTestFilesByProject =
+    Arc<Vec<(Option<String>, Arc<Vec<DiscoveredTestFile>>)>>;
 pub(crate) type PlaywrightTestFilesBySettings =
     Arc<HashMap<PlaywrightSettingsKey, PreparedPlaywrightTests>>;
 
-pub type PreparedPlaywrightTests = (
-    Arc<Vec<crate::codebase::playwright_facts::DiscoveredTestFile>>,
-    Arc<Vec<String>>,
-);
+pub type PreparedPlaywrightTests = (Arc<Vec<DiscoveredTestFile>>, Arc<Vec<String>>);
 
 #[derive(Default)]
 pub struct CheckFactMap {
@@ -55,9 +54,9 @@ pub struct CheckFactMap {
     pub sql_verdicts:
         Option<Arc<Mutex<Vec<crate::codebase::postgres_analysis::verdict::SqlObligationVerdict>>>>,
     pub(crate) baseline_sql_gaps: Option<crate::codebase::postgres_analysis::SqlGapSink>,
-    pub(crate) test_body_selection:
+    pub test_body_selection:
         Option<Arc<crate::codebase::rules::test_no_duplicate_bodies::TestBodySelection>>,
-    pub(crate) duplicate_body_identities:
+    pub duplicate_body_identities:
         Option<Arc<crate::codebase::rules::test_no_duplicate_bodies::baseline::Identities>>,
     pub sql_advisories: Arc<
         OnceLock<Mutex<Vec<crate::codebase::postgres_analysis::verdict::SqlObligationVerdict>>>,
@@ -73,12 +72,11 @@ pub struct CheckFactMap {
     pub graph_files_complete: bool,
     pub queue_paths: Option<super::family_scope::FamilyPathScope>,
     pub ts: FileIdMap<Arc<CheckFileFacts>>,
-    pub(crate) vitest_exclude_imports:
-        crate::codebase::testing_analysis::vitest_excludes::ResolvedSpreads,
+    pub(crate) vitest_exclude_imports: ResolvedSpreads,
     pub call_site_paths: Arc<std::collections::BTreeSet<PathBuf>>,
     pub graph_plan: crate::codebase::ts_source::facts::TsFactPlan,
-    pub(crate) integration_runner_configs:
-        std::collections::BTreeMap<PathBuf, RunnerConfigFileFacts>,
+    pub bun_configs: Arc<super::runner::bun::PreparedBunConfigs>,
+    pub integration_runner_configs: BTreeMap<PathBuf, RunnerConfigFileFacts>,
     pub playwright_source_files: Arc<Vec<PathBuf>>,
     pub(crate) playwright_test_files_by_project: PlaywrightTestFilesByProject,
     pub(crate) playwright_test_files_by_settings: PlaywrightTestFilesBySettings,
@@ -153,22 +151,22 @@ impl CheckFactMap {
 #[derive(Default)]
 pub struct CheckFileFacts {
     pub fact_extraction_panicked: bool,
-    pub(crate) nested_controls: Option<Box<dyn std::any::Any + Send + Sync>>,
-    pub(crate) test_reliability: Vec<crate::codebase::testing_analysis::reliability::Location>,
+    pub(crate) nested_controls: Option<Box<dyn Any + Send + Sync>>,
+    #[doc(hidden)]
+    pub test_reliability: Vec<crate::codebase::testing_analysis::reliability::Location>,
     pub(crate) duplicate_body_directives: Option<Arc<[crate::codebase::ts_source::HostDirective]>>,
-    pub(crate) test_bodies: Option<Vec<crate::codebase::rules::test_no_duplicate_bodies::TestBody>>,
+    pub test_bodies: Option<Vec<crate::codebase::rules::test_no_duplicate_bodies::TestBody>>,
     pub(crate) fixture_initializers: Option<FixtureInitializers>,
-    pub(crate) exported_project_lists: Option<ExportedProjectLists>,
-    pub(crate) vitest_default_excludes:
-        crate::codebase::testing_analysis::vitest_excludes::CollectedExcludes,
-    pub(crate) csp_allowed_origins: Option<Box<dyn std::any::Any + Send + Sync>>,
+    #[doc(hidden)]
+    pub exported_project_lists: Option<ExportedProjectLists>,
+    pub(crate) vitest_default_excludes: CollectedExcludes,
+    pub(crate) csp_allowed_origins: Option<Box<dyn Any + Send + Sync>>,
     pub(crate) dynamodb_access_safety: Vec<(Vec<String>, PreparedDynamoFile)>,
     pub(crate) complexity: crate::codebase::rules::complexity::CollectedComplexity,
     pub(crate) sql_source_prerequisites: super::SqlSourcePrerequisites,
     pub ts: Arc<TsFileFacts>,
-    pub(crate) lint_suppressions: Option<Box<dyn std::any::Any + Send + Sync>>,
-    pub production_imports:
-        Option<Arc<Vec<crate::codebase::dependencies::extract::ExtractedImport>>>,
+    pub(crate) lint_suppressions: Option<Box<dyn Any + Send + Sync>>,
+    pub production_imports: Option<Arc<Vec<ExtractedImport>>>,
     pub source: Option<Arc<str>>,
     pub symbols: Option<Arc<FileSymbols>>,
     pub legacy_symbols: Option<Arc<FileSymbols>>,
@@ -181,8 +179,7 @@ pub struct CheckFileFacts {
     pub(crate) nextjs_caching_low: Option<Vec<NextjsCachingFinding>>,
     pub(crate) storybook: Option<StorybookFileFacts>,
     pub postgres_file: crate::codebase::postgres_analysis::FilePayload,
-    pub(crate) server_route_client_boundary:
-        Option<crate::codebase::ts_source::facts::react_analysis::ServerRouteClientBoundaryFacts>,
+    pub(crate) server_route_client_boundary: Option<ServerRouteClientBoundaryFacts>,
     pub(crate) server_route_client_boundary_error: Option<String>,
     pub(crate) playwright: Option<PlaywrightTestFacts>,
     pub(crate) visits: Option<Box<super::playwright_facts::Visits>>,
@@ -191,8 +188,7 @@ pub struct CheckFileFacts {
     pub playwright_app_selectors: HashMap<(PlaywrightSettingsKey, bool), Vec<AppSelector>>,
     pub(crate) playwright_app_text_targets: HashMap<PlaywrightSettingsKey, Vec<AppTextTarget>>,
     pub(crate) playwright_static_exports: Option<StaticExportValues>,
-    pub(crate) integration_route_occurrences:
-        Vec<crate::codebase::playwright_facts::integration::RouteOccurrence>,
+    pub(crate) integration_route_occurrences: Vec<RouteOccurrence>,
     pub parse_error: Option<String>,
     pub legacy_symbol_parse_error: Option<String>,
     pub parsed: bool,

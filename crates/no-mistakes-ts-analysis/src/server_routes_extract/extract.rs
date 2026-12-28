@@ -1,4 +1,3 @@
-use no_mistakes_ts_facts::ast::js_literal;
 mod bindings;
 mod bun;
 mod bun_state;
@@ -34,27 +33,30 @@ use std::path::Path;
 pub(super) const VERBS: &[&str] = &[
     "get", "post", "put", "patch", "delete", "del", "head", "options", "all",
 ];
-
 pub fn extract_program(
     path: &Path,
     source: &str,
     program: &oxc_ast::ast::Program<'_>,
 ) -> FileFacts {
     let mut visitor = ServerRouteVisitor::new(path, source, program);
-    visitor.pre_collect_named_handlers(program);
-    visitor.visit_program(program);
+    visitor.visit_with_named_handlers(program);
     visitor.resolve_hono_aliases();
     visitor.apply_mounts(program);
+    visitor.classify_commonjs_middleware(program);
     visitor.facts
 }
-
 pub(super) struct ServerRouteVisitor<'a> {
     pub(super) path: &'a Path,
     pub(super) source: &'a str,
     pub(super) facts: FileFacts,
+    pending_register: Option<Box<super::model::RegisterCallback>>,
+    commonjs_function: Option<oxc_span::Span>,
     direct_statements: HashSet<oxc_span::Span>,
     const_strings: const_strings::ConstStringScopes,
     pub(super) express_names: HashSet<String>,
+    commonjs_plugins: HashMap<String, (String, String)>,
+    plugin_params: HashMap<u32, String>,
+    runtime: fastify::Runtime,
     pub(super) fastify_names: HashSet<String>,
     pub(super) hono_names: HashSet<String>,
     pub(super) koa_router_names: HashSet<String>,
@@ -72,7 +74,7 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
         walk::walk_statements(self, statements);
     }
     fn visit_import_declaration(&mut self, import: &oxc_ast::ast::ImportDeclaration<'a>) {
-        let source = js_literal(&import.source).into_owned();
+        let source = no_mistakes_ts_facts::ast::js_literal(&import.source).into_owned();
         if let Some(specifiers) = &import.specifiers {
             for specifier in specifiers {
                 self.record_import(&source, specifier);
@@ -80,7 +82,6 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
         }
         walk::walk_import_declaration(self, import);
     }
-
     fn visit_variable_declaration(&mut self, decl: &VariableDeclaration<'a>) {
         self.visit_bun_var_decl(decl);
     }
@@ -146,6 +147,7 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
     }
 
     fn visit_assignment_expression(&mut self, expr: &AssignmentExpression<'a>) {
+        self.plugin_assignment(expr);
         self.record_commonjs_export(expr);
         self.const_strings.clear_assignment_target(&expr.left);
         walk::walk_assignment_expression(self, expr);

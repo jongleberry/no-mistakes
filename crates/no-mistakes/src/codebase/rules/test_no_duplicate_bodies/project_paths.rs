@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 const PREFIX: &str = "@project/";
 
 #[derive(Default)]
-pub(crate) struct ProjectPaths(Vec<Project>);
+pub struct ProjectPaths(Vec<Project>);
 
 struct Project {
     name: String,
@@ -18,7 +18,7 @@ struct Project {
     applications: Vec<RulePathFilter>,
 }
 
-pub(crate) struct ExternalPath<'a> {
+pub struct ExternalPath<'a> {
     project: &'a Project,
     relative: &'a Path,
 }
@@ -28,7 +28,7 @@ impl ProjectPaths {
         Self::for_applications(root, config, config.rule_applications(super::RULE_ID))
     }
 
-    pub(super) fn for_applications<'a>(
+    pub fn for_applications<'a>(
         root: &Path,
         config: &NoMistakesConfig,
         applications: impl IntoIterator<Item = &'a RuleDef>,
@@ -67,7 +67,7 @@ impl ProjectPaths {
         Self(projects)
     }
 
-    pub(super) fn external<'a>(&'a self, path: &'a Path) -> Option<ExternalPath<'a>> {
+    pub fn external<'a>(&'a self, path: &'a Path) -> Option<ExternalPath<'a>> {
         self.0.iter().find_map(|project| {
             let relative = path.strip_prefix(&project.root).ok()?;
             project
@@ -113,7 +113,10 @@ fn external_project_key_parts(key: &str) -> Option<(&str, &str)> {
 }
 
 fn is_project_id(id: &str) -> bool {
-    id.len() == 32 && id.bytes().all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
+    id.len() == 32
+        && id
+            .bytes()
+            .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
 }
 
 impl Project {
@@ -123,17 +126,17 @@ impl Project {
 }
 
 impl ExternalPath<'_> {
-    pub(crate) fn key(&self) -> String {
+    pub fn key(&self) -> String {
         let path = self.relative();
         format!("{PREFIX}{}/{path}", self.project.id)
     }
 
-    pub(crate) fn display(&self) -> String {
+    pub fn display(&self) -> String {
         let path = self.relative();
         format!("{PREFIX}{}/{path}", self.project.name)
     }
 
-    pub(crate) fn root(&self) -> &Path {
+    pub fn root(&self) -> &Path {
         &self.project.root
     }
 

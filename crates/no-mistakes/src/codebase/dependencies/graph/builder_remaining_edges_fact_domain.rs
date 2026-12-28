@@ -2,7 +2,7 @@ struct FactDomainRemainingEdges {
     routes: Vec<Edge>,
     queues: Vec<Edge>,
     trpc: Vec<Edge>,
-    http_process: Vec<Edge>,
+    http_process: (Vec<Edge>, Vec<Edge>),
     react: Vec<Edge>,
     resources: Option<ResourceEdgeBatch>,
 }
@@ -39,7 +39,7 @@ fn collect_fact_domain_remaining_edges(
                         with_observer_and_timing(observer.clone(), timing_kind, || {
                             collect_unless_timed_out(|| {
                                 crate::perf_trace::trace("graph.queues", || {
-                                    collect_queue_edges_for_plan(edge_inputs, facts, resolver)
+                                    collect_queue_edges_for_plan(edge_inputs, facts, resolver, session)
                                 })
                             })
                         })
@@ -102,12 +102,15 @@ fn merge_fact_domain_remaining_edges(
     resource_edge_details: &mut ResourceEdgeDetails,
     resource_diagnostics: &mut Vec<ResourceGraphDiagnostic>,
     sites: &mut SelectorImportSites,
+    supplemental: &mut FxHashSet<Edge>,
     edges: FactDomainRemainingEdges,
 ) {
     merge_edges(forward, edges.routes);
     merge_edges(forward, edges.queues);
     merge_edges(forward, edges.trpc);
-    merge_edges(forward, edges.http_process);
+    merge_edges(forward, edges.http_process.0);
+    supplemental.extend(edges.http_process.1.iter().cloned());
+    merge_edges(forward, edges.http_process.1);
     merge_edges(forward, edges.react);
     if let Some(((resource_edges, details, diagnostics), eager)) = edges.resources {
         sites.vitest_initialization.eager_imports.extend(eager);
@@ -135,6 +138,7 @@ fn collect_route_edges_for_plan(
     collect_route_edges_with_graph_files(
         edge_inputs.root,
         RouteGraphResolution {
+            route_projection: edge_inputs.route_projection.clone(),
             tsconfig: edge_inputs.tsconfig,
             tsconfig_catalog: edge_inputs.tsconfig_catalog,
             session,
@@ -154,6 +158,7 @@ fn collect_queue_edges_for_plan(
     edge_inputs: &GraphEdgeBuildInputs<'_>,
     facts: Option<&dyn TsFactLookup>,
     resolver: &dyn ImportResolution,
+    session: &AnalysisSession,
 ) -> Vec<Edge> {
     if !edge_inputs.plan.queues {
         return Vec::new();
@@ -165,6 +170,7 @@ fn collect_queue_edges_for_plan(
         facts,
         edge_inputs.config_options,
         &edge_inputs.interner,
+        &graph_edge_sources(session, edge_inputs),
     )
 }
 

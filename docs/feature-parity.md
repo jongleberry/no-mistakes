@@ -1,4 +1,4 @@
-<!-- cspell:ignore psycopg pgxpool Npgsql npgsql asyncpg executemany postgresnio xcstrings stringsdict resx xcodeproj xcworkspace xctestplan noqa nolint -->
+<!-- cspell:ignore psycopg pgxpool Npgsql npgsql asyncpg executemany postgresnio xcstrings stringsdict resx xcodeproj xcworkspace xctestplan noqa nolint monkeypatch -->
 
 # Feature Parity
 
@@ -21,12 +21,12 @@ the same graph in CLI and Node requests.
 
 The opt-in [`complexity`](rules/complexity.md) rule computes per-function
 McCabe cyclomatic complexity for TS/JS (`oxc`, reusing the single shared parse),
-Rust (`syn`), Python (Ruff), C#, Swift, PHP, Ruby and Go (`tree-sitter`) with optional `fileMax` totals in check reports, per-folder `thresholds`, committed `baselineFile` and
+Rust (`syn`), Python (Ruff), C#, Swift, PHP, Ruby, Java, Kotlin and Go (`tree-sitter`) with optional `fileMax` totals in check reports, per-folder `thresholds`, committed `baselineFile` and
 inline `exceptions` ratchets, and configurable `countOptionalChaining` across
 Rust, CLI `check`, async Node `check()`, `analyzeProject()` check reports, and
 the async `complexity()` programmatic API.
 
-The opt-in [`crap`](rules/crap.md) rule scores per-function TS/JS, Rust, C#, Swift, PHP, Ruby, Go and Python
+The opt-in [`crap`](rules/crap.md) rule scores per-function TS/JS, Rust, C#, Swift, PHP, Ruby, Java, Kotlin, Go and Python
 complexity against LCOV, Go cover profiles and coverage.py JSON in CLI and async Node check reports.
 
 [`duplication`](rules/duplication.md) detects within-language clones across
@@ -35,14 +35,22 @@ Go, Java, Kotlin, C#, Swift, Dart, Ruby, PHP, Elixir, and Bash (one pinned
 tree-sitter parse per file) through Rust, CLI `check`,
 async Node `check()`, and `analyzeProject()` check reports.
 
+Java and Kotlin files expose the same per-function `complexity` and LCOV-based
+`crap` findings in CLI and async Node check reports.
+
 The PostgreSQL statement family also checks configured Rust SQLx functions
 and inline SQLx query macros through CLI `check` and async Node `check()`. Bounded statements, explicit columns,
 no offset, transformed UUID predicates, statement and shape policies, required predicates, grouping, duplicate keyed lookups, test mutation, conflict ordering, idempotent inserts, generated column writes, JSON relation IDs, and unbounded SQL identifiers share the prepared PostgreSQL
 statement facts used for SQL files and TypeScript and JavaScript executors.
 `postgres-lock-written-rows-only` and `postgres-require-query-annotation` also
 prove awaited Rust SQLx execution on a pool, a connection, or a borrowed
-transaction, including a same-file helper whose caller awaits execution through
-`persistent` or directly polls a `fetch` stream with `next` or `try_next`. A builder that is never awaited, a pool call inside a transaction scope, dynamic
+transaction. This includes a same-file helper whose caller awaits execution
+or directly polls a `fetch` stream with `next` or `try_next`. Calls to
+`persistent`, `map` and `try_map` preserve the query and its binds.
+SQLx functions can read a unique immutable local initialized with one string
+literal in the same function or closure. Out-of-scope, shadowed, branch-assigned
+or potentially macro-bound names stay unresolved.
+A builder that is never awaited, a pool call inside a transaction scope, dynamic
 SQL, a shadowed executor, a missing leading comment, another driver, and
 catalog replay stay unproven. So do a transaction binding that differs across
 `if` branches, a write after a path that can return early, a write inside an
@@ -584,7 +592,9 @@ dependency artifacts participate in semantic native test planning. `symbols`,
 `call-sites`, and `dead-exports` answer from those language facts for Swift,
 .NET, Python, Go, Rust, Rails, PHP, Java, Kotlin, Elixir, and Dart across the
 CLI, standalone N-API, and batched `analyzeProject()`. Symbols use declaration
-locations, and call sites use one row per proven referencing file. For Rust,
+locations, and call sites use one row per proven referencing file. Python and Go
+symbol dependents use these same references, including lowercase Python functions.
+For Rust,
 Swift, and .NET, `symbols` reports accurate declaration kinds (supporting
 `--kind` filtering), masks string literals so literal text never creates false
 references, extracts lowercase function/method/call references (plus Rust
@@ -750,7 +760,9 @@ graph exists. Full-suite fallback remains explicit opt-in.
 **HTTP routes.** `server routes`, `server edges`, `server related`, and
 `server contracts` list configured TS/JS route definitions and static client
 calls. NestJS controller aliases and local URI mounts preserve named `@Query` keys.
-Fastify inline plugins contribute prefixed routes. Local Axios option objects
+Fastify inline plugins and `@fastify/autoload` directories contribute prefixed
+routes. Unresolved autoload prefixes produce warnings and leave affected paths
+out of the graph. Local Axios option objects
 and same-origin fetch URL constructors contribute client references.
 Language v1 extractors emit `route` edges into `DepGraph` for Django,
 Flask, FastAPI, Go HTTP, Rails, Laravel, Symfony, Rust Axum/Actix/Rocket,
@@ -798,8 +810,28 @@ external hosts are rejected) and a compatible HTTP verb matching a route
 (`HEAD` matches `GET` on frameworks that auto-serve it such as Vapor; wrong
 verbs and external URLs produce no `client-call` or `http` edge)
 (Swift `Endpoint` and Dart `Uri.parse` / `http.*` literals are not merged into
-`server edges`; query them with `dependents --relationship http`). Computed,
-concatenated, and interpolated URLs stay non-edges.
+`server edges`; query them with `dependents --relationship http`). Python clients also match f-strings with a recognizable local path.
+For example, `requests.get(f"/users/{uid}/edit")` reaches a Django
+`users/<str:id>/edit` route. An opaque URL such as `f"{base}/{path}"` gives a
+`python-http-unresolved` warning. A fixed external host stays outside the graph.
+For HTTPX clients a loopback `base_url` contributes its path prefix, and an
+absolute request URL overrides that base. An interpolated port preserves
+a known host. For f-strings, an interpolated host, an unknown base on a relative request,
+or a partial segment such as `f"/v{version}/users"` produces a warning.
+An unverified receiver, such as a fixture parameter or a name with conflicting
+client bindings, warns only for URL-like templates. A literal on that receiver
+and a mapping key such as `f"{name}_URL"` stay quiet.
+Python plans retain package fallback when only these additional calls reach
+tests. A request through a local variable or module constant keeps the
+same path evidence as its inline expression. A later assignment replaces
+the previous value. At an if/else join, each known path contributes an
+edge and an unknown alternative adds a warning. Values changed in loops
+also warn. With `.format()`, `.format_map()`, percent formatting, `+` or
+`+=`, unknown values can
+span several segments. For example, `"/users/" + name + "/edit"` can reach
+both `/users/current/edit` and a parameterized edit route. Literal templates
+can come from a module, class or resolved import. An unknown base before a
+known path adds a warning while retaining candidate routes.
 
 **Lockfiles.** `lockfile diff` parses npm-family lockfiles and `poetry.lock`,
 `uv.lock`, `Pipfile.lock`, `go.mod`, `Cargo.lock`, `Gemfile.lock`,
@@ -933,14 +965,28 @@ are configured domain extractors on top of it.
 | Symbols          | exports and importers     | module-level `def` / `class` and qualified references                     |
 | Tests            | `tests plan vitest`       | `tests plan python` over pytest / unittest files                          |
 | HTTP routes      | Express / Hono / Koa      | Django URLconf → view, plus configured Flask / FastAPI decorator paths |
-| HTTP clients     | `fetch` `http` edge       | `requests` / `httpx` static literals; computed URLs are non-edges         |
+| HTTP clients     | `fetch` `http` edge       | `requests` / `httpx`, sessions, Django and Flask test clients with literal, formatted or concatenated paths         |
 | Queues           | BullMQ / glide-mq         | Celery `@shared_task` / `@app.task`, `.delay(` / `.apply_async(`          |
 | Lockfile         | pnpm / npm / yarn / bun   | `poetry.lock`, `uv.lock`, and `Pipfile.lock` (`lockfile diff`)            |
 
 Python plans follow literal module names in dynamic imports and mock targets.
 A change to a patched module can select tests that never import it directly.
-Computed targets produce a warning. Known mappings passed to `patch.dict`
-and calls on a custom replacement for the pytest patching fixture do not imply module lookups.
+Python plans follow pytest-mock and `monkeypatch` through helper parameters,
+fixture returns and yields inside control flow, and attributes stored by
+fixtures that run automatically before teardown. Class fixtures and inherited fixtures
+take precedence over module and ancestor `conftest.py` fixtures. Dependencies of
+those fixtures use the requesting test's class, including bases reached through
+an imported module. Fixtures can also yield their own `pytest.MonkeyPatch()`
+or its context manager's receiver. A nested wrapper or a factory-created base
+can hide the receiver. When the planner sees evidence of a patch in those
+forms, it warns so the affected test can be run separately. A saved patch method
+keeps its receiver until the alias is reassigned. Dictionary patches through
+a local re-export of `patch` also count. Computed targets produce a warning,
+including unresolved objects passed to `mocker.patch.object` or `mocker.spy`. A missing child of a proven local package
+warns once per file for pytest patching fixtures and locally re-exported
+`patch` calls; direct `patch`, `patch.dict` and `import_module` calls do not
+add that missing-child warning. Known mappings passed to `patch.dict` and
+calls on a custom replacement for the pytest patching fixture do not imply module lookups.
 Django routes follow registrations through router aliases. The `path`
 converter consumes one or more segments, and a pattern such as
 `item/<int:pk>.json` requires the literal suffix. A helper that receives
@@ -1332,6 +1378,34 @@ non-edges. A call that sets both
 `only` and `except`, or names an action outside that call's set, stays a
 non-edge. Missing `tests.php.framework` still enables neither Laravel nor
 Symfony extractors.
+
+Symfony can register a service without importing its class in PHP. To include
+those dependencies in the graph, each configured app contributes its
+`config/services.yaml` and `config/services_test.yaml` (also `.yml`) and the
+YAML files they import by relative path. These are the base and test
+containers. Unrelated YAML files do not register classes. Registrations in
+`when@test` count alongside base registrations so an override cannot hide a
+test dependency.
+
+A service file depends on classes named by `class:`, class-name IDs and
+PSR-4 directories after exclusions. A child can inherit its class through
+a chain of parents, including abstract templates in imported files.
+Each app resolves that chain against its own YAML imports, even when a
+template lives under another app root. A child with an explicit class
+still selects that class's tests when its parent is missing. The plan
+warns about the gap. If several definitions match a parent, the warning
+also covers the ancestors of every candidate, so a traced sibling cannot
+prevent fallback for a changed ancestor.
+Changing any file in that chain selects tests for the effective child
+class, even when the child overrides its parent. Changing one PHP class
+exposes the service files as dependents without selecting tests for sibling
+services. If a definition or import cannot be analyzed, the plan keeps the
+tests it found. This includes unresolved parents, unreadable classes, stacks
+and inline services.
+A declaration in another app cannot rule out a missing local implementation
+when the registering app has unreadable PHP and no matching local class.
+The changed service file and any changed YAML importers remain unaccounted for,
+so the configured fallback can select the remaining tests.
 
 ## Java, Spring
 
@@ -1927,8 +2001,15 @@ selected sources produce incomplete evidence. Application include/exclude filter
 and source suppressions apply to declaration diagnostics. Config is never executed
 and the rule does not discover repository files.
 
+For Bun, [dynamic import checks](rules/test-no-unmocked-dynamic-imports.md)
+recognize `mock.module`, hoisted `vi.mock` and test preloads.
+[Retry checks](rules/test-no-retries.md) cover test options, while
+[duplicate body checks](rules/test-no-duplicate-bodies.md) exclude
+parameterized cases. Neither rule needs a Vitest import.
+
 Opt-in [`test-no-retries`](rules/test-no-retries.md) checks literal TypeScript
-and JavaScript retry settings for Vitest, Playwright, and Jest, plus supported
+and JavaScript retry settings for Bun, Vitest, Playwright, and Jest,
+inherited Bun defaults in `bunfig.toml`, and supported
 GitHub Actions YAML steps. [`playwright-no-serial`](rules/playwright-no-serial.md)
 checks Playwright serial settings in TypeScript and JavaScript. Rust, CLI
 `check`, async Node `check()`, and batched `analyzeProject()` share both rules.

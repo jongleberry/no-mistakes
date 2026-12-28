@@ -17,15 +17,18 @@ fn splice_safe(text: &str) -> bool {
 /// Whether the whole value is plain data, so a tag that also splices the
 /// contents of arrays and objects can bind it without assuming a value.
 fn plain_value(value: &Val) -> bool {
-    match value {
-        Val::Arr(items) => items.iter().all(plain_value),
-        Val::Obj(object) => {
-            !object.open && object.props.iter().all(|(_, value)| plain_value(value))
-        }
-        Val::Scalar | Val::Str(_) | Val::Bool(_) | Val::Num(_) | Val::Null | Val::Undef => true,
-        Val::ScalarArray => true,
-        Val::Sql(_) | Val::Unknown | Val::Plain | Val::Hidden(_) | Val::Free => false,
-    }
+    !value.any(|v| match v {
+        Val::Arr(_) => None,
+        Val::Obj(object) if !object.open => None,
+        Val::Scalar
+        | Val::Str(_)
+        | Val::Bool(_)
+        | Val::Num(_)
+        | Val::Null
+        | Val::Undef
+        | Val::ScalarArray => Some(false),
+        _ => Some(true),
+    })
 }
 
 impl Machine<'_> {

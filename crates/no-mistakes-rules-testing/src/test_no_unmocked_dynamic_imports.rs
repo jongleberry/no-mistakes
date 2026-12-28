@@ -1,8 +1,8 @@
 pub mod ast;
 pub mod checker;
 pub mod dynamic_imports {
+    pub use no_mistakes_testing_engine::ids::TEST_NO_UNMOCKED_DYNAMIC_IMPORTS as RULE_ID;
     pub use no_mistakes_testing_engine::test_no_unmocked_dynamic_imports::dynamic_imports::*;
-    pub const RULE_ID: &str = "test-no-unmocked-dynamic-imports";
 }
 pub mod manual_mocks;
 pub mod report;

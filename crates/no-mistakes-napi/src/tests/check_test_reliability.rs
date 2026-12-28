@@ -190,3 +190,32 @@ fn bun_rule_selectors_preserve_runner_ownership_and_diagnostics() {
         }
     }
 }
+
+#[test]
+fn bun_retry_project_selection_matches_batched_check() {
+    let base = no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/rules/test-no-retries"),
+    );
+    let root = base.join("fixture/bun");
+    let config = base.join("configs/bun-project.yml");
+    let report: Value = serde_json::from_str(
+        &check_json_impl(test_json_arg(
+            json!({ "root": root, "config": config }).to_string(),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    let batch: Value = serde_json::from_str(
+        &crate::analyze_project::analyze_project_json_impl(test_json_arg(
+            json!({ "root": root, "reports": [{ "type": "check", "config": config }] }).to_string(),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(batch["reports"][0]["result"], report);
+    assert_eq!(report["rules"].as_array().unwrap().len(), 2, "{report}");
+    assert_eq!(report["rules"][0]["file"], "bunfig.toml");
+    assert_eq!(report["rules"][1]["file"], "packages/above/bunfig.toml");
+    assert_eq!(report["rules"][0]["line"], 2);
+    assert_eq!(report["rules"][1]["line"], 2);
+}

@@ -12,8 +12,9 @@ use oxc_span::{GetSpan, Span};
 /// What stands at an unread part.
 #[derive(Clone, Copy)]
 pub(super) enum Place<'ast> {
-    /// No value, as in a file without an export.
     Nothing,
+    /// Its effects are already represented by the invalidation layers.
+    Write,
     Value(&'ast Expression<'ast>),
     /// `base` in `export { base as default }`.
     Name(&'ast IdentifierReference<'ast>),
@@ -27,7 +28,7 @@ pub(super) struct Unread<'ast> {
     pub(super) span: Span,
     pub(super) position: Position,
     pub(super) may_be_overridden: bool,
-    place: Place<'ast>,
+    pub(super) place: Place<'ast>,
 }
 
 impl<'ast> Unread<'ast> {
@@ -46,7 +47,7 @@ impl<'ast> Unread<'ast> {
 }
 
 impl<'ast> Configs<'ast> {
-    pub(super) fn unread(value: &'ast Expression<'ast>) -> Self {
+    pub(in super::super) fn unread(value: &'ast Expression<'ast>) -> Self {
         Self::unread_part(Unread::new(value.span(), Place::Value(value)))
     }
 
@@ -103,7 +104,7 @@ impl<'ast> Configs<'ast> {
                 }
             }
             config.layers.push(Layer {
-                source: Source::Unread(Unread::at(span)),
+                source: Source::Unread(Unread::new(span, Place::Write)),
                 object,
                 certain: true,
             });
@@ -141,7 +142,7 @@ impl<'ast> Collector<'_, 'ast> {
     fn settings_import(&self, unread: Unread<'ast>) -> Option<SettingsImport> {
         let mut called = false;
         let origin = match unread.place {
-            Place::Nothing => return None,
+            Place::Nothing | Place::Write => return None,
             Place::Module(module, name) => {
                 return Some(SettingsImport {
                     import: ImportRef::new(&js_literal(module), &module_export_name(name)),

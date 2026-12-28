@@ -25,7 +25,9 @@ from `vitest`. Pass `.each` a literal array inline or in a module-level
 `const` used only by these calls. Use scalar literals, equal-width tuples,
 or objects with the same literal fields. Bind tuple positions directly or
 destructure object fields in the callback. Keep the parameters unchanged.
-An `as const` assertion alone cannot close a table containing runtime values.
+Writing one shared object-row field ends the literal proof for that field in
+every callback; use independent rows or validate the identifier. An `as const`
+assertion alone cannot close a table containing runtime values.
 
 The Node declaration types the legacy `unanalyzableSql` option as
 `PostgresLegacyUnanalyzableSql` (`"fail"`, `"advise"`, or `"ignore"`).
@@ -254,7 +256,9 @@ Outside identifier positions, the rule drops known bind values. When it can
 parse a single complete rendering of a `CREATE TABLE` statement, it also
 drops holes inside single-quoted `FROM` or `TO` partition bounds. In
 `FOR VALUES FROM ('2026-01-01') TO ('${next}')`, the date in `next` is a value.
-An unbounded schema name in the same statement still triggers a finding.
+An unbounded schema name in the same statement still triggers a finding. Bounds
+in `ALTER TABLE … ATTACH PARTITION`, unquoted bounds such as `TO (${next})`, and
+holes in other quoted literals stay possible sources.
 
 An alias used as an identifier is still checked. Other holes in a call that
 interpolates an identifier remain possible sources, including imported

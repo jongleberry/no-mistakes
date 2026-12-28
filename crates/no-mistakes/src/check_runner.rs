@@ -57,9 +57,6 @@ mod unique_html_ids_effort;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "check_runner/unique_test_ids_effort/tests.rs"]
 mod unique_test_ids_effort;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-#[path = "check_runner/unmocked_import_effort/tests.rs"]
-mod unmocked_import_effort;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod append_composition_tests;

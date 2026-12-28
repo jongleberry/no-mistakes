@@ -55,7 +55,10 @@ pub use super::vitest_project_catalog::{
 };
 
 pub(crate) use super::file_matching::matching_files;
-pub(crate) use super::selected_files::selected_rule_files;
+#[doc(hidden)]
+pub use super::selected_files::{
+    coverage_scope, select_with_scope, selected_rule_files, selected_rule_files_with_sources,
+};
 pub(crate) use super::source_access::read_language_source;
 #[doc(hidden)]
 pub use super::source_access::source_store_for_files;
@@ -83,10 +86,9 @@ pub(crate) use super::postgres_findings::{LocatedRuleFinding, PostgresFindings};
 pub(crate) use super::prepared_facts::*;
 pub(crate) use super::rule_context::PreparedRuleContext;
 pub(crate) use super::selected_files::*;
-pub(crate) use super::target_roots::{
-    file_allowed_by_roots_and_skip, skip_dir_set, target_project_root, target_roots,
-    target_roots_with_inferred,
-};
+#[doc(hidden)]
+pub use super::target_roots::{file_allowed_by_roots_and_skip, skip_dir_set, target_roots};
+pub(crate) use super::target_roots::{target_project_root, target_roots_with_inferred};
 pub(crate) use super::variant_findings::{index_sql_variants, VariantFindingDedup};
 pub(crate) use super::{
     catalog_rule::run_catalog_rule,

@@ -59,3 +59,19 @@ fn unresolved_nested_reachable_actions_fail_open_even_when_the_parent_resolves()
         }));
     }
 }
+
+#[test]
+fn self_references_reach_workflows_and_actions_at_the_same_revision() {
+    assert_case(Case {
+        name: "self-reference",
+        roots: &[
+            ".github/workflows/ci.yml#check",
+            ".github/workflows/ci.yml#color",
+            ".github/workflows/ci.yml#dot",
+            ".github/workflows/ci.yml#dot-color",
+            ".github/workflows/ci.yml#lint",
+        ],
+        workflows: &[".github/workflows/child.yml", ".github/workflows/ci.yml"],
+        global: false,
+    });
+}

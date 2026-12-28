@@ -4,12 +4,10 @@ use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind, Program};
 use oxc_semantic::Semantic;
 use oxc_span::{GetSpan, Span};
 
-mod bindings;
+pub use no_mistakes_testing_engine::test_reliability::playwright_provenance_ast::{
+    bindings, fixture_initializers, playwright_bindings, playwright_wrappers,
+};
 mod calls;
-mod playwright_bindings;
-mod playwright_fixture_initializers;
-mod playwright_wrappers;
-pub use playwright_fixture_initializers::fixture_initializers;
 mod configs;
 pub use configs::{collect_exported_project_lists, has_local_project_list_exports};
 mod dedup;
@@ -18,6 +16,8 @@ mod factories;
 
 #[cfg(test)]
 mod escape_tests;
+#[cfg(test)]
+mod guard_bun_tests;
 #[cfg(test)]
 mod guard_extra2_tests;
 #[cfg(test)]
@@ -48,7 +48,10 @@ pub fn collect<'a>(
             program,
             semantic,
             demand.vitest_globals,
-            demand.playwright_tests || demand.vitest_config || demand.playwright_config,
+            demand.playwright_tests
+                || demand.vitest_config
+                || demand.playwright_config
+                || demand.playwright_factory,
         ),
         demand,
         line_starts: std::iter::once(0)
@@ -106,18 +109,33 @@ impl<'ast> Collector<'_, 'ast> {
     fn property_retry(
         &mut self,
         shape: &'static str,
-        property: ConfigProperty<'ast>,
-        project: Option<&str>,
+        options: &'ast ObjectExpression<'ast>,
         choices: &configs::Choices<'ast>,
     ) {
+        let Some(property) = property(options, "retry") else {
+            return;
+        };
+        let replaceable = options
+            .properties
+            .iter()
+            .rev()
+            .take_while(|entry| entry.span().start > property.key_span.start)
+            .any(|entry| match entry {
+                ObjectPropertyKind::SpreadProperty(_) => true,
+                ObjectPropertyKind::ObjectProperty(p) => property_key_name(&p.key).is_none(),
+                ObjectPropertyKind::MethodProperty(m) => property_key_name(&m.key).is_none(),
+            });
         let found = match property.value.map(|v| self.retry_count_under(v, choices)) {
+            Some(configs::RetryEval::Known(count)) if replaceable => {
+                Shape::ReplaceableRetry(shape, Some(count))
+            }
             Some(configs::RetryEval::Known(count)) => Shape::Retry(shape, Some(count)),
             Some(configs::RetryEval::Unanalyzable) => {
                 Shape::UnreadRetry(shape, super::Position::Condition)
             }
             Some(configs::RetryEval::Unverified) | None => Shape::Retry(shape, None),
         };
-        self.record(found, property.key_span, project);
+        self.record(found, property.key_span, None);
     }
 }
 

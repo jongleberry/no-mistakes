@@ -28,8 +28,10 @@ reflection/macro boundaries. Rust local enum globs such as `use self::Mode::*`
 can shadow outer declarations. A variant gated by `#[cfg(test)]` shadows only
 in test code. A conditional variant leaves a production use of the outer
 name possible and prevents proving a test-only use of that name. Other
-variants still shadow normally. A `cfg_attr` that only adds a lint or
-serialization attribute leaves the variant available.
+variants still shadow normally. A `cfg_attr` that only adds a derive, lint or
+serialization attribute leaves the enum and its variants available. For example,
+`#[cfg_attr(feature = "serde", derive(Serialize))]` keeps the glob readable,
+while `#[cfg_attr(feature = "lite", cfg(test))]` can remove its enum.
 
 A consumer counts only when it names the declaration:
 a local, parameter or member that shares an export's name, an argument label, code
@@ -40,7 +42,8 @@ manifest owns is reported as unanalyzable instead of being skipped.
 In Rust, a type parameter can hide a module imported by a glob. In
 `fn run<crop: Default>()`, the call `crop::default()` uses the parameter.
 It cannot keep an unrelated `crop::default` module function in production.
-A call through that module outside the function still counts.
+The same applies to an implementation or a trait with a default method.
+A call through the module outside the generic item still counts.
 
 A literal `require("./config.cjs")` or a loader created with `createRequire(import.meta.url)`
 counts as a consumer of the selected properties. Passing the whole module on

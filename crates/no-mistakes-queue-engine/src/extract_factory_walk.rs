@@ -1,9 +1,7 @@
 use crate::extract_helpers::{binding_name, JobFrame};
 use crate::extract_visitor::QueueVisitor;
-use oxc_ast::ast::{
-    ArrowFunctionExpression, BindingPattern, FormalParameters, Function, SwitchStatement,
-};
-use oxc_ast_visit::{walk, Visit};
+use oxc_ast::ast::{ArrowFunctionExpression, BindingPattern, FormalParameters, Function};
+use oxc_ast_visit::walk;
 
 pub(crate) fn visit_function<'a>(
     visitor: &mut QueueVisitor<'a>,
@@ -29,6 +27,7 @@ pub(crate) fn visit_function<'a>(
     visitor.note_rate_limit_function(func);
     let previous = enter_job(visitor, &func.params, func.span);
     walk::walk_function(visitor, func, flags);
+    crate::extract_processor::finish_logging(visitor);
     visitor.active_processor = previous;
     visitor.job_frames = frames;
     visitor.facts.const_numbers = numbers;
@@ -50,7 +49,9 @@ pub(crate) fn visit_arrow<'a>(visitor: &mut QueueVisitor<'a>, arrow: &ArrowFunct
     let worker = visitor.enter_worker(arrow.span);
     visitor.note_rate_limit_parameters(arrow.span, &arrow.params);
     let previous = enter_job(visitor, &arrow.params, arrow.span);
+    crate::extract_processor::note_return(visitor, arrow.get_expression());
     walk::walk_arrow_function_expression(visitor, arrow);
+    crate::extract_processor::finish_logging(visitor);
     visitor.active_processor = previous;
     visitor.job_frames = frames;
     visitor.facts.const_numbers = numbers;
@@ -60,62 +61,18 @@ pub(crate) fn visit_arrow<'a>(visitor: &mut QueueVisitor<'a>, arrow: &ArrowFunct
     visitor.function_stack.pop();
 }
 
-pub(crate) fn visit_switch<'a>(visitor: &mut QueueVisitor<'a>, stmt: &SwitchStatement<'a>) {
-    let tracks = visitor.tracks_job_name(&stmt.discriminant);
-    super::super::extract_processor::note_switch(visitor, stmt);
-    if !tracks {
-        visitor.visit_expression(&stmt.discriminant);
-    }
-    let numbers = visitor.facts.const_numbers.clone();
-    for case in &stmt.cases {
-        crate::number_scope::hide_statements(visitor, &case.consequent);
-    }
-    let mut reaching = Vec::new();
-    let case_numbers = visitor.facts.const_numbers.clone();
-    for case in &stmt.cases {
-        visitor.facts.const_numbers.clone_from(&case_numbers);
-        let label = tracks
-            .then(|| {
-                case.test.as_ref().and_then(|test| {
-                    crate::extract_helpers::literal_expr(test, &visitor.const_strings)
-                })
-            })
-            .flatten();
-        let previous = visitor.current_case.clone();
-        if label.is_some() {
-            reaching.extend(label.iter().cloned());
-            visitor.current_case = label;
-        }
-        if let Some(test) = &case.test {
-            visitor.visit_expression(test);
-        }
-        if tracks {
-            std::mem::swap(&mut visitor.sweep_labels, &mut reaching);
-        }
-        crate::number_scope::prepare_statements(visitor, &case.consequent);
-        for statement in &case.consequent {
-            visitor.visit_statement(statement);
-            if tracks && crate::single_flight::terminates(statement) {
-                visitor.sweep_labels.clear();
-            }
-        }
-        if tracks {
-            std::mem::swap(&mut visitor.sweep_labels, &mut reaching);
-        }
-        visitor.current_case = previous;
-    }
-    visitor.facts.const_numbers = numbers;
-}
-
 fn enter_job(
     visitor: &mut QueueVisitor<'_>,
     params: &FormalParameters<'_>,
     span: oxc_span::Span,
 ) -> Option<u32> {
     let previous = visitor.active_processor;
-    let processor = claim_processor(visitor, span);
+    let processor = claim_processor(visitor, span)
+        || visitor.workers.work.default_pattern == Some(params.span.start);
     if processor {
         visitor.active_processor = Some(span.start);
+        crate::extract_processor::check_input(visitor, params);
+        crate::extract_processor::work::parameters(visitor, params);
     }
     visitor.job_frames.extend(job_frame(params, processor));
     previous

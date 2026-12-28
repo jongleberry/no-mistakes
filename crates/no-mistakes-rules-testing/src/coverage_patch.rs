@@ -15,14 +15,12 @@ pub use reconcile_inputs::{measure, shards_omitting_zero_lines, unavailable};
 pub use v8_reconcile::reconciled_lines;
 
 mod aggregate;
-mod options;
 use aggregate::evaluate_pool;
 pub use aggregate::FileCoverage;
-use options::describe_lines;
-pub use options::{Aggregate, CoveragePatchRuleOptions};
-
-pub const RULE_ID: &str = "coverage-patch";
-pub const TARGET: &str = "uncovered-lines";
+pub use no_mistakes_testing_engine::coverage_patch::{
+    describe_lines, Aggregate, CoveragePatchRuleOptions, TARGET,
+};
+pub use no_mistakes_testing_engine::ids::COVERAGE_PATCH as RULE_ID;
 
 /// Merged line evidence, per-shard line maps, and path normalization shared across all input shards.
 pub struct PatchCoverage {
@@ -74,26 +72,24 @@ impl PatchCoverage {
     }
 }
 
-impl CoveragePatchRuleOptions {
-    pub fn evaluate(
-        &self,
-        files: &[FileCoverage<'_>],
-        entry: Option<&str>,
-        message: Option<&str>,
-    ) -> (Vec<RuleFinding>, Vec<bool>) {
-        match self.aggregate {
-            Aggregate::Diff => evaluate_pool(files, entry, self.min, message),
-            Aggregate::File => {
-                let mut findings = Vec::new();
-                let mut used = vec![false; files.len()];
-                for (index, file) in files.iter().enumerate() {
-                    let (pool_findings, pool_used) =
-                        evaluate_pool(std::slice::from_ref(file), None, self.min, message);
-                    findings.extend(pool_findings);
-                    used[index] = pool_used[0];
-                }
-                (findings, used)
+pub fn evaluate(
+    options: &CoveragePatchRuleOptions,
+    files: &[FileCoverage<'_>],
+    entry: Option<&str>,
+    message: Option<&str>,
+) -> (Vec<RuleFinding>, Vec<bool>) {
+    match options.aggregate {
+        Aggregate::Diff => evaluate_pool(files, entry, options.min, message),
+        Aggregate::File => {
+            let mut findings = Vec::new();
+            let mut used = vec![false; files.len()];
+            for (index, file) in files.iter().enumerate() {
+                let (pool_findings, pool_used) =
+                    evaluate_pool(std::slice::from_ref(file), None, options.min, message);
+                findings.extend(pool_findings);
+                used[index] = pool_used[0];
             }
+            (findings, used)
         }
     }
 }

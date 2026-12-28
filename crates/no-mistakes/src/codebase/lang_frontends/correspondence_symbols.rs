@@ -5,7 +5,7 @@ mod go_symbols;
 mod php_symbols;
 pub(super) use go_symbols::go_names;
 pub(super) use php_symbols::php;
-pub(crate) use php_symbols::phpunit_classes;
+pub use php_symbols::phpunit_classes;
 
 pub(super) fn java(source: &str) -> Option<SubjectSymbols> {
     parsed(tree_sitter_java::LANGUAGE.into(), source, |root| {

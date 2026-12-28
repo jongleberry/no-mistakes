@@ -1,0 +1,10 @@
+imports:
+  - { resource: via-unsupported.yaml }
+  - { resource: via-missing.yaml }
+  - { resource: via-entry.yaml }
+  - { resource: via-resource.yaml }
+  - { resource: via-declaration.yaml }
+  - { resource: via-exclusion.yaml }
+  - { resource: via-file.yaml }
+  - { resource: via-environment.yaml }
+  - { resource: via-complete.yaml }

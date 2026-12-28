@@ -1,5 +1,16 @@
 # Node/N-API Guide
 
+`infraOutputs()` includes `skipped_files` when the source policy excludes
+configured Terraform inputs. For `infraResourceRefs()` and `infraTestFor()`,
+pass `includeSkipped: true` to receive `{ rows, skipped_files }`. These two
+methods return arrays by default. If the resource address is unknown,
+`infraResourceRefs()` rejects with an error naming any skipped Terraform files
+that could contain its declaration.
+
+Async `check()` and the check report in `analyzeProject()` both report inherited
+Bun retry defaults at the setting in `bunfig.toml` for
+[`test-no-retries`](rules/test-no-retries.md).
+
 The async [`fetches()`](cli/fetches.md) report includes calls behind rendered
 React lazy components with fixed imports. For a proven string constant, the
 call keeps the argument in `rawPath` and the resolved URL in `path`.
@@ -7,7 +18,9 @@ call keeps the argument in `rawPath` and the resolved URL in `path`.
 The async `importers()` result counts literal loads and TypeScript import type
 expressions in `directImporters`. Computed paths can leave `partial` true.
 The corresponding `dependencies()` and `dependents()` traversals identify
-uncertain callers with a `computed-import` diagnostic.
+uncertain callers with a `computed-import` diagnostic. An
+`omitted-server-route` diagnostic identifies a registration whose public
+path is unknown. Its `candidates` list names the affected handler files.
 
 `importers()`, `exportsOf()`, `deadExports()` and `callSites()` resolve callers
 with the nested project's `baseUrl` and effective `paths`. Mapped files can
@@ -73,7 +86,7 @@ Async `check()` and `analyzeProject()` apply configured `forbidden-calls` callba
 
 Configured `lint-rule-enforcement` and `forbidden-lint-suppressions` share Biome, legacy ESLint and TypeScript findings across asynchronous `check()` and `analyzeProject()` check reports. The latter rule also checks Python and Go suppression comments in selected files.
 
-`complexity()` returns per-function McCabe scores for JavaScript, TypeScript, Rust, C#, Swift, PHP, Ruby, Go and Python. The CLI and async `check()` and `analyzeProject()` check reports use the same scores for `complexity` and coverage-based `crap` findings.
+`complexity()` returns per-function McCabe scores for JavaScript, TypeScript, Rust, C#, Swift, PHP, Ruby, Java, Kotlin, Go and Python. The CLI and async `check()` and `analyzeProject()` check reports use the same scores for `complexity` and coverage-based `crap` findings.
 
 `postgresLockInventory()` returns the same report as `postgres lock-inventory`.
 With reason tracking enabled, optional `reasonCounts` summarizes declared
@@ -215,6 +228,13 @@ Consumer `dotnet-test-filter` is a warning from test discovery only. It leaves
 baseline writes and stale and new site detection intact. Check the consumer
 before treating an incomplete entry as a failure.
 
+Queue queries report syntax errors in selected TypeScript and JavaScript files
+without dropping results from readable files. Both standalone calls and
+`analyzeProject()` return these warnings in `queues().diagnostics` and in
+`queueCheck({ includeDiagnostics: true }).diagnostics`. Array results keep
+their shape and send warnings to stderr. A batched `check` retains its own
+input scope and completeness report.
+
 The asynchronous `queueCheck` API reports the same `single-flight-ordering`
 findings as `queues check`. Each `QueueCheckFinding` identifies one enqueue
 and names both sites and keys in its message. The aggregate check includes
@@ -233,6 +253,13 @@ executing SQL or caller code. It accepts the rule's trigger exceptions
 returns `PostgresIdempotentInsertReport` (`{ findings, advisories, diagnostics }`)
 with source attribution and explicit `PostgresIdempotentInsertDiagnostic`
 entries for SQL that cannot be parsed.
+
+The asynchronous `serverRouteList()`, `serverRouteEdges()` and
+`serverRouteRelated()` return arrays by default. With `includeDiagnostics: true`,
+the list returns `ServerRouteListReport` and the two graph queries return
+`ServerRouteEdgesReport`. Each pairs the selected rows with the same warnings
+the CLI prints, so callers can distinguish an empty result from missing
+routes caused by an unresolved mount.
 
 `serverRoutes()`, `serverRouteList()` and `serverRouteEdges()` follow mounted
 Hono constructor chains. `serverContracts()` includes query keys read by named

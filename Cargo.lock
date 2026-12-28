@@ -1605,13 +1605,15 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes"
-version = "0.118.0"
+version = "0.119.1"
 dependencies = [
  "anyhow",
  "clap",
  "codspeed-criterion-compat",
  "ctor",
+ "dashmap",
  "git2",
+ "globset",
  "ignore",
  "insta",
  "libc",
@@ -1625,6 +1627,7 @@ dependencies = [
  "no-mistakes-rules-actions",
  "no-mistakes-rules-quality",
  "no-mistakes-rules-queues",
+ "no-mistakes-rules-testing",
  "no-mistakes-rules-tsconfig-gate",
  "no-mistakes-ts-analysis",
  "no-mistakes-ts-facts",
@@ -1638,6 +1641,7 @@ dependencies = [
  "rayon",
  "regex",
  "ruff_python_ast",
+ "ruff_python_parser",
  "ruff_text_size",
  "rustc-hash",
  "serde",
@@ -1655,7 +1659,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-actions-engine"
-version = "0.118.0"
+version = "0.119.1"
 dependencies = [
  "anyhow",
  "globset",
@@ -1672,7 +1676,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-core"
-version = "0.118.0"
+version = "0.119.1"
 dependencies = [
  "anyhow",
  "apple-plist",
@@ -1708,7 +1712,6 @@ dependencies = [
  "no-mistakes-queue-engine",
  "no-mistakes-rule-kernel",
  "no-mistakes-rules-quality",
- "no-mistakes-rules-testing",
  "no-mistakes-testing-engine",
  "no-mistakes-ts-analysis",
  "no-mistakes-ts-facts",
@@ -1771,7 +1774,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-coverage"
-version = "0.118.0"
+version = "0.119.1"
 dependencies = [
  "insta",
  "serde",
@@ -1780,7 +1783,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-dynamodb-engine"
-version = "0.118.0"
+version = "0.119.1"
 dependencies = [
  "anyhow",
  "globset",
@@ -1808,7 +1811,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-impacted-checks"
-version = "0.118.0"
+version = "0.119.1"
 dependencies = [
  "anyhow",
  "globset",
@@ -1821,7 +1824,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-invocation"
-version = "0.118.0"
+version = "0.119.1"
 dependencies = [
  "anyhow",
  "clap",
@@ -1841,7 +1844,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-lockfile"
-version = "0.118.0"
+version = "0.119.1"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
@@ -1861,7 +1864,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-metrics"
-version = "0.118.0"
+version = "0.119.1"
 dependencies = [
  "cpd-core",
  "insta",
@@ -1883,7 +1886,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-napi"
-version = "0.118.0"
+version = "0.119.1"
 dependencies = [
  "anyhow",
  "clap",
@@ -1907,7 +1910,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-playwright"
-version = "0.118.0"
+version = "0.119.1"
 dependencies = [
  "anyhow",
  "clap",
@@ -1938,7 +1941,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-postgres-engine"
-version = "0.118.0"
+version = "0.119.1"
 dependencies = [
  "anyhow",
  "dashmap",
@@ -1975,7 +1978,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-postgres-rules"
-version = "0.118.0"
+version = "0.119.1"
 dependencies = [
  "anyhow",
  "dashmap",
@@ -2000,7 +2003,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-postgres-sql"
-version = "0.118.0"
+version = "0.119.1"
 dependencies = [
  "anyhow",
  "insta",
@@ -2017,7 +2020,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-queue-engine"
-version = "0.118.0"
+version = "0.119.1"
 dependencies = [
  "anyhow",
  "globset",
@@ -2041,7 +2044,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-rule-kernel"
-version = "0.118.0"
+version = "0.119.1"
 dependencies = [
  "anyhow",
  "clap",
@@ -2066,7 +2069,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-rules-actions"
-version = "0.118.0"
+version = "0.119.1"
 dependencies = [
  "anyhow",
  "csv",
@@ -2093,7 +2096,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-rules-quality"
-version = "0.118.0"
+version = "0.119.1"
 dependencies = [
  "anyhow",
  "globset",
@@ -2144,7 +2147,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-rules-queues"
-version = "0.118.0"
+version = "0.119.1"
 dependencies = [
  "anyhow",
  "no-mistakes-rule-kernel",
@@ -2157,7 +2160,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-rules-testing"
-version = "0.118.0"
+version = "0.119.1"
 dependencies = [
  "anyhow",
  "dashmap",
@@ -2200,7 +2203,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-rules-tsconfig-gate"
-version = "0.118.0"
+version = "0.119.1"
 dependencies = [
  "globset",
  "ignore",
@@ -2219,25 +2222,33 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-testing-engine"
-version = "0.118.0"
+version = "0.119.1"
 dependencies = [
  "anyhow",
+ "dashmap",
  "globset",
+ "no-mistakes-coverage",
  "no-mistakes-invocation",
  "no-mistakes-rule-kernel",
  "no-mistakes-ts-facts",
  "oxc_ast",
  "oxc_ast_visit",
  "oxc_semantic",
+ "oxc_span",
+ "oxc_syntax",
  "proc-macro2",
  "regex",
  "rustc-hash",
+ "serde",
+ "serde_json",
+ "serde_yaml",
  "syn 3.0.10",
+ "tree-sitter",
 ]
 
 [[package]]
 name = "no-mistakes-ts-analysis"
-version = "0.118.0"
+version = "0.119.1"
 dependencies = [
  "anyhow",
  "dashmap",
@@ -2265,7 +2276,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-ts-facts"
-version = "0.118.0"
+version = "0.119.1"
 dependencies = [
  "anyhow",
  "globset",
@@ -2292,7 +2303,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-workflow-topology"
-version = "0.118.0"
+version = "0.119.1"
 dependencies = [
  "anyhow",
  "git2",

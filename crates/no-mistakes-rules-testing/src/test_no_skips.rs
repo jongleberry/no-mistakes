@@ -1,7 +1,6 @@
 use crate::xctest::{judge_files, Parsed};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use rustc_hash::FxHashMap;
-use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
 mod csharp;
@@ -10,57 +9,23 @@ mod go;
 mod rust;
 mod swift;
 
+pub use no_mistakes_testing_engine::ids::TEST_NO_SKIPS as RULE_ID;
 pub use no_mistakes_testing_engine::test_no_skips::{
-    parse_rust_file_facts, RustFileFacts, RustModuleFactsLoader, RustModuleLoadError,
-    RustModuleLoadOutcome, RustModuleRootKind,
+    is_native_source, parse_rust_file_facts, AllowKind, Options, RustFileFacts,
+    RustModuleFactsLoader, RustModuleLoadError, RustModuleLoadOutcome, RustModuleRootKind,
 };
 pub use rust::RustModuleContexts;
 pub use swift::{parse as parse_swift, JudgedSkips, SwiftSkips};
 
-pub const RULE_ID: &str = "test-no-skips";
-
-#[derive(Debug, Default, Deserialize)]
-#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
-pub struct Options {
-    pub allow: Vec<AllowKind>,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum AllowKind {
-    Ignore,
-    Skip,
-    Conditional,
-    Disabled,
-}
-
-impl AllowKind {
-    fn guarded_skip(call: tree_sitter::Node<'_>) -> Self {
-        let guarded = std::iter::successors(call.parent(), |n| n.parent())
-            .take_while(|n| !matches!(n.kind(), "method_declaration" | "function_declaration"))
-            .any(|n| matches!(n.kind(), "if_statement" | "switch_statement"));
-        if guarded {
-            Self::Conditional
-        } else {
-            Self::Skip
-        }
+pub(crate) fn guarded_skip(call: tree_sitter::Node<'_>) -> AllowKind {
+    let guarded = std::iter::successors(call.parent(), |n| n.parent())
+        .take_while(|n| !matches!(n.kind(), "method_declaration" | "function_declaration"))
+        .any(|n| matches!(n.kind(), "if_statement" | "switch_statement"));
+    if guarded {
+        AllowKind::Conditional
+    } else {
+        AllowKind::Skip
     }
-
-    pub(super) fn target(self) -> &'static str {
-        match self {
-            Self::Ignore => "ignore",
-            Self::Skip => "skip",
-            Self::Conditional => "conditional",
-            Self::Disabled => "disabled",
-        }
-    }
-}
-
-pub fn is_native_source(path: &Path) -> bool {
-    matches!(
-        path.extension().and_then(|ext| ext.to_str()),
-        Some("rs" | "cs" | "swift" | "go" | "py" | "php" | "rb" | "java" | "kt" | "kts")
-    )
 }
 
 /// Scans one file. Swift files need each other, so they go through

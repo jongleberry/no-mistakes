@@ -238,6 +238,501 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "cte_cardinality": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/distinct.ts",
+          "line": 3,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter owner.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/distinct.ts",
+          "line": 31,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter owner.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 15,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter owner.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 4,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(",
+          "target": "missing-canonical-order"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-conflict-ordering"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "cte_in_list": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/reject.ts",
+          "line": 11,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "return query(sql`WITH touched AS (",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 21,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "return query(sql`WITH removed AS (",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 30,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "return query(sql`WITH selected AS (",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 5,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "return query(sql`INSERT INTO order_events (order_id, event_key)",
+          "target": "missing-canonical-order"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-conflict-ordering"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "cte_matrix": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/guards.ts",
+          "line": 103,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter owner.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(`WITH valid_item AS MATERIALIZED (",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/guards.ts",
+          "line": 28,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter owner.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(`WITH valid_item AS MATERIALIZED (",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/guards.ts",
+          "line": 3,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter owner.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(`WITH valid_item AS MATERIALIZED (",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/guards.ts",
+          "line": 53,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter owner.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(`WITH valid_item AS MATERIALIZED (",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/guards.ts",
+          "line": 78,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter owner.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(`WITH valid_item AS MATERIALIZED (",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 103,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter x.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(`WITH x AS NOT MATERIALIZED (SELECT id FROM orders WHERE id = $1 OR customer_id = $1)",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 108,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter x.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(`WITH x AS (UPDATE orders SET updated_at = now() WHERE id::text = $1 RETURNING id)",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 113,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter x.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(`WITH x AS (DELETE FROM orders WHERE id::text = $1 RETURNING id)",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 118,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter x.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(`WITH x AS NOT MATERIALIZED (SELECT id FROM orders WHERE id::text = $1)",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 123,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter x.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(`WITH x AS (UPDATE orders o SET updated_at = now() FROM items i WHERE o.id = i.id RETURNING o.id)",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 128,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter x.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(`WITH x AS (DELETE FROM orders o USING items i WHERE o.id = i.id RETURNING o.id)",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 13,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter x.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(`WITH x AS NOT MATERIALIZED (SELECT id FROM orders WHERE tenant_id = $1)",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 133,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter x.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(`WITH x AS (SELECT id FROM orders), y AS (SELECT id FROM x)",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 138,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter x.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(`WITH x AS (SELECT id FROM orders)",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 143,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter x.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(`WITH x AS (INSERT INTO owners (id) SELECT id FROM orders RETURNING id)",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 148,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter x.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(`WITH x AS (INSERT INTO owners (id) VALUES ($1), ($2) RETURNING id)",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 153,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter x.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(`WITH x AS (SELECT id FROM orders WHERE EXISTS (SELECT 1 FROM items))",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 158,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter x.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(`WITH x AS (SELECT unnest(ARRAY[id,id]) AS id FROM orders WHERE id = $1)",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 163,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter x.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(`WITH x AS (SELECT id FROM orders LIMIT 1)",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 168,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter x.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(`WITH x AS (SELECT id FROM orders LIMIT 1)",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 173,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter x.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(`WITH x AS (SELECT id FROM orders WHERE id = $1 ORDER BY generate_series(1, 2))",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 178,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter x.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(`WITH x AS (SELECT $1::uuid AS id GROUP BY GROUPING SETS ((), ()))",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 18,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter x.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(`WITH x AS (UPDATE orders SET updated_at = now() WHERE draft_id = $1 RETURNING id)",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 183,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter x.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(`WITH x AS (SELECT id FROM orders WHERE id = $1 UNION ALL SELECT id FROM orders WHERE id = $2)",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 188,
+          "message": "multi-row ON CONFLICT ORDER BY must begin with catalog arbiter x.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(`WITH x AS (SELECT id FROM orders LIMIT 1)",
+          "target": "noncanonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 193,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter x.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(`WITH x AS (SELECT id FROM orders LIMIT 1)",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 198,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter x.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(`WITH x AS (WITH nested AS (SELECT id FROM orders) SELECT id FROM nested)",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 203,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter x.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(`WITH x AS (SELECT id FROM orders LIMIT 1)",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 23,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter x.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(`WITH x AS (DELETE FROM orders WHERE draft_id = $1 RETURNING id)",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 28,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter x.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(`WITH x AS NOT MATERIALIZED (SELECT id FROM orders WHERE draft_id = $1)",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 3,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter x.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(`WITH x AS (UPDATE orders SET updated_at = now() WHERE tenant_id = $1 RETURNING id)",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 33,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter x.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(`WITH x AS (UPDATE orders SET updated_at = now() WHERE code = $1 RETURNING id)",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 38,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter x.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(`WITH x AS (DELETE FROM orders WHERE code = $1 RETURNING id)",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 43,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter x.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(`WITH x AS NOT MATERIALIZED (SELECT id FROM orders WHERE code = $1)",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 48,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter x.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(`WITH x AS (UPDATE orders SET updated_at = now() WHERE external_id IS NOT DISTINCT FROM $1 RETURNING id)",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 53,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter x.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(`WITH x AS (DELETE FROM orders WHERE external_id IS NOT DISTINCT FROM $1 RETURNING id)",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 58,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter x.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(`WITH x AS NOT MATERIALIZED (SELECT id FROM orders WHERE external_id IS NOT DISTINCT FROM $1)",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 63,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter x.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(`WITH x AS (UPDATE orders SET updated_at = now() WHERE id = ANY($1) RETURNING id)",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 68,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter x.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(`WITH x AS (DELETE FROM orders WHERE id = ANY($1) RETURNING id)",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 73,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter x.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(`WITH x AS NOT MATERIALIZED (SELECT id FROM orders WHERE id = ANY($1))",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 78,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter x.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(`WITH x AS (UPDATE orders SET updated_at = now() WHERE id IN ($1, $2) RETURNING id)",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 8,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter x.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(`WITH x AS (DELETE FROM orders WHERE tenant_id = $1 RETURNING id)",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 83,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter x.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(`WITH x AS (DELETE FROM orders WHERE id IN ($1, $2) RETURNING id)",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 88,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter x.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(`WITH x AS NOT MATERIALIZED (SELECT id FROM orders WHERE id IN ($1, $2))",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 93,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter x.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(`WITH x AS (UPDATE orders SET updated_at = now() WHERE id = $1 OR customer_id = $1 RETURNING id)",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 98,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter x.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(`WITH x AS (DELETE FROM orders WHERE id = $1 OR customer_id = $1 RETURNING id)",
+          "target": "missing-canonical-order"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-conflict-ordering"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "fail_ambiguous": {
     "exitCode": 1,
     "report": {

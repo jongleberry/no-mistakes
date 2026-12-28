@@ -89,7 +89,8 @@ impl<'a> RuleSkipEntries<'a> {
 
 /// `project_roots` plus the folders `include` names, under the repository root
 /// and under each project root.
-pub(crate) fn roots_with_own_include(
+#[doc(hidden)]
+pub fn roots_with_own_include(
     root: &Path,
     project_roots: &[PathBuf],
     include: &[String],

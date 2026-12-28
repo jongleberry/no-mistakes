@@ -61,17 +61,21 @@ pub(super) fn consumption(call: &ExprCall, scope: &Scope) -> Option<Consumption>
     })
 }
 
-// Adapters are lazy. Multi-input map and zip can stop when any input runs
-// out, so preserve every deferred body but do not assume it runs to completion.
-pub(super) fn wrapped(name: &str, call: &ExprCall, scope: &Scope) -> Option<Binding> {
+pub(super) fn adapter_inputs<'a>(name: &str, call: &'a ExprCall) -> Option<&'a [Expr]> {
     let args = &call.arguments.args;
-    let inputs = match name {
+    Some(match name {
         "iter" => args.get(..1)?,
         "enumerate" => std::slice::from_ref(call.arguments.find_argument_value("iterable", 0)?),
         "filter" | "map" => args.get(1..)?,
         "zip" => args.as_ref(),
         _ => return None,
-    };
+    })
+}
+
+// Adapters are lazy. Multi-input map and zip can stop when any input runs
+// out, so preserve every deferred body but do not assume it runs to completion.
+pub(super) fn wrapped(name: &str, call: &ExprCall, scope: &Scope) -> Option<Binding> {
+    let inputs = adapter_inputs(name, call)?;
     if let [input] = inputs {
         return match resolve_expr(input, scope)? {
             value @ Binding::Deferred(_) => Some(value),

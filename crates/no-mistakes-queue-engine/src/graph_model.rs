@@ -74,7 +74,8 @@ pub fn format_diagnostic(diagnostic: &Diagnostic) -> String {
 pub fn is_check_warning(diagnostic: &Diagnostic) -> bool {
     matches!(
         diagnostic.kind,
-        DiagnosticKind::WorkerRateLimitUnresolved
+        DiagnosticKind::UnreadSource
+            | DiagnosticKind::WorkerRateLimitUnresolved
             | DiagnosticKind::CheckAbstention
             | DiagnosticKind::PolicyAbstention
     )
@@ -105,10 +106,17 @@ pub struct InternalProducer {
     pub library: Option<crate::extract_model::QueueLibrary>,
 }
 
+#[derive(Debug, Clone, Default)]
+pub struct ProcessorTargets {
+    pub literal: std::collections::HashMap<String, Vec<PathBuf>>,
+    pub all: Vec<PathBuf>,
+}
+
 #[derive(Debug, Clone)]
 pub struct InternalWorker {
     pub site: crate::extract::WorkerSite,
     pub queue: Option<QueueKey>,
+    pub alternative_targets: ProcessorTargets,
     pub reachable_files: HashSet<PathBuf>,
 }
 

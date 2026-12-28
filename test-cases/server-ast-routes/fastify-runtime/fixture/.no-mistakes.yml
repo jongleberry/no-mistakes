@@ -1,0 +1,6 @@
+version: 2
+projects:
+  api:
+    type: server
+    root: .
+    routes: ["app.js", "loader.js", "routes/**/*", "routes-extra/**/*", "factory/**/*", "indirect/**/*"]

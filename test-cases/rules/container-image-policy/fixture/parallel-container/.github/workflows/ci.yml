@@ -1,0 +1,7 @@
+on: push
+jobs:
+  test:
+    steps:
+      - parallel:
+          - run: docker exec builder sh -c 'docker build -t redis:local .'
+          - run: docker run redis:local

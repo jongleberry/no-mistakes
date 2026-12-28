@@ -266,3 +266,81 @@ fn labeled_and_factory_visits_report_only_possible_navigation() {
     let rules = query(&["check"])["rules"].clone();
     insta::assert_snapshot!(serde_json::to_string_pretty(&rules).unwrap());
 }
+
+#[test]
+fn configured_navigation_reads_arguments_before_the_package_boundary() {
+    let query = visits("package-navigation");
+    for (changed, expected) in [
+        (
+            "app/settings/page.tsx",
+            &[
+                "tests/pw/dotted.spec.mts",
+                "tests/pw/goto.spec.mts",
+                "tests/pw/literal.spec.mts",
+                "tests/pw/local.spec.mts",
+                "tests/pw/loop.spec.mts",
+                "tests/pw/mixed.spec.mts",
+                "tests/pw/module.spec.mts",
+                "tests/pw/relative.spec.mts",
+                "tests/pw/template.spec.mts",
+                "tests/pw/wrapped.spec.mts",
+            ][..],
+        ),
+        (
+            "app/profile/page.tsx",
+            &[
+                "tests/pw/api.spec.mts",
+                "tests/pw/controls.spec.mts",
+                "tests/pw/loop.spec.mts",
+                "tests/pw/mixed.spec.mts",
+                "tests/pw/other.spec.mts",
+                "tests/pw/overrides.spec.mts",
+                "tests/pw/template-arguments.spec.mts",
+                "tests/pw/unknown.spec.mts",
+                "tests/pw/unreadable.spec.mts",
+            ][..],
+        ),
+    ] {
+        let plan = query(&["tests", "plan", "playwright", "--changed-file", changed]);
+        let selected: Vec<_> = plan["selected_tests"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|test| test["test_file"].as_str().unwrap())
+            .collect();
+        assert_eq!(selected, expected, "{changed}: {plan}");
+        assert_eq!(plan["fallback_triggered"], false);
+        let warnings = plan["warnings"].as_array().unwrap();
+        let mut expected = vec![
+            ("tests/pw/dynamic.spec.mts", 5),
+            ("tests/pw/dynamic.spec.mts", 6),
+        ];
+        // The literal already selects this spec for profile changes.
+        if changed == "app/settings/page.tsx" {
+            expected.extend([
+                ("tests/pw/overrides.spec.mts", 64),
+                ("tests/pw/template-arguments.spec.mts", 14),
+            ]);
+            expected.extend((5..=12).map(|line| ("tests/pw/unknown.spec.mts", line)));
+            expected.extend([
+                ("tests/pw/unreadable.spec.mts", 5),
+                ("tests/pw/unreadable.spec.mts", 6),
+            ]);
+        }
+        assert_eq!(warnings.len(), expected.len(), "{changed}: {plan}");
+        for (warning, (file, line)) in warnings.iter().zip(expected) {
+            assert_eq!(warning["type"], "playwright-navigation-unresolved");
+            assert_eq!(warning["file"], file);
+            assert_eq!(warning["line"], line);
+        }
+    }
+
+    let direct = query(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--changed-file",
+        "tests/pw/dynamic.spec.mts",
+    ]);
+    assert_eq!(direct["warnings"], serde_json::json!([]));
+}

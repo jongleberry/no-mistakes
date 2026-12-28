@@ -19,6 +19,79 @@ cluster is set, and the bare topic otherwise.
 
 Node API: `queueEdges(options)`.
 
+A worker whose processor was read and is known not to filter on `job.name`
+handles every job on its queue, so each statically known producer job on the
+same resolved queue has a `queue-worker` edge to it. This includes an inline or
+same-file processor with no job-name dispatch. When the processor or its
+dispatch cannot be read, stderr warns and no queue-wide edge is added. A proven
+literal dispatch branch and an unfiltered match still produce one edge. File
+scope can omit the edge, as below.
+
+The analyzer treats `switch (job.name)` cases and `==` or `===` comparisons
+with known strings as filters. It also follows a simple name binding in a
+local processor parameter such as `({ name: kind }) => …`. Reading other
+known fields such as `job.data`, passing the name directly to `console.log`,
+or returning the name directly (including an arrow expression) does not
+filter jobs.
+
+When a worker chooses between processors with `?:`, `||` or `??`, directly
+or through a `const`, each arm contributes its own targets. For example,
+with `flag ? emailOnly : allJobs`, email reaches both processor files and
+invoice reaches only the unfiltered `allJobs` file. Local functions and
+inline arrows target the registration file. An unreadable arm produces a
+warning and no inferred edges. It keeps the check open for other names.
+If both arms filter, `queues check` can
+report producers outside their combined set of names. This also applies
+when a processor starts with a guard such as
+`if (job.name !== EMAIL) return` and `EMAIL` resolves to an imported
+string. Resolving that name leaves any other processor’s fallback intact.
+
+An `else if` that compares another name adds a match. For other names the
+analyzer follows the final `else`, switch `default` (including fallthrough)
+and reachable common statements. A call that does work before the filter
+also handles all names. For example, `const saved = await save(job.data)`
+runs for every job. A plain binding such as `const data = job.data`
+only prepares the payload. Returning that data or calling `save(data)`
+in a fallback handles the remaining names. This also applies to
+`({ name, data })`, `const { data } = job` and `const { id } = job.data`.
+
+A reachable non-logging call such as `refreshCache()` handles jobs even
+without a payload. A switch `break` can still reach common processing.
+An empty branch, bare return or throw alone adds no handlers. Logging,
+including the name in an error message, or testing `job.data.dryRun`
+alone does not handle a job. If work depends on another condition, as in
+`const result = enabled && save(data)`, the graph keeps the proven names
+and warns about the rest.
+
+A level method on `log`, `logger` or `console` adds no worker link, even
+through a member path or child logger. For example, `this.logger.warn(job.name)`
+and `ctx.log.child({}).info("skipped")` only report what happened.
+The tracked job’s own `log`, `updateProgress` and status queries also leave
+the graph unchanged. In `logger.warn(save(job.data))`, the save still runs.
+A bare `log(job.data)` or a level call on an unidentified receiver with
+the job or its payload keeps the proven links and warns about the rest.
+
+Other uses of the name make dispatch uncertain. Examples include a lookup
+like `handlers[job.name]`, a computed key that could read the name, or
+passing the name to another function. Passing the whole job to `dispatch(job)` or
+destructuring it can hide dispatch for any name that reaches that code.
+Inside a literal case or after a guard such as
+`if (job.name !== "send-email") return`, only that name reaches the call.
+Other producers can still be reported as unmatched.
+
+The analyzer recognizes a local synchronous function that simply returns
+its sole parameter unchanged when called with an inline function. That
+callback is the processor and can establish queue-wide edges. If a local
+wrapper discards the callback, its literal branches add no worker edges.
+
+When a wrapper cannot be followed, the CLI warns and keeps only the
+inline callback’s literal matches. For example, a logging wrapper around
+a switch on `job.name` with only a `"send-email"` case keeps that worker
+edge. With no other matching worker, `queues check` still reports an
+unmatched `"send-invoice"` producer. Without a literal match, the wrapper
+adds no worker edges and the check cannot rule out a match. Use
+`--include-diagnostics` with the check to see the processor warning.
+
 An edge needs its producer file in `projects.<name>.queues.enqueues` and its
 worker file in `workers`, when those keys are set. See
 [File scope](../configuration/queues.md#file-scope).

@@ -28,6 +28,7 @@ fn dotnet_and_swift_facts_collect_once_and_skip_invocations_when_off() {
     let session = crate::codebase::analysis_session::AnalysisSession::new(None);
     let _ = DepGraph::build_with_plan_files_options_and_facts(
         GraphEdgeBuildInputs {
+            route_projection: Default::default(),
             root: &dotnet_root,
             tsconfig: &TsConfig::default(),
             tsconfig_catalog: None,
@@ -92,6 +93,7 @@ fn dotnet_and_swift_facts_collect_once_and_skip_invocations_when_off() {
     let session = crate::codebase::analysis_session::AnalysisSession::new(None);
     let _ = DepGraph::build_with_plan_files_options_and_facts(
         GraphEdgeBuildInputs {
+            route_projection: Default::default(),
             root: &swift_root,
             tsconfig: &TsConfig::default(),
             tsconfig_catalog: None,

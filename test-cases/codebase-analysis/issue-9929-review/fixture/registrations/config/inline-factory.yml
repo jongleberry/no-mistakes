@@ -1,0 +1,3 @@
+services:
+  App\Order: ~
+  inline-factory: { class: App\Order, factory: [!service { class: App\Mailer }, make] }

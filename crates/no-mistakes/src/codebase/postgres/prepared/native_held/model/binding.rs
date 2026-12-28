@@ -2,7 +2,7 @@
 use super::StmtIr;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(in super::super) enum BindingKind {
+pub(crate) enum BindingKind {
     Pool,
     NonPool,
     Unknown,

@@ -1,5 +1,5 @@
 use syn::meta::ParseNestedMeta;
-use syn::{Attribute, Expr, Item, Token};
+use syn::{punctuated::Punctuated, Attribute, Expr, Item, Meta, Token};
 
 /// `#[cfg(test)]` or `#[cfg(all(…, test))]`: the item only exists under test. `any` and `not`
 /// never prove a test gate, so their contents are skipped, as are `name = "value"` predicates.
@@ -21,12 +21,13 @@ pub(super) fn has_cfg_test(attrs: &[Attribute]) -> bool {
 /// or `#[cfg_attr(...)]`. Such a declaration may not exist in every configuration, so it adds a
 /// candidate target without hiding globs or outer scopes.
 pub(super) fn has_non_test_cfg(attrs: &[Attribute]) -> bool {
-    attrs.iter().any(|attr| {
-        if attr.path().is_ident("cfg_attr") {
-            return true;
-        }
-        attr.path().is_ident("cfg") && !is_pure_cfg_test(attr)
-    })
+    attrs
+        .iter()
+        .any(|attr| attr.path().is_ident("cfg_attr") || non_test_gate(attr))
+}
+
+fn non_test_gate(attr: &Attribute) -> bool {
+    attr.path().is_ident("cfg") && !is_pure_cfg_test(attr)
 }
 
 fn is_pure_cfg_test(attr: &Attribute) -> bool {
@@ -67,7 +68,55 @@ pub(super) fn item_attrs(item: &Item) -> &[Attribute] {
 }
 
 pub(super) fn item_has_non_test_cfg(item: &Item) -> bool {
-    has_non_test_cfg(item_attrs(item))
+    match item {
+        Item::Enum(_) | Item::Struct(_) | Item::Fn(_) | Item::Mod(_) => {
+            declaration_has_non_test_cfg(item_attrs(item))
+        }
+        _ => has_non_test_cfg(item_attrs(item)),
+    }
+}
+
+pub(super) fn declaration_has_non_test_cfg(attrs: &[Attribute]) -> bool {
+    attrs.iter().any(|attr| {
+        if attr.path().is_ident("cfg_attr") {
+            return can_remove(&attr.meta, changes_declaration);
+        }
+        non_test_gate(attr)
+    })
+}
+
+// The predicate is not an applied attribute. Nested cfg can remove the name;
+// unknown attribute macros and module path overrides can change lookup too.
+fn changes_declaration(meta: &Meta) -> bool {
+    ![
+        "derive",
+        "allow",
+        "warn",
+        "deny",
+        "forbid",
+        "expect",
+        "doc",
+        "serde",
+        "non_exhaustive",
+        "repr",
+        "must_use",
+        "deprecated",
+        "inline",
+        "cold",
+    ]
+    .iter()
+    .any(|name| meta.path().is_ident(*name))
+}
+
+pub(super) fn can_remove(meta: &Meta, removes: fn(&Meta) -> bool) -> bool {
+    if !meta.path().is_ident("cfg_attr") {
+        return removes(meta);
+    }
+    let Meta::List(list) = meta else { return true };
+    let Ok(args) = list.parse_args_with(Punctuated::<Meta, Token![,]>::parse_terminated) else {
+        return true;
+    };
+    args.iter().skip(1).any(|attr| can_remove(attr, removes))
 }
 
 /// Whether this predicate requires `test`.

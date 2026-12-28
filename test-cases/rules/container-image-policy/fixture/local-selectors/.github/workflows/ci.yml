@@ -1,0 +1,39 @@
+on: push
+jobs:
+  test:
+    steps:
+      - run: |
+          DOCKER_CONTEXT=new
+          docker build -t redis:plain .
+          DOCKER_CONTEXT=new docker run redis:plain
+      - run: |
+          export DOCKER_CONTEXT=old
+          unset DOCKER_CONTEXT
+          DOCKER_CONTEXT=new
+          docker build -t redis:unset .
+          DOCKER_CONTEXT=new docker run redis:unset
+      - run: |
+          export DOCKER_CONTEXT=new
+          export -n DOCKER_CONTEXT
+          docker build -t redis:unexport .
+          DOCKER_CONTEXT=new docker run redis:unexport
+      - run: |
+          export DOCKER_CONTEXT=new
+          declare +x DOCKER_CONTEXT
+          docker build -t redis:declare .
+          DOCKER_CONTEXT=new docker run redis:declare
+      - run: |
+          export DOCKER_CONTEXT=new
+          typeset +x DOCKER_CONTEXT
+          docker build -t redis:typeset .
+          DOCKER_CONTEXT=new docker run redis:typeset
+      - run: |
+          set -a
+          set +a
+          DOCKER_CONTEXT=new
+          docker build -t redis:auto .
+          DOCKER_CONTEXT=new docker run redis:auto
+      - run: |
+          eval 'DOCKER_CONTEXT=new'
+          docker build -t redis:eval .
+          DOCKER_CONTEXT=new docker run redis:eval

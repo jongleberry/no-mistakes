@@ -19,7 +19,7 @@ pub(crate) struct RustScans {
     files: FxHashMap<PathBuf, Vec<Projection>>,
 }
 
-pub(super) fn selected(
+fn selected(
     root: &Path,
     config: &NoMistakesConfig,
     application: &crate::config::v2::schema::RuleDef,
@@ -81,7 +81,9 @@ impl RustScans {
         if let Some(projections) = self.files.get(file) {
             for projection in projections {
                 projection.result.get_or_init(|| {
-                    no_mistakes_rules_testing::test_no_live_repository_scan::rust::scan_parsed(
+                    (crate::codebase::rules::rule_set::testing()
+                        .test_no_live_repository_scan
+                        .scan_rust_parsed)(
                         relative_slash_path(&self.root, file),
                         syntax,
                         &projection.options,

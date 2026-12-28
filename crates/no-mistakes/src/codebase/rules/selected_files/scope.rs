@@ -23,7 +23,8 @@ pub(crate) fn selected_rule_files_with_roots(
 }
 
 /// Preserve companion-file visibility before an application's include/exclude filter.
-pub(crate) fn rule_scope_files_with_roots(
+#[doc(hidden)]
+pub fn rule_scope_files_with_roots(
     root: &Path,
     config: &NoMistakesConfig,
     rule: &RuleDef,
@@ -39,7 +40,8 @@ pub(crate) fn rule_scope_files_with_roots(
     (files, target_roots)
 }
 
-pub(crate) fn selected_rule_files_with_sources(
+#[doc(hidden)]
+pub fn selected_rule_files_with_sources(
     root: &Path,
     config: &NoMistakesConfig,
     rule: &RuleDef,
@@ -89,7 +91,8 @@ fn source_selection(
     )
 }
 
-pub(crate) fn select_with_scope(
+#[doc(hidden)]
+pub fn select_with_scope(
     root: &Path,
     config: &NoMistakesConfig,
     rule: &RuleDef,
@@ -135,7 +138,8 @@ fn inferred_roots(
     }
 }
 
-pub(crate) fn coverage_scope<'a>(
+#[doc(hidden)]
+pub fn coverage_scope<'a>(
     root: &'a Path,
     config: &'a NoMistakesConfig,
     rule: &RuleDef,

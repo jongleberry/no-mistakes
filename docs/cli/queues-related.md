@@ -1,7 +1,10 @@
 # `no-mistakes queues related`
 
 The result connects files to related producers, processors and job nodes. A
-change in a producer can affect a worker in another project.
+change in a producer can affect a worker in another project. A worker receives
+queue-wide job edges when the processor accepts all names or
+processes other names through a fallback. If dispatch is uncertain, the
+CLI warns and only proven dispatch edges remain.
 
 A BullMQ worker can point to a file with `` `${__dirname}/worker.js` ``
 or `path.join(__dirname, "worker.js")`, directly or through a local

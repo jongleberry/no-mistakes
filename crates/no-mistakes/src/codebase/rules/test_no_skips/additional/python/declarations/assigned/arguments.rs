@@ -1,22 +1,24 @@
-use super::{Candidate, Expr, Reader, Scope};
+use super::{Candidate, Expr, Reader, Scope, Stmt};
 use ruff_python_ast::ExprCall;
 
-#[derive(Clone, Copy)]
-pub(super) struct Targets<'a>(pub(super) &'a [Expr]);
+pub(super) struct Targets<'a> {
+    pub(super) items: &'a [Expr],
+    pub(super) gap: Option<usize>,
+}
 
 impl<'a> Targets<'a> {
-    pub(super) fn names(self) -> impl Iterator<Item = &'a str> {
-        self.0
+    pub(super) fn names(&self) -> impl Iterator<Item = &'a str> {
+        self.items
             .iter()
             .filter_map(Expr::as_name_expr)
             .map(|n| n.id.as_str())
     }
 
-    pub(super) fn contains(self, source: &str) -> bool {
+    pub(super) fn contains(&self, source: &str) -> bool {
         self.names().any(|name| name == source)
     }
 
-    pub(super) fn test_alias(self, source: &str) -> bool {
+    pub(super) fn test_alias(&self, source: &str) -> bool {
         self.names()
             .any(|name| name != source && (name.starts_with("test") || name.starts_with("Test")))
     }
@@ -29,7 +31,7 @@ impl Scope<'_, '_> {
         &self,
         reader: &mut Reader,
         call: &'a ExprCall,
-        targets: Targets,
+        targets: &mut Targets,
     ) -> Option<&'a Expr> {
         let args = &call.arguments;
         if let [arg] = args.args.as_ref() {
@@ -57,7 +59,14 @@ impl Scope<'_, '_> {
         {
             return Some(input);
         }
-        if (test(input) || inputs.any(test))
+        let function = |arg: &Expr| {
+            arg.as_name_expr()
+                .and_then(|n| self.last.get(n.id.as_str()))
+                .is_some_and(|decl| {
+                    matches!(decl.stmt, Stmt::FunctionDef(_)) || decl.candidate == Candidate::Test
+                })
+        };
+        if (function(input) || inputs.any(function))
             && targets.names().any(|name| {
                 (name.starts_with("test") || name.starts_with("Test"))
                     && !self
@@ -66,15 +75,14 @@ impl Scope<'_, '_> {
                         .is_some_and(|d| d.candidate == Candidate::Test)
             })
         {
-            reader.assignment_gap(call);
+            targets.gap = Some(reader.line(call));
         }
         None
     }
 }
 
 impl Reader<'_> {
-    pub(super) fn assignment_gap(&mut self, value: &impl ruff_text_size::Ranged) {
-        let line = self.line(value);
+    pub(in super::super) fn assignment_gap(&mut self, line: usize) {
         self.cases.skip_gaps.insert(
             line,
             "Cannot resolve the assigned test mark. Apply the decorator directly.",

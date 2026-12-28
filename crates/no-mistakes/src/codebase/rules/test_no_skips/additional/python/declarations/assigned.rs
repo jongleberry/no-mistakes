@@ -54,8 +54,11 @@ impl<'a> Scope<'a, '_> {
             _ => return,
         };
         // Python evaluates the RHS once, before rebinding any target.
-        let targets = Targets(targets);
-        let decorated = self.decorated(reader, value, targets, guard);
+        let mut targets = Targets {
+            items: targets,
+            gap: None,
+        };
+        let decorated = self.decorated(reader, value, &mut targets, guard);
         reader.bind_global(stmt);
         for name in targets.names() {
             if let Some((decl, _)) = decorated
@@ -64,6 +67,12 @@ impl<'a> Scope<'a, '_> {
             {
                 self.install(reader, name, decl.clone(), flow);
             } else if self.write(name, stmt, reader, guard) {
+                // Delay uncertainty until collection so an overwrite or deletion clears it.
+                if targets.gap.is_some() && (name.starts_with("test") || name.starts_with("Test")) {
+                    if let Some(decl) = self.last.get_mut(name) {
+                        decl.assignment_gap = targets.gap;
+                    }
+                }
                 flow.write(name, stmt.start());
             }
         }
@@ -102,7 +111,7 @@ impl<'a> Scope<'a, '_> {
         &self,
         reader: &mut Reader,
         value: &'a Expr,
-        targets: Targets,
+        targets: &mut Targets,
         guard: Option<TextSize>,
     ) -> Option<(Declaration<'a>, Option<&'a str>)> {
         if let Expr::If(branch) = value {
@@ -133,38 +142,45 @@ impl<'a> Scope<'a, '_> {
         &self,
         reader: &mut Reader,
         value: &Expr,
-        targets: Targets,
+        targets: &mut Targets,
         guard: Option<TextSize>,
         inner: &'a Expr,
         decorators: Vec<&Expr>,
     ) -> Option<(Declaration<'a>, Option<&'a str>)> {
         let source = inner.as_name_expr()?.id.as_str();
-        let prior = self.last.get(source)?;
+        let Some(prior) = self.last.get(source) else {
+            if reader.imports.contains_key(source)
+                && targets
+                    .names()
+                    .any(|name| name.starts_with("test") || name.starts_with("Test"))
+                && resolve(reader, decorators, false).is_some_and(|(marks, _)| !marks.is_empty())
+            {
+                targets.gap = Some(reader.line(value));
+            }
+            return None;
+        };
         let class = matches!(prior.stmt, Stmt::ClassDef(_));
         if prior.fixture
-            || decorators.is_empty()
+            || prior.candidate == Candidate::Hook && !targets.test_alias(source)
+            || decorators.is_empty() && (class || targets.contains(source))
             || (!class && !matches!(prior.stmt, Stmt::FunctionDef(_)))
         {
             return None;
         }
-        let test_name = targets.names().any(|name| name.starts_with("test"));
-        if !class && prior.candidate != Candidate::Test && !test_name {
-            return None;
-        }
-        let mut decl = prior.clone();
         let same = targets.contains(source);
         let resolved = resolve(reader, decorators, same);
-        if resolved.is_none() || guard != decl.guard || decl.ambiguous {
-            if targets.test_alias(source)
-                || !same && resolved.is_some() && decl.candidate == Candidate::Test
-            {
-                reader.assignment_gap(value);
+        if resolved.is_none() || guard != prior.guard || prior.ambiguous {
+            if !same && resolved.is_some() && prior.candidate == Candidate::Test {
+                reader.assignment_gap(reader.line(value));
+            } else if targets.test_alias(source) {
+                targets.gap = Some(reader.line(value));
             }
             return None;
         }
         let (marks, opaque) = resolved?;
+        let mut decl = prior.clone();
         if opaque && targets.test_alias(source) {
-            reader.assignment_gap(value);
+            targets.gap = Some(reader.line(value));
         }
         for (line, name) in marks {
             if !class && name.starts_with("unittest.") {
@@ -172,9 +188,6 @@ impl<'a> Scope<'a, '_> {
                 decl.assigned = Assigned(Rc::new(RefCell::new(copied)));
             }
             decl.assigned.0.borrow_mut().push((line, name));
-        }
-        if !same && !class && !test_name {
-            return None;
         }
         Some((decl, opaque.then_some(source)))
     }

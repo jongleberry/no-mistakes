@@ -17,6 +17,14 @@ fn merge_path<'a>(paths: &mut Option<Flow<'a>>, path: Flow<'a>) {
 }
 
 impl<'a> Scope<'a, '_> {
+    fn delete(&mut self, name: &str, guard: Option<TextSize>) {
+        if guard.is_none() {
+            self.last.remove(name);
+        } else if let Some(prior) = self.last.get_mut(name) {
+            prior.ambiguous = true;
+        }
+    }
+
     pub(super) fn scan(
         &mut self,
         reader: &mut Reader,

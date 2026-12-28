@@ -36,11 +36,21 @@ checked as written. For example, Vitest's combined default pattern
 `**/.{idea,git,cache,output,temp}/**` does not satisfy the separate required
 string `**/.git/**`.
 
+Object spreads follow JavaScript property order. For example, with
+`const budget = { testTimeout: 5000 }`, the rule still checks
+`{ test: { exclude: [], ...budget } }`. A spread that supplies `exclude`
+replaces the entire list. A project spread that supplies `test` replaces
+the entire test object. The rule reads inline objects, local `const` objects,
+and named imports of `export const` objects from relative modules. If a
+later spread could replace either property and cannot be read, the rule
+reports `unanalyzable` only when the known list lacks a required glob.
+A later explicit value takes precedence over that uncertainty.
+
 In `config` mode, the rule skips callback configs, CommonJS exports,
 re-exported or indirect root bindings, external project config files,
 `mergeConfig`, `defineConfig` imported from `vite`, and Vitest workspace files.
 In both modes, it skips coverage exclusions, unrelated properties named
-`exclude`, properties followed by a later spread or dynamic key, arrays with unknown
+`exclude`, properties followed by a dynamic key, arrays with unknown
 entries and no spread, and conditional or call-based `exclude` values. An
 array with a spread that cannot be resolved reports an `unanalyzable` finding
 on the `exclude` property when a required glob is still missing from the known entries. Rewrite the spread as a literal string array or
@@ -72,7 +82,8 @@ export function createVitestConfig() {
 }
 ```
 
-Each finding names the missing exclusions and points to the `exclude` property.
+Missing-glob findings point to the winning `exclude` property or to the
+spread that imports it.
 
 ## Valid example
 

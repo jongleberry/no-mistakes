@@ -1,3 +1,5 @@
+mod holder_reads;
+
 use super::{imported, resolve, ScopeVisitor};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast;
@@ -69,7 +71,11 @@ impl<'a> ScopeVisitor<'a> {
         let reads = self.literal_objects.read_spans.len();
         self.exempt_closed_assertion(call);
         self.immediate_callee(call);
+        let saved = self.projected_holder(call);
         self.visit_finite_call(call);
+        if let Some((scope, name, holder)) = saved {
+            self.literal_objects.note_holder(scope, &name, holder);
+        }
         self.literal_objects.read_spans.truncate(reads);
     }
 

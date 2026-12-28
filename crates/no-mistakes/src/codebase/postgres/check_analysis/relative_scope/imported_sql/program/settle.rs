@@ -9,6 +9,22 @@ use std::path::{Path, PathBuf};
 impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Frame<'_, '_, '_, R> {
     pub(super) fn resolve_imports(&mut self, args: &[SiteArg], collapse: bool) -> Vec<SiteArg> {
         SiteArg::resolve_imports_with(args, collapse, |arg, resolved| match arg {
+            SiteArg::AfterRead(read) => {
+                let file = self.file.clone();
+                let reader =
+                    self.shared
+                        .find(&file, &read.0, None)
+                        .is_some_and(|(origin, local)| {
+                            embedded(self.shared, self.options, &origin)
+                                .and_then(|facts| facts.exported_programs.get(&local))
+                                .is_some_and(|program| program.projects_sql_fields())
+                        });
+                if reader {
+                    resolved[0].clone()
+                } else {
+                    SiteArg::Hidden
+                }
+            }
             SiteArg::WrittenImports(names) => {
                 if names
                     .iter()

@@ -1,4 +1,4 @@
-<!-- cspell:ignore pytestmark xfail rstest Skipf subtests xdescribe xcontext importorskip -->
+<!-- cspell:ignore pytestmark skipif xfail rstest Skipf subtests xdescribe xcontext importorskip -->
 
 # `test-no-skips`
 
@@ -48,6 +48,25 @@ inspects `setUpModule` and `tearDownModule`, and pytest setup and teardown
 for modules, functions, classes and methods. Unittest hooks are checked even
 on shared bases or subclasses with no local tests. This includes asynchronous
 setup and teardown on `IsolatedAsyncioTestCase`.
+
+Python also applies marks assigned after a definition. For example,
+`test_b = pytest.mark.skip(test_a)` skips both names because they share
+one function. The rule reports the mark once at the assignment. A stack
+such as `pytest.mark.slow(pytest.mark.skip(test_a))` keeps the inner skip.
+`unittest.skip("offline")(MyTests)` skips the class, while assigning the
+same decorator to a second function name skips only the wrapper.
+`pytest.mark.skipif(False, reason="offline")(test_a)` adds no skip.
+A wrapper such as `test_a = decorate(test_a)` keeps the original body
+just like `@decorate`. This includes a definition and wrapper in the same
+`if` block and literal settings such as `retry(test_a, times=3)`.
+In a chain such as `test_a = test_b = decorate(test_a)`, either target
+order preserves the original body and flags the unknown alias. Wrapping
+a pytest fixture does not turn it into a test.
+Pytest collects a marked helper or eligible class under a test name. In
+`helper = test_b = pytest.mark.skip(test_a)`, pytest still skips `test_b`
+after `del test_a`. Runtime choices, calls taking several functions and
+unknown wrappers assigned to another test name produce an analysis gap.
+This includes tests passed by keyword or in a conditional expression.
 
 Nested pytest classes inherit outer marks. A local base can contribute marks,
 test methods and hooks even if its name does not start with `Test`. Method

@@ -1,12 +1,11 @@
 use super::declarations::Candidate;
 use super::lineage::{Bindings, Classes, Kind, Lineage};
 use super::{calls, imports, Reader, Stmt};
-use ruff_python_ast::StmtClassDef;
 use ruff_text_size::Ranged;
 use std::collections::BTreeSet;
 
 impl Lineage<'_> {
-    pub(super) fn collected(&self, class: &StmtClassDef) -> bool {
+    pub(super) fn collected(&self, name: &str) -> bool {
         if self
             .order
             .iter()
@@ -18,7 +17,7 @@ impl Lineage<'_> {
         if self.kind != Kind::Plain {
             return true;
         }
-        class.name.starts_with("Test") && !self.order.iter().any(|owner| {
+        name.starts_with("Test") && !self.order.iter().any(|owner| {
             owner.node.body.iter().any(|stmt| {
                 matches!(stmt, Stmt::FunctionDef(f) if matches!(f.name.as_str(), "__init__" | "__new__"))
             })
@@ -42,6 +41,7 @@ impl Reader<'_> {
 
         // Marks accumulate across the MRO, even for bases not collected alone.
         for owner in &lineage.order {
+            params |= owner.assigned.apply(self);
             self.imports.clone_from(&owner.decorators);
             for d in &owner.node.decorator_list {
                 params |= self.mark(&d.expression, false);
@@ -67,13 +67,17 @@ impl Reader<'_> {
                 }
                 let mut inherited = None;
                 for row in &rows[index + 1..] {
-                    let Some(later) = row.iter().find(|entry| entry.0 == name).map(|entry| &entry.1)
+                    let Some(later) = row
+                        .iter()
+                        .find(|entry| entry.0 == name)
+                        .map(|entry| &entry.1)
                     else {
                         continue;
                     };
-                    inherited = Some(inherited.map_or(later.candidate, |best: Candidate| {
-                        best.max(later.candidate)
-                    }));
+                    inherited = Some(
+                        inherited
+                            .map_or(later.candidate, |best: Candidate| best.max(later.candidate)),
+                    );
                     if later.certain {
                         break;
                     }
@@ -90,11 +94,13 @@ impl Reader<'_> {
                 self.guarded = outer || decl.guard.is_some();
                 self.imports = decl.bindings.clone();
                 if let Stmt::FunctionDef(f) = decl.stmt {
-                    if calls::pytest_hook(f)
-                        || (self.unittest && calls::lifecycle(f, lineage.kind == Kind::Async))
+                    if decl.candidate == Candidate::Hook
+                        && (calls::pytest_hook(f)
+                            || (self.unittest && calls::lifecycle(f, lineage.kind == Kind::Async)))
                     {
                         self.visit_calls(f, globals);
-                    } else {
+                    } else if decl.candidate == Candidate::Test {
+                        let params = params | decl.assigned.apply(self);
                         self.function(f, params, globals, Some(class.start().to_u32()));
                     }
                 } else if let Some(inner) = &decl.lineage {

@@ -7,10 +7,13 @@ use ruff_text_size::{Ranged, TextSize};
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
+pub(super) mod assigned;
 mod flow;
 mod scan;
 
+#[derive(Clone)]
 pub(super) struct Declaration<'a> {
+    pub assigned: assigned::Assigned,
     pub stmt: &'a Stmt,
     pub bindings: Bindings,
     pub guard: Option<TextSize>,
@@ -19,6 +22,7 @@ pub(super) struct Declaration<'a> {
     pub certain: bool,
     pub dynamic: bool,
     ambiguous: bool,
+    fixture: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -44,16 +48,19 @@ impl<'a> Scope<'a, '_> {
     ) -> bool {
         let mut lineage = None;
         let mut bindings = Bindings::new();
+        let mut assigned = assigned::Assigned::default();
         let value = match stmt {
             Stmt::Assign(a) => Some(a.value.as_ref()),
             Stmt::AnnAssign(a) => a.value.as_deref(),
             _ => None,
         };
         let dynamic = value.is_some_and(|value| !value.is_literal_expr());
+        let mut fixture = false;
         let mut candidate = match stmt {
             Stmt::FunctionDef(f) => {
                 bindings = reader.imports.clone();
-                if reader.is_test(f) {
+                fixture = reader.is_fixture(f);
+                if name.starts_with("test") && !fixture {
                     Candidate::Test
                 } else if self.module.is_none() && calls::module_hook(f)
                     || self.module.is_some()
@@ -68,7 +75,8 @@ impl<'a> Scope<'a, '_> {
                 // Python resolves bases now, even when a later write hides this name.
                 let (key, defined) = self.classes.define(reader, c, self.module);
                 reader.imports.insert(name.to_owned(), key);
-                if !reader.unittest && defined.collected(c) {
+                assigned = defined.order[0].assigned.clone();
+                if !reader.unittest && defined.collected(name) {
                     lineage = Some(defined);
                     Candidate::Test
                 } else {
@@ -79,7 +87,7 @@ impl<'a> Scope<'a, '_> {
         };
         let mut ambiguous = false;
         if let Some(prior) = self.last.get(name) {
-            if value.is_some_and(|v| wraps(v, name)) {
+            if value.is_some_and(|v| assigned::preserves(v, name, prior.candidate)) {
                 if let Stmt::ClassDef(class) = prior.stmt {
                     reader
                         .imports
@@ -98,6 +106,7 @@ impl<'a> Scope<'a, '_> {
         self.last.insert(
             name,
             Declaration {
+                assigned,
                 stmt,
                 bindings,
                 lineage,
@@ -106,6 +115,7 @@ impl<'a> Scope<'a, '_> {
                 certain: guard.is_none(),
                 dynamic,
                 ambiguous,
+                fixture,
             },
         );
         true
@@ -183,14 +193,4 @@ impl Reader<'_> {
             self.cases.skip_gaps.insert(line, message);
         }
     }
-}
-
-// Explicit decorator application preserves the source we inspect, just like @wrap.
-fn wraps(value: &Expr, name: &str) -> bool {
-    let same = |e: &Expr| e.as_name_expr().is_some_and(|n| n.id == name);
-    same(value)
-        || value.as_call_expr().is_some_and(|call| {
-            call.arguments.args.iter().any(same)
-                || call.arguments.keywords.iter().any(|kw| same(&kw.value))
-        })
 }

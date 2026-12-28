@@ -1,7 +1,7 @@
 use super::{AllowKind, BTreeMap, Expr, Reader};
 
 // These values cannot collide with an imported Python path.
-const UNKNOWN: &str = "<ambiguous mark>";
+pub(super) const UNKNOWN: &str = "<ambiguous mark>";
 const ENABLED: &str = "<enabled mark>";
 const CONDITIONAL_XFAIL: &str = "<conditional xfail>";
 
@@ -37,6 +37,13 @@ pub(super) fn merge(agreed: &mut BTreeMap<String, String>, branch: &BTreeMap<Str
         }
         false
     });
+}
+
+pub(super) fn is_decorator(name: &str) -> bool {
+    recognized(name) && name != UNKNOWN
+        || name
+            .strip_prefix("pytest.mark.")
+            .is_some_and(|mark| !mark.contains('.'))
 }
 
 impl Reader<'_> {
@@ -120,7 +127,11 @@ impl Reader<'_> {
             return params;
         }
         let name = self.alias(expr).unwrap_or_else(|| self.name(expr));
-        let kind = match name.as_str() {
+        self.resolved_mark(self.line(expr), &name, pytestmark)
+    }
+
+    pub(super) fn resolved_mark(&mut self, line: usize, name: &str, pytestmark: bool) -> bool {
+        let kind = match name {
             "pytest.mark.parametrize" => return true,
             "pytest.mark.skip" | "pytest.mark.xfail" | "unittest.skip" => AllowKind::Skip,
             "pytest.mark.skipif"
@@ -130,7 +141,7 @@ impl Reader<'_> {
             ENABLED => return false,
             other if other == UNKNOWN || (pytestmark && !other.starts_with("pytest.mark.")) => {
                 self.cases.skip_gaps.insert(
-                    self.line(expr),
+                    line,
                     "Cannot resolve this test mark. Use a direct mark or a single local binding.",
                 );
                 return false;
@@ -138,7 +149,7 @@ impl Reader<'_> {
             _ => return false,
         };
         self.cases.skip(
-            self.line(expr),
+            line,
             if self.guarded {
                 AllowKind::Conditional
             } else {
@@ -147,7 +158,7 @@ impl Reader<'_> {
             if name == CONDITIONAL_XFAIL {
                 "pytest.mark.xfail"
             } else {
-                &name
+                name
             },
         );
         false

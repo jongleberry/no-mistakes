@@ -1,5 +1,5 @@
 use super::{messages, Application, Path};
-use crate::codebase::ts_source::relative_slash_path;
+use no_mistakes_core::codebase::ts_source::relative_slash_path;
 
 impl Application<'_> {
     /// Says that a source has no test, and names a path where one would count.

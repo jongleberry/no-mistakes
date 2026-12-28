@@ -4,6 +4,7 @@ pub mod coverage_patch;
 pub mod coverage_producer_assertion_owner;
 pub mod csharp_usings;
 pub mod ids;
+pub mod test_correspondence;
 pub mod test_email_domain_policy;
 pub mod test_no_skips;
 pub mod test_no_unmocked_dynamic_imports;

@@ -693,6 +693,7 @@
   "SqlRelation",
   "SqlRelationAccess",
   "SqlRelationQualifier",
+  "SqlRelationsConstant",
   "SqlRelationsOptions",
   "SqlRelationsResult",
   "SqlRelationsTag",

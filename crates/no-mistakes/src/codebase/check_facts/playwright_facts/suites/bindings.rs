@@ -9,6 +9,7 @@ pub(in super::super) enum Binding {
     Local(String),
     Object(bool),
     Factory(String),
+    Returns(Box<Binding>),
 }
 
 pub(in super::super) fn bindings(program: &Program<'_>) -> Bindings {
@@ -23,6 +24,11 @@ pub(in super::super) fn bindings(program: &Program<'_>) -> Bindings {
                 decl
             }
         };
+        if let Declaration::FunctionDeclaration(function) = decl {
+            if let (Some(id), Some(value)) = (&function.id, function_result(function)) {
+                result.insert(id.name.to_string(), value);
+            }
+        }
         let Declaration::VariableDeclaration(vars) = decl else {
             continue;
         };
@@ -72,8 +78,50 @@ fn binding(expr: &Expression<'_>) -> Option<Binding> {
             (member.static_property_name()?.as_str()? == "extend")
                 .then(|| Binding::Local(id.name.to_string()))
         }
-        Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_) => {
-            Some(Binding::Object(false))
+        Expression::ArrowFunctionExpression(arrow) => {
+            let value = match &arrow.body {
+                oxc_ast::ast::ArrowFunctionBody::FunctionBody(body) => returned(body),
+                body => body.as_expression(),
+            };
+            let result = value
+                .filter(|_| {
+                    !arrow.r#async && arrow.params.items.is_empty() && arrow.params.rest.is_none()
+                })
+                .and_then(output);
+            Some(result.unwrap_or(Binding::Object(false)))
+        }
+        Expression::FunctionExpression(function) => {
+            Some(function_result(function).unwrap_or(Binding::Object(false)))
+        }
+        _ => None,
+    }
+}
+
+fn function_result(function: &oxc_ast::ast::Function<'_>) -> Option<Binding> {
+    if function.r#async
+        || function.generator
+        || !function.params.items.is_empty()
+        || function.params.rest.is_some()
+    {
+        return None;
+    }
+    output(returned(function.body.as_deref()?)?)
+}
+
+fn returned<'a>(body: &'a oxc_ast::ast::FunctionBody<'a>) -> Option<&'a Expression<'a>> {
+    let [Statement::ReturnStatement(statement)] = body.statements.as_slice() else {
+        return None;
+    };
+    statement.argument.as_ref()
+}
+
+fn output(value: &Expression<'_>) -> Option<Binding> {
+    let value = value.get_inner_expression();
+    match value {
+        Expression::Identifier(_)
+        | Expression::CallExpression(_)
+        | Expression::ObjectExpression(_) => {
+            binding(value).map(|value| Binding::Returns(Box::new(value)))
         }
         _ => None,
     }

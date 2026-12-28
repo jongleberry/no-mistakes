@@ -62,7 +62,7 @@ pub(crate) fn prepare_test_files(
                                     settings.html_ids,
                                     &attributes,
                                 );
-                                vec![playwright.select(&key).ok_or_else(|| {
+                                vec![playwright.coverage(&key).ok_or_else(|| {
                                     anyhow::anyhow!(
                                         "cached Playwright facts lack the requested variant for {}",
                                         test_file.path.display()

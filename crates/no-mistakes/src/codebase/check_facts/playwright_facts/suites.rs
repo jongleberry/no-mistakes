@@ -6,6 +6,7 @@ use std::path::Path;
 mod bindings;
 use bindings::Binding;
 pub(super) use bindings::{bindings, Bindings};
+use no_mistakes_playwright::playwright_urls::SuiteArgument;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Value {
@@ -19,12 +20,13 @@ fn resolve(
     resolver: &PlaywrightModuleResolution,
     spec: &Path,
     local: &str,
+    mut called: bool,
 ) -> Option<Value> {
     let mut path = spec.to_path_buf();
     let mut name = local.to_owned();
     let mut exported = false;
     let mut seen = std::collections::HashSet::new();
-    while seen.insert((path.clone(), name.clone(), exported)) {
+    while seen.insert((path.clone(), name.clone(), exported, called)) {
         let file = files.get(&path).filter(|f| f.parse_error.is_none())?;
         let ts = &file.ts;
         let import = |id: &str| {
@@ -43,7 +45,17 @@ fn resolve(
         } else if let Some(i) = import(&name) {
             (&i.specifier, &i.imported)
         } else {
-            match file.visits.as_ref()?.bindings.get(&name)? {
+            let binding = file.visits.as_ref()?.bindings.get(&name)?;
+            let target = match binding {
+                Binding::Returns(result) if called => {
+                    called = false;
+                    result.as_ref()
+                }
+                _ => binding,
+            };
+            match target {
+                Binding::Returns(_) => return Some(Value::Other),
+                Binding::Object(_) if called => return None,
                 Binding::Object(overrides) => {
                     return Some(if *overrides {
                         Value::Override
@@ -53,8 +65,12 @@ fn resolve(
                 }
                 Binding::Factory(factory) => {
                     let i = import(factory)?;
-                    return (i.specifier == "msw/node" && i.imported == "setupServer")
-                        .then_some(Value::Other);
+                    if i.specifier == "msw/node" && i.imported == "setupServer" {
+                        return Some(Value::Other);
+                    }
+                    called = true;
+                    name.clone_from(factory);
+                    continue;
                 }
                 Binding::Local(alias) => {
                     name.clone_from(alias);
@@ -63,7 +79,7 @@ fn resolve(
             }
         };
         if matches!(module.as_str(), "@playwright/test" | "playwright/test") {
-            return (next == "test").then_some(Value::Test);
+            return (!called && next == "test").then_some(Value::Test);
         }
         path = resolver.support_path(module, &path)?;
         name.clone_from(next);
@@ -84,6 +100,7 @@ pub(super) fn link(
         return;
     }
     let mut overrides = Vec::new();
+    let mut factory_overrides = Vec::new();
     let mut unknown = Vec::new();
     for usage in &test.suite_uses {
         if !test.variants.values().any(|v| {
@@ -94,13 +111,24 @@ pub(super) fn link(
         }) {
             continue;
         }
-        let receiver = resolve(files, resolver, spec, &usage.receiver);
+        let receiver = resolve(files, resolver, spec, &usage.receiver, false);
+        // An imported factory alone cannot establish that .use belongs to Playwright.
+        if usage.factory_receiver && receiver != Some(Value::Test) {
+            continue;
+        }
         if matches!(receiver, Some(Value::Other | Value::Override)) {
             continue;
         }
-        let options = resolve(files, resolver, spec, &usage.argument);
+        let options = match &usage.argument {
+            SuiteArgument::Imported(name) => resolve(files, resolver, spec, name, false),
+            SuiteArgument::Called(name) => resolve(files, resolver, spec, name, true),
+            SuiteArgument::Override => Some(Value::Override),
+        };
         match (receiver, options) {
             (_, Some(Value::Other)) => {}
+            (Some(Value::Test), Some(Value::Override)) if usage.factory_receiver => {
+                factory_overrides.push(usage.suite_path.clone())
+            }
             (Some(Value::Test), Some(Value::Override)) => overrides.push(usage.suite_path.clone()),
             _ => unknown.push(usage.clone()),
         }
@@ -110,6 +138,7 @@ pub(super) fn link(
         .and_then(|f| f.playwright.as_mut())
         .expect("selected test");
     test.suite_uses = unknown;
+    test.factory_overrides = factory_overrides;
     test.uncertain_visits.extend(
         test.suite_uses
             .iter()

@@ -11,8 +11,8 @@ mod context;
 
 mod fixture_writes;
 mod project_base;
-pub use bindings::SuiteUse;
 use bindings::{test_bindings, Receivers};
+pub use bindings::{SuiteArgument, SuiteUse};
 use project_base::{may_override_base, project_test};
 
 pub(super) struct UrlVisitor<'a, 'h> {

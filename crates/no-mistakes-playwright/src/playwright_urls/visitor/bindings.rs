@@ -7,6 +7,7 @@ pub(super) struct Receivers {
     pub(super) direct: Vec<SymbolId>,
     namespaces: Vec<SymbolId>,
     option_receivers: Vec<SymbolId>,
+    factories: Vec<SymbolId>,
     pub(super) uses: Vec<SuiteUse>,
     options: Vec<SymbolId>,
     safe_keys: Vec<SymbolId>,
@@ -29,6 +30,14 @@ impl Receivers {
     }
 
     pub(super) fn remember(&mut self, id: SymbolId, value: &Expression<'_>, scope: &Scoping) {
+        if let Expression::CallExpression(call) = value {
+            if stable_symbol(&call.callee, scope)
+                .is_some_and(|callee| scope.symbol_flags(callee).is_import())
+                && scope.get_root_binding(scope.symbol_name(id).into()) == Some(id)
+            {
+                self.factories.push(id);
+            }
+        }
         if self.safe_key(value, scope) {
             self.safe_keys.push(id);
         }
@@ -152,34 +161,5 @@ pub(super) fn test_bindings(program: &Program<'_>) -> (Receivers, Receivers) {
     (suite, native)
 }
 
-#[derive(Clone, PartialEq, Eq)]
-pub struct SuiteUse {
-    pub receiver: String,
-    pub argument: String,
-    pub suite_path: Vec<u32>,
-    pub line: u32,
-}
-
-impl super::UrlVisitor<'_, '_> {
-    pub(super) fn imported_use(&mut self, call: &oxc_ast::ast::CallExpression<'_>) -> Option<()> {
-        let member = call.callee.get_inner_expression().as_member_expression()?;
-        let receiver = stable_symbol(member.object(), self.scope)?;
-        let argument = stable_symbol(call.arguments.first()?.as_expression()?, self.scope)?;
-        let bindings = &mut self.test_bindings;
-        if bindings.option_receivers.contains(&receiver)
-            && bindings.option_receivers.contains(&argument)
-        {
-            bindings.uses.push(SuiteUse {
-                receiver: self.scope.symbol_name(receiver).to_string(),
-                argument: self.scope.symbol_name(argument).to_string(),
-                suite_path: self.suite_path.clone(),
-                line: no_mistakes_ts_analysis::text::byte_offset_to_line(
-                    self.source,
-                    call.span.start as usize,
-                ),
-            });
-            return Some(());
-        }
-        None
-    }
-}
+mod usage;
+pub use usage::{SuiteArgument, SuiteUse};

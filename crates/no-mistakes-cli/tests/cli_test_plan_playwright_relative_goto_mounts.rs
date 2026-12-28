@@ -450,3 +450,35 @@ fn opaque_suite_reports_uncertainty_without_losing_the_visit() {
         );
     }
 }
+
+#[test]
+fn imported_factories_keep_middleware_separate_from_suite_options() {
+    let case = "playwright-factory-suite";
+    let report = report_for(case, &["playwright", "check", "--json"]);
+    assert_eq!(
+        report["routes"][0]["testsDetail"],
+        serde_json::json!([
+            {"file": "specs/createMiddleware.spec.ts", "name": "tools"},
+            {"file": "specs/options.spec.ts", "name": "ordinary", "describePath": ["locale"]}
+        ]),
+        "{report}"
+    );
+    assert!(report.get("warnings").is_none(), "{report}");
+    let plan = report_for(
+        case,
+        &[
+            "tests",
+            "plan",
+            "playwright",
+            "--changed-file",
+            "app/photo/tools/page.tsx",
+            "--json",
+        ],
+    );
+    assert_eq!(plan["fallback_triggered"], false);
+    assert_eq!(
+        plan["selected_tests"].as_array().unwrap().len(),
+        3,
+        "{plan}"
+    );
+}

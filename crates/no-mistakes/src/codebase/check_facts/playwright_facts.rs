@@ -14,6 +14,7 @@ pub struct PlaywrightTestFacts {
         BTreeMap<PlaywrightOccurrenceKey, Vec<TestOccurrence<PlaywrightSelector>>>,
     pub(crate) suite_uses: Vec<no_mistakes_playwright::playwright_urls::SuiteUse>,
     pub(crate) uncertain_visits: Vec<(u32, String)>,
+    factory_overrides: Vec<Vec<u32>>,
     common: Arc<CommonOccurrences>,
     variants: BTreeMap<PlaywrightOccurrenceKey, Arc<VariantOccurrences>>,
 }
@@ -27,6 +28,7 @@ impl PlaywrightTestFacts {
             common,
             variants,
             pending_ids: BTreeMap::new(),
+            factory_overrides: Vec::new(),
             suite_uses: Vec::new(),
             uncertain_visits: Vec::new(),
         }
@@ -37,6 +39,22 @@ impl PlaywrightTestFacts {
             common: Arc::clone(&self.common),
             variant: Arc::clone(variant),
         })
+    }
+
+    /// A suite override removes proof of coverage, but the planner still
+    /// needs the original relative visit as a candidate.
+    pub(crate) fn coverage(&self, key: &PlaywrightOccurrenceKey) -> Option<TestFileOccurrences> {
+        let mut selected = self.select(key)?;
+        if !self.factory_overrides.is_empty() {
+            Arc::make_mut(&mut selected.variant).urls.retain(|url| {
+                !no_mistakes_playwright::url::relative_goto(&url.value)
+                    || !self
+                        .factory_overrides
+                        .iter()
+                        .any(|scope| url.suite_path.starts_with(scope))
+            });
+        }
+        Some(selected)
     }
 
     pub(crate) fn resolve_ids(

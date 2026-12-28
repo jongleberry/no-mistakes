@@ -5,6 +5,8 @@ struct PatchFlow {
     fixtures: BTreeMap<String, (u32, String)>,
     parameters: BTreeMap<usize, Vec<(String, String)>>,
     transfers: Vec<Transfer>,
+    // Bindings at the assignment, return or yield, before any subsequent rebinding.
+    values: BTreeMap<u32, String>,
     nested: BTreeMap<String, usize>,
 }
 
@@ -43,16 +45,14 @@ pub(super) fn receivers<'a>(
     let mut forwarding = BTreeMap::<_, Vec<_>>::new();
     for (source, scope) in names {
         for (marker, (offset, name)) in &scope.flow.fixtures {
-            if super::super::pytest::overrides_fixture(
+            let provider = super::super::pytest::fixture_provider(
                 name,
                 *offset,
                 |path| imported_fixture(path, name, facts, modules, names),
                 source,
                 fixtures,
                 facts,
-            ) {
-                continue;
-            }
+            );
             if let Some(args) = scope.mock_args.get(offset) {
                 let count = args
                     .injected
@@ -63,12 +63,35 @@ pub(super) fn receivers<'a>(
                     continue;
                 }
             }
+            if let Some((provider, original)) = provider {
+                if let Some(from) = returned_receiver(&original, &provider, fixtures, names) {
+                    forwarding
+                        .entry(from)
+                        .or_default()
+                        .push((source.as_path(), marker.as_str()));
+                }
+                continue;
+            }
+            if !super::super::pytest::patch_fixture(name) {
+                continue;
+            }
             let kind = if name == "monkeypatch" {
                 PatchReceiver::Monkey
             } else {
                 PatchReceiver::Mocker
             };
             pending.push(((source.as_path(), marker.as_str()), kind));
+        }
+        for target in scope.targets.iter().chain(&scope.gaps) {
+            let (Origin::Parameter(id) | Origin::Mocker(id)) = &target.origin else {
+                continue;
+            };
+            if let Some(from) = attribute_source(id, source, fixtures, facts, modules, names) {
+                forwarding
+                    .entry(from)
+                    .or_default()
+                    .push((source.as_path(), id.as_str()));
+            }
         }
         for call in &scope.flow.transfers {
             if !call.argument.unshadowed(modules, names, source)
@@ -142,51 +165,4 @@ impl Transfer {
     }
 }
 
-fn exported_patch<'a>(
-    mut api: &'a str,
-    mut source: &'a Path,
-    modules: &'a Modules,
-    names: &'a BTreeMap<PathBuf, Names>,
-    facts: &'a LangFactMap,
-) -> bool {
-    let mut seen = BTreeSet::new();
-    while let Some((module, name)) = api.rsplit_once('.') {
-        if matches!(api, "unittest.mock.patch" | "mock.patch") {
-            return true;
-        }
-        let Some(provider) = imported_file(facts, modules, names, source, module) else {
-            break;
-        };
-        if !seen.insert((provider, name)) {
-            break;
-        }
-        let Some((provider, scope)) = visible_provider(modules, names, provider, name) else {
-            break;
-        };
-        let Some(alias) = scope.aliases.get(name) else {
-            break;
-        };
-        if scope
-            .alias_guards
-            .get(name)
-            .is_some_and(|guards| !visible_guards(guards, modules, names, provider))
-        {
-            break;
-        }
-        api = alias;
-        source = provider;
-    }
-    false
-}
-
-fn visible_provider<'a>(
-    modules: &Modules,
-    names: &'a BTreeMap<PathBuf, Names>,
-    provider: &'a Path,
-    name: &str,
-) -> Option<(&'a PathBuf, &'a Names)> {
-    let (provider, scope) = names.get_key_value(provider)?;
-    let start = scope.bound.get(name).copied().unwrap_or_default();
-    let later_imports = scope.stars.get(start..)?;
-    Some(star_alias(modules, names, provider, name, later_imports)?.unwrap_or((provider, scope)))
-}
+include!("python_patch_providers.rs");

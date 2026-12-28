@@ -1,6 +1,6 @@
 impl Reader<'_> {
     fn patch_parameter(marker: &str) -> bool {
-        marker.starts_with("<parameter:") && marker.ends_with('>')
+        marker.starts_with("<parameter:") && marker.contains('>')
     }
 
     fn patch_origin(api: &str, known: bool) -> (bool, Option<super::Origin>) {
@@ -16,8 +16,17 @@ impl Reader<'_> {
                 return (true, Some(Origin::Parameter(receiver.into())));
             }
         }
-        if let Some((receiver, "patch" | "patch.dict" | "patch.multiple")) = api.split_once('.') {
-            if Self::patch_parameter(receiver) {
+        for method in [
+            ".patch.dict",
+            ".patch.multiple",
+            ".patch.object",
+            ".patch",
+            ".spy",
+        ] {
+            if let Some(receiver) = api
+                .strip_suffix(method)
+                .filter(|r| Self::patch_parameter(r))
+            {
                 return (false, Some(Origin::Mocker(receiver.into())));
             }
         }

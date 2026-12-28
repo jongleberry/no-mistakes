@@ -20,6 +20,9 @@ impl Reader<'_> {
         for part in parts.into_iter().rev() {
             path.push('.');
             path.push_str(part);
+            if let Some(binding) = self.scopes.last()?.modules.get(&path) {
+                path = binding.clone()?;
+            }
         }
         Some(path)
     }
@@ -34,7 +37,10 @@ impl Reader<'_> {
         let Some(origin) = origin else { return };
         let dict = api.ends_with(".dict");
         let mocker = matches!(origin, super::Origin::Mocker(_));
-        let key = if module {
+        let object = mocker && (api.ends_with(".object") || api.ends_with(".spy"));
+        let key = if api.ends_with(".spy") {
+            "obj"
+        } else if module {
             "name"
         } else if dict {
             "in_dict"
@@ -48,6 +54,10 @@ impl Reader<'_> {
         if monkey && Self::object_overload(call, &api) {
             return;
         }
+        if object && self.qualified(arg).is_some() {
+            // An imported object already has a dependency from its import.
+            return;
+        }
         let literal = Self::target_name(arg, module, call).or_else(|| {
             if !(monkey || mocker) || !arg.is_name_expr() {
                 return None;
@@ -55,7 +65,7 @@ impl Reader<'_> {
             self.route_string(arg)
         });
         let owner = literal.as_deref().and_then(|target| {
-            if module || dict || (mocker && api.ends_with(".multiple")) {
+            if module || dict || object || (mocker && api.ends_with(".multiple")) {
                 Some(target)
             } else {
                 target.rsplit_once('.').map(|(owner, _)| owner)
@@ -77,8 +87,8 @@ impl Reader<'_> {
                 + 1;
             let api = if monkey {
                 format!("monkeypatch.{}", api.rsplit('.').next().unwrap_or_default())
-            } else if mocker {
-                format!("mocker.{}", api.split_once('.').expect("mocker method").1)
+            } else if let super::Origin::Mocker(id) = &origin {
+                format!("mocker{}", &api[id.len()..])
             } else if matches!(origin, super::Origin::Imported(_)) {
                 if dict {
                     "unittest.mock.patch.dict".into()
@@ -159,14 +169,11 @@ impl Reader<'_> {
                 return Some((targets, marker, vec![]));
             }
         }
-        if let Expr::Name(name) = value {
-            if let Some(marker) = self
-                .patch_binding(name.id.as_str())
-                .0
-                .filter(|m| Self::patch_marker(m))
-            {
-                return Some((targets, marker.clone(), self.star_guards(value)));
-            }
+        if let Some(marker) = self
+            .patch_qualified(value)
+            .filter(|m| Self::patch_marker(m))
+        {
+            return Some((targets, marker, self.star_guards(value)));
         }
         if value.is_dict_expr() {
             return Some((targets, "<mapping>".into(), vec![]));

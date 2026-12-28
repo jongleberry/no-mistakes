@@ -273,3 +273,41 @@ fn python_pytest_mock_resolves_upstream_and_imported_fixtures() {
     assert!(report["warnings"].as_array().unwrap().iter().any(|w|
         w["file"] == "luma/test_bare.py" && w["message"].as_str().unwrap().contains("or a library")));
 }
+
+#[test]
+fn python_patch_receivers_follow_setup_fixtures_and_bound_methods() {
+    let root = fixture("python-10185");
+    let report = plan(&root, DEFAULT, "shop/pricing.py", &[]);
+    assert_eq!(report["fallback_triggered"], false);
+    let mut expected = vec!["tests/test_anchor.py".to_owned(), "tests/test_direct.py".to_owned()];
+    for receiver in ["mocker", "monkeypatch"] {
+        for form in ["alias", "fixture", "imported", "local", "local_fixture", "return",
+            "self", "setUp", "setup_class", "setup_method", "yield"] {
+            expected.push(format!("tests/test_{receiver}_{form}.py"));
+        }
+    }
+    for form in ["alias", "local_fixture", "self"] {
+        for operation in ["dict", "multiple", "object_import", "spy_import"] {
+            expected.push(format!("tests/test_mocker_{form}_{operation}.py"));
+        }
+    }
+    expected.sort();
+    assert_eq!(selected(&report), expected);
+    let warnings = report["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 12, "{warnings:?}");
+    for form in ["alias", "local_fixture", "self"] {
+        for (case, api) in [
+            ("mocker", "mocker.patch"), ("monkeypatch", "monkeypatch.delattr"),
+            ("mocker", "mocker.spy"), ("mocker", "mocker.patch.object"),
+        ] {
+            let suffix = match api {
+                "mocker.spy" => "spy",
+                "mocker.patch.object" => "object",
+                _ => "unknown",
+            };
+            let file = format!("tests/test_{case}_{form}_{suffix}.py");
+            assert!(warnings.iter().any(|w| w["file"] == file && w["type"] == "python-import-unresolved"
+                && w["message"].as_str().unwrap().contains(&format!("computed {api} target"))), "{file}");
+        }
+    }
+}

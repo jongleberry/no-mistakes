@@ -8,7 +8,7 @@ fn collect_dashboard_queue_relationships(
     facts: Option<&dyn TsFactLookup>,
     config_options: Option<&GraphConfigOptions>,
     interner: &PathInterner,
-    sources: Option<&SourceStore>,
+    sources: &SourceStore,
 ) -> Vec<DashboardQueueRelationship> {
     use crate::queue::file_scope::QueueSide;
     use globset::GlobBuilder;
@@ -141,7 +141,7 @@ fn collect_queue_edges(
     facts: Option<&dyn TsFactLookup>,
     config_options: Option<&GraphConfigOptions>,
     interner: &PathInterner,
-    sources: Option<&SourceStore>,
+    sources: &SourceStore,
 ) -> Vec<Edge> {
     collect_dashboard_queue_relationships(
         root,

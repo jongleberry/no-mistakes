@@ -169,7 +169,7 @@ fn collect_queue_edges_for_plan(
         facts,
         edge_inputs.config_options,
         &edge_inputs.interner,
-        Some(&graph_edge_sources(session, edge_inputs)),
+        &graph_edge_sources(session, edge_inputs),
     )
 }
 

@@ -1,5 +1,10 @@
 use super::*;
 use crate::codebase::ts_source::facts::TsFileFacts;
+use crate::codebase::ts_source::{FileInventory, SourceStore};
+
+fn queue_sources(files: &[std::path::PathBuf]) -> SourceStore {
+    SourceStore::new(std::sync::Arc::new(FileInventory::from_paths(files)))
+}
 
 #[test]
 fn queue_edges_use_precomputed_shared_facts() {
@@ -37,7 +42,7 @@ fn queue_edges_use_precomputed_shared_facts() {
         Some(&facts),
         config_options.as_ref(),
         &crate::codebase::analysis_session::PathInterner::new(),
-        None,
+        &queue_sources(graph_files.indexable()),
     );
     let queue_job = NodeId::queue_job(emails.clone(), "sendWelcomeEmail");
 
@@ -143,7 +148,8 @@ fn processor_export_kind_accepts_runtime_exports_only() {
 fn processor_job_names_fallback_reads_symbols_from_disk() {
     let root = crate::codebase::ts_resolver::normalize_path(&fixture("codebase-intel"));
     let processors = root.join("packages/api/src/processors.mts");
-    let names = extract_processor_job_names(&processors, None, None).unwrap();
+    let sources = queue_sources(std::slice::from_ref(&processors));
+    let names = extract_processor_job_names(&processors, None, &sources).unwrap();
 
     assert_eq!(names, vec!["sendWelcomeEmail".to_string()]);
 }
@@ -233,7 +239,7 @@ fn scoped_queue_edges_keep_symlink_root_targets_in_visible_namespace() {
         Some(&facts),
         Some(&options),
         &crate::codebase::analysis_session::PathInterner::new(),
-        None,
+        &queue_sources(graph_files.indexable()),
     );
     let queue_job = NodeId::queue_job(root.join("src/queues.ts"), "sendEmail");
     assert!(relationships.iter().any(|edge| {

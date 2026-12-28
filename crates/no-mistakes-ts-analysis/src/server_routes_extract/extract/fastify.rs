@@ -4,7 +4,6 @@ mod functions;
 mod helpers;
 mod metadata;
 mod runtime;
-pub(super) use runtime::Runtime;
 use super::{
     const_string,
     helpers::{binding_name, binding_names, object_identifier},
@@ -12,6 +11,7 @@ use super::{
 };
 use crate::server_routes_extract::{model::Framework, normalize::join_paths_for_matching};
 use oxc_ast::ast::{Argument, CallExpression, Expression, ObjectExpression, ObjectPropertyKind};
+pub(super) use runtime::Runtime;
 
 pub(super) fn option<'a>(
     obj: &'a ObjectExpression<'a>,

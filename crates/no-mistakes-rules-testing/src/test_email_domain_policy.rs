@@ -18,7 +18,7 @@ mod scan;
 use domain::{banned_domain_needles, email_domain, message, normalize_domain};
 pub use scan::{check_file_with_sources, scan_email_lines, AuditSink};
 
-pub const RULE_ID: &str = "test-email-domain-policy";
+pub use no_mistakes_testing_engine::ids::TEST_EMAIL_DOMAIN_POLICY as RULE_ID;
 
 const DEFAULT_EXTENSIONS: &[&str] = &[
     ".cjs", ".css", ".csv", ".cts", ".html", ".js", ".jsx", ".json", ".jsonc", ".md", ".mjs",

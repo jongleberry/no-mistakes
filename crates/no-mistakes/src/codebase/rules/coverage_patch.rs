@@ -148,8 +148,12 @@ fn run_application(
     }
     let unproven_files = &measured.unproven_files;
     let measured = measured.counts;
-    let (evaluated, allowance_used) =
-        options.evaluate(&measured, entry.as_deref(), rule.message.as_deref());
+    let (evaluated, allowance_used) = no_mistakes_rules_testing::coverage_patch::evaluate(
+        &options,
+        &measured,
+        entry.as_deref(),
+        rule.message.as_deref(),
+    );
     for (counts, used) in measured.iter().zip(&allowance_used) {
         if *used {
             allowances.mark_used(counts);

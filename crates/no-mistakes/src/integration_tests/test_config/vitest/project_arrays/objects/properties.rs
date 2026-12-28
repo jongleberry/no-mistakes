@@ -1,7 +1,7 @@
 use super::{deadlines, setup_dependencies, shared, Ctx, Extends, Options, VitestSetupField};
 use crate::integration_tests::test_config::shared_project_arrays::TestScope;
 use anyhow::Result;
-use no_mistakes_rules_testing::vitest_project_merge::RuntimeAliases;
+use no_mistakes_testing_engine::vitest_project_merge::RuntimeAliases;
 use oxc_ast::ast::{Expression, ObjectPropertyKind};
 use oxc_span::GetSpan;
 

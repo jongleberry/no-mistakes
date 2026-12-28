@@ -30,7 +30,7 @@ pub fn test_import_files(
     let mut selected = integration_test_no_mocks::required_files(root, config, files)?;
     for rule in config.rule_applications(VITEST_PROJECT_MAPPING) {
         let opts: vitest_project_mapping::Options = rule.try_rule_options()?;
-        let candidate = no_mistakes_rules_testing::vitest_project_mapping::test_candidate(&opts);
+        let candidate = no_mistakes_testing_engine::vitest_project_mapping::test_candidate(&opts);
         let paths = selected_files::selected_rule_files(root, config, rule, files)?;
         selected.extend(paths.into_iter().filter(|file| {
             crate::codebase::dependencies::extract::is_indexable(file)

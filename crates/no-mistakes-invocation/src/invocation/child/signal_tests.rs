@@ -96,7 +96,7 @@ fn calls_leave_the_sigchld_disposition() {
     );
 }
 
-fn assert_descendant_stopped(name: &str, run: impl FnOnce(&mut Command)) {
+fn assert_descendant_stopped<T>(name: &str, run: impl FnOnce(&mut Command) -> T) -> T {
     use std::io::Read;
     use std::os::fd::AsRawFd;
     use std::os::unix::net::UnixStream;
@@ -119,7 +119,7 @@ fn assert_descendant_stopped(name: &str, run: impl FnOnce(&mut Command)) {
             Ok(())
         });
     }
-    run(&mut command);
+    let result = run(&mut command);
     drop(command);
     let pid = std::fs::read_to_string(log).unwrap();
     assert!(pid.trim().parse::<u32>().is_ok());
@@ -136,6 +136,7 @@ fn assert_descendant_stopped(name: &str, run: impl FnOnce(&mut Command)) {
             )
         });
     assert_eq!(read.unwrap(), 0);
+    result
 }
 
 fn a_host_that_ignores_sigchld_gets_the_wait_error_body() {
@@ -151,13 +152,15 @@ fn a_host_that_ignores_sigchld_gets_the_wait_error_body() {
         });
     }
     let _forwarder = super::ParentSignalForwardingGuard::install(true).unwrap();
-    assert_descendant_stopped("deadline forwarding", |command| {
+    let (mut child, tree) = assert_descendant_stopped("deadline forwarding", |command| {
         let (mut child, tree) = super::spawn_group(command).unwrap();
         let error = super::wait::wait_until_deadline(&mut child).unwrap_err();
         assert_eq!(error.raw_os_error(), Some(libc::ECHILD));
         super::process_tree::terminate_registered_groups();
-        tree.terminate(&mut child).unwrap();
+        (child, tree)
     });
+    // Only exercise duplicate cleanup once the sweep alone has proved EOF.
+    tree.terminate(&mut child).unwrap();
 }
 
 #[test]

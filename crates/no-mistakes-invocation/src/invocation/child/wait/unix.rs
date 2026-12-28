@@ -90,17 +90,21 @@ fn watch_discarded_exit(pid: u32) -> io::Result<()> {
         0,
         0,
     );
-    let mut events = [change];
-    match queue.kevent(&[change], &mut events, None) {
+    // Register once. Without an event buffer, registration errors are
+    // returned directly, including a command that has already disappeared.
+    match queue.kevent(&[change], &mut [], None) {
         Err(nix::errno::Errno::ESRCH) => {}
         Err(error) => return Err(error.into()),
-        Ok(_) if events[0].flags().contains(EvFlags::EV_ERROR) => {
-            let error = events[0].data() as i32;
-            if error != libc::ESRCH {
-                return Err(io::Error::from_raw_os_error(error));
+        Ok(_) => {
+            let mut events = [change];
+            loop {
+                match queue.kevent(&[], &mut events, None) {
+                    Err(nix::errno::Errno::EINTR) => continue,
+                    Err(error) => return Err(error.into()),
+                    Ok(_) => break,
+                }
             }
         }
-        Ok(_) => {}
     }
     Err(io::Error::from_raw_os_error(libc::ECHILD))
 }

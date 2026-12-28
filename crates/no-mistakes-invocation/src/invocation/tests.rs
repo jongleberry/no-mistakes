@@ -284,12 +284,14 @@ fn child_wait_errors_cleanup_the_child() {
 
     // A wait error with a live child cannot be induced reliably, so exercise
     // the shared cleanup path with the same live child and reader handles.
-    let mut command = Command::new("sh");
+    let mut command = Command::new("sleep");
     command
-        .args(["-c", "printf stdout; printf stderr >&2; sleep 10"])
+        .arg("10")
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
+    super::child::configure_process_group(&mut command);
     let mut child = command.spawn().unwrap();
+    let pid = nix::unistd::Pid::from_raw(child.id() as i32);
     let process_tree = super::child::ProcessTree::attach(&child);
     let stdout = child.stdout.take().unwrap();
     let stderr = child.stderr.take().unwrap();
@@ -299,6 +301,10 @@ fn child_wait_errors_cleanup_the_child() {
     let result =
         super::child::cleanup_wait_error(child, process_tree, stdout_reader, stderr_reader, error);
     assert_eq!(result.unwrap_err().to_string(), "synthetic wait failure");
+    assert_eq!(
+        nix::sys::signal::kill(pid, None),
+        Err(nix::errno::Errno::ESRCH)
+    );
 }
 
 #[test]

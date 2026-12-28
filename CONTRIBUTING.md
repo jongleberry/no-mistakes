@@ -290,7 +290,7 @@ limit, use `--lock-timeout 0` instead.
 cargo run --locked -p no-mistakes --bin no-mistakes -- \
   dependents barrel.mts --root fixtures/graph/symbol-import-selectors --format paths
 cargo run --locked -p no-mistakes --bin no-mistakes -- \
-  --profile ci impacted-checks CONTRIBUTING.md --root . --format json
+  --profile ci impacted-checks <changed-file> --root . --format json
 cargo run --locked -p no-mistakes --bin no-mistakes -- --profile ci check --root . --format json
 ```
 

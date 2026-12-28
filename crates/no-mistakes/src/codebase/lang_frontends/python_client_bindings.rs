@@ -134,23 +134,18 @@ impl<'a> Reads<'_, 'a> {
         }
         let outer = std::mem::take(&mut self.loops);
         self.loops.normal = runs.is_none().then(|| self.imports.clone());
+        for key in &writes.0 {
+            if let Some(value) = self.imports.get(key).filter(|s| formats::is_value(s)) {
+                self.loops.entry.insert(key.clone(), value.clone());
+            }
+        }
         invalidate(self);
         if let Some(target) = target {
             self.visit_expr(target);
         }
         self.visit_body(body);
         let mut paths = std::mem::replace(&mut self.loops, outer);
-        // An unchanged placeholder means only a breaking arm wrote this
-        // name. The surviving path still has its incoming value.
-        if let Some(entry) = &paths.normal {
-            for key in &writes.0 {
-                if let (Some(value), Some(original)) = (self.imports.get_mut(key), entry.get(key)) {
-                    if value == "<loop value>" {
-                        value.clone_from(original);
-                    }
-                }
-            }
-        }
+        paths.restore_unchanged(&mut self.imports);
         self.branch_exit(body, &mut paths.normal);
         // A break bypasses else but can still supply a client after the loop.
         if let Some(normal) = paths.normal.filter(|_| target.is_some() || runs.is_none()) {

@@ -31,6 +31,7 @@ pub(super) fn extract(
         deferred: Vec::new(),
         function_scope: false,
         exceptional: false,
+        protected: Vec::new(),
         loops: Default::default(),
     };
     reads.scope(&tree.body);
@@ -44,6 +45,7 @@ struct Reads<'a, 'ast> {
     deferred: Vec<&'ast StmtFunctionDef>,
     function_scope: bool,
     exceptional: bool,
+    protected: Vec<Protected>,
     loops: LoopExits,
     file: &'a Path,
     inventory: &'a FileInventory,
@@ -74,12 +76,7 @@ impl<'a> Reads<'_, 'a> {
 
 impl<'a> Visitor<'a> for Reads<'_, 'a> {
     fn visit_body(&mut self, body: &'a [Stmt]) {
-        for stmt in body {
-            self.visit_stmt(stmt);
-            if super::names::terminates(stmt) {
-                break;
-            }
-        }
+        self.statements(body, false);
     }
 
     fn visit_decorator(&mut self, decorator: &'a ruff_python_ast::Decorator) {
@@ -197,3 +194,4 @@ impl<'a> Visitor<'a> for Reads<'_, 'a> {
 
 include!("python_read_paths.rs");
 include!("python_read_branches.rs");
+include!("python_read_exits.rs");

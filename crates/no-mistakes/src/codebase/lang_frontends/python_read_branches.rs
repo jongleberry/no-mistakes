@@ -59,6 +59,7 @@ impl<'a> Reads<'_, 'a> {
 
     fn loop_exit(&mut self, stmt: &Stmt) {
         let mut paths = std::mem::take(&mut self.loops);
+        paths.restore_unchanged(&mut self.imports);
         self.collect_exit(if stmt.is_break_stmt() {
             &mut paths.breaks
         } else {
@@ -80,12 +81,7 @@ impl<'a> Reads<'_, 'a> {
             self.visit_with_item(item);
         }
         // __exit__ can suppress an exception after any prefix of the body.
-        let mut exits = self.imports.clone();
-        for stmt in &branch.body {
-            self.join_exit(&mut exits);
-            self.visit_stmt(stmt);
-        }
-        self.join_exit(&mut exits);
+        let exits = self.exception_paths(&branch.body);
         // Suppression changes possible requests, but a successful with body
         // still supplies the imports used to recognize file reads.
         self.imports.extend(
@@ -96,26 +92,37 @@ impl<'a> Reads<'_, 'a> {
     }
 
     fn try_branches(&mut self, branch: &'a ruff_python_ast::StmtTry) {
-        // A handler can start after any prefix of the protected body.
-        let mut interrupted = self.imports.clone();
-        for stmt in &branch.body {
-            self.visit_stmt(stmt);
-            self.join_exit(&mut interrupted);
+        let cleanup = !branch.finalbody.is_empty();
+        if cleanup {
+            self.protect(true);
         }
-        let mut pending = (!branch.finalbody.is_empty()).then(|| interrupted.clone());
-        self.protected_body(&branch.orelse, &mut pending);
-        let mut exits = self.imports.clone();
+        let mut interrupted = self.exception_paths(&branch.body);
+        if cleanup {
+            // An exception can escape the body without matching a handler.
+            let normal = std::mem::replace(&mut self.imports, interrupted.clone());
+            self.record_prefix();
+            self.imports = normal;
+        }
+        self.statements(&branch.orelse, cleanup);
+        let mut exits = None;
+        if !branch.body.iter().any(super::names::terminates) {
+            self.branch_exit(&branch.orelse, &mut exits);
+        }
         for handler in &branch.handlers {
             self.imports.clone_from(&interrupted);
-            self.handler_exit(handler, &mut pending);
-            self.join_exit(&mut exits);
+            let ExceptHandler::ExceptHandler(handler) = handler;
+            self.handler_exit(handler, cleanup);
+            self.branch_exit(&handler.body, &mut exits);
             // Several exception groups can be handled in a single execution.
             if branch.is_star {
                 self.join_exit(&mut interrupted);
             }
         }
-        self.imports = exits;
-        if let Some(mut pending) = pending {
+        if let Some(normal) = exits {
+            self.imports = normal;
+        }
+        if cleanup {
+            let mut pending = self.finish_protection();
             // Unhandled exceptions in the body, else or handlers also run finally.
             self.join_exit(&mut pending);
             if pending != self.imports {
@@ -139,28 +146,18 @@ impl<'a> Reads<'_, 'a> {
 
     fn handler_exit(
         &mut self,
-        handler: &'a ExceptHandler,
-        interrupted: &mut Option<BTreeMap<String, String>>,
+        handler: &'a ruff_python_ast::ExceptHandlerExceptHandler,
+        cleanup: bool,
     ) {
-        let ExceptHandler::ExceptHandler(handler) = handler;
         if let Some(expr) = &handler.type_ {
             self.visit_expr(expr);
         }
         if let Some(name) = &handler.name {
             self.hide(name.as_str());
         }
-        self.protected_body(&handler.body, interrupted);
+        self.statements(&handler.body, cleanup);
         if let Some(name) = &handler.name {
             self.delete(name.as_str());
-        }
-    }
-
-    fn protected_body(&mut self, body: &'a [Stmt], pending: &mut Option<BTreeMap<String, String>>) {
-        for stmt in body {
-            self.visit_stmt(stmt);
-            if let Some(exits) = pending {
-                self.join_exit(exits);
-            }
         }
     }
 
@@ -193,6 +190,7 @@ impl<'a> Reads<'_, 'a> {
 
 #[derive(Default)]
 struct LoopExits {
+    entry: BTreeMap<String, String>,
     breaks: Option<BTreeMap<String, String>>,
     normal: Option<BTreeMap<String, String>>,
 }

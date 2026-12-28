@@ -30,7 +30,10 @@ Use a fixed path prefix such as `f"/users/{uid}"`. An opaque f-string such
 as `f"{base}/{path}"` produces a `python-http-unresolved` warning.
 Use a local variable, module constant or a literal template imported with
 `from .constants import EDIT`. The planner follows straight-line `+=` and
-retains paths from both sides of an `if`. Check `python-http-unresolved`
+keeps values from each `if` or `match` arm that reaches the request.
+Check requests in `except` and `finally` when a branch exits early.
+The planner also scans requests and file reads written after an exit,
+so disabled code can still select a test. Check `python-http-unresolved`
 for loop updates, opaque helpers, fixture parameters and attributes set
 in another method. An unknown prefix may override an external base.
 On an unverified receiver only URL-like templates warn. A leading slash,

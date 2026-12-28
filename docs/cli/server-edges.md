@@ -57,6 +57,11 @@ the same route as an inline call. Templates may come from a relative
 import. An unknown prefix can override even an external client base, so
 the plan warns when it cannot establish the destination.
 
+A URL assigned before an early exit can still reach a request in a
+handler or a `finally` block. For example, a `return` inside a `try` runs
+its `finally` block but skips the next request after the block. In a loop,
+`continue` can lead to the loop’s `else` clause. A `break` skips it.
+
 ### Sibling repositories
 
 A single inventory covers the analysis root. A repository outside that

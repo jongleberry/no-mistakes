@@ -73,32 +73,34 @@ fn push_static_segment(segments: &mut Vec<Vec<String>>, segment: &str) -> bool {
         return false;
     }
     if let Some(words) = shellish_literal_words(segment) {
-        // Only Bun builds consume every positional word. Preserve the existing
-        // literal interpretation of other runners and their arguments.
-        if segment.contains(['<', '>', '&']) && is_bun_build(&words) {
-            let parsed = no_mistakes_actions_engine::download_integrity::words::parse_ordered(
-                segment, true, false,
-            );
-            for command in parsed.commands {
-                let words = command.words.into_iter().map(|word| word.text).collect();
-                if push_workflow_words(segments, words) {
-                    return true;
-                }
+        // Keep redirection syntax out of Bun build arguments while preserving
+        // quoted words and commands on the other side of a background separator.
+        if segment.contains(['<', '>', '&']) && segment.contains("bun") {
+            let parsed = no_mistakes_actions_engine::shell_words::commands(segment);
+            if parsed
+                .commands
+                .first()
+                .is_some_and(|command| is_bun_build(command))
+            {
+                return parsed.commands.into_iter().any(|command| {
+                    let words = command.into_iter().map(|word| word.text).collect();
+                    push_workflow_words(segments, words)
+                });
             }
-            return false;
         }
         return push_workflow_words(segments, words);
     }
     false
 }
 
-fn is_bun_build(words: &[String]) -> bool {
+fn is_bun_build(words: &[no_mistakes_actions_engine::shell_words::Word]) -> bool {
     let mut command = words
         .iter()
-        .map(String::as_str)
+        .map(|word| word.text.as_str())
         .skip_while(|word| is_environment_assignment(word));
     command.next() == Some("bun")
-        && matches!(no_mistakes_actions_engine::bun::bun_input(command), Ok(Some(input)) if input.build)
+        && (command.clone().next() == Some("build")
+            || matches!(no_mistakes_actions_engine::bun::bun_input(command), Ok(Some(input)) if input.build))
 }
 
 fn push_workflow_words(segments: &mut Vec<Vec<String>>, words: Vec<String>) -> bool {
@@ -116,21 +118,10 @@ fn push_workflow_words(segments: &mut Vec<Vec<String>>, words: Vec<String>) -> b
 }
 
 fn shellish_literal_words(input: &str) -> Option<Vec<String>> {
-    let words = crate::codebase::command_lex::words::split_quoted_words(
+    crate::codebase::command_lex::words::split_quoted_words(
         input,
         crate::codebase::command_lex::words::Whitespace::Unicode,
-    )?;
-    // Bun build accepts multiple positional entries. Keep shell syntax out of
-    // those arguments while quotes and attached redirects are still available.
-    if input.contains(['<', '>', '&'])
-        && words.iter().find(|word| !is_environment_assignment(word)).is_some_and(|word| word == "bun")
-    {
-        let commands = no_mistakes_actions_engine::shell_words::commands(input);
-        return commands.commands.into_iter().next().map(|command| {
-            command.into_iter().map(|word| word.text).collect()
-        });
-    }
-    Some(words)
+    )
 }
 
 fn is_static_path_token(token: &str) -> bool {

@@ -27,3 +27,4 @@ jobs:
       - run: bun build src/a.ts &>>dist/a.js
       - run: bun build src/a.ts 2>>dist/a.js
       - run: node dist/a.js
+      - run: bun --cwd . build src/a.ts 2>dist/a.js

@@ -474,7 +474,7 @@ fn bun_build_edges_exclude_redirects_and_follow_background_commands() {
         ("dist/a.js", vec![21]),
         (
             "src/a.ts",
-            vec![0, 1, 2, 3, 4, 5, 6, 7, 13, 14, 15, 16, 19, 20],
+            vec![0, 1, 2, 3, 4, 5, 6, 7, 13, 14, 15, 16, 19, 20, 22],
         ),
         ("src/b.ts", vec![7, 13]),
         ("out.js", vec![]),
@@ -482,7 +482,7 @@ fn bun_build_edges_exclude_redirects_and_follow_background_commands() {
         ("scripts/second.ts", vec![10]),
         ("app/scripts/a.ts", vec![12]),
     ] {
-        let actual: Vec<_> = (0..22)
+        let actual: Vec<_> = (0..23)
             .filter(|&step| {
                 graph_has_edge(
                     &graph,

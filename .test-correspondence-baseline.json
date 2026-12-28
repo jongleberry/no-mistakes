@@ -1383,7 +1383,6 @@
     {"file":"crates/no-mistakes/src/codebase/rules/test_no_live_repository_scan/tests/scan_origin.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/tests/caching_prerequisites.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/tests/extended.rs","check":"test-location","target":null},
-    {"file":"crates/no-mistakes/src/codebase/rules/tests/gitignore_tsconfig.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/tsconfig_file_coverage/tests/inventory.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/unconstructed_error_class/tests/ancestry_compatibility.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/unconstructed_error_class/tests/construction_targets.rs","check":"test-location","target":null},

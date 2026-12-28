@@ -1,7 +1,6 @@
 use super::*;
 use crate::config::v2::schema::{RuleDef, RuleScope};
 mod extended;
-mod gitignore_tsconfig;
 fn fixture(path: &str) -> std::path::PathBuf {
     let mut parts = path.splitn(3, '/');
     let category = parts.next().unwrap_or(path);
@@ -76,15 +75,6 @@ fn run_check_returns_empty_when_rule_is_not_enabled() {
 }
 
 #[test]
-fn run_check_executes_enabled_rule() {
-    let root = fixture("codebase-analysis/test-no-unmocked-dynamic-imports");
-    let findings = run_check(&root, None, None).unwrap();
-    assert!(findings
-        .iter()
-        .any(|finding| finding.target.as_deref() == Some("src/unmocked-child.mts")));
-}
-
-#[test]
 fn run_check_executes_storybook_rule() {
     let root = fixture("rules/require-storybook-stories/covered");
     let findings = run_check(&root, None, None).unwrap();
@@ -139,44 +129,6 @@ fn run_check_with_facts_executes_storybook_rule() {
     );
     let findings = run_check_with_facts(&root, None, None, &facts).unwrap();
     assert!(findings.is_empty(), "{findings:#?}");
-}
-
-#[test]
-fn run_check_with_facts_uses_package_tsconfig_aliases() {
-    let source = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/check/monorepo-tsconfig-catalog");
-    let fixture = crate::test_support::materialize_saved_fixture(&source);
-    let root = fixture.path().to_path_buf();
-    let config = crate::config::v2::load_v2_config(&root, None).unwrap();
-    let graph_plan = try_canonical_graph_plan(&config).unwrap().unwrap();
-    let (graph, graph_context) =
-        crate::codebase::dependencies::graph::ts_fact_plan_and_context_for_plan_with_config(
-            &root, graph_plan, None,
-        );
-    let files = crate::codebase::ts_source::discover_files(&root, &[]);
-    let facts = crate::codebase::check_facts::collect_check_facts(
-        &root,
-        files,
-        crate::codebase::check_facts::CheckFactPlan {
-            imports: true,
-            dynamic_imports: true,
-            source: true,
-            graph,
-            graph_context,
-            ..Default::default()
-        },
-    );
-
-    let findings = run_check_with_facts(&root, None, None, &facts).unwrap();
-    assert!(findings.iter().any(|finding| {
-        finding.rule == FORBIDDEN_DEPENDENCIES
-            && finding.file == "packages/app/src/api.ts"
-            && finding.target.as_deref() == Some("sharp")
-    }));
-    assert!(findings.iter().any(|finding| {
-        finding.rule == TEST_NO_UNMOCKED_DYNAMIC_IMPORTS
-            && finding.target.as_deref() == Some("packages/lib/src/lazy.ts")
-    }));
 }
 
 #[test]

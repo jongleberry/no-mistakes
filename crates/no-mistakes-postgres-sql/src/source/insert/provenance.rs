@@ -7,7 +7,7 @@ use super::super::{
 };
 use sqlparser::ast::{Expr, Insert, UnaryOperator, Value};
 
-pub(super) fn supported_modifiers(value: &Insert) -> bool {
+pub(in crate::source) fn supported_modifiers(value: &Insert) -> bool {
     value.or.is_none()
         && !value.ignore
         && !value.overwrite

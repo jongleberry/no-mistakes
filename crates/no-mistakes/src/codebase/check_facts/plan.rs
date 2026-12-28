@@ -158,6 +158,7 @@ pub struct CheckFactPlan {
     pub postgres_duplicate_keyed_lookups: bool,
     pub postgres_view_uses: bool,
     pub postgres_grouping: bool,
+    pub postgres_resolved_queries: bool,
     pub postgres_index_probes: bool,
     pub postgres_body_bounds: bool,
     /// Opted-in builder-fragment statement facts for shape-policy consumers.

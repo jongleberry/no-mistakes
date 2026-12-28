@@ -42,6 +42,7 @@ pub(super) fn collect(
         postgres_catalog_usage: plan.postgres_catalog_usage,
         postgres_duplicate_keyed_lookups: plan.postgres_duplicate_keyed_lookups,
         postgres_grouping: plan.postgres_grouping,
+        postgres_resolved_queries: plan.postgres_resolved_queries,
         postgres_index_probes: plan.postgres_index_probes,
         postgres_json_writes: plan.postgres_json_writes,
         postgres_lock_inventory: plan.postgres_lock_inventory,

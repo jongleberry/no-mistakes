@@ -83,7 +83,7 @@ impl Bindings<'_, '_> {
     /// For Bun registrations, return whether the test can inherit defaults. Calls that only create a
     /// conditional registration, such as the inner `test.if(condition)` call,
     /// are not themselves registrations.
-    pub(in super::super) fn bun_registration(&self, callee: &Expression<'_>) -> Option<bool> {
+    pub fn bun_registration(&self, callee: &Expression<'_>) -> Option<bool> {
         let mut chain = Vec::new();
         let mut node = unwrap_ts_wrappers(callee);
         let mut returned = false;

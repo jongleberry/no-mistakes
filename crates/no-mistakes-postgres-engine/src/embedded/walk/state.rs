@@ -25,7 +25,6 @@ pub(super) struct FrozenAlias {
 
 #[derive(Clone)]
 pub(crate) struct BindingState {
-    pub(super) output: Option<std::sync::Arc<super::outputs::Value>>,
     pub(super) value_identity: Option<NonZeroU32>,
     pub(super) builder_identity: Option<NonZeroU32>,
     pub(super) builder_effect_revision: u64,

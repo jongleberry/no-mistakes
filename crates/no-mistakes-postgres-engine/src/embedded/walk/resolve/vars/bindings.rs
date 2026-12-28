@@ -29,7 +29,6 @@ pub(super) fn var_scope(visitor: &ScopeVisitor<'_>, name: &str) -> usize {
 }
 
 pub(super) fn clear_binding(binding: &mut BindingState) {
-    binding.output = None;
     binding.value_identity = None;
     binding.executor_alias = None;
     binding.initialized = true;

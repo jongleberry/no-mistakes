@@ -25,6 +25,8 @@ pub(super) struct State {
     pub(super) facts: Facts,
     helpers: FxHashMap<String, TrustedSqlTag>,
     parameters: FxHashSet<u32>,
+    // Only requested extractions pay for provenance. Scope IDs never repeat across siblings.
+    bindings: FxHashMap<u32, FxHashMap<String, Value>>,
 }
 
 impl State {
@@ -65,7 +67,13 @@ pub(super) struct Value {
 impl ScopeVisitor<'_> {
     fn output_binding(&self, name: &str) -> Option<Value> {
         let binding = self.binding(name)?;
-        let mut value = binding.output.as_deref()?.clone();
+        let mut value = self
+            .outputs
+            .as_ref()?
+            .bindings
+            .get(&self.capture_scope(name)?)?
+            .get(name)?
+            .clone();
         if let Some(sql) = &binding.sql {
             value.text = Some(sql.clone());
         }

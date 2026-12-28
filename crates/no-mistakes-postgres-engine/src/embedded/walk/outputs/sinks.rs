@@ -1,5 +1,4 @@
 use super::{ast, unwrap_ts_wrappers, Expression, ScopeVisitor, SqlOutputKind, Value};
-use std::sync::Arc;
 
 impl ScopeVisitor<'_> {
     pub(in crate::embedded::walk) fn return_output(&mut self, expr: &Expression<'_>) {
@@ -63,13 +62,17 @@ impl ScopeVisitor<'_> {
     }
 
     fn store_output(&mut self, name: &str, value: Option<Value>) {
-        if let Some(binding) = self
-            .scopes
-            .iter_mut()
-            .rev()
-            .find_map(|scope| scope.get_mut(name))
-        {
-            binding.output = value.map(Arc::new);
+        let Some(scope) = self.capture_scope(name) else {
+            return;
+        };
+        let bindings = &mut self.outputs.as_mut().expect("requested outputs").bindings;
+        if let Some(value) = value {
+            bindings
+                .entry(scope)
+                .or_default()
+                .insert(name.into(), value);
+        } else if let Some(values) = bindings.get_mut(&scope) {
+            values.remove(name);
         }
     }
 
@@ -139,11 +142,7 @@ impl ScopeVisitor<'_> {
         if self.outputs.is_none() || self.append_crosses_function(name) {
             return;
         }
-        if let Some(mut value) = self
-            .binding(name)
-            .and_then(|b| b.output.as_deref())
-            .cloned()
-        {
+        if let Some(mut value) = self.output_binding(name) {
             self.append_output(&mut value, call, 32);
             self.store_output(name, Some(value));
         }

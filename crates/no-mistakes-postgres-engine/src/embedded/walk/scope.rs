@@ -173,7 +173,6 @@ impl ScopeVisitor<'_> {
 
 fn dynamic_binding(sql_builder: bool) -> BindingState {
     BindingState {
-        output: None,
         value_identity: None,
         executor_alias: None,
         builder_identity: None,

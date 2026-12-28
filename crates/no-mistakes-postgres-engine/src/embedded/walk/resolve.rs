@@ -104,7 +104,6 @@ fn record_function_declaration(function: &Function<'_>, visitor: &mut ScopeVisit
         scope.insert(
             id.name.to_string(),
             BindingState {
-                output: None,
                 value_identity: None,
                 executor_alias: None,
                 builder_identity: None,

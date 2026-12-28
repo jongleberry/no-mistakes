@@ -4,8 +4,6 @@ mod check_json_clean;
 mod check_json_snapshot;
 #[path = "common/saved_fixture.rs"]
 mod saved_fixture;
-#[path = "executed_postgres_object_builder.rs"]
-mod executed_postgres_object_builder;
 #[path = "cli_mrf_snapshot_file_extension_policy.rs"]
 mod cli_mrf_snapshot_file_extension_policy;
 #[path = "cli_mrf_snapshot_markdown_child_links.rs"]

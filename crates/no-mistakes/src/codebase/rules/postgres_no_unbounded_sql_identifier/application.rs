@@ -100,7 +100,33 @@ impl Analysis<'_> {
         call: &super::SqlCall<'_>,
         findings: &mut Vec<RuleFinding>,
     ) {
-        let reason = "Cannot verify the helper's SQL identifier. Return only literal names or pass data as bind values.";
+        self.unresolved_with_reason(
+            root, opts, call, findings,
+            "Cannot verify the helper's SQL identifier. Return only literal names or pass data as bind values.",
+        );
+    }
+
+    pub(super) fn unresolved_mutated_row(
+        &self,
+        root: &Path,
+        opts: &super::super::postgres_sql_cross_file::CompiledOptions,
+        call: &super::SqlCall<'_>,
+        findings: &mut Vec<RuleFinding>,
+    ) {
+        self.unresolved_with_reason(
+            root, opts, call, findings,
+            "Cannot verify the helper's SQL identifier because a shared Vitest row is written. Use independent rows, return only literal names, or pass data as bind values.",
+        );
+    }
+
+    fn unresolved_with_reason(
+        &self,
+        root: &Path,
+        opts: &super::super::postgres_sql_cross_file::CompiledOptions,
+        call: &super::SqlCall<'_>,
+        findings: &mut Vec<RuleFinding>,
+        reason: &str,
+    ) {
         if self.policy == Unanalyzable::Report {
             findings.push(super::finding(
                 root, RULE_ID, &call.file, call.call.line, reason.into(), None,

@@ -130,13 +130,6 @@ fn scan(
                 members,
             } = &provenance
             {
-                if facts.get_ts_facts(&call.file).is_some_and(|ts| {
-                    ts.value_flow.identifiers.mutated_each_parameters.get(scope)
-                        .is_some_and(|names| names.contains(name))
-                }) {
-                    analysis.unresolved(root, opts, call, &mut findings);
-                    continue;
-                }
                 if bindings.env_alias(&call.file, *scope, name, *offset)
                     || bindings.member_flows_unbounded(&call.file, *scope, name, *offset, members)
                     || (!bindings.row_member_overwritten(
@@ -145,6 +138,13 @@ fn scan(
                 {
                     sinks += 1;
                     findings.push(message(root, call, name, Some(name.clone())));
+                    continue;
+                }
+                if facts.get_ts_facts(&call.file).is_some_and(|ts| {
+                    ts.value_flow.identifiers.mutated_each_parameters.get(scope)
+                        .is_some_and(|names| names.contains(name))
+                }) {
+                    analysis.unresolved_mutated_row(root, opts, call, &mut findings);
                     continue;
                 }
             }

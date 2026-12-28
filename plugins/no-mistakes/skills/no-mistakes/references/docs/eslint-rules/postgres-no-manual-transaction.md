@@ -196,6 +196,8 @@ operation boundary and owner-helper contract require application knowledge.
 ## Suppression
 
 ```ts
+import { query } from "@example/db";
+
 // no-mistakes-disable-next-line postgres-no-manual-transaction -- migration runner owns this explicit transaction
 await query("BEGIN");
 ```

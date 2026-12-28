@@ -775,7 +775,10 @@ tracks resolved public declarations without falling back to raw name-only hits:
   pattern bindings (including guarded `match` arms) shadow a glob only in their matching
   namespace and only when they exist unconditionally (anything under a non-test `#[cfg]`,
   `#[cfg_attr]`, or inside a `#[cfg]` module or block adds its target without hiding globs
-  or outer scopes). A function, `impl`, or trait type parameter hides an outer module
+  or outer scopes). On enums, structs, functions and modules, a `cfg_attr` that
+  only adds known metadata such as `derive`, `allow` or `doc` leaves the declaration
+  unconditional. A nested `cfg` still makes it conditional.
+  A function, `impl`, or trait type parameter hides an outer module
   of the same name within the item, including its signature and default methods. Qualify a module
   call as `crate::tools::crop::default()` to bypass a parameter named `crop`.
   A barrel's own declarations and explicit `pub use` re-exports win over

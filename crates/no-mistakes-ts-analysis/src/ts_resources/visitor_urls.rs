@@ -1,6 +1,7 @@
 use super::bindings::Binding;
-use super::{ResourceCall, ResourceCallKind, ResourceVisitor};
-use oxc_ast::ast::{Argument, Expression, NewExpression};
+use super::paths::{decode_module_url_path, static_string};
+use super::{ResourceCall, ResourceCallKind, ResourcePath, ResourcePathBase, ResourceVisitor};
+use oxc_ast::ast::{Argument, CallExpression, Expression, NewExpression};
 
 impl ResourceVisitor<'_> {
     /// Records `new URL("./file", import.meta.url)`, which names a file next to
@@ -30,11 +31,41 @@ impl ResourceVisitor<'_> {
         } else {
             ResourceCallKind::ModuleUrl
         };
+        self.push_url(kind, path, new.span.start);
+    }
+
+    pub(super) fn record_import_meta_resolve(&mut self, call: &CallExpression<'_>) {
+        let Expression::StaticMemberExpression(member) = &call.callee else {
+            return;
+        };
+        if member.property.name != "resolve" || !matches!(member.object, Expression::ImportMeta(_))
+        {
+            return;
+        }
+        let [argument] = call.arguments.as_slice() else {
+            return;
+        };
+        // Unlike new URL, a bare specifier names a package, even beside a matching file.
+        let Some(value) = static_string(argument)
+            .filter(|s| s.starts_with("./") || s.starts_with("../"))
+            .and_then(|s| decode_module_url_path(&s))
+            .filter(|s| names_relative_file(s))
+        else {
+            return;
+        };
+        let path = ResourcePath {
+            value,
+            base: ResourcePathBase::SourceModule,
+        };
+        self.push_url(ResourceCallKind::ModuleUrl, path, call.span.start);
+    }
+
+    fn push_url(&mut self, kind: ResourceCallKind, path: ResourcePath, start: u32) {
         self.facts.calls.push(ResourceCall {
             kind,
             path,
             cwd: None,
-            line: crate::text::byte_offset_to_line(self.source, new.span.start as usize) as usize,
+            line: crate::text::byte_offset_to_line(self.source, start as usize) as usize,
             function_scope: self.current_scope(),
             function_scope_id: self.current_scope_id(),
         });

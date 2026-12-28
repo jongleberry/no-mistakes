@@ -13,16 +13,17 @@ mod json;
 mod parse;
 mod policy_setups;
 mod unread;
-pub(crate) use discovery::{
-    config_values_from_visible, discovered_config_paths, resolve_config_path,
-};
+pub(crate) use discovery::discovered_config_paths;
+#[doc(hidden)]
+pub use discovery::{config_values_from_visible, resolve_config_path};
 pub(in crate::integration_tests) use globs::expand_explicit_config_values;
 pub(crate) use globs::{build_globset, prefix_globs};
 pub(super) use json::{load_jest_json_projects, load_vitest_json_projects};
 pub(in crate::integration_tests) use parse::load_config_projects_from_program;
 pub(crate) use policy_setups::dependencies as policy_setup_dependencies;
 
-pub(crate) fn load_projects(
+#[doc(hidden)]
+pub fn load_projects(
     root: &Path,
     framework: Framework,
     configs: Option<&StringOrList>,
@@ -46,7 +47,7 @@ pub(crate) fn load_projects_from_visible(
     load_projects_from_visible_with_catalog(root, framework, configs, visible_paths, &catalog)
 }
 
-pub(crate) fn load_projects_from_visible_with_catalog(
+pub fn load_projects_from_visible_with_catalog(
     root: &Path,
     framework: Framework,
     configs: Option<&StringOrList>,

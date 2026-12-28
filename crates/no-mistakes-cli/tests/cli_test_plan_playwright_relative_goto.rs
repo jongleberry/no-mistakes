@@ -7,23 +7,37 @@ fn report(args: &[&str]) -> Value {
 }
 
 fn report_for(case: &str, args: &[&str]) -> Value {
+    report_status(case, args, 0)
+}
+
+fn report_status(case: &str, args: &[&str], status: i32) -> Value {
     let root = fixture(case);
     let mut full = args.to_vec();
     full.extend_from_slice(&["--root", root.to_str().unwrap()]);
     let output = run(&full);
-    assert_eq!(output.status.code(), Some(0), "{args:?}: {output:?}");
+    assert_eq!(output.status.code(), Some(status), "{args:?}: {output:?}");
     serde_json::from_str(&stdout(&output)).unwrap()
 }
 
 #[test]
 fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
-    let coverage = report(&["playwright", "check", "--json"]);
+    let args = ["playwright", "check", "--json"];
+    let coverage = report_status("playwright-relative-goto", &args, 1);
     assert_eq!(coverage["summary"]["uncoveredRoutes"], 0, "{coverage}");
+    assert_eq!(
+        coverage["warnings"],
+        serde_json::json!([
+            "specs/linden-key.spec.ts:4: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options.",
+            "specs/unknown.spec.ts:3: cannot determine whether test.use changes the project page. Use a statically bound test and literal options."
+        ]),
+        "{coverage}"
+    );
     for (page, expected) in [
         (
             "app/photo/[id]/page.tsx",
             vec![
                 "specs/absolute.spec.ts",
+                "specs/linden-key.spec.ts",
                 "specs/relative.spec.ts",
                 "specs/template.spec.ts",
             ],
@@ -117,7 +131,8 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
         assert_eq!(plan["fallback_triggered"], false);
         assert!(
             !navigation_warnings(&plan).iter().any(|warning| {
-                warning["file"] == "specs/scope-opaque.spec.ts" && warning["line"] == 6
+                (warning["file"] == "specs/scope-opaque.spec.ts" && warning["line"] == 6)
+                    || (warning["file"] == "specs/suite-options.spec.ts" && warning["line"] == 4)
             }),
             "{plan}"
         );
@@ -480,3 +495,6 @@ fn removed_page_hints_keep_the_project_directory() {
         assert_eq!(selected, expected, "{plan}");
     }
 }
+
+#[path = "cli_test_plan_playwright_computed_use.rs"]
+mod computed_use;

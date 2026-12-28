@@ -133,9 +133,10 @@ test("main checkouts leave time for Git to abort and checkout to retry", () => {
         if (!step.uses?.startsWith("actions/checkout@")) continue;
         const env = { ...workflow.env, ...job.env, ...step.env };
         const location = `${file} job ${id}`;
-        assert.equal(env.GIT_HTTP_LOW_SPEED_LIMIT, "1", location);
+        // A depth-one fetch is about 45 MB, so a slower transfer needs over two minutes.
+        assert.equal(env.GIT_HTTP_LOW_SPEED_LIMIT, "300000", location);
         assert.equal(env.GIT_HTTP_LOW_SPEED_TIME, "20", location);
-        // Three silent transfers and two waits of up to 20s leave 20s for setup and cleanup.
+        // Three slow transfers and two waits of up to 20s leave 20s for setup and cleanup.
         assert.ok((step["timeout-minutes"] ?? 0) >= 2, location);
       }
     }

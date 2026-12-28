@@ -99,6 +99,11 @@ impl Evaluator<'_> {
                 if matches!(value, Value::Text(id) if is_candidate_url(&self.texts[id as usize])) {
                     urls.insert(value);
                 } else {
+                    // An unknown or partly unreadable argument may itself be
+                    // the destination. Keep the warning even if a later URL is certain.
+                    if super::helper_argument::is_unreadable(slot, value, &self.texts) {
+                        urls.insert(value);
+                    }
                     certain = false;
                 }
             }

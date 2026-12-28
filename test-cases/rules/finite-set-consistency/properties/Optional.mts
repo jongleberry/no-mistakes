@@ -1,1 +1,3 @@
-export type Optional = { state?: 'new' | 'ready' }
+export type Optional = {
+  state?: 'new' | 'ready'
+}

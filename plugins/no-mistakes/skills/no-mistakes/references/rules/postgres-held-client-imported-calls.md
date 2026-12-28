@@ -643,7 +643,11 @@ So are the fields of a variable that shows its struct type, such as
 `s := NewStore()` are not. Pass the pool as a parameter instead:
 `func Load(ctx context.Context, pool *pgxpool.Pool)`.
 
-In Go, `db.Conn(ctx)` on a `*sql.DB` checks out a connection. Calling `Conn()`
+In Go, `db.Conn(ctx)` on a `*sql.DB` checks out a connection.
+For `db := factory.Begin()`, check the local receiver's method signature.
+If it returns `*sql.DB`, close the connection from `db.Conn(ctx)` before external I/O.
+
+Calling `Conn()`
 on a `pgx.Tx`, `*pgxpool.Tx` or `*pgxpool.Conn` returns the connection already
 in use. For example, `tx.Conn().PgConn().CopyFrom(...)` streams data on the
 transaction's connection. A nested `tx.Begin(ctx)` uses a savepoint.

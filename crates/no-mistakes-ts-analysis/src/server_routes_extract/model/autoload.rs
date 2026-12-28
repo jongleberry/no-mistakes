@@ -1,3 +1,4 @@
+use super::RouteSite;
 use std::path::PathBuf;
 
 #[derive(Debug, Clone)]
@@ -38,4 +39,31 @@ impl Autoload {
             self.options = None;
         }
     }
+}
+
+#[derive(Debug, Clone)]
+pub struct PluginMount {
+    pub bound: bool,
+    pub imported: String,
+    pub wrapper_key: String,
+    pub wrapper: Option<PluginScope>,
+    pub loader: Autoload,
+    pub parent: String,
+    pub source: String,
+    pub prefix: Option<String>,
+    pub outer: Option<String>,
+    pub line: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct RegisterCallback {
+    pub parent: String,
+    pub child: String,
+    pub prefix: Option<String>,
+    pub line: usize,
+    pub routes: Vec<RouteSite>,
+    pub object_routes: Vec<RouteSite>,
+    pub diagnostics: Vec<(usize, String)>,
+    pub nested: Vec<RegisterCallback>,
+    pub loads: std::ops::Range<usize>,
 }

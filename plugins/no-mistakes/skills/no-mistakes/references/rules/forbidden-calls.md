@@ -494,47 +494,19 @@ Command on the saved `open-receivers` fixture:
 no-mistakes check --root test-cases/rules/queue-no-enqueue-in-transaction/fixture/open-receivers --config forbidden.yml --format json
 ```
 
-Before open-receiver tracking, only the computed bracket call and ECMAScript
-`#helper` calls reported `unknown call` (exit `1`, 3 findings):
+The command exits `1` with five `unknown call` findings. Each has the fields
+`rule`, `file`, `line`, `import`, `target` and `message`; the message is
+`forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it`.
 
-```json
-{
-  "rules": [
-    {
-      "rule": "forbidden-calls",
-      "file": "src/native.mjs",
-      "line": 3,
-      "import": "<unknown>",
-      "target": "unknown call",
-      "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
-      "sourceLine": "run() { return this.#helper() }"
-    },
-    {
-      "rule": "forbidden-calls",
-      "file": "src/private.ts",
-      "line": 25,
-      "import": "<unknown>",
-      "target": "unknown call",
-      "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
-      "sourceLine": "run() { return this['helper']() }"
-    },
-    {
-      "rule": "forbidden-calls",
-      "file": "src/private.ts",
-      "line": 30,
-      "import": "<unknown>",
-      "target": "unknown call",
-      "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
-      "sourceLine": "run() { return this.#helper() }"
-    }
-  ]
-}
-```
+| `file` | `line` | `import` | Call |
+| --- | --- | --- | --- |
+| `src/native.mjs` | 3 | `<unknown>` | `this.#helper()` (ECMAScript private) |
+| `src/private.ts` | 8 | `this.helper` | protected `helper()` in `private invoke()` |
+| `src/private.ts` | 25 | `<unknown>` | computed `this['helper']()` |
+| `src/private.ts` | 30 | `<unknown>` | `this.#helper()` (ECMAScript private) |
+| `src/private.ts` | 35 | `this.helper` | public `helper()` in `Public.run()` |
 
-The command now exits `1` with five `unknown call` findings. In addition to
-the three above, it reports the protected `helper()` call in `private invoke()`
-(`src/private.ts:8`) and the public `helper()` call in `Public.run()`
-(`src/private.ts:35`). The private `helper()` call in `Internal.run()` stays clean.
+The private `helper()` call in `Internal.run()` stays clean.
 
 ## Counterexample
 

@@ -1,0 +1,13 @@
+on: push
+jobs:
+  missing:
+    uses: $/.github/workflows/missing.yml
+  dot:
+    uses: ./.github/workflows/missing.yml
+  invalid:
+    uses: $/.github/workflows/other.yml@main
+  actions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: $/.github/actions/missing
+      - uses: ./.github/actions/missing

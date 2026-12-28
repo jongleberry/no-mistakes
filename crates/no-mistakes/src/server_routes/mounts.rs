@@ -8,6 +8,7 @@ pub(super) mod child;
 pub(super) mod express;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 pub(super) mod test_support;
+mod warnings;
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub struct ResolvedMount {
@@ -18,77 +19,8 @@ pub struct ResolvedMount {
     pub prefix: Option<String>,
     pub requires_parent: bool,
 }
-pub(super) fn resolve_mounts_with_resolver<'a>(
-    facts: &'a HashMap<PathBuf, FileFacts>,
-    imports: &mut super::hono_imports::ImportIndex<'a>,
-    resolver: &dyn ImportResolution,
-    mut warn: impl FnMut(&Path, usize, &str),
-) -> Vec<ResolvedMount> {
-    let mut mounts = Vec::new();
-    let visited = super::hono_imports::resolve_mounts(
-        imports,
-        facts,
-        resolver,
-        |path, line| warn(path, line, "Cannot resolve Hono child app"),
-        &mut mounts,
-    );
-    for (path, file) in facts {
-        for mount in &file.commonjs_mounts {
-            let target = resolver.resolve(&mount.source, path);
-            let module = target.as_ref().and_then(|path| facts.get(path));
-            if module.is_some_and(|file| file.commonjs_middleware) {
-                continue;
-            }
-            let child = module.and_then(child::commonjs_export);
-            let (Some(child_file), Some(child), Some(prefix)) = (&target, child, &mount.prefix)
-            else {
-                if !file.evidence_only || child::selected(target.as_ref(), facts, resolver) {
-                    let message = match mount.prefix {
-                        None => "Cannot resolve CommonJS mount prefix",
-                        Some(_) => "Cannot resolve CommonJS router export",
-                    };
-                    warn(path, mount.line, message);
-                }
-                continue;
-            };
-            mounts.push(ResolvedMount {
-                parent_file: path.clone(),
-                parent: mount.parent.clone(),
-                child_file: child_file.clone(),
-                child,
-                prefix: Some(prefix.clone()),
-                requires_parent: false,
-            });
-        }
-
-        for (index, mount) in file.mounts.iter().enumerate() {
-            if let Some(site) = file.express_mounts.get(&index) {
-                let input = (path, mount, site);
-                express::resolve_mount(input, facts, imports, resolver, &mut mounts, &mut warn);
-                continue;
-            }
-            if visited.contains(&(path, index))
-                || (file.evidence_only && !file.bindings.contains_key(&mount.child))
-            {
-                continue;
-            }
-            if let Some((child_file, child)) =
-                child::resolve_child(path, file, &mount.child, facts, resolver)
-            {
-                mounts.push(ResolvedMount {
-                    parent_file: path.clone(),
-                    parent: mount.parent.clone(),
-                    child_file,
-                    child,
-                    prefix: mount.prefix.clone(),
-                    requires_parent: false,
-                });
-            }
-        }
-    }
-    mounts
-}
-
+mod resolve;
+pub(super) use resolve::resolve_mounts_with_resolver;
 pub(super) fn prefixes_for(
     site: &RouteSite,
     facts: &HashMap<PathBuf, FileFacts>,

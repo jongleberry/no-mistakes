@@ -1,0 +1,2 @@
+services:
+  duplicate: { abstract: true, class: App\Mailer }

@@ -4,7 +4,7 @@ use globset::Glob;
 use no_mistakes_rule_kernel::paths::without_dot_slash;
 use std::path::{Path, PathBuf};
 
-pub(in super::super) fn config_files_from_visible(
+pub fn config_files_from_visible(
     root: &Path,
     config: &NoMistakesConfig,
     visible_files: &[PathBuf],
@@ -56,7 +56,7 @@ fn discovered_configs_from_visible(root: &Path, visible_files: &[PathBuf]) -> Ve
     discovered
 }
 
-pub(in super::super) fn runner_config_files_from_visible(
+pub fn runner_config_files_from_visible(
     root: &Path,
     configs: Option<Vec<String>>,
     runner: Runner,

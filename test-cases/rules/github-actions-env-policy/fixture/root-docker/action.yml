@@ -1,0 +1,4 @@
+name: demo
+runs:
+  using: docker
+  image: docker://alpine:3

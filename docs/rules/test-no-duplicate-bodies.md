@@ -32,6 +32,13 @@ after `del test_a`. Runtime choices, calls taking several functions and
 unknown wrappers assigned to another test name produce an analysis gap.
 This includes tests passed by keyword or in a conditional expression.
 
+A helper keeps its parametrization when it becomes a test. For example,
+after `helper = pytest.mark.parametrize("n", [1])(helper)`, the rule excludes
+`test_case = pytest.mark.slow(helper)` from duplicate comparisons.
+A call such as `test_case = choose(first, second)` with local functions or
+a mark applied to an imported function leaves the test body uncertain.
+The rule reports a gap if that binding survives collection.
+
 Nested pytest classes inherit outer parametrization. Local Python bases
 contribute parametrization, constructors, collection flags and methods even
 when the base is not collected directly. Overrides replace inherited methods only when every
@@ -73,6 +80,13 @@ In an `analyzeProject` batch, each check report uses its own root to
 determine visibility, just as a standalone check does.
 Other files in that checkout stay outside repository globs. A file selected
 only this way contributes suppression directives only for this rule.
+
+## Bun
+
+Bun tests registered with `test.if`, `test.skipIf`, `test.todoIf`,
+`test.concurrent` or `test.serial` can repeat the same body as a plain test.
+The check skips parameterized `test.each` cases because the rows supply
+different inputs to one body.
 
 ## Why and when
 

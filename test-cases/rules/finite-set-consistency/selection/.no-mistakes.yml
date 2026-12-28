@@ -1,0 +1,23 @@
+rules:
+  - name: State values
+    rule: finite-set-consistency
+    scope: repository
+    options:
+      sets:
+        - {name: expected, file: types.mts, kind: ts-literal-union, target: State, minSize: 2}
+        - {name: Ticket, file: types.mts, kind: ts-literal-union, target: Ticket, property: state, ignoreNull: true, minSize: 2}
+        - {name: Combined, file: types.mts, kind: ts-literal-union, target: Combined, property: state, minSize: 2}
+        - {name: Choice, file: types.mts, kind: ts-literal-union, target: Choice, property: state, variant: {property: kind, value: issue}, minSize: 2}
+        - {name: Container, file: types.mts, kind: ts-literal-union, target: Container, property: "tickets.[].state", minSize: 2}
+        - {name: notes, file: types.mts, kind: ts-literal-union, target: Notes}
+        - {name: note, file: types.mts, kind: ts-literal-union, target: Choice, property: state, variant: {property: kind, value: note}}
+        - {name: Rows, file: types.mts, kind: ts-literal-union, target: Rows, property: "[].state"}
+        - {name: Nested, file: types.mts, kind: ts-literal-union, target: Nested, property: "data.tickets.[].state"}
+      comparisons:
+        - {left: Ticket, right: expected}
+        - {left: Combined, right: expected}
+        - {left: Choice, right: expected}
+        - {left: Container, right: expected}
+        - {left: note, right: notes}
+        - {left: Rows, right: expected}
+        - {left: Nested, right: expected}

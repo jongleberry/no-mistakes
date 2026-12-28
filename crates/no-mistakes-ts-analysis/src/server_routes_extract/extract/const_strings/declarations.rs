@@ -21,6 +21,9 @@ impl ConstStringScopes {
                 Callable::arrow(arrow, &constants),
                 Some(arrow.params.span.start),
             ),
+            Some(Expression::CallExpression(call)) if self.env_string(call) => {
+                LocalValue::DynamicPath
+            }
             Some(Expression::CallExpression(call)) => match call.callee.get_inner_expression() {
                 Expression::StaticMemberExpression(m) if m.property.name == "withTypeProvider" => {
                     super::super::helpers::object_identifier(&m.object)
@@ -28,6 +31,7 @@ impl ConstStringScopes {
                         .unwrap_or(LocalValue::Unknown)
                 }
                 Expression::Identifier(id) => match self.lookup(id.name.as_str()) {
+                    Some(LocalValue::Factory(key)) => LocalValue::SavedCall(key.clone()),
                     Some(LocalValue::Function(Callable::Factory(value), _)) => {
                         LocalValue::Function(Callable::Direct(value.clone()), None)
                     }

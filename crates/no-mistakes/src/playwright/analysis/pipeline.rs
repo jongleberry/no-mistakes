@@ -62,7 +62,7 @@ pub(crate) fn analyze_with_policy_and_optional_facts(
         .then(|| collect_playwright_routes(root, settings, true, false, facts, snapshot))
         .transpose()?;
     let (test_files, matcher_warnings) =
-        discover_playwright_test_files(root, settings, facts, snapshot)?;
+        discover_playwright_test_files(root, settings, facts, snapshot, test_policy)?;
     let app_selector_setup = collect_app_selectors(
         root,
         settings,

@@ -7,6 +7,8 @@ mod ast;
 mod declarations;
 #[path = "elixir_http.rs"]
 mod http;
+#[path = "elixir_loads.rs"]
+mod loads;
 #[path = "elixir_references.rs"]
 mod references;
 use crate::codebase::ts_source::SourceStore;
@@ -28,9 +30,12 @@ pub(crate) fn collect_elixir_facts(
             .and_then(|name| name.to_str())
             .is_none_or(|name| name != "mix.exs")
     });
-    collect_files_parallel(files, SourceLanguage::Elixir, sources, |path, source| {
-        parse_elixir_file(path, &roots, apps, source)
-    })
+    let mut facts =
+        collect_files_parallel(files, SourceLanguage::Elixir, sources, |path, source| {
+            parse_elixir_file(path, &roots, apps, source)
+        });
+    loads::retain_visible(&mut facts);
+    facts
 }
 
 fn parse_elixir_file(
@@ -52,13 +57,15 @@ fn parse_elixir_file(
         .map(|tree| http::routes_from_tree(source, tree))
         .unwrap_or_default();
     let imports = extract_elixir_imports(&symbols);
-    let references = references::module_references(source, tree.as_ref(), &imports);
+    let (references, resolved_imports) =
+        loads::dependencies(path, roots, source, tree.as_ref(), &imports);
     let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
     LangFileFacts {
         path: path.to_path_buf(),
         package: owning_package(path, roots, apps),
         module: type_name,
         imports,
+        resolved_imports,
         declarations,
         declaration_lines,
         references,

@@ -178,3 +178,10 @@ pub fn correspondence_baseline_findings(
     let output = graph_rule_findings_with_session(request, Some(&session))?;
     Ok(output.findings)
 }
+
+pub fn graph_rule_findings_for_test(
+    request: crate::codebase::rules::host::GraphRuleRequest<'_>,
+    session: Option<&crate::codebase::analysis_session::AnalysisSession>,
+) -> Result<no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics> {
+    rules::graph_rule_findings_with_session(request, session)
+}

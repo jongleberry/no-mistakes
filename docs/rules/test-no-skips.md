@@ -68,6 +68,13 @@ after `del test_a`. Runtime choices, calls taking several functions and
 unknown wrappers assigned to another test name produce an analysis gap.
 This includes tests passed by keyword or in a conditional expression.
 
+A helper keeps its marks when it becomes a test. For example, after
+`helper = pytest.mark.skip(helper)`, assigning `test_case = pytest.mark.slow(helper)`
+reports the skip at the first assignment. An uncollected helper stays quiet.
+A call such as `test_case = choose(first, second)` with local functions or
+a mark applied to an imported function leaves the test body uncertain.
+The rule reports a gap if that binding survives collection.
+
 Nested pytest classes inherit outer marks. A local base can contribute marks,
 test methods and hooks even if its name does not start with `Test`. Method
 lookup respects overrides, including in unittest mixins. A subclass write hides an inherited

@@ -1,0 +1,71 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "bun-build": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/build.yml",
+          "line": 8,
+          "message": ".github/workflows/build.yml:8: job `build` step 1 runs repository script `scripts/first.ts`, which is not covered by on.push.paths. Add `scripts/first.ts` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: bun build --outdir out scripts/first.ts scripts/second.ts",
+          "target": "scripts/first.ts"
+        },
+        {
+          "file": ".github/workflows/build.yml",
+          "line": 8,
+          "message": ".github/workflows/build.yml:8: job `build` step 1 runs repository script `scripts/second.ts`, which is not covered by on.push.paths. Add `scripts/second.ts` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: bun build --outdir out scripts/first.ts scripts/second.ts",
+          "target": "scripts/second.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-workflow-script-paths"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "bun-build-partial": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/build.yml",
+          "line": 8,
+          "message": ".github/workflows/build.yml:8: job `build` step 1 runs repository script `scripts/second.ts`, which is not covered by on.push.paths. Add `scripts/second.ts` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: bun build scripts/first.ts --outdir scripts/output.ts -- scripts/second.ts",
+          "target": "scripts/second.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-workflow-script-paths"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

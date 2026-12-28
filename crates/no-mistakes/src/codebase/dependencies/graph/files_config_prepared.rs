@@ -72,7 +72,8 @@ impl PreparedGraphConfig {
         Ok(merged)
     }
 
-    pub(crate) fn workspace(&self) -> &crate::codebase::workspace_resolution::IndexedWorkspaceMap {
+    #[doc(hidden)]
+    pub fn workspace(&self) -> &crate::codebase::workspace_resolution::IndexedWorkspaceMap {
         self.workspace.as_ref()
     }
 

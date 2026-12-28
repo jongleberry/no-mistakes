@@ -1,0 +1,7 @@
+imports:
+  - { resource: parameters.php }
+  - { resource: extra.yml }
+  - { resource: directory.yml }
+services:
+  42: null
+  App\Order: ~

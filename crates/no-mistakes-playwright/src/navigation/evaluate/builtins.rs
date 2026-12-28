@@ -2,8 +2,8 @@ use super::values::TestCall;
 use super::{Arguments, Cell, Evaluator, Site, Value, Values};
 
 impl Evaluator<'_> {
-    /// Methods of arrays, promises and test objects the project did not write.
-    /// `None` means that the call is not one of them.
+    /// Methods of arrays, promises, test objects and Playwright objects the project
+    /// did not write. `None` means that the call is not one of them.
     pub(super) fn call_built_in(
         &mut self,
         site: Site,
@@ -36,7 +36,7 @@ impl Evaluator<'_> {
                 Some(Values::one(Value::Test(TestCall::Run, Some(site))))
             }
             "skip" | "fixme" | "afterEach" | "afterAll" => Some(Values::one(Value::Unknown)),
-            _ => None,
+            _ => self.playwright_call(site, objects, name, arguments),
         }
     }
 

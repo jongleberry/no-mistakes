@@ -26,7 +26,12 @@ impl PreparedScopePlan {
             check.disable_directives.complete_deferred_audit(&sources, &check.session)?;
         }
         let graph_facts = facts.graph_view_with_supplemental(&symbol_facts);
-        let check_facts = facts.fact_view_filling_missing(&call_site_facts);
+        let mut check_facts = facts.fact_view_filling_missing(&call_site_facts);
+        // Queue queries read all discovered files. Their wider demand must
+        // not turn unrelated syntax errors into incomplete check inputs.
+        if let Some(check) = &self.check {
+            check_facts.queue_paths = check.plan.queue.then(|| check.plan.queue_paths.clone());
+        }
         let domain_facts = self
             .domain
             .files

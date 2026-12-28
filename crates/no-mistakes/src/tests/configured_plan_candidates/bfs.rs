@@ -22,10 +22,11 @@ pub(super) fn bfs_path_find_set_from(
     test_files: &HashSet<PathBuf>,
 ) -> (ReachableTestPaths, PathParents) {
     let mut queue = VecDeque::new();
-    let parents: PathParents = HashMap::new();
+    let mut parents: PathParents = HashMap::new();
     let mut visited = HashSet::new();
     queue.extend(starts.iter().cloned());
     visited.extend(starts.iter().cloned());
+    super::plan::symfony::seed_services(graph, &mut visited, &mut parents, &mut queue);
     let later = StrongestFirst::new(starts);
     run_bfs_set(graph, starts, test_files, visited, parents, queue, later)
 }

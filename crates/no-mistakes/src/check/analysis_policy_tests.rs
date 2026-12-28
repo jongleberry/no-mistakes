@@ -208,4 +208,3 @@ fn canonical_policy_wins_valid_alias_conflicts_on_actual_sql() {
 
 mod effort;
 mod partial;
-mod rule_input_warnings;

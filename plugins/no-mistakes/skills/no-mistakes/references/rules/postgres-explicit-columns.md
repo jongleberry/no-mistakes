@@ -590,9 +590,10 @@ are selected. Valid sibling statements still receive ordinary rule findings.
 
 ## Suppression
 
-SQL and TypeScript honor `-- no-mistakes-disable-line`,
-`-- no-mistakes-disable-next-line`, and `-- no-mistakes-disable-file` for
-`postgres-explicit-columns`. Findings point to each star projection, and
+Use `-- no-mistakes-disable-next-line postgres-explicit-columns` in SQL
+or `// no-mistakes-disable-next-line postgres-explicit-columns` in TypeScript.
+Use the same comment syntax for `no-mistakes-disable-line` on the finding
+or `no-mistakes-disable-file` at the start of the file. Findings point to each star projection, and
 embedded SQL parse failures point to their host call or declaration, so line
 suppression applies at the affected query. For a recovered imported helper,
 line suppression at the original SQL literal applies to that finding.

@@ -7,7 +7,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 use tree_sitter::{Node, Parser, Tree};
 
-pub(super) type StructFields = BTreeMap<String, Vec<(String, BindingKind)>>;
+#[derive(Clone, Copy)]
+pub(super) struct Field {
+    pub(super) kind: BindingKind,
+    pub(super) begin: Option<BindingKind>,
+}
+
+pub(super) type StructFields = BTreeMap<String, Vec<(String, Field)>>;
 
 struct GoFile<'a> {
     root: Node<'a>,
@@ -100,9 +106,15 @@ fn share_declarations(files: &mut [&mut GoFile<'_>]) -> BTreeMap<String, StmtIr>
         concrete.remove(&decl.name);
     }
     let concrete = Rc::new(concrete);
-    let mut merged: BTreeMap<String, BTreeMap<String, BindingKind>> = BTreeMap::new();
+    let mut results = BTreeMap::new();
     for file in files.iter_mut() {
         file.ctx.concrete_structs = Rc::clone(&concrete);
+        super::receivers::collect_results(file.root, &mut file.ctx, &mut results);
+    }
+    let results = Rc::new(results);
+    let mut merged: BTreeMap<String, BTreeMap<String, Field>> = BTreeMap::new();
+    for file in files.iter_mut() {
+        file.ctx.begin_results = Rc::clone(&results);
         // A field has the type that its own file imports.
         file.ctx.structs = structs::classify_fields(&file.structs, &file.ctx);
         for (name, fields) in &file.ctx.structs {
@@ -110,7 +122,12 @@ fn share_declarations(files: &mut [&mut GoFile<'_>]) -> BTreeMap<String, StmtIr>
             for (field, kind) in fields {
                 known
                     .entry(field.clone())
-                    .and_modify(|other| *other = merge_kinds(*other, *kind))
+                    .and_modify(|other| {
+                        other.kind = merge_kinds(other.kind, kind.kind);
+                        if other.begin != kind.begin {
+                            other.begin = Some(BindingKind::Unknown);
+                        }
+                    })
                     .or_insert(*kind);
             }
         }
@@ -150,6 +167,7 @@ fn add_var(stmt: StmtIr, vars: &mut BTreeMap<String, StmtIr>) {
     };
     let (StmtIr::NewPool { binding }
     | StmtIr::OpaquePool { binding }
+    | StmtIr::GoBeginReceiver { binding, .. }
     | StmtIr::NonPool { binding }
     | StmtIr::Clobber { binding }) = &stmt
     else {

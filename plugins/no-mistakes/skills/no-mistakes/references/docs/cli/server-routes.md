@@ -91,6 +91,12 @@ substitutions for an imported path. In a factory, assign the router to a
 local constant and return it directly. Check warnings at the mount before
 assuming a child is reachable without a prefix.
 
+Keep saved `router.route("/users")` calls on the returned router. A default
+arrow or function expression can return it. Use `--filter` on the child
+file to check inherited prefixes. For arrays, inspect each unresolved
+path or router alongside the static entries. A computed string such as
+`process.env.PREFIX.trim()` needs a static replacement to verify the mount.
+
 Use a literal or an imported string constant for a mount prefix. An opaque
 property or call such as `config.apiPrefix` or `getPrefix()` can also be
 middleware. Without path evidence, `use()` keeps the child at `/` silently.

@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use tree_sitter::Node;
 
 mod phpunit;
-pub(crate) use phpunit::phpunit_classes;
+pub use phpunit::phpunit_classes;
 
 pub(crate) fn php(source: &str) -> Option<SubjectSymbols> {
     parsed(tree_sitter_php::LANGUAGE_PHP.into(), source, |root| {

@@ -55,6 +55,7 @@ const suite = {
     capCase("unknown-spreads"),
   ],
   invalid: [
+    capCase("bun-default"),
     // 8 unknown, 1 timeout. Callable timeout sinks do not need an opaque consumer.
     capCase("callable-timeout-sinks", finding),
     // 1 timeout.

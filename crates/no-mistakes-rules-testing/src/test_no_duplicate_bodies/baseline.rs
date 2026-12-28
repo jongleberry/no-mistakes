@@ -1,35 +1,9 @@
 use super::groups::Member;
-use dashmap::DashMap;
 use no_mistakes_rule_kernel::check_ratchet::{fingerprint, fingerprint_bytes};
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use std::path::PathBuf;
-use std::sync::{Arc, OnceLock};
-
-pub struct ProjectLocation {
-    pub display: String,
-    pub key: String,
-    pub root: PathBuf,
-}
-
-#[derive(Clone)]
-pub struct Identity {
-    pub project: Option<Arc<ProjectLocation>>,
-    pub fingerprint: String,
-}
-
-type FindingKey = (String, usize, String);
-
-#[derive(Default)]
-pub struct Identities(OnceLock<DashMap<FindingKey, Identity>>);
-
-impl Identities {
-    pub fn get(&self, file: &str, line: usize, message: &str) -> Option<Identity> {
-        self.0
-            .get()?
-            .get(&(file.into(), line, message.into()))
-            .map(|entry| entry.value().clone())
-    }
-}
+pub use no_mistakes_testing_engine::test_no_duplicate_bodies::baseline::{
+    Identities, Identity, ProjectLocation,
+};
 
 pub(super) fn remember(
     identities: &Identities,
@@ -71,9 +45,8 @@ pub(super) fn remember(
         project: anchor.location.clone(),
         fingerprint: fingerprint(std::iter::once(kind).chain(members.iter().map(String::as_str))),
     };
-    identities
-        .0
-        .get_or_init(DashMap::new)
-        .entry((finding.file.clone(), finding.line, finding.message.clone()))
-        .or_insert(identity);
+    identities.insert(
+        (finding.file.clone(), finding.line, finding.message.clone()),
+        identity,
+    );
 }

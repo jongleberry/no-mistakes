@@ -1,0 +1,10 @@
+version: 2
+tests:
+  vitest:
+    projects:
+      unit:
+        include: ["**/*.test.ts"]
+rules:
+  - rule: integration-test-no-mocks
+    tests:
+      vitest: [unit]

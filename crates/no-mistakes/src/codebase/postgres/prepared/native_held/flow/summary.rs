@@ -104,6 +104,7 @@ impl Engine for Summary<'_> {
             | StmtIr::NewPool { binding }
             | StmtIr::OpaquePool { binding }
             | StmtIr::CreateClosed { binding, .. }
+            | StmtIr::GoBeginReceiver { binding, .. }
             | StmtIr::NonPool { binding } => st.clear_binding(binding),
             StmtIr::Acquire {
                 pool,

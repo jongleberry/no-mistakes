@@ -1,4 +1,5 @@
 use serde::Deserialize;
+use std::path::Path;
 
 mod rust;
 mod rust_aliases;
@@ -16,6 +17,13 @@ pub use rust::{
 pub use rust_contexts::RustModuleContexts;
 pub use rust_mod_files::{RustModuleFactsLoader, RustModuleLoadError, RustModuleLoadOutcome};
 pub use rust_mod_paths::RustModuleRootKind;
+
+pub fn is_native_source(path: &Path) -> bool {
+    matches!(
+        path.extension().and_then(|ext| ext.to_str()),
+        Some("rs" | "cs" | "swift" | "go" | "py" | "php" | "rb" | "java" | "kt" | "kts")
+    )
+}
 
 #[derive(Debug, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]

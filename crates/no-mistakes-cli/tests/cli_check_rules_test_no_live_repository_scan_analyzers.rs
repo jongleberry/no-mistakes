@@ -284,3 +284,51 @@ fn test_no_live_repository_scan_dynamic_launches_check_json_snapshot() {
         19
     );
 }
+
+#[test]
+fn bun_glob_scan_sync_checks_the_directory_only_when_enumerating() {
+    let root = crate::check_json_snapshot::rules_path(RULE, "bun-glob", "");
+    let report = crate::check_json_snapshot::assert_saved_fixture_report(
+        "test_no_live_repository_scan_bun_glob",
+        &[("configured", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let configured = &report["configured"]["report"];
+    let mut unresolved: Vec<_> = configured["advisories"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|advisory| {
+            assert_eq!(advisory["file"], "options.test.ts");
+            advisory["line"].as_u64().unwrap()
+        })
+        .collect();
+    unresolved.sort_unstable();
+    assert_eq!(unresolved, [11, 12]);
+    let mut lines: Vec<_> = configured["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|finding| {
+            (
+                finding["file"].as_str().unwrap(),
+                finding["line"].as_u64().unwrap(),
+            )
+        })
+        .collect();
+    lines.sort_unstable();
+    assert_eq!(
+        lines,
+        [
+            ("glob.test.ts", 3),
+            ("glob.test.ts", 4),
+            ("options.test.ts", 2),
+            ("options.test.ts", 3),
+            ("options.test.ts", 4),
+            ("options.test.ts", 6),
+            ("options.test.ts", 13),
+            ("options.test.ts", 14),
+        ]
+    );
+}

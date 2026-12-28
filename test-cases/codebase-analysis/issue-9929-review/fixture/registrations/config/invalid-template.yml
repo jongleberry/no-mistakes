@@ -1,0 +1,3 @@
+services:
+  App\Order: ~
+  dynamic_base: { class: '%implementation%', abstract: true }

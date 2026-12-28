@@ -101,3 +101,77 @@ fn github_actions_workflow_script_paths_bun_matches_snapshot() {
         ],
     );
 }
+
+#[test]
+fn bun_build_excludes_redirects_and_background_commands() {
+    let root = rules_path(RULE, "fixture", "bun-build-shell");
+    for (file, expected) in [
+        ("scripts/first.ts", vec![0, 1]),
+        ("scripts/second.ts", vec![1]),
+        ("scripts/output.ts", vec![]),
+        ("scripts/background.ts", vec![]),
+    ] {
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args([
+                "--lock-timeout",
+                "0",
+                "dependents",
+                "--root",
+                root.to_str().unwrap(),
+                file,
+                "--relationship",
+                "workflow-run",
+                "--format",
+                "json",
+            ])
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        let graph: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        let steps: Vec<_> = graph["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|node| node["step"].as_u64())
+            .collect();
+        assert_eq!(steps, expected, "{file}");
+    }
+}
+
+#[test]
+fn bun_build_checks_each_entrypoint_against_the_push_filter() {
+    let cases = ["bun-build", "bun-build-partial"].map(|name| {
+        let root = rules_path(RULE, "fixture", name);
+        let config = root.join(".no-mistakes.yml");
+        (name, root, config)
+    });
+    let report = super::check_json_snapshot::assert_saved_fixture_report(
+        "github_actions_workflow_script_paths_bun_build",
+        &cases,
+        &[],
+        &[],
+    );
+    let targets = |name: &str| {
+        report[name]["report"]["rules"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|finding| finding["target"].as_str().unwrap())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        targets("bun-build"),
+        ["scripts/first.ts", "scripts/second.ts"]
+    );
+    assert_eq!(targets("bun-build-partial"), ["scripts/second.ts"]);
+}
+
+#[test]
+fn bun_build_options_respect_workspace_and_directory_scope() {
+    let root = rules_path(RULE, "fixture", "bun-build-options");
+    let config = rules_path(RULE, "configs", "bun-build-options.yml");
+    assert_saved_fixture(
+        "github_actions_workflow_script_paths_bun_build_options",
+        &[("bun-build-options", root, config)],
+    );
+}

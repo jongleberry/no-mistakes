@@ -28,8 +28,11 @@ mod test_modules;
 pub use manifests::workspace_deps::{RustManifestTarget, RustPackageMeta, WorkspaceDepGraph};
 use manifests::Package;
 use modules::Modules;
+#[cfg(any(test, feature = "test-support"))]
+pub use owners::parse_rust_for_test;
 use resolution::Resolver;
-pub(crate) use target_roots::{cargo_target_roots, CargoTargetRoots};
+#[doc(hidden)]
+pub use target_roots::{cargo_target_roots, CargoTargetRoots};
 pub use test_modules::RustTestModuleTarget;
 
 #[derive(Default)]

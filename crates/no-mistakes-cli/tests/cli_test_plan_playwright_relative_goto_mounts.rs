@@ -474,6 +474,8 @@ fn imported_factories_keep_middleware_separate_from_suite_options() {
     assert_eq!(
         report["routes"][0]["possibleTests"],
         serde_json::json!([
+            "specs/anonymous.spec.ts",
+            "specs/arrow.spec.ts",
             "specs/createCartTest.spec.ts",
             "specs/default.spec.ts",
             "specs/held.spec.ts",
@@ -482,15 +484,9 @@ fn imported_factories_keep_middleware_separate_from_suite_options() {
     );
     let page = "app/photo/tools/page.tsx";
     let related = report_for(case, &["playwright", "related", page, "--json"]);
-    assert_eq!(related["tests"].as_array().unwrap().len(), 8, "{related}");
-    let args = [
-        "tests",
-        "plan",
-        "playwright",
-        "--changed-file",
-        page,
-        "--json",
-    ];
+    assert_eq!(related["tests"].as_array().unwrap().len(), 10, "{related}");
+    let changed = "--changed-file";
+    let args = ["tests", "plan", "playwright", changed, page, "--json"];
     let plan = report_for(case, &args);
     assert_eq!(plan["fallback_triggered"], false);
     let tests = plan["selected_tests"].as_array().unwrap();

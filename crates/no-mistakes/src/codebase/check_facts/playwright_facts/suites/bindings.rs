@@ -1,4 +1,4 @@
-use no_mistakes_playwright::playwright_urls::computed::{factory_options, KeyStatus, SuiteOptions};
+use no_mistakes_playwright::playwright_urls::computed::{KeyStatus, SuiteOptions};
 use no_mistakes_playwright::playwright_urls::overrides_project_page;
 use oxc_ast::ast::{
     BindingPattern, Declaration, Expression, ObjectPropertyKind, Program, Statement,
@@ -30,7 +30,7 @@ pub(in super::super) fn bindings(
             Statement::ExportDefaultDeclaration(export) => {
                 match &export.declaration {
                     oxc_ast::ast::ExportDefaultDeclarationKind::FunctionDeclaration(f) => {
-                        if valid_function(f, scope) {
+                        if f.id.is_none() || valid_function(f, scope) {
                             let name = f.id.as_ref().map_or("default", |id| id.name.as_str());
                             result.insert(
                                 name.to_owned(),
@@ -39,11 +39,15 @@ pub(in super::super) fn bindings(
                         }
                     }
                     expr => {
-                        if let Some(options) = expr
-                            .as_expression()
-                            .and_then(|value| factory_options(value, &key_status))
+                        if let Some(
+                            value @ (Expression::ArrowFunctionExpression(_)
+                            | Expression::FunctionExpression(_)),
+                        ) = expr.as_expression().map(Expression::get_inner_expression)
                         {
-                            result.insert("default".to_owned(), Binding::Function(options));
+                            result.insert(
+                                "default".to_owned(),
+                                receivers::expression_binding(value, &key_status),
+                            );
                         }
                     }
                 }

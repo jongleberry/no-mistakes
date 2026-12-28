@@ -1,7 +1,7 @@
 use no_mistakes_core::integration_tests::project_config::load_projects;
 use no_mistakes_core::integration_tests::types::Framework;
 use no_mistakes_core::playwright::analysis::discover::discover_test_files_from_visible;
-use no_mistakes_core::playwright::fsutil::VisiblePathSnapshot;
+use no_mistakes_core::codebase::ts_source::VisiblePathSnapshot;
 use no_mistakes_core::playwright::playwright_config::load_many;
 use std::path::{Path, PathBuf};
 

@@ -275,14 +275,18 @@ fn express_use_requires_path_evidence_before_suppressing_routes() {
 fn express_ambiguous_middleware_and_identifiable_factory_results() {
     let root = root_fixture("express-ambiguous");
     let report = analyze_project(&root, None, &[]).unwrap();
-    assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
+    assert_eq!(report.diagnostics.len(), 1);
+    assert_eq!(report.diagnostics[0].line, 14);
+    assert_eq!(
+        report.diagnostics[0].message,
+        "Cannot resolve Express mount prefix"
+    );
     let routes: Vec<_> = report.routes.iter().map(|r| r.raw_path.as_str()).collect();
     assert_eq!(
         routes,
         [
             "/config",
             "/computed",
-            "/env",
             "/external",
             "/api/existing",
             "/api/saved",

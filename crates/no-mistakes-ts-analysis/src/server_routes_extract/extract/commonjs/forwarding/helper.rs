@@ -65,6 +65,9 @@ impl<'a> Calls<'a> {
         };
         if pair {
             self.forwarded |= targets.unknown || !targets.modules.is_empty();
+            if targets.unknown && !targets.modules.is_empty() {
+                self.sources.insert(super::ForwardTarget::Dynamic);
+            }
             self.sources.extend(targets.modules);
         }
         // Even a single parameter can complete a pair with a captured value.

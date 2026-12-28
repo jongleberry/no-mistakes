@@ -9,7 +9,9 @@ identified by `module.exports = goods`. Its `/bolts` registration contributes
 `app.use("/market", auth, require("./goods"), require("./tools"))`, both
 routers inherit `/market`. A function declared in the file and passed first
 as middleware adds no prefix. A middleware module that only calls `next()`
-produces no warning.
+produces no warning. With `app.use(require("./goods"), require("./tools"))`
+both routers mount at the root. A local variable holding a required router
+can also supply the child, as in `app.use("/api", api)`.
 
 The inventory warns at the mount when a module exports a function and
 registers routes or mounts of its own. It also warns when the exported
@@ -33,7 +35,13 @@ request or only calls `next()` needs no warning. A recursive cycle or a
 helper whose body is unavailable leaves the mount unverified.
 
 A dynamic module name in `require(moduleName)` also triggers a warning,
-even after middleware.
+even after middleware. A child filter retains this warning for an exported
+CommonJS router without a known mount. The same limit applies to the
+unknown branch of a wrapper with a known alternative. A traceable warning
+follows the selected router through its ancestors and only the named
+exports the wrapper uses. For example, selecting `goods.js` keeps a warning
+on an outer prefix above `api.use("/v1", require("./goods"))`. A sibling
+exported by the same barrel does not inherit that warning.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/server-edges.md)
 

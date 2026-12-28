@@ -1,0 +1,122 @@
+use no_mistakes::server_routes::{analyze_contracts, analyze_project};
+
+#[test]
+fn express_factory_owners_control_routes_edges_and_contracts() {
+    let fixture = super::saved_fixture::materialize("server-routes", "express-owners");
+    let root = fixture.path();
+    let report = analyze_project(root, None, &[]).unwrap();
+    let mut paths: Vec<_> = report.routes.iter().map(|r| r.raw_path.as_str()).collect();
+    paths.sort_unstable();
+    assert_eq!(
+        paths,
+        [
+            "/api/users",
+            "/default/arrow",
+            "/function/expr",
+            "/group/array",
+            "/known",
+            "/listed",
+            "/one/a",
+            "/two/b"
+        ]
+    );
+    for route in &report.routes {
+        assert!(report
+            .edges
+            .iter()
+            .any(|edge| edge.from == route.file && edge.to == route.route));
+    }
+    let contracts = analyze_contracts(root, None, &report, &[]).unwrap();
+    let mut matched: Vec<_> = contracts
+        .client_refs
+        .iter()
+        .filter_map(|client| client.matched_route.as_deref())
+        .collect();
+    matched.sort_unstable();
+    assert_eq!(matched, paths);
+    let warnings: Vec<_> = report
+        .diagnostics
+        .iter()
+        .map(|d| (d.line, d.message.as_str()))
+        .collect();
+    assert_eq!(
+        warnings,
+        [
+            (34, "Cannot resolve Express child router"),
+            (35, "Cannot resolve Express route path"),
+            (36, "Cannot resolve Express child router"),
+            (37, "Cannot resolve Express route path"),
+            (38, "Cannot resolve Express mount prefix")
+        ]
+    );
+    for (file, lines) in [
+        ("routes/arrow.ts", vec![]),
+        ("routes/child.ts", vec![36]),
+        ("routes/hidden.ts", vec![38]),
+    ] {
+        let selected = analyze_project(root, None, &[file.into()]).unwrap();
+        let expected: Vec<_> = report.routes.iter().filter(|r| r.file == file).collect();
+        assert_eq!(
+            selected.routes.iter().collect::<Vec<_>>(),
+            expected,
+            "{file}"
+        );
+        assert_eq!(
+            selected
+                .diagnostics
+                .iter()
+                .map(|d| d.line)
+                .collect::<Vec<_>>(),
+            lines,
+            "{file}"
+        );
+    }
+}
+
+#[test]
+fn commonjs_warnings_follow_only_selected_targets() {
+    let fixture = super::saved_fixture::materialize("server-routes", "express-forward");
+    let root = fixture.path();
+    for (file, paths, lines) in [
+        (
+            "",
+            vec!["/goods", "/named/v1/goods", "/spare", "/tools"],
+            vec![3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+        ),
+        (
+            "goods.js",
+            vec!["/goods", "/named/v1/goods"],
+            vec![3, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15],
+        ),
+        ("tools.js", vec!["/tools"], vec![]),
+        ("spare.js", vec!["/spare"], vec![11, 15]),
+    ] {
+        let filters = (!file.is_empty())
+            .then(|| file.to_string())
+            .into_iter()
+            .collect::<Vec<_>>();
+        let report = analyze_project(root, None, &filters).unwrap();
+        let mut actual: Vec<_> = report.routes.iter().map(|r| r.route.as_str()).collect();
+        actual.sort_unstable();
+        assert_eq!(actual, paths, "{file}");
+        assert_eq!(
+            report
+                .diagnostics
+                .iter()
+                .map(|d| d.line)
+                .collect::<Vec<_>>(),
+            lines,
+            "{file}"
+        );
+        for d in report.diagnostics {
+            assert_eq!(
+                d.message,
+                match d.line {
+                    3 => "Cannot resolve CommonJS mount prefix",
+                    11 => "Cannot resolve CommonJS mount source",
+                    _ => "Cannot resolve CommonJS router export",
+                }
+            );
+        }
+    }
+}

@@ -56,8 +56,12 @@ that can carry the request or response.
 Mount the router module directly to make the prefix visible.
 For `Cannot resolve CommonJS mount source`, pass a literal local module
 path to `require`, including when it follows middleware.
-Both routers inherit the first argument. A local function passed first as
+A dynamic source can still affect a selected exported router without a
+known parent. A known parent limits these warnings to traceable mounts.
+Follow warnings through ancestor mounts and the specific named export
+used by a wrapper. For `app.use(require("./goods"), require("./tools"))`,
+both children mount at the root. A local function passed first as
 middleware adds no prefix. Use `server routes --filter goods.js` to check
-one child, including same-file ancestors mounted by name. If the parent reports
+one child, including imported ancestors mounted by name. If the parent reports
 `Cannot resolve CommonJS mount prefix`, check the runtime prefix before
 using the local path. Use a literal or a constant string for a static path.

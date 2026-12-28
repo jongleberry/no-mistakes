@@ -118,8 +118,7 @@ pub(super) fn resolve_mount<'a>(
     imports: &mut ImportIndex<'a>,
     resolver: &dyn ImportResolution,
     mounts: &mut Vec<ResolvedMount>,
-    warn: &mut impl FnMut(&Path, usize, &str),
-) {
+) -> Option<&'static str> {
     let mut record = |target: &Path, binding: &str, prefix| {
         mounts.push(ResolvedMount {
             parent_file: path.clone(),
@@ -131,7 +130,7 @@ pub(super) fn resolve_mount<'a>(
         });
     };
     match child(path, &mount.child, site.factory, facts, imports, resolver) {
-        Some(Child::Middleware | Child::Value) => return,
+        Some(Child::Middleware | Child::Value) => return None,
         Some(Child::Uncertain(target, routers)) => {
             // A missing prefix blocks the fallback only for a called factory.
             for router in routers {
@@ -144,22 +143,22 @@ pub(super) fn resolve_mount<'a>(
                 imported_path(path, first, facts, imports, resolver).or_else(|| {
                     // An unresolved import used in a route path position is
                     // evidence of a prefix. Other values can be middleware.
-                    (!facts[path]
-                        .express_paths
-                        .iter()
-                        .any(|(name, _)| name == first))
+                    (!facts[path].express_path_names.contains(first)
+                        && !facts[path]
+                            .express_paths
+                            .iter()
+                            .any(|(name, _)| name == first))
                     .then(|| "/".to_owned())
                 })
             });
-            if prefix.is_none() && !facts[target].evidence_only {
-                warn(path, site.line, "Cannot resolve Express mount prefix");
-            }
+            let warning = prefix
+                .is_none()
+                .then_some("Cannot resolve Express mount prefix");
             record(target, binding, prefix);
-            return;
+            return warning;
         }
+        None if facts[path].evidence_only => return None,
         None => {}
     }
-    if !facts[path].evidence_only {
-        warn(path, site.line, "Cannot resolve Express child router");
-    }
+    Some("Cannot resolve Express child router")
 }

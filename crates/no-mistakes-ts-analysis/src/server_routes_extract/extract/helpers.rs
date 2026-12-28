@@ -16,10 +16,17 @@ impl<'a> ServerRouteVisitor<'a> {
         }
         if let Some(source) = commonjs_source {
             self.record_commonjs_module(name, source);
+            if source.starts_with("./") || source.starts_with("../") {
+                self.const_strings.required(name, source);
+            }
         }
         if let Some(binding) = self.binding_from_expr(init) {
             if binding.framework == Framework::Express {
-                self.const_strings.mark_router(name);
+                if let Some((owner, route)) = self.endpoint(init) {
+                    self.const_strings.endpoint(name, owner, route);
+                } else {
+                    self.const_strings.mark_router(name);
+                }
             }
             self.facts.bindings.insert(name.to_owned(), binding);
         }

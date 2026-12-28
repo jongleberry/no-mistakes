@@ -121,7 +121,14 @@ fn inline_commonjs_router_keeps_ancestor_mounts_under_file_filters() {
         let expected: Vec<_> = all.routes.into_iter().filter(|r| r.file == file).collect();
         assert_eq!(expected.len(), 1);
         assert_eq!(selected.routes, expected, "{case}");
-        assert!(selected.diagnostics.is_empty(), "{case}");
+        let warnings: Vec<_> = selected.diagnostics.iter().map(|d| d.line).collect();
+        // The outer prefix can affect rooms. The dynamic module has no
+        // connection to this already mounted child.
+        assert_eq!(
+            warnings,
+            (case == "inline-factory").then_some(4).as_slice(),
+            "{case}"
+        );
     }
 }
 

@@ -58,15 +58,22 @@ pub struct CommonJsMount {
     pub line: usize,
 }
 
+#[derive(Debug, Clone, Ord, PartialOrd, Eq, PartialEq)]
+pub enum ForwardTarget {
+    Module(String, String),
+    Dynamic,
+}
+
 #[derive(Debug, Default, Clone)]
 pub struct FileFacts {
     pub express_paths: Vec<(String, RouteSite)>,
+    pub express_path_names: std::collections::HashSet<String>,
     pub express_mounts: HashMap<usize, ExpressMount>,
     pub express_factories: HashMap<String, ExpressFactory>,
     pub commonjs_export: Option<String>,
     pub commonjs_middleware: bool,
-    /// A present but empty list means forwarding to a dynamic target.
-    pub commonjs_forwards: Option<Vec<String>>,
+    pub commonjs_forwards: Option<Vec<ForwardTarget>>,
+    pub dynamic_mount_lines: Vec<usize>,
     pub commonjs_mounts: Vec<CommonJsMount>,
     pub evidence_only: bool,
     pub reexports: HashMap<String, (String, String)>,

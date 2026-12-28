@@ -1,0 +1,17 @@
+const express = require("express");
+const shop = express();
+shop.use(process.env.PREFIX, require("./api"));
+shop.use(require("./goods"), require("./tools"));
+shop.use("/market", require("./barrel"));
+shop.use("/auth", require("./wrapper"));
+shop.use("/bound", require("./bound"));
+shop.use("/assigned", require("./assigned"));
+shop.use("/via", require("./via"));
+shop.use("/aliased", require("./aliased"));
+shop.use("/dynamic", auth, require(process.env.MODULE));
+shop.use("/closure", require("./closure"));
+shop.use("/default", require("./default"));
+shop.use("/factory", require("./factory"));
+shop.use("/mixed", require("./mixed"));
+const api = require("./api");
+shop.use("/named", api);

@@ -1,5 +1,5 @@
-use crate::server_routes_extract::model::Binding;
 use crate::server_routes_extract::model::Framework;
+use crate::server_routes_extract::model::{Binding, ForwardTarget};
 use oxc_ast::ast::{Argument, Expression};
 
 pub(super) fn server_module_from_require<'a>(
@@ -89,6 +89,7 @@ pub fn is_client_http_module(source: &str) -> bool {
 }
 
 mod forwarding;
+mod mounts;
 
 impl super::ServerRouteVisitor<'_> {
     pub(super) fn record_commonjs_export(
@@ -125,7 +126,7 @@ impl super::ServerRouteVisitor<'_> {
         self.facts.commonjs_forwards = direct
             .then(|| server_module_from_require(value))
             .flatten()
-            .map(|source| vec![source.into_owned()]);
+            .map(|source| vec![ForwardTarget::Module(source.into_owned(), "default".into())]);
         self.facts.commonjs_export = match value {
             Expression::Identifier(id) if direct => Some(id.name.to_string()),
             _ => None,
@@ -147,53 +148,5 @@ impl super::ServerRouteVisitor<'_> {
             && self.facts.mounts.is_empty()
             && self.facts.commonjs_mounts.is_empty();
         self.facts.commonjs_forwards = forwards;
-    }
-
-    pub(super) fn record_inline_require(&mut self, call: &oxc_ast::ast::CallExpression<'_>) {
-        let Expression::StaticMemberExpression(member) = &call.callee else {
-            return;
-        };
-        let Expression::Identifier(parent) = &member.object else {
-            return;
-        };
-        if member.property.name != "use" {
-            return;
-        }
-        let Some((first, rest)) = call.arguments.split_first() else {
-            return;
-        };
-        for arg in rest {
-            let Argument::CallExpression(loader) = arg else {
-                continue;
-            };
-            if !loader.callee.is_specific_id("require") {
-                continue;
-            }
-            let [Argument::StringLiteral(source)] = loader.arguments.as_slice() else {
-                self.warn_route(call.span.start, "Cannot resolve CommonJS mount source");
-                continue;
-            };
-            let source = no_mistakes_ts_facts::ast::js_literal(source);
-            if !source.starts_with("./") && !source.starts_with("../") {
-                continue;
-            }
-            let prefix = match first {
-                Argument::FunctionExpression(_) | Argument::ArrowFunctionExpression(_) => {
-                    Some(String::new())
-                }
-                Argument::Identifier(id) if self.const_strings.is_handler(id.name.as_str()) => {
-                    Some(String::new())
-                }
-                _ => self.literal_arg(first),
-            };
-            self.facts
-                .commonjs_mounts
-                .push(crate::server_routes_extract::model::CommonJsMount {
-                    parent: parent.name.to_string(),
-                    prefix,
-                    source: source.into_owned(),
-                    line: crate::text::line_number(self.source, call.span.start),
-                });
-        }
     }
 }

@@ -1,6 +1,7 @@
 use super::helpers::const_string;
 use super::hono::builders::{collect_constants, hoisted, lookup, Callable, Constants};
 use crate::server_routes_extract::model::HonoExport;
+mod express;
 mod patterns;
 use oxc_ast::ast::{BindingPattern, Expression};
 use std::collections::HashMap;
@@ -11,6 +12,9 @@ enum LocalValue {
     DynamicPath,
     Router,
     SavedCall(String),
+    Factory(String),
+    Endpoint(String, Option<String>),
+    Required(String),
     Hono(usize),
     Function(Callable),
     ReassignedBuilder,
@@ -148,8 +152,12 @@ impl ConstStringScopes {
             Some(Expression::ArrowFunctionExpression(arrow)) => {
                 LocalValue::Function(Callable::arrow(arrow, &constants))
             }
+            Some(Expression::CallExpression(call)) if self.env_string(call) => {
+                LocalValue::DynamicPath
+            }
             Some(Expression::CallExpression(call)) => match call.callee.get_inner_expression() {
                 Expression::Identifier(id) => match self.lookup(id.name.as_str()) {
+                    Some(LocalValue::Factory(key)) => LocalValue::SavedCall(key.clone()),
                     Some(LocalValue::Function(Callable::Factory(value))) => {
                         LocalValue::Function(Callable::Direct(value.clone()))
                     }

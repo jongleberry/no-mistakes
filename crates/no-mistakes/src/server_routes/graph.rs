@@ -125,6 +125,8 @@ fn analyze_project_with_prepared_inner<T>(
                     || !routes.reexports.is_empty()
                     || !routes.exports.is_empty()
                     || !routes.hono_mount_lines.is_empty()
+                    || !routes.express_mounts.is_empty()
+                    || !routes.dynamic_mount_lines.is_empty()
                     || !routes.commonjs_mounts.is_empty()
                     || routes.commonjs_export.is_some()
                     || routes.commonjs_middleware

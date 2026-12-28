@@ -115,6 +115,10 @@ impl<'ast> Collector<'_, 'ast> {
                 let gp = parents.peek().copied();
                 let is_arr_spread = matches!(parent, AstKind::SpreadElement(s) if s.argument.span() == span)
                     && matches!(gp, Some(AstKind::ArrayExpression(_)));
+                // The array iterates the member, not the object that owns it.
+                if is_arr_spread && !in_container && path.has_member() {
+                    return None;
+                }
                 if let Some(container) = self.value_wrapper_kind(parent, gp, span, true) {
                     if is_arr_spread && !self.is_unmutated_array_symbol(symbol) {
                         saw_array_spread.get_or_insert(parent.span());
@@ -143,14 +147,8 @@ impl<'ast> Collector<'_, 'ast> {
                 return saw_array_spread.map(|s| (s.end, false, WriteEffect::ArraySpread));
             }
             let (write_span, rest) = (parent.span(), parents.collect::<Vec<_>>());
-            if self.is_safe_escape_parent(
-                symbol,
-                parent,
-                rest.iter().copied(),
-                span,
-                &path,
-                in_nested_fn,
-            ) {
+            let ancestors = rest.iter().copied();
+            if self.is_safe_escape_parent(symbol, parent, ancestors, span, &path, in_nested_fn) {
                 return saw_array_spread.map(|s| (s.end, false, WriteEffect::ArraySpread));
             }
             if in_nested_fn {

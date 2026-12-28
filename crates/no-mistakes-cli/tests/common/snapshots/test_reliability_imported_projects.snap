@@ -566,5 +566,90 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       ],
       "warnings": []
     }
+  },
+  "member-spread": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "projects.mts",
+          "line": 14,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "const inherited = { test: { retry: 2, setupFiles: ['./a.mts'] } }",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "projects.mts",
+          "line": 44,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ ...override, test: { ...override.test, retry: 2, setupFiles: [...override.test.setupFiles] } },",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "projects.mts",
+          "line": 45,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "written,",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "projects.mts",
+          "line": 46,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write its projects as object literals in this file, or set `unanalyzable: advise`: a count outside the list does not replace one in it.",
+          "rule": "test-no-retries",
+          "sourceLine": "escaped,",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "projects.mts",
+          "line": 47,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write its projects as object literals in this file, or set `unanalyzable: advise`: a count outside the list does not replace one in it.",
+          "rule": "test-no-retries",
+          "sourceLine": "object,",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "projects.mts",
+          "line": 48,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ ...object, test: { ...object.test, metadata: { ...object.test.setupFiles } } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "projects.mts",
+          "line": 49,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write its projects as object literals in this file, or set `unanalyzable: advise`: a count outside the list does not replace one in it.",
+          "rule": "test-no-retries",
+          "sourceLine": "argument,",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "projects.mts",
+          "line": 50,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ ...argument, test: { ...argument.test, setupFiles: unknown(argument.test.setupFiles) } },",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-retries"
+          ]
+        }
+      ],
+      "warnings": []
+    }
   }
 }

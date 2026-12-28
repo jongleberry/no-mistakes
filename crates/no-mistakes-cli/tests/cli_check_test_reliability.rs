@@ -113,6 +113,7 @@ fn test_reliability_top_level_and_loops_check_json_snapshot() {
 #[test]
 fn test_no_retries_imported_projects_check_json_snapshot() {
     let cases = [
+        ("member-spread", "member-spread"),
         ("indigo", "indigo"),
         ("indigo-layers", "indigo"),
         ("indigo-limit", "indigo"),

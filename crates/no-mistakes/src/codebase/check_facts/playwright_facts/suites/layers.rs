@@ -1,0 +1,140 @@
+use no_mistakes_playwright::playwright_urls::computed::SuiteOptions;
+use std::path::{Path, PathBuf};
+
+use super::{Binding, CheckFileFacts, FileIdMap};
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+pub(super) struct LayerId {
+    path: PathBuf,
+    start: u32,
+}
+
+impl LayerId {
+    pub(super) fn new(path: &Path, start: u32) -> Self {
+        Self {
+            path: path.to_path_buf(),
+            start,
+        }
+    }
+}
+
+#[derive(Clone, PartialEq)]
+pub(in super::super) struct ObjectBinding {
+    pub(super) options: SuiteOptions,
+    pub(super) id: Option<LayerId>,
+}
+
+#[derive(Clone, PartialEq)]
+pub(super) enum LayerKey {
+    Direct(LayerId),
+    Local(String),
+    Unknown,
+}
+
+#[derive(Clone, PartialEq)]
+pub(in super::super) struct LayerDefinition {
+    pub(super) key: LayerKey,
+    pub(super) options: SuiteOptions,
+}
+
+#[derive(Clone, PartialEq)]
+pub(super) struct ResolvedLayer {
+    pub(super) id: Option<LayerId>,
+    pub(super) options: SuiteOptions,
+}
+
+#[derive(Clone, PartialEq)]
+pub(super) struct TestResolution {
+    pub(super) layers: Vec<ResolvedLayer>,
+    pub(super) effective: SuiteOptions,
+}
+
+impl TestResolution {
+    pub(super) fn empty() -> Self {
+        Self::forward(Vec::new())
+    }
+
+    pub(super) fn forward(layers: Vec<ResolvedLayer>) -> Self {
+        let mut effective = SuiteOptions::Inherit;
+        for layer in &layers {
+            effective = inherit(layer.options.clone(), effective);
+        }
+        Self { layers, effective }
+    }
+
+    pub(super) fn outward(layers: Vec<ResolvedLayer>) -> Self {
+        Self::forward(layers.into_iter().rev().collect())
+    }
+}
+
+pub(super) fn definitions(
+    files: &FileIdMap<CheckFileFacts>,
+    path: &Path,
+    definitions: &[LayerDefinition],
+) -> Vec<ResolvedLayer> {
+    definitions
+        .iter()
+        .map(|definition| {
+            let object = object_layer(files, path, &definition.key);
+            ResolvedLayer {
+                id: object.as_ref().and_then(|(id, _)| id.clone()),
+                options: object
+                    .and_then(|(_, options)| options)
+                    .unwrap_or_else(|| definition.options.clone()),
+            }
+        })
+        .collect()
+}
+
+fn object_layer(
+    files: &FileIdMap<CheckFileFacts>,
+    path: &Path,
+    key: &LayerKey,
+) -> Option<(Option<LayerId>, Option<SuiteOptions>)> {
+    match key {
+        LayerKey::Direct(id) => Some((Some(id.clone()), None)),
+        LayerKey::Local(name) => match files.get(path)?.visits.as_ref()?.bindings.get(name) {
+            Some(Binding::Object(object)) => Some((
+                object.id.clone(),
+                Some(fixture_options(object.options.clone())),
+            )),
+            _ => None,
+        },
+        LayerKey::Unknown => None,
+    }
+}
+
+fn fixture_options(options: SuiteOptions) -> SuiteOptions {
+    match options {
+        SuiteOptions::InitialBase(base) => SuiteOptions::Base(base),
+        other => other,
+    }
+}
+
+pub(super) fn append_merged(layers: &mut Vec<ResolvedLayer>, chain: &[ResolvedLayer]) {
+    let mut existing = crate::fx::fx_set();
+    for layer in layers.iter() {
+        if let Some(id) = &layer.id {
+            existing.insert(id.clone());
+        }
+    }
+    for layer in chain {
+        if layer.id.as_ref().is_some_and(|id| existing.contains(id)) {
+            continue;
+        }
+        layers.push(layer.clone());
+    }
+}
+
+// Walk from the newest layer toward the root. A newer base wins, but
+// it cannot establish the origin of a page supplied by another fixture.
+// UnknownBase is uncertainty only about the base value, so a literal base can
+// settle it without erasing page-ownership uncertainty.
+fn inherit(newer: SuiteOptions, older: SuiteOptions) -> SuiteOptions {
+    use SuiteOptions::{Base, Inherit, Replace, UnknownBase};
+    match (newer, older) {
+        (Inherit, layer) | (layer, Inherit) => layer,
+        (base @ (Base(_) | UnknownBase), Base(_) | UnknownBase) => base,
+        _ => Replace,
+    }
+}

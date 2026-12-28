@@ -1,3 +1,4 @@
+use super::parse_cfg::declaration_has_non_test_cfg;
 use super::parse::{RustIdentRef, RustPathRef};
 use super::parse_attrs::{has_cfg_test, has_non_test_cfg, is_test_item};
 use super::parse_bindings::{
@@ -112,7 +113,7 @@ impl RefVisitor<'_> {
         if is_test_item(attrs) {
             self.in_cfg_test = true;
         }
-        if has_non_test_cfg(attrs) {
+        if declaration_has_non_test_cfg(attrs) {
             self.in_cfg_gated = true;
         }
         self.with_type_params(&sig.generics, |this| this.visit_fn_body(sig, body));
@@ -158,7 +159,7 @@ impl RefVisitor<'_> {
     pub(super) fn visit_inline_mod(&mut self, node: &syn::ItemMod) {
         let (pt, pc) = (self.in_cfg_test, self.in_cfg_gated);
         if has_cfg_test(&node.attrs) { self.in_cfg_test = true; }
-        if has_non_test_cfg(&node.attrs) { self.in_cfg_gated = true; }
+        if declaration_has_non_test_cfg(&node.attrs) { self.in_cfg_gated = true; }
         if let Some((_, items)) = &node.content {
             let saved_scope = std::mem::take(&mut self.scope);
             let name = if self.block_depth > 0 { format!("{}#{}", node.ident, self.next_scope) } else { node.ident.to_string() };

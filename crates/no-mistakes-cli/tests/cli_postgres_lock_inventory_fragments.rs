@@ -312,9 +312,30 @@ fn fixed_helpers_keep_ordinary_binds_beside_imported_scalars() {
 }
 
 #[test]
+fn local_writes_keep_unknown_fields_unresolved_and_plain_binds_quiet() {
+    for name in ["writer-loop", "writer-sources"] {
+        assert_marked(&fixture(name), ".no-mistakes.yml", &["src/use.mts"]);
+    }
+    assert_marked(
+        &fixture("writer-binds"),
+        ".no-mistakes.yml",
+        &["src/uses.mts"],
+    );
+}
+
+#[test]
 fn shared_choice_arguments_keep_the_control_lock() {
     assert_marked(
         &fixture("shared-choices"),
+        ".no-mistakes.yml",
+        &["src/use.mts"],
+    );
+}
+
+#[test]
+fn shared_writer_arguments_keep_the_control_lock() {
+    assert_marked(
+        &fixture("shared-writers"),
         ".no-mistakes.yml",
         &["src/use.mts"],
     );

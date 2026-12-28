@@ -171,6 +171,12 @@ fn value(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>, nested: bool) 
         Expression::Identifier(ident) if ident.name == "undefined" => SiteArg::Undefined,
         Expression::Identifier(ident) => holders::identifier_arg(visitor, ident, expression)?,
         Expression::CallExpression(nested) => return call_result::value(visitor, nested),
+        Expression::ChainExpression(chain) => match &chain.expression {
+            oxc_ast::ast::ChainElement::StaticMemberExpression(member) => {
+                return holders::member(visitor, expression, member)
+            }
+            _ => return None,
+        },
         Expression::StaticMemberExpression(member) => {
             return holders::member(visitor, expression, member);
         }

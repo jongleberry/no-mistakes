@@ -9,6 +9,16 @@ use std::path::{Path, PathBuf};
 impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Frame<'_, '_, '_, R> {
     pub(super) fn resolve_imports(&mut self, args: &[SiteArg], collapse: bool) -> Vec<SiteArg> {
         SiteArg::resolve_imports_with(args, collapse, |arg, resolved| match arg {
+            SiteArg::WrittenImports(names) => {
+                if names
+                    .iter()
+                    .all(|name| matches!(self.settle_import(name), SiteArg::ProvenScalar))
+                {
+                    SiteArg::ProvenScalar
+                } else {
+                    SiteArg::Hidden
+                }
+            }
             SiteArg::Imported(name) => self.settle_import(name),
             SiteArg::ImportedCall(call) => self.settle_imported_call(&call.0, &call.1, resolved),
             _ => unreachable!("only imports require a module lookup"),

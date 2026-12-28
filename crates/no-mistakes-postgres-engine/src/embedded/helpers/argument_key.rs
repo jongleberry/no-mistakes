@@ -37,6 +37,7 @@ impl SiteArg {
                 Self::Bool(value) => value.hash(&mut state),
                 Self::Literal(value) => value.hash(&mut state),
                 Self::Fragment(value) => value.hash(&mut state),
+                Self::WrittenImports(names) => names.hash(&mut state),
                 Self::Imported(value) => value.hash(&mut state),
                 Self::Null
                 | Self::Undefined
@@ -76,6 +77,7 @@ impl SiteArg {
                 (Self::Bool(a), Self::Bool(b)) => a == b,
                 (Self::Literal(a), Self::Literal(b)) => a == b,
                 (Self::Fragment(a), Self::Fragment(b)) => a == b,
+                (Self::WrittenImports(a), Self::WrittenImports(b)) => a == b,
                 (Self::Imported(a), Self::Imported(b)) => a == b,
                 (Self::Null, Self::Null)
                 | (Self::Undefined, Self::Undefined)

@@ -10,6 +10,7 @@ pub(in crate::embedded) enum Node {
     Array(*const ()),
     Choice(*const ()),
     Call(*const ()),
+    Writes(*const ()),
 }
 
 pub(in crate::embedded) type Memo<T> = FxHashMap<Node, T>;
@@ -61,6 +62,7 @@ impl Container for SiteArg {
         match self {
             Self::Object(props) => Some(Node::Object(props.as_ptr().cast(), false)),
             Self::OpenObject(props) => Some(Node::Object(props.as_ptr().cast(), true)),
+            Self::WrittenImports(names) => Some(Node::Writes(names.as_ptr().cast())),
             Self::Choice(items) => Some(Node::Choice(items.as_ptr().cast())),
             Self::ImportedCall(call) => Some(Node::Call(std::sync::Arc::as_ptr(call).cast())),
             Self::Array(items) => Some(Node::Array(items.as_ptr().cast())),
@@ -127,7 +129,7 @@ impl SiteArg {
             seen: &mut Memo<SiteArg>,
         ) -> SiteArg {
             arg.memo(seen, |seen| match arg {
-                SiteArg::Imported(_) => resolve(arg, &[]),
+                SiteArg::Imported(_) | SiteArg::WrittenImports(_) => resolve(arg, &[]),
                 SiteArg::ImportedCall(call) => {
                     let args = call
                         .1

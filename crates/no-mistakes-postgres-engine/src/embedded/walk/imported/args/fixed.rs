@@ -40,7 +40,8 @@ fn bind(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>) -> Option<SiteArg> {
             let Expression::Identifier(id) = unwrap_ts_wrappers(&new.callee) else {
                 return None;
             };
-            (visitor.binding(id.name.as_str()).is_none()
+            (!tags.locally_bound(id.span.start)
+                && visitor.binding(id.name.as_str()).is_none()
                 && plain(visitor, &new.callee)
                 && plain_arguments(visitor, &new.arguments))
             .then_some(SiteArg::ProvenScalar)
@@ -54,7 +55,8 @@ fn bind(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>) -> Option<SiteArg> {
                 // Keep the same fragment test as fixed helper recovery.
                 // Reject imported receivers and arguments that could forward SQL.
                 Expression::StaticMemberExpression(member)
-                    if plain(visitor, &member.object)
+                    if matches!(member.property.name.as_str(), "trim" | "slice")
+                        && plain(visitor, &member.object)
                         && plain_arguments(visitor, &call.arguments)
                         && !holds_fragment(
                             expr,
@@ -81,12 +83,8 @@ fn bind(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>) -> Option<SiteArg> {
 }
 
 fn plain(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>) -> bool {
-    let mut root = unwrap_ts_wrappers(expr);
-    while let Expression::StaticMemberExpression(member) = root {
-        root = unwrap_ts_wrappers(&member.object);
-    }
-    if let Expression::Identifier(id) = root {
-        let name = id.name.as_str();
+    if let Some(read) = crate::embedded::tags::fragments::Read::of(expr) {
+        let name = read.root.name.as_str();
         if visitor.constant_namespaces.contains(name) || visitor.imported_names.contains(name) {
             return false;
         }

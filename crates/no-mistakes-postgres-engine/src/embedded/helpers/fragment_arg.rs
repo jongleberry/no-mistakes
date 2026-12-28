@@ -41,7 +41,12 @@ impl SiteArg {
     }
 
     pub fn holds_imported(&self) -> bool {
-        self.any_leaf(|arg| matches!(arg, Self::Imported(_) | Self::ImportedCall(_)))
+        self.any_leaf(|arg| {
+            matches!(
+                arg,
+                Self::WrittenImports(_) | Self::Imported(_) | Self::ImportedCall(_)
+            )
+        })
     }
 
     /// Whether the value is or holds one that may be or hold a builder: the

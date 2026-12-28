@@ -182,6 +182,13 @@ arity, so it leaves the query unresolved. Alternatives are multiplied only at
 that same-file boundary; a helper in another module keeps the unresolved
 reading for a conditional call shape it would have to multiply.
 
+A local function can replace a field that started as a number. After
+`set(options, value)` writes `options.lock = value`, a query that passes
+`options.lock` to a helper stays unresolved unless the replacement is proven
+scalar. A literal number, a named numeric constant and an imported numeric
+constant stay quiet. A write through `for (const o of [options])` also reaches
+the original object. An untouched sibling such as `options.page` stays usable.
+
 A wrapper that passes an imported value to a same-file helper can hide a
 lock behind a placeholder. The inventory follows the argument into the
 helper. It reads fixed SQL from project calls and reports a gap for unread

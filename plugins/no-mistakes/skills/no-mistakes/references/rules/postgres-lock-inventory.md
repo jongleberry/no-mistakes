@@ -273,6 +273,18 @@ the helper call stay unresolved, while equal arms read normally; spread
 arguments stay unresolved. Choose the object before the call, or write the
 query in the helper's module.
 
+For a gap on `helper(options.lock)`, check local writers that receive the
+object directly. Follow the assigned parameter back to the call and check
+any imported constant at its export. Use a literal or a scalar constant for
+data. Pass SQL explicitly to the helper so the inventory can read it.
+A loop over `[options]` can change the same field through its loop variable.
+
+For fixed helpers with imported arguments, `input?.id` follows the same
+checks as `input.id`. Computed reads such as `rows[0]` remain unresolved.
+Local constructors and arbitrary methods such as `input.make()` can return
+SQL. The reader assumes ordinary `trim` and `slice` behavior on plain
+receivers with plain arguments. Avoid overriding those methods.
+
 When a wrapper passes an imported fragment to a same-file helper, check the
 helper argument as well as the wrapper. Fixed SQL from a project call is
 read. An unread callable, unresolved local re-export or potential fragment

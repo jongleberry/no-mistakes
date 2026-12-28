@@ -158,3 +158,20 @@ fn shared_choice_and_call_children_settle_once() {
     assert!(collapsed[0].holds_hidden());
     assert!(VISITS.replace(None).unwrap() <= 10 * 32);
 }
+
+#[test]
+fn repeated_written_imports_settle_once_per_shared_value() {
+    let leaf = SiteArg::WrittenImports(vec!["page".into()].into());
+    let root = (0..30).fold(leaf, |child, _| {
+        SiteArg::Object(vec![("x".into(), child.clone()), ("y".into(), child)].into())
+    });
+    assert!(root.holds_imported());
+    let mut lookups = 0;
+    let result = SiteArg::resolve_imports_with(&[root], false, |arg, _| {
+        assert!(matches!(arg, SiteArg::WrittenImports(_)));
+        lookups += 1;
+        SiteArg::ProvenScalar
+    });
+    assert_eq!(lookups, 1);
+    assert!(result[0].is_data());
+}

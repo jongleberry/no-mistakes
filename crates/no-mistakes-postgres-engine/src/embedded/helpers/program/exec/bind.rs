@@ -124,6 +124,7 @@ pub(super) fn primitive(arg: &SiteArg) -> bool {
                 items.iter().all(|item| check(item, seen))
             }
             SiteArg::Spread
+            | SiteArg::WrittenImports(_)
             | SiteArg::ImportedCall(_)
             | SiteArg::Object(_)
             | SiteArg::Builder
@@ -163,9 +164,11 @@ fn arg_value(arg: &SiteArg, path: &mut Path, seen: &mut Memo<Val>) -> Val {
                     .collect(),
             ),
             SiteArg::Fragment(fragment) => path.lend((*fragment.0).clone()),
-            SiteArg::Choice(_) | SiteArg::Spread | SiteArg::ImportedCall(_) | SiteArg::Hidden => {
-                Val::Hidden(vec![path.hidden_slot()])
-            }
+            SiteArg::Choice(_)
+            | SiteArg::Spread
+            | SiteArg::WrittenImports(_)
+            | SiteArg::ImportedCall(_)
+            | SiteArg::Hidden => Val::Hidden(vec![path.hidden_slot()]),
             SiteArg::ProvenScalar => Val::Scalar,
             SiteArg::Plain => Val::Plain,
             SiteArg::Scalar | SiteArg::Imported(_) | SiteArg::Builder => Val::Unknown,

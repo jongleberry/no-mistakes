@@ -134,12 +134,14 @@ impl TestRuntimeCalls {
     pub(crate) fn effective_sites<'a>(
         &'a self,
         graph: &'a DepGraph,
-    ) -> impl Iterator<Item = &'a ResolvedCallSite> + Clone {
+    ) -> impl rayon::iter::ParallelIterator<Item = &'a ResolvedCallSite> {
+        use rayon::prelude::*;
         graph
             .resolved_call_sites
-            .iter()
+            .par_iter()
+            .with_min_len(1024)
             .enumerate()
-            .flat_map(move |(i, site)| {
+            .flat_map_iter(move |(i, site)| {
                 self.sites
                     .get(&i)
                     .map(Vec::as_slice)

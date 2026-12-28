@@ -225,3 +225,27 @@ fn runtime_wrapper_entry_keeps_its_own_callback_without_static_callers_running()
         "{sources:?}"
     );
 }
+
+#[test]
+fn parallel_sites_keep_graph_order_and_runtime_replacements() {
+    use crate::codebase::dependencies::graph::{ResolvedCallSite, TestRuntimeCalls};
+    use rayon::prelude::*;
+    let (_, mut graph) = workspace_call_graph();
+    let site = graph.resolved_call_sites()[0].clone();
+    graph.resolved_call_sites = (0..4096)
+        .map(|offset| ResolvedCallSite { offset, ..site.clone() })
+        .collect();
+    let mut calls = TestRuntimeCalls::default();
+    calls.sites.insert(1023, Vec::new());
+    calls.sites.insert(2048, vec![
+        ResolvedCallSite { offset: 8000, ..site.clone() },
+        ResolvedCallSite { offset: 7000, ..site },
+    ]);
+    let observed: Vec<_> = calls.effective_sites(&graph).map(|call| call.offset).collect();
+    let expected: Vec<_> = (0..1023)
+        .chain(1024..2048)
+        .chain([8000, 7000])
+        .chain(2049..4096)
+        .collect();
+    assert_eq!(observed, expected);
+}

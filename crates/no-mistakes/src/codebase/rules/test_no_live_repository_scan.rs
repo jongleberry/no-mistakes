@@ -24,7 +24,7 @@ use enumerators::{scan_of, Scan};
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use provenance::Verdict;
 use std::path::{Path, PathBuf};
-
+use rayon::prelude::*;
 pub const RULE_ID: &str = super::call_policy::TEST_NO_LIVE_REPOSITORY_SCAN_RULE_ID;
 pub(crate) use config::{graph_plan, uses_default_roots};
 pub use config::{has_native_application, has_rust_application, has_typescript_application, vitest_roots_configured};
@@ -80,25 +80,24 @@ pub(crate) fn check_with_graph(
             let analyzers = subprocess::Gate::new(&root, application, facts, &options, &fixture_dirs);
             let mut sites = requires::Sites::default();
             let owners = std::cell::OnceCell::new();
-            let selected = scope.calls.effective_sites(graph).filter(|site| {
-                site.invocation == crate::codebase::dependencies::extract::InvocationKind::Call
-                    && reachable.contains(&site_source_node(site))
-                    && filter.is_match(&site.file)
+            let selected = trace("test-no-live-repository-scan.select", || {
+                scope.calls.effective_sites(graph).filter(|site| {
+                    site.invocation == crate::codebase::dependencies::extract::InvocationKind::Call
+                        && reachable.contains(&site_source_node(site)) && filter.is_match(&site.file)
+                }).map(|site| (site, scan_of(site, &options.enumerators))).collect::<Vec<_>>()
             });
             if !options.runtime_assets.is_empty() {
-                asset_paths.prepare(selected.clone(), facts, &options);
+                asset_paths.prepare(selected.iter().map(|&(site, _)| site), facts, &options);
             }
             trace("test-no-live-repository-scan.evaluate", || {
-                for site in selected {
+                for (site, scan) in selected {
                     analyzers.note(&mut diagnostics, site, policy);
                     let loads =
                         node_loaders::findings(&root, application, site, facts, &options.enumerators);
                     findings::unresolved_findings(&mut diagnostics, options.unresolved_root)
                         .extend(loads);
                     sites.visit(site, &options.enumerators);
-                    let Some(scan) = scan_of(site, &options.enumerators) else {
-                        continue;
-                    };
+                    let Some(scan) = scan else { continue };
                     let ts = facts.get_ts_facts(&site.file);
                     // A mock that forwards its arguments unchanged is not a root of its own;
                     // the callers of the mocked function are judged where they enumerate.

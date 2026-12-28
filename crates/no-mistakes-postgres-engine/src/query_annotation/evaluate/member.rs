@@ -3,6 +3,15 @@ use crate::query_annotation::Expr;
 use no_mistakes_ts_facts::extract::ImportedBindingKind;
 use std::path::{Path, PathBuf};
 
+// Only lowering creates this root. An ordinary member read on a saved
+// object still has to account for an unknown getter.
+fn destructured_result(mut object: &Expr) -> bool {
+    while let Expr::Member(parent, _) = object {
+        object = parent;
+    }
+    matches!(object, Expr::Name(local) if local == crate::query_annotation::statements::destructured::RESULT)
+}
+
 impl<F: Fn(&str, &Path) -> Option<PathBuf>> Evaluator<'_, F> {
     pub(super) fn member_expr(
         &mut self,
@@ -19,15 +28,17 @@ impl<F: Fn(&str, &Path) -> Option<PathBuf>> Evaluator<'_, F> {
             let receiver = self.expr(object, path, env, depth, generic);
             // A completed helper call followed by an own data read has no
             // additional getter effect. Keep that proof for the next operand.
-            let projection = matches!(object, Expr::Name(local) if local == crate::query_annotation::statements::destructured::RESULT);
+            let projection = destructured_result(object);
             let evaluated = projection || matches!(receiver, Value::Evaluated(_, true));
             let receiver = receiver.exposed();
-            if projection && matches!(receiver, Value::Primitive) {
-                return Value::Evaluated(Box::new(Value::Unknown), true);
-            }
             let own = evaluated
                 && self.files[path].facts.precise_records
                 && matches!(&receiver, Value::Record(_, keys) if keys.iter().any(|key| key == name));
+            // The call already applied its effects. Without an own data field,
+            // bind the same inert placeholder as an unsupported pattern.
+            if projection && !own {
+                return Value::Evaluated(Box::new(Value::Unknown), true);
+            }
             let value = self.member(receiver, name, path);
             if own
                 && !matches!(&value, Value::Prefix(_, _, Some(id)) if self.invalidated_builders.contains(id))

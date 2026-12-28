@@ -291,12 +291,15 @@ fn builder_effects_preserve_only_proven_queries() {
     assert_eq!(local.len(), 11);
     assert_eq!(local[9].sql_text, None);
     assert_eq!(local[10].sql_text, None);
-    assert_eq!(imported[8].sql_text, None);
+    assert_eq!(imported[8].sql_text.as_deref(), Some("SELECT 7"));
     assert_eq!(
         local[6].sql_text.as_deref(),
         Some("SELECT id FROM items WHERE state = $1 FOR UPDATE")
     );
-    for call in &local[..4] {
+    for call in local[..4].iter().chain(&imported[..3]) {
         assert_eq!(call.sql_text, None, "{call:?}");
+        assert!(call.incomplete_reason.is_some(), "{call:?}");
     }
+    // Only the import-aware evaluator follows the inner arrow.
+    assert_eq!(imported[3].sql_text.as_deref(), Some("SELECT 4 FOR UPDATE"));
 }

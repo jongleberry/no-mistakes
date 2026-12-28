@@ -15,6 +15,11 @@ still leaves that executor unresolved. Import resolution can also follow a suppl
 or an awaited result. A getter, computed key, possible spread override or
 intervening write leaves the query unknown.
 
+Destructuring an opaque result, such as `const { rows } = await read(...)`,
+keeps the bound names unknown. It does not by itself invalidate a saved
+query. The call still has its own effects, including any possible mutation
+when a builder is passed to an unknown function.
+
 PostgreSQL rules invoked through `check()` or an `analyzeProject()` check query
 use the same explicit executor configuration as the CLI. Set `importSpecifier`,
 `executorNames`, or `extraExecutorNames` in the rule options to select embedded

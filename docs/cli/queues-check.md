@@ -15,8 +15,10 @@ A chain of job-name comparisons leaves other producers unmatched unless
 the processor also handles those names. Work before the comparison
 or a reachable fallback call can cover every name, even without a
 payload. Binding or testing the payload alone does not handle the job.
-An unreadable dispatch such as
-a whole-job handoff can hide a handler. When that uncertainty prevents
+A worker that only logs an unknown name or updates progress still
+leaves that producer unmatched. A bare `log(job.data)` might call an
+application handler, so the check preserves proven matches and warns
+about the remaining jobs. A whole-job handoff can also hide a handler. When that uncertainty prevents
 a finding, the check warns that `unmatched-producer` was not judged.
 When the uncertain worker is in a test file or outside the worker globs,
 the warning points to the affected producer inside the enqueue globs.

@@ -1,7 +1,7 @@
 //! Evaluate work in execution order. Ordinary wrappers evaluate all children,
 //! while short-circuit operands and ternary branches can be skipped.
 use super::{Expression, Flow, QueueVisitor};
-use crate::extract_processor::work::{logging, uses_payload};
+use crate::extract_processor::work::{child_logger, uses_payload, Logging};
 use oxc_ast::ast::{
     ArrowFunctionExpression, AssignmentExpression, CallExpression, Class, ConditionalExpression,
     Function, ImportExpression, LogicalExpression, NewExpression, TaggedTemplateExpression,
@@ -76,16 +76,34 @@ impl<'a> Visit<'a> for Evaluation<'_, '_> {
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-        if logging(call) {
-            let returned = std::mem::take(&mut self.returned);
-            walk::walk_call_expression(self, call);
-            self.returned = returned;
-            if returned && self.result == Flow::Next {
-                self.result = Flow::Unknown;
-            }
-        } else {
+        let Some(kind) = self.visitor.workers.work.logs.get(&call.span.end) else {
             self.record(Flow::Process);
+            return;
+        };
+        // Log setup is observational too, but its arguments can still do work.
+        let returned = std::mem::take(&mut self.returned);
+        if let Some(member) = call.callee.get_member_expr() {
+            let mut receiver = member.object();
+            while let Some((parent, child)) = child_logger(receiver) {
+                self.visit_arguments(&child.arguments);
+                receiver = parent;
+            }
         }
+        self.visit_arguments(&call.arguments);
+        self.returned = returned;
+        let payload = || {
+            call.arguments
+                .iter()
+                .any(|arg| uses_payload(self.visitor, arg))
+        };
+        let effect = match kind {
+            Logging::Ambiguous => Flow::Unknown,
+            Logging::Bare | Logging::UnknownReceiver if payload() => Flow::Unknown,
+            Logging::UnknownReceiver => Flow::Process,
+            _ if returned => Flow::Unknown,
+            _ => Flow::Next,
+        };
+        self.record(effect);
     }
 
     fn visit_assignment_expression(&mut self, expr: &AssignmentExpression<'a>) {

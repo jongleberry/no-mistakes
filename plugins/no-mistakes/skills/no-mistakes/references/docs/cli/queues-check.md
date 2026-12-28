@@ -205,6 +205,11 @@ A reachable non-logging call such as `refreshCache()` counts as work
 before or after the comparison. A conditional initializer such as
 `const result = enabled && save(data)` can leave dispatch uncertain.
 Simply testing `job.data.dryRun` does not process a job.
+Level calls on `log`, `logger`, `console` and their child loggers, plus
+`job.log()`, `job.updateProgress()` and status queries, leave unmatched
+names reportable. For an ambiguous `log(job.data)` or `sink.warn(job)`,
+use an explicit logger receiver for logging or a distinct handler name
+for processing. Check for work inside the arguments too.
 A simple `const data = job.data` is allowed before
 the comparison. A throw that includes the name in an error message,
 such as `throw new Error("unknown " + job.name)`, rejects the job.

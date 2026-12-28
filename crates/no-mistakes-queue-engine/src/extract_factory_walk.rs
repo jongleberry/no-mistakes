@@ -27,6 +27,7 @@ pub(crate) fn visit_function<'a>(
     visitor.note_rate_limit_function(func);
     let previous = enter_job(visitor, &func.params, func.span);
     walk::walk_function(visitor, func, flags);
+    crate::extract_processor::finish_logging(visitor);
     visitor.active_processor = previous;
     visitor.job_frames = frames;
     visitor.facts.const_numbers = numbers;
@@ -50,6 +51,7 @@ pub(crate) fn visit_arrow<'a>(visitor: &mut QueueVisitor<'a>, arrow: &ArrowFunct
     let previous = enter_job(visitor, &arrow.params, arrow.span);
     crate::extract_processor::note_return(visitor, arrow.get_expression());
     walk::walk_arrow_function_expression(visitor, arrow);
+    crate::extract_processor::finish_logging(visitor);
     visitor.active_processor = previous;
     visitor.job_frames = frames;
     visitor.facts.const_numbers = numbers;

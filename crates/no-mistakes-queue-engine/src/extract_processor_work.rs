@@ -6,17 +6,23 @@ use crate::extract_visitor::QueueVisitor;
 use no_mistakes_ts_facts::ast::property_key_name;
 use no_mistakes_ts_facts::fx::FxHashSet;
 use oxc_ast::ast::{
-    BindingPattern, CallExpression, Expression, FormalParameters, IdentifierReference,
-    VariableDeclarator,
+    BindingPattern, Expression, FormalParameters, IdentifierReference, VariableDeclarator,
 };
 use oxc_span::GetSpan;
 use oxc_syntax::symbol::SymbolId;
 use std::collections::BTreeMap;
 
+#[path = "extract_processor_logging.rs"]
+mod logging;
+pub(crate) use logging::{child_logger, logging, Logging};
+
 #[derive(Default)]
 pub(crate) struct Work {
     bindings: FxHashSet<SymbolId>,
     reads: BTreeMap<u32, u32>,
+    pub(crate) whole_job_logs: FxHashSet<u32>,
+    // Chained calls share a start, but finish at distinct offsets.
+    pub(crate) logs: BTreeMap<u32, Logging>,
     pub(crate) default_pattern: Option<u32>,
 }
 
@@ -101,20 +107,6 @@ pub(crate) fn identifier(visitor: &mut QueueVisitor<'_>, id: &IdentifierReferenc
 pub(crate) fn read(visitor: &mut QueueVisitor<'_>, start: u32) {
     if let Some(&owner) = visitor.function_stack.last() {
         visitor.workers.work.reads.insert(start, owner);
-    }
-}
-
-pub(crate) fn logging(call: &CallExpression<'_>) -> bool {
-    match call.callee.get_inner_expression() {
-        Expression::Identifier(id) => id.name == "log",
-        Expression::StaticMemberExpression(member) => {
-            (member.object.is_specific_id("console") || member.object.is_specific_id("logger"))
-                && matches!(
-                    member.property.name.as_str(),
-                    "log" | "warn" | "error" | "info" | "debug" | "trace"
-                )
-        }
-        _ => false,
     }
 }
 

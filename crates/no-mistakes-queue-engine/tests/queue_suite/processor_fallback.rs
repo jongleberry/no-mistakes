@@ -249,3 +249,84 @@ fn fallback_evaluation_distinguishes_guaranteed_work_from_conditional_work() {
         );
     }
 }
+
+#[test]
+fn logging_and_status_updates_never_prove_fallback_work() {
+    let report = analyze_project(&fixture("dispatch-logging"), None, &[]).unwrap();
+    for position in ["before", "tail", "else", "default"] {
+        let unmatched = [
+            "known-whole",
+            "active",
+            "child-chain",
+            "log",
+            "this",
+            "context",
+            "child",
+            "deep",
+            "logger",
+            "console",
+            "trace",
+            "debug",
+            "fatal",
+            "computed",
+            "optional",
+            "job",
+            "progress",
+            "clear",
+            "state",
+            "renamed",
+            "bare",
+            "empty",
+        ];
+        let ambiguous = [
+            "alias",
+            "application",
+            "whole",
+            "unknown",
+            "unknown-job",
+            "dynamic",
+            "factory",
+        ];
+        let processing = [
+            "unrelated",
+            "save",
+            "other",
+            "status",
+            "nested",
+            "child-work",
+            "job-work",
+            "plain",
+        ];
+        for form in unmatched.into_iter().chain(ambiguous).chain(processing) {
+            let file = format!("{position}-{form}.ts");
+            let uncertain = ambiguous.contains(&form);
+            let handled = processing.contains(&form);
+            for job in ["send", "invoice"] {
+                let node = format!("{file}#{job}");
+                assert_eq!(
+                    report
+                        .edges
+                        .iter()
+                        .any(|edge| edge.from == node && edge.to == file),
+                    job == "send" || handled,
+                    "{node}"
+                );
+                assert_eq!(
+                    report.check.iter().any(|row| row.file == file
+                        && row.job.as_deref() == Some(job)
+                        && row.kind == "unmatched-producer"),
+                    job == "invoice" && !handled && !uncertain,
+                    "{node}"
+                );
+            }
+            assert_eq!(
+                report
+                    .diagnostics
+                    .iter()
+                    .any(|note| note.file == file && note.message.contains("not judged")),
+                uncertain,
+                "{file}"
+            );
+        }
+    }
+}

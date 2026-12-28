@@ -44,6 +44,14 @@ alone does not handle a job. If work depends on another condition, as in
 `const result = enabled && save(data)`, the graph keeps the proven names
 and warns about the rest.
 
+A level method on `log`, `logger` or `console` adds no worker link, even
+through a member path or child logger. For example, `this.logger.warn(job.name)`
+and `ctx.log.child({}).info("skipped")` only report what happened.
+The tracked job’s own `log`, `updateProgress` and status queries also leave
+the graph unchanged. In `logger.warn(save(job.data))`, the save still runs.
+A bare `log(job.data)` or a level call on an unidentified receiver with
+the job or its payload keeps the proven links and warns about the rest.
+
 Other uses of the name make dispatch uncertain. Examples include a lookup
 like `handlers[job.name]`, a computed key that could read the name, or
 passing the name to another function. Passing the whole job to `dispatch(job)` or

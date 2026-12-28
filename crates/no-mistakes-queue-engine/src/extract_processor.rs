@@ -133,7 +133,7 @@ pub(super) use value::note_string;
 
 #[path = "extract_processor_observations.rs"]
 mod observations;
-pub(super) use observations::{check_input, note_log, note_return};
+pub(super) use observations::{check_input, finish_logging, note_log, note_return};
 
 fn note_job(visitor: &mut QueueVisitor<'_>, job: String) {
     record_dispatch_scope(&mut visitor.dispatch_scopes, &visitor.function_stack);

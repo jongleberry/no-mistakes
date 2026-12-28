@@ -305,3 +305,84 @@ fn rust_symbol_owner_text_and_unknown_owner() {
         }
     }
 }
+
+fn receiver_candidates(symbol: &str) -> serde_json::Value {
+    let root =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/rust-receiver-scopes");
+    let query = |args: &[&str]| {
+        let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args(args)
+            .args([symbol, "--format", "json", "--root"])
+            .arg(&root)
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        report["candidates"].clone()
+    };
+    let calls = query(&["call-sites", "src/lib.rs"]);
+    assert_eq!(
+        calls,
+        query(&[
+            "symbols",
+            "src/lib.rs",
+            "--mode",
+            "signature-impact",
+            "--symbol"
+        ])
+    );
+    calls
+}
+
+fn assert_receiver_lines(
+    candidate: &serde_json::Value,
+    symbol: &str,
+    certain: &[u64],
+    uncertain: &[u64],
+) {
+    assert_eq!(candidate["symbol"], symbol);
+    let mut known = Vec::new();
+    let mut possible = Vec::new();
+    for reference in candidate["references"].as_array().unwrap() {
+        assert_eq!(reference["file"], "src/client.rs");
+        let line = reference["line"].as_u64().unwrap();
+        if reference["uncertain"].as_bool().unwrap() {
+            possible.push(line);
+        } else {
+            known.push(line);
+        }
+    }
+    assert_eq!(known, certain, "{symbol}");
+    assert_eq!(possible, uncertain, "{symbol}");
+}
+
+#[test]
+fn rust_symbol_owner_foreign_receivers_remain_uncertain() {
+    let items = receiver_candidates("parse");
+    assert_receiver_lines(&items[0], "parse", &[7], &[]);
+    assert_receiver_lines(&items[1], "Parser::parse", &[4], &[5, 6]);
+    assert_eq!(receiver_candidates("Parser::parse")[0], items[1]);
+}
+
+#[test]
+fn rust_symbol_owner_patterns_shadow_only_in_their_scope() {
+    let items = receiver_candidates("read");
+    let shadowed = &[
+        18, 20, // closure and for
+        25, 29, // match guard and body
+        34, 39, // if let and while let
+        43, 47, 51, 53, 59, // tuple, struct, slice, closure and function patterns
+        64, 70, 74, 78, 85, // or-pattern, loop body, let chain and let-else
+    ];
+    // The next arm, else, iterator expression and let-else failure see the outer Parser.
+    assert_receiver_lines(
+        &items[0],
+        "Parser::read",
+        &[15, 31, 36, 55, 67, 80, 82],
+        shadowed,
+    );
+    assert_receiver_lines(&items[1], "Reader::read", &[16], shadowed);
+    for (index, owner) in ["Parser::read", "Reader::read"].iter().enumerate() {
+        assert_eq!(receiver_candidates(owner)[0], items[index]);
+    }
+}

@@ -1,6 +1,9 @@
 use super::{name, type_name, Form, Items};
 use syn::visit::{self, Visit};
-use syn::{Expr, ImplItem, Pat};
+use syn::{Expr, ImplItem};
+
+#[path = "rust_receiver_scopes.rs"]
+mod scopes;
 
 pub(super) struct Collector<'a> {
     items: &'a mut Items,
@@ -16,54 +19,75 @@ impl<'a> Collector<'a> {
             prefix: None,
         }
     }
-    fn bind(&mut self, pat: &Pat, owner: Option<String>) {
-        match pat {
-            Pat::Ident(p) => self.bindings.push((name(&p.ident), owner)),
-            Pat::Type(t) => self.bind(&t.pat, type_name(&t.ty)),
-            _ => {}
-        }
-    }
-    fn params(&mut self, sig: &syn::Signature) {
-        for arg in &sig.inputs {
-            if let syn::FnArg::Typed(t) = arg {
-                self.bind(&t.pat, type_name(&t.ty));
-            }
-        }
-    }
 }
 
 impl<'ast> Visit<'ast> for Collector<'_> {
     fn visit_block(&mut self, block: &'ast syn::Block) {
-        let saved = self.bindings.len();
-        visit::visit_block(self, block);
-        self.bindings.truncate(saved);
-    }
-
-    fn visit_local(&mut self, local: &'ast syn::Local) {
-        visit::visit_local(self, local);
-        let inferred = local
-            .init
-            .as_ref()
-            .and_then(|init| match init.expr.as_ref() {
-                Expr::Struct(s) => s.path.segments.last().map(|s| name(&s.ident)),
-                Expr::Path(p) => p.path.segments.last().map(|s| name(&s.ident)),
-                _ => None,
-            });
-        self.bind(&local.pat, inferred);
+        self.scoped(|this| visit::visit_block(this, block));
     }
 
     fn visit_item_fn(&mut self, f: &'ast syn::ItemFn) {
-        let saved = self.bindings.len();
-        self.params(&f.sig);
-        visit::visit_item_fn(self, f);
-        self.bindings.truncate(saved);
+        self.scoped(|this| visit::visit_item_fn(this, f));
     }
 
     fn visit_impl_item_fn(&mut self, f: &'ast syn::ImplItemFn) {
-        let saved = self.bindings.len();
-        self.params(&f.sig);
-        visit::visit_impl_item_fn(self, f);
-        self.bindings.truncate(saved);
+        self.scoped(|this| visit::visit_impl_item_fn(this, f));
+    }
+
+    fn visit_trait_item_fn(&mut self, f: &'ast syn::TraitItemFn) {
+        self.scoped(|this| visit::visit_trait_item_fn(this, f));
+    }
+
+    fn visit_expr_closure(&mut self, closure: &'ast syn::ExprClosure) {
+        self.scoped(|this| visit::visit_expr_closure(this, closure));
+    }
+
+    fn visit_arm(&mut self, arm: &'ast syn::Arm) {
+        self.scoped(|this| visit::visit_arm(this, arm));
+    }
+
+    fn visit_expr_for_loop(&mut self, node: &'ast syn::ExprForLoop) {
+        self.visit_expr(&node.expr);
+        self.scoped(|this| {
+            this.visit_pat(&node.pat);
+            this.visit_block(&node.body);
+        });
+    }
+
+    fn visit_expr_if(&mut self, node: &'ast syn::ExprIf) {
+        self.scoped(|this| {
+            this.visit_expr(&node.cond);
+            this.visit_block(&node.then_branch);
+        });
+        if let Some((_, branch)) = &node.else_branch {
+            self.visit_expr(branch);
+        }
+    }
+
+    fn visit_expr_while(&mut self, node: &'ast syn::ExprWhile) {
+        self.scoped(|this| visit::visit_expr_while(this, node));
+    }
+
+    fn visit_expr_let(&mut self, node: &'ast syn::ExprLet) {
+        self.visit_expr(&node.expr);
+        self.visit_pat(&node.pat);
+    }
+
+    fn visit_local(&mut self, local: &'ast syn::Local) {
+        // The initializer and let-else branch see the previous binding.
+        if let Some(init) = &local.init {
+            self.visit_local_init(init);
+        }
+        self.bind(&local.pat, scopes::initializer_owner(local));
+    }
+
+    fn visit_pat_type(&mut self, pat: &'ast syn::PatType) {
+        self.visit_type(&pat.ty);
+        self.bind(&pat.pat, type_name(&pat.ty));
+    }
+
+    fn visit_pat_ident(&mut self, pat: &'ast syn::PatIdent) {
+        self.bind_ident(pat, None);
     }
 
     fn visit_item_impl(&mut self, i: &'ast syn::ItemImpl) {

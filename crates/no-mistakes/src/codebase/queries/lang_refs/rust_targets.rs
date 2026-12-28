@@ -40,6 +40,8 @@ pub(super) fn targets(
         })
         .map(|(i, _)| i)
         .collect();
-    let uncertain = indices.len() > 1 || matches!(form, Form::Path(_)) && !free;
+    let uncertain = indices.len() > 1
+        || matches!(form, Form::Method(_))
+        || matches!(form, Form::Path(_)) && !free;
     (indices, uncertain)
 }

@@ -488,3 +488,6 @@ fn postgres_poisoned_member_parse_boundary_snapshot() {
 
 #[path = "cli_postgres_conditional_execute.rs"]
 mod conditional_execute;
+
+#[path = "cli_postgres_fragment_members.rs"]
+mod fragment_members;

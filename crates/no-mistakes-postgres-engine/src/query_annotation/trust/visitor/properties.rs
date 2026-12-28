@@ -57,9 +57,7 @@ impl Writes {
     }
 
     pub(super) fn alias(&mut self, declaration: &ast::VariableDeclarator<'_>) {
-        let (ast::BindingPattern::BindingIdentifier(id), Some(init)) =
-            (&declaration.id, &declaration.init)
-        else {
+        let Some(init) = &declaration.init else {
             return;
         };
         let path = match no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(init) {
@@ -72,14 +70,30 @@ impl Writes {
             }
         };
         if let Some(original) = self.module_path(&path) {
-            if let Some(scope) = self
-                .scopes
-                .iter_mut()
-                .rev()
-                .find(|s| s.names.contains(id.name.as_str()))
-            {
-                scope.aliases.insert(id.name.to_string(), original);
+            self.bind_alias(&declaration.id, original);
+        }
+    }
+
+    fn bind_alias(&mut self, pattern: &ast::BindingPattern<'_>, original: String) {
+        match pattern {
+            ast::BindingPattern::ObjectPattern(object) => {
+                for property in &object.properties {
+                    if let Some(key) = no_mistakes_ts_facts::ast::property_key_name(&property.key) {
+                        self.bind_alias(&property.value, format!("{original}.{key}"));
+                    }
+                }
             }
+            ast::BindingPattern::BindingIdentifier(id) => {
+                if let Some(scope) = self
+                    .scopes
+                    .iter_mut()
+                    .rev()
+                    .find(|s| s.names.contains(id.name.as_str()))
+                {
+                    scope.aliases.insert(id.name.to_string(), original);
+                }
+            }
+            _ => {}
         }
     }
 }

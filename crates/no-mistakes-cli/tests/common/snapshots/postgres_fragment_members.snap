@@ -1,0 +1,136 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "locks": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/read.ts",
+          "line": 3,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(sql`SELECT * FROM a WHERE ${computed}`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/read.ts",
+          "line": 4,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(sql`SELECT * FROM b WHERE ${optional}`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/read.ts",
+          "line": 5,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(sql`SELECT * FROM c WHERE ${plain}`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shared.ts",
+          "line": 10,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(q);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shared.ts",
+          "line": 13,
+          "message": "new PostgreSQL lock site (for-update, 959d89b80591325d5d1b0e5e28142dd4#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const q = sql`SELECT `.append(cols).append(sql` FROM items FOR UPDATE`);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/shared.ts",
+          "line": 13,
+          "message": "new PostgreSQL lock site (for-update, 9d33c6ac8beb7521742ac522dbf3d0b2#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const q = sql`SELECT `.append(cols).append(sql` FROM items FOR UPDATE`);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/shared.ts",
+          "line": 14,
+          "message": "new PostgreSQL lock site (nowait, b7d86f3c6143c66ac89f5c87e8151e26#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "if (flag) q.append(sql` NOWAIT`);",
+          "target": "nowait"
+        },
+        {
+          "file": "src/shared.ts",
+          "line": 18,
+          "message": "new PostgreSQL lock site (for-update, 959d89b80591325d5d1b0e5e28142dd4#2). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const q = sql`SELECT `.append(other).append(sql` FROM items FOR UPDATE`);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/shared.ts",
+          "line": 18,
+          "message": "new PostgreSQL lock site (for-update, 9d33c6ac8beb7521742ac522dbf3d0b2#2). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const q = sql`SELECT `.append(other).append(sql` FROM items FOR UPDATE`);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/shared.ts",
+          "line": 19,
+          "message": "new PostgreSQL lock site (nowait, b7d86f3c6143c66ac89f5c87e8151e26#2). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "if (flag) q.append(sql` NOWAIT`);",
+          "target": "nowait"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-inventory"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "tags": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "use.ts",
+          "import": "control.ts",
+          "line": 5,
+          "message": "exported SQL fragment `fragment` from `control.ts` is written, rebound, or escaped",
+          "rule": "postgres-sql-fragment-escape",
+          "sourceLine": "control.append(\" WHERE true\");",
+          "target": "fragment"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-fragment-escape"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

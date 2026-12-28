@@ -13,6 +13,7 @@ pub(super) struct Shared {
     builders: FxHashSet<u32>,
     text: FxHashMap<u32, RecoveredSql>,
     operands: FxHashSet<u32>,
+    direct: FxHashSet<u32>,
 }
 
 impl FragmentBindings {
@@ -72,9 +73,9 @@ impl FragmentBindings {
         let [Argument::Identifier(id)] = call.arguments.as_slice() else {
             return;
         };
-        // Direct statement.append(CONST) already has an insertion-site
-        // projection. Leave those references to it, including suppressions.
-        if member.property.name != "append" || matches!(member.object, Expression::Identifier(_)) {
+        // Both q.append(cols) and a chained append read cols without
+        // mutating it. Only accept receivers known to be SQL builders.
+        if member.property.name != "append" {
             return;
         }
         let mut root = &member.object;
@@ -91,6 +92,11 @@ impl FragmentBindings {
             || matches!(root, Expression::Identifier(name) if self.keys.contains(&(false,self.binding(name.name.as_str(),name.span.start))))
         {
             self.shared.operands.insert(id.span.start);
+            // A statement variable has its own insertion-site projection.
+            // Keep its diagnostics and suppressions on the append line.
+            if matches!(member.object, Expression::Identifier(_)) {
+                self.shared.direct.insert(id.span.start);
+            }
         }
     }
 
@@ -106,9 +112,11 @@ impl FragmentBindings {
     }
 
     pub(in crate::embedded) fn shared_builder(&self, at: u32) -> bool {
-        self.offsets
-            .get(&at)
-            .is_some_and(|id| self.shared.builders.contains(id))
+        !self.shared.direct.contains(&at)
+            && self
+                .offsets
+                .get(&at)
+                .is_some_and(|id| self.shared.builders.contains(id))
     }
 
     pub(in crate::embedded) fn module_text(&self, at: u32) -> Option<&RecoveredSql> {

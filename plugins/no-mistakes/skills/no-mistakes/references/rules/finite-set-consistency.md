@@ -16,7 +16,7 @@ non-static members according to the selected comparison mode.
 ## Options and defaults
 
 `sets` entries require `name` and `kind` plus that extractor's documented
-fields (`file`, `target`, `key`, `pattern`, `property`, `minSize`,
+fields (`file`, `target`, `key`, `pattern`, `property`, `variant`, `ignoreNull`, `minSize`,
 `stripPrefix`, `excludeValues`, or `excludePrefix`). `comparisons` entries require `left` and
 `right` and default `mode` to `equal-set`. Optional `message` replaces the
 generated finding text. Supported modes are documented below.
@@ -110,12 +110,22 @@ rules:
         - {left: states, right: expected}
 ```
 
-Use a required identifier property declared directly on a module-level
-object type alias or interface. Its annotation must be a string literal or
-an inline union of string literals. Other fields are ignored. Omit `property`
-to read a whole alias. Missing, duplicate, optional, quoted, computed, nested
-or indirect fields are unanalyzable, as are generic declarations and
-interfaces with `extends`. Use a single identifier, without a dotted path.
+Use required identifier fields on a module-level object alias or simple
+interface. Omit `property` to read a whole alias. The following selectors
+apply only to `ts-literal-union` with a property.
+
+- For `state: 'new' | 'ready' | null`, set `ignoreNull: true` to compare
+  only the two strings. The default rejects null. Write at least one inline
+  string literal. Broad strings, unresolved members and optional fields fail.
+- For `Metadata & { state: 'new' | 'ready' }`, use `property: state`.
+  Declare the field exactly once. Keep object aliases in the same file and
+  non-generic so every member can be checked.
+- For a tagged union, add `variant: {property: kind, value: issue}` beside
+  `property: state`. Give every branch a required single string literal
+  tag and make exactly one match. Without a selector the union is unanalyzable.
+- For `{ tickets: { state: 'new' | 'ready' }[] }`, use
+  `property: "tickets.[].state"`. Separate identifiers with dots and
+  write one `[]` step per array dimension.
 
 ## Valid example
 

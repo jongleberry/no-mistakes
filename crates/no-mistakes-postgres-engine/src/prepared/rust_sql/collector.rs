@@ -115,9 +115,9 @@ impl<'ast> Visit<'ast> for Collector {
                 self.record(
                     executor,
                     call,
-                    call.args
-                        .first()
-                        .and_then(|expr| literals::parse(expr, false)),
+                    call.args.first().and_then(|expr| {
+                        literals::parse(expr, false).or_else(|| self.locals.last()?.local_sql(expr))
+                    }),
                 );
             }
         }

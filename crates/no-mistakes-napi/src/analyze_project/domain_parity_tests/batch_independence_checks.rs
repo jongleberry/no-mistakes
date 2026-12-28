@@ -71,20 +71,17 @@ fn traversal_reports_still_reject_wrong_options() {
     }
 }
 
-/// The queue report names the broken file instead of returning rows without it,
-/// although `check` alone returns here. The way out is a call for each report.
 #[test]
-fn a_queue_report_rejects_a_batch_whose_check_does_not_read_the_broken_file() {
+fn queue_queries_keep_a_check_that_does_not_read_the_broken_file() {
     let root =
         no_mistakes::test_support::rule_fixture_root("no-raw-ephemeral-port").join("allow-audit");
     let queues = json!({"type": "queueEdges"});
-    let reports = json!([{"type": "check"}, queues]);
-    let error = analyze_project_json_impl(json!({"root": root, "reports": reports})).unwrap_err();
-    assert!(error.reason.contains("broken.ts"), "{error}");
-
     let config = ".no-mistakes.yml";
+    let mixed = batch(&root, config, vec![json!({"type":"check"}), queues.clone()]);
     let check = check_alone(&root, config);
     assert_eq!(check["advisories"][0]["target"], "clean.py");
     let edges = separate(&root, config, crate::queue_edges_json_impl, &queues);
     assert_eq!(edges, json!([]));
+    assert_eq!(mixed[0], check);
+    assert_eq!(mixed[1], edges);
 }

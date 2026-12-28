@@ -1,0 +1,4 @@
+name: demo
+runs:
+  using: node20
+  main: bundle.js

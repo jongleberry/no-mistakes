@@ -1,16 +1,19 @@
 use super::ast;
-use no_mistakes_rules_testing::test_no_unmocked_dynamic_imports::report::{collect_outcome, ReachableResult};
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::dependencies::graph::{DepGraph, GraphFiles};
 use crate::codebase::ts_resolver::ImportResolution;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::{Context, Result};
 use dashmap::DashMap;
+use no_mistakes_rules_testing::test_no_unmocked_dynamic_imports::report::{
+    collect_outcome, ReachableResult,
+};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 mod deferred;
+mod unused;
 mod named_roots;
 pub(super) use named_roots::named_roots;
 #[cfg(test)]
@@ -21,14 +24,36 @@ pub(super) struct CachedFileFacts {
     pub(super) facts: ast::TestFacts,
 }
 
+#[derive(Default)]
+pub(super) struct Delayed {
+    pub(super) common: Option<super::checker::Coverage>,
+    pub(super) by_loader: std::collections::HashMap<PathBuf, LoaderCoverage>,
+    pub(super) eager: Option<super::checker::Coverage>,
+    pub(super) gaps: super::checker::TimingGaps,
+    pub(super) track_loaders: bool,
+}
+
+pub(super) struct LoaderCoverage {
+    pub(super) coverage: Option<super::checker::Coverage>,
+    pub(super) invoked: bool,
+}
+
 pub(super) fn collect_with_deferred_suppression(
     ctx: ReachableContext<'_>,
     test_file: &Path,
     mocks: &HashSet<PathBuf>,
+    delayed: Delayed,
     dependency_cache: &DashMap<PathBuf, Arc<Vec<PathBuf>>>,
     defer_suppression: bool,
 ) -> Result<ReachableResult> {
-    deferred::collect(ctx, test_file, mocks, dependency_cache, defer_suppression)
+    deferred::collect(
+        ctx,
+        test_file,
+        mocks,
+        delayed,
+        dependency_cache,
+        defer_suppression,
+    )
 }
 
 pub(super) struct ReachableContext<'a> {

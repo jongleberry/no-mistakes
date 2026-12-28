@@ -19,11 +19,11 @@ pub fn analyze_project_with_prepared_facts_and_catalog_and_session_for_check(
     ProjectReport,
     crate::codebase::rules::allow_audit::QueueAuditResult,
 )> {
-    let ((mut report, mut findings), unread) = analyze_with(
+    let ((mut report, mut findings), unread, _) = analyze_with(
         root,
         tsconfig_catalog,
         config,
-        &[],
+        None,
         shared,
         session,
         |root, producers, workers, facts, scope| {
@@ -60,16 +60,17 @@ pub(super) fn analyze(
     shared: &crate::codebase::check_facts::CheckFactMap,
     session: &crate::codebase::analysis_session::AnalysisSession,
 ) -> anyhow::Result<ProjectReport> {
-    let (mut report, unread) = analyze_with(
+    let (mut report, unread, diagnostics) = analyze_with(
         root,
         tsconfig_catalog,
         config,
-        filters,
+        Some(filters),
         shared,
         session,
         build_report,
     )?;
     unread.apply(&mut report);
+    super::warnings::append(&mut report, diagnostics);
     Ok(report)
 }
 
@@ -77,7 +78,7 @@ pub(super) fn analyze_with<T>(
     root: &Path,
     tsconfig_catalog: &crate::codebase::ts_resolver::TsConfigCatalog,
     config: &NoMistakesConfig,
-    filters: &[String],
+    query_filters: Option<&[String]>,
     shared: &crate::codebase::check_facts::CheckFactMap,
     session: &crate::codebase::analysis_session::AnalysisSession,
     builder: impl FnOnce(
@@ -87,12 +88,38 @@ pub(super) fn analyze_with<T>(
         &std::collections::HashMap<std::path::PathBuf, super::FileFacts>,
         &ConfiguredTestScope,
     ) -> T,
-) -> anyhow::Result<(T, UnreadOutcome)> {
+) -> anyhow::Result<(T, UnreadOutcome, Vec<crate::queue::Diagnostic>)> {
     let root = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
     let root = root.as_path();
-    let filter = build_filter(filters)?;
+    let filter = build_filter(query_filters.unwrap_or_default())?;
     let queue_inputs = shared.queue_source_files().unwrap_or_default();
-    let unread = unread::collect(shared, &queue_inputs);
+    let mut unread = unread::collect(shared, &queue_inputs);
+    // Aggregate check owns completeness and abstentions. Queries preserve
+    // their existing rows and surface scoped syntax failures separately.
+    let mut facts = queue_project_facts_from_shared(shared, filter.as_ref(), root);
+    let mut diagnostics = Vec::new();
+    if query_filters.is_some() {
+        unread.retain(|file| {
+            if !file.failure.is_syntax() {
+                return !shared
+                    .ts
+                    .get(&file.path)
+                    .and_then(|facts| facts.ts.operational_error.as_deref())
+                    .is_some_and(crate::codebase::ts_source::SourceStore::listed_reason);
+            }
+            if !super::fact_sources::excluded_by_filter(&file.path, filter.as_ref(), root) {
+                // Keep the module addressable just as in standalone resolution.
+                // A missing module would make its imports look external.
+                facts.entry(file.path.clone()).or_default();
+                diagnostics.push(super::warnings::warning(
+                    root,
+                    &file.path,
+                    file.failure.message(),
+                ));
+            }
+            false
+        });
+    }
     let partial = session.partial_checks_enabled();
     if !partial {
         outcomes::record_source_failures(
@@ -101,9 +128,6 @@ pub(super) fn analyze_with<T>(
             unread::failures(&unread),
         )?;
     }
-    // A `.js`, `.mjs` or `.cjs` file is parsed with JSX by the shared parser,
-    // so a file that failed here failed for another reason. It is not parsed again.
-    let mut facts = queue_project_facts_from_shared(shared, filter.as_ref(), root);
     let visible_files: crate::fx::PathSet = shared.files().iter().cloned().collect();
     let scoped_resolver = crate::codebase::ts_resolver::ScopedImportResolver::new_in_session(
         tsconfig_catalog,
@@ -159,7 +183,7 @@ pub(super) fn analyze_with<T>(
     if partial {
         unread.record(session, queue_inputs)?;
     }
-    Ok((report, unread))
+    Ok((report, unread, diagnostics))
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

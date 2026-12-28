@@ -1,0 +1,33 @@
+export type State = 'new' | 'ready'
+export type Ticket = { state: 'new' | 'ready' | null }
+type Metadata = { id: number; 'date-added': string; save(): void }
+export type Combined = Metadata & { state: 'new' | 'ready' }
+type Note = { kind: 'note'; state: 'archived' }
+export type Choice = { kind: 'issue'; state: 'new' | 'ready' } | Note
+export type Container = { tickets: { state: 'new' | 'ready' }[] }
+
+export type TicketPlus = { state: 'new' | 'ready' | 'done' | null }
+export type CombinedPlus = Metadata & { state: 'new' | 'ready' | 'done' }
+export type ChoicePlus = { kind: 'issue'; state: 'new' | 'ready' | 'done' } | Note
+export type ContainerPlus = { tickets: { state: 'new' | 'ready' | 'done' }[] }
+
+export type Broad = { state: string | null }
+export type Unknown = { state: 'new' | Missing | null }
+export type Empty = { state: null }
+export type Conflict = Combined & { state: 'done' }
+export type Duplicate = Combined & Combined
+export type Opaque = Combined & Missing
+export type Ambiguous = { kind: 'issue'; state: 'new' } | { kind: 'issue'; state: 'other' }
+export type Uncertain = { kind: string; state: 'other' } | Note
+export type Notes = 'archived'
+export type Rows = { state: 'new' | 'ready' }[]
+export type Loop = Loop & { state: 'new' | 'ready' }
+export type Wrong = { state: 'new' | 'ready' }
+export type Tagless = { state: 'ready' } | Note
+export type MissingTag = { kind: 'other'; state: 'new' } | Note
+export type Misplaced = { kind: 'issue'; state: 'new' }
+export type Shadow = { state: 'new' } & { state(): string }
+export type Indexed = { state: 'new' } & { [field: string]: 'other' }
+export type Qualified = Imported.Data & { state: 'new' }
+export type Generic = Other<string> & { state: 'new' }
+export type Nested = { data: { tickets: Rows } }

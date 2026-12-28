@@ -21,6 +21,7 @@ impl<'a> ServerRouteVisitor<'a> {
         handlers: impl Iterator<Item = (&'b String, &'a FormalParameters<'a>)>,
     ) {
         for statement in &program.body {
+            self.runtime.index_factory(statement);
             if let Statement::ExportAllDeclaration(export) = statement {
                 if !export.export_kind.is_type() && export.exported.is_none() {
                     self.facts

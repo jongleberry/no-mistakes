@@ -202,6 +202,19 @@ fn doc_consistency_json_matches_snapshot() {
 }
 
 #[test]
+fn finite_set_consistency_selection_json_matches_snapshot() {
+    let dir = "finite-set-consistency/selection";
+    assert_saved_fixture(
+        "finite_set_consistency_selection",
+        &[
+            rule("matching", dir, ".no-mistakes.yml"),
+            rule("extra_value", dir, "drift.yml"),
+            rule("unsupported", dir, "invalid.yml"),
+        ],
+    );
+}
+
+#[test]
 fn finite_set_consistency_properties_json_matches_snapshot() {
     let dir = "finite-set-consistency/properties";
     assert_saved_fixture(

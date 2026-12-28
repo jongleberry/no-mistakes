@@ -25,6 +25,15 @@ impl Assigned {
         arguments: &[oxc_ast::ast::Argument<'_>],
         end: u32,
     ) {
+        if matches!(unwrap_ts_wrappers(callee), Expression::Identifier(_)) && arguments.len() > 1 {
+            // A spread makes the positions of every later argument uncertain.
+            use crate::embedded::tags::fragments::Source;
+            let sources = arguments
+                .iter()
+                .map_while(|arg| arg.as_expression().map(Source::of))
+                .collect();
+            self.fragments.arguments.insert(end, sources);
+        }
         let expressions: Vec<&Expression<'_>> =
             arguments.iter().filter_map(argument_expression).collect();
         self.note_escapes(callee, &expressions, end, 0);
@@ -130,8 +139,13 @@ impl Assigned {
                     continue;
                 }
                 if let (Some(tags), Some((index, object))) = (tags, argument) {
-                    self.fragments
-                        .note(tags, (binding, callee.as_str()), index, object, start);
+                    self.fragments.note(
+                        tags,
+                        (binding, callee.as_str()),
+                        index,
+                        object,
+                        (start, end),
+                    );
                 }
                 // Keep the capture guard conservative for the object itself.
                 // Only a selected property can use the read-only proof.
@@ -145,6 +159,7 @@ impl Assigned {
             let first = target.escaped.entry(root).or_insert(start);
             *first = (*first).min(start);
         }
+        self.fragments.arguments = Default::default();
     }
 }
 

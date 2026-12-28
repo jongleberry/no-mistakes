@@ -77,6 +77,8 @@ pub enum SiteArg {
     /// [`Self::Fragment`], a fragment without it [`Self::Hidden`], and an export
     /// with no record [`Self::Scalar`]. A program never runs on it unresolved.
     Imported(String),
+    /// Possible field replacements. Only explicit scalar exports can discharge them.
+    WrittenImports(Vec<String>),
     /// A call of an imported function. The completion reads the export's
     /// return before trusting the result as a scalar or a fragment.
     ImportedCall {

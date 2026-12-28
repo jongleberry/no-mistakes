@@ -13,6 +13,16 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Frame<'_, '_, '_, R> {
     /// refuses the text instead of binding a lock away.
     pub(super) fn resolve_imported(&mut self, arg: &SiteArg) -> SiteArg {
         match arg {
+            SiteArg::WrittenImports(names) => {
+                if names
+                    .iter()
+                    .all(|name| matches!(self.settle_import(name), SiteArg::ProvenScalar))
+                {
+                    SiteArg::ProvenScalar
+                } else {
+                    SiteArg::Hidden
+                }
+            }
             SiteArg::Imported(name) => self.settle_import(name),
             SiteArg::ImportedCall { local, args } => self.settle_imported_call(local, args),
             SiteArg::Object(props) => SiteArg::Object(self.settle_props(props)),

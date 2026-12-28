@@ -9,8 +9,8 @@ mod lexical;
 mod shared;
 pub(super) use collect::collect_fragment_bindings;
 pub(super) use lexical::FragmentBindings;
-pub(in crate::embedded) use lexical::Read;
 use lexical::{may_be_replaced, read_in_place};
+pub(in crate::embedded) use lexical::{Read, Source};
 
 /// A spliced fragment replaces the bind placeholder in the outer template.
 pub(super) fn interpolates_sql_fragment(

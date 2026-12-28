@@ -19,7 +19,9 @@ pub(in crate::embedded::walk) use shape::may_be_fragment;
 /// Records a fragment entry for every top-level declarator whose value is,
 /// holds or may be a fragment: a trusted tagged template, a call on the tag,
 /// an object or array holding one, or a value typed as `SQLStatement`. Every
-/// other export the importer binds, so it needs no entry at all.
+/// other value export can bind without a fragment entry. For call results,
+/// `note_fragment_returns` must explicitly record false for the callable
+/// before the importer can bind its result as scalar data.
 pub(super) fn scan_fragment_exports(visitor: &mut ScopeVisitor<'_>, program: &Program<'_>) {
     for statement in &program.body {
         let declaration = match statement {

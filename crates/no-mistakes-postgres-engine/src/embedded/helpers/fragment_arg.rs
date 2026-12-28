@@ -56,7 +56,7 @@ impl SiteArg {
     /// Whether the value is or holds an import the projection must settle.
     pub fn holds_imported(&self) -> bool {
         match self {
-            Self::Imported(_) => true,
+            Self::Imported(_) | Self::WrittenImports(_) => true,
             Self::ImportedCall { .. } => true,
             Self::Array(items) | Self::Choice(items) => items.iter().any(Self::holds_imported),
             Self::Object(props) | Self::OpenObject(props) => {

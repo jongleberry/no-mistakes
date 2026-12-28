@@ -1,5 +1,5 @@
 use super::lexical::{Binding, FragmentBindings, Key, Read};
-use super::{yields_fragment, SqlTagNames};
+use super::SqlTagNames;
 use crate::fx::FxHashMap;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
@@ -12,7 +12,9 @@ use oxc_syntax::scope::ScopeFlags;
 use std::collections::HashSet;
 
 mod functions;
+mod iteration;
 mod patterns;
+mod record;
 
 /// Fragment ownership, including aliases, parameter defaults and helpers.
 pub(in crate::embedded::tags) fn collect_fragment_bindings(
@@ -30,6 +32,7 @@ pub(in crate::embedded::tags) fn collect_fragment_bindings(
         dependents: FxHashMap::default(),
         helper_names: crate::fx::FxHashMap::default(),
         return_targets: Vec::new(),
+        iterations: Default::default(),
         writes: Vec::new(),
         links: Vec::new(),
         write_source: None,
@@ -38,6 +41,7 @@ pub(in crate::embedded::tags) fn collect_fragment_bindings(
     collector.bindings.module_constants(program, tags);
     collector.visit_program(program);
     collector.bindings.finish_captures();
+    collector.note_iteration_writes();
     // Build alias edges once, then propagate to closure. A pass cutoff
     // silently reads longer fragment alias chains as bind values.
     let mut pending: Vec<_> = collector.bindings.keys.iter().cloned().collect();
@@ -51,6 +55,7 @@ pub(in crate::embedded::tags) fn collect_fragment_bindings(
     collector
         .bindings
         .invalidate(collector.writes, &mut collector.links);
+    collector.bindings.sources = Default::default();
     collector.bindings.index_evidence(collector.links);
     collector.bindings
 }
@@ -62,37 +67,18 @@ struct Collector<'t> {
     dependents: FxHashMap<Key, Vec<Key>>,
     helper_names: FxHashMap<u32, Binding>,
     return_targets: Vec<Option<Key>>,
+    iterations: crate::fx::FxHashSet<Key>,
     writes: Vec<(Key, Option<String>, Option<Binding>)>,
     write_source: Option<Binding>,
     links: Vec<(Binding, Binding)>,
 }
 
-impl Collector<'_> {
-    fn record(&mut self, key: Key, init: &Expression<'_>) {
-        if let Expression::ObjectExpression(object) = unwrap_ts_wrappers(init) {
-            return self.record_properties(&key, object, false);
-        }
-        self.record_sources(&key, init);
-        let mut dependencies = Vec::new();
-        // Shadowing is intentionally unknown in this file-wide projection.
-        let direct = yields_fragment(init, &mut |_| false, self.tags, &mut |read| {
-            dependencies.push(self.bindings.key(read));
-            false
-        });
-        if direct {
-            self.bindings.keys.insert(key);
-        } else {
-            for dependency in dependencies {
-                self.dependents
-                    .entry(dependency)
-                    .or_default()
-                    .push(key.clone());
-            }
-        }
-    }
-}
-
 impl<'a> Visit<'a> for Collector<'_> {
+    fn visit_for_of_statement(&mut self, stmt: &oxc_ast::ast::ForOfStatement<'a>) {
+        self.iteration(stmt);
+        walk::walk_for_of_statement(self, stmt);
+    }
+
     fn visit_formal_parameters(&mut self, params: &oxc_ast::ast::FormalParameters<'a>) {
         self.record_parameters(params);
         walk::walk_formal_parameters(self, params);

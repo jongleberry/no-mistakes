@@ -158,9 +158,11 @@ fn arg_value(arg: &SiteArg, path: &mut Path) -> Val {
         SiteArg::Fragment(fragment) => path.lend((*fragment.0).clone()),
         // Choices expand before binding; one that reaches here has no single
         // value, so it stays hidden rather than picking an arm.
-        SiteArg::Choice(_) | SiteArg::Hidden | SiteArg::Spread | SiteArg::ImportedCall { .. } => {
-            Val::Hidden(vec![path.hidden_slot()])
-        }
+        SiteArg::WrittenImports(_)
+        | SiteArg::Choice(_)
+        | SiteArg::Hidden
+        | SiteArg::Spread
+        | SiteArg::ImportedCall { .. } => Val::Hidden(vec![path.hidden_slot()]),
         SiteArg::Plain => Val::Plain,
         SiteArg::ProvenScalar => Val::Scalar,
         SiteArg::Scalar | SiteArg::Imported(_) | SiteArg::Builder => Val::Unknown,

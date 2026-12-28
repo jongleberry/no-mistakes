@@ -42,6 +42,10 @@ pub(crate) fn server_routes_json_impl(options: serde_json::Value) -> napi::Resul
     Ok(no_mistakes::cli::json_string(&report))
 }
 
+#[path = "route_view.rs"]
+mod route_view;
+pub(crate) use route_view::RouteView;
+
 pub(crate) fn server_route_list_json_impl(options: serde_json::Value) -> napi::Result<String> {
     let (options, root, prepared) = server_setup(SharedOptionsFunction::ServerRouteList, options)?;
     let report =
@@ -49,7 +53,10 @@ pub(crate) fn server_route_list_json_impl(options: serde_json::Value) -> napi::R
     let files = report
         .resolve_roots(&root, &project_roots(&options))
         .map_err(to_napi_error)?;
-    Ok(no_mistakes::cli::json_string(&report.routes_named(&files)))
+    let routes = report.routes_named(&files);
+    Ok(no_mistakes::cli::json_string(&RouteView::routes(
+        &options, &report, routes,
+    )))
 }
 
 pub(crate) fn server_route_edges_json_impl(options: serde_json::Value) -> napi::Result<String> {
@@ -60,7 +67,11 @@ pub(crate) fn server_route_edges_json_impl(options: serde_json::Value) -> napi::
     let depth = root_scoped_edge_depth(&roots, options.depth);
     let spellings = report.resolve_roots(&root, &roots).map_err(to_napi_error)?;
     let edges = report.edge_view(&spellings, depth);
-    Ok(no_mistakes::cli::json_string(&edges))
+    Ok(no_mistakes::cli::json_string(&RouteView::edges(
+        &options,
+        report.report(),
+        edges,
+    )))
 }
 
 pub(crate) fn server_route_related_json_impl(options: serde_json::Value) -> napi::Result<String> {
@@ -77,7 +88,11 @@ pub(crate) fn server_route_related_json_impl(options: serde_json::Value) -> napi
     let spellings = report.resolve_roots(&root, &roots).map_err(to_napi_error)?;
     let direction = parse_server_direction(options.direction.as_deref()).map_err(to_napi_error)?;
     let edges = report.related(&spellings, direction);
-    Ok(no_mistakes::cli::json_string(&edges))
+    Ok(no_mistakes::cli::json_string(&RouteView::edges(
+        &options,
+        report.report(),
+        edges,
+    )))
 }
 
 include!("project_flow_contracts.rs");

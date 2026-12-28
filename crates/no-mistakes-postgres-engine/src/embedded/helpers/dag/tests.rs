@@ -129,3 +129,49 @@ fn shared_pair_fixtures_bound_arm_comparisons_and_merges() {
         assert!((25..=8 * 25).contains(&work), "{case}: {work} visits");
     }
 }
+
+#[test]
+fn shared_choice_and_call_children_settle_once() {
+    let call =
+        SiteArg::ImportedCall(("lookup".into(), vec![SiteArg::Imported("id".into())]).into());
+    let choice = SiteArg::Choice(vec![call.clone(), call, SiteArg::Spread].into());
+    let root = (0..30).fold(choice, |child, _| {
+        SiteArg::Array(vec![child.clone(), child].into())
+    });
+    VISITS.set(Some(0));
+    assert!(root.holds_choice() && root.holds_imported() && root.holds_hidden());
+    assert!(!root.holds_fragment());
+    let mut lookups = 0;
+    let args = [root];
+    let settled = SiteArg::resolve_imports_with(&args, false, |arg, children| {
+        lookups += 1;
+        if matches!(arg, SiteArg::ImportedCall(_)) {
+            assert_eq!(children, &[SiteArg::ProvenScalar]);
+        }
+        SiteArg::ProvenScalar
+    });
+    assert_eq!(lookups, 2);
+    assert!(!settled[0].holds_imported());
+    assert!(settled[0].holds_hidden());
+    let collapsed = SiteArg::resolve_imports_with(&args, true, |_, _| unreachable!());
+    assert!(!collapsed[0].holds_choice());
+    assert!(collapsed[0].holds_hidden());
+    assert!(VISITS.replace(None).unwrap() <= 10 * 32);
+}
+
+#[test]
+fn repeated_written_imports_settle_once_per_shared_value() {
+    let leaf = SiteArg::WrittenImports(vec!["page".into()].into());
+    let root = (0..30).fold(leaf, |child, _| {
+        SiteArg::Object(vec![("x".into(), child.clone()), ("y".into(), child)].into())
+    });
+    assert!(root.holds_imported());
+    let mut lookups = 0;
+    let result = SiteArg::resolve_imports_with(&[root], false, |arg, _| {
+        assert!(matches!(arg, SiteArg::WrittenImports(_)));
+        lookups += 1;
+        SiteArg::ProvenScalar
+    });
+    assert_eq!(lookups, 1);
+    assert!(result[0].is_data());
+}

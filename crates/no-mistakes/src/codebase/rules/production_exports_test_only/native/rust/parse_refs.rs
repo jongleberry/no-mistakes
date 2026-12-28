@@ -37,6 +37,16 @@ pub(super) struct RefVisitor<'a> {
     pub(super) out: &'a mut ParsedRustFile,
 }
 
+impl RefVisitor<'_> {
+    fn with_generic_item(&mut self, attrs: &[Attribute], generics: &syn::Generics, visit: impl FnOnce(&mut Self)) {
+        let (pt, pc) = (self.in_cfg_test, self.in_cfg_gated);
+        if is_test_item(attrs) { self.in_cfg_test = true; }
+        if has_non_test_cfg(attrs) { self.in_cfg_gated = true; }
+        self.with_type_params(generics, visit);
+        (self.in_cfg_test, self.in_cfg_gated) = (pt, pc);
+    }
+}
+
 macro_rules! cfg_test_item_visitors {
     ($($method:ident: $node:ident,)*) => {$(
         fn $method(&mut self, node: &'ast $node) {
@@ -134,16 +144,16 @@ impl<'ast> Visit<'ast> for RefVisitor<'_> {
     fn visit_item_mod(&mut self, node: &'ast ItemMod) { self.visit_inline_mod(node); }
 
     fn visit_item_impl(&mut self, node: &'ast ItemImpl) {
-        let (pt, pc) = (self.in_cfg_test, self.in_cfg_gated);
-        if is_test_item(&node.attrs) { self.in_cfg_test = true; }
-        if has_non_test_cfg(&node.attrs) { self.in_cfg_gated = true; }
-        self.with_type_params(&node.generics, |this| this.visit_impl_body(node));
-        (self.in_cfg_test, self.in_cfg_gated) = (pt, pc);
+        self.with_generic_item(&node.attrs, &node.generics, |this| this.visit_impl_body(node));
+    }
+
+    fn visit_item_trait(&mut self, node: &'ast ItemTrait) {
+        self.with_generic_item(&node.attrs, &node.generics, |this| visit::visit_item_trait(this, node));
     }
 
     cfg_test_item_visitors! {
         visit_item_const: ItemConst, visit_item_static: ItemStatic, visit_item_struct: ItemStruct,
-        visit_item_enum: ItemEnum, visit_item_trait: ItemTrait, visit_item_type: ItemType,
+        visit_item_enum: ItemEnum, visit_item_type: ItemType,
         visit_item_macro: ItemMacro, visit_item_union: ItemUnion, visit_item_foreign_mod: ItemForeignMod,
         visit_impl_item_const: ImplItemConst, visit_impl_item_type: ImplItemType,
         visit_trait_item_const: TraitItemConst, visit_trait_item_type: TraitItemType,

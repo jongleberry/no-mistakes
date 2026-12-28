@@ -70,14 +70,14 @@ it("accepts a mock filename for destructured Bun module replacement", () => {
   ).toEqual([]);
 });
 
-it("checks focus after an allowed Bun condition", () => {
+it("checks focus before or after an allowed Bun condition", () => {
   const findings = pluginFindings(
     fixture("bun-test/registration.ts"),
     "test-no-skips",
     { allow: ["runIf", "todo"] },
     "suite.test.ts",
   );
-  expect(findings.map((finding) => finding.column)).toEqual([18, 21]);
+  expect(findings.map((finding) => finding.column)).toEqual([18, 21, 12]);
 });
 
 it("keeps Bun query fixes independent of neighboring Vitest setup", async () => {

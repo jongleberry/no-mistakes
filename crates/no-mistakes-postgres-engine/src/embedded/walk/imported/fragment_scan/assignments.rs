@@ -1,9 +1,13 @@
 //! Fragment assignments to exported mutable bindings, collected program-wide.
 
 use super::{may_be_fragment, ExportedConstant, RecoveredSql};
+use crate::embedded::walk::resolve::functions::reassigned::for_each_assigned_name;
 use crate::embedded::walk::ScopeVisitor;
 use no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line;
 use oxc_ast::ast::Program;
+
+#[path = "assignments/defaults.rs"]
+mod defaults;
 use oxc_ast_visit::{walk, Visit};
 use oxc_span::GetSpan;
 
@@ -41,17 +45,18 @@ impl Scan<'_, '_> {
 
 impl<'a> Visit<'a> for Scan<'_, '_> {
     fn visit_assignment_expression(&mut self, assignment: &oxc_ast::ast::AssignmentExpression<'a>) {
-        if let oxc_ast::ast::AssignmentTarget::AssignmentTargetIdentifier(target) = &assignment.left
-        {
-            if may_be_fragment(self.visitor, &assignment.right)
-                && !self.shadowed(target.name.as_str())
-            {
-                let line = byte_offset_to_line(
-                    self.visitor.source,
-                    assignment.right.span().start as usize,
-                );
-                self.entries.push((target.name.to_string(), line as u32));
-            }
+        self.note_defaulted(&assignment.left);
+        if may_be_fragment(self.visitor, &assignment.right) {
+            let line =
+                byte_offset_to_line(self.visitor.source, assignment.right.span().start as usize)
+                    as u32;
+            let mut entries = Vec::new();
+            for_each_assigned_name(&assignment.left, &mut |name| {
+                if !self.shadowed(name) {
+                    entries.push((name.to_string(), line));
+                }
+            });
+            self.entries.extend(entries);
         }
         walk::walk_assignment_expression(self, assignment);
     }
@@ -87,8 +92,9 @@ impl<'a> Visit<'a> for Scan<'_, '_> {
 }
 
 /// An exported mutable binding may receive its fragment after the
-/// declaration — `export let filter; filter = sql`…`;` — and nowhere the
-/// declaration scan looks. What an assignment anywhere in the module gives
+/// declaration — `export let filter; filter = sql`…`;` or the same write
+/// through destructuring — and nowhere the declaration scan looks. What an
+/// assignment anywhere in the module gives
 /// an exported name is what an importer may read, so the fragment entry
 /// stands exactly as the initialized one does; without it the missing entry
 /// binds as a scalar and the lock leaves no trace.

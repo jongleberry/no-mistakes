@@ -43,15 +43,16 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Callees for Frame<'_, '_, '_, R> 
         if self.depth >= MAX_CALL_DEPTH {
             return Callee::Failed;
         }
+        let Some((origin, local)) = self.shared.find(&self.file, name, None) else {
+            return Callee::Unresolved;
+        };
+        let collapse = origin != self.file && args.iter().any(SiteArg::holds_choice);
         let resolved;
-        let args = if args.iter().any(SiteArg::has_imported) {
-            resolved = SiteArg::resolve_imports(args, |name| self.settle_import(name));
+        let args = if collapse || args.iter().any(SiteArg::holds_imported) {
+            resolved = self.resolve_imports(args, collapse);
             &resolved
         } else {
             args
-        };
-        let Some((origin, local)) = self.shared.find(&self.file, name, None) else {
-            return Callee::Unresolved;
         };
         if self
             .stack
@@ -60,6 +61,13 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Callees for Frame<'_, '_, '_, R> 
         {
             return Callee::Failed;
         }
+        // A loose retry must never destructure unknown values. For a local
+        // call with only proven data, reuse the strict execution even where
+        // the SQL position itself required a placeholder.
+        let strict = strict
+            || (origin == self.file
+                && args.iter().any(|arg| matches!(arg, SiteArg::Object(_)))
+                && args.iter().all(SiteArg::is_data));
         let key = (
             self.profile,
             self.root.clone(),
@@ -116,6 +124,13 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Callees for Frame<'_, '_, '_, R> 
         );
         self.shared.failures.extend(previous);
         outcomes.map_or_else(|| program.failure(), Callee::Done)
+    }
+
+    fn external_scalar(&mut self, name: &str) -> bool {
+        matches!(
+            self.external_call(&self.file.clone(), name),
+            SiteArg::ProvenScalar
+        )
     }
 
     /// An imported value is scalar unless its export is, holds or may be a

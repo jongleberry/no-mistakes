@@ -35,10 +35,24 @@ impl SiteArg {
 }
 
 impl SiteArg {
+    /// Whether the value is or holds a conditional arm choice.
+    pub fn holds_choice(&self) -> bool {
+        self.any_leaf(|arg| matches!(arg, Self::Choice(_)))
+    }
+
+    pub fn holds_imported(&self) -> bool {
+        self.any_leaf(|arg| {
+            matches!(
+                arg,
+                Self::WrittenImports(_) | Self::Imported(_) | Self::ImportedCall(_)
+            )
+        })
+    }
+
     /// Whether the value is or holds one that may be or hold a builder: the
     /// fixed shape of a helper summary would bind it as a plain value.
     pub fn holds_hidden(&self) -> bool {
-        self.any_leaf(|arg| matches!(arg, Self::Hidden))
+        self.any_leaf(|arg| matches!(arg, Self::Hidden | Self::Spread))
     }
 }
 

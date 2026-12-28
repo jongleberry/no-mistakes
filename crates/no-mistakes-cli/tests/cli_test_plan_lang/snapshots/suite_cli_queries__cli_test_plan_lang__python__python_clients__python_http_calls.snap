@@ -14,6 +14,7 @@ expression: calls
     "app/test_inline.py -> /users/<str:id>/edit",
     "app/test_ipv4.py -> /users/<str:id>/edit",
     "app/test_ipv6.py -> /users/<str:id>/edit",
+    "app/test_join.py -> /users/<str:id>/edit",
     "app/test_liveservertestcase.py -> /users/<str:id>/edit",
     "app/test_local.py -> /users/<str:id>/edit",
     "app/test_override.py -> /users/<str:id>/edit",

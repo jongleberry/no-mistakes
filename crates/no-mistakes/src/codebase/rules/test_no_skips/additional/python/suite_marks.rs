@@ -11,22 +11,18 @@ fn assignment(stmt: &Stmt) -> Option<&Expr> {
     }
 }
 
-#[derive(Default)]
-struct Writes<'a>(Vec<&'a Stmt>);
+struct Writes<'a, 'r, 's>(Vec<&'a Stmt>, &'r Reader<'s>);
 
-impl<'a> Visitor<'a> for Writes<'a> {
+impl<'a> Visitor<'a> for Writes<'a, '_, '_> {
     fn visit_stmt(&mut self, stmt: &'a Stmt) {
         match stmt {
             Stmt::ClassDef(_) | Stmt::FunctionDef(_) => {}
-            Stmt::If(branch) if branch.test.is_boolean_literal_expr() => {
-                if matches!(branch.test.as_ref(),Expr::BooleanLiteral(b) if b.value) {
-                    self.visit_body(&branch.body);
-                } else {
-                    for clause in &branch.elif_else_clauses {
-                        self.visit_body(&clause.body);
-                    }
+            Stmt::If(branch) => {
+                for arm in self.1.arms(branch) {
+                    self.visit_body(arm.body);
                 }
             }
+            Stmt::While(w) if self.1.truth(&w.test) == Some(false) => self.visit_body(&w.orelse),
             _ if assignment(stmt).is_some() => self.0.push(stmt),
             _ => walk_stmt(self, stmt),
         }
@@ -50,13 +46,20 @@ impl Reader<'_> {
         let mut direct = None;
         let mut guarded = None;
         let mut params = false;
-        for stmt in body {
+        let mut pending: Vec<_> = body.iter().rev().collect();
+        while let Some(stmt) = pending.pop() {
+            if let Stmt::If(branch) = stmt {
+                if let Some(arm) = self.arms(branch).last().filter(|arm| !arm.guarded) {
+                    pending.extend(arm.body.iter().rev());
+                    continue;
+                }
+            }
             if let Some(expr) = assignment(stmt).filter(|_| !matches!(stmt, Stmt::AugAssign(_))) {
                 direct = Some((expr, self.imports.clone()));
                 guarded = None;
                 params = self.may_parametrize(expr);
             } else {
-                let mut writes = Writes::default();
+                let mut writes = Writes(Vec::new(), self);
                 writes.visit_stmt(stmt);
                 for write in writes.0 {
                     guarded = Some(write);

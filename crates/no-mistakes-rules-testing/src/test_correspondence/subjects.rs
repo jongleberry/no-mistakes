@@ -1,4 +1,4 @@
-use super::language_meta::test_target_stem;
+use no_mistakes_testing_engine::test_correspondence::language_meta::test_target_stem;
 use no_mistakes_ts_facts::fx::FxHashMap;
 use std::path::{Path, PathBuf};
 

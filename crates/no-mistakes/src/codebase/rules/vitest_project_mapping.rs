@@ -70,6 +70,12 @@ pub fn check_with_files_and_catalog(
     for finding in findings {
         let path =
             no_mistakes_invocation::RepoPath::resolve_native_path(root, Path::new(&finding.file));
+        // A test built from Vitest's own API cannot run under Playwright, so a
+        // Playwright config, read or not, never explains its missing project.
+        if imports_vitest_test(facts, &path) {
+            confirmed.push(finding);
+            continue;
+        }
         match playwright.ownership(&path, &finding.file) {
             Ownership::Confirmed => {}
             Ownership::Excluded => confirmed.push(finding),
@@ -107,13 +113,31 @@ pub fn check_with_files_and_catalog(
 }
 
 fn imports_playwright_test(facts: Option<&CheckFactMap>, file: &Path) -> bool {
+    imports_value(facts, file, "@playwright/test", &["test", "default"])
+}
+
+fn imports_vitest_test(facts: Option<&CheckFactMap>, file: &Path) -> bool {
+    imports_value(
+        facts,
+        file,
+        "vitest",
+        &["test", "it", "describe", "suite", "bench"],
+    )
+}
+
+fn imports_value(
+    facts: Option<&CheckFactMap>,
+    file: &Path,
+    module: &str,
+    names: &[&str],
+) -> bool {
     facts
         .and_then(|facts| facts.get_ts_facts(file))
         .is_some_and(|ts| {
             ts.imported_bindings.iter().any(|binding| {
                 !binding.is_type_only
-                    && binding.specifier == "@playwright/test"
-                    && matches!(binding.imported.as_str(), "test" | "default")
+                    && binding.specifier == module
+                    && names.contains(&binding.imported.as_str())
             })
         })
 }

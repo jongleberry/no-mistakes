@@ -46,7 +46,7 @@ pub(super) fn member<R: FnMut(&str, &Path) -> Option<PathBuf>>(
             .frozen_entries
             .iter()
             .find(|entry| entry.key == literal.text)?],
-        SiteArg::Scalar => program.frozen_entries.iter().collect(),
+        SiteArg::Scalar | SiteArg::ProvenScalar => program.frozen_entries.iter().collect(),
         _ => return None,
     };
     let mut texts = Vec::with_capacity(entries.len());

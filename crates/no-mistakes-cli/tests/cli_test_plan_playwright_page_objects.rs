@@ -102,7 +102,7 @@ fn the_layout_selects_every_spec_and_reports_the_one_it_cannot_link() {
         report["warnings"],
         json!([{
             "type": "playwright-navigation-unresolved",
-            "message": "Cannot read the whole URL passed to this `goto`, so the plan may be missing `e2e/start.spec.ts`. Pass a root-relative path as a string literal or a constant that static code defines.",
+            "message": "Cannot read the whole URL passed to this navigation call, so the plan may be missing `e2e/start.spec.ts`. Pass a root-relative path as a string literal or a constant that static code defines.",
             "file": "e2e/support/navigation.ts",
             "line": 8,
         }])

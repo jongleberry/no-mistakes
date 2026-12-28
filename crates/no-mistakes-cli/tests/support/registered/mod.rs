@@ -1,5 +1,8 @@
 mod checkout_credentials;
 mod container_image_policy;
+mod correspondence_baseline;
+mod coverage_patch;
+mod coverage_patch_scope;
 mod docker_build_secrets;
 mod download_integrity_effort;
 mod file_diagnostics;
@@ -12,11 +15,13 @@ mod ratchet;
 mod repository_config;
 #[cfg(unix)]
 mod runner_audit;
+mod rust_live_scan;
 mod selected_files;
 mod sourced;
 mod test_email_domain_policy;
 mod test_fixture_size_cap;
 mod test_no_dependency_pins;
+mod test_reliability;
 mod testing_parse_cache;
 mod topology;
 mod tsconfig_gate_coverage;

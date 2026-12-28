@@ -656,7 +656,6 @@
     {"file":"crates/no-mistakes/src/check_runner/tests/companion_redirect.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/check_runner/tests/config_path.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/check_runner/tests/consumers.rs","check":"test-location","target":null},
-    {"file":"crates/no-mistakes/src/check_runner/tests/coverage_patch_scope.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/check_runner/tests/domain_errors.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/check_runner/tests/domain_tasks.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/check_runner/tests/graph_scope.rs","check":"test-location","target":null},

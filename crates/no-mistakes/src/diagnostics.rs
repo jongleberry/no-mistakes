@@ -11,6 +11,12 @@ mod resources_usage;
 mod stderr_dup;
 pub(crate) mod ts_facts_hooks;
 
+#[cfg(feature = "test-support")]
+#[doc(hidden)]
+pub fn ensure_ts_facts_hooks_registered() {
+    ts_facts_hooks::ensure_registered();
+}
+
 use std::sync::Arc;
 
 pub(crate) use no_mistakes_rule_kernel::diagnostics::hot_files;

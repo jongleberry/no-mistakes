@@ -1,13 +1,14 @@
 use crate::codebase::rules::{
     coverage_producer_assertion_owner, test_no_live_repository_scan,
     test_no_unmocked_dynamic_imports::{self, config as dynamic_config},
-    test_reliability, vitest_default_excludes, vitest_project_policy,
+    vitest_default_excludes, vitest_project_policy,
 };
 use crate::codebase::test_discovery::traversal;
 use crate::codebase::testing_analysis::{
     self, integration::PreparedIntegrationRunnerConfigs, Hooks,
 };
 use crate::integration_tests;
+use no_mistakes_rules_testing::test_reliability::ast as reliability_ast;
 
 static TESTING_HOOKS: Hooks = Hooks {
     prepare_framework_catalog: traversal::prepare_tsconfig_catalog_with_framework_projects,
@@ -21,10 +22,10 @@ static TESTING_HOOKS: Hooks = Hooks {
     needs_vitest_configs: dynamic_config::needs_vitest_configs,
     jest_config_paths: dynamic_config::jest_config_paths,
     vitest_roots_configured: test_no_live_repository_scan::vitest_roots_configured,
-    collect_reliability: test_reliability::ast::collect,
-    collect_fixture_initializers: test_reliability::ast::fixture_initializers,
-    has_local_project_list_exports: test_reliability::ast::has_local_project_list_exports,
-    collect_exported_project_lists: test_reliability::ast::collect_exported_project_lists,
+    collect_reliability: reliability_ast::collect,
+    collect_fixture_initializers: reliability_ast::fixture_initializers,
+    has_local_project_list_exports: reliability_ast::has_local_project_list_exports,
+    collect_exported_project_lists: reliability_ast::collect_exported_project_lists,
     has_vitest_candidate_exports: vitest_default_excludes::has_candidate_exports,
     collect_vitest_excludes: vitest_default_excludes::collect_prepared,
     vitest_policy_rule_id: vitest_project_policy::RULE_ID,

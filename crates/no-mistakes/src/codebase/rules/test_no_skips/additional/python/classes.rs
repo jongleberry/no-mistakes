@@ -1,11 +1,11 @@
+use super::declarations::Candidate;
 use super::lineage::{Bindings, Classes, Kind, Lineage};
 use super::{calls, imports, Reader, Stmt};
-use ruff_python_ast::StmtClassDef;
 use ruff_text_size::Ranged;
 use std::collections::BTreeSet;
 
 impl Lineage<'_> {
-    fn collected(&self, class: &StmtClassDef) -> bool {
+    pub(super) fn collected(&self, name: &str) -> bool {
         if self
             .order
             .iter()
@@ -17,7 +17,7 @@ impl Lineage<'_> {
         if self.kind != Kind::Plain {
             return true;
         }
-        class.name.starts_with("Test") && !self.order.iter().any(|owner| {
+        name.starts_with("Test") && !self.order.iter().any(|owner| {
             owner.node.body.iter().any(|stmt| {
                 matches!(stmt, Stmt::FunctionDef(f) if matches!(f.name.as_str(), "__init__" | "__new__"))
             })
@@ -28,17 +28,12 @@ impl Lineage<'_> {
 impl Reader<'_> {
     pub(super) fn class<'a>(
         &mut self,
-        class: &'a StmtClassDef,
+        lineage: &Lineage<'a>,
         classes: &mut Classes<'a>,
         mut params: bool,
         globals: &Bindings,
-        module: Option<&Bindings>,
     ) {
-        let (key, lineage) = classes.define(self, class, module);
-        self.imports.insert(class.name.to_string(), key);
-        if !lineage.collected(class) {
-            return;
-        }
+        let class = lineage.order[0].node;
         let start = self.cases.checkpoint();
         let saved = self.unittest;
         self.unittest = lineage.kind != Kind::Plain;
@@ -46,6 +41,7 @@ impl Reader<'_> {
 
         // Marks accumulate across the MRO, even for bases not collected alone.
         for owner in &lineage.order {
+            params |= owner.assigned.apply(self);
             self.imports.clone_from(&owner.decorators);
             for d in &owner.node.decorator_list {
                 params |= self.mark(&d.expression, false);
@@ -54,37 +50,64 @@ impl Reader<'_> {
             params |= self.suite_marks(&owner.node.body);
         }
 
-        let mut shadowed = BTreeSet::new();
-        for owner in &lineage.order {
+        let owners = lineage.order.clone();
+        let mut rows = Vec::new();
+        for owner in &owners {
             self.imports.clone_from(owner.scope());
-            for stmt in &owner.node.body {
-                match stmt {
-                    Stmt::FunctionDef(f) if shadowed.insert(f.name.to_string()) => {
-                        if calls::pytest_hook(f)
-                            || (self.unittest && calls::lifecycle(f, lineage.kind == Kind::Async))
-                        {
-                            self.visit_calls(f, globals);
-                        } else {
-                            self.function(f, params, globals, Some(class.start().to_u32()));
-                        }
+            rows.push(self.declarations(&owner.node.body, classes, Some(owner.scope())));
+        }
+
+        let mut shadowed = BTreeSet::new();
+        for (index, owner) in owners.iter().enumerate() {
+            self.imports.clone_from(owner.scope());
+            let outer = self.guarded;
+            for (name, decl) in rows[index].iter().map(|(name, decl)| (*name, decl)) {
+                if !shadowed.insert(name) {
+                    continue;
+                }
+                let mut inherited = None;
+                for row in &rows[index + 1..] {
+                    let Some(later) = row
+                        .iter()
+                        .find(|entry| entry.0 == name)
+                        .map(|entry| &entry.1)
+                    else {
+                        continue;
+                    };
+                    inherited = Some(
+                        inherited
+                            .map_or(later.candidate, |best: Candidate| best.max(later.candidate)),
+                    );
+                    if later.certain {
+                        break;
                     }
-                    Stmt::ClassDef(inner)
-                        if !self.unittest && shadowed.insert(inner.name.to_string()) =>
-                    {
-                        self.class(inner, classes, params, globals, Some(owner.scope()));
+                }
+                if let Some(candidate) = inherited {
+                    if candidate != Candidate::Data && (!decl.certain || decl.dynamic) {
+                        self.inherited_ambiguous(decl, candidate);
                         continue;
                     }
-                    Stmt::Assign(assign) => {
-                        for target in &assign.targets {
-                            if let Some(name) = target.as_name_expr() {
-                                shadowed.insert(name.id.to_string());
-                            }
-                        }
-                    }
-                    _ => {}
                 }
-                self.bind_global(stmt);
+                if self.ambiguous(decl) {
+                    continue;
+                }
+                self.guarded = outer || decl.guard.is_some();
+                self.imports = decl.bindings.clone();
+                if let Stmt::FunctionDef(f) = decl.stmt {
+                    if decl.candidate == Candidate::Hook
+                        && (calls::pytest_hook(f)
+                            || (self.unittest && calls::lifecycle(f, lineage.kind == Kind::Async)))
+                    {
+                        self.visit_calls(f, globals);
+                    } else if decl.candidate == Candidate::Test {
+                        let params = params | decl.assigned.apply(self);
+                        self.function(f, params, globals, Some(class.start().to_u32()));
+                    }
+                } else if let Some(inner) = &decl.lineage {
+                    self.class(inner, classes, params, globals);
+                }
             }
+            self.guarded = outer;
         }
         self.imports = enclosing;
         self.unittest = saved;

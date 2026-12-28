@@ -106,34 +106,63 @@ impl<'a> Reads<'_, 'a> {
                 }
             }
         };
-        invalidate(self);
-        let (target, body, otherwise) = match stmt {
+        let (runs, target, body, otherwise) = match stmt {
             Stmt::For(branch) => {
                 self.visit_expr(&branch.iter);
-                (Some(&branch.target), &branch.body, &branch.orelse)
+                (
+                    super::super::names::populated_iterable(&branch.iter),
+                    Some(&branch.target),
+                    &branch.body,
+                    &branch.orelse,
+                )
             }
             Stmt::While(branch) => {
                 self.visit_expr(&branch.test);
-                (None, &branch.body, &branch.orelse)
+                let runs = match branch.test.as_ref() {
+                    Expr::BooleanLiteral(flag) => Some(flag.value),
+                    _ => None,
+                };
+                (runs, None, &branch.body, &branch.orelse)
             }
             _ => unreachable!(),
         };
         // The loop header runs even on the zero-iteration path. The target
         // and body do not, and both paths can reach the else clause.
-        let incoming: Vec<_> = self
-            .imports
-            .iter()
-            .filter(|(_, value)| possible_receiver(value))
-            .map(|(key, value)| (key.clone(), value.clone()))
-            .collect();
+        if runs == Some(false) {
+            self.visit_body(otherwise);
+            return;
+        }
+        let outer = std::mem::take(&mut self.loops);
+        self.loops.normal = runs.is_none().then(|| self.imports.clone());
+        invalidate(self);
         if let Some(target) = target {
             self.visit_expr(target);
         }
         self.visit_body(body);
-        for (key, value) in incoming {
-            self.clients.merge_receiver(&mut self.imports, key, value);
+        let mut paths = std::mem::replace(&mut self.loops, outer);
+        // An unchanged placeholder means only a breaking arm wrote this
+        // name. The surviving path still has its incoming value.
+        if let Some(entry) = &paths.normal {
+            for key in &writes.0 {
+                if let (Some(value), Some(original)) = (self.imports.get_mut(key), entry.get(key)) {
+                    if value == "<loop value>" {
+                        value.clone_from(original);
+                    }
+                }
+            }
         }
-        self.visit_body(otherwise);
+        self.branch_exit(body, &mut paths.normal);
+        // A break bypasses else but can still supply a client after the loop.
+        if let Some(normal) = paths.normal.filter(|_| target.is_some() || runs.is_none()) {
+            self.imports = normal;
+            self.visit_body(otherwise);
+            if let Some(ref mut breaks) = paths.breaks {
+                self.join_exit(breaks);
+            }
+        }
+        if let Some(exits) = paths.breaks {
+            self.imports = exits;
+        }
         invalidate(self);
     }
 }

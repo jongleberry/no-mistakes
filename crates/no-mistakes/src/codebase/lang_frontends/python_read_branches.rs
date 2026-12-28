@@ -1,9 +1,11 @@
 impl<'a> Reads<'_, 'a> {
     fn conditional(&mut self, branch: &'a ruff_python_ast::StmtIf) {
         self.visit_expr(&branch.test);
+        let mut exits = None;
         let incoming = self.imports.clone();
         self.visit_body(&branch.body);
-        let mut common = std::mem::replace(&mut self.imports, incoming);
+        self.branch_exit(&branch.body, &mut exits);
+        self.imports = incoming;
         for clause in &branch.elif_else_clauses {
             if let Some(test) = &clause.test {
                 self.visit_expr(test);
@@ -11,7 +13,7 @@ impl<'a> Reads<'_, 'a> {
             // Only effects of evaluating the conditions reach a later arm.
             let next = self.imports.clone();
             self.visit_body(&clause.body);
-            self.join_exit(&mut common);
+            self.branch_exit(&clause.body, &mut exits);
             self.imports = next;
         }
         if branch
@@ -19,9 +21,11 @@ impl<'a> Reads<'_, 'a> {
             .last()
             .is_none_or(|c| c.test.is_some())
         {
-            self.join_exit(&mut common);
+            self.collect_exit(&mut exits);
         }
-        self.imports = common;
+        if let Some(common) = exits {
+            self.imports = common;
+        }
     }
 }
 
@@ -36,18 +40,38 @@ impl<'a> Reads<'_, 'a> {
             self.visit_match_case(case);
             exhaustive |= case.guard.is_none()
                 && matches!(&case.pattern, Pattern::MatchAs(p) if p.pattern.is_none());
-            if let Some(common) = &mut exits {
-                self.join_exit(common);
-            } else {
-                exits = Some(self.imports.clone());
-            }
+            self.branch_exit(&case.body, &mut exits);
         }
-        if let Some(mut common) = exits {
-            if !exhaustive {
-                self.imports = incoming;
-                self.join_exit(&mut common);
-            }
+        if !exhaustive {
+            self.imports = incoming;
+            self.collect_exit(&mut exits);
+        }
+        if let Some(common) = exits {
             self.imports = common;
+        }
+    }
+
+    fn branch_exit(&mut self, body: &[Stmt], exits: &mut Option<BTreeMap<String, String>>) {
+        if !body.iter().any(super::names::terminates) {
+            self.collect_exit(exits);
+        }
+    }
+
+    fn loop_exit(&mut self, stmt: &Stmt) {
+        let mut paths = std::mem::take(&mut self.loops);
+        self.collect_exit(if stmt.is_break_stmt() {
+            &mut paths.breaks
+        } else {
+            &mut paths.normal
+        });
+        self.loops = paths;
+    }
+
+    fn collect_exit(&mut self, exits: &mut Option<BTreeMap<String, String>>) {
+        if let Some(common) = exits {
+            self.join_exit(common);
+        } else {
+            *exits = Some(self.imports.clone());
         }
     }
 
@@ -165,4 +189,10 @@ impl<'a> Reads<'_, 'a> {
         }
         common.extend(alternatives);
     }
+}
+
+#[derive(Default)]
+struct LoopExits {
+    breaks: Option<BTreeMap<String, String>>,
+    normal: Option<BTreeMap<String, String>>,
 }

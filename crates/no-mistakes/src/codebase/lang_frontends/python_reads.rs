@@ -31,6 +31,7 @@ pub(super) fn extract(
         deferred: Vec::new(),
         function_scope: false,
         exceptional: false,
+        loops: Default::default(),
     };
     reads.scope(&tree.body);
     reads.clients.finish(reads.imports);
@@ -43,6 +44,7 @@ struct Reads<'a, 'ast> {
     deferred: Vec<&'ast StmtFunctionDef>,
     function_scope: bool,
     exceptional: bool,
+    loops: LoopExits,
     file: &'a Path,
     inventory: &'a FileInventory,
     imports: BTreeMap<String, String>,
@@ -71,6 +73,15 @@ impl<'a> Reads<'_, 'a> {
 }
 
 impl<'a> Visitor<'a> for Reads<'_, 'a> {
+    fn visit_body(&mut self, body: &'a [Stmt]) {
+        for stmt in body {
+            self.visit_stmt(stmt);
+            if super::names::terminates(stmt) {
+                break;
+            }
+        }
+    }
+
     fn visit_decorator(&mut self, decorator: &'a ruff_python_ast::Decorator) {
         // A route decorator registers a handler. Its arguments can still make requests.
         walk_expr(self, &decorator.expression);
@@ -78,6 +89,7 @@ impl<'a> Visitor<'a> for Reads<'_, 'a> {
 
     fn visit_stmt(&mut self, stmt: &'a Stmt) {
         match stmt {
+            Stmt::Break(_) | Stmt::Continue(_) => self.loop_exit(stmt),
             Stmt::Assign(_) | Stmt::AnnAssign(_) => self.assignment(stmt),
             Stmt::If(branch) => self.conditional(branch),
             Stmt::With(branch) => self.with_branches(branch),

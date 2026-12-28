@@ -29,7 +29,7 @@ impl<'a> Visit<'a> for CheckProgramVisitor<'a> {
 
     fn visit_import_expression(&mut self, import: &ImportExpression<'a>) {
         if let Some(dynamic) = &mut self.dynamic {
-            dynamic.record_import_expression(import);
+            dynamic.record_import_expression(import, self.function_depth != 0);
         }
         walk::walk_import_expression(self, import);
     }
@@ -106,11 +106,15 @@ impl<'a> Visit<'a> for CheckProgramVisitor<'a> {
     }
 
     fn visit_function(&mut self, function: &Function<'a>, flags: ScopeFlags) {
+        self.function_depth += 1;
         self.walk_function_scope(function, flags);
+        self.function_depth -= 1;
     }
 
     fn visit_arrow_function_expression(&mut self, arrow: &ArrowFunctionExpression<'a>) {
+        self.function_depth += 1;
         self.walk_arrow_scope(arrow);
+        self.function_depth -= 1;
     }
 
     fn visit_function_body(&mut self, body: &FunctionBody<'a>) {

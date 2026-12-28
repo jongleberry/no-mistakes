@@ -170,7 +170,7 @@ fn uncertain(receiver: &str) -> Origin {
 pub fn framework_export(source: &str, imported: &str) -> bool {
     matches!(
         (source, imported),
-        ("vitest", "vi" | "vitest") | ("@jest/globals", "jest")
+        ("vitest", "vi" | "vitest") | ("bun:test", "vi") | ("@jest/globals", "jest")
     )
 }
 

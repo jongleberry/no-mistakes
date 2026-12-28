@@ -78,7 +78,7 @@ fn independent_check_scopes_share_sources_without_sharing_failures() {
 mod graph_partial;
 
 #[test]
-fn ordinary_queue_reports_do_not_inherit_aggregate_check_tolerance() {
+fn queue_queries_keep_unread_warnings_separate_from_check_incompleteness() {
     let root = no_mistakes::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/queue-ast-hop/partial-failures/fixture"),
@@ -89,11 +89,27 @@ fn ordinary_queue_reports_do_not_inherit_aggregate_check_tolerance() {
     .unwrap();
     let output: Value = serde_json::from_str(&output).unwrap();
     assert!(output["reports"][0]["result"]["incomplete"].is_array());
-    let error = analyze_project_json_impl(crate::options::test_json_arg(
-        json!({"root": root, "reports": [{"type": "check"}, {"type": "queueCheck"}]}).to_string(),
+    let mixed = analyze_project_json_impl(crate::options::test_json_arg(
+        json!({"root": root, "reports": [
+            {"type": "check"}, {"type": "queueCheck", "includeDiagnostics": true}
+        ]})
+        .to_string(),
     ))
-    .unwrap_err();
-    assert!(error.to_string().contains("broken.ts"), "{error}");
+    .unwrap();
+    let mixed: Value = serde_json::from_str(&mixed).unwrap();
+    let reports = &mixed["reports"];
+    assert_eq!(reports[0], output["reports"][0]);
+    let standalone = crate::queue_check_json_impl(json!({
+        "root": root, "includeDiagnostics": true
+    }))
+    .unwrap();
+    let standalone: Value = serde_json::from_str(&standalone).unwrap();
+    assert_eq!(reports[1]["result"], standalone);
+
+    let diagnostics = reports[1]["result"]["diagnostics"].as_array().unwrap();
+    for path in ["src/broken.ts", "src/unrelated.ts"] {
+        assert!(diagnostics.iter().any(|row| row["file"] == path));
+    }
 }
 
 #[test]

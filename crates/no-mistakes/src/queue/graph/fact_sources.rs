@@ -39,7 +39,11 @@ pub(super) fn queue_project_facts_from_shared(
         .collect()
 }
 
-fn excluded_by_filter(path: &Path, filter: Option<&globset::GlobSet>, root: &Path) -> bool {
+pub(super) fn excluded_by_filter(
+    path: &Path,
+    filter: Option<&globset::GlobSet>,
+    root: &Path,
+) -> bool {
     filter.is_some_and(|filter| !filter.is_match(path.strip_prefix(root).unwrap_or(path)))
 }
 

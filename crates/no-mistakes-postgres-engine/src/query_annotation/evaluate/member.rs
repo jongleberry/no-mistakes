@@ -34,10 +34,19 @@ impl<F: Fn(&str, &Path) -> Option<PathBuf>> Evaluator<'_, F> {
             let own = evaluated
                 && self.files[path].facts.precise_records
                 && matches!(&receiver, Value::Record(_, keys) if keys.iter().any(|key| key == name));
-            // The call already applied its effects. Without an own data field,
-            // bind the same inert placeholder as an unsupported pattern.
             if projection && !own {
-                return Value::Evaluated(Box::new(Value::Unknown), true);
+                // The call already applied its effects. Only an exact intrinsic
+                // length can replace the inert placeholder for a non-record.
+                let value = match receiver {
+                    Value::Array(_) if name == "length" => {
+                        match self.member(receiver, name, path) {
+                            number @ Value::Number(_) => number,
+                            _ => Value::Unknown,
+                        }
+                    }
+                    _ => Value::Unknown,
+                };
+                return Value::Evaluated(Box::new(value), true);
             }
             let value = self.member(receiver, name, path);
             if own

@@ -51,7 +51,9 @@ pub(super) fn extract(
     };
     for line in &set.unsupported {
         let reason = match key {
-            Target::TypeProperty { .. } => "missing or unsupported property",
+            Target::TypeProperty { .. } => set
+                .property_error
+                .unwrap_or("missing or unsupported property"),
             _ => "unsupported computed or non-literal member",
         };
         report(*line, reason);

@@ -1,0 +1,26 @@
+on: push
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo ready
+  check:
+    needs: lint
+    uses: $/.github/workflows/child.yml
+  color:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: $/.github/actions/color
+      - uses: $/.github/actions/./color
+  dot:
+    uses: ./.github/workflows/child.yml
+  dot-color:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: ./.github/actions/color
+  remote:
+    uses: owner/repo/.github/workflows/child.yml@main
+  other:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: owner/repo/.github/actions/color@main

@@ -7,7 +7,8 @@ use std::path::Path;
 
 pub(crate) use no_mistakes_rule_kernel::file_diagnostics::{sorted, InputUncertainty};
 
-pub(crate) fn application(
+#[doc(hidden)]
+pub fn application(
     root: &Path,
     sources: &SourceStore,
     config: &NoMistakesConfig,

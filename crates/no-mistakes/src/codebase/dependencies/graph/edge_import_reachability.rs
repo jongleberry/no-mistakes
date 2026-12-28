@@ -5,6 +5,7 @@ fn edge_kind_for_import(import: &ExtractedImport) -> EdgeKind {
 include!("edge_import_reachability_policy.rs");
 include!("edge_calls/liveness.rs");
 include!("edge_import_reachability_traversal.rs");
+include!("edge_import_reachability_reverse.rs");
 
 pub(crate) fn compute_file_import_reachability(
     facts: &crate::codebase::ts_source::facts::TsFileFacts,
@@ -15,6 +16,7 @@ pub(crate) fn compute_file_import_reachability(
     let mut reach = crate::codebase::ts_source::facts::ImportReachability::default();
     if needs_dep {
         reach.dependency = compute_reachable_function_scopes(facts, facts.raw_function_calls());
+        reach.dynamic_import_reachers = dynamic_import_reachers(facts, facts.raw_function_calls());
         reach.callback_argument_scopes = facts
             .raw_function_calls()
             .iter()

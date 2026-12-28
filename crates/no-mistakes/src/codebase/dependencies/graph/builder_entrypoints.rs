@@ -45,7 +45,8 @@ impl DepGraph {
         )
     }
 
-    pub(crate) fn build_with_plan_and_files(
+    #[doc(hidden)]
+    pub fn build_with_plan_and_files(
         root: &Path,
         tsconfig: &TsConfig,
         plan: GraphBuildPlan,

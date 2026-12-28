@@ -1,5 +1,5 @@
 use crate::check_parallel::DomainResults;
-use anyhow::Result;
+use no_mistakes::codebase::dotnet;
 use no_mistakes::codebase::rules::{allow_audit, RuleFinding, SuppressedFinding};
 use no_mistakes::config::v2::DisableDirectivePolicy;
 pub(crate) mod advisories;
@@ -16,8 +16,7 @@ pub mod suppression;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod suppression_tests;
 mod warnings;
-use no_mistakes::codebase::dotnet::msbuild_failures;
-pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> {
+pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> anyhow::Result<CheckResults> {
     let FinalizeInput {
         root,
         facts,
@@ -156,7 +155,7 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
                 (sites, failures)
             });
     let (suppressed, origins) = accounting.into_public(include_suppressed);
-    for failure in msbuild_failures(root, config, graph_plan, facts, sources) {
+    for failure in dotnet::msbuild_failures(root, config, graph_plan, facts, sources) {
         session.record_check_failure(failure);
     }
     Ok(CheckResults {

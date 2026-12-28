@@ -4,11 +4,8 @@ use super::{
 };
 
 impl PreparedIntegrationRunnerConfigs {
-    pub(crate) fn parse_error(
-        &self,
-        path: &Path,
-        message: String,
-    ) -> Option<RunnerConfigFileFacts> {
+    #[doc(hidden)]
+    pub fn parse_error(&self, path: &Path, message: String) -> Option<RunnerConfigFileFacts> {
         let path = crate::codebase::ts_resolver::normalize_path(path);
         let results = self
             .specs
@@ -30,7 +27,8 @@ impl PreparedIntegrationRunnerConfigs {
             unresolved_vitest: BTreeMap::new(),
         })
     }
-    pub(crate) fn parse_path_for_facts_with_session(
+    #[doc(hidden)]
+    pub fn parse_path_for_facts_with_session(
         &self,
         session: &crate::codebase::analysis_session::AnalysisSession,
         path: &Path,

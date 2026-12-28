@@ -16,7 +16,7 @@ pub(super) struct ModuleBindings<'a> {
     module: bool,
     annotated: std::collections::BTreeSet<&'a str>,
     consts: BTreeMap<&'a str, Option<&'a Expression<'a>>>,
-    aliases: BTreeMap<&'a str, Option<&'a TSType<'a>>>,
+    pub(super) aliases: BTreeMap<&'a str, Option<&'a TSType<'a>>>,
 }
 
 impl<'a> ModuleBindings<'a> {

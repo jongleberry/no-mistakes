@@ -1,0 +1,55 @@
+pub use crate::test_no_skips::is_native_source as is_native_test_source;
+
+#[derive(Eq, Hash, Ord, PartialEq, PartialOrd)]
+pub struct Segment {
+    pub tokens: Vec<u8>,
+    pub syntax: Vec<u64>,
+}
+
+pub struct TestBody {
+    pub line: usize,
+    pub column: usize,
+    pub title: Option<String>,
+    pub suite: Option<u32>,
+    pub segments: Vec<Segment>,
+    pub expression: bool,
+}
+
+pub mod baseline {
+    use dashmap::DashMap;
+    use std::path::PathBuf;
+    use std::sync::{Arc, OnceLock};
+
+    pub struct ProjectLocation {
+        pub display: String,
+        pub key: String,
+        pub root: PathBuf,
+    }
+
+    #[derive(Clone)]
+    pub struct Identity {
+        pub project: Option<Arc<ProjectLocation>>,
+        pub fingerprint: String,
+    }
+
+    type FindingKey = (String, usize, String);
+
+    #[derive(Default)]
+    pub struct Identities(OnceLock<DashMap<FindingKey, Identity>>);
+
+    impl Identities {
+        pub fn get(&self, file: &str, line: usize, message: &str) -> Option<Identity> {
+            self.0
+                .get()?
+                .get(&(file.into(), line, message.into()))
+                .map(|entry| entry.value().clone())
+        }
+
+        pub fn insert(&self, key: FindingKey, identity: Identity) {
+            self.0
+                .get_or_init(DashMap::new)
+                .entry(key)
+                .or_insert(identity);
+        }
+    }
+}

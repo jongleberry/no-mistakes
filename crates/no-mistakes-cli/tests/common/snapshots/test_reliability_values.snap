@@ -151,6 +151,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "serial.mts",
+          "line": 7,
+          "message": "cannot determine Playwright workers: the count could limit tests to one worker. Use a numeric literal or a local constant.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "{ name: \"external\", workers: importedCount },",
+          "target": "unanalyzable"
+        },
+        {
           "file": "spread.mts",
           "line": 3,
           "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it inside that project.",
@@ -1629,6 +1637,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "cannot determine Playwright workers: the count could limit tests to one worker. Use a numeric literal or a local constant.",
           "rule": "playwright-no-serial",
           "sourceLine": "{ name: \"unknown\", workers: getCount() },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "serial.mts",
+          "line": 7,
+          "message": "cannot determine Playwright workers: the count could limit tests to one worker. Use a numeric literal or a local constant.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "{ name: \"external\", workers: importedCount },",
           "target": "unanalyzable"
         },
         {

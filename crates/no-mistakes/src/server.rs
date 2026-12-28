@@ -108,15 +108,13 @@ pub(crate) fn run(args: ServerArgs) -> Result<ExitCode> {
             let report = trace_server_analysis("analysis.server", || {
                 analyze_project_with_prepared(&prepared, &args.common.filters)
             })?;
+            report.warn_diagnostics(&[]);
             let contracts = no_mistakes::server_routes::analyze_contracts_with_prepared(
                 &prepared,
                 &report,
                 &args.common.filters,
             );
             let contracts = contracts?;
-            if !matches!(format, Format::Json | Format::Yml) {
-                report.warn_diagnostics(&[]);
-            }
             print_contracts(&contracts, format)?;
         }
     }

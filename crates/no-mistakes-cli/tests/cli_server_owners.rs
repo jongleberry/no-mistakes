@@ -243,11 +243,15 @@ fn express_partial_paths_keep_readable_routes_and_contract_diagnostics() {
     let human = run("human");
     assert!(human.status.success());
     let stderr = String::from_utf8(human.stderr).unwrap();
+    let json_stderr = String::from_utf8(json.stderr).unwrap();
     for warning in report.diagnostics {
-        assert!(stderr.contains(&format!(
+        let expected = format!(
             "warning: {}:{}: {}",
             warning.file, warning.line, warning.message
-        )));
+        );
+        for stream in [&stderr, &json_stderr] {
+            assert_eq!(stream.lines().filter(|line| *line == expected).count(), 1);
+        }
     }
 }
 

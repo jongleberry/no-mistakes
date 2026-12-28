@@ -409,7 +409,19 @@ fn curl_exec_send_scope_depends_on_stdout_but_downloads_do_not() {
     let root = rules_path(RULE, "fixture", "exec-forms");
     let report = assert_saved_fixture_report(
         "curl_exec_forms",
-        &[("forms", root.clone(), root.join(".no-mistakes.yml"))],
+        &[
+            ("forms", root.clone(), root.join(".no-mistakes.yml")),
+            (
+                "ignore",
+                root.clone(),
+                rules_path(RULE, "configs", "exec-ignore.yml"),
+            ),
+            (
+                "report",
+                root,
+                rules_path(RULE, "configs", "exec-report.yml"),
+            ),
+        ],
         &[],
         &[],
     );
@@ -417,5 +429,18 @@ fn curl_exec_send_scope_depends_on_stdout_but_downloads_do_not() {
     let expected = [
         8, 9, 14, 18, 19, 23, 24, 28, 29, 34, 39, 44, 49, 54, 59, 64, 69,
     ];
-    assert_finding_locations(&report["forms"], &expected.map(|line| (file, line)));
+    let workflow = ".github/workflows/branches.yml";
+    let mut expected = expected.map(|line| (file, line)).to_vec();
+    expected.extend([8, 20, 48].map(|line| (workflow, line)));
+    assert_finding_locations(&report["forms"], &expected);
+    assert_finding_locations(&report["ignore"], &expected);
+    let mut lines = report["report"]["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|finding| finding["file"] == workflow)
+        .map(|finding| finding["line"].as_u64().unwrap())
+        .collect::<Vec<_>>();
+    lines.sort_unstable();
+    assert_eq!(lines, [8, 16, 20, 24, 28, 32, 36, 40, 48]);
 }

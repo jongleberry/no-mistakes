@@ -9,10 +9,24 @@ fn command_name(words: &[Word]) -> Option<&Word> {
         .find(|word| !word.header && !is_assignment(&word.text))
 }
 
-pub(super) fn conditional(node: Node<'_>) -> bool {
-    std::iter::successors(node.parent(), Node::parent)
-        .take_while(|parent| parent.kind() != "function_definition")
-        .any(|parent| parent.kind() == "if_statement")
+pub(super) fn conditional(mut node: Node<'_>) -> bool {
+    while let Some(parent) = node.parent() {
+        match parent.kind() {
+            "function_definition" => break,
+            "case_item" | "do_group" | "elif_clause" | "else_clause" => return true,
+            // Only the right operand of && or || can be skipped.
+            "list" if parent.named_child(0) != Some(node) => return true,
+            "if_statement"
+                if !parent
+                    .children_by_field_name("condition", &mut parent.walk())
+                    .any(|child| child == node) =>
+            {
+                return true
+            }
+            _ => node = parent,
+        }
+    }
+    false
 }
 
 fn unresolved(name: &Word) -> bool {

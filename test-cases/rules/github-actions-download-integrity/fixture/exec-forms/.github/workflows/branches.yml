@@ -1,0 +1,48 @@
+name: Redirect conditions
+on: push
+jobs:
+  redirects:
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - run: |
+          (exec >out; curl -d x https://example.com/in); curl -d x https://example.com/out
+      - shell: bash
+        run: |
+          case $m in
+            a) save() { exec >out; } ;;
+            *) save() { :; } ;;
+          esac
+          save
+          curl -d x https://example.com/case
+      - shell: bash
+        run: |
+          if exec >out; then :; fi
+          curl -d x https://example.com/condition
+      - shell: bash
+        run: |
+          if test -n "$flag"; then :; elif exec >out; then :; fi
+          curl -d x https://example.com/elif
+      - shell: bash
+        run: |
+          test -n "$flag" && exec >out
+          curl -d x https://example.com/and
+      - shell: bash
+        run: |
+          test -n "$flag" || exec >out
+          curl -d x https://example.com/or
+      - shell: bash
+        run: |
+          for item in "$@"; do exec >out; done
+          curl -d x https://example.com/loop
+      - shell: bash
+        run: |
+          exec $cmd >out
+          curl -d x https://example.com/empty
+      - shell: bash
+        run: |
+          exec "$cmd" >out
+          curl -d x https://example.com/quoted
+      - shell: bash
+        run: |
+          exec >out && echo ok
+          curl -d x https://example.com/left

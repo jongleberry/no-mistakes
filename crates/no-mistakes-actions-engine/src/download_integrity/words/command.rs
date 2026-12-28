@@ -33,8 +33,15 @@ impl Redirect {
     pub(super) fn exec(words: &[Word]) -> Self {
         match words {
             [name] if name.text == "exec" => Self::Definite,
-            // With no positional arguments "$@" disappears, leaving a bare exec.
-            [name, args] if name.text == "exec" && matches!(args.text.as_str(), "$@" | "${@}") => {
+            // An unquoted parameter can disappear entirely, as can quoted "$@".
+            [name, args @ ..]
+                if name.text == "exec"
+                    && args.iter().all(|arg| {
+                        matches!(arg.text.as_str(), "$@" | "${@}")
+                            || arg.expansion_may_split
+                                && arg.parameter_expansions.contains(&(0, arg.text.len()))
+                    }) =>
+            {
                 Self::Possible
             }
             _ => Self::None,

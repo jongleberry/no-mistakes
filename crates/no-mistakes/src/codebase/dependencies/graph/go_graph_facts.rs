@@ -18,12 +18,17 @@ impl DepGraph {
     pub fn in_go_main_package(&self, file: &Path) -> bool {
         self.go.main_package.contains(file)
     }
+
+    #[doc(hidden)]
+    pub fn go_only_shares_folder(&self, file: &Path, target: &Path) -> bool {
+        self.go.only_shares_folder(file, target)
+    }
 }
 
 impl GoGraphFacts {
     /// Whether `file` and `target` share a folder and nothing in `file` names
     /// `target`. Running in the same package does not make it a subject.
-    pub(crate) fn only_shares_folder(&self, file: &Path, target: &Path) -> bool {
+    fn only_shares_folder(&self, file: &Path, target: &Path) -> bool {
         file.parent() == target.parent()
             && self
                 .subjects

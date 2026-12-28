@@ -16,6 +16,8 @@ use anyhow::Result;
 use std::path::Path;
 
 mod execution;
+#[cfg(feature = "test-support")]
+pub(crate) use execution::graph_rule_findings_with_session;
 pub use execution::partial_graph_plan;
 pub use execution::GraphRuleRequest;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

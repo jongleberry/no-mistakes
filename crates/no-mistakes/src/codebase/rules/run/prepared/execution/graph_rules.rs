@@ -5,7 +5,8 @@ use super::{
     FORBIDDEN_DEPENDENCIES, REQUIRED_ENTRYPOINT_REACHABILITY, UNCONSTRUCTED_ERROR_CLASS,
 };
 use crate::codebase::rules::entrypoint_effect_barrier;
-use crate::codebase::rules::test_correspondence::{self, Baselines};
+use crate::codebase::rules::rule_set::CorrespondenceBaselines;
+use crate::codebase::rules::test_correspondence;
 use crate::codebase::rules::test_no_live_repository_scan::Resolution;
 
 mod correspondence;
@@ -29,12 +30,12 @@ use std::sync::OnceLock;
 
 pub use request::GraphRuleRequest;
 
-pub(super) fn graph_rule_findings_with_session(
+pub(crate) fn graph_rule_findings_with_session(
     request: GraphRuleRequest<'_>,
     session: Option<&crate::codebase::analysis_session::AnalysisSession>,
 ) -> Result<no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics> {
     let mut output = no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics::default();
-    let mut correspondence_baselines = Baselines::default();
+    let mut correspondence_baselines: Option<Box<dyn CorrespondenceBaselines>> = None;
     let mut audit_baselines = true;
     // Built by the first rule that needs it, then lent to the others.
     let projection = OnceLock::new();
@@ -111,9 +112,11 @@ pub(super) fn graph_rule_findings_with_session(
         )?;
     }
     if audit_baselines {
-        output
-            .findings
-            .extend(correspondence_baselines.unused(&request.config.unused_allow_policies));
+        if let Some(baselines) = &mut correspondence_baselines {
+            output
+                .findings
+                .extend(baselines.unused(&request.config.unused_allow_policies));
+        }
     }
     Ok(output)
 }
@@ -121,7 +124,7 @@ pub(super) fn graph_rule_findings_with_session(
 fn collect_application(
     request: &GraphRuleRequest<'_>,
     session: Option<&crate::codebase::analysis_session::AnalysisSession>,
-    correspondence_baselines: &mut Baselines,
+    correspondence_baselines: &mut Option<Box<dyn CorrespondenceBaselines>>,
     output: &mut no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics,
     projection: &OnceLock<ProjectedGraph>,
 ) -> Result<()> {
@@ -187,8 +190,6 @@ pub(super) fn collect_diagnostics_rule(
     Ok(())
 }
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod correspondence_baseline_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod postgres_identifier_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

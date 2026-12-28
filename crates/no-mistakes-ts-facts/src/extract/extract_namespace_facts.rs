@@ -33,7 +33,8 @@ pub struct NamespaceSite {
 
 type LoaderForward = (Option<String>, Option<(String, Option<String>)>);
 
-/// A non-literal `require(...)` call whose callee is not a proven non-loader.
+/// A non-literal call to `require`, a `.require` member, or another proven
+/// loader binding such as a `createRequire` result. Proven non-loaders are excluded.
 /// `shapes`: `(true, s)` exact string, `(false, p)` dynamic string with prefix `p`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DynamicRequireTarget {
@@ -124,7 +125,7 @@ pub struct NamespaceFacts {
     pub non_loader_require_offsets: Vec<u32>,
     /// Byte offsets of `require` callees statically proven to be module loaders (e.g. `module.require`, `createRequire` bindings/properties).
     pub proven_loader_require_offsets: Vec<u32>,
-    /// Non-literal `require(...)` calls whose callee is not proven non-loader.
+    /// Non-literal module loads collected as [`DynamicRequireTarget`]s.
     pub dynamic_require_targets: Vec<DynamicRequireTarget>,
     /// Classes in an ambient declaration or in a module block that is not a
     /// tracked namespace: `declare class`, `declare module`, `declare global`.

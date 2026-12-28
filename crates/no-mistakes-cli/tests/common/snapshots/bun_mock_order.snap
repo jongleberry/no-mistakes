@@ -1,0 +1,472 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+assertion_line: 156
+---
+{
+  "order": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "barrel-loader.ts",
+          "import": "./barrel-dep",
+          "line": 1,
+          "message": "dynamic import dependency `barrel-dep.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const load = () => import(\"./barrel-dep\");",
+          "target": "barrel-dep.ts"
+        },
+        {
+          "file": "collection-lazy.ts",
+          "import": "./collection-dep",
+          "line": 1,
+          "message": "dynamic import dependency `collection-dep.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const load = () => import(\"./collection-dep\");",
+          "target": "collection-dep.ts"
+        },
+        {
+          "file": "exits.test.ts",
+          "line": 22,
+          "message": "exits.test.ts:22: cannot prove Bun mock.module runs before this import. Register unconditionally before loading.",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import(\"loop-dep\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "exits.test.ts",
+          "line": 27,
+          "message": "exits.test.ts:27: cannot prove Bun mock.module runs before this import. Register unconditionally before loading.",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import(\"catch-dep\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "exits.test.ts",
+          "line": 35,
+          "message": "exits.test.ts:35: cannot prove Bun mock.module runs before this import. Register unconditionally before loading.",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import(\"label-dep\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "exits.test.ts",
+          "line": 7,
+          "message": "exits.test.ts:7: cannot prove Bun mock.module runs before this import. Register unconditionally before loading.",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import(\"switch-dep\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "guard-lazy.ts",
+          "line": 1,
+          "message": "guard-lazy.ts:1: cannot prove Bun mock.module runs before this import. Register unconditionally before loading.",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const load = () => import(\"./guard-dep\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "iife-lazy.ts",
+          "import": "./iife-dep",
+          "line": 1,
+          "message": "dynamic import dependency `iife-dep.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const unused = () => import(\"./iife-dep\"); void (async () => { await import(\"./iife-dep\"); })();",
+          "target": "iife-dep.ts"
+        },
+        {
+          "file": "init-lazy.ts",
+          "import": "./init-dep",
+          "line": 1,
+          "message": "dynamic import dependency `init-dep.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "function start() { return import(\"./init-dep\"); }",
+          "target": "init-dep.ts"
+        },
+        {
+          "file": "late-lazy.ts",
+          "import": "./late-dep",
+          "line": 1,
+          "message": "dynamic import dependency `late-dep.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const load = () => import(\"./late-dep\");",
+          "target": "late-dep.ts"
+        },
+        {
+          "file": "module-lazy.ts",
+          "import": "./module-dep",
+          "line": 1,
+          "message": "dynamic import dependency `module-dep.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const load = () => import(\"./module-dep\");",
+          "target": "module-dep.ts"
+        },
+        {
+          "file": "nested-hooks.test.ts",
+          "import": "later-each",
+          "line": 9,
+          "message": "dynamic import dependency `later-each` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import(\"later-each\");"
+        },
+        {
+          "file": "nested-hooks.test.ts",
+          "import": "parent-each",
+          "line": 5,
+          "message": "dynamic import dependency `parent-each` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import(\"parent-each\");"
+        },
+        {
+          "file": "optional-lazy.ts",
+          "line": 1,
+          "message": "optional-lazy.ts:1: cannot prove Bun mock.module runs before this import. Register unconditionally before loading.",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const load = () => import(\"./optional-dep\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "returned-lazy.ts",
+          "line": 1,
+          "message": "returned-lazy.ts:1: cannot prove Bun mock.module runs before this import. Register unconditionally before loading.",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const load = () => import(\"./returned-dep\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "uncertain.test.ts",
+          "import": "unrelated",
+          "line": 17,
+          "message": "dynamic import dependency `unrelated` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import(\"unrelated\");"
+        },
+        {
+          "file": "uncertain.test.ts",
+          "line": 13,
+          "message": "uncertain.test.ts:13: cannot prove Bun mock.module runs before this import. Register unconditionally before loading.",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import(\"detached\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "uncertain.test.ts",
+          "line": 14,
+          "message": "uncertain.test.ts:14: cannot prove Bun mock.module runs before this import. Register unconditionally before loading.",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import(\"guarded\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "uncertain.test.ts",
+          "line": 16,
+          "message": "uncertain.test.ts:16: cannot prove Bun mock.module runs before this import. Register unconditionally before loading.",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import(\"attempt\");",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "static_async_order": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "lazy.ts",
+          "line": 1,
+          "message": "lazy.ts:1: cannot prove Bun mock.module runs before this import. Register unconditionally before loading.",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const load = () => import(\"./dep\");",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "static_await": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "lazy.ts",
+          "import": "./dep",
+          "line": 1,
+          "message": "dynamic import dependency `dep.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const load = () => import(\"./dep\");",
+          "target": "dep.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "static_indirect_call": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "lazy.ts",
+          "import": "./dep",
+          "line": 1,
+          "message": "dynamic import dependency `dep.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const load = () => import(\"./dep\");",
+          "target": "dep.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "static_late_call": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "static_module": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "lazy.ts",
+          "import": "./dep",
+          "line": 1,
+          "message": "dynamic import dependency `dep.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const load = () => import(\"./dep\");",
+          "target": "dep.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "static_named": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "lazy.ts",
+          "import": "./dep",
+          "line": 1,
+          "message": "dynamic import dependency `dep.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const load = () => import(\"./dep\");",
+          "target": "dep.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "static_never_called": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "static_preload": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "static_reexport": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "lazy.ts",
+          "import": "./dep",
+          "line": 1,
+          "message": "dynamic import dependency `dep.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const load = () => import(\"./dep\");",
+          "target": "dep.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "static_side_effect": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "lazy.ts",
+          "import": "./dep",
+          "line": 1,
+          "message": "dynamic import dependency `dep.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const load = () => import(\"./dep\");",
+          "target": "dep.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "static_unrelated_call": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "static_wrapper": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "lazy.ts",
+          "import": "./dep",
+          "line": 1,
+          "message": "dynamic import dependency `dep.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "const load = () => import(\"./dep\");",
+          "target": "dep.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

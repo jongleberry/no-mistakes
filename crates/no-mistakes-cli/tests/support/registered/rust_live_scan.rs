@@ -132,3 +132,67 @@ fn deferred_rust_live_scan_deduplicates_overlapping_applications() {
     );
     assert_eq!(store.rust_parse_count(), 2);
 }
+
+#[test]
+fn unprepared_rust_scan_re_parses_selected_files() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/test-no-live-repository-scan/rust/shared")
+        .canonicalize()
+        .unwrap();
+    let config = no_mistakes_core::config::v2::load_v2_config(&root, None).unwrap();
+    let snapshot = no_mistakes_core::codebase::ts_source::VisiblePathSnapshot::new(&root);
+    let files = snapshot.paths_for(&root);
+    let fresh_sources = snapshot.source_store_for(&root);
+    let output = no_mistakes_core::codebase::rules::test_no_live_repository_scan::check_rust(
+        &root,
+        &config,
+        &files,
+        &fresh_sources,
+        false,
+    )
+    .unwrap();
+    assert_eq!(output.findings.len(), 2);
+    assert_eq!(fresh_sources.rust_parse_count(), 2);
+}
+
+#[test]
+fn shared_rust_syntax_preserves_scope_and_parse_failures() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/test-no-live-repository-scan/rust/shared")
+        .canonicalize()
+        .unwrap();
+    let config = no_mistakes_core::config::v2::load_v2_config(&root, None).unwrap();
+    let snapshot = no_mistakes_core::codebase::ts_source::VisiblePathSnapshot::new(&root);
+    let files = snapshot.paths_for(&root);
+    let sources = snapshot.source_store_for(&root);
+    no_mistakes_core::codebase::rules::test_no_live_repository_scan::prepare_rust_scans(
+        &root, &config, &files, &sources,
+    )
+    .unwrap();
+    let key = &config.rules[0].options;
+    for (name, valid, selected) in [
+        ("lib.rs", true, true),
+        ("broken.rs", false, true),
+        ("excluded.rs", true, false),
+    ] {
+        let file = root.join("src").join(name);
+        assert!(sources.rust_scan_output(&root, &file, key).is_none());
+        let parsed =
+            no_mistakes_core::codebase::dependencies::graph::rust_test_facts::parse_rust_for_test(
+                &file, &sources,
+            );
+        assert_eq!(parsed, valid);
+        assert_eq!(
+            sources.rust_scan_output(&root, &file, key).is_some(),
+            selected
+        );
+    }
+    assert_eq!(sources.rust_parse_count(), 3);
+    let output = no_mistakes_core::codebase::rules::test_no_live_repository_scan::check_rust(
+        &root, &config, &files, &sources, false,
+    )
+    .unwrap();
+    assert_eq!(output.findings.len(), 2);
+    assert!(output.findings.iter().all(|f| f.file != "src/excluded.rs"));
+    assert_eq!(sources.rust_parse_count(), 3);
+}

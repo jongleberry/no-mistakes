@@ -1,0 +1,52 @@
+rules:
+  - name: State values
+    rule: finite-set-consistency
+    scope: repository
+    options:
+      sets:
+        - {name: expected, file: types.mts, kind: ts-literal-union, target: State, minSize: 2}
+        - {name: Ticket, file: types.mts, kind: ts-literal-union, target: Ticket, property: state, minSize: 2}
+        - {name: Broad, file: types.mts, kind: ts-literal-union, target: Broad, property: state, ignoreNull: true, minSize: 2}
+        - {name: Unknown, file: types.mts, kind: ts-literal-union, target: Unknown, property: state, ignoreNull: true, minSize: 2}
+        - {name: Empty, file: types.mts, kind: ts-literal-union, target: Empty, property: state, ignoreNull: true, minSize: 2}
+        - {name: Conflict, file: types.mts, kind: ts-literal-union, target: Conflict, property: state, minSize: 2}
+        - {name: Duplicate, file: types.mts, kind: ts-literal-union, target: Duplicate, property: state, minSize: 2}
+        - {name: Opaque, file: types.mts, kind: ts-literal-union, target: Opaque, property: state, minSize: 2}
+        - {name: Choice, file: types.mts, kind: ts-literal-union, target: Choice, property: state, minSize: 2}
+        - {name: Container, file: types.mts, kind: ts-literal-union, target: Container, property: tickets.state, minSize: 2}
+        - {name: Ambiguous, file: types.mts, kind: ts-literal-union, target: Ambiguous, property: state, variant: {property: kind, value: issue}, minSize: 2}
+        - {name: Uncertain, file: types.mts, kind: ts-literal-union, target: Uncertain, property: state, variant: {property: kind, value: issue}, minSize: 2}
+        - {name: Loop, file: types.mts, kind: ts-literal-union, target: Loop, property: state}
+        - {name: Shadow, file: types.mts, kind: ts-literal-union, target: Shadow, property: state}
+        - {name: Indexed, file: types.mts, kind: ts-literal-union, target: Indexed, property: state}
+        - {name: Qualified, file: types.mts, kind: ts-literal-union, target: Qualified, property: state}
+        - {name: Generic, file: types.mts, kind: ts-literal-union, target: Generic, property: state}
+        - {name: Tagless, file: types.mts, kind: ts-literal-union, target: Tagless, property: state, variant: {property: kind, value: issue}}
+        - {name: MissingTag, file: types.mts, kind: ts-literal-union, target: MissingTag, property: state, variant: {property: kind, value: issue}}
+        - {name: Misplaced, file: types.mts, kind: ts-literal-union, target: Misplaced, property: state, variant: {property: kind, value: issue}}
+        - {name: Wrong, file: types.mts, kind: ts-literal-union, target: Wrong, property: "state.[].value"}
+        - {name: noStep, file: types.mts, kind: ts-literal-union, target: Container, property: tickets}
+        - {name: optedIn, file: types.mts, kind: ts-literal-union, target: Ticket, property: state, ignoreNull: true}
+      comparisons:
+        - {left: Ticket, right: expected}
+        - {left: Broad, right: expected}
+        - {left: Unknown, right: expected}
+        - {left: Empty, right: expected}
+        - {left: Conflict, right: expected}
+        - {left: Duplicate, right: expected}
+        - {left: Opaque, right: expected}
+        - {left: Choice, right: expected}
+        - {left: Container, right: expected}
+        - {left: Ambiguous, right: expected}
+        - {left: Uncertain, right: expected}
+        - {left: Loop, right: expected}
+        - {left: Shadow, right: expected}
+        - {left: Indexed, right: expected}
+        - {left: Qualified, right: expected}
+        - {left: Generic, right: expected}
+        - {left: Tagless, right: expected}
+        - {left: MissingTag, right: expected}
+        - {left: Misplaced, right: expected}
+        - {left: Wrong, right: expected}
+        - {left: noStep, right: expected}
+        - {left: optedIn, right: expected}

@@ -1,0 +1,15 @@
+effort: max
+rules:
+  - rule: postgres-no-offset
+    scope: repository
+    options:
+      sqlInclude: ["*.sql"]
+      include: ["*.rs"]
+      importSpecifier: sqlx
+      executorNames: [query]
+  - rule: postgres-require-query-annotation
+    scope: repository
+    options:
+      include: ["*.rs"]
+      importSpecifier: sqlx
+      executorNames: [query]

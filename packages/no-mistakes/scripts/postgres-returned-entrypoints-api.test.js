@@ -149,3 +149,31 @@ test("a shadowed String.raw cannot prove a returned SQL field", { skip: !compile
     assert.equal(rows[0].complete, false);
   }
 });
+
+test("destructured calls expose only proven array lengths", { skip: !compiled }, async () => {
+  const { extractExecutedPostgresSql } = require("../index.js");
+  const rows = await extractExecutedPostgresSql({
+    sources: [source("destructured-length.ts")],
+    importSpecifier: "db",
+    executorNames: ["read"],
+    resolveImports: true,
+  });
+  const opaque = "opaque-executor-operand-effect";
+  assert.deepEqual(
+    rows.map(({ line, sqlText, complete, incompleteReason }) => [
+      line,
+      sqlText,
+      complete,
+      incompleteReason,
+    ]),
+    [
+      [23, "SELECT id FROM zinnia LIMIT 2", true, null],
+      [27, "SELECT id FROM lupine LIMIT 0", true, null],
+      [31, null, false, opaque],
+      [35, null, false, opaque],
+      [39, null, false, opaque],
+      [43, null, false, opaque],
+      [52, null, false, opaque],
+    ],
+  );
+});

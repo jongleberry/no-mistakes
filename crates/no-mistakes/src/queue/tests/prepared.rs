@@ -96,7 +96,7 @@ fn aggregate_queue_check_reports_selected_parse_failures_without_negative_findin
         (files.to_vec(), Vec::new()),
         plan,
         None,
-        sources,
+        sources.clone(),
     );
     let broken = root.join("src/broken.ts");
     let unrelated = root.join("src/unrelated.ts");
@@ -117,14 +117,10 @@ fn aggregate_queue_check_reports_selected_parse_failures_without_negative_findin
 
     let analyze = |config: &crate::config::v2::NoMistakesConfig,
                    session: &crate::codebase::analysis_session::AnalysisSession| {
-        analyze_project_with_prepared_facts_and_catalog_and_session(
-            &root,
-            &catalog,
-            config,
-            &[],
-            &facts,
-            session,
+        crate::queue::analyze_project_with_prepared_facts_and_catalog_and_session_for_check(
+            &root, &catalog, config, &facts, session, &sources,
         )
+        .map(|(report, _)| report)
     };
 
     assert!(analyze(&config, &session).is_err());

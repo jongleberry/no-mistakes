@@ -10,7 +10,8 @@ use std::sync::Arc;
 pub struct TestBodySelection {
     pub paths: Arc<BTreeSet<PathBuf>>,
     applications: Vec<ApplicationSelection>,
-    pub(super) nested: BTreeSet<PathBuf>,
+    #[doc(hidden)]
+    pub nested: BTreeSet<PathBuf>,
 }
 
 // analyzeProject resolves runtime analysis settings between preparation and
@@ -36,7 +37,7 @@ impl ApplicationSelection {
 
 pub(super) fn is_duplicate_body_source(path: &Path) -> bool {
     super::super::complexity::is_ts_source(path)
-        || no_mistakes_rules_testing::test_no_duplicate_bodies::native::is_native_test_source(path)
+        || no_mistakes_testing_engine::test_no_duplicate_bodies::is_native_test_source(path)
 }
 
 impl TestBodySelection {
@@ -103,7 +104,7 @@ impl TestBodySelection {
         }))
     }
 
-    pub(in crate::codebase::rules) fn paths_for(&self, rule: &RuleDef) -> Option<&[PathBuf]> {
+    pub fn paths_for(&self, rule: &RuleDef) -> Option<&[PathBuf]> {
         self.applications
             .iter()
             .find(|application| application.matches(rule))
@@ -123,7 +124,7 @@ impl TestBodySelection {
     }
 }
 
-pub(in crate::codebase::rules) enum Purpose<'a> {
+pub enum Purpose<'a> {
     Execute(&'a mut BTreeSet<PathBuf>),
     Audit,
 }
@@ -136,7 +137,7 @@ pub(in crate::codebase::rules) fn validate_include(rule: &RuleDef) -> Result<()>
     Ok(())
 }
 
-pub(in crate::codebase::rules) fn selected(
+pub fn selected(
     root: &Path,
     config: &NoMistakesConfig,
     rule: &RuleDef,

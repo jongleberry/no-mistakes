@@ -59,7 +59,8 @@ pub(super) fn resolve(
                 affected_files.insert(relative_string(root, path));
                 omitted.extend(child.plugin_receiver.iter().map(|key| (path.to_owned(), key.clone())));
             }
-            let skipped = sibling || is_hook(path) || enabled == Some(false);
+            let skipped = sibling || is_hook(path) || enabled == Some(false)
+                || prefix::unsupported_extension(path, load);
             let prefix = load
                 .options
                 .as_ref()

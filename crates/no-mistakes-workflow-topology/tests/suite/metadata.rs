@@ -260,3 +260,34 @@ fn unlocated_merges_keep_explicit_calls_and_withhold_unknown_contracts() {
         .iter()
         .any(|diagnostic| { diagnostic.code == DiagnosticCode::NonCallableWorkflow }));
 }
+
+#[test]
+fn self_references_keep_authored_targets_and_report_missing_workflows() {
+    let root = super::fixture("self-missing");
+    let graph: serde_json::Value = serde_json::from_str(&super::render(&root, &[])).unwrap();
+    let calls = graph["edges"].as_array().unwrap();
+    for prefix in ["./", "$/"] {
+        let path = ".github/workflows/missing.yml";
+        let edge = calls
+            .iter()
+            .find(|e| e["target"] == format!("{prefix}{path}"))
+            .unwrap();
+        assert_eq!(edge["local"], true);
+        assert_eq!(edge["to"], path);
+    }
+    let invalid = calls
+        .iter()
+        .find(|e| e["target"] == "$/.github/workflows/other.yml@main")
+        .unwrap();
+    assert_eq!(invalid["local"], false);
+    assert!(invalid.get("to").is_none());
+    assert_eq!(
+        graph["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|d| d["code"] == "missing-local-workflow")
+            .count(),
+        2
+    );
+}

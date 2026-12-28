@@ -148,3 +148,29 @@ fn executor_receiver_effects_cannot_certify_exported_builders() {
         }
     }
 }
+
+#[test]
+fn destructured_array_lengths_require_a_proven_shape() {
+    let rows = extract_with_options(
+        "destructured-length.ts",
+        &EmbeddedSqlOptions::configured("db", &["read".into()]),
+    );
+    assert_eq!(rows.len(), 7, "{rows:?}");
+    for row in rows {
+        let expected = match row.line {
+            23 => Some("SELECT id FROM zinnia LIMIT 2"),
+            27 => Some("SELECT id FROM lupine LIMIT 0"),
+            31 | 35 | 39 | 43 | 52 => None,
+            _ => panic!("unexpected query: {row:?}"),
+        };
+        assert_eq!(row.sql_text.as_deref(), expected, "{row:?}");
+        assert_eq!(row.complete, expected.is_some(), "{row:?}");
+        assert_eq!(
+            row.incomplete_reason.as_deref(),
+            expected
+                .is_none()
+                .then_some("opaque-executor-operand-effect"),
+            "{row:?}"
+        );
+    }
+}

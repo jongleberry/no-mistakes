@@ -3,8 +3,12 @@
 mod ci_path_coverage;
 mod correspondence;
 mod coverage_patch;
+mod duplicate_bodies;
+mod dynamic_imports;
+mod live_scan;
 mod policy;
 mod reliability;
+mod skips;
 
 use no_mistakes_core::codebase::rules::allow_audit::ExceptionAudit;
 use no_mistakes_core::codebase::rules::rule_set::{
@@ -105,6 +109,10 @@ pub(crate) static RULES: TestingRules = TestingRules {
             dep_pins::scan_with_sources(root, &opts, files, sources)
         },
     },
+    test_no_duplicate_bodies: duplicate_bodies::RULE,
+    test_no_live_repository_scan: live_scan::RULE,
+    test_no_skips: skips::RULE,
+    test_no_unmocked_dynamic_imports: dynamic_imports::RULE,
     test_reliability: reliability::RULE,
     vitest_ci_path_coverage: ci_path_coverage::RULE,
     vitest_project_mapping: VitestProjectMappingRule {

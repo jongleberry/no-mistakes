@@ -49,3 +49,36 @@ fn indexed_traversal_expands_colliding_jobs_reached_transitively() {
         .collect::<Vec<_>>();
     assert_eq!(queue_order, ["alpha", "beta"]);
 }
+
+#[test]
+fn cycle_location_and_whole_queue_report_are_stable_across_thread_counts() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/queue/cycle-anchors");
+    let mut baseline = None;
+    for threads in [1, 2, 4, 2, 1, 4] {
+        let pool = rayon::ThreadPoolBuilder::new()
+            .num_threads(threads)
+            .build()
+            .unwrap();
+        let report = pool.install(|| analyze_project(&root, None, &[]).unwrap());
+        let cycles = report
+            .check
+            .iter()
+            .filter(|finding| finding.kind == "queue-cycle")
+            .map(|finding| (finding.file.as_str(), finding.line))
+            .collect::<Vec<_>>();
+        // The worker on line 4 sends to a sink, outside the alpha -> beta cycle.
+        assert_eq!(cycles, [("a.ts", 5)]);
+        assert!(!report.edges.is_empty());
+        assert!(!report.diagnostics.is_empty());
+        assert!(report
+            .check
+            .iter()
+            .any(|finding| finding.kind == "unmatched-producer"));
+        let actual = serde_json::to_value(report).unwrap();
+        assert_eq!(
+            &actual,
+            baseline.get_or_insert_with(|| actual.clone()),
+            "{threads} threads"
+        );
+    }
+}

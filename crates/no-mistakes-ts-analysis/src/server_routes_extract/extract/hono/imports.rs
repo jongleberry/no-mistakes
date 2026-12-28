@@ -3,8 +3,8 @@ use super::builders::{lookup, Callable};
 use super::{HonoState, ServerRouteVisitor};
 use crate::server_routes_extract::model::HonoExport;
 use oxc_ast::ast::{
-    ExportDefaultDeclarationKind, Expression, ImportDeclarationSpecifier, ImportOrExportKind,
-    Program, Statement,
+    Argument, CallExpression, ExportDefaultDeclarationKind, Expression, ImportDeclarationSpecifier,
+    ImportOrExportKind, Program, Statement,
 };
 
 impl HonoState {
@@ -160,8 +160,6 @@ impl ServerRouteVisitor<'_> {
         self.facts.hono_exports.insert("default".into(), value);
     }
 }
-
-use oxc_ast::ast::{Argument, CallExpression};
 
 impl ServerRouteVisitor<'_> {
     pub(in crate::server_routes_extract::extract) fn path_builder(

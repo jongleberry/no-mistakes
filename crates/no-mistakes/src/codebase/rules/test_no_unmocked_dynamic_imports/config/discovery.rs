@@ -1,21 +1,18 @@
 mod visible;
 
-pub(crate) use crate::codebase::testing_analysis::matcher_properties::{
-    extract_property_strings, extract_test_regexes,
+pub use no_mistakes_testing_engine::test_no_unmocked_dynamic_imports::matcher_properties::{
+    build_regexes, extract_property_strings, extract_test_property_strings, extract_test_regexes,
 };
-pub(crate) use crate::codebase::testing_analysis::runner_filter::build_globset;
+pub use no_mistakes_testing_engine::test_no_unmocked_dynamic_imports::runner_filter::build_globset;
 
 use std::path::PathBuf;
 
-pub(super) use visible::{config_files_from_visible, runner_config_files_from_visible};
+pub use visible::{config_files_from_visible, runner_config_files_from_visible};
 
-pub(super) use no_mistakes_rules_testing::test_no_unmocked_dynamic_imports::matcher_properties::{
-    build_regexes, extract_test_property_strings,
-};
-pub(super) use no_mistakes_rules_testing::test_no_unmocked_dynamic_imports::setups::Runner;
-pub(super) struct ConfigFile {
+pub use no_mistakes_testing_engine::test_no_unmocked_dynamic_imports::runner::Runner;
+pub struct ConfigFile {
     pub path: PathBuf,
-    pub(super) runner: Runner,
+    pub runner: Runner,
 }
 
 impl ConfigFile {
@@ -42,6 +39,3 @@ impl ConfigFile {
         }
     }
 }
-
-#[cfg(test)]
-mod tests;

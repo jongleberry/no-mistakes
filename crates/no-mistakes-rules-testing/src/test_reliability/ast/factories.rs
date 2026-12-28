@@ -6,7 +6,8 @@ use super::{
 use crate::test_reliability::ConfigExport;
 use no_mistakes_ts_facts::ast::module_export_name;
 use oxc_ast::ast::{
-    Declaration, ExportDefaultDeclarationKind, Expression, ModuleExportName, Program, Statement,
+    Declaration, ExportDefaultDeclarationKind, Expression, Function, ModuleExportName, Program,
+    Statement,
 };
 use oxc_span::Span;
 use std::sync::Arc;
@@ -19,7 +20,7 @@ impl<'ast> Collector<'_, 'ast> {
                 Statement::ExportDeclaration(export) => match &export.declaration {
                     Declaration::FunctionDeclaration(function) => {
                         let name = function.name().map_or("", |name| name.as_str());
-                        self.factory(name, Some(LocalFunction::Function(function)), None, false);
+                        self.declared_factory(name, function);
                     }
                     Declaration::VariableDeclaration(declaration) => {
                         for binding in &declaration.declarations {
@@ -30,17 +31,16 @@ impl<'ast> Collector<'_, 'ast> {
                             else {
                                 continue;
                             };
+                            let function = self.local_function(init);
+                            // Passing a const function to another call can change its
+                            // properties, but cannot replace its body.
                             let changed = !declaration.kind.is_const()
-                                || id
-                                    .symbol_id
-                                    .get()
-                                    .is_some_and(|symbol| self.is_symbol_changed(symbol));
-                            self.factory(
-                                id.name.as_str(),
-                                self.local_function(init),
-                                Some(init),
-                                changed,
-                            );
+                                || function.is_none()
+                                    && id
+                                        .symbol_id
+                                        .get()
+                                        .is_some_and(|symbol| self.is_symbol_changed(symbol));
+                            self.factory(id.name.as_str(), function, Some(init), changed);
                         }
                     }
                     _ => {}
@@ -49,8 +49,7 @@ impl<'ast> Collector<'_, 'ast> {
                     if let ExportDefaultDeclarationKind::FunctionDeclaration(function) =
                         &export.declaration
                     {
-                        let function = LocalFunction::Function(function);
-                        self.factory("default", Some(function), None, false);
+                        self.declared_factory("default", function);
                     } else if let Some(expression) = export.declaration.as_expression() {
                         self.factory(
                             "default",
@@ -64,13 +63,16 @@ impl<'ast> Collector<'_, 'ast> {
                     for specifier in &export.specifiers {
                         if let ModuleExportName::IdentifierReference(local) = &specifier.local {
                             let name = module_export_name(&specifier.exported);
+                            let function = self.named_function(local);
                             self.factory(
                                 &name,
-                                self.named_function(local),
+                                function,
                                 self.bindings.constant_initializer(local),
-                                self.bindings
-                                    .symbol(local)
-                                    .is_some_and(|symbol| self.is_symbol_changed(symbol)),
+                                function.is_none()
+                                    && self
+                                        .bindings
+                                        .symbol(local)
+                                        .is_some_and(|symbol| self.is_symbol_changed(symbol)),
                             );
                         }
                     }
@@ -81,6 +83,15 @@ impl<'ast> Collector<'_, 'ast> {
         for location in &mut self.locations[start..] {
             location.origin = Origin::PlaywrightFactory;
         }
+    }
+
+    fn declared_factory(&mut self, name: &str, function: &'ast Function<'ast>) {
+        let changed = function
+            .id
+            .as_ref()
+            .and_then(|id| id.symbol_id.get())
+            .is_some_and(|id| self.bindings.semantic.scoping().symbol_is_mutated(id));
+        self.factory(name, Some(LocalFunction::Function(function)), None, changed);
     }
 
     /// Preserve standalone Playwright factory checks. Defer opaque parts and
@@ -94,20 +105,18 @@ impl<'ast> Collector<'_, 'ast> {
     ) {
         for runner in [Runner::Playwright, Runner::Vitest] {
             let vitest = runner == Runner::Vitest;
-            let (configs, expression) = if let Some(value) = value.filter(|_| changed) {
-                (Configs::unread(value), None)
-            } else if let Some(function) = function {
-                (
+            let (configs, expression) = match (function, value, changed) {
+                (Some(function), _, true) => (function.unread_configs(), None),
+                (Some(function), _, false) => (
                     self.returned_configs(function, runner),
                     function.single_return(),
-                )
-            } else if let Some(value) = value {
-                (
+                ),
+                (None, Some(value), true) => (Configs::unread(value), None),
+                (None, Some(value), false) => (
                     self.with_post_writes(|| self.configs(value, runner)),
                     Some(value),
-                )
-            } else {
-                return;
+                ),
+                (None, None, _) => return,
             };
             let export = Arc::new(ConfigExport {
                 name: name.into(),

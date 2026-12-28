@@ -26,9 +26,8 @@ fn test_reliability_check_json_snapshot() {
     .map(|name| {
         let root = match name {
             "audit-malformed" => rules_path("test-no-retries", "fixture", "malformed"),
-            "audit-workflow" => rules_path("test-no-retries", "fixture", "workflow-action"),
             "audit" | "audit-partial" => rules_path("test-no-retries", "fixture", "audit"),
-            "workflow-action" | "blank-reason" => {
+            "audit-workflow" | "workflow-action" | "blank-reason" => {
                 rules_path("test-no-retries", "fixture", "workflow-action")
             }
             "malformed"
@@ -110,6 +109,7 @@ fn test_reliability_top_level_and_loops_check_json_snapshot() {
 #[test]
 fn test_no_retries_imported_projects_check_json_snapshot() {
     let cases = [
+        ("harbor", "harbor"),
         ("listed-report", "listed"),
         ("listed-advise", "listed"),
         ("listed-ignore", "listed"),

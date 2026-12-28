@@ -49,7 +49,7 @@ rules:
 | --- | --- | --- |
 | `maxRetries` | `0` | Nonnegative integer cap on additional attempts. |
 | `testCommands` | `[]` | Literal argument prefixes that identify test commands in workflow scripts. For `[pnpm, test:unit]`, `pnpm test:unit -- --changed` matches. An empty list disables shell loop matching. |
-| `files` | `[]` | Repository-relative globs for Playwright and Vitest config modules in the rule's scope. The rule checks what the exported functions return, including each branch of a conditional and inline projects. |
+| `files` | `[]` | Repository-relative globs for Playwright and Vitest config modules in the rule's scope. The rule checks readable Playwright factory returns even without an import. It checks Vitest entries only when a config directly imports that export. Both checks cover conditional branches and inline projects. |
 | `unanalyzable` | `report` | What to do with a part of a runner config that the rule cannot read. `report` and `error` fail the check, `advise` lists it without failing, `ignore` drops it. |
 | `fixtures` | `[]` | Repository-relative `{ module, export }` entries treated as Playwright's `test` when a local fixture module wraps `test` in a helper the static analysis cannot follow. |
 | `allowlist` | `[]` | Exceptions with exactly one of `path` (repository-relative glob) and `project` (literal runner project name). Each entry requires a nonempty `reason`. Use a path for a test file, workflow, or whole config. |

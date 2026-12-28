@@ -2,6 +2,68 @@
 source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
 ---
 {
+  "harbor": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<repo>/test-cases/rules/test-no-retries/configs/harbor.yml",
+          "import": "test-no-retries",
+          "line": 15,
+          "message": "stale test-no-retries allowlist entry `path: calm.config.ts` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- path: calm.config.ts",
+          "target": "path: calm.config.ts"
+        },
+        {
+          "file": "config/bay.ts",
+          "line": 11,
+          "message": "Playwright retries configures a retry count of 4. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "const jetty = () => ({ retries: 4 });",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "config/bay.ts",
+          "line": 8,
+          "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "export const pier = () => ({ retries: 2 });",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "config/dune.js",
+          "line": 1,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default function dune() {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "config/reef.js",
+          "line": 1,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "export function reef() {",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-retries"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "imported-projects": {
     "exitCode": 1,
     "report": {

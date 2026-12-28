@@ -10,21 +10,30 @@ use no_mistakes_rules_testing::test_reliability::{finding_details, unresolved_bi
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-pub(super) struct ScanState {
+pub(super) struct ScanState<'a> {
+    config: &'a str,
     pub(super) complete: bool,
     pub(super) out: AnalysisDiagnostics,
     pub(super) first_unresolved: Option<String>,
     suppressions: Option<Option<Arc<SourceDisableComments>>>,
 }
 
-impl Default for ScanState {
-    fn default() -> Self {
+impl<'a> ScanState<'a> {
+    pub(super) fn new(config: &'a str) -> Self {
         Self {
+            config,
             complete: true,
             out: AnalysisDiagnostics::default(),
             first_unresolved: None,
             suppressions: None,
         }
+    }
+
+    fn suppressed(&self, ctx: &RuleContext<'_>, relative: &str, location: &Location) -> bool {
+        // Audit both paths, even when the module already has an exception.
+        let source = ctx.suppress(relative, location.project.as_deref());
+        let importer = self.config != relative && ctx.suppress_path(self.config);
+        source || importer
     }
 }
 
@@ -47,7 +56,7 @@ pub(super) fn inspect_location(
     inputs: &Inputs<'_>,
     ctx: &RuleContext<'_>,
     location: &Location,
-    state: &mut ScanState,
+    state: &mut ScanState<'_>,
 ) {
     let malformed = location.malformed_playwright_fixture.is_some();
     let configured = ctx.configures(location);
@@ -79,7 +88,7 @@ fn handle_unread(
     malformed: bool,
     configured: bool,
     confirmed: bool,
-    state: &mut ScanState,
+    state: &mut ScanState<'_>,
 ) -> bool {
     let matches_rule = match location.shape.at_retry_limit(ctx.max_retries) {
         Shape::UnreadRetry(..) => ctx.id == TEST_NO_RETRIES,
@@ -108,7 +117,9 @@ fn handle_unread(
                 );
             } else {
                 state.complete = false;
-                ctx.record_unread(relative, location, &mut state.out);
+                if !state.suppressed(ctx, relative, location) {
+                    ctx.record_unread(relative, location, &mut state.out);
+                }
             }
         }
         return false;
@@ -124,7 +135,7 @@ fn handle_regular(
     malformed: bool,
     configured: bool,
     confirmed: bool,
-    state: &mut ScanState,
+    state: &mut ScanState<'_>,
 ) -> bool {
     let detail = finding_details(location, ctx.id, ctx.max_retries);
     let uncertain_retry = (malformed || location.unresolved_reason.is_some())
@@ -136,7 +147,7 @@ fn handle_regular(
     }
     if confirmed {
         if let Some((target, message)) = detail {
-            if !ctx.suppress(relative, location.project.as_deref()) {
+            if !state.suppressed(ctx, relative, location) {
                 state
                     .out
                     .findings
@@ -154,7 +165,7 @@ fn record_unresolved(
     inputs: &Inputs<'_>,
     ctx: &RuleContext<'_>,
     location: &Location,
-    state: &mut ScanState,
+    state: &mut ScanState<'_>,
 ) {
     state.complete = false;
     if ctx.allows(relative, location) {

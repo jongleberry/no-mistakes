@@ -38,10 +38,8 @@ impl RuleContext<'_> {
             }))
     }
     fn record_unread(&self, relative: &str, location: &Location, out: &mut AnalysisDiagnostics) {
-        if !self.suppress(relative, location.project.as_deref()) {
-            if let Some(finding) = self.unread.finding(relative, location, self.max_retries) {
-                out.unanalyzable(self.unread.policy, finding);
-            }
+        if let Some(finding) = self.unread.finding(relative, location, self.max_retries) {
+            out.unanalyzable(self.unread.policy, finding);
         }
     }
     /// Whether the allowlist names the file or the project of `location`.
@@ -95,7 +93,7 @@ pub(super) fn source_findings(
             }
         });
     }
-    let mut state = location::ScanState::default();
+    let mut state = location::ScanState::new(relative);
     for entry in facts
         .test_reliability
         .iter()

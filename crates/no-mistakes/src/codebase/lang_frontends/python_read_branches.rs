@@ -51,16 +51,15 @@ impl<'a> Reads<'_, 'a> {
         }
     }
 
-    fn branch_exit(&mut self, body: &[Stmt], exits: &mut Option<BTreeMap<String, String>>) {
+    fn branch_exit(&mut self, body: &[Stmt], exits: &mut Option<Bindings>) {
         if !body.iter().any(super::names::terminates) {
             self.collect_exit(exits);
         }
     }
 
-    fn loop_exit(&mut self, stmt: &Stmt) {
+    fn record_jump(&mut self, breaking: bool) {
         let mut paths = std::mem::take(&mut self.loops);
-        paths.restore_unchanged(&mut self.imports);
-        self.collect_exit(if stmt.is_break_stmt() {
+        self.collect_exit(if breaking {
             &mut paths.breaks
         } else {
             &mut paths.normal
@@ -68,7 +67,7 @@ impl<'a> Reads<'_, 'a> {
         self.loops = paths;
     }
 
-    fn collect_exit(&mut self, exits: &mut Option<BTreeMap<String, String>>) {
+    fn collect_exit(&mut self, exits: &mut Option<Bindings>) {
         if let Some(common) = exits {
             self.join_exit(common);
         } else {
@@ -92,18 +91,14 @@ impl<'a> Reads<'_, 'a> {
     }
 
     fn try_branches(&mut self, branch: &'a ruff_python_ast::StmtTry) {
-        let cleanup = !branch.finalbody.is_empty();
-        if cleanup {
-            self.protect(true);
-        }
+        // A jump belongs to the innermost loop, but must pass through
+        // every intervening finally before it joins that loop's exits.
+        let outer = (!branch.finalbody.is_empty()).then(|| std::mem::take(&mut self.loops));
         let mut interrupted = self.exception_paths(&branch.body);
-        if cleanup {
-            // An exception can escape the body without matching a handler.
-            let normal = std::mem::replace(&mut self.imports, interrupted.clone());
-            self.record_prefix();
-            self.imports = normal;
+        if outer.is_some() {
+            self.protected.push(interrupted.clone());
         }
-        self.statements(&branch.orelse, cleanup);
+        self.visit_body(&branch.orelse);
         let mut exits = None;
         if !branch.body.iter().any(super::names::terminates) {
             self.branch_exit(&branch.orelse, &mut exits);
@@ -111,7 +106,7 @@ impl<'a> Reads<'_, 'a> {
         for handler in &branch.handlers {
             self.imports.clone_from(&interrupted);
             let ExceptHandler::ExceptHandler(handler) = handler;
-            self.handler_exit(handler, cleanup);
+            self.handler_exit(handler);
             self.branch_exit(&handler.body, &mut exits);
             // Several exception groups can be handled in a single execution.
             if branch.is_star {
@@ -121,41 +116,21 @@ impl<'a> Reads<'_, 'a> {
         if let Some(normal) = exits {
             self.imports = normal;
         }
-        if cleanup {
-            let mut pending = self.finish_protection();
-            // Unhandled exceptions in the body, else or handlers also run finally.
-            self.join_exit(&mut pending);
-            if pending != self.imports {
-                if self.exceptional {
-                    self.imports = pending;
-                } else {
-                    // Only normal exits flow past finally. During the extra
-                    // walk nested finalizers need just their combined input.
-                    let normal = std::mem::replace(&mut self.imports, pending);
-                    let deferred = self.deferred.len();
-                    self.exceptional = true;
-                    self.visit_body(&branch.finalbody);
-                    self.exceptional = false;
-                    self.deferred.truncate(deferred);
-                    self.imports = normal;
-                }
-            }
+        if let Some(outer) = outer {
+            let jumps = std::mem::replace(&mut self.loops, outer);
+            let pending = self.protected.pop().expect("finally inputs");
+            self.finalize(&branch.finalbody, pending, jumps);
         }
-        self.visit_body(&branch.finalbody);
     }
 
-    fn handler_exit(
-        &mut self,
-        handler: &'a ruff_python_ast::ExceptHandlerExceptHandler,
-        cleanup: bool,
-    ) {
+    fn handler_exit(&mut self, handler: &'a ruff_python_ast::ExceptHandlerExceptHandler) {
         if let Some(expr) = &handler.type_ {
             self.visit_expr(expr);
         }
         if let Some(name) = &handler.name {
             self.hide(name.as_str());
         }
-        self.statements(&handler.body, cleanup);
+        self.visit_body(&handler.body);
         if let Some(name) = &handler.name {
             self.delete(name.as_str());
         }
@@ -190,7 +165,6 @@ impl<'a> Reads<'_, 'a> {
 
 #[derive(Default)]
 struct LoopExits {
-    entry: BTreeMap<String, String>,
-    breaks: Option<BTreeMap<String, String>>,
-    normal: Option<BTreeMap<String, String>>,
+    breaks: Option<Bindings>,
+    normal: Option<Bindings>,
 }

@@ -68,3 +68,37 @@ fn python_scans_requests_and_reads_after_exits() {
         ]
     );
 }
+
+#[test]
+fn python_preserves_prefixes_and_resumes_jumps_after_cleanup() {
+    let root = fixture("python-pending-exits");
+    let report = plan(&root, DEFAULT, "app/routes.py", &[]);
+    assert_eq!(report["fallback_triggered"], false);
+    // test_replaced is absent because finally replaces continue with break.
+    assert_eq!(
+        selected(&report),
+        [
+            "app/test_after_break.py",
+            "app/test_cleanup_loop.py",
+            "app/test_direct.py",
+            "app/test_except_break.py",
+            "app/test_except_continue.py",
+            "app/test_except_return.py",
+            "app/test_inline.py",
+            "app/test_joined.py",
+            "app/test_joined_break.py",
+            "app/test_joined_continue.py",
+            "app/test_match.py",
+            "app/test_nested_break.py",
+            "app/test_nested_continue.py",
+            "app/test_nested_loop.py",
+            "app/test_nested_raise.py",
+            "app/test_nested_return.py",
+            "app/test_override.py",
+            "app/test_resume.py",
+            "app/test_suppress_break.py",
+            "app/test_suppress_continue.py",
+            "app/test_suppress_return.py",
+        ]
+    );
+}

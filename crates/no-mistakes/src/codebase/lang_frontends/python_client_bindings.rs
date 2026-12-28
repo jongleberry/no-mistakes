@@ -94,18 +94,6 @@ impl<'a> Reads<'_, 'a> {
     }
 
     pub(super) fn loop_bindings(&mut self, stmt: &'a Stmt) {
-        let mut writes = Writes::default();
-        writes.visit_stmt(stmt);
-        // A read may see a previous iteration. After the loop even the
-        // final assignment may never have executed.
-        let invalidate = |this: &mut Self| {
-            for key in &writes.0 {
-                // Keep receiver and factory evidence for literal calls.
-                if let Some(value) = this.imports.get_mut(key).filter(|s| formats::is_value(s)) {
-                    *value = "<loop value>".into();
-                }
-            }
-        };
         let (runs, target, body, otherwise) = match stmt {
             Stmt::For(branch) => {
                 self.visit_expr(&branch.iter);
@@ -134,18 +122,13 @@ impl<'a> Reads<'_, 'a> {
         }
         let outer = std::mem::take(&mut self.loops);
         self.loops.normal = runs.is_none().then(|| self.imports.clone());
-        for key in &writes.0 {
-            if let Some(value) = self.imports.get(key).filter(|s| formats::is_value(s)) {
-                self.loops.entry.insert(key.clone(), value.clone());
-            }
-        }
-        invalidate(self);
+        // Visit the first iteration with its actual input. A skipped write
+        // then keeps that input even inside a joined or computed URL.
         if let Some(target) = target {
             self.visit_expr(target);
         }
         self.visit_body(body);
         let mut paths = std::mem::replace(&mut self.loops, outer);
-        paths.restore_unchanged(&mut self.imports);
         self.branch_exit(body, &mut paths.normal);
         // A break bypasses else but can still supply a client after the loop.
         if let Some(normal) = paths.normal.filter(|_| target.is_some() || runs.is_none()) {
@@ -158,7 +141,18 @@ impl<'a> Reads<'_, 'a> {
         if let Some(exits) = paths.breaks {
             self.imports = exits;
         }
-        invalidate(self);
+        // Later iterations may compute other URLs. Keep the traced paths
+        // alongside that uncertainty instead of erasing them after the loop.
+        if runs.is_none() {
+            let mut writes = Writes::default();
+            writes.visit_stmt(stmt);
+            for key in writes.0 {
+                if let Some(value) = self.imports.get_mut(&key).filter(|s| formats::is_value(s)) {
+                    let arms = BTreeSet::from([Some(value.clone()), None]);
+                    *value = self.clients.store(formats::Value::Choices(arms));
+                }
+            }
+        }
     }
 }
 

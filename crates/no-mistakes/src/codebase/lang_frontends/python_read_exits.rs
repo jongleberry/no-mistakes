@@ -1,59 +1,71 @@
-// A handler or suppressing context manager sees exceptions. A finally
-// block also runs on return, break and continue, before the next statement
-// in the enclosing body can observe the ordinary branch join.
-struct Protected {
-    cleanup: bool,
-    bindings: BTreeMap<String, String>,
-}
+type Bindings = BTreeMap<String, String>;
 
 impl<'a> Reads<'_, 'a> {
-    fn protect(&mut self, cleanup: bool) {
-        self.protected.push(Protected {
-            cleanup,
-            bindings: self.imports.clone(),
-        });
+    fn exception_paths(&mut self, body: &'a [Stmt]) -> Bindings {
+        self.protected.push(self.imports.clone());
+        self.visit_body(body);
+        self.protected.pop().expect("protected body")
     }
 
-    fn finish_protection(&mut self) -> BTreeMap<String, String> {
-        self.protected.pop().expect("protected body").bindings
-    }
-
-    fn exception_paths(&mut self, body: &'a [Stmt]) -> BTreeMap<String, String> {
-        self.protect(false);
-        self.statements(body, true);
-        self.finish_protection()
-    }
-
-    fn record_prefix(&mut self) {
-        let mut frame = self.protected.pop().expect("protected body");
-        self.join_exit(&mut frame.bindings);
-        self.protected.push(frame);
-    }
-
-    fn statements(&mut self, body: &'a [Stmt], prefixes: bool) {
+    fn statements(&mut self, body: &'a [Stmt]) {
         for (index, stmt) in body.iter().enumerate() {
             self.visit_stmt(stmt);
+            // A later expression can raise before the arm exits or overwrites
+            // a binding. Save each prefix, including those inside nested arms.
+            let mut frames = std::mem::take(&mut self.protected);
+            for bindings in &mut frames {
+                self.join_exit(bindings);
+            }
+            self.protected = frames;
             if super::names::terminates(stmt) {
-                // Compound statements have already recorded their individual exits.
-                if matches!(
-                    stmt,
-                    Stmt::Raise(_) | Stmt::Return(_) | Stmt::Break(_) | Stmt::Continue(_)
-                ) {
-                    let mut frames = std::mem::take(&mut self.protected);
-                    for frame in &mut frames {
-                        if frame.cleanup || stmt.is_raise_stmt() {
-                            self.join_exit(&mut frame.bindings);
-                        }
-                    }
-                    self.protected = frames;
-                }
                 self.scan_tail(&body[index + 1..]);
                 break;
             }
-            if prefixes {
-                self.record_prefix();
+        }
+    }
+
+    fn finalize(&mut self, body: &'a [Stmt], mut pending: Bindings, jumps: LoopExits) {
+        self.join_exit(&mut pending);
+        let resumes = !body.iter().any(super::names::terminates);
+        if self.exceptional {
+            // Bound nested cleanup walks. The combined input includes all
+            // jumps, so each surviving destination keeps every possible URL.
+            self.imports = pending;
+            self.visit_body(body);
+            if resumes {
+                if jumps.breaks.is_some() {
+                    self.record_jump(true);
+                }
+                if jumps.normal.is_some() {
+                    self.record_jump(false);
+                }
+            }
+            return;
+        }
+
+        // Return and unhandled exceptions run cleanup but cannot fall
+        // through. A loop jump resumes with cleanup's output unless cleanup
+        // itself transfers control. Such transfers are recorded by visit_body.
+        let normal = self.imports.clone();
+        let deferred = self.deferred.len();
+        self.exceptional = true;
+        if pending != normal {
+            self.imports = pending;
+            self.visit_body(body);
+        }
+        for (input, breaking) in [(jumps.breaks, true), (jumps.normal, false)] {
+            if let Some(bindings) = input {
+                self.imports = bindings;
+                self.visit_body(body);
+                if resumes {
+                    self.record_jump(breaking);
+                }
             }
         }
+        self.exceptional = false;
+        self.deferred.truncate(deferred);
+        self.imports = normal;
+        self.visit_body(body);
     }
 
     // Keep syntactic request and file-read edges even in disabled code.
@@ -71,17 +83,5 @@ impl<'a> Reads<'_, 'a> {
         self.protected = protected;
         self.loops = loops;
         self.imports = imports;
-    }
-}
-
-impl LoopExits {
-    // A break or continue can skip a write, or be the only arm writing
-    // the name. Even a nonempty loop has an input on the untouched path.
-    fn restore_unchanged(&self, bindings: &mut BTreeMap<String, String>) {
-        for (key, original) in &self.entry {
-            if let Some(value) = bindings.get_mut(key).filter(|v| *v == "<loop value>") {
-                value.clone_from(original);
-            }
-        }
     }
 }

@@ -185,6 +185,7 @@ fn python_request_values_follow_reaching_assignments() {
             "app/test_formatted.py",
             "app/test_inline.py",
             "app/test_literal.py",
+            "app/test_loop.py",
             "app/test_map.py",
             "app/test_missing.py",
             "app/test_partial.py",

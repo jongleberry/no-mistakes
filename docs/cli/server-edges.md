@@ -59,8 +59,12 @@ the plan warns when it cannot establish the destination.
 
 A URL assigned before an early exit can still reach a request in a
 handler or a `finally` block. For example, a `return` inside a `try` runs
-its `finally` block but skips the next request after the block. In a loop,
-`continue` can lead to the loop’s `else` clause. A `break` skips it.
+its `finally` block but skips the next request after the block. If a call
+before the return raises, a handler can still use the URL at that call.
+
+A loop keeps the incoming URL on a path that skips an assignment. A
+`continue` can lead to the loop’s `else` clause with the URL assigned by
+`finally`. If that cleanup breaks out of the loop instead, `else` never runs.
 
 ### Sibling repositories
 

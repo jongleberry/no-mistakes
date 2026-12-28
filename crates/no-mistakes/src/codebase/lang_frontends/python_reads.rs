@@ -45,7 +45,7 @@ struct Reads<'a, 'ast> {
     deferred: Vec<&'ast StmtFunctionDef>,
     function_scope: bool,
     exceptional: bool,
-    protected: Vec<Protected>,
+    protected: Vec<Bindings>,
     loops: LoopExits,
     file: &'a Path,
     inventory: &'a FileInventory,
@@ -76,7 +76,7 @@ impl<'a> Reads<'_, 'a> {
 
 impl<'a> Visitor<'a> for Reads<'_, 'a> {
     fn visit_body(&mut self, body: &'a [Stmt]) {
-        self.statements(body, false);
+        self.statements(body);
     }
 
     fn visit_decorator(&mut self, decorator: &'a ruff_python_ast::Decorator) {
@@ -86,7 +86,7 @@ impl<'a> Visitor<'a> for Reads<'_, 'a> {
 
     fn visit_stmt(&mut self, stmt: &'a Stmt) {
         match stmt {
-            Stmt::Break(_) | Stmt::Continue(_) => self.loop_exit(stmt),
+            Stmt::Break(_) | Stmt::Continue(_) => self.record_jump(stmt.is_break_stmt()),
             Stmt::Assign(_) | Stmt::AnnAssign(_) => self.assignment(stmt),
             Stmt::If(branch) => self.conditional(branch),
             Stmt::With(branch) => self.with_branches(branch),

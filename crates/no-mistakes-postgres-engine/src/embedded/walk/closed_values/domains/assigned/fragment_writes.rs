@@ -89,12 +89,17 @@ impl ScopeVisitor<'_> {
             .functions
             .imported_sql_tags()
             .object_id(position, path)?;
+        let mut imports = self
+            .functions
+            .imported_sql_tags()
+            .loop_imports(object, field);
         let writes = assigned
             .fragments
             .fields
-            .get(&object)?
-            .get(field.as_ref())?;
-        let mut imports = Vec::new();
+            .get(&object)
+            .and_then(|fields| fields.get(field.as_ref()))
+            .into_iter()
+            .flatten();
         for (first, source) in writes {
             if *first <= position || assigned.scopes[site].var != assigned.scopes[owner].var {
                 let Source::Name(_, name) = source else {

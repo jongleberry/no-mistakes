@@ -112,11 +112,12 @@ pub(super) fn member(
     if visitor.functions.imported_sql_tags().writes_fragments() {
         if let Some(read) = &read {
             let root = read.root.name.as_str();
-            if visitor.call_may_write(root, read.root.span.start) {
+            let write = visitor.fragment_written(read);
+            if visitor.call_may_write(root, read.root.span.start) || write.is_some() {
                 if super::capture_guard::has_fragment_holder(visitor, root) {
                     return None;
                 }
-                if let Some(write) = visitor.fragment_written(read) {
+                if let Some(write) = write {
                     return match write {
                         SiteArg::WrittenImports(_) => scalar(visitor, expression).map(|_| write),
                         _ => None,

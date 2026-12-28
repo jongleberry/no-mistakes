@@ -28,10 +28,13 @@ impl Assigned {
         if matches!(unwrap_ts_wrappers(callee), Expression::Identifier(_)) && arguments.len() > 1 {
             // A spread makes the positions of every later argument uncertain.
             use crate::embedded::tags::fragments::Source;
-            let sources = arguments
+            let mut sources: Vec<_> = arguments
                 .iter()
                 .map_while(|arg| arg.as_expression().map(Source::of))
                 .collect();
+            if sources.len() < arguments.len() {
+                sources.push(Source::Spread);
+            }
             self.fragments.arguments.insert(end, sources);
         }
         let expressions: Vec<&Expression<'_>> =

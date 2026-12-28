@@ -106,6 +106,12 @@ impl<'a> Visit<'a> for Collector<'_> {
             }
         }
         if let Some(init) = &parameter.initializer {
+            if let BindingPattern::BindingIdentifier(id) = &parameter.pattern {
+                self.bindings.defaults.insert(
+                    self.bindings.declaration(id.span.start),
+                    super::Source::of(init),
+                );
+            }
             self.initialize(&parameter.pattern, init);
         }
         walk::walk_formal_parameter(self, parameter);
@@ -154,6 +160,7 @@ impl<'a> Visit<'a> for Collector<'_> {
     }
 
     fn visit_function(&mut self, function: &Function<'a>, flags: ScopeFlags) {
+        self.bindings.note_helper(function);
         let target = self.function_key(function);
         self.return_targets.push(target);
         walk::walk_function(self, function, flags);

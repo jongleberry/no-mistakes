@@ -21,11 +21,20 @@ impl FragmentBindings {
     ) {
         let mut seen = crate::fx::FxHashSet::default();
         while let Some((key, name, value)) = pending.pop() {
-            if let Some(source) = &value {
-                links.push((source.clone(), key.1.clone()));
-            }
             if !seen.insert((key.clone(), name.clone(), value.clone())) {
                 continue;
+            }
+            // A named loop import is settled per field at the call site.
+            // A coarse link here would mark every written sibling as SQL.
+            if let Some(source) = &value {
+                if let (Some(import), Some(field)) = (self.loop_imports.get(source), &name) {
+                    self.imported_fields
+                        .entry(key.1.clone())
+                        .or_default()
+                        .push((field.clone(), import.clone()));
+                } else {
+                    links.push((source.clone(), key.1.clone()));
+                }
             }
             if !key.0 && self.parameters.contains(&key.1) {
                 if let Some(field) = &name {

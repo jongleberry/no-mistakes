@@ -2,10 +2,11 @@ use crate::fx::{FxHashMap, FxHashSet};
 use no_mistakes_ts_facts::ast::property_key_name;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    BindingPattern, Expression, IdentifierReference, ObjectExpression, ObjectPropertyKind, Program,
-    Statement, VariableDeclaration, VariableDeclarationKind,
+    Expression, IdentifierReference, ObjectExpression, ObjectPropertyKind, Program, Statement,
+    VariableDeclaration, VariableDeclarationKind,
 };
 mod evidence;
+mod plain;
 mod writes;
 pub(in crate::embedded) use writes::Source;
 mod properties;
@@ -84,7 +85,12 @@ pub(in crate::embedded::tags) struct FragmentBindings {
     pub(super) parameter_writes: FxHashMap<Binding, Vec<(String, Source)>>,
     pub(super) written: FxHashMap<Key, FxHashSet<String>>,
     pub(super) keys: FxHashSet<Key>,
-    /// `const` names of a number, text or boolean, which is never a fragment.
+    pub(super) plain_writes: FxHashSet<Binding>,
+    pub(super) scalar_helpers: FxHashSet<u32>,
+    pub(super) arrays: FxHashSet<u32>,
+    pub(super) defaults: FxHashMap<Binding, Source>,
+    pub(super) loop_imports: FxHashMap<Binding, String>,
+    pub(super) imported_fields: FxHashMap<Binding, Vec<(String, String)>>,
     pub(super) plain: FxHashSet<Binding>,
     /// A parameter in a returned expression needs the caller's actual argument.
     pub(super) parameters: FxHashSet<Binding>,
@@ -144,12 +150,8 @@ impl FragmentBindings {
             return;
         }
         for declarator in &declaration.declarations {
-            if let (BindingPattern::BindingIdentifier(ident), Some(init)) =
-                (&declarator.id, &declarator.init)
-            {
-                if is_plain_literal(init) {
-                    self.plain.insert(self.declaration(ident.span.start));
-                }
+            if let Some(init) = &declarator.init {
+                self.note_constant(&declarator.id, init);
             }
         }
     }

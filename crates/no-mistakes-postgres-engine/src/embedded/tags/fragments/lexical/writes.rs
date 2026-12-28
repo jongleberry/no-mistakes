@@ -1,24 +1,18 @@
 //! Keep a write symbolic until its caller supplies the actual parameters.
-use super::{is_plain_literal, unwrap_ts_wrappers, Expression};
+use super::Binding;
 use crate::embedded::tags::SqlTagNames;
 
 #[derive(Clone)]
 pub(in crate::embedded) enum Source {
     Plain,
     Name(u32, String),
+    Global(u32),
+    Call(u32, String),
+    Length(u32),
+    Choice(Box<[Source; 2]>),
+    Sum(Box<[Source; 2]>),
+    Spread,
     Unknown,
-}
-
-impl Source {
-    pub(in crate::embedded) fn of(expr: &Expression<'_>) -> Self {
-        match unwrap_ts_wrappers(expr) {
-            Expression::Identifier(id) => Self::Name(id.span.start, id.name.to_string()),
-            Expression::NullLiteral(_) | Expression::BigIntLiteral(_) => Self::Plain,
-            Expression::TemplateLiteral(template) if template.expressions.is_empty() => Self::Plain,
-            value if is_plain_literal(value) => Self::Plain,
-            _ => Self::Unknown,
-        }
-    }
 }
 
 impl SqlTagNames {
@@ -33,20 +27,30 @@ impl SqlTagNames {
             .map_or(&[], Vec::as_slice)
     }
 
+    pub(in crate::embedded) fn loop_imports(&self, object: u32, field: &str) -> Vec<String> {
+        [Binding::Local(object), Binding::Literal(object)]
+            .iter()
+            .filter_map(|key| self.fragments.imported_fields.get(key))
+            .flatten()
+            .filter(|(name, _)| name == field)
+            .map(|(_, import)| import.clone())
+            .collect()
+    }
+
     pub(in crate::embedded) fn specialize(
         &self,
         source: &Source,
         params: &[Option<u32>],
         args: &[Source],
     ) -> Source {
-        let Source::Name(at, name) = source else {
-            return source.clone();
-        };
         let facts = &self.fragments;
-        let binding = facts.binding(name, *at);
-        if facts.plain.contains(&binding) {
+        if source.plain_with(facts, params, args) {
             return Source::Plain;
         }
+        let Source::Name(at, name) = source else {
+            return Source::Unknown;
+        };
+        let binding = facts.binding(name, *at);
         if facts.imported.contains(&binding) {
             return source.clone();
         }
@@ -62,7 +66,12 @@ impl SqlTagNames {
             .iter()
             .position(|p| p.is_some_and(|id| facts.declaration(id) == binding))
         {
-            if let Some(arg) = args.get(index) {
+            if let Some(arg) = args.get(index).or_else(|| {
+                facts
+                    .defaults
+                    .get(&binding)
+                    .filter(|_| !matches!(args.last(), Some(Source::Spread)))
+            }) {
                 return self.specialize(arg, &[], &[]);
             }
         }

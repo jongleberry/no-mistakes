@@ -33,22 +33,22 @@ impl Collector<'_> {
     // aliases, while the property projection still protects siblings.
     pub(super) fn note_iteration_writes(&mut self) {
         use super::super::Source;
-        for (target, _, value) in &self.writes {
+        for (target, field, value) in &self.writes {
             if !self.iterations.contains(target) {
                 continue;
             }
             let Some(source) = value else { continue };
-            match self.bindings.sources.get(source) {
-                Some(Source::Plain) => continue,
-                Some(Source::Name(at, name))
-                    if self
-                        .bindings
-                        .plain
-                        .contains(&self.bindings.binding(name, *at)) =>
-                {
-                    continue
+            let facts = &mut self.bindings;
+            if let Some(value) = facts.sources.get(source) {
+                if value.plain(facts) {
+                    continue;
                 }
-                _ => {}
+                if let Source::Name(at, name) = value {
+                    if field.is_some() && facts.imported.contains(&facts.binding(name, *at)) {
+                        facts.loop_imports.insert(source.clone(), name.clone());
+                        continue;
+                    }
+                }
             }
             self.bindings.keys.insert((false, source.clone()));
         }

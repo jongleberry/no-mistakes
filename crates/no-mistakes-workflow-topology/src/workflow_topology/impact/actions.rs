@@ -35,10 +35,10 @@ pub(super) fn action_job_users(
         .chain(&head_topology.jobs)
         .filter(|job| {
             job.steps.iter().any(|step| {
-                step.uses.as_deref().is_some_and(|uses| {
-                    uses.starts_with("./")
-                        && impacted.contains(uses.trim_start_matches("./").trim_end_matches('/'))
-                })
+                step.uses
+                    .as_deref()
+                    .and_then(action_path)
+                    .is_some_and(|path| impacted.contains(path))
             })
         })
         .map(|job| job.id.clone())
@@ -72,13 +72,8 @@ fn collect_uses(value: &serde_yaml::Value, uses: &mut BTreeSet<String>) {
         serde_yaml::Value::Mapping(map) => {
             for (key, value) in map {
                 if key.as_str() == Some("uses") {
-                    if let Some(action) = value.as_str().filter(|action| action.starts_with("./")) {
-                        uses.insert(
-                            action
-                                .trim_start_matches("./")
-                                .trim_end_matches('/')
-                                .to_owned(),
-                        );
+                    if let Some(action) = value.as_str().and_then(action_path) {
+                        uses.insert(action.to_owned());
                     }
                 }
                 collect_uses(value, uses);
@@ -114,4 +109,8 @@ pub(super) fn action_descriptors_for_path(
         cursor = next;
     }
     result
+}
+
+pub(super) fn action_path(uses: &str) -> Option<&str> {
+    crate::local_target(uses).map(|path| path.trim_start_matches("./").trim_end_matches('/'))
 }

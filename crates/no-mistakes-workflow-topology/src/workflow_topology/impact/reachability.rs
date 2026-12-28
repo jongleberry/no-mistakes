@@ -116,11 +116,7 @@ fn collect_local_use(
     workflows: &mut BTreeSet<String>,
     actions: &mut BTreeSet<String>,
 ) {
-    let Some(path) = value
-        .as_str()
-        .filter(|uses| uses.starts_with("./"))
-        .map(|uses| uses.trim_start_matches("./").trim_end_matches('/'))
-    else {
+    let Some(path) = value.as_str().and_then(super::actions::action_path) else {
         return;
     };
     if is_reusable_workflow(path) {

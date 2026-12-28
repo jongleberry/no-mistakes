@@ -1,5 +1,7 @@
-use super::*;
+use no_mistakes::check_tasks::run_filesystem_rules_check_with_facts;
+use no_mistakes::codebase::rules;
 use no_mistakes::codebase::{analysis_session::AnalysisSession, ts_source::VisiblePathSnapshot};
+use std::path::PathBuf;
 
 #[test]
 fn missing_prepared_policy_never_reads_or_parses_sources() {
@@ -28,9 +30,11 @@ fn missing_prepared_policy_never_reads_or_parses_sources() {
             tsconfig_gate_project_inputs: None,
             config_path: None,
         };
-        let error = run(&root, &config, true, &files, prepared, None, false)
-            .err()
-            .expect("missing prepared diagnostics must fail");
+        let error = run_filesystem_rules_check_with_facts(
+            &root, &config, true, &files, prepared, None, false,
+        )
+        .err()
+        .expect("missing prepared diagnostics must fail");
         assert!(error
             .to_string()
             .contains("requires prepared policy diagnostics"));

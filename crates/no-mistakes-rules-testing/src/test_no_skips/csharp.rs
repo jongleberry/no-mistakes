@@ -136,7 +136,7 @@ fn scan_body_skips(
                         if short.ends_with("Assume.That") {
                             AllowKind::Conditional
                         } else {
-                            AllowKind::guarded_skip(node)
+                            super::guarded_skip(node)
                         },
                         format!("`{short}(...)` skips or marks the test inconclusive."),
                     ));

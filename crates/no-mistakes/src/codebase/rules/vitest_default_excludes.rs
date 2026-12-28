@@ -7,10 +7,10 @@ use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::source_access::reread_source;
-pub(crate) use no_mistakes_rules_testing::vitest_default_excludes::{
+pub(crate) use no_mistakes_testing_engine::vitest_default_excludes::{
     collect_prepared, finding_for, has_candidate_exports, only_var_unknown, CheckMode,
 };
-pub use no_mistakes_rules_testing::vitest_default_excludes::RULE_ID;
+pub use no_mistakes_testing_engine::vitest_default_excludes::RULE_ID;
 use rayon::prelude::*;
 use std::{
     collections::BTreeSet,

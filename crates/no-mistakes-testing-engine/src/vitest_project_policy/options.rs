@@ -1,10 +1,17 @@
-use super::{
-    relative_slash_path, resolve_path, BTreeMap, BTreeSet, Deserialize, Parity, Path, PathBuf,
-    RULE_ID,
-};
+use super::{resolve_path, BTreeMap, BTreeSet, Path, PathBuf};
+use crate::ids::VITEST_PROJECT_POLICY as RULE_ID;
 use anyhow::{Context, Result};
-use no_mistakes_rule_kernel::paths::normalize_path;
+use no_mistakes_rule_kernel::paths::{normalize_path, relative_slash_path};
 use no_mistakes_rule_kernel::validate_options::compile_globs;
+use serde::Deserialize;
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Parity {
+    pub properties: [String; 2],
+    #[serde(default)]
+    pub compare_root: bool,
+}
 
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
@@ -34,11 +41,11 @@ pub enum LiteralKind {
 }
 
 impl Options {
-    pub(super) fn checks_exclude_globs(&self) -> bool {
+    pub fn checks_exclude_globs(&self) -> bool {
         !self.required_exclude_globs.is_empty()
     }
 
-    pub(super) fn enforces_project_literals(&self) -> bool {
+    pub fn enforces_project_literals(&self) -> bool {
         let project_policy =
             !self.required.is_empty() || !self.forbidden.is_empty() || !self.parity.is_empty();
         if self.declared.is_some() && !project_policy {
@@ -50,7 +57,7 @@ impl Options {
         true
     }
 
-    pub(super) fn check_effective(&self) -> bool {
+    pub fn check_effective(&self) -> bool {
         self.enforces_project_literals() || self.checks_exclude_globs()
     }
 

@@ -1,9 +1,9 @@
-pub(super) struct PrepareFlags<'a> {
+pub(crate) struct PrepareFlags<'a> {
     pub deadlines: bool,
     pub allow_shrink_base: Option<&'a str>,
 }
 
-pub(super) fn prepare_with_session(
+pub(crate) fn prepare_with_session(
     session: &no_mistakes::codebase::analysis_session::AnalysisSession,
     root: &Path,
     config_path: Option<&Path>,

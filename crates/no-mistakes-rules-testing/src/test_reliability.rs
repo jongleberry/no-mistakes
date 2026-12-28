@@ -16,9 +16,8 @@ pub use options::{
     SerialOptions,
 };
 
-pub const RULE_ID: &str = "test-no-retries";
-pub use RULE_ID as TEST_NO_RETRIES;
-pub const PLAYWRIGHT_NO_SERIAL: &str = "playwright-no-serial";
+pub use no_mistakes_testing_engine::ids::{PLAYWRIGHT_NO_SERIAL, TEST_NO_RETRIES};
+pub use TEST_NO_RETRIES as RULE_ID;
 
 pub fn findings_for<'a>(
     file: &str,

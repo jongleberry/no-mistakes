@@ -4,7 +4,7 @@ use super::{
     Extends, Options,
 };
 use anyhow::Result;
-use no_mistakes_rules_testing::vitest_project_merge::RuntimeAliases::Unknown;
+use no_mistakes_testing_engine::vitest_project_merge::RuntimeAliases::Unknown;
 use oxc_ast::ast::{ObjectMethodProperty, ObjectProperty};
 use oxc_span::GetSpan;
 pub(super) fn apply_property(

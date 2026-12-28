@@ -62,8 +62,10 @@ fn declared_rule_inventory() -> BTreeSet<String> {
         );
     }
     let actions = include_str!("../../../../../no-mistakes-actions-engine/src/ids.rs");
+    let testing = include_str!("../../../../../no-mistakes-testing-engine/src/ids.rs");
     let ids = regex::Regex::new(r#"pub const [A-Z_]+: &str =\s*"([^"]+)";"#).unwrap();
     declared.extend(ids.captures_iter(actions).map(|row| row[1].to_owned()));
+    declared.extend(ids.captures_iter(testing).map(|row| row[1].to_owned()));
     let rust_source_rules = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../no-mistakes-rules-quality/src/rust_source");
     for filename in ["inline_allows.rs", "max_lines.rs", "test_items.rs"] {

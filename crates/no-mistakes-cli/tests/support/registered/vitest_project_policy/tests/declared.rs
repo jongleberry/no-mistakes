@@ -102,12 +102,12 @@ fn effective_and_declaration_checks_share_one_parse_per_source() {
     let root = crate::codebase::ts_resolver::normalize_path(
         &crate::test_support::rule_fixture_root("vitest-project-policy").join("declared"),
     );
-    crate::ast::begin_parse_count_this_thread(&root);
+    no_mistakes_core::ast::begin_parse_count_this_thread(&root);
     let _ = declarations(
         &["vitest.config.ts", "helpers/projects.mts"],
         "combined.yml",
     );
-    let counts = crate::ast::finish_parse_count(&root);
+    let counts = no_mistakes_core::ast::finish_parse_count(&root);
     assert_eq!(counts.len(), 2, "{counts:?}");
     assert!(counts.values().all(|count| *count == 1), "{counts:?}");
 }

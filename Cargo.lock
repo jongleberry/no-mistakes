@@ -1625,6 +1625,7 @@ dependencies = [
  "no-mistakes-rules-actions",
  "no-mistakes-rules-quality",
  "no-mistakes-rules-queues",
+ "no-mistakes-rules-testing",
  "no-mistakes-rules-tsconfig-gate",
  "no-mistakes-ts-analysis",
  "no-mistakes-ts-facts",
@@ -2223,16 +2224,21 @@ version = "0.119.0"
 dependencies = [
  "anyhow",
  "globset",
+ "no-mistakes-coverage",
  "no-mistakes-invocation",
  "no-mistakes-rule-kernel",
  "no-mistakes-ts-facts",
  "oxc_ast",
  "oxc_ast_visit",
  "oxc_semantic",
+ "oxc_span",
  "proc-macro2",
  "regex",
  "rustc-hash",
+ "serde",
+ "serde_json",
  "syn 3.0.10",
+ "tree-sitter",
 ]
 
 [[package]]

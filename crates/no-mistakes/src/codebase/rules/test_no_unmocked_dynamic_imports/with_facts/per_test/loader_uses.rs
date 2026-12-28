@@ -4,7 +4,7 @@ use super::super::super::{
 };
 use super::loader_relevance::ResolvedLoader;
 use super::{DepGraph, HashSet, Path, PathBuf};
-type Positions = Vec<(u32, u32)>;
+type Positions = Vec<Vec<u32>>;
 
 #[derive(Clone)]
 pub(in super::super) struct LoaderUse {
@@ -46,7 +46,7 @@ pub(super) fn collect(
     mocks: &HashSet<PathBuf>,
     uses: &std::collections::BTreeMap<String, Positions>,
 ) -> Uses {
-    let mut coverage = std::collections::HashMap::<PathBuf, Vec<(u32, u32)>>::new();
+    let mut coverage = std::collections::HashMap::<PathBuf, Vec<Vec<u32>>>::new();
     for (specifier, offsets) in uses {
         let Some(loader) = graph.resolved_import_file(file, specifier) else {
             continue;

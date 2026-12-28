@@ -110,11 +110,11 @@ pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResu
     let resolve =
         |names: &[String], path: &Path| resolve_loads(names, path, resolver, graph_files, edges);
     let possible = super::bun::possible_preloads(shared, setup_files, &mocks, resolve);
-    let coverage = |offsets: &[(u32, u32)]| {
+    let coverage = |offsets: &[Vec<u32>]| {
         if facts.bun.registrations.is_empty() && mocks == possible {
             return None;
         }
-        let active = |offset, maybe| resolve(&facts.bun.active(offset, maybe), &file);
+        let active = |offset: &[u32], maybe| resolve(&facts.bun.active(offset, maybe), &file);
         super::super::checker::Coverage::for_uses(&mocks, &possible, offsets, active)
     };
     let mut direct_findings = Vec::new();
@@ -140,7 +140,7 @@ pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResu
                 .direct
                 .get(&import.offset)
                 .map(Vec::as_slice)
-                .unwrap_or(&[(import.offset, import.offset)]),
+                .unwrap_or(&[vec![import.offset]]),
         );
         if active.is_none() {
             check_dynamic_import(&mut check_context, import.clone());

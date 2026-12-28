@@ -21,17 +21,17 @@ pub(super) struct Request<'a> {
 
 pub(super) fn prepare(request: Request<'_>) -> reachable::Delayed {
     let facts = request.facts;
-    let coverage = |offsets: &[(u32, u32)]| {
+    let coverage = |offsets: &[Vec<u32>]| {
         if facts.bun.registrations.is_empty() && request.mocks == request.possible {
             return None;
         }
-        let active = |offset, maybe| {
+        let active = |offset: &[u32], maybe| {
             (request.resolve)(&facts.bun.active(offset, maybe), request.file)
         };
         Coverage::for_uses(request.mocks, request.possible, offsets, active)
     };
     let mut delayed = reachable::Delayed {
-        common: coverage(&[(u32::MAX, u32::MAX)]),
+        common: coverage(&[vec![u32::MAX]]),
         eager: coverage(&[]),
         gaps: request.gaps.clone(),
         track_loaders: facts.bun.imported,
@@ -87,7 +87,7 @@ pub(super) fn prepare(request: Request<'_>) -> reachable::Delayed {
 fn uses_initialized(
     request: &Request<'_>,
     delayed: &mut reachable::Delayed,
-    coverage: impl Fn(&[(u32, u32)]) -> Option<Coverage>,
+    coverage: impl Fn(&[Vec<u32>]) -> Option<Coverage>,
     initialized: std::collections::HashMap<PathBuf, bool>,
 ) {
     for (loader, timing_uncertain) in initialized {
@@ -108,6 +108,12 @@ fn uses_initialized(
         match delayed.by_loader.entry(loader) {
             std::collections::hash_map::Entry::Occupied(mut entry) => {
                 let loader = entry.get_mut();
+                // Every path must be covered. An uncertain initializer cannot
+                // rescue a call known to precede registration.
+                let mut active = active;
+                if let (Some(initial), Some(calls)) = (&mut active, &loader.coverage) {
+                    initial.intersect(calls);
+                }
                 loader.coverage = active;
                 loader.invoked = true;
             }

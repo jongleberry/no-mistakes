@@ -9,25 +9,7 @@ use oxc_span::GetSpan;
 
 impl Bun {
     pub(super) fn classify(&mut self, semantic: &Semantic<'_>) {
-        for registration in &mut self.registrations {
-            let Some(scope) = &registration.scope else {
-                continue;
-            };
-            if self.suites.contains(scope) {
-                // describe executes during collection, before even earlier sibling tests.
-                registration.collection = true;
-            } else if let Some((_, each)) = self.hooks.iter().find(|(range, _)| range == scope) {
-                registration.hook = Some((
-                    self.suites
-                        .iter()
-                        .filter(|s| s.contains(&scope.start))
-                        .max_by_key(|s| s.start)
-                        .cloned()
-                        .unwrap_or(0..u32::MAX),
-                    *each,
-                ));
-            }
-        }
+        self.classify_callbacks();
         let nodes = semantic.nodes();
         let scopes = semantic.scoping();
         for node in nodes.iter() {
@@ -35,17 +17,17 @@ impl Bun {
                 if let Some(name) = super::references::isolated_export(semantic, node.id()) {
                     self.isolated_exports.insert(import.span.start, name);
                 }
-                let starts = sites(semantic, node.id(), import.span.start);
+                let starts: Vec<_> = sites(semantic, node.id(), import.span.start)
+                    .into_iter()
+                    .filter(|s| !s.expanded)
+                    .collect();
                 if starts.iter().any(|s| s.scope.is_none()) {
                     self.eager.insert(import.span.start);
                 }
                 if !self.registrations.is_empty() && !starts.is_empty() {
                     self.direct.insert(
                         import.span.start,
-                        starts
-                            .iter()
-                            .map(|s| (s.offset, import.span.start))
-                            .collect(),
+                        starts.into_iter().map(|s| s.position).collect(),
                     );
                 }
             }
@@ -90,11 +72,11 @@ impl Bun {
                 let mut initializer = None;
                 let mut escaped_initializer = false;
                 for site in sites(semantic, reference.node_id(), start) {
-                    if record_uses {
+                    if record_uses && potential && !site.expanded {
                         self.uses
                             .entry(specifier.clone())
                             .or_default()
-                            .push((site.offset, start));
+                            .push(site.position);
                     }
                     if let Some(function) = site.function {
                         callers.push(super::wrappers::caller(
@@ -106,8 +88,8 @@ impl Bun {
                     if potential && site.scope.is_none() {
                         if called {
                             initializer = Some(match initializer {
-                                None => site.timing_uncertain,
-                                Some(uncertain) => uncertain && site.timing_uncertain,
+                                None => site.uncertain,
+                                Some(uncertain) => uncertain && site.uncertain,
                             });
                         } else {
                             escaped_initializer = true;
@@ -134,11 +116,11 @@ impl Bun {
         }
     }
 
-    pub fn active(&self, position: (u32, u32), possible: bool) -> Vec<String> {
-        let offset = position.0;
+    pub fn active(&self, position: &[u32], possible: bool) -> Vec<String> {
+        let offset = position[0];
         let collection = self.suites.iter().any(|range| range.contains(&offset));
         let test = self.tests.iter().any(|range| range.contains(&offset));
-        let hook = self.hooks.iter().find(|(range, _)| range.contains(&offset));
+        let hook = self.hooks.iter().find(|hook| hook.body.contains(&offset));
         self.registrations
             .iter()
             .filter(|m| {
@@ -151,47 +133,47 @@ impl Bun {
 
     // Only collection-time registrations can precede an arbitrary later call.
     pub fn deferred(&self) -> Vec<String> {
-        self.active((u32::MAX, u32::MAX), false)
+        self.active(&[u32::MAX], false)
     }
 }
 
 impl Registration {
     fn active(
         &self,
-        position: (u32, u32),
+        position: &[u32],
         test: bool,
-        hook: Option<&(std::ops::Range<u32>, bool)>,
+        hook: Option<&super::callbacks::Hook>,
         collection: bool,
         suites: &[std::ops::Range<u32>],
     ) -> bool {
-        let offset = position.0;
+        let offset = position[0];
         // Bun drains describe callbacks after the test module, before hooks and tests.
         if self.collection {
-            return test || hook.is_some() || (collection && position >= self.after);
+            return test || hook.is_some() || (collection && position >= self.after.as_slice());
         }
-        if let Some((suite, each)) = &self.hook {
-            if suite.contains(&offset) {
+        if let Some((suite, each, order)) = &self.hook {
+            if suite.contains(&hook.map_or(offset, |h| h.order)) {
                 if test {
                     return true;
                 }
-                if let Some((target, target_each)) = hook {
+                if let Some(target) = hook {
                     // All beforeAll hooks run before beforeEach. Within each phase,
                     // ancestors run first, then siblings in declaration order.
                     let nested = suites
                         .iter()
-                        .any(|s| s.start > suite.start && s.contains(&offset));
-                    if each != target_each {
-                        return *target_each;
+                        .any(|s| s.start > suite.start && s.contains(&target.order));
+                    if *each != target.each {
+                        return target.each;
                     }
-                    if nested || self.scope.as_ref().is_some_and(|s| s.start < target.start) {
+                    if nested || *order < target.order {
                         return true;
                     }
                 }
             }
         }
         match &self.scope {
-            Some(range) => range.contains(&offset) && position >= self.after,
-            None => test || hook.is_some() || collection || position >= self.after,
+            Some(range) => range.contains(&offset) && position >= self.after.as_slice(),
+            None => test || hook.is_some() || collection || position >= self.after.as_slice(),
         }
     }
 }

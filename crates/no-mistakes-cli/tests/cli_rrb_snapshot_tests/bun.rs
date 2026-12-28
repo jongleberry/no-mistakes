@@ -132,3 +132,15 @@ fn bun_cross_module_initializers() {
     });
     assert_saved_fixture("bun_cross_module_initializers", &cases);
 }
+
+#[test]
+fn bun_projected_calls() {
+    let cases = ["conditional", "discard", "escape", "local", "registrations"].map(|label| {
+        c(
+            label,
+            &format!("test-no-unmocked-dynamic-imports/fixture/bun-projection-{label}"),
+            ".no-mistakes.yml",
+        )
+    });
+    assert_saved_fixture("bun_projected_calls", &cases);
+}

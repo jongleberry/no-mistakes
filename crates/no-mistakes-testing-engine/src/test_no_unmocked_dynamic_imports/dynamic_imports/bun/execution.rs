@@ -5,22 +5,22 @@ use std::ops::Range;
 
 #[derive(Clone)]
 pub(super) struct Site {
-    pub offset: u32,
+    pub position: Vec<u32>,
     pub function: Option<NodeId>,
     pub scope: Option<Range<u32>>,
     pub uncertain: bool,
-    pub timing_uncertain: bool,
+    pub expanded: bool,
 }
 
 // Follow immediate calls back to their execution sites. A callback handed to
 // the runner stays in its own scope. An uncalled declaration never runs.
 pub(super) fn sites(semantic: &Semantic<'_>, id: NodeId, offset: u32) -> Vec<Site> {
     let nodes = semantic.nodes();
-    let mut pending = vec![(id, offset, false, false)];
+    let mut pending = vec![(id, vec![offset], false)];
     let mut result = Vec::new();
     let mut seen = std::collections::HashSet::new();
-    while let Some((id, offset, mut uncertain, timing_uncertain)) = pending.pop() {
-        if !seen.insert((id, uncertain, timing_uncertain)) {
+    while let Some((id, position, mut uncertain)) = pending.pop() {
+        if !seen.insert((id, uncertain)) {
             continue;
         }
         let mut scope = None;
@@ -38,7 +38,7 @@ pub(super) fn sites(semantic: &Semantic<'_>, id: NodeId, offset: u32) -> Vec<Sit
                     break;
                 }
                 kind => {
-                    uncertain |= conditional(kind, offset);
+                    uncertain |= conditional(kind, position[0]);
                     continue;
                 }
             };
@@ -52,12 +52,11 @@ pub(super) fn sites(semantic: &Semantic<'_>, id: NodeId, offset: u32) -> Vec<Sit
                 let call_id = call.node_id.get();
                 let detached = asynchronous
                     && !matches!(nodes.parent_kind(call_id), AstKind::AwaitExpression(_));
-                pending.push((
-                    call_id,
-                    call.span.start,
-                    uncertain || detached,
-                    timing_uncertain || detached,
-                ));
+                // Arguments run before entry. Keep each enclosing call in the
+                // ordering key, even when two helpers share an outer call.
+                let mut path = vec![call.span.end - 1];
+                path.extend_from_slice(&position);
+                pending.push((call_id, path, uncertain || detached || call.optional));
                 expanded = true;
             };
             let symbol = match outer.next().map(|n| n.kind()) {
@@ -86,13 +85,13 @@ pub(super) fn sites(semantic: &Semantic<'_>, id: NodeId, offset: u32) -> Vec<Sit
             }
             break;
         }
-        if !expanded {
+        if !expanded || function.is_some() {
             result.push(Site {
-                offset,
+                position,
                 function,
                 scope,
                 uncertain,
-                timing_uncertain,
+                expanded,
             });
         }
     }
@@ -111,6 +110,13 @@ fn conditional(kind: AstKind<'_>, offset: u32) -> bool {
         | AstKind::ForOfStatement(_)
         | AstKind::WhileStatement(_)
         | AstKind::DoWhileStatement(_) => true,
+        AstKind::FormalParameter(param) => param.initializer.is_some(),
+        AstKind::AssignmentPattern(_) => true,
+        AstKind::AssignmentExpression(expr) => {
+            expr.operator.is_logical() && offset >= expr.right.span().start
+        }
+        AstKind::CallExpression(call) => call.optional,
+        AstKind::ChainExpression(_) => true,
         AstKind::LogicalExpression(expr) => offset >= expr.right.span().start,
         AstKind::FunctionBody(body) => exits(&body.statements, offset),
         AstKind::BlockStatement(block) => exits(&block.body, offset),

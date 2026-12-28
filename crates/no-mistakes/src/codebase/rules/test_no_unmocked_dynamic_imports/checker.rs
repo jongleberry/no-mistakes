@@ -93,6 +93,11 @@ pub(super) struct Coverage {
 }
 
 impl Coverage {
+    pub(super) fn intersect(&mut self, other: &Self) {
+        self.certain.retain(|path| other.certain.contains(path));
+        self.possible.retain(|path| other.possible.contains(path));
+    }
+
     pub(super) fn uncertain_timing(
         certain: &HashSet<PathBuf>,
         possible: &HashSet<PathBuf>,
@@ -108,14 +113,14 @@ impl Coverage {
     pub(super) fn for_uses(
         mocks: &HashSet<PathBuf>,
         possible: &HashSet<PathBuf>,
-        offsets: &[(u32, u32)],
-        active: impl Fn((u32, u32), bool) -> HashSet<PathBuf>,
+        offsets: &[Vec<u32>],
+        active: impl Fn(&[u32], bool) -> HashSet<PathBuf>,
     ) -> Option<Self> {
         if offsets.is_empty() && mocks == possible {
             return None;
         }
         let common = |base: &HashSet<PathBuf>, maybe| {
-            let mut sets = offsets.iter().map(|&offset| active(offset, maybe));
+            let mut sets = offsets.iter().map(|offset| active(offset, maybe));
             let mut targets = sets.next().unwrap_or_default();
             for set in sets {
                 targets.retain(|target| set.contains(target));

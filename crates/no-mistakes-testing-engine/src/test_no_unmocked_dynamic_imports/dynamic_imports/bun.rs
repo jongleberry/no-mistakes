@@ -1,3 +1,4 @@
+mod callbacks;
 mod execution;
 mod references;
 mod scope;
@@ -15,12 +16,13 @@ pub struct Bun {
     pub discarded: std::collections::HashSet<String>,
     pub unread: Vec<usize>,
     pub registrations: Vec<Registration>,
-    pub uses: std::collections::BTreeMap<String, Vec<(u32, u32)>>,
+    pub uses: std::collections::BTreeMap<String, Vec<Vec<u32>>>,
     pub loader_calls: std::collections::BTreeMap<String, Vec<LoaderCall>>,
-    pub direct: std::collections::BTreeMap<u32, Vec<(u32, u32)>>,
+    pub direct: std::collections::BTreeMap<u32, Vec<Vec<u32>>>,
     pub(super) eager: std::collections::HashSet<u32>,
     suites: Vec<Range<u32>>,
-    hooks: Vec<(Range<u32>, bool)>,
+    hooks: Vec<callbacks::Hook>,
+    uncertain_suites: Vec<Range<u32>>,
     tests: Vec<Range<u32>>,
 }
 
@@ -29,9 +31,10 @@ pub struct Registration {
     pub name: String,
     collection: bool,
     uncertain: bool,
-    after: (u32, u32),
+    after: Vec<u32>,
+    expanded: bool,
     scope: Option<Range<u32>>,
-    hook: Option<(Range<u32>, bool)>,
+    hook: Option<(Range<u32>, bool, u32)>,
 }
 
 #[derive(Clone)]
@@ -98,51 +101,6 @@ pub(super) fn collect(source: &str, semantic: &Semantic<'_>) -> Bun {
 }
 
 impl Bun {
-    fn record_callbacks(
-        &mut self,
-        semantic: &Semantic<'_>,
-        name: &str,
-        parent: oxc_semantic::NodeId,
-        receiver: oxc_semantic::NodeId,
-    ) {
-        let nodes = semantic.nodes();
-        if !matches!(
-            name,
-            "test" | "it" | "beforeEach" | "beforeAll" | "describe"
-        ) {
-            return;
-        }
-        let AstKind::CallExpression(call) = nodes.kind(parent) else {
-            return;
-        };
-        if call.callee.span().start != nodes.get_node(receiver).span().start {
-            return;
-        }
-        let mut outer = call;
-        if let AstKind::CallExpression(next) = nodes.parent_kind(parent) {
-            if next.callee.span().start == call.span.start {
-                outer = next;
-            }
-        }
-        for arg in &outer.arguments {
-            if matches!(
-                arg,
-                oxc_ast::ast::Argument::ArrowFunctionExpression(_)
-                    | oxc_ast::ast::Argument::FunctionExpression(_)
-            ) {
-                let span = arg.span();
-                if name == "describe" {
-                    self.suites.push(span.start..span.end);
-                } else if matches!(name, "beforeEach" | "beforeAll") {
-                    self.hooks
-                        .push((span.start..span.end, name == "beforeEach"));
-                } else {
-                    self.tests.push(span.start..span.end);
-                }
-            }
-        }
-    }
-
     fn register(&mut self, source: &str, semantic: &Semantic<'_>, call: &CallExpression<'_>) {
         if let Some(name) = call
             .arguments
@@ -153,7 +111,8 @@ impl Bun {
             for site in execution::sites(semantic, call.node_id.get(), call.span.end) {
                 self.registrations.push(Registration {
                     name: name.clone(),
-                    after: (site.offset, call.span.end),
+                    after: site.position,
+                    expanded: site.expanded,
                     scope: site.scope,
                     collection: false,
                     uncertain: site.uncertain,

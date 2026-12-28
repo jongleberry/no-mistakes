@@ -53,6 +53,12 @@ Omitting the flag preserves the original report. The string-only
   direct call through a local alias. Shadowed names have different IDs.
   `writes` lists resolved identifier assignments and updates. A binding ID
   identifies a declaration, without proving its value survived a write.
+- `optional` is true only when the call operator itself is `?.(`, as in
+  `fn?.()`. `mayBeSkipped` is true when that operator or an optional member
+  earlier in the same chain can short-circuit evaluation of the call, as in
+  `client?.send(value)`, `client.send?.(value)` and `a?.b.c(value)`.
+  Parentheses end the chain, so `(a?.b)()` has `mayBeSkipped: false`; a plain
+  call has both fields false.
 - `initializerBindingId` links a direct call in a simple variable declaration
   to later identifier arguments. Wrapped initializers, destructuring and
   indirect flows have no such link. Argument indexes count syntactic slots,

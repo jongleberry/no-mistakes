@@ -12,6 +12,7 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+mod delayed_coverage;
 pub(super) mod helper_mocks;
 mod loader_uses;
 
@@ -85,7 +86,7 @@ pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResu
         graph_files,
         runtime.map_or_else(|| graph.test_runtime_overlay(), |r| r.0),
     ));
-    let Some(registrations) = helper_mocks::collect(
+    let Some(collected) = helper_mocks::collect(
         helper_mocks::Request {
             audit,
             test_file: &file,
@@ -101,7 +102,8 @@ pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResu
     else {
         return Ok(PerTestResult::default());
     };
-    mocks.extend(registrations);
+    let loader_uses = collected.loader_uses;
+    mocks.extend(collected.mocks);
     let edges = runtime.map_or_else(|| graph.test_runtime_overlay(), |r| r.0);
     let resolve =
         |names: &[String], path: &Path| resolve_loads(names, path, resolver, graph_files, edges);
@@ -150,19 +152,19 @@ pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResu
         );
         check_context.findings.extend(outcome.findings);
     }
-    let mut delayed = reachable::Delayed {
-        common: coverage(&[(u32::MAX, u32::MAX)]),
-        eager: coverage(&[]),
+    let delayed = delayed_coverage::prepare(delayed_coverage::Request {
+        facts,
+        file: &file,
+        runtime,
+        graph,
+        shared,
+        visible_files,
+        mocks: &mocks,
+        possible: &possible,
         gaps: audit.1.clone(),
-        ..Default::default()
-    };
-    let calls = &facts.bun.uses;
-    let uses = loader_uses::collect(graph, runtime, visible_files, &file, &mocks, calls);
-    for (loader, offsets) in uses {
-        if let Some(active) = coverage(&offsets) {
-            delayed.by_loader.insert(loader, active);
-        }
-    }
+        loader_uses: &loader_uses,
+        resolve: &resolve,
+    });
     let reachable = reachable::collect_with_deferred_suppression(
         reachable::ReachableContext {
             runtime,

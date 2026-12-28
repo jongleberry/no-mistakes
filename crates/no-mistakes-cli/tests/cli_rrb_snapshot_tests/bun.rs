@@ -28,10 +28,62 @@ fn bun_mock_registrations_and_test_forms() {
 fn bun_mock_order() {
     assert_saved_fixture(
         "bun_mock_order",
-        &[c(
-            "order",
-            "test-no-unmocked-dynamic-imports/fixture/bun-order",
-            ".no-mistakes.yml",
-        )],
+        &[
+            c(
+                "order",
+                "test-no-unmocked-dynamic-imports/fixture/bun-order",
+                ".no-mistakes.yml",
+            ),
+            c(
+                "static_module",
+                "test-no-unmocked-dynamic-imports/fixture/bun-static-module",
+                ".no-mistakes.yml",
+            ),
+            c(
+                "static_await",
+                "test-no-unmocked-dynamic-imports/fixture/bun-static-await",
+                ".no-mistakes.yml",
+            ),
+            c(
+                "static_named",
+                "test-no-unmocked-dynamic-imports/fixture/bun-static-named",
+                ".no-mistakes.yml",
+            ),
+            c(
+                "static_side_effect",
+                "test-no-unmocked-dynamic-imports/fixture/bun-static-side-effect",
+                ".no-mistakes.yml",
+            ),
+            c(
+                "static_reexport",
+                "test-no-unmocked-dynamic-imports/fixture/bun-static-reexport",
+                ".no-mistakes.yml",
+            ),
+            c(
+                "static_indirect_call",
+                "test-no-unmocked-dynamic-imports/fixture/bun-static-indirect-call",
+                ".no-mistakes.yml",
+            ),
+            c(
+                "static_preload",
+                "test-no-unmocked-dynamic-imports/fixture/bun-static-preload",
+                ".no-mistakes.yml",
+            ),
+            c(
+                "static_late_call",
+                "test-no-unmocked-dynamic-imports/fixture/bun-static-late-call",
+                ".no-mistakes.yml",
+            ),
+            c(
+                "static_never_called",
+                "test-no-unmocked-dynamic-imports/fixture/bun-static-never-called",
+                ".no-mistakes.yml",
+            ),
+            c(
+                "static_async_order",
+                "test-no-unmocked-dynamic-imports/fixture/bun-static-async-order",
+                ".no-mistakes.yml",
+            ),
+        ],
     );
 }

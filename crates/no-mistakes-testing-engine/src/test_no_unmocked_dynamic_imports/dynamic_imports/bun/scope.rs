@@ -1,4 +1,8 @@
-use super::{execution::sites, Bun, Registration};
+use super::{
+    execution::sites,
+    references::{call_reference, escape_reference},
+    Bun, LoaderCall, Registration,
+};
 use oxc_ast::AstKind;
 use oxc_semantic::Semantic;
 use oxc_span::GetSpan;
@@ -41,9 +45,7 @@ impl Bun {
                 }
             }
         }
-        if self.registrations.is_empty() {
-            return;
-        }
+        let record_uses = self.imported;
         // A sibling test that never references this loader cannot exercise it.
         // Preserve every use, including uses via different named bindings.
         let nodes = semantic.nodes();
@@ -53,16 +55,55 @@ impl Bun {
             let AstKind::ImportDeclaration(import) = nodes.parent_kind(decl) else {
                 continue;
             };
-            if import.import_kind.is_type() || import.source.value == "bun:test" {
+            if import.import_kind.is_type()
+                || import.source.value == "bun:test"
+                || matches!(nodes.kind(decl), AstKind::ImportSpecifier(s) if s.import_kind.is_type())
+            {
                 continue;
             }
+            let (namespace, name) = match nodes.kind(decl) {
+                AstKind::ImportSpecifier(specifier) => {
+                    (false, specifier.imported.name().to_string())
+                }
+                AstKind::ImportDefaultSpecifier(_) => (false, "default".to_string()),
+                AstKind::ImportNamespaceSpecifier(_) => (true, "*".to_string()),
+                _ => continue,
+            };
+            let specifier = no_mistakes_ts_facts::ast::js_literal(&import.source).into_owned();
             for reference in scopes.get_resolved_references(id) {
                 let start = nodes.get_node(reference.node_id()).span().start;
+                let called = call_reference(semantic, reference.node_id(), namespace);
+                let potential =
+                    called || escape_reference(semantic, reference.node_id(), namespace);
+                let mut initializer = None;
+                let mut escaped_initializer = false;
                 for site in sites(semantic, reference.node_id(), start) {
-                    self.uses
-                        .entry(no_mistakes_ts_facts::ast::js_literal(&import.source).into_owned())
+                    if record_uses {
+                        self.uses
+                            .entry(specifier.clone())
+                            .or_default()
+                            .push((site.offset, start));
+                    }
+                    if potential && site.scope.is_none() {
+                        if called {
+                            initializer = Some(match initializer {
+                                None => site.timing_uncertain,
+                                Some(uncertain) => uncertain && site.timing_uncertain,
+                            });
+                        } else {
+                            escaped_initializer = true;
+                        }
+                    }
+                }
+                if potential {
+                    self.loader_calls
+                        .entry(specifier.clone())
                         .or_default()
-                        .push((site.offset, start));
+                        .push(LoaderCall {
+                            name: name.clone(),
+                            initializer: initializer.is_some() || escaped_initializer,
+                            timing_uncertain: initializer.unwrap_or(escaped_initializer),
+                        });
                 }
             }
         }

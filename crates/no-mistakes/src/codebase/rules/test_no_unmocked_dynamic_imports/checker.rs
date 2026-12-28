@@ -93,6 +93,16 @@ pub(super) struct Coverage {
 }
 
 impl Coverage {
+    pub(super) fn uncertain_timing(
+        certain: &HashSet<PathBuf>,
+        possible: &HashSet<PathBuf>,
+    ) -> Self {
+        Self {
+            certain: certain.clone(),
+            possible: possible.clone(),
+        }
+    }
+
     // Resolve before intersecting. Two uses can be protected by different
     // registrations, even through different aliases of the same dependency.
     pub(super) fn for_uses(

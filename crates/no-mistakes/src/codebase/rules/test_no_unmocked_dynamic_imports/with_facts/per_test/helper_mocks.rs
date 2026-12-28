@@ -4,6 +4,12 @@ use crate::codebase::rules::test_no_unmocked_dynamic_imports::runtime::resolve_l
 use crate::codebase::ts_resolver::ScopedImportResolver;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
+use super::loader_uses::LoaderUse;
+
+pub(in super::super) struct Collected {
+    pub(in super::super) mocks: HashSet<PathBuf>,
+    pub(in super::super) loader_uses: Vec<LoaderUse>,
+}
 
 pub(in super::super) struct Request<'a> {
     pub(in super::super) audit: &'a super::super::receivers::ReceiverAudit,
@@ -19,9 +25,10 @@ pub(in super::super) struct Request<'a> {
 pub(in super::super) fn collect(
     request: Request<'_>,
     projection: super::super::super::runtime::Runtime<'_>,
-) -> anyhow::Result<Option<HashSet<PathBuf>>> {
+) -> anyhow::Result<Option<Collected>> {
     let runtime = projection.map_or_else(|| request.graph.test_runtime_overlay(), |r| r.0);
     let mut reached = vec![request.test_file.to_path_buf()];
+    let mut loader_uses = Vec::new();
     let mocks = super::super::super::setup_helper_graph::collect(
         (request.graph, Some(runtime)),
         request.test_file,
@@ -48,10 +55,26 @@ pub(in super::super) fn collect(
         |file| {
             request.audit.record(request.shared, file);
             reached.push(file.to_path_buf());
+            if let Some(facts) = request
+                .shared
+                .ts
+                .get(file)
+                .and_then(|facts| facts.dynamic_imports.as_ref())
+            {
+                for (specifier, calls) in &facts.bun.loader_calls {
+                    loader_uses.extend(calls.iter().map(|call| LoaderUse {
+                        source: file.to_path_buf(),
+                        specifier: specifier.clone(),
+                        name: call.name.clone(),
+                        initializer: call.initializer,
+                        timing_uncertain: call.timing_uncertain,
+                    }));
+                }
+            }
         },
     )?;
     let known = projection.is_none_or(|(edges, gaps)| registrations_known(edges, gaps, &reached));
-    Ok(known.then_some(mocks))
+    Ok(known.then_some(Collected { mocks, loader_uses }))
 }
 
 // Only active static loads can register mocks before the test runs. An uncertain

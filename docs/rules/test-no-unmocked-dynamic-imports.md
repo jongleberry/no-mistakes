@@ -31,10 +31,11 @@ loader needs none. A directly called setup helper counts at its call site.
 A conditional registration or an unfinished async setup can leave the
 order uncertain. The rule then uses the configured `unanalyzable` behavior.
 
-An immediately invoked function or helper called while a static dependency
+A loader or immediately invoked helper called while a static dependency
 initializes can start the import before the test module runs. A registration
-in that test module is then too late. The rule cannot reconstruct arbitrary
-call order across modules.
+in that test module is then too late. When asynchronous evaluation makes
+that order uncertain, the rule uses the configured `unanalyzable` behavior;
+it cannot reconstruct arbitrary call order across modules.
 
 ## Why and when
 

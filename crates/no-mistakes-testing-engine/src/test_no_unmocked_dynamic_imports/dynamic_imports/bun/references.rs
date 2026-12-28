@@ -1,0 +1,57 @@
+use oxc_ast::AstKind;
+use oxc_semantic::{NodeId, Semantic};
+use oxc_span::GetSpan;
+
+pub(super) fn call_reference(semantic: &Semantic<'_>, id: NodeId, namespace: bool) -> bool {
+    let nodes = semantic.nodes();
+    let mut span = nodes.get_node(id).span();
+    let mut member = false;
+    for parent in nodes.ancestors(id) {
+        match parent.kind() {
+            AstKind::CallExpression(call) => return call.callee.span() == span,
+            AstKind::StaticMemberExpression(member_expression)
+                if namespace && !member && member_expression.object.span() == span =>
+            {
+                member = true;
+                span = member_expression.span();
+            }
+            AstKind::ParenthesizedExpression(_)
+            | AstKind::TSAsExpression(_)
+            | AstKind::TSSatisfiesExpression(_)
+            | AstKind::TSNonNullExpression(_)
+            | AstKind::ChainExpression(_) => span = parent.span(),
+            _ => return false,
+        }
+    }
+    false
+}
+
+// A loader that escapes into another value can be invoked there. Only direct
+// discarded, type, and re-export reads are proof that this reference cannot call it.
+pub(super) fn escape_reference(semantic: &Semantic<'_>, id: NodeId, namespace: bool) -> bool {
+    let nodes = semantic.nodes();
+    let mut span = nodes.get_node(id).span();
+    for parent in nodes.ancestors(id) {
+        match parent.kind() {
+            AstKind::ParenthesizedExpression(_)
+            | AstKind::TSAsExpression(_)
+            | AstKind::TSSatisfiesExpression(_)
+            | AstKind::TSNonNullExpression(_)
+            | AstKind::AwaitExpression(_)
+            | AstKind::ChainExpression(_) => span = parent.span(),
+            AstKind::StaticMemberExpression(member)
+                if namespace && member.object.span() == span =>
+            {
+                span = member.span();
+            }
+            AstKind::CallExpression(call) if call.callee.span() == span => return false,
+            AstKind::UnaryExpression(_)
+            | AstKind::ExpressionStatement(_)
+            | AstKind::ExportSpecifier(_)
+            | AstKind::ExportDefaultDeclaration(_)
+            | AstKind::TSTypeQuery(_) => return false,
+            _ => return true,
+        }
+    }
+    false
+}

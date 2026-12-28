@@ -1,4 +1,5 @@
 mod execution;
+mod references;
 mod scope;
 use super::string_arg;
 use oxc_ast::{ast::CallExpression, AstKind};
@@ -12,6 +13,7 @@ pub struct Bun {
     pub unread: Vec<usize>,
     pub registrations: Vec<Registration>,
     pub uses: std::collections::BTreeMap<String, Vec<(u32, u32)>>,
+    pub loader_calls: std::collections::BTreeMap<String, Vec<LoaderCall>>,
     pub direct: std::collections::BTreeMap<u32, Vec<(u32, u32)>>,
     pub(super) eager: std::collections::HashSet<u32>,
     suites: Vec<Range<u32>>,
@@ -27,6 +29,13 @@ pub struct Registration {
     after: (u32, u32),
     scope: Option<Range<u32>>,
     hook: Option<(Range<u32>, bool)>,
+}
+
+#[derive(Clone)]
+pub struct LoaderCall {
+    pub name: String,
+    pub initializer: bool,
+    pub timing_uncertain: bool,
 }
 
 pub(super) fn collect(source: &str, semantic: &Semantic<'_>) -> Bun {

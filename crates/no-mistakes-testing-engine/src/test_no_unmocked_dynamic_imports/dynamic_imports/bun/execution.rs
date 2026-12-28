@@ -8,17 +8,18 @@ pub(super) struct Site {
     pub offset: u32,
     pub scope: Option<Range<u32>>,
     pub uncertain: bool,
+    pub timing_uncertain: bool,
 }
 
 // Follow immediate calls back to their execution sites. A callback handed to
 // the runner stays in its own scope. An uncalled declaration never runs.
 pub(super) fn sites(semantic: &Semantic<'_>, id: NodeId, offset: u32) -> Vec<Site> {
     let nodes = semantic.nodes();
-    let mut pending = vec![(id, offset, false)];
+    let mut pending = vec![(id, offset, false, false)];
     let mut result = Vec::new();
     let mut seen = std::collections::HashSet::new();
-    while let Some((id, offset, mut uncertain)) = pending.pop() {
-        if !seen.insert((id, uncertain)) {
+    while let Some((id, offset, mut uncertain, timing_uncertain)) = pending.pop() {
+        if !seen.insert((id, uncertain, timing_uncertain)) {
             continue;
         }
         let mut scope = None;
@@ -48,7 +49,12 @@ pub(super) fn sites(semantic: &Semantic<'_>, id: NodeId, offset: u32) -> Vec<Sit
                 let call_id = call.node_id.get();
                 let detached = asynchronous
                     && !matches!(nodes.parent_kind(call_id), AstKind::AwaitExpression(_));
-                pending.push((call_id, call.span.start, uncertain || detached));
+                pending.push((
+                    call_id,
+                    call.span.start,
+                    uncertain || detached,
+                    timing_uncertain || detached,
+                ));
                 expanded = true;
             };
             let symbol = match outer.next().map(|n| n.kind()) {
@@ -82,6 +88,7 @@ pub(super) fn sites(semantic: &Semantic<'_>, id: NodeId, offset: u32) -> Vec<Sit
                 offset,
                 scope,
                 uncertain,
+                timing_uncertain,
             });
         }
     }

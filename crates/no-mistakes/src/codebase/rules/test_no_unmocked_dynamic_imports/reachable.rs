@@ -26,9 +26,15 @@ pub(super) struct CachedFileFacts {
 #[derive(Default)]
 pub(super) struct Delayed {
     pub(super) common: Option<super::checker::Coverage>,
-    pub(super) by_loader: std::collections::HashMap<PathBuf, super::checker::Coverage>,
+    pub(super) by_loader: std::collections::HashMap<PathBuf, LoaderCoverage>,
     pub(super) eager: Option<super::checker::Coverage>,
     pub(super) gaps: super::checker::TimingGaps,
+    pub(super) track_loaders: bool,
+}
+
+pub(super) struct LoaderCoverage {
+    pub(super) coverage: Option<super::checker::Coverage>,
+    pub(super) invoked: bool,
 }
 
 pub(super) fn collect_with_deferred_suppression(

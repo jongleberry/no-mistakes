@@ -15,9 +15,13 @@ root. It reports each one over the cap once, and the message names the
 directory whose invocation makes it apply. A harmless nested file therefore
 does not hide a root file over the cap.
 
-A numeric timeout argument does not override the default. Only an
-options object proven to set `retry`, such as `{ retry: 0 }` or an unchanged
-same-file `const` containing that key, stops inheritance. When an options
+A numeric timeout such as `10 * 1000` inherits the default. If a positional
+value is hard to classify, use a numeric literal or `{ timeout: value }`.
+A spread such as `test("x", ...args)` can supply its own retry options.
+The cap applies to explicit counts even on `test.skip`, including counts
+from an unchanged constant or object spread. The last setting wins.
+
+An explicit `retry`, including `{ retry: 0 }`, stops inheritance. When an options
 value cannot be read, or a spread or computed key may add `retry`, the rule
 reports the registration through `unanalyzable` only when an applicable
 `bunfig.toml` is over the cap or unreadable. A Vitest test in the same

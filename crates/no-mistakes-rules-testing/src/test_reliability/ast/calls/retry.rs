@@ -13,8 +13,8 @@ impl<'ast> Collector<'_, 'ast> {
         kind: TestCall,
         choices: &Choices<'ast>,
     ) {
-        if matches!(kind, TestCall::BunRetry) {
-            self.bun_retry_arguments(call, choices);
+        if let TestCall::BunRetry { inherits } = kind {
+            self.bun_retry_arguments(call, choices, inherits);
             return;
         }
         for argument in call.arguments.iter().skip(1) {
@@ -27,16 +27,24 @@ impl<'ast> Collector<'_, 'ast> {
         }
     }
 
-    fn bun_retry_arguments(&mut self, call: &'ast CallExpression<'ast>, choices: &Choices<'ast>) {
-        let uncertain = |collector: &mut Self, span| {
-            collector.record(Shape::BunDefaultUncertain, span, None);
+    fn bun_retry_arguments(
+        &mut self,
+        call: &'ast CallExpression<'ast>,
+        choices: &Choices<'ast>,
+        inherits: bool,
+    ) {
+        let default = |collector: &mut Self, shape, span| {
+            if inherits {
+                collector.record(shape, span, None);
+            }
         };
-        let Some(second) = call.arguments.get(1) else {
-            self.record(Shape::BunDefault, call.callee.span(), None);
+        // A spread can supply both the callback and its options.
+        if let Some(spread) = call.arguments.iter().take(2).find(|arg| arg.is_spread()) {
+            default(self, Shape::BunDefaultUncertain, spread.span());
             return;
-        };
-        let Some(third) = call.arguments.get(2) else {
-            self.record(Shape::BunDefault, call.callee.span(), None);
+        }
+        let [_, second, third, ..] = call.arguments.as_slice() else {
+            default(self, Shape::BunDefault, call.callee.span());
             return;
         };
         let options = match self.argument_value_shape(second) {
@@ -46,16 +54,16 @@ impl<'ast> Collector<'_, 'ast> {
                 ValueShape::Function => second,
                 ValueShape::Other => third,
                 ValueShape::Unknown => {
-                    uncertain(self, second.span());
+                    default(self, Shape::BunDefaultUncertain, second.span());
                     return;
                 }
             },
         };
         match self.bun_options_override(options, choices) {
-            RetryOverride::Absent => self.record(Shape::BunDefault, call.callee.span(), None),
+            RetryOverride::Absent => default(self, Shape::BunDefault, call.callee.span()),
             RetryOverride::Proven => {}
             RetryOverride::Uncertain => {
-                self.record(Shape::BunDefaultUncertain, options.span(), None);
+                default(self, Shape::BunDefaultUncertain, options.span());
             }
         }
     }
@@ -69,7 +77,8 @@ impl<'ast> Collector<'_, 'ast> {
             return ValueShape::Function;
         }
         match unwrap_ts_wrappers(resolved) {
-            Expression::NumericLiteral(_) | Expression::ObjectExpression(_) => ValueShape::Other,
+            Expression::ObjectExpression(_) => ValueShape::Other,
+            value if numeric_timeout(value) => ValueShape::Other,
             _ => ValueShape::Unknown,
         }
     }
@@ -86,11 +95,8 @@ impl<'ast> Collector<'_, 'ast> {
         if numeric_timeout(resolved) || no_options(resolved) {
             return RetryOverride::Absent;
         }
-        if let Some(options) = literal_object(expression) {
-            self.property_retry("Bun retry", options, choices);
-        }
         let configs = self.configs(expression, Runner::Bun);
-        self.retry_override(&configs)
+        self.retry_override(configs, choices)
     }
 }
 
@@ -101,10 +107,23 @@ enum ValueShape {
 }
 
 fn numeric_timeout(expression: &Expression<'_>) -> bool {
-    matches!(
-        unwrap_ts_wrappers(expression),
-        Expression::NumericLiteral(_)
-    )
+    let mut pending = vec![expression];
+    while let Some(value) = pending.pop() {
+        match unwrap_ts_wrappers(value) {
+            Expression::NumericLiteral(_) => {}
+            Expression::BinaryExpression(binary)
+                if binary.operator.is_arithmetic() || binary.operator.is_bitwise() =>
+            {
+                pending.push(&binary.right);
+                pending.push(&binary.left);
+            }
+            Expression::UnaryExpression(unary) if unary.operator.is_arithmetic() => {
+                pending.push(&unary.argument);
+            }
+            _ => return false,
+        }
+    }
+    true
 }
 
 fn no_options(expression: &Expression<'_>) -> bool {

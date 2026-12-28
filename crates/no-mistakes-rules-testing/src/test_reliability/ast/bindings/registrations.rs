@@ -1,6 +1,6 @@
 use super::{Bindings, Runner};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{Expression, IdentifierReference};
+use oxc_ast::ast::{CallExpression, Expression, IdentifierReference};
 
 impl Bindings<'_, '_> {
     /// Whether calling `callee` registers a Vitest test or suite. The answer
@@ -64,13 +64,14 @@ impl Bindings<'_, '_> {
             .is_some_and(|symbol| matches!(self.imports.get(&symbol), Some((Runner::Vitest, None))))
     }
 
-    /// Whether `callee` registers a runnable Bun test. Calls that only create a
+    /// For Bun registrations, return whether the test can inherit defaults. Calls that only create a
     /// conditional registration, such as the inner `test.if(condition)` call,
     /// are not themselves registrations.
-    pub(in super::super) fn bun_registration(&self, callee: &Expression<'_>) -> Option<()> {
+    pub(in super::super) fn bun_registration(&self, callee: &Expression<'_>) -> Option<bool> {
         let mut chain = Vec::new();
         let mut node = unwrap_ts_wrappers(callee);
         let mut returned = false;
+        let mut skipped = false;
         loop {
             if let Some(member) = node.as_member_expression() {
                 chain.push(member.static_property_name()?.as_str()?);
@@ -81,6 +82,7 @@ impl Bindings<'_, '_> {
                 Expression::CallExpression(call) => {
                     returned = true;
                     node = unwrap_ts_wrappers(&call.callee);
+                    skipped |= skips_test(call);
                 }
                 Expression::TaggedTemplateExpression(tagged) => {
                     returned = true;
@@ -103,24 +105,43 @@ impl Bindings<'_, '_> {
         let ["test" | "it", modifiers @ ..] = chain.as_slice() else {
             return None;
         };
-        if modifiers
-            .iter()
-            .any(|name| matches!(*name, "skip" | "todo"))
-        {
-            return None;
-        }
         let registration = modifiers.iter().all(|name| {
             matches!(
                 *name,
-                "each" | "if" | "skipIf" | "todoIf" | "serial" | "concurrent" | "only" | "failing"
+                "skip"
+                    | "each"
+                    | "if"
+                    | "skipIf"
+                    | "todoIf"
+                    | "serial"
+                    | "concurrent"
+                    | "only"
+                    | "failing"
             )
         });
         let waiting = matches!(
             modifiers.last().copied(),
             Some("each" | "if" | "skipIf" | "todoIf")
         );
-        (registration && (returned || !waiting)).then_some(())
+        (registration && (returned || !waiting)).then_some(!skipped && !modifiers.contains(&"skip"))
     }
+}
+
+fn skips_test(call: &CallExpression<'_>) -> bool {
+    let Some(member) = unwrap_ts_wrappers(&call.callee).as_member_expression() else {
+        return false;
+    };
+    let condition = call.arguments.first().and_then(|arg| arg.as_expression());
+    let Some(Expression::BooleanLiteral(flag)) = condition.map(unwrap_ts_wrappers) else {
+        return false;
+    };
+    matches!(
+        (
+            member.static_property_name().and_then(|name| name.as_str()),
+            flag.value
+        ),
+        (Some("if"), false) | (Some("skipIf" | "todoIf"), true)
+    )
 }
 
 fn registers(name: &str) -> bool {

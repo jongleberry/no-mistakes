@@ -126,7 +126,7 @@ pub(super) fn diagnostics(
         }
         let location = native::make_location(Shape::BunDefaultUncertain, line);
         let message = format!(
-            "Cannot determine whether Bun test options override an inherited retry count: the options may set `retry`, and a `bunfig.toml` that could apply when `bun test` starts in its directory is unreadable or above the cap of {}. Write the options as an object literal or an unchanged same-file `const` that proves whether `retry` is set.",
+            "Cannot determine whether Bun test options override an inherited retry count: the options may set `retry`, and a `bunfig.toml` that could apply when `bun test` starts in its directory is unreadable or above the cap of {}. Pass the callback and options separately. Use an object literal or an unchanged same-file `const` for options. For a timeout, use a numeric literal or `{{ timeout: value }}`.",
             ctx.max_retries
         );
         out.unanalyzable(

@@ -14,7 +14,7 @@ mod retry;
 use receiver::receiver_label;
 
 enum TestCall {
-    BunRetry,
+    BunRetry { inherits: bool },
     VitestRetry,
     PlaywrightConfigure,
     PlaywrightSerial,
@@ -80,8 +80,8 @@ impl<'ast> Collector<'_, 'ast> {
             };
             return Some((TestCall::VitestRetry, origin, None));
         }
-        if self.bindings.bun_registration(&call.callee).is_some() {
-            return Some((TestCall::BunRetry, Origin::Standard, None));
+        if let Some(inherits) = self.bindings.bun_registration(&call.callee) {
+            return Some((TestCall::BunRetry { inherits }, Origin::Standard, None));
         }
         let Some((runner, members)) = self.bindings.call(&call.callee) else {
             return self.playwright_fixture_call(call);
@@ -153,7 +153,7 @@ impl<'ast> Collector<'_, 'ast> {
         choices: &Choices<'ast>,
     ) {
         match kind {
-            TestCall::BunRetry | TestCall::VitestRetry => {
+            TestCall::BunRetry { .. } | TestCall::VitestRetry => {
                 self.retry_arguments(call, kind, choices);
             }
             TestCall::PlaywrightConfigure => {

@@ -139,14 +139,16 @@ impl<'ast> Collector<'_, 'ast> {
     /// or neither. A readable literal key proves the setting even when its
     /// count cannot be verified; an unread part that may add or replace the key
     /// makes the override uncertain.
-    pub(in super::super) fn retry_override(&self, configs: &Configs<'ast>) -> RetryOverride {
+    pub(in super::super) fn retry_override(
+        &mut self,
+        configs: Configs<'ast>,
+        choices: &Choices<'ast>,
+    ) -> RetryOverride {
+        let configs = self.within_choices(configs, choices);
         let mut absent = false;
         let mut proven = false;
         let mut uncertain = false;
         for config in &configs.0 {
-            if !self.choices_feasible(&config.choices) {
-                continue;
-            }
             let settings: Vec<_> = self
                 .config_settings(config, "retry")
                 .into_iter()
@@ -161,6 +163,9 @@ impl<'ast> Collector<'_, 'ast> {
                 absent = true;
             } else {
                 proven = true;
+            }
+            for setting in settings {
+                self.setting_retry("Bun retry", setting, None);
             }
         }
         if uncertain || (absent && proven) || (!absent && !proven) {

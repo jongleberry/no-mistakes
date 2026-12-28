@@ -16,7 +16,11 @@ starts; the source does not say where that is, so each file over the cap is
 reported once with the invocation directory that makes it apply. A `test` or
 `it` imported from `bun:test` inherits the `[test]` table’s `retry` unless the
 call proves that its options set `retry`, including zero. Numeric timeouts do
-not override it. Runnable forms include `each`, `if`, `skipIf`, `todoIf`,
+not override it, including arithmetic such as `10 * 1000`. If a positional
+timeout is unreadable, use a numeric literal or `{ timeout: value }`. Pass
+the callback and options separately instead of spreading the argument list.
+Keep the final explicit count within the cap even on `test.skip`, including
+when a constant or spread supplies the count. Runnable forms include `each`, `if`, `skipIf`, `todoIf`,
 `serial`, `concurrent`, `only`, `failing` and chains; `skip` and `todo` do not
 run and do not inherit. An unreadable options value, spread, or computed key
 follows `options.unanalyzable` when an applicable `bunfig.toml` is over the

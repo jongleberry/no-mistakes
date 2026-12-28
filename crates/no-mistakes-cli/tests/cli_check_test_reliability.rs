@@ -455,6 +455,7 @@ fn bun_retry_defaults_follow_selected_registrations() {
         ("bun-advise", "bun", "bun-advise"),
         ("bun-ignore", "bun", "bun-ignore"),
         ("bun-project", "bun", "bun-project"),
+        ("bun-review", "bun-review", "bun"),
         ("bun-clean", "bun-clean", "bun"),
         ("bun-uncertain", "bun-uncertain", "bun"),
     ]

@@ -21,6 +21,7 @@ mod rule_input_warnings;
 #[cfg(unix)]
 mod runner_audit;
 mod rust_live_scan;
+mod rust_live_scan_unit;
 mod selected_files;
 mod sourced;
 mod test_email_domain_policy;

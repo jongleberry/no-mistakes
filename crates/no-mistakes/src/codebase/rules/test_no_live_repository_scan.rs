@@ -1,6 +1,6 @@
 //! Reject directory enumeration of the live repository reachable from test roots.
 mod assets;
-pub(in crate::codebase::rules) mod config;
+#[doc(hidden)] pub mod config;
 mod enumerators;
 mod findings;
 mod links;
@@ -11,7 +11,7 @@ mod provenance;
 mod reachable;
 mod registry;
 mod requires;
-pub(crate) mod rust;
+#[doc(hidden)] pub mod rust;
 mod subprocess;
 use super::call_policy::{expand_roots, site_source_node, SharedRoots};
 use crate::codebase::dependencies::graph::DepGraph;

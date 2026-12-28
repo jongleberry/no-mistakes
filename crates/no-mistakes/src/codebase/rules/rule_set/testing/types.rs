@@ -70,6 +70,13 @@ pub type DuplicateBodiesCheck = fn(
     Option<&AnalysisSession>,
     bool,
 ) -> Result<AnalysisDiagnostics>;
+pub type LiveScanRustParsed = fn(
+    String,
+    std::result::Result<&syn::File, &syn::Error>,
+    &no_mistakes_testing_engine::test_no_live_repository_scan::Options,
+) -> (Vec<RuleFinding>, Vec<RuleFinding>);
+pub type LiveScanNativeCheck =
+    fn(&Path, &NoMistakesConfig, &[PathBuf], &SourceStore, bool) -> Result<AnalysisDiagnostics>;
 pub type TestNoSkipsCheck = fn(
     &Path,
     &NoMistakesConfig,

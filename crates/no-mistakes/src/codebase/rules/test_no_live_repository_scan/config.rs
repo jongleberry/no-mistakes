@@ -1,4 +1,5 @@
-pub(in crate::codebase::rules) use no_mistakes_rules_testing::test_no_live_repository_scan::config::{
+#[doc(hidden)]
+pub use no_mistakes_testing_engine::test_no_live_repository_scan::{
     Enumerator, Language, Options, RuntimeAsset, UnresolvedRoot,
 };
 

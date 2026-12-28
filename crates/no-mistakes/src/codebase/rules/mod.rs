@@ -45,7 +45,8 @@ pub mod run;
 #[cfg(feature = "test-support")]
 pub(crate) use run::graph_rule_findings_with_session;
 mod runner_project_catalog;
-mod selected_files;
+#[doc(hidden)]
+pub mod selected_files;
 mod simple_schema_rule;
 mod sort_findings;
 mod source_access;

@@ -2241,6 +2241,7 @@ dependencies = [
  "rustc-hash",
  "serde",
  "serde_json",
+ "serde_yaml",
  "syn 3.0.10",
  "tree-sitter",
 ]

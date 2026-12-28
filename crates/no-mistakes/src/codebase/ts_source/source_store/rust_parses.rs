@@ -32,7 +32,8 @@ impl SourceStore {
             .map(|(_, parsed)| parsed)
     }
 
-    pub(crate) fn record_rust_parse(&self) {
+    #[doc(hidden)]
+    pub fn record_rust_parse(&self) {
         self.rust_parses.count.fetch_add(1, Ordering::Relaxed);
         self.increment("rust.syn_parses", 1);
     }
@@ -58,6 +59,19 @@ impl SourceStore {
     #[doc(hidden)]
     pub fn has_prepared_rust_scans(&self) -> bool {
         self.rust_scans.get().is_some_and(|plan| !plan.is_empty())
+    }
+
+    #[doc(hidden)]
+    pub fn rust_scan_output(
+        &self,
+        root: &Path,
+        file: &Path,
+        key: &serde_yaml::Value,
+    ) -> Option<(
+        Vec<no_mistakes_rule_kernel::finding::RuleFinding>,
+        Vec<no_mistakes_rule_kernel::finding::RuleFinding>,
+    )> {
+        self.rust_scans.get()?.output(root, file, key)
     }
 
     #[doc(hidden)]

@@ -160,13 +160,13 @@ pub fn validate_test_commands(commands: &[Vec<String>]) -> Result<()> {
 pub fn validate_test_no_retries(options: RetryOptions) -> Result<()> {
     validate_test_commands(&options.test_commands)?;
     options.factory_files()?;
-    Allowlist::compile(super::TEST_NO_RETRIES, options.allowlist)?;
-    compile_fixtures(super::TEST_NO_RETRIES, options.fixtures)?;
+    Allowlist::compile(crate::ids::TEST_NO_RETRIES, options.allowlist)?;
+    compile_fixtures(crate::ids::TEST_NO_RETRIES, options.fixtures)?;
     Ok(())
 }
 
 pub fn validate_playwright_no_serial(options: SerialOptions) -> Result<()> {
-    Allowlist::compile(super::PLAYWRIGHT_NO_SERIAL, options.allowlist)?;
-    compile_fixtures(super::PLAYWRIGHT_NO_SERIAL, options.fixtures)?;
+    Allowlist::compile(crate::ids::PLAYWRIGHT_NO_SERIAL, options.allowlist)?;
+    compile_fixtures(crate::ids::PLAYWRIGHT_NO_SERIAL, options.fixtures)?;
     Ok(())
 }

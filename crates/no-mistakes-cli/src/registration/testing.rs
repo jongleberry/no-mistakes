@@ -4,6 +4,7 @@ mod ci_path_coverage;
 mod correspondence;
 mod coverage_patch;
 mod policy;
+mod reliability;
 
 use no_mistakes_core::codebase::rules::allow_audit::ExceptionAudit;
 use no_mistakes_core::codebase::rules::rule_set::{
@@ -104,6 +105,7 @@ pub(crate) static RULES: TestingRules = TestingRules {
             dep_pins::scan_with_sources(root, &opts, files, sources)
         },
     },
+    test_reliability: reliability::RULE,
     vitest_ci_path_coverage: ci_path_coverage::RULE,
     vitest_project_mapping: VitestProjectMappingRule {
         scan_projects: |root, opts, files, target_roots, projects| {

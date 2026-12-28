@@ -1,5 +1,5 @@
 use super::{findings::RuleContext, unread::Unread, Location, Shape, TEST_NO_RETRIES};
-use crate::codebase::ts_source::relative_slash_path;
+use no_mistakes_core::codebase::ts_source::relative_slash_path;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rules_testing::test_reliability::{finding_details, ImportedLocation};

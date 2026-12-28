@@ -13,6 +13,7 @@ pub struct TestingRules {
     pub test_email_domain_policy: TestEmailDomainPolicyRule,
     pub test_fixture_size_cap: TestFixtureSizeCapRule,
     pub test_no_dependency_pins: TestNoDependencyPinsRule,
+    pub test_reliability: TestReliabilityRule,
     pub vitest_ci_path_coverage: VitestCiPathCoverageRule,
     pub vitest_project_mapping: VitestProjectMappingRule,
     pub vitest_project_policy: VitestProjectPolicyRule,
@@ -42,6 +43,10 @@ pub struct TestFixtureSizeCapRule {
 pub struct TestNoDependencyPinsRule {
     pub validate: fn(&RuleDef) -> Result<()>,
     pub scan_with_sources: DependencyPinsScan,
+}
+
+pub struct TestReliabilityRule {
+    pub diagnostics_prepared: TestReliabilityCheck,
 }
 
 pub struct VitestCiPathCoverageRule {

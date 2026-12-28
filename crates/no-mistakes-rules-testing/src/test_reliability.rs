@@ -1,10 +1,9 @@
 pub mod ast;
 mod messages;
 pub mod native;
-pub mod options;
 pub use no_mistakes_testing_engine::test_reliability::{
-    playwright_provenance, ExportedProjectList, ExportedProjectLists, ImportedLocation, Location,
-    Origin, Position, SettingsImport, Shape, SourceDemand,
+    options, playwright_provenance, ExportedProjectList, ExportedProjectLists, ImportedLocation,
+    Location, Origin, Position, SettingsImport, Shape, SourceDemand,
 };
 pub mod workflow;
 

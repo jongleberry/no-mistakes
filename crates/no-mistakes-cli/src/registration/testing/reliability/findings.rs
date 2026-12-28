@@ -1,10 +1,10 @@
 use super::unread::{unreadable, Unread};
-use super::{Allowlist, Inputs, Location, SourceDemand};
-use crate::codebase::check_outcome::CheckInputFailure;
-use crate::fx::FxHashSet;
+use super::{Allowlist, ExceptionAudit, Inputs, Location, SourceDemand};
 use anyhow::Result;
+use no_mistakes_core::codebase::check_outcome::CheckInputFailure;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_ts_facts::fx::FxHashSet;
 use std::path::Path;
 
 mod location;
@@ -13,7 +13,7 @@ pub(super) struct RuleContext<'a> {
     pub(super) id: &'a str,
     pub(super) max_retries: u64,
     pub(super) allowlist: &'a Allowlist,
-    pub(super) audit: &'a super::super::allow_audit::ExceptionAudit,
+    pub(super) audit: &'a ExceptionAudit,
     pub(super) fixtures: &'a FxHashSet<(String, String)>,
     pub(super) unread: Unread<'a>,
 }
@@ -29,12 +29,13 @@ impl RuleContext<'_> {
     }
 
     pub(super) fn suppress_path(&self, relative: &str) -> bool {
-        self.audit.audit.usage.suppress(
-            self.allowlist.selectors.iter().map(|entry| match entry {
+        self.audit
+            .audit
+            .usage
+            .suppress(self.allowlist.selectors.iter().map(|entry| match entry {
                 super::options::Selector::Path(pattern) => pattern.is_match(relative),
                 super::options::Selector::Project(_) => false,
-            }),
-        )
+            }))
     }
     fn record_unread(&self, relative: &str, location: &Location, out: &mut AnalysisDiagnostics) {
         if !self.suppress(relative, location.project.as_deref()) {

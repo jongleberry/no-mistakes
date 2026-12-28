@@ -1,0 +1,139 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "mappers": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "controls.rs",
+          "line": 16,
+          "message": "controls.rs:16: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "sqlx::query(branch).fetch_all(pool).await?;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.rs",
+          "line": 16,
+          "message": "controls.rs:16: query annotation cannot be verified because the leading SQL is unanalyzable; make the prefix static or add a leading /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "sqlx::query(branch).fetch_all(pool).await?;",
+          "target": "annotation"
+        },
+        {
+          "file": "controls.rs",
+          "line": 6,
+          "message": "controls.rs:6: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "sqlx::query(mutable).fetch_all(pool).await?;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.rs",
+          "line": 6,
+          "message": "controls.rs:6: query annotation cannot be verified because the leading SQL is unanalyzable; make the prefix static or add a leading /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "sqlx::query(mutable).fetch_all(pool).await?;",
+          "target": "annotation"
+        },
+        {
+          "file": "controls.rs",
+          "line": 9,
+          "message": "controls.rs:9: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "sqlx::query(shadow).fetch_all(pool).await?;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.rs",
+          "line": 9,
+          "message": "controls.rs:9: query annotation cannot be verified because the leading SQL is unanalyzable; make the prefix static or add a leading /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "sqlx::query(shadow).fetch_all(pool).await?;",
+          "target": "annotation"
+        },
+        {
+          "file": "read.rs",
+          "line": 13,
+          "message": "read.rs:13: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "sqlx::query(\"SELECT 1 OFFSET 2\").map(|_| ()).fetch_all(pool).await?;",
+          "target": "offset#4"
+        },
+        {
+          "file": "read.rs",
+          "line": 13,
+          "message": "read.rs:13: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "sqlx::query(\"SELECT 1 OFFSET 2\").map(|_| ()).fetch_all(pool).await?;",
+          "target": "annotation"
+        },
+        {
+          "file": "read.rs",
+          "line": 3,
+          "message": "read.rs:3: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "sqlx::query(\"SELECT 1 OFFSET 2\")",
+          "target": "offset"
+        },
+        {
+          "file": "read.rs",
+          "line": 3,
+          "message": "read.rs:3: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "sqlx::query(\"SELECT 1 OFFSET 2\")",
+          "target": "annotation"
+        },
+        {
+          "file": "read.rs",
+          "line": 6,
+          "message": "read.rs:6: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "sqlx::query(\"SELECT 1 OFFSET 2\").fetch_all(pool).await?;",
+          "target": "offset#2"
+        },
+        {
+          "file": "read.rs",
+          "line": 6,
+          "message": "read.rs:6: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "sqlx::query(\"SELECT 1 OFFSET 2\").fetch_all(pool).await?;",
+          "target": "annotation"
+        },
+        {
+          "file": "read.rs",
+          "line": 7,
+          "message": "read.rs:7: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "let text = \"SELECT 1 OFFSET 2\";",
+          "target": "offset#3"
+        },
+        {
+          "file": "read.rs",
+          "line": 8,
+          "message": "read.rs:8: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "sqlx::query(text).fetch_all(pool).await?;",
+          "target": "annotation"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset",
+            "postgres-require-query-annotation"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

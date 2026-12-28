@@ -135,6 +135,14 @@ fn a_tag_that_splices_fragments_never_hides_an_unknown_one() {
 fn imported_reads_preserve_the_holder_only_when_every_call_is_a_reader() {
     let root = fixture("imported-reader-chain");
     assert_marked(&root, ".no-mistakes.yml", &["src/read.mts"]);
+    assert_saved_fixture(
+        "imported_reader_chain",
+        &[(
+            "imported-reader-chain",
+            root.clone(),
+            root.join(".no-mistakes.yml"),
+        )],
+    );
 }
 
 #[test]

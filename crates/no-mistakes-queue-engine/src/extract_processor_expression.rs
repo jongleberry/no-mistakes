@@ -62,7 +62,13 @@ impl<'a> Visit<'a> for Evaluation<'_, '_> {
     }
 
     fn visit_logical_expression(&mut self, expr: &LogicalExpression<'a>) {
-        self.visit_expression(&expr.left);
+        // An && guard only tests the payload. Calls in it still run, and
+        // the right operand inherits the surrounding return context.
+        if expr.operator.is_and() {
+            self.record(expression(self.visitor, &expr.left, Flow::Next));
+        } else {
+            self.visit_expression(&expr.left);
+        }
         if self.result != Flow::Process && self.branch(&expr.right) != Flow::Next {
             self.record(Flow::Unknown);
         }

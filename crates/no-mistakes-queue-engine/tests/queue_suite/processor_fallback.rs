@@ -108,6 +108,14 @@ fn fallback_payload_reads_rejection_and_uncertainty_agree_across_dispatch_forms(
             "stop",
             "conditional",
             "short-circuit",
+            "payload-guard",
+            "wrapped-guard",
+            "nested-guard",
+            "guarded-data",
+            "if-guard",
+            "cached-or",
+            "cached-nullish",
+            "guard-call",
             "deferred",
             "union",
             "finally",
@@ -116,7 +124,17 @@ fn fallback_payload_reads_rejection_and_uncertainty_agree_across_dispatch_forms(
             let name = format!("{mode}-{shape}");
             let file = format!("{name}.ts");
             let rejected = matches!(shape, "reject" | "metadata" | "stop" | "deferred" | "union");
-            let uncertain = matches!(shape, "conditional" | "short-circuit" | "ternary");
+            let uncertain = matches!(
+                shape,
+                "conditional"
+                    | "short-circuit"
+                    | "ternary"
+                    | "payload-guard"
+                    | "wrapped-guard"
+                    | "nested-guard"
+                    | "guarded-data"
+                    | "if-guard"
+            );
             for job in ["send", "invoice"] {
                 let node = format!("{file}#{job}");
                 assert_eq!(

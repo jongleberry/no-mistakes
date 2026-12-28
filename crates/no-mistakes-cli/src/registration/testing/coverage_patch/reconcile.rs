@@ -1,4 +1,4 @@
-use crate::codebase::ts_source::SourceStore;
+use no_mistakes_core::codebase::ts_source::SourceStore;
 use no_mistakes_invocation::RepoPath;
 use no_mistakes_rules_testing::coverage_patch::{
     shards_omitting_zero_lines,

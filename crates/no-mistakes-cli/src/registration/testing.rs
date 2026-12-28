@@ -1,7 +1,10 @@
 //! Thin testing rule adapters registered with the core rule set.
 
 mod ci_path_coverage;
+mod correspondence;
+mod coverage_patch;
 mod policy;
+mod reliability;
 
 use no_mistakes_core::codebase::rules::allow_audit::ExceptionAudit;
 use no_mistakes_core::codebase::rules::rule_set::{
@@ -32,6 +35,8 @@ impl AuditSink for ExceptionAuditSink<'_> {
 }
 
 pub(crate) static RULES: TestingRules = TestingRules {
+    coverage_patch: coverage_patch::RULE,
+    test_correspondence: correspondence::RULE,
     test_email_domain_policy: TestEmailDomainPolicyRule {
         check_application: |root, config, rule, files, sources| {
             let opts: email_domain::Options = rule.try_rule_options()?;
@@ -100,6 +105,7 @@ pub(crate) static RULES: TestingRules = TestingRules {
             dep_pins::scan_with_sources(root, &opts, files, sources)
         },
     },
+    test_reliability: reliability::RULE,
     vitest_ci_path_coverage: ci_path_coverage::RULE,
     vitest_project_mapping: VitestProjectMappingRule {
         scan_projects: |root, opts, files, target_roots, projects| {

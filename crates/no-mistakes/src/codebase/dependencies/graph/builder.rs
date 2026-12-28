@@ -1,16 +1,16 @@
 pub struct DepGraph {
     root: PathBuf,
-    pub(crate) rust_test_facts: rust_test_facts::RustTestFacts,
-    pub(crate) dotnet_configured_projects: Vec<(PathBuf, bool)>,
+    #[doc(hidden)]
+    pub rust_test_facts: rust_test_facts::RustTestFacts,
+    #[doc(hidden)]
+    pub dotnet_configured_projects: Vec<(PathBuf, bool)>,
     dotnet_solution_errors: Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>,
     dotnet_project_diagnostics: Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>,
     /// Edges whose only evidence is a parsed correspondence reference.
     supplemental_references: FxHashSet<Edge>,
-    /// Base canonical graph built from source facts. Vitest setup edges stay
-    /// compact until a graph traversal requests adjacency.
+    /// Base canonical graph; Vitest setup edges stay compact until requested.
     edges: EdgeIndex<NodeId, EdgeKind>,
-    /// Per-file callable roots avoid rescanning the whole callable catalog for
-    /// every selected file/Vitest root.
+    /// Per-file callable roots avoid rescanning the full catalog per root.
     callable_nodes_by_file: FxHashMap<PathBuf, Vec<NodeId>>,
     callable_export_resolutions: FxHashMap<(PathBuf, String), ExportedCallableResolution>,
     module_files: FxHashMap<String, FxHashSet<PathBuf>>,
@@ -20,10 +20,9 @@ pub struct DepGraph {
     root_mock_boundaries: FxHashMap<PathBuf, RootMockBoundaries>,
     opaque_external_members: FxHashMap<PathBuf, OpaqueExternalMembers>,
     call_prerequisites: CallPrerequisites,
-    /// Class ancestry records in deterministic preparation order. Empty unless
-    /// the graph was built with [`GraphBuildPlan::extends`].
+    /// Class ancestry records; empty unless built with [`GraphBuildPlan::extends`].
     class_declarations: Vec<ClassDeclaration>,
-    class_ancestry: std::sync::Arc<crate::codebase::analysis_session::class_ancestry::ClassAncestry>,
+    class_ancestry: Arc<crate::codebase::analysis_session::class_ancestry::ClassAncestry>,
     /// Ranges into the sorted `resolved_call_sites` vector, keyed by file.
     /// Per-file membership and scans must use this instead of walking the
     /// whole-repo site list.
@@ -33,7 +32,8 @@ pub struct DepGraph {
     effective_edges: OnceLock<crate::edge_index::SetupEdgeOverlay<NodeId, EdgeKind>>,
     test_runtime: OnceLock<TestRuntimeEdges>,
     language_symbols: Option<Arc<crate::codebase::lang_frontends::CollectedLangFacts>>,
-    pub(crate) implicit_initializers: std::collections::BTreeMap<PathBuf, std::collections::BTreeSet<PathBuf>>,
+    #[doc(hidden)]
+    pub implicit_initializers: BTreeMap<PathBuf, BTreeSet<PathBuf>>,
     pub(crate) go: go_graph_facts::GoGraphFacts,
     /// What the Swift facts behind these edges could not read.
     pub(crate) swift_warnings: Vec<crate::swift_api::SwiftWarning>,
@@ -57,7 +57,7 @@ pub struct DepGraph {
         Vec<no_mistakes_playwright::analysis::browser_setting_warnings::BrowserSettingWarning>,
     include_mapped_imports: bool,
     pub(crate) import_targets: ImportTargetMap,
-    visible_files: std::sync::Arc<Vec<PathBuf>>,
+    visible_files: Arc<Vec<PathBuf>>,
     backend_route_files: crate::fx::PathSet,
 }
 

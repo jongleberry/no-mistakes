@@ -1,7 +1,7 @@
-use crate::codebase::rules::changed_lines::ChangedLines;
-use crate::codebase::ts_source::SourceStore;
+use no_mistakes_core::codebase::ts_source::SourceStore;
 use no_mistakes_rule_kernel::baseline::BaselineIndex;
 use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, Unanalyzable};
+use no_mistakes_rule_kernel::suppression::SuppressionIndex;
 use no_mistakes_rules_testing::coverage_patch::{
     executable, measure, unavailable, FileCoverage, PatchCoverage,
 };
@@ -20,40 +20,30 @@ pub(super) fn measure_changed<'a>(
     policy: Unanalyzable,
     coverage: &PatchCoverage,
     baseline: &BaselineIndex,
-    changed: &'a BTreeMap<String, ChangedLines>,
+    changed: &'a BTreeMap<String, &'a BTreeSet<u32>>,
     sources: &SourceStore,
     output: &mut AnalysisDiagnostics,
 ) -> Measured<'a> {
     let mut measured = Vec::new();
     let mut unproven_files = BTreeSet::new();
-    for (file, lines) in changed {
-        let Some(&first) = lines.added.first() else {
+    for (file, &added) in changed {
+        let Some(&first) = added.first() else {
             continue;
         };
-        let index = sources.suppressions_for_path(&crate::config::resolve(root, Path::new(file)));
+        let index = sources
+            .suppressions_for_path(&no_mistakes_core::config::resolve(root, Path::new(file)));
         let excused = |line: u32| {
             index
                 .as_ref()
                 .is_some_and(|index| index.matching(super::RULE_ID, Some(line), true).is_some())
         };
-        let reconciled = reconcile::reconciled_lines(root, file, &lines.added, coverage, sources);
-        match measure(
-            coverage,
-            file,
-            &lines.added,
-            &reconciled,
-            baseline,
-            excused,
-        ) {
+        let reconciled = reconcile::reconciled_lines(root, file, added, coverage, sources);
+        match measure(coverage, file, added, &reconciled, baseline, excused) {
             Some(counts) => measured.push(counts),
             None => {
-                if let Some(line) = executable::first_executable_changed_line(
-                    root,
-                    file,
-                    &lines.added,
-                    first,
-                    sources,
-                ) {
+                if let Some(line) =
+                    executable::first_executable_changed_line(root, file, added, first, sources)
+                {
                     unproven_files.insert(file.clone());
                     output.unanalyzable(
                         policy,
@@ -88,7 +78,10 @@ pub(super) fn require_records(
             return Ok(());
         }
     }
-    let names: Vec<&str> = resolved_lcovs.iter().map(|(file, _)| file.as_str()).collect();
+    let names: Vec<&str> = resolved_lcovs
+        .iter()
+        .map(|(file, _)| file.as_str())
+        .collect();
     anyhow::bail!(
         "{}: no SF: records in LCOV report(s) {}; check that the coverage run succeeded and wrote its results there",
         super::RULE_ID,

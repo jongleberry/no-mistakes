@@ -34,7 +34,8 @@ impl ExceptionAudit {
     }
 
     /// Entries that name files are also stale when one of those files is proven missing.
-    pub(crate) fn new_files(
+    #[doc(hidden)]
+    pub fn new_files(
         root: &Path,
         config: &NoMistakesConfig,
         rule: &RuleDef,

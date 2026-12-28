@@ -1,7 +1,7 @@
 use anyhow::{ensure, Result};
 use serde::Deserialize;
 
-pub use no_mistakes_testing_engine::ids::TEST_CORRESPONDENCE as RULE_ID;
+pub use crate::ids::TEST_CORRESPONDENCE as RULE_ID;
 
 #[derive(Clone, Copy, Default, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "kebab-case")]

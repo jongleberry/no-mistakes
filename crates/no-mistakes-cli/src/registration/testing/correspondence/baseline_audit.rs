@@ -2,11 +2,11 @@ use super::{
     messages::{ClassifiedFinding, FindingKind},
     Application, Check, Direction, Language, Path,
 };
-use crate::codebase::ts_source::relative_slash_path;
-use crate::fx::{FxHashMap, FxHashSet};
+use no_mistakes_core::codebase::ts_source::relative_slash_path;
 pub(super) use no_mistakes_rules_testing::test_correspondence::baseline_audit::{
     AuditPaths, EXISTING_SOURCE, MANIFEST, SOURCE_LOCATION, SUBJECT, TEST_LOCATION,
 };
+use no_mistakes_ts_facts::fx::{FxHashMap, FxHashSet};
 
 pub(super) fn classify(analysis: &Application<'_>, raw: &[ClassifiedFinding]) -> AuditPaths {
     let mut subject_only_failures = FxHashMap::default();

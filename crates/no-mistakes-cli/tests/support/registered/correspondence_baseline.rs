@@ -1,28 +1,20 @@
-use super::*;
-use crate::codebase::check_outcome::{check_application_key, CheckFailure, Prerequisite};
-use crate::codebase::ts_source::{FileInventory, SourceStore};
+use crate::test_support::registered::correspondence_baseline_findings;
+use no_mistakes::codebase::ts_source::{FileInventory, SourceStore};
 use std::path::PathBuf;
 use std::sync::Arc;
 
 fn baseline_root() -> PathBuf {
-    crate::codebase::ts_resolver::normalize_path(
+    no_mistakes::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/rules/test-correspondence/baseline"),
     )
 }
 
 fn run_config(
-    config: &crate::config::v2::NoMistakesConfig,
+    config: &no_mistakes::config::v2::NoMistakesConfig,
     skip_application: bool,
-) -> Vec<RuleFinding> {
+) -> Vec<no_mistakes::codebase::rules::RuleFinding> {
     let root = baseline_root();
-    let plan = test_correspondence::graph_plan(config).unwrap();
-    let tsconfig = crate::codebase::ts_resolver::TsConfig {
-        dir: root.clone(),
-        paths_dir: root.clone(),
-        ..Default::default()
-    };
-    let graph = DepGraph::build_with_plan(&root, &tsconfig, plan).unwrap();
     let files = vec![root.join("existing.test.ts"), root.join("new.spec.ts")];
     let mut inventory = files.clone();
     inventory.extend(
@@ -36,47 +28,13 @@ fn run_config(
         .map(|name| root.join(name)),
     );
     let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&inventory)));
-    let shared = crate::codebase::check_facts::CheckFactMap {
-        files,
-        ..Default::default()
-    };
-    let session = crate::codebase::analysis_session::AnalysisSession::disabled();
-    session.enable_partial_checks();
-    session.set_check_prerequisite("codebase.canonical-graph", Prerequisite::Ready(()));
-    if skip_application {
-        session.set_check_prerequisite(
-            &check_application_key(&config.rules[0], 1),
-            Prerequisite::Failed(vec![CheckFailure {
-                consumer: test_correspondence::RULE_ID.into(),
-                file: None,
-                property: None,
-                message: "failed application".into(),
-            }]),
-        );
-    }
-    graph_rule_findings_with_session(
-        GraphRuleRequest {
-            root: &root,
-            config,
-            config_path: None,
-            shared: &shared,
-            prepared_graph: None,
-            dependency_graph: Some(&graph),
-            inferred_roots: None,
-            sources: Some(&sources),
-            tsconfig_catalog: None,
-            prepared_vitest_projects: None,
-            prepared_playwright_projects: None,
-        },
-        Some(&session),
-    )
-    .unwrap()
-    .findings
+    correspondence_baseline_findings(&root, config, files, &sources, skip_application).unwrap()
 }
 
 fn run(config_name: &str, skip_application: bool) -> Vec<(String, String)> {
     let root = baseline_root();
-    let config = crate::config::v2::load_v2_config(&root, Some(&root.join(config_name))).unwrap();
+    let config =
+        no_mistakes::config::v2::load_v2_config(&root, Some(&root.join(config_name))).unwrap();
     run_config(&config, skip_application)
         .into_iter()
         .map(|finding| (finding.rule, finding.file))
@@ -130,11 +88,12 @@ fn baseline_row_for_an_existing_file_outside_the_rule_universe_stays_silent() {
 
 #[test]
 fn baseline_unused_allow_policies_attribute_per_application() {
-    use crate::config::v2::DisableDirectivePolicy;
+    use no_mistakes::config::v2::DisableDirectivePolicy;
 
     let root = baseline_root();
     let config =
-        crate::config::v2::load_v2_config(&root, Some(&root.join("policy-override.yml"))).unwrap();
+        no_mistakes::config::v2::load_v2_config(&root, Some(&root.join("policy-override.yml")))
+            .unwrap();
     let findings = run_config(&config, false);
     let policies: Vec<_> = findings
         .iter()
@@ -157,7 +116,7 @@ fn baseline_unused_allow_policies_attribute_per_application() {
 
 #[test]
 fn shared_baseline_file_promotes_stricter_policy_and_skips_all_ignore() {
-    use crate::config::v2::DisableDirectivePolicy;
+    use no_mistakes::config::v2::DisableDirectivePolicy;
 
     let root = baseline_root();
     for (first, second, expected) in [
@@ -183,7 +142,8 @@ fn shared_baseline_file_promotes_stricter_policy_and_skips_all_ignore() {
         ),
     ] {
         let mut config =
-            crate::config::v2::load_v2_config(&root, Some(&root.join("disjoint.yml"))).unwrap();
+            no_mistakes::config::v2::load_v2_config(&root, Some(&root.join("disjoint.yml")))
+                .unwrap();
         config.rules[0].report_unused_allow_entries = Some(first);
         config.rules[1].report_unused_allow_entries = Some(second);
         let findings = run_config(&config, false);

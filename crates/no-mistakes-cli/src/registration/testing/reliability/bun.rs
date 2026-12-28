@@ -1,5 +1,5 @@
 use super::{Inputs, RuleContext, Shape, TEST_NO_RETRIES};
-use crate::codebase::ts_source::relative_slash_path;
+use no_mistakes_core::codebase::ts_source::relative_slash_path;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rules_testing::test_reliability::{finding_details, native};
 use std::collections::{BTreeMap, BTreeSet};
@@ -116,8 +116,12 @@ pub(super) fn diagnostics(
                 ctx.finding(&relative, &location, "unanalyzable", message),
             );
         } else {
-            out.findings
-                .push(ctx.finding(&relative, &location, target, format!("{message}{note}")));
+            out.findings.push(ctx.finding(
+                &relative,
+                &location,
+                target,
+                format!("{message}{note}"),
+            ));
         }
     }
     for (relative, line) in uncertain_reports {

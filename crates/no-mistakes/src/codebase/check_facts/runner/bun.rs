@@ -8,13 +8,13 @@ use std::sync::OnceLock;
 /// Shared by scoped fact views. Config paths are selected once and only those
 /// applicable to inheriting tests are parsed.
 #[derive(Default)]
-pub(crate) struct PreparedBunConfigs {
+pub struct PreparedBunConfigs {
     retries: DashMap<PathBuf, Option<Retry>>,
     configs: OnceLock<BTreeMap<PathBuf, PathBuf>>,
 }
 
 #[derive(Clone)]
-pub(crate) struct Retry {
+pub struct Retry {
     pub line: usize,
     pub count: Result<u64, String>,
 }
@@ -32,7 +32,7 @@ struct Test {
 impl PreparedBunConfigs {
     /// Visible `bunfig.toml` paths by directory, selected once from the
     /// invocation's prepared inventory.
-    pub(crate) fn configs(&self, sources: &SourceStore) -> &BTreeMap<PathBuf, PathBuf> {
+    pub fn configs(&self, sources: &SourceStore) -> &BTreeMap<PathBuf, PathBuf> {
         self.configs.get_or_init(|| {
             sources
                 .inventory()
@@ -44,7 +44,7 @@ impl PreparedBunConfigs {
         })
     }
 
-    pub(crate) fn retry(&self, path: &Path, sources: &SourceStore) -> Option<Retry> {
+    pub fn retry(&self, path: &Path, sources: &SourceStore) -> Option<Retry> {
         self.retries
             .entry(path.to_owned())
             .or_insert_with(|| match sources.read_path(path) {

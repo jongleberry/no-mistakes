@@ -1,13 +1,7 @@
 use super::{Location, Origin, Shape};
 use crate::test_no_duplicate_bodies::native::CsharpUsings;
+pub use no_mistakes_testing_engine::test_reliability::is_native_retry_source;
 use tree_sitter::{Node, Parser};
-
-pub fn is_native_retry_source(path: &std::path::Path) -> bool {
-    let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
-    name == "nextest.toml"
-        || name.ends_with(".nextest.toml")
-        || path.extension().and_then(|e| e.to_str()) == Some("cs")
-}
 
 pub fn collect(path: &std::path::Path, source: &str) -> Result<Vec<Location>, String> {
     let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");

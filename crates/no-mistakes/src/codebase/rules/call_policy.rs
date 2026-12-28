@@ -16,7 +16,7 @@ use crate::codebase::ts_source::module_facts::arguments::ArgumentValues;
 use crate::config::v2::NoMistakesConfig;
 
 pub(crate) const FORBIDDEN_CALLS_RULE_ID: &str = "forbidden-calls";
-pub(crate) use no_mistakes_rules_testing::test_no_live_repository_scan::RULE_ID as TEST_NO_LIVE_REPOSITORY_SCAN_RULE_ID;
+pub(crate) use no_mistakes_testing_engine::ids::TEST_NO_LIVE_REPOSITORY_SCAN as TEST_NO_LIVE_REPOSITORY_SCAN_RULE_ID;
 
 pub(crate) fn call_argument_values(facts: &TsFileFacts, offset: u32) -> Option<&ArgumentValues> {
     // Recovered syntax and failed semantic ownership cannot prove a predicate.

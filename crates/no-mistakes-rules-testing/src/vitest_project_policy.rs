@@ -13,7 +13,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-pub const RULE_ID: &str = "vitest-project-policy";
+pub use no_mistakes_testing_engine::ids::VITEST_PROJECT_POLICY as RULE_ID;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

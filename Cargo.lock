@@ -2223,6 +2223,7 @@ version = "0.118.0"
 dependencies = [
  "anyhow",
  "globset",
+ "no-mistakes-coverage",
  "no-mistakes-invocation",
  "no-mistakes-rule-kernel",
  "no-mistakes-ts-facts",
@@ -2232,7 +2233,9 @@ dependencies = [
  "proc-macro2",
  "regex",
  "rustc-hash",
+ "serde",
  "syn 3.0.10",
+ "tree-sitter",
 ]
 
 [[package]]

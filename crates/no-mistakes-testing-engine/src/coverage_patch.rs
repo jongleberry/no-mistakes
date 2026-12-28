@@ -1,11 +1,10 @@
+use crate::ids::COVERAGE_PATCH as RULE_ID;
 use anyhow::{ensure, Result};
 use no_mistakes_coverage::NormalizeOptions;
 use no_mistakes_rule_kernel::baseline::{
     relative_baseline_path, relative_glob_path, BaselineEntry, BaselineIndex,
 };
 use serde::Deserialize;
-
-use super::RULE_ID;
 
 #[derive(Clone, Copy, Debug, Default, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -81,7 +80,7 @@ impl CoveragePatchRuleOptions {
 }
 
 /// Renders sorted line numbers compactly, e.g. `lines 12-14, 20`.
-pub(super) fn describe_lines(lines: &[u32]) -> String {
+pub fn describe_lines(lines: &[u32]) -> String {
     let mut parts: Vec<String> = Vec::new();
     let mut start = 0;
     while start < lines.len() {

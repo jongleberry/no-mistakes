@@ -6,32 +6,13 @@ mod validate;
 pub use extract::collect_prepared;
 use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::finding::RuleFinding;
+pub use no_mistakes_testing_engine::ids::VITEST_DEFAULT_EXCLUDES as RULE_ID;
 pub use no_mistakes_testing_engine::vitest_default_excludes::{
-    CollectedExcludes, ExcludeArray, ResolvedSpreads, SpreadImport,
+    CollectedExcludes, ExcludeArray, Options, ResolvedSpreads, SpreadImport,
 };
 use rustc_hash::{FxHashMap, FxHashSet};
-use serde::Deserialize;
 pub use spreads::has_candidate_exports;
 pub use validate::{collect_option_errors, invalid};
-
-pub const RULE_ID: &str = "vitest-default-excludes";
-
-const DEFAULT_GLOBS: [&str; 2] = ["**/node_modules/**", "**/.git/**"];
-
-#[derive(Default, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct Options {
-    #[serde(default)]
-    pub config: Option<String>,
-    #[serde(default)]
-    pub files: Vec<String>,
-    #[serde(default = "default_globs")]
-    pub required_globs: Vec<String>,
-}
-
-fn default_globs() -> Vec<String> {
-    DEFAULT_GLOBS.into_iter().map(str::to_owned).collect()
-}
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum CheckMode {

@@ -16,7 +16,7 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         .map(drop)
     }),
     (rules::COVERAGE_PATCH, |rule, _| {
-        rule.strict_rule_options::<no_mistakes_rules_testing::coverage_patch::CoveragePatchRuleOptions>()?
+        rule.strict_rule_options::<no_mistakes_testing_engine::coverage_patch::CoveragePatchRuleOptions>()?
             .validate().map(drop)
     }),
     (rules::crap::RULE_ID, |rule, _| {
@@ -130,7 +130,7 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
             .map(drop)
     }),
     (rules::test_no_skips::RULE_ID, |rule, context| {
-        rule.strict_rule_options::<no_mistakes_rules_testing::test_no_skips::Options>()?;
+        rule.strict_rule_options::<no_mistakes_testing_engine::test_no_skips::Options>()?;
         if context.config.rule_has_effective_target(rule) {
             rules::test_no_skips::validate_include(rule)?;
         }

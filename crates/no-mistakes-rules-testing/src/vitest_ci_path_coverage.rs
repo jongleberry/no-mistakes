@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 use uncovered::Uncovered;
 pub use workflow_filters::{ci_filters_from_parsed_with_sources, CiFilter, WorkflowSelector};
 
-pub const RULE_ID: &str = "vitest-ci-path-coverage";
+pub use no_mistakes_testing_engine::ids::VITEST_CI_PATH_COVERAGE as RULE_ID;
 
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]

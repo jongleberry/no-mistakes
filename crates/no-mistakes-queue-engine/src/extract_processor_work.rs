@@ -17,7 +17,6 @@ use std::collections::BTreeMap;
 pub(crate) struct Work {
     bindings: FxHashSet<SymbolId>,
     reads: BTreeMap<u32, u32>,
-    calls: BTreeMap<u32, u32>,
     pub(crate) default_pattern: Option<u32>,
 }
 
@@ -119,23 +118,11 @@ pub(crate) fn logging(call: &CallExpression<'_>) -> bool {
     }
 }
 
-pub(crate) fn call(visitor: &mut QueueVisitor<'_>, call: &CallExpression<'_>) {
-    if !visitor.job_frames.is_empty() && !logging(call) {
-        if let Some(&owner) = visitor.function_stack.last() {
-            visitor.workers.work.calls.insert(call.span.start, owner);
-        }
-    }
-}
-
 fn contains(visitor: &QueueVisitor<'_>, node: &impl GetSpan, sites: &BTreeMap<u32, u32>) -> bool {
     let span = node.span();
     sites
         .range(span.start..span.end)
         .any(|(_, owner)| Some(owner) == visitor.function_stack.last())
-}
-
-pub(crate) fn calls(visitor: &QueueVisitor<'_>, node: &impl GetSpan) -> bool {
-    contains(visitor, node, &visitor.workers.work.calls)
 }
 
 pub(crate) fn uses_payload(visitor: &QueueVisitor<'_>, node: &impl GetSpan) -> bool {

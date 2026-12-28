@@ -49,6 +49,7 @@ impl ProcessorModule {
 
     pub(crate) fn uncertain_dispatch(&self, processor: &super::FileFacts) -> bool {
         processor.referenced_jobs_dynamic
+            || (processor.processes_other_names && !self.selects_default(processor))
             || (processor.has_default_function
                 && self.selects_default(processor)
                 && !processor.tracked_default_job)

@@ -11,21 +11,32 @@ pub(crate) fn entry_guard(visitor: &QueueVisitor<'_>, body: &FunctionBody<'_>) -
         return None;
     }
     let (first, rest) = body.statements.split_first()?;
-    let (start, mismatch) = inequality(first)?;
+    let (start, mismatch) = inequality(visitor, first)?;
     // Consecutive filters do not describe a union of handled names.
-    if rest.first().and_then(inequality).is_some() || !exits_without_work(visitor, mismatch) {
+    if rest
+        .first()
+        .and_then(|stmt| inequality(visitor, stmt))
+        .is_some()
+        || !exits_without_work(visitor, mismatch)
+    {
         return None;
     }
     Some(start)
 }
 
-fn inequality<'a, 'ast>(stmt: &'a Statement<'ast>) -> Option<(u32, &'a Statement<'ast>)> {
+fn inequality<'a, 'ast>(
+    visitor: &QueueVisitor<'_>,
+    stmt: &'a Statement<'ast>,
+) -> Option<(u32, &'a Statement<'ast>)> {
     let Statement::IfStatement(branch) = stmt else {
         return None;
     };
     let Expression::BinaryExpression(test) = branch.test.get_inner_expression() else {
         return None;
     };
+    if !visitor.tracks_job_name(&test.left) && !visitor.tracks_job_name(&test.right) {
+        return None;
+    }
     matches!(
         test.operator,
         BinaryOperator::Inequality | BinaryOperator::StrictInequality

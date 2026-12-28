@@ -200,3 +200,52 @@ fn processor_work_is_independent_of_name_source_and_parameter_form() {
         );
     }
 }
+
+#[test]
+fn fallback_evaluation_distinguishes_guaranteed_work_from_conditional_work() {
+    let report = analyze_project(&fixture("dispatch-expressions"), None, &[]).unwrap();
+    assert_eq!(report.workers.len(), 35);
+    for worker in &report.workers {
+        let name = worker.queue_name.as_deref().unwrap();
+        let rejected = matches!(
+            name,
+            "function-value" | "guard-name" | "default-ignore" | "named-ignore"
+        );
+        let handled = matches!(
+            name,
+            "if-test"
+                | "default-save"
+                | "test"
+                | "coalesce"
+                | "or"
+                | "both"
+                | "tag"
+                | "nested-test"
+                | "unconditional"
+        );
+        let file = format!("{name}.ts");
+        for job in ["send", "invoice"] {
+            let node = format!("{file}#{job}");
+            assert_eq!(
+                report.edges.iter().any(|edge| edge.from == node),
+                job == "send" || handled,
+                "{node}"
+            );
+            assert_eq!(
+                report.check.iter().any(|row| row.file == file
+                    && row.job.as_deref() == Some(job)
+                    && row.kind == "unmatched-producer"),
+                job == "invoice" && rejected,
+                "{node}"
+            );
+        }
+        assert_eq!(
+            report
+                .diagnostics
+                .iter()
+                .any(|note| note.file == file && note.message.contains("not judged")),
+            !handled && !rejected,
+            "{name}"
+        );
+    }
+}

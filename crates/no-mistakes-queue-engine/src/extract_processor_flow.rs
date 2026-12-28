@@ -1,5 +1,8 @@
 use super::{processor_body, BinaryOperator, Expression, FunctionBody, QueueVisitor, Statement};
-use crate::extract_processor::work::{calls, logging, uses_payload};
+use crate::extract_processor::work::uses_payload;
+#[path = "extract_processor_expression.rs"]
+mod evaluation;
+use evaluation::expression;
 
 // Follow a name different from every known comparison. A break resumes
 // after the switch, whereas a return also rules out later common work.
@@ -47,42 +50,6 @@ fn flow(visitor: &QueueVisitor<'_>, statements: &[Statement<'_>]) -> Flow {
     pending
 }
 
-// Initializing a binding is preparation unless the initializer itself works.
-// Returning the payload, including a bound part of it, uses it directly.
-fn expression(visitor: &QueueVisitor<'_>, value: &Expression<'_>, idle: Flow) -> Flow {
-    match value.get_inner_expression() {
-        Expression::AwaitExpression(wait) => expression(visitor, &wait.argument, idle),
-        Expression::LogicalExpression(expr) => {
-            let left = expression(visitor, &expr.left, Flow::Next);
-            if left != Flow::Next {
-                return left;
-            }
-            if expression(visitor, &expr.right, Flow::Next) != Flow::Next {
-                Flow::Unknown
-            } else {
-                idle
-            }
-        }
-        Expression::ConditionalExpression(expr) => {
-            let yes = expression(visitor, &expr.consequent, idle);
-            let no = expression(visitor, &expr.alternate, idle);
-            if yes == no {
-                yes
-            } else {
-                Flow::Unknown
-            }
-        }
-        _ if calls(visitor, value) => Flow::Process,
-        Expression::CallExpression(call) if logging(call) => idle,
-        _ if idle == Flow::Exit && uses_payload(visitor, value) => Flow::Process,
-        _ if idle == Flow::Exit => Flow::Unknown,
-        Expression::AssignmentExpression(_)
-        | Expression::UpdateExpression(_)
-        | Expression::NewExpression(_) => Flow::Unknown,
-        _ => idle,
-    }
-}
-
 fn name_filter(visitor: &QueueVisitor<'_>, test: &Expression<'_>) -> bool {
     match test.get_inner_expression() {
         Expression::LogicalExpression(expr)
@@ -104,8 +71,9 @@ fn step(visitor: &QueueVisitor<'_>, stmt: &Statement<'_>) -> Flow {
     match stmt {
         Statement::BlockStatement(block) => flow(visitor, &block.body),
         Statement::IfStatement(branch) => {
-            if calls(visitor, &branch.test) {
-                return Flow::Unknown;
+            let test = expression(visitor, &branch.test, Flow::Next);
+            if test != Flow::Next {
+                return test;
             }
             if name_filter(visitor, &branch.test) {
                 branch

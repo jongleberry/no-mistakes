@@ -113,6 +113,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "guarded.test.ts",
+          "line": 2,
+          "message": "guarded.test.ts:2: cannot prove Bun mock.module runs before this import. Register unconditionally before loading.",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "function load() { return import(\"./guarded\"); }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "key.test.ts",
+          "line": 5,
+          "message": "key.test.ts:5: cannot prove Bun mock.module runs before this import. Register unconditionally before loading.",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "test(\"x\", () => import(\"./key\"));",
+          "target": "unanalyzable"
+        },
+        {
           "file": "reused.test.ts",
           "import": "./reused",
           "line": 2,
@@ -120,6 +136,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "function load() { return import(\"./reused\"); }",
           "target": "reused.ts"
+        },
+        {
+          "file": "skipped.test.ts",
+          "line": 5,
+          "message": "skipped.test.ts:5: cannot prove Bun mock.module runs before this import. Register unconditionally before loading.",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "test(\"x\", () => import(\"./skipped\"));",
+          "target": "unanalyzable"
         },
         {
           "file": "suite.test.ts",

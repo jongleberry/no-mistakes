@@ -13,7 +13,7 @@ pub(super) struct Hook {
     pub each: bool,
     pub order: Vec<u32>,
     scope: Option<Range<u32>>,
-    uncertain: bool,
+    pub uncertain: bool,
 }
 
 fn callback(semantic: &Semantic<'_>, arg: &Argument<'_>, hook: bool) -> Option<(Span, bool)> {
@@ -100,6 +100,16 @@ impl Bun {
     }
 
     pub(super) fn classify_callbacks(&mut self) {
+        for hook in &mut self.hooks {
+            hook.uncertain |= hook
+                .scope
+                .as_ref()
+                .is_some_and(|scope| !self.suites.contains(scope))
+                || self
+                    .uncertain_suites
+                    .iter()
+                    .any(|s| s.contains(&hook.order[0]));
+        }
         for mut registration in std::mem::take(&mut self.registrations) {
             if let Some(scope) = &registration.scope {
                 if self.suites.contains(scope) {
@@ -122,15 +132,7 @@ impl Bun {
                         .unwrap_or(0..u32::MAX);
                     let mut projected = registration.clone();
                     projected.hook = Some((suite, hook.each, hook.order.clone()));
-                    projected.uncertain |= hook.uncertain
-                        || hook
-                            .scope
-                            .as_ref()
-                            .is_some_and(|scope| !self.suites.contains(scope))
-                        || self
-                            .uncertain_suites
-                            .iter()
-                            .any(|s| s.contains(&hook.order[0]));
+                    projected.uncertain |= hook.uncertain;
                     self.registrations.push(projected);
                     matched = true;
                 }
@@ -139,6 +141,47 @@ impl Bun {
                 }
             }
             self.registrations.push(registration);
+        }
+    }
+}
+
+impl super::Registration {
+    pub(super) fn active(
+        &self,
+        position: &[u32],
+        test: bool,
+        hook: Option<&Hook>,
+        collection: bool,
+        suites: &[std::ops::Range<u32>],
+    ) -> bool {
+        let offset = position[0];
+        // Bun drains describe callbacks after the test module, before hooks and tests.
+        if self.collection {
+            return test || hook.is_some() || (collection && position >= self.after.as_slice());
+        }
+        if let Some((suite, each, order)) = &self.hook {
+            if suite.contains(&hook.map_or(offset, |h| h.order[0])) {
+                if test {
+                    return true;
+                }
+                if let Some(target) = hook {
+                    // All beforeAll hooks run before beforeEach. Within each phase,
+                    // ancestors run first, then siblings in declaration order.
+                    let nested = suites
+                        .iter()
+                        .any(|s| s.start > suite.start && s.contains(&target.order[0]));
+                    if *each != target.each {
+                        return target.each;
+                    }
+                    if nested || *order < target.order {
+                        return true;
+                    }
+                }
+            }
+        }
+        match &self.scope {
+            Some(range) => range.contains(&offset) && position >= self.after.as_slice(),
+            None => test || hook.is_some() || collection || position >= self.after.as_slice(),
         }
     }
 }

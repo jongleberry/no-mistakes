@@ -1,7 +1,7 @@
 use super::{
     execution::sites,
     references::{call_reference, escape_reference},
-    Bun, LoaderCall, Registration,
+    Bun, LoaderCall,
 };
 use oxc_ast::AstKind;
 use oxc_semantic::Semantic;
@@ -33,8 +33,6 @@ impl Bun {
             }
         }
         let record_uses = self.imported;
-        // A sibling test that never references this loader cannot exercise it.
-        // Preserve every use, including uses via different named bindings.
         for id in scopes.symbol_ids() {
             let decl = scopes.symbol_declaration(id);
             let AstKind::ImportDeclaration(import) = nodes.parent_kind(decl) else {
@@ -139,6 +137,11 @@ impl Bun {
         possible: bool,
         hook: Option<&super::callbacks::Hook>,
     ) -> Vec<String> {
+        // On the optimistic path a guarded invocation can be absent. It
+        // cannot constrain a definite invocation of the same callback.
+        if possible && hook.is_some_and(|h| h.uncertain) {
+            return self.registrations.iter().map(|m| m.name.clone()).collect();
+        }
         let offset = position[0];
         let collection = self.suites.iter().any(|range| range.contains(&offset));
         let test = self.tests.iter().any(|range| range.contains(&offset));
@@ -155,46 +158,5 @@ impl Bun {
     // Only collection-time registrations can precede an arbitrary later call.
     pub fn deferred(&self) -> Vec<String> {
         self.active(&[u32::MAX], false, None)
-    }
-}
-
-impl Registration {
-    fn active(
-        &self,
-        position: &[u32],
-        test: bool,
-        hook: Option<&super::callbacks::Hook>,
-        collection: bool,
-        suites: &[std::ops::Range<u32>],
-    ) -> bool {
-        let offset = position[0];
-        // Bun drains describe callbacks after the test module, before hooks and tests.
-        if self.collection {
-            return test || hook.is_some() || (collection && position >= self.after.as_slice());
-        }
-        if let Some((suite, each, order)) = &self.hook {
-            if suite.contains(&hook.map_or(offset, |h| h.order[0])) {
-                if test {
-                    return true;
-                }
-                if let Some(target) = hook {
-                    // All beforeAll hooks run before beforeEach. Within each phase,
-                    // ancestors run first, then siblings in declaration order.
-                    let nested = suites
-                        .iter()
-                        .any(|s| s.start > suite.start && s.contains(&target.order[0]));
-                    if *each != target.each {
-                        return target.each;
-                    }
-                    if nested || *order < target.order {
-                        return true;
-                    }
-                }
-            }
-        }
-        match &self.scope {
-            Some(range) => range.contains(&offset) && position >= self.after.as_slice(),
-            None => test || hook.is_some() || collection || position >= self.after.as_slice(),
-        }
     }
 }

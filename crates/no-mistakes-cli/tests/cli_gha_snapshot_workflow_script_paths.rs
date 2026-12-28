@@ -101,3 +101,31 @@ fn github_actions_workflow_script_paths_bun_matches_snapshot() {
         ],
     );
 }
+
+#[test]
+fn bun_build_checks_each_entrypoint_against_the_push_filter() {
+    let cases = ["bun-build", "bun-build-partial"].map(|name| {
+        let root = rules_path(RULE, "fixture", name);
+        let config = root.join(".no-mistakes.yml");
+        (name, root, config)
+    });
+    let report = super::check_json_snapshot::assert_saved_fixture_report(
+        "github_actions_workflow_script_paths_bun_build",
+        &cases,
+        &[],
+        &[],
+    );
+    let targets = |name: &str| {
+        report[name]["report"]["rules"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|finding| finding["target"].as_str().unwrap())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        targets("bun-build"),
+        ["scripts/first.ts", "scripts/second.ts"]
+    );
+    assert_eq!(targets("bun-build-partial"), ["scripts/second.ts"]);
+}

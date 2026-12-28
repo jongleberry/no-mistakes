@@ -56,7 +56,7 @@ configured `scriptDirs`:
   takes precedence over the job and workflow defaults.
 - The modules and loaders that `node`, `tsx` and `ts-node` preload from the
   repository: editing one changes what the step runs.
-- Bun resolves the first explicit input of `test`, `lint`, `fmt`, `build` and
+- Bun resolves every explicit `build` entrypoint and the first input of `test`, `lint`, `fmt` and
   `run` relative to the step directory, including any literal `--cwd` override.
   For example, `bun --cwd app build --compile scripts/main.ts` checks
   `app/scripts/main.ts`. An unknown option before the input makes the invocation

@@ -1,6 +1,7 @@
 /// Offsets retain the shell word's line and expansion metadata in the rule.
 pub struct BunInput<'a> {
     pub index: usize,
+    pub additional: Vec<usize>,
     pub cwd: Option<(usize, &'a str)>,
     pub run: bool,
 }
@@ -11,6 +12,7 @@ pub fn bun_input<'a>(args: impl Iterator<Item = &'a str>) -> Result<Option<BunIn
     let mut command = "";
     let mut cwd = None;
     let mut filtered = false;
+    let mut entries = Vec::new();
     while let Some((index, arg)) = args.next() {
         let (flag, attached) = arg
             .split_once('=')
@@ -30,6 +32,10 @@ pub fn bun_input<'a>(args: impl Iterator<Item = &'a str>) -> Result<Option<BunIn
             "--version" | "-v" | "--revision" | "--help" | "-h" | "-e" | "--eval" => {
                 return Ok(None)
             }
+            "--" if command == "build" => {
+                entries.extend(args.map(|(offset, _)| offset));
+                break;
+            }
             "--" => args.next().map(|(offset, _)| offset),
             _ if takes_value(command, flag) => {
                 filtered |= flag == "--filter";
@@ -46,16 +52,27 @@ pub fn bun_input<'a>(args: impl Iterator<Item = &'a str>) -> Result<Option<BunIn
                 command = arg;
                 continue;
             }
+            _ if command == "build" => {
+                entries.push(index);
+                continue;
+            }
             _ => Some(index),
         };
         return Ok(input.map(|index| BunInput {
             index,
+            additional: Vec::new(),
             cwd,
             // Filtered scripts belong to selected workspaces, not the nearest package.
             run: command == "run" && !filtered,
         }));
     }
-    Ok(None)
+    let mut inputs = entries.into_iter();
+    Ok(inputs.next().map(|index| BunInput {
+        index,
+        additional: inputs.collect(),
+        cwd,
+        run: false,
+    }))
 }
 
 fn takes_value(command: &str, flag: &str) -> bool {

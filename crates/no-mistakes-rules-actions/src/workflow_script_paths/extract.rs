@@ -8,7 +8,7 @@ use options::{directory_flag, in_workspace_packages, noop_directory_flag, worksp
 
 pub(super) enum ScriptArg<'a> {
     Path(&'a Word),
-    BunPath(&'a Word, &'a Word, &'a str),
+    BunPath(&'a Word, Option<(&'a Word, &'a str)>, Vec<&'a Word>),
     Unsupported(&'a Word),
     DirectoryFlag(&'a Word),
 }

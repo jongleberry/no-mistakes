@@ -68,7 +68,7 @@ configured `scriptDirs`:
   `dotenv/config.js` is a package. A value that starts with `$` or a backtick,
   as in `node --import "$HOOK" run.ts`, may name any file, so it is reported as
   dynamic.
-- Bun resolves the first explicit input of `test`, `lint`, `fmt`, `build`,
+- Bun resolves every explicit `build` entrypoint and the first input of `test`, `lint`, `fmt`,
   `run`, `x`, and direct script invocations relative to the step directory,
   combining `working-directory` and literal `cd` changes with any literal
   `--cwd <dir>` or `--cwd=<dir>` override. For example,

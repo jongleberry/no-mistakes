@@ -55,3 +55,15 @@ fn vitest_default_excludes_later_spread_snapshot() {
         ],
     );
 }
+
+#[test]
+fn vitest_default_excludes_project_spreads_snapshot() {
+    let root = rules_path("vitest-default-excludes", "fixture", "review");
+    assert_saved_fixture(
+        "vitest_default_excludes_project_spreads",
+        &[
+            ("projects", root.clone(), root.join(".no-mistakes.yml")),
+            ("imported-var", root.clone(), root.join("enforced.yml")),
+        ],
+    );
+}

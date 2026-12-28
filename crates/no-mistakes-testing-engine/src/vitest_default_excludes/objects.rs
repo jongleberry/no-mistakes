@@ -1,18 +1,25 @@
 use super::extract::{literal_object, VitestImports};
-use super::{spreads, ExcludeArray, Imports, SpreadImport};
+use super::{spreads, ExcludeArray, SpreadImport};
 use no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line;
-use oxc_ast::ast::{ObjectExpression, ObjectPropertyKind};
+use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
+use oxc_ast::ast::{Expression, ObjectExpression, ObjectProperty, ObjectPropertyKind};
 use rustc_hash::FxHashSet;
 
 #[derive(Clone)]
 pub enum Export {
     Array(FxHashSet<String>),
-    Object { test: Candidate, exclude: Candidate },
+    Object {
+        test: Candidate,
+        exclude: Candidate,
+        root_projects: Candidate,
+        projects: Candidate,
+    },
 }
 
 #[derive(Clone)]
 enum Write {
     Set(ExcludeArray),
+    Projects(Vec<Candidate>),
     Clear,
     Unknown,
     Import {
@@ -26,6 +33,8 @@ enum Write {
 enum Key {
     Test,
     Exclude,
+    RootProjects,
+    Projects,
 }
 
 // Keep property order until the session resolves relative imports. A new
@@ -33,60 +42,8 @@ enum Key {
 #[derive(Clone, Default)]
 pub struct Candidate(Vec<Write>);
 
-impl Candidate {
-    pub fn imports(&self) -> impl Iterator<Item = &SpreadImport> {
-        self.0.iter().flat_map(|write| match write {
-            Write::Import { import, .. } => std::slice::from_ref(import),
-            Write::Set(array) => array.imports.as_slice(),
-            _ => &[],
-        })
-    }
-
-    pub fn resolve(&self, imports: Option<&Imports>) -> Option<ExcludeArray> {
-        let mut value = None;
-        for write in &self.0 {
-            if let Write::Import { import, line, key } = write {
-                if let Some(Export::Object { test, exclude }) =
-                    imports.and_then(|map| map.get(import))
-                {
-                    let object = match key {
-                        Key::Test => test,
-                        Key::Exclude => exclude,
-                    };
-                    for item in &object.0 {
-                        item.apply(&mut value, Some(*line));
-                    }
-                    continue;
-                }
-            }
-            write.apply(&mut value, None);
-        }
-        value
-    }
-}
-
-impl Write {
-    fn apply(&self, value: &mut Option<ExcludeArray>, imported_line: Option<usize>) {
-        match self {
-            Self::Clear => *value = None,
-            Self::Set(array) => {
-                let mut array = array.clone();
-                if let Some(line) = imported_line {
-                    // An imported object's own imports are relative to its declaring file.
-                    array.line = line;
-                    array.unknown |= !array.imports.is_empty();
-                    array.imports.clear();
-                }
-                *value = Some(array);
-            }
-            Self::Unknown | Self::Import { .. } => {
-                if let Some(array) = value {
-                    array.uncertain_override = true;
-                }
-            }
-        }
-    }
-}
+#[path = "resolution.rs"]
+mod resolution;
 
 // Repeated spreads of earlier bindings can expand exponentially.
 const MAX_EXPANSIONS: usize = 128;
@@ -95,12 +52,62 @@ impl<'a> VitestImports<'_, 'a> {
     pub(super) fn object_export(&self, object: &'a ObjectExpression<'a>, source: &str) -> Export {
         Export::Object {
             test: self.project(object, source),
+            root_projects: self.inline_projects(object, source),
+            projects: self.writes(object, Key::Projects, source, &mut { MAX_EXPANSIONS }),
             exclude: self.writes(object, Key::Exclude, source, &mut { MAX_EXPANSIONS }),
         }
     }
 
     pub(super) fn project(&self, object: &'a ObjectExpression<'a>, source: &str) -> Candidate {
         self.writes(object, Key::Test, source, &mut { MAX_EXPANSIONS })
+    }
+
+    pub(super) fn inline_projects(
+        &self,
+        object: &'a ObjectExpression<'a>,
+        source: &str,
+    ) -> Candidate {
+        self.writes(object, Key::RootProjects, source, &mut { MAX_EXPANSIONS })
+    }
+
+    fn property_writes(
+        &self,
+        prop: &'a ObjectProperty<'a>,
+        key: Key,
+        source: &str,
+        remaining: &mut usize,
+    ) -> Vec<Write> {
+        match key {
+            Key::Test | Key::RootProjects => {
+                let Some(test) = literal_object(&prop.value) else {
+                    return Vec::new();
+                };
+                let child = match key {
+                    Key::Test => Key::Exclude,
+                    _ => Key::Projects,
+                };
+                self.writes(test, child, source, remaining).0
+            }
+            Key::Exclude => self
+                .exclude_array(prop, source)
+                .map(Write::Set)
+                .into_iter()
+                .collect(),
+            Key::Projects => {
+                let Expression::ArrayExpression(array) = unwrap_ts_wrappers(&prop.value) else {
+                    return Vec::new();
+                };
+                let projects = array
+                    .elements
+                    .iter()
+                    .filter_map(|entry| {
+                        let object = self.config_object(entry.as_expression()?)?;
+                        Some(self.project(object, source))
+                    })
+                    .collect();
+                vec![Write::Projects(projects)]
+            }
+        }
     }
 
     fn writes(
@@ -111,19 +118,15 @@ impl<'a> VitestImports<'_, 'a> {
         remaining: &mut usize,
     ) -> Candidate {
         let name = match key {
-            Key::Test => "test",
+            Key::Test | Key::RootProjects => "test",
+            Key::Projects => "projects",
             Key::Exclude => "exclude",
         };
         let mut writes = Vec::new();
         for member in &object.properties {
             match member {
                 ObjectPropertyKind::SpreadProperty(spread) => {
-                    match spreads::read(
-                        &spread.argument,
-                        self.semantic,
-                        &self.relative,
-                        literal_object,
-                    ) {
+                    match spreads::read(&spread.argument, self, literal_object) {
                         spreads::Spread::Literal(inner) if *remaining > 0 => {
                             *remaining -= 1;
                             writes.extend(self.writes(inner, key, source, remaining).0);
@@ -145,18 +148,7 @@ impl<'a> VitestImports<'_, 'a> {
                     if prop.key.static_name().is_none() {
                         continue;
                     }
-                    match key {
-                        Key::Test => {
-                            if let Some(test) = literal_object(&prop.value) {
-                                writes.extend(self.writes(test, Key::Exclude, source, remaining).0);
-                            }
-                        }
-                        Key::Exclude => {
-                            if let Some(array) = self.exclude_array(prop, source) {
-                                writes.push(Write::Set(array));
-                            }
-                        }
-                    }
+                    writes.extend(self.property_writes(prop, key, source, remaining));
                 }
                 ObjectPropertyKind::MethodProperty(prop) => {
                     if prop.key.static_name().is_none_or(|key| key == name) {

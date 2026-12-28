@@ -1,4 +1,5 @@
 use super::arrays::literal_glob;
+use super::copies::safe_references;
 use super::{extract::VitestImports, Export, SpreadImport};
 use no_mistakes_ts_facts::ast::{js_literal, module_export_name};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
@@ -7,7 +8,7 @@ use oxc_ast::ast::{
     VariableDeclarationKind,
 };
 use oxc_ast::AstKind;
-use oxc_semantic::{Semantic, SymbolId};
+use oxc_semantic::SymbolId;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 pub(super) enum Spread<T> {
@@ -29,7 +30,7 @@ pub(super) fn exports<'a>(
     export_literals(program)
         .filter_map(|(name, init)| {
             let symbol = name.symbol_id.get()?;
-            if !safe_references(imports.semantic, symbol) {
+            if !safe_references(imports, symbol) {
                 return None;
             }
             let value = match unwrap_ts_wrappers(init) {
@@ -111,8 +112,7 @@ pub(super) fn relative_imports(program: &Program<'_>) -> FxHashMap<SymbolId, Spr
 
 pub(super) fn read<'a, T>(
     expression: &'a Expression<'a>,
-    semantic: &Semantic<'a>,
-    imports: &FxHashMap<SymbolId, SpreadImport>,
+    imports: &VitestImports<'_, 'a>,
     literal: impl Fn(&'a Expression<'a>) -> Option<T>,
 ) -> Spread<T> {
     if let Some(items) = literal(expression) {
@@ -121,6 +121,7 @@ pub(super) fn read<'a, T>(
     let Expression::Identifier(identifier) = unwrap_ts_wrappers(expression) else {
         return Spread::Unknown;
     };
+    let semantic = imports.semantic;
     let scoping = semantic.scoping();
     let Some(symbol) = identifier
         .reference_id
@@ -129,8 +130,8 @@ pub(super) fn read<'a, T>(
     else {
         return Spread::Unknown;
     };
-    if let Some(import) = imports.get(&symbol) {
-        return if safe_references(semantic, symbol) {
+    if let Some(import) = imports.relative.get(&symbol) {
+        return if safe_references(imports, symbol) {
             Spread::Imported(import.clone())
         } else {
             Spread::Unknown
@@ -148,7 +149,7 @@ pub(super) fn read<'a, T>(
     {
         return Spread::Var;
     }
-    if scoping.symbol_flags(symbol).is_const_variable() && safe_references(semantic, symbol) {
+    if scoping.symbol_flags(symbol).is_const_variable() && safe_references(imports, symbol) {
         if let Some(declaration) = declaration.as_variable_declarator() {
             if declaration.span.end <= identifier.span.start
                 && declaration.id.is_binding_identifier()
@@ -160,19 +161,6 @@ pub(super) fn read<'a, T>(
         }
     }
     Spread::Unknown
-}
-
-fn safe_references(semantic: &Semantic<'_>, symbol: SymbolId) -> bool {
-    let scope = semantic.scoping();
-    scope.symbol_redeclarations(symbol).is_empty()
-        && scope.get_resolved_references(symbol).all(|reference| {
-            reference.is_type()
-                || (!reference.is_write()
-                    && matches!(
-                        semantic.nodes().parent_kind(reference.node_id()),
-                        AstKind::SpreadElement(_)
-                    ))
-        })
 }
 
 pub(super) fn literal_array(expression: &Expression<'_>) -> Option<FxHashSet<String>> {

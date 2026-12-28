@@ -100,7 +100,7 @@ fn check_application(
     };
     Ok(arrays
         .iter()
-        .filter_map(|candidate| candidate.resolve(imports))
+        .flat_map(|candidate| candidate.resolve(imports))
         .filter(|array| !(lint_covers_var && only_var_unknown(array, imports)))
         .filter_map(|array| finding_for(&array, &app.required_globs, app.message, &file, imports))
         .collect())

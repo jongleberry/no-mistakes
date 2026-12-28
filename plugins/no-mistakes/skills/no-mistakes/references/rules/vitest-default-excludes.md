@@ -41,12 +41,18 @@ In the file named by `config`, use an ECMAScript module with a literal object
 as its default export, either directly or as the argument to `defineConfig` or
 `defineProject`. The wrapper must be a named value import from `vitest/config`.
 Renamed imports are supported. Inline entries in `test.projects` can use the
-same literal object and wrapper forms.
+same literal object and wrapper forms. A later spread after `projects` or
+the root `test` keeps the inline projects unless it replaces that property.
+A new `test` object replaces the whole previous object, including its projects.
+If the spread is unreadable, only projects whose known lists lack a required
+glob receive an `unanalyzable` result.
 
 In modules matched by `files`, the rule checks every `test`-shaped object
 literal (an object literal with a `test` property whose value is an object
 literal holding `exclude`), including objects returned by config factory
-functions or passed to wrappers. If a file is both named by `config` and
+functions or passed to wrappers. A factory can also return `{ ...project }`
+when a readable spread supplies `test`. A spread without `test` creates no
+project on its own. If a file is both named by `config` and
 matched by `files`, its `test`-shaped object literals are checked once without
 duplicate findings.
 
@@ -74,6 +80,12 @@ later spread could replace either property and cannot be read, the rule
 reports `unanalyzable` only when the known list lacks a required glob.
 A later explicit value takes precedence over that uncertainty.
 
+A shallow copy shares nested arrays with the original object. For example,
+after `const copy = { ...base }`, a call to `copy.exclude.push(...globs)`
+can change `base.exclude`. The rule treats `base` as unreadable in that case.
+It still follows shared settings spread into multiple test objects. Without
+a known list, an unreadable spread alone produces no finding.
+
 In `config` mode, the rule skips callback configs, CommonJS exports,
 re-exported or indirect root bindings, external project config files,
 `mergeConfig`, `defineConfig` imported from `vite`, and Vitest workspace files.
@@ -83,7 +95,9 @@ entries and no spread, and conditional or call-based `exclude` values. An
 array with a spread that cannot be resolved reports an `unanalyzable` finding
 on the `exclude` property when a required glob is still missing from the known entries. Rewrite the spread as a literal string array or
 reference a statically known const array. Package imports, re-exports, and
-runtime expressions in spreads are unanalyzable.
+runtime expressions in spreads are unanalyzable. The rule follows relative
+imports one module deep. A `var` spread inside an imported list remains
+unknown even if the importing config enforces `no-var`.
 
 ## Counterexample
 

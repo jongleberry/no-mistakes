@@ -1,0 +1,39 @@
+version: 2
+unanalyzable: report
+rules:
+  - rule: vitest-default-excludes
+    scope: repository
+    options:
+      config: after-projects.mts
+  - rule: vitest-default-excludes
+    scope: repository
+    options:
+      config: after-root.mts
+  - rule: vitest-default-excludes
+    scope: repository
+    options:
+      config: unknown-projects.mts
+  - rule: vitest-default-excludes
+    scope: repository
+    options:
+      config: unknown-root.mts
+  - rule: vitest-default-excludes
+    scope: repository
+    options:
+      config: replace-projects.mts
+  - rule: vitest-default-excludes
+    scope: repository
+    options:
+      config: replace-root.mts
+  - rule: vitest-default-excludes
+    scope: repository
+    options:
+      config: copy.mts
+  - rule: vitest-default-excludes
+    scope: repository
+    options:
+      files: ["factory.mts"]
+  - rule: vitest-default-excludes
+    scope: repository
+    options:
+      config: wrapped.mts

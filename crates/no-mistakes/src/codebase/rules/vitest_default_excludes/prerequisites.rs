@@ -49,7 +49,7 @@ pub(in crate::codebase::rules) fn fallback_files(
         let imports = facts.vitest_exclude_imports.get(&app.path);
         for array in arrays
             .iter()
-            .filter_map(|candidate| candidate.resolve(imports))
+            .flat_map(|candidate| candidate.resolve(imports))
         {
             let Some(finding) = finding_for(&array, &app.required_globs, app.message, "", imports)
             else {

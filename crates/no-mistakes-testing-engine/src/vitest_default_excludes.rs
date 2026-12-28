@@ -1,4 +1,5 @@
 mod arrays;
+mod copies;
 mod extract;
 mod objects;
 mod spreads;

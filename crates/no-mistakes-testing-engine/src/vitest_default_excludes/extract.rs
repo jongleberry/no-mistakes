@@ -2,8 +2,8 @@ use super::{spreads, Candidate, CollectedExcludes, SpreadImport};
 use no_mistakes_ts_facts::ast::{js_literal, module_export_name};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    CallExpression, Expression, ImportDeclarationSpecifier, ObjectExpression, ObjectProperty,
-    ObjectPropertyKind, Program, Statement,
+    CallExpression, Expression, ImportDeclarationSpecifier, ObjectExpression, ObjectPropertyKind,
+    Program, Statement,
 };
 use oxc_ast_visit::Visit;
 use oxc_semantic::{Semantic, SymbolId};
@@ -50,22 +50,10 @@ fn collect_default_export<'ast>(
     }) else {
         return Vec::new();
     };
-    let mut arrays = vec![imports.project(root, source)];
-    let Some(test) = property(root, "test").and_then(|prop| literal_object(&prop.value)) else {
-        return arrays;
-    };
-    if let Some(projects) =
-        property(test, "projects").and_then(|prop| match unwrap_ts_wrappers(&prop.value) {
-            Expression::ArrayExpression(array) => Some(array),
-            _ => None,
-        })
-    {
-        arrays.extend(projects.elements.iter().filter_map(|entry| {
-            let project = imports.config_object(entry.as_expression()?)?;
-            Some(imports.project(project, source))
-        }));
-    }
-    arrays
+    vec![
+        imports.project(root, source),
+        imports.inline_projects(root, source),
+    ]
 }
 
 struct TestLiteralVisitor<'a, 'ast> {
@@ -79,36 +67,23 @@ impl<'a> Visit<'a> for TestLiteralVisitor<'_, 'a> {
         let oxc_ast::AstKind::ObjectExpression(object) = kind else {
             return;
         };
-        if object.properties.iter().any(|prop| {
+        let explicit = object.properties.iter().any(|prop| {
             matches!(prop, ObjectPropertyKind::ObjectProperty(p)
                 if p.key.static_name().is_some_and(|name| name == "test"))
-        }) {
-            self.arrays.push(self.imports.project(object, self.source));
+        });
+        if explicit
+            || object
+                .properties
+                .iter()
+                .any(|prop| matches!(prop, ObjectPropertyKind::SpreadProperty(_)))
+        {
+            let candidate = self.imports.project(object, self.source);
+            // Local project literals are visited at their definition already.
+            if explicit || candidate.imports_test() {
+                self.arrays.push(candidate);
+            }
         }
     }
-}
-
-pub(super) fn property<'a>(
-    object: &'a ObjectExpression<'a>,
-    name: &str,
-) -> Option<&'a ObjectProperty<'a>> {
-    for property in object.properties.iter().rev() {
-        match property {
-            ObjectPropertyKind::ObjectProperty(property) => {
-                if property.key.static_name()? == name {
-                    return Some(property);
-                }
-            }
-            ObjectPropertyKind::MethodProperty(property) => {
-                if property.key.static_name()? == name {
-                    return None;
-                }
-            }
-            // A later spread or dynamic key can replace the property being queried.
-            ObjectPropertyKind::SpreadProperty(_) => return None,
-        }
-    }
-    None
 }
 
 pub(super) fn literal_object<'a>(
@@ -168,7 +143,7 @@ impl<'a, 'ast> VitestImports<'a, 'ast> {
         imports
     }
 
-    fn config_object(
+    pub(super) fn config_object(
         &self,
         expression: &'ast Expression<'ast>,
     ) -> Option<&'ast ObjectExpression<'ast>> {
@@ -179,7 +154,7 @@ impl<'a, 'ast> VitestImports<'a, 'ast> {
         }
     }
 
-    fn wrapped_object(
+    pub(super) fn wrapped_object(
         &self,
         call: &'ast CallExpression<'ast>,
     ) -> Option<&'ast ObjectExpression<'ast>> {

@@ -1,5 +1,6 @@
 //! Thin testing rule adapters registered with the core rule set.
 
+mod ci_path_coverage;
 mod policy;
 
 use no_mistakes_core::codebase::rules::allow_audit::ExceptionAudit;
@@ -99,6 +100,7 @@ pub(crate) static RULES: TestingRules = TestingRules {
             dep_pins::scan_with_sources(root, &opts, files, sources)
         },
     },
+    vitest_ci_path_coverage: ci_path_coverage::RULE,
     vitest_project_mapping: VitestProjectMappingRule {
         scan_projects: |root, opts, files, target_roots, projects| {
             let mapped: Vec<VitestProject> = projects

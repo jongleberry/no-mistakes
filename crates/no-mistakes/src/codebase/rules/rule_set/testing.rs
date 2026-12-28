@@ -1,10 +1,14 @@
 //! Thin testing rule evaluators registered by the facade above `no-mistakes-core`.
 
 use crate::codebase::analysis_session::AnalysisSession;
+use crate::codebase::ci_workflows::ParsedWorkflowSet;
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::schema::{NoMistakesConfig, RuleDef};
 use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_testing_engine::vitest_ci_path_coverage::{
+    CoverageUnit, Options as VitestCiPathCoverageOptions,
+};
 use no_mistakes_testing_engine::vitest_project_mapping::Options as VitestProjectMappingOptions;
 use no_mistakes_testing_engine::vitest_project_merge::AnyFolder;
 pub use no_mistakes_testing_engine::vitest_project_policy::{IncompleteFailure, PolicyDiagnostics};
@@ -41,6 +45,24 @@ pub type PolicyEvaluate = fn(
     &dyn PolicySourceAccess,
 ) -> Result<PolicyDiagnostics>;
 pub type CorrespondenceScan = fn(&Path, &RuleDef, &str, &[PathBuf]) -> Result<Vec<RuleFinding>>;
+pub type CiPathCoverageEval = fn(CiPathCoverageRequest<'_>) -> Result<CiPathCoverageOutcome>;
+
+pub struct CiPathCoverageRequest<'a> {
+    pub root: &'a Path,
+    pub opts: &'a VitestCiPathCoverageOptions,
+    pub files: &'a [PathBuf],
+    pub all_files: &'a [PathBuf],
+    pub workflows: &'a ParsedWorkflowSet,
+    pub sources: &'a SourceStore,
+    pub units: &'a [CoverageUnit],
+    pub unfiltered: &'a dyn Fn() -> (String, usize),
+}
+
+#[derive(Default)]
+pub struct CiPathCoverageOutcome {
+    pub findings: Vec<RuleFinding>,
+    pub unanalyzable: Vec<RuleFinding>,
+}
 
 #[derive(Debug, Clone)]
 pub struct MappedVitestProject {
@@ -68,6 +90,7 @@ pub struct TestingRules {
     pub test_email_domain_policy: TestEmailDomainPolicyRule,
     pub test_fixture_size_cap: TestFixtureSizeCapRule,
     pub test_no_dependency_pins: TestNoDependencyPinsRule,
+    pub vitest_ci_path_coverage: VitestCiPathCoverageRule,
     pub vitest_project_mapping: VitestProjectMappingRule,
     pub vitest_project_policy: VitestProjectPolicyRule,
     pub vitest_test_correspondence: VitestTestCorrespondenceRule,
@@ -86,6 +109,10 @@ pub struct TestFixtureSizeCapRule {
 pub struct TestNoDependencyPinsRule {
     pub validate: fn(&RuleDef) -> Result<()>,
     pub scan_with_sources: DependencyPinsScan,
+}
+
+pub struct VitestCiPathCoverageRule {
+    pub evaluate: CiPathCoverageEval,
 }
 
 pub struct VitestProjectMappingRule {

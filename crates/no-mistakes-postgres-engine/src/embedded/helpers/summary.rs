@@ -54,7 +54,7 @@ impl From<String> for LiteralArg {
 /// One argument of an imported-helper call, as far as the walk can tell.
 /// Share immutable children so copying a holder costs one reference per
 /// edge, even when many paths lead to the same fragment.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Eq)]
 pub enum SiteArg {
     Literal(LiteralArg),
     Bool(bool),

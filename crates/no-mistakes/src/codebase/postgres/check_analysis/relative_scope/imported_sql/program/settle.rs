@@ -7,33 +7,7 @@ use crate::codebase::postgres::SiteArg;
 use std::path::{Path, PathBuf};
 
 impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Frame<'_, '_, '_, R> {
-    /// The argument with every [`SiteArg::Imported`] settled against the export
-    /// of its module: a proven scalar binds, a fragment with known text is
-    /// read, and anything the scan cannot prove stays hidden so the helper
-    /// refuses the text instead of binding a lock away.
-    pub(super) fn resolve_imported(&mut self, arg: &SiteArg) -> SiteArg {
-        match arg {
-            SiteArg::Imported(name) => self.settle_import(name),
-            SiteArg::Object(props) => SiteArg::Object(self.settle_props(props)),
-            SiteArg::OpenObject(props) => SiteArg::OpenObject(self.settle_props(props)),
-            SiteArg::Array(items) => SiteArg::Array(
-                items
-                    .iter()
-                    .map(|item| self.resolve_imported(item))
-                    .collect(),
-            ),
-            _ => arg.clone(),
-        }
-    }
-
-    fn settle_props(&mut self, props: &[(String, SiteArg)]) -> std::sync::Arc<[(String, SiteArg)]> {
-        props
-            .iter()
-            .map(|(key, value)| (key.clone(), self.resolve_imported(value)))
-            .collect()
-    }
-
-    fn settle_import(&mut self, name: &str) -> SiteArg {
+    pub(super) fn settle_import(&mut self, name: &str) -> SiteArg {
         let file = self.file.clone();
         let Some((origin, local)) = self.shared.find(&file, name, None) else {
             return SiteArg::Scalar;

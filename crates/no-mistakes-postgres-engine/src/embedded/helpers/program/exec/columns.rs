@@ -32,7 +32,7 @@ impl Machine<'_> {
             if items.len() > MAX_ITEMS {
                 return None;
             }
-            for (path, texts) in self.format_items(items, columns.map.as_ref(), path)? {
+            for (path, texts) in self.format_items(&items, columns.map.as_ref(), path)? {
                 let text = texts.join(&columns.separator);
                 if text.len() > MAX_BYTES {
                     return None;
@@ -64,13 +64,13 @@ impl Machine<'_> {
 
     fn format_items(
         &mut self,
-        items: Vec<Val>,
+        items: &[Val],
         map: Option<&(String, Expr)>,
         path: Path,
     ) -> Option<Vec<(Path, Vec<String>)>> {
         let mut states = vec![(path, Vec::with_capacity(items.len()))];
         for item in items {
-            let Val::Str(text) = &item else { return None };
+            let Val::Str(text) = item else { return None };
             let mut next = Vec::new();
             for (mut path, mut done) in states {
                 let Some((name, body)) = map else {

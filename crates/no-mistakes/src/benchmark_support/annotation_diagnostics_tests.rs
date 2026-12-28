@@ -165,3 +165,26 @@ fn check_public_fixture(fixture: &str) {
     assert!(disabled.work.is_empty());
     assert!(enabled.work["postgres.annotation.readonly_alternatives"] >= 2);
 }
+
+#[test]
+fn shared_helper_arguments_retain_annotation_findings() {
+    let fixtures = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/performance/annotation-shared-record-dag");
+    for case in [
+        "whole", "member", "array", "forward", "import", "local", "append", "execute",
+    ] {
+        let root = fixtures.join(format!("helper-{case}"));
+        let output = super::check_json(&root).unwrap();
+        let report: serde_json::Value = serde_json::from_str(&output).unwrap();
+        let rules = report["rules"].as_array().unwrap();
+        assert_eq!(report["warnings"], serde_json::json!([]), "{case}");
+        if matches!(case, "append" | "execute") {
+            assert!(rules.is_empty(), "{case}: {output}");
+        } else {
+            assert_eq!(rules.len(), 1, "{case}: {output}");
+            assert_eq!(rules[0]["rule"], "postgres-require-query-annotation");
+            assert_eq!(rules[0]["file"], "root.mts");
+            assert_eq!(rules[0]["line"], 37);
+        }
+    }
+}

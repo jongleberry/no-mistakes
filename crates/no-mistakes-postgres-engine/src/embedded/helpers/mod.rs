@@ -6,8 +6,10 @@
 //! calls it composes SQL from) and the prepared resolver finishes the job later.
 //! No module here reads a file, parses, or resolves an import.
 
+mod argument_key;
 mod const_record;
 mod constant;
+mod dag;
 pub mod finalize;
 mod fragment_arg;
 mod given;

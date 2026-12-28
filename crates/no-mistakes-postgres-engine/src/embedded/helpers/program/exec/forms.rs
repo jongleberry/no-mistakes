@@ -16,7 +16,7 @@ impl Machine<'_> {
         Some(
             self.eval_all(&exprs, path)?
                 .into_iter()
-                .map(|(path, values)| (path, Val::Arr(values)))
+                .map(|(path, values)| (path, Val::Arr(values.into())))
                 .collect(),
         )
     }
@@ -133,17 +133,19 @@ impl Machine<'_> {
         let mut out = Vec::new();
         for (path, values) in self.eval_all(&exprs, path)? {
             let mut object = Obj {
-                props: Vec::new(),
+                props: Default::default(),
                 open: false,
             };
             for (entry, value) in entries.iter().zip(values) {
                 match (entry, value) {
-                    (Entry::Prop(key, _), value) => object.props.push((key.clone(), value)),
+                    (Entry::Prop(key, _), value) => {
+                        std::sync::Arc::make_mut(&mut object.props).push((key.clone(), value))
+                    }
                     (Entry::Spread(_), Val::Obj(inner)) => {
                         if inner.open {
                             self.unknown_props(&mut object);
                         }
-                        object.props.extend(inner.props);
+                        std::sync::Arc::make_mut(&mut object.props).extend_from_slice(&inner.props);
                         object.open |= inner.open;
                     }
                     (Entry::Spread(_), Val::Null | Val::Undef) => {}
@@ -152,7 +154,8 @@ impl Machine<'_> {
                     }
                     (Entry::Spread(_), value @ Val::Hidden(_)) => {
                         self.unknown_props(&mut object);
-                        object.props.push((SPREAD.to_string(), value));
+                        std::sync::Arc::make_mut(&mut object.props)
+                            .push((SPREAD.to_string(), value));
                     }
                     (Entry::Spread(_), Val::Str(_) | Val::Bool(_) | Val::Num(_)) => return None,
                     (

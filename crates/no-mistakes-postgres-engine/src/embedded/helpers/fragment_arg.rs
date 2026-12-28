@@ -30,14 +30,7 @@ impl Hash for FragmentArg {
 impl SiteArg {
     /// Whether the value is a [`SiteArg::Fragment`] or holds one.
     pub fn holds_fragment(&self) -> bool {
-        match self {
-            Self::Fragment(_) => true,
-            Self::Array(items) => items.iter().any(Self::holds_fragment),
-            Self::Object(props) | Self::OpenObject(props) => {
-                props.iter().any(|(_, value)| value.holds_fragment())
-            }
-            _ => false,
-        }
+        self.any_leaf(|arg| matches!(arg, Self::Fragment(_)))
     }
 }
 
@@ -45,14 +38,7 @@ impl SiteArg {
     /// Whether the value is or holds one that may be or hold a builder: the
     /// fixed shape of a helper summary would bind it as a plain value.
     pub fn holds_hidden(&self) -> bool {
-        match self {
-            Self::Hidden => true,
-            Self::Array(items) => items.iter().any(Self::holds_hidden),
-            Self::Object(props) | Self::OpenObject(props) => {
-                props.iter().any(|(_, value)| value.holds_hidden())
-            }
-            _ => false,
-        }
+        self.any_leaf(|arg| matches!(arg, Self::Hidden))
     }
 }
 

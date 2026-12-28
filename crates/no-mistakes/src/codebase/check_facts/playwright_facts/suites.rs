@@ -84,6 +84,7 @@ pub(super) fn link(
         }
         if usage.static_options && receiver.is_none() {
             overrides.push(usage.suite_path.clone());
+            unknown.push(usage.clone());
             continue;
         }
         if matches!(

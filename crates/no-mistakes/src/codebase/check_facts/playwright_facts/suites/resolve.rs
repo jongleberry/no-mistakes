@@ -2,6 +2,8 @@ use super::{
     Binding, CheckFileFacts, FileIdMap, Path, PlaywrightModuleResolution, SuiteOptions, Value,
 };
 
+mod stars;
+
 pub(super) fn resolve(
     files: &FileIdMap<CheckFileFacts>,
     resolver: &PlaywrightModuleResolution,
@@ -36,7 +38,15 @@ fn follow(
                 .find(|i| !i.is_type_only && i.local == id)
         };
         let (module, next) = if exported {
-            let binding = ts.exported_bindings.iter().find(|b| b.exported == name)?;
+            let Some(binding) = ts.exported_bindings.iter().find(|b| b.exported == name) else {
+                match stars::target(files, resolver, &path, &name, budget)? {
+                    stars::Target::Playwright => return Some(Value::Test(options)),
+                    stars::Target::Module(target) => {
+                        path = target;
+                        continue;
+                    }
+                }
+            };
             let Some(module) = &binding.specifier else {
                 name.clone_from(&binding.local);
                 exported = false;

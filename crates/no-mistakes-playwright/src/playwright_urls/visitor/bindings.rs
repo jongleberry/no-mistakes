@@ -6,6 +6,7 @@ use oxc_semantic::{Scoping, SymbolId};
 pub(super) struct Receivers {
     pub(super) direct: Vec<SymbolId>,
     mergers: Vec<SymbolId>,
+    factory_results: Vec<SymbolId>,
     namespaces: Vec<SymbolId>,
     option_receivers: Vec<SymbolId>,
     pub(super) uses: Vec<SuiteUse>,
@@ -16,7 +17,9 @@ pub(super) struct Receivers {
 
 impl Receivers {
     pub(super) fn candidate(&self, id: SymbolId) -> bool {
-        self.direct.contains(&id) || self.option_receivers.contains(&id)
+        self.direct.contains(&id)
+            || self.option_receivers.contains(&id)
+            || self.factory_results.contains(&id)
     }
 
     /// An opaque fixture may supply options without registering native tests.
@@ -35,6 +38,12 @@ impl Receivers {
             if stable_symbol(&call.callee, scope).is_some_and(|id| self.mergers.contains(&id)) {
                 self.direct.push(id);
                 self.option_receivers.push(id);
+            } else if stable_symbol(&call.callee, scope)
+                .is_some_and(|id| scope.symbol_flags(id).is_import())
+            {
+                // Only a registration with a bound page is evidence here.
+                // Imported middleware factories can also return a .use receiver.
+                self.factory_results.push(id);
             }
         }
         // Local extensions of named fixtures retain the imported suite receiver.

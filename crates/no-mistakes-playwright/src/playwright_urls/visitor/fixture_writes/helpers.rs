@@ -67,8 +67,9 @@ impl Helpers {
         }
     }
 
-    // Link after the walk so hoisted functions work too. A read-only helper
-    // never seeds a write, even when it receives the whole fixture object.
+    // Link after the walk so hoisted functions work too. Locally analyzed
+    // read-only helpers seed no writes. With taint_unknown, arguments to
+    // helpers we cannot analyze locally count as written.
     pub(super) fn connect(
         mut self,
         aliases: &mut HashMap<SymbolId, Vec<SymbolId>>,

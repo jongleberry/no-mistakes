@@ -19,7 +19,7 @@ pub(super) fn registration(
         }
         other => {
             overrides.push(usage.suite_path.clone());
-            if matches!(other, Some(Value::Test(_) | Value::UnknownTest)) {
+            if matches!(other, None | Some(Value::Test(_) | Value::UnknownTest)) {
                 unknown.push(usage.clone());
             }
         }
@@ -35,7 +35,6 @@ pub(super) fn definite_override(
         !candidate.registration
             && !candidate.conditional
             && candidate.receiver == usage.receiver
-            && candidate.line < usage.line
             && usage.suite_path.starts_with(&candidate.suite_path)
             && match linked(&candidate.argument, lookup) {
                 SuiteOptions::InitialBase(base) | SuiteOptions::Base(base) => {

@@ -99,7 +99,7 @@ pub(super) fn source_findings(
     for entry in facts
         .test_reliability
         .iter()
-        .filter(|entry| demand.includes(entry.origin))
+        .filter(|entry| entry.factory.is_none() && demand.includes(entry.origin))
     {
         location::inspect_location(path, relative, inputs, ctx, entry, &mut state);
     }

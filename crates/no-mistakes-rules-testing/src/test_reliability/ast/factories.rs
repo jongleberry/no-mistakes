@@ -3,11 +3,13 @@ use super::{
     configs::{Configs, LocalFunction},
     Collector, Origin, Shape,
 };
+use crate::test_reliability::ConfigExport;
 use no_mistakes_ts_facts::ast::module_export_name;
 use oxc_ast::ast::{
-    Declaration, ExportDefaultDeclarationKind, ModuleExportName, Program, Statement,
+    Declaration, ExportDefaultDeclarationKind, Expression, ModuleExportName, Program, Statement,
 };
 use oxc_span::Span;
+use std::sync::Arc;
 
 impl<'ast> Collector<'_, 'ast> {
     pub(super) fn collect_playwright_factory(&mut self, program: &'ast Program<'ast>) {
@@ -17,16 +19,28 @@ impl<'ast> Collector<'_, 'ast> {
                 Statement::ExportDeclaration(export) => match &export.declaration {
                     Declaration::FunctionDeclaration(function) => {
                         let name = function.name().map_or("", |name| name.as_str());
-                        self.factory_function(name, Some(LocalFunction::Function(function)));
+                        self.factory(name, Some(LocalFunction::Function(function)), None, false);
                     }
-                    Declaration::VariableDeclaration(declaration)
-                        if declaration.kind.is_const() =>
-                    {
+                    Declaration::VariableDeclaration(declaration) => {
                         for binding in &declaration.declarations {
-                            let name = binding.id.get_identifier_name();
-                            if let Some((name, init)) = name.zip(binding.init.as_ref()) {
-                                self.factory_function(name.as_str(), self.local_function(init));
-                            }
+                            let Some((id, init)) = binding
+                                .id
+                                .get_binding_identifier()
+                                .zip(binding.init.as_ref())
+                            else {
+                                continue;
+                            };
+                            let changed = !declaration.kind.is_const()
+                                || id
+                                    .symbol_id
+                                    .get()
+                                    .is_some_and(|symbol| self.is_symbol_changed(symbol));
+                            self.factory(
+                                id.name.as_str(),
+                                self.local_function(init),
+                                Some(init),
+                                changed,
+                            );
                         }
                     }
                     _ => {}
@@ -36,16 +50,28 @@ impl<'ast> Collector<'_, 'ast> {
                         &export.declaration
                     {
                         let function = LocalFunction::Function(function);
-                        self.factory_function("default", Some(function));
+                        self.factory("default", Some(function), None, false);
                     } else if let Some(expression) = export.declaration.as_expression() {
-                        self.factory_function("default", self.local_function(expression));
+                        self.factory(
+                            "default",
+                            self.local_function(expression),
+                            Some(expression),
+                            false,
+                        );
                     }
                 }
                 Statement::ExportNamedDeclaration(export) => {
                     for specifier in &export.specifiers {
                         if let ModuleExportName::IdentifierReference(local) = &specifier.local {
                             let name = module_export_name(&specifier.exported);
-                            self.factory_function(&name, self.named_function(local));
+                            self.factory(
+                                &name,
+                                self.named_function(local),
+                                self.bindings.constant_initializer(local),
+                                self.bindings
+                                    .symbol(local)
+                                    .is_some_and(|symbol| self.is_symbol_changed(symbol)),
+                            );
                         }
                     }
                 }
@@ -57,28 +83,47 @@ impl<'ast> Collector<'_, 'ast> {
         }
     }
 
-    fn factory_function(&mut self, name: &str, function: Option<LocalFunction<'ast>>) {
-        if let Some(function) = function {
-            let configs = self.returned_configs(function, Runner::Playwright);
-            self.factory(name, &configs);
-        }
-    }
-
-    /// Records what the function sets. An unread part is reported where a config
-    /// calls the function, because the module may export other functions too.
-    fn factory(&mut self, name: &str, configs: &Configs<'ast>) {
-        let start = self.locations.len();
-        self.playwright_config(configs);
-        let found = self.locations.split_off(start);
-        let all = found.len();
-        let read = found
-            .into_iter()
-            .filter(|location| !matches!(location.shape, Shape::UnreadRetry(..)));
-        self.locations.extend(read);
-        if self.locations.len() == start + all {
-            let mut whole = self.location(Shape::ReadFactory, Span::default(), None);
-            whole.factory = Some(name.into());
-            self.locations.push(whole);
+    /// Preserve standalone Playwright factory checks. Defer opaque parts and
+    /// other exports until a config identifies the runner and the export.
+    fn factory(
+        &mut self,
+        name: &str,
+        function: Option<LocalFunction<'ast>>,
+        value: Option<&'ast Expression<'ast>>,
+        changed: bool,
+    ) {
+        for runner in [Runner::Playwright, Runner::Vitest] {
+            let vitest = runner == Runner::Vitest;
+            let (configs, expression) = if let Some(value) = value.filter(|_| changed) {
+                (Configs::unread(value), None)
+            } else if let Some(function) = function {
+                (
+                    self.returned_configs(function, runner),
+                    function.single_return(),
+                )
+            } else if let Some(value) = value {
+                (
+                    self.with_post_writes(|| self.configs(value, runner)),
+                    Some(value),
+                )
+            } else {
+                return;
+            };
+            let export = Arc::new(ConfigExport {
+                name: name.into(),
+                vitest,
+                called: function.is_some(),
+            });
+            let start = self.locations.len();
+            self.config_value(expression, &configs, runner);
+            for entry in &mut self.locations[start..] {
+                if vitest || function.is_none() || matches!(entry.shape, Shape::UnreadRetry(..)) {
+                    entry.factory = Some(Arc::clone(&export));
+                }
+            }
+            let mut marker = self.location(Shape::ReadFactory, Span::default(), None);
+            marker.factory = Some(export);
+            self.locations.push(marker);
         }
     }
 }

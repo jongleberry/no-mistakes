@@ -49,7 +49,7 @@ rules:
 | --- | --- | --- |
 | `maxRetries` | `0` | Nonnegative integer cap on additional attempts. |
 | `testCommands` | `[]` | Literal argument prefixes that identify test commands in workflow scripts. For `[pnpm, test:unit]`, `pnpm test:unit -- --changed` matches. An empty list disables shell loop matching. |
-| `files` | `[]` | Repository-relative globs for Playwright config factory modules in the rule's scope. The rule checks what the exported functions return, including each branch of a conditional and inline projects. |
+| `files` | `[]` | Repository-relative globs for Playwright and Vitest config modules in the rule's scope. The rule checks what the exported functions return, including each branch of a conditional and inline projects. |
 | `unanalyzable` | `report` | What to do with a part of a runner config that the rule cannot read. `report` and `error` fail the check, `advise` lists it without failing, `ignore` drops it. |
 | `fixtures` | `[]` | Repository-relative `{ module, export }` entries treated as Playwright's `test` when a local fixture module wraps `test` in a helper the static analysis cannot follow. |
 | `allowlist` | `[]` | Exceptions with exactly one of `path` (repository-relative glob) and `project` (literal runner project name). Each entry requires a nonempty `reason`. Use a path for a test file, workflow, or whole config. |
@@ -216,7 +216,7 @@ To fix one, do the first that applies:
 2. Write the settings, or the projects, in the config file as object literals.
    A `projects` list may also be a plain unchanged `const` array exported from
    a module of the repository.
-3. For a Playwright factory, name its module in `options.files`.
+3. For a Playwright or Vitest factory, name its module in `options.files`.
 4. For a config that another config extends, list the base in
    `tests.vitest.configs` or `tests.playwright.configs`. The rule then judges its
    default export there as a whole config, and stays quiet where `base`,
@@ -233,10 +233,15 @@ When an unread config may add projects, the rule reports only the config itself,
 not each project. An `allowlist` entry is not reported as unused while a file
 has an unread part.
 
-Set `options.files` for modules that return literal Playwright configuration,
+Set `options.files` for modules that export or return Playwright or Vitest configs,
 such as `config/browser-options.ts` when the config calls
 `defineConfig(createBrowserOptions())`. Findings point to the returned
-`retries` property. Configuration assembled at runtime and reruns inside
+`retries` or `test.retry` property. When the config directly imports a named
+or default value or calls an imported factory, an unreadable result goes
+through `options.unanalyzable` at the export or return. Suppress it there.
+For `return build({ retries: 2 })`, the argument counts only if the rule can
+prove the wrapper forwards it. Return a literal config or set the count
+after the call. Unused opaque helpers stay quiet. Configuration assembled at runtime and reruns inside
 external scripts need review. For custom config names, set
 `tests.vitest.configs` and `tests.playwright.configs`. Test calls are checked
 in `.test` and `.spec` files and under `__tests__`. Use `include` for a

@@ -91,7 +91,13 @@ fn handle_unread(
     }
     if confirmed {
         if !ctx.unread.judged_elsewhere(location) {
-            if let Some(entries) = imported_projects::resolved(location) {
+            if let Some((path, entries)) = ctx.unread.listed(location) {
+                let module =
+                    no_mistakes_core::codebase::ts_source::relative_slash_path(inputs.root, path);
+                for entry in entries {
+                    inspect_location(path, &module, inputs, ctx, entry, state);
+                }
+            } else if let Some(entries) = imported_projects::resolved(location) {
                 imported_projects::findings(
                     inputs.root,
                     relative,

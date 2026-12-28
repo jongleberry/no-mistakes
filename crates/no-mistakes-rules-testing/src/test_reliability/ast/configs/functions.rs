@@ -41,6 +41,10 @@ impl<'ast> LocalFunction<'ast> {
         if opaque {
             return None;
         }
+        self.single_return()
+    }
+
+    pub(in super::super) fn single_return(self) -> Option<&'ast Expression<'ast>> {
         if let Self::Arrow(arrow) = self {
             if let Some(value) = arrow.get_expression() {
                 return Some(value);

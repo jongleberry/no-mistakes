@@ -2153,8 +2153,9 @@ jobs:
            needs.changes.outputs.rust-ts-facts == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Two runners halve the job. Each step keeps its own `cargo test -p` command:
-    # one combined invocation would unify third-party features across crates.
+    # Two runners halve the job. The rules group runs all selected rule crates
+    # (except invocation's targeted test flags) in one `cargo test` call so shared
+    # opt-level=2 dependencies like no-mistakes-rule-kernel compile once.
     strategy:
       fail-fast: false
       matrix:
@@ -2187,36 +2188,43 @@ jobs:
         run: |
           cargo test --locked -p no-mistakes-ts-facts
           cargo test --locked -p no-mistakes-ts-facts --features test-instrumentation
-      - name: Test the rule kernel crate
-        id: rule-kernel
-        if: ${{ !cancelled() && matrix.group == 'rules' && needs.changes.outputs.rust-rule-kernel == 'true' }}
-        timeout-minutes: 7
-        run: cargo test --locked -p no-mistakes-rule-kernel
       - name: Test the invocation crate
         id: invocation
         if: ${{ !cancelled() && matrix.group == 'rules' && needs.changes.outputs.rust-invocation == 'true' }}
         timeout-minutes: 7
         run: cargo test --locked -p no-mistakes-invocation --lib --test windows_job_object
-      - name: Test the coverage crate
-        id: coverage
-        if: ${{ !cancelled() && matrix.group == 'rules' && needs.changes.outputs.rust-coverage == 'true' }}
-        timeout-minutes: 7
-        run: cargo test --locked -p no-mistakes-coverage
-      - name: Test the lockfile crate
-        id: lockfile
-        if: ${{ !cancelled() && matrix.group == 'rules' && needs.changes.outputs.rust-lockfile == 'true' }}
-        timeout-minutes: 7
-        run: cargo test --locked -p no-mistakes-lockfile
-      - name: Test the metrics and quality crates
-        id: complexity
-        if: ${{ !cancelled() && matrix.group == 'rules' && needs.changes.outputs.rust-complexity == 'true' }}
-        timeout-minutes: 7
-        run: cargo test --locked -p no-mistakes-metrics -p no-mistakes-rules-quality
-      - name: Test the GitHub Actions rules crate
-        id: actions-rules
-        if: ${{ !cancelled() && matrix.group == 'rules' && github.event_name != 'merge_group' && needs.changes.outputs.rust-actions-rules == 'true' }}
-        timeout-minutes: 7
-        run: cargo test --locked -p no-mistakes-actions-engine -p no-mistakes-rules-actions
+      - name: Test the selected rule crates
+        id: rules-crates
+        if: >-
+          ${{ !cancelled() && matrix.group == 'rules' &&
+              (needs.changes.outputs.rust-rule-kernel == 'true' ||
+               needs.changes.outputs.rust-coverage == 'true' ||
+               needs.changes.outputs.rust-lockfile == 'true' ||
+               needs.changes.outputs.rust-complexity == 'true' ||
+               (github.event_name != 'merge_group' && needs.changes.outputs.rust-actions-rules == 'true') ||
+               needs.changes.outputs.rust-queues-rules == 'true' ||
+               needs.changes.outputs.rust-playwright == 'true' ||
+               needs.changes.outputs.rust-impacted-checks == 'true' ||
+               needs.changes.outputs.rust-workflow-topology == 'true' ||
+               needs.changes.outputs.rust-tsconfig-gate == 'true' ||
+               needs.changes.outputs.rust-testing-rules == 'true' ||
+               needs.changes.outputs.rust-dynamodb == 'true') }}
+        timeout-minutes: 12
+        env:
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          RULE_KERNEL_REQUIRED: ${{ needs.changes.outputs.rust-rule-kernel }}
+          COVERAGE_REQUIRED: ${{ needs.changes.outputs.rust-coverage }}
+          LOCKFILE_REQUIRED: ${{ needs.changes.outputs.rust-lockfile }}
+          COMPLEXITY_REQUIRED: ${{ needs.changes.outputs.rust-complexity }}
+          ACTIONS_RULES_REQUIRED: ${{ needs.changes.outputs.rust-actions-rules }}
+          QUEUES_RULES_REQUIRED: ${{ needs.changes.outputs.rust-queues-rules }}
+          PLAYWRIGHT_REQUIRED: ${{ needs.changes.outputs.rust-playwright }}
+          IMPACTED_CHECKS_REQUIRED: ${{ needs.changes.outputs.rust-impacted-checks }}
+          WORKFLOW_TOPOLOGY_REQUIRED: ${{ needs.changes.outputs.rust-workflow-topology }}
+          TSCONFIG_GATE_REQUIRED: ${{ needs.changes.outputs.rust-tsconfig-gate }}
+          TESTING_RULES_REQUIRED: ${{ needs.changes.outputs.rust-testing-rules }}
+          DYNAMODB_REQUIRED: ${{ needs.changes.outputs.rust-dynamodb }}
+        run: node .github/scripts/rust-crate-tests.mts
       - name: Test the PostgreSQL and TS analysis crates
         id: postgres
         if: ${{ !cancelled() && matrix.group == 'analysis' && needs.changes.outputs.rust-postgres == 'true' }}
@@ -2227,41 +2235,6 @@ jobs:
           -p no-mistakes-postgres-sql
           -p no-mistakes-postgres-engine
           -p no-mistakes-postgres-rules
-      - name: Test the queue rules crate
-        id: queues-rules
-        if: ${{ !cancelled() && matrix.group == 'rules' && needs.changes.outputs.rust-queues-rules == 'true' }}
-        timeout-minutes: 7
-        run: cargo test --locked -p no-mistakes-queue-engine -p no-mistakes-rules-queues
-      - name: Test the Playwright and Next.js rules crate
-        id: playwright
-        if: ${{ !cancelled() && matrix.group == 'rules' && needs.changes.outputs.rust-playwright == 'true' }}
-        timeout-minutes: 7
-        run: cargo test --locked -p no-mistakes-playwright
-      - name: Test the impacted-checks planning crate
-        id: impacted-checks
-        if: ${{ !cancelled() && matrix.group == 'rules' && needs.changes.outputs.rust-impacted-checks == 'true' }}
-        timeout-minutes: 7
-        run: cargo test --locked -p no-mistakes-impacted-checks
-      - name: Test the workflow topology crate
-        id: workflow-topology
-        if: ${{ !cancelled() && matrix.group == 'rules' && needs.changes.outputs.rust-workflow-topology == 'true' }}
-        timeout-minutes: 7
-        run: cargo test --locked -p no-mistakes-workflow-topology
-      - name: Test the tsconfig gate rules crate
-        id: tsconfig-gate
-        if: ${{ !cancelled() && matrix.group == 'rules' && needs.changes.outputs.rust-tsconfig-gate == 'true' }}
-        timeout-minutes: 7
-        run: cargo test --locked -p no-mistakes-rules-tsconfig-gate
-      - name: Test the testing rules crate
-        id: testing-rules
-        if: ${{ !cancelled() && matrix.group == 'rules' && needs.changes.outputs.rust-testing-rules == 'true' }}
-        timeout-minutes: 7
-        run: cargo test --locked -p no-mistakes-testing-engine -p no-mistakes-rules-testing
-      - name: Test the DynamoDB engine crate
-        id: dynamodb
-        if: ${{ !cancelled() && matrix.group == 'rules' && needs.changes.outputs.rust-dynamodb == 'true' }}
-        timeout-minutes: 7
-        run: cargo test --locked -p no-mistakes-dynamodb-engine
 
   napi-tests:
     name: N-API crate tests

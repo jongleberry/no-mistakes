@@ -672,8 +672,12 @@ test("ci.yml wires crate outputs and tests-gate accepts only explicit crate skip
       .map(({ id }) => id)
       .filter(Boolean)
       .join(","),
-    "ts-facts,rule-kernel,invocation,coverage,lockfile,complexity,actions-rules,postgres,queues-rules,playwright,impacted-checks,workflow-topology,tsconfig-gate,testing-rules,dynamodb",
+    "ts-facts,invocation,rules-crates,postgres",
   );
+  const rulesCratesStep = crateJob.steps.find(({ id }) => id === "rules-crates");
+  assert.ok(rulesCratesStep, "rules-crates");
+  assert.equal(rulesCratesStep.run, "node .github/scripts/rust-crate-tests.mts");
+  assert.equal(rulesCratesStep.env?.GITHUB_EVENT_NAME, "${{ github.event_name }}");
   for (const { job, stepId, output, env } of CRATE_JOBS) {
     assert.equal(
       workflow.jobs.changes.outputs[output],
@@ -704,15 +708,27 @@ test("ci.yml wires crate outputs and tests-gate accepts only explicit crate skip
         crateJob.if.includes(`${mergeGroupGuard}needs.changes.outputs.${output} == 'true'`),
         output,
       );
-      const step = crateJob.steps.find(({ id }) => id === stepId);
-      assert.ok(step, stepId);
       // A step naming a group outside the matrix would never run.
       const group = ["ts-facts", "postgres"].includes(stepId) ? "analysis" : "rules";
       assert.ok(crateJob.strategy.matrix.group.includes(group), group);
-      assert.equal(
-        step.if,
-        `\${{ !cancelled() && matrix.group == '${group}' && ${mergeGroupGuard}needs.changes.outputs.${output} == 'true' }}`,
-      );
+      if (["ts-facts", "postgres", "invocation"].includes(stepId)) {
+        const step = crateJob.steps.find(({ id }) => id === stepId);
+        assert.ok(step, stepId);
+        assert.equal(
+          step.if,
+          `\${{ !cancelled() && matrix.group == '${group}' && ${mergeGroupGuard}needs.changes.outputs.${output} == 'true' }}`,
+        );
+      } else {
+        assert.ok(
+          rulesCratesStep.if.includes(`${mergeGroupGuard}needs.changes.outputs.${output} == 'true'`),
+          `rules-crates if must check ${output}`,
+        );
+        assert.equal(
+          rulesCratesStep.env?.[env],
+          `\${{ needs.changes.outputs.${output} }}`,
+          `rules-crates env must pass ${env}`,
+        );
+      }
       const skipped = { changes: { result: "success" }, "crate-tests": { result: "skipped" } };
       assert.equal(runTestsGate(skipped, allCrateFalse).status, 0, stepId);
       for (const v of ["true", "", undefined]) {
@@ -767,15 +783,17 @@ test("CRATE_JOBS matches ci.yml step package flags and covers all non-core works
   const coveredCrates = new Set();
   for (const { job, stepId, crates } of CRATE_JOBS) {
     for (const crate of crates) coveredCrates.add(crate);
-    const step =
-      job === "napi-tests"
-        ? workflow.jobs[job].steps.find(({ name }) => name === "Test the N-API crate")
-        : workflow.jobs[job].steps.find(({ id }) => id === stepId);
-    assert.ok(step, `${job}/${stepId}`);
-    const stepPackages = [
-      ...new Set([...step.run.matchAll(/-p\s+([a-zA-Z0-9_-]+)/g)].map((m) => m[1])),
-    ];
-    assert.deepEqual(stepPackages.sort(), [...crates].sort(), `${job}/${stepId}`);
+    if (job === "napi-tests" || ["ts-facts", "postgres", "invocation"].includes(stepId)) {
+      const step =
+        job === "napi-tests"
+          ? workflow.jobs[job].steps.find(({ name }) => name === "Test the N-API crate")
+          : workflow.jobs[job].steps.find(({ id }) => id === stepId);
+      assert.ok(step, `${job}/${stepId}`);
+      const stepPackages = [
+        ...new Set([...step.run.matchAll(/-p\s+([a-zA-Z0-9_-]+)/g)].map((m) => m[1])),
+      ];
+      assert.deepEqual(stepPackages.sort(), [...crates].sort(), `${job}/${stepId}`);
+    }
   }
   const nonCore = [...graph.names]
     .filter((name) => name !== "no-mistakes" && name !== "no-mistakes-core")

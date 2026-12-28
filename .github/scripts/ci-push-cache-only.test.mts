@@ -370,8 +370,11 @@ test("merge_group runs no coverage and packages while running uninstrumented Rus
   }
   assert.equal(ci.jobs["javascript-coverage"], undefined);
   assert.match(expr(ci.jobs["crate-tests"].if), /github\.event_name != 'merge_group'/);
-  const actionsRulesStep = ci.jobs["crate-tests"].steps.find(({ id }) => id === "actions-rules");
-  assert.match(expr(actionsRulesStep.if), /github\.event_name != 'merge_group'/);
+  const rulesCratesStep = ci.jobs["crate-tests"].steps.find(({ id }) => id === "rules-crates");
+  assert.match(
+    expr(rulesCratesStep.if),
+    /github\.event_name != 'merge_group' && needs\.changes\.outputs\.rust-actions-rules == 'true'/,
+  );
   assert.match(expr(ci.jobs.tests.if), /github\.event_name == 'pull_request'/);
   assert.doesNotMatch(expr(ci.jobs.tests.if), /merge_group/);
   assert.equal(

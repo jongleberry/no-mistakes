@@ -40,10 +40,6 @@ impl Receivers {
         }
     }
 
-    fn safe_key(&self, value: &Expression<'_>, scope: &Scoping) -> bool {
-        self.computed.safe_key(value, scope)
-    }
-
     pub(super) fn has_options(&self, value: &Expression<'_>, scope: &Scoping) -> bool {
         self.options_inner(value, scope, true)
     }
@@ -67,10 +63,9 @@ impl Receivers {
                                     .map_or_else(
                                         || {
                                             computed
-                                                && !property
-                                                    .key
-                                                    .as_expression()
-                                                    .is_some_and(|key| self.safe_key(key, scope))
+                                                && !property.key.as_expression().is_some_and(
+                                                    |key| self.computed.safe_key(key, scope),
+                                                )
                                         },
                                         crate::playwright_urls::overrides_project_page,
                                     )
@@ -159,41 +154,5 @@ pub(super) fn test_bindings(program: &Program<'_>) -> (Receivers, Receivers) {
     (suite, native)
 }
 
-#[derive(Clone, PartialEq, Eq)]
-pub struct SuiteUse {
-    pub receiver: String,
-    pub bare_import: bool,
-    pub argument: super::computed::SuiteOptions,
-    pub suite_path: Vec<u32>,
-    pub line: u32,
-}
-
-impl super::UrlVisitor<'_, '_> {
-    pub(super) fn imported_use(&mut self, call: &oxc_ast::ast::CallExpression<'_>) -> Option<()> {
-        let member = call.callee.get_inner_expression().as_member_expression()?;
-        let receiver = stable_symbol(member.object(), self.scope)?;
-        let value = call.arguments.first()?.as_expression()?;
-        let bindings = &mut self.test_bindings;
-        // Let may_override_base withhold visits even when another spread or
-        // conditional branch would otherwise claim this as a factory result.
-        if !bindings.option_receivers.contains(&receiver)
-            || bindings.has_static_options(value, self.scope)
-        {
-            return None;
-        }
-        let argument = bindings.computed.options(value, self.scope)?;
-        let bare_import = stable_symbol(value, self.scope)
-            .is_some_and(|id| self.scope.symbol_flags(id).is_import());
-        bindings.uses.push(SuiteUse {
-            receiver: self.scope.symbol_name(receiver).to_string(),
-            argument,
-            bare_import,
-            suite_path: self.suite_path.clone(),
-            line: no_mistakes_ts_analysis::text::byte_offset_to_line(
-                self.source,
-                call.span.start as usize,
-            ),
-        });
-        Some(())
-    }
-}
+mod usage;
+pub use usage::SuiteUse;

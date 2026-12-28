@@ -280,3 +280,75 @@ fn opaque_middleware_calls_leave_a_passing_project_quiet() {
         ])
     );
 }
+
+#[test]
+fn suite_options_follow_factory_results_and_warn_on_unresolved_arguments() {
+    let report = super::report_status(
+        "playwright-use-options",
+        &["playwright", "check", "--json"],
+        1,
+    );
+    let routes = report["routes"].as_array().unwrap();
+    let specs = |route: &str| &routes.iter().find(|r| r["route"] == route).unwrap()["tests"];
+    assert_eq!(
+        specs("/cart/tools"),
+        &serde_json::json!([
+            "specs/awaited.spec.ts",
+            "specs/extended.spec.ts",
+            "specs/namespace.spec.ts",
+            "specs/native-await.spec.ts",
+            "specs/native.spec.ts",
+            "specs/scoped.spec.ts",
+            "specs/written.spec.ts"
+        ])
+    );
+    assert_eq!(
+        specs("/photo/tools"),
+        &serde_json::json!([
+            "specs/destructure.spec.ts",
+            "specs/locale.spec.ts",
+            "specs/native-locale.spec.ts",
+            "specs/parameter.spec.ts",
+            "specs/quiet.spec.ts"
+        ])
+    );
+    let warnings = report["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 5, "{report}");
+    for prefix in [
+        "specs/destructure.spec.ts:5: cannot determine whether namedTest.use",
+        "specs/dynamic.spec.ts:4: cannot determine whether namedTest.use",
+        "specs/namespace-opaque.spec.ts:2: cannot determine whether pw.test.use",
+        "specs/native-opaque.spec.ts:2: cannot determine whether test.use",
+        "specs/parameter.spec.ts:4: cannot determine whether namedTest.use",
+    ] {
+        assert!(
+            warnings
+                .iter()
+                .any(|w| w.as_str().unwrap().starts_with(prefix)),
+            "{warnings:?}"
+        );
+    }
+    assert!(
+        !warnings
+            .iter()
+            .any(|warning| warning.as_str().unwrap().contains("skipped-opaque.spec.ts")),
+        "{warnings:?}"
+    );
+
+    let skipped = super::report_status(
+        "playwright-use-options",
+        &["playwright", "check", "--allow-skipped-tests", "--json"],
+        1,
+    );
+    let warnings = skipped["warnings"].as_array().unwrap();
+    assert!(
+        warnings.iter().any(|warning| warning
+            .as_str()
+            .unwrap()
+            .starts_with("specs/skipped-opaque.spec.ts:2: cannot determine whether test.use")),
+        "{warnings:?}"
+    );
+}
+
+#[path = "cli_test_plan_playwright_option_writes.rs"]
+mod option_writes;

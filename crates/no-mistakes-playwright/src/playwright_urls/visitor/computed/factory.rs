@@ -106,28 +106,38 @@ fn returned(body: &FunctionBody<'_>, keys: &KeyStatus<'_>) -> SuiteOptions {
 }
 
 pub fn function_options(function: &Function<'_>, keys: &KeyStatus<'_>) -> SuiteOptions {
-    if function.r#async || function.generator {
+    if function.generator {
         return Unknown;
     }
     let keys = &scoped(&function.params, keys);
-    function
+    let result = function
         .body
         .as_deref()
-        .map_or(Unknown, |body| returned(body, keys))
+        .map_or(Unknown, |body| returned(body, keys));
+    factory_result(result, function.r#async)
+}
+
+fn factory_result(result: SuiteOptions, asynchronous: bool) -> SuiteOptions {
+    if asynchronous {
+        SuiteOptions::Promise(Box::new(result))
+    } else {
+        result
+    }
 }
 
 pub fn factory_options(value: &Expression<'_>, keys: &KeyStatus<'_>) -> Option<SuiteOptions> {
     match value.get_inner_expression() {
         Expression::FunctionExpression(f) => Some(function_options(f, keys)),
-        Expression::ArrowFunctionExpression(f) if !f.r#async => {
+        Expression::ArrowFunctionExpression(f) => {
             let keys = &scoped(&f.params, keys);
-            Some(f.get_expression().map_or_else(
+            let result = f.get_expression().map_or_else(
                 || {
                     f.get_function_body()
                         .map_or(Unknown, |body| returned(body, keys))
                 },
                 |value| literal(value, keys),
-            ))
+            );
+            Some(factory_result(result, f.r#async))
         }
         _ => None,
     }

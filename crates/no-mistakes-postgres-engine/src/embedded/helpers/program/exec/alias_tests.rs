@@ -14,7 +14,7 @@ fn open_tail() -> SiteArg {
         positions: Vec::new(),
         invocations: Default::default(),
     })));
-    SiteArg::OpenObject(vec![("tail".into(), tail)])
+    SiteArg::OpenObject(vec![("tail".into(), tail)].into())
 }
 
 /// Neither an empty fragment nor a plain value: both would hide its lock.

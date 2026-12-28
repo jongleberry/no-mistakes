@@ -26,7 +26,7 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Frame<'_, '_, '_, R> {
         }
     }
 
-    fn settle_props(&mut self, props: &[(String, SiteArg)]) -> Vec<(String, SiteArg)> {
+    fn settle_props(&mut self, props: &[(String, SiteArg)]) -> std::sync::Arc<[(String, SiteArg)]> {
         props
             .iter()
             .map(|(key, value)| (key.clone(), self.resolve_imported(value)))

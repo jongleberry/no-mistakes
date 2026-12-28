@@ -8,7 +8,8 @@ use std::hash::{Hash, Hasher};
 ///
 /// The caller may still hold the same mutable builder, so a helper may copy the
 /// text but never append to the fragment or hand it back.
-#[derive(Debug, Clone, Eq)]
+#[derive(Debug, Eq)]
+#[cfg_attr(not(test), derive(Clone))]
 pub struct FragmentArg(pub Box<RecoveredSql>);
 
 /// Unlike [`RecoveredSql`], two call sites of one text stay distinct: helper
@@ -73,3 +74,6 @@ impl ImportedSite {
         (fragments.next().is_none() && !self.args.contains(&SiteArg::Builder)).then_some(base)
     }
 }
+
+#[cfg(test)]
+mod tests;

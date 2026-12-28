@@ -24,7 +24,7 @@ exclude = [
 workspace = true
 
 [dependencies]
-oxc_syntax = "0.163.0"
+oxc_syntax = "0.164.0"
 anyhow = "1"
 dashmap = "6.2.1"
 no-mistakes-invocation.workspace = true
@@ -43,9 +43,9 @@ sqlparser = { version = "0.64", features = ["visitor", "serde"] }
 test-instrumentation = []
 
 [dev-dependencies]
-oxc_allocator = "0.163.0"
-oxc_parser = "0.163.0"
-oxc_span = "0.163.0"
+oxc_allocator = "0.164.0"
+oxc_parser = "0.164.0"
+oxc_span = "0.164.0"
 serde_json = "1"
 serde_yaml = "0.9"
 

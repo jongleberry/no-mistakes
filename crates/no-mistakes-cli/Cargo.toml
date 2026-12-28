@@ -27,7 +27,7 @@ test-instrumentation = ["no-mistakes-core/test-instrumentation"]
 no-mistakes-rules-actions.workspace = true
 no-mistakes-rules-testing.workspace = true
 no-mistakes-ts-facts.workspace = true
-oxc_ast = "0.163.0"
+oxc_ast = "0.164.0"
 no-mistakes-invocation.workspace = true
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = "1"
@@ -66,11 +66,11 @@ no-mistakes-postgres-sql.workspace = true
 ignore = "0.4"
 no-mistakes-ts-facts = { workspace = true, features = ["keyset-sql"] }
 no-mistakes-ts-analysis = { workspace = true }
-oxc_allocator = "0.163.0"
-oxc_ast = "0.163.0"
-oxc_ast_visit = "0.163.0"
-oxc_parser = "0.163.0"
-oxc_span = "0.163.0"
+oxc_allocator = "0.164.0"
+oxc_ast = "0.164.0"
+oxc_ast_visit = "0.164.0"
+oxc_parser = "0.164.0"
+oxc_span = "0.164.0"
 proc-macro2 = { version = "1", default-features = false, features = ["span-locations"] }
 url = "2.5"
 pulldown-cmark = { version = "0.13", default-features = false }

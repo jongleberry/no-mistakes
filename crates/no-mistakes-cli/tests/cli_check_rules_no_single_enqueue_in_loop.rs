@@ -22,6 +22,11 @@ fn no_single_enqueue_in_loop_check_json_snapshot() {
                 configured.clone(),
                 configured.join(".no-mistakes.yml"),
             ),
+            (
+                "relative-only",
+                fixture("relative-only"),
+                fixture("relative-only.yml"),
+            ),
             ("empty", empty.clone(), empty.join(".no-mistakes.yml")),
             (
                 "same-export",
@@ -47,6 +52,13 @@ fn no_single_enqueue_in_loop_check_json_snapshot() {
         &[],
         &[],
     );
+    let relative = &reports["relative-only"];
+    assert_eq!(relative["exitCode"], 1);
+    let findings = relative["report"]["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0]["line"], 6);
+    assert_eq!(findings[0]["target"], "./src/widgets#enqueueItem");
+
     assert_eq!(reports["configured"]["exitCode"], 1);
     assert_eq!(reports["same-export"]["exitCode"], 1);
     assert_eq!(reports["sibling-scopes"]["exitCode"], 1);

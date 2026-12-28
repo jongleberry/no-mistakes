@@ -304,7 +304,6 @@ fn suite_options_follow_factory_results_and_warn_on_unresolved_arguments() {
         specs("/photo/tools"),
         &serde_json::json!([
             "specs/destructure.spec.ts",
-            "specs/dynamic.spec.ts",
             "specs/locale.spec.ts",
             "specs/native-locale.spec.ts",
             "specs/parameter.spec.ts",
@@ -327,3 +326,6 @@ fn suite_options_follow_factory_results_and_warn_on_unresolved_arguments() {
         );
     }
 }
+
+#[path = "cli_test_plan_playwright_option_writes.rs"]
+mod option_writes;

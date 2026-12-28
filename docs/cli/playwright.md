@@ -49,9 +49,9 @@ base URL keep their existing route matching.
 
 Playwright’s own test and an extended test can set suite options with a local
 or imported function that returns an object literal. An awaited call can also
-supply the result of an async factory. A direct assignment of a literal
-`baseURL` to an imported plain options object in its defining module counts
-when the module finishes loading. If `cartTest.use(getOptions())`
+supply the result of an async factory. An imported plain options object can set a
+literal `baseURL` in its initializer. A later direct, top-level literal
+assignment in the defining module takes precedence. If `cartTest.use(getOptions())`
 sets the base to `https://example.org/cart/`, a relative visit to `tools`
 can cover `/cart/tools` in that suite and its descendants. Sibling suites
 keep their own base. A page replacement still applies when the same suite
@@ -69,12 +69,17 @@ parameter shadows a same-named module constant. A factory returning null or
 false takes the fallback of `||`, while only null or undefined takes the
 fallback of `??`.
 
-When the check cannot read the options, it warns at `.use()` and preserves
-the previous route credit. For example, a parameter or destructured value
+A dynamic base, an indirect write to an imported page option or an indexed
+lookup such as `options[environment]` leaves the relative visit uncredited
+and warns at `.use()`. This includes writes inside control flow or functions,
+alias writes, unknown keys, `delete` and `Object.assign`. Writes confined to
+unrelated options such as `locale` leave the base unchanged.
+
+Other unreadable options can warn at `.use()` while preserving route credit.
+For example, a parameter or destructured value
 passed to an extended test keeps the project visit. An opaque call passed
 to Playwright’s own test still withholds that visit. Other uncertain cases
-include a dynamic base written in the exporting module, computed initializers held
-in `let` bindings, even after reassignment, a held object written through a
+include computed initializers held in `let` bindings, even after reassignment, a held object written through a
 property assignment through any of its aliases, opaque imported option
 spreads, `config.options` and choices that could change the page or base. A computed key that cannot be read,
 or that resolves to `baseURL`, warns; a constant computed key for a harmless
@@ -82,9 +87,8 @@ option does not. Only the right side of `&&` can supply settings. A bare
 imported options object that cannot be read still warns on an unresolved
 receiver such as a merged test. An unresolved receiver needs
 evidence of page options before a computed call can warn. This keeps
-`mockApi.use(handlers.users())` quiet. Assignments without a computed
-initializer and arbitrary bracket reads are
-outside this detection and can leave project credit unchanged.
+`mockApi.use(handlers.users())` quiet. An assignment to a variable without a known initializer can still leave
+project credit unchanged.
 
 A wrapped config without a `basePath` keeps the full resolved path. When a
 runtime value or an unknown spread could change which page opens, coverage

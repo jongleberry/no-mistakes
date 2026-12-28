@@ -4,6 +4,7 @@ use super::super::{CheckFileFacts, PlaywrightModuleResolution};
 use crate::codebase::ts_source::FileIdMap;
 use std::path::Path;
 mod bindings;
+pub(in crate::codebase::check_facts) use bindings::has_options;
 use bindings::Binding;
 pub(super) use bindings::{bindings, Bindings};
 use no_mistakes_playwright::playwright_urls::computed::SuiteOptions;
@@ -13,7 +14,7 @@ enum Value {
     Test,
     Function(SuiteOptions),
     Override,
-    Written(SuiteOptions),
+    Object(SuiteOptions),
     Other,
 }
 
@@ -47,15 +48,9 @@ fn resolve(
             (&i.specifier, &i.imported)
         } else {
             match file.visits.as_ref()?.bindings.get(&name)? {
-                Binding::Written(options) => return Some(Value::Written(options.clone())),
+                Binding::Object(options) => return Some(Value::Object(options.clone())),
                 Binding::Function(options) => return Some(Value::Function(options.clone())),
-                Binding::Object(overrides) => {
-                    return Some(if *overrides {
-                        Value::Override
-                    } else {
-                        Value::Other
-                    })
-                }
+                Binding::Override => return Some(Value::Override),
                 Binding::Factory(factory) => {
                     let i = import(factory)?;
                     return (i.specifier == "msw/node" && i.imported == "setupServer")
@@ -106,15 +101,16 @@ pub(super) fn link(
         let receiver = resolve(files, resolver, spec, &usage.receiver);
         if matches!(
             receiver,
-            Some(Value::Other | Value::Override | Value::Written(_) | Value::Function(_))
+            Some(Value::Other | Value::Override | Value::Object(_) | Value::Function(_))
         ) {
             continue;
         }
         let options = linked(&usage.argument, &|name| {
             resolve(files, resolver, spec, name)
         });
+        let retain_project = !matches!(options, SuiteOptions::InitialBase(_));
         let mut warn = || {
-            // Native test.use previously withheld opaque visits before linking.
+            // An opaque native test.use cannot establish the project page.
             if usage.withheld {
                 overrides.push(usage.suite_path.clone());
             }
@@ -123,20 +119,33 @@ pub(super) fn link(
         match (receiver, options) {
             // An opaque call alone is no evidence that middleware sets page options.
             (_, SuiteOptions::Inherit | SuiteOptions::Nullish | SuiteOptions::False) => {}
-            (None, SuiteOptions::Unknown) if !usage.bare_import => {}
+            (None, SuiteOptions::Unknown | SuiteOptions::Unreadable(_)) if !usage.bare_import => {}
+            (Some(Value::Test), SuiteOptions::Unreadable(possible)) => {
+                // Keep existing planner selections without claiming coverage.
+                let mut base = Base::new(
+                    usage,
+                    possible.and_then(|text| url::Url::parse(&text).ok()),
+                    true,
+                );
+                base.uncertain = true;
+                bases.push(base);
+                unknown.push(usage.clone());
+            }
             (Some(Value::Test), SuiteOptions::Replace) => {
                 if matches!(usage.argument, SuiteOptions::Imported(_)) {
                     overrides.push(usage.suite_path.clone());
                 } else {
-                    bases.push((usage.suite_path.clone(), None));
+                    bases.push(Base::new(usage, None, true));
                 }
             }
-            (Some(Value::Test), SuiteOptions::Base(base)) => match url::Url::parse(&base) {
-                Ok(url) if matches!(url.scheme(), "https" | "http") => {
-                    bases.push((usage.suite_path.clone(), Some(url)));
+            (Some(Value::Test), SuiteOptions::InitialBase(base) | SuiteOptions::Base(base)) => {
+                match url::Url::parse(&base) {
+                    Ok(url) if matches!(url.scheme(), "https" | "http") => {
+                        bases.push(Base::new(usage, Some(url), retain_project));
+                    }
+                    _ => warn(),
                 }
-                _ => warn(),
-            },
+            }
             _ => warn(),
         }
     }
@@ -158,5 +167,27 @@ pub(super) fn link(
                     .iter()
                     .any(|scope| url.suite_path.starts_with(scope))
         });
+    }
+}
+
+pub(super) struct Base {
+    pub path: Vec<u32>,
+    pub url: Option<url::Url>,
+    pub retain_project: bool,
+    pub uncertain: bool,
+}
+
+impl Base {
+    fn new(
+        usage: &no_mistakes_playwright::playwright_urls::SuiteUse,
+        url: Option<url::Url>,
+        retain_project: bool,
+    ) -> Self {
+        Self {
+            path: usage.suite_path.clone(),
+            url,
+            retain_project,
+            uncertain: false,
+        }
     }
 }

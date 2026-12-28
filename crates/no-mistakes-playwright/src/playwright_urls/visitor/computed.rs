@@ -17,9 +17,11 @@ pub enum SuiteOptions {
     Nullish,
     False,
     Base(String),
+    InitialBase(String),
     Inherit,
     Replace,
     Unknown,
+    Unreadable(Option<String>),
     Ambiguous,
 }
 
@@ -158,6 +160,7 @@ impl Computed {
             {
                 Some(Inherit)
             }
+            Expression::ComputedMemberExpression(_) => Some(SuiteOptions::Unreadable(None)),
             Expression::StaticMemberExpression(_) => Some(Unknown),
             Expression::LogicalExpression(expr) => {
                 let left = if expr.operator == oxc_ast::ast::LogicalOperator::And {

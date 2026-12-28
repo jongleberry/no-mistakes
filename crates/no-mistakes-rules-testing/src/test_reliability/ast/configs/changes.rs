@@ -115,8 +115,7 @@ impl<'ast> Collector<'_, 'ast> {
                 let gp = parents.peek().copied();
                 let is_arr_spread = matches!(parent, AstKind::SpreadElement(s) if s.argument.span() == span)
                     && matches!(gp, Some(AstKind::ArrayExpression(_)));
-                // The array iterates the member, not the object that owns it.
-                if is_arr_spread && !in_container && path.has_member() {
+                if self.spreads_primitive_member(parent, gp) {
                     return None;
                 }
                 if let Some(container) = self.value_wrapper_kind(parent, gp, span, true) {

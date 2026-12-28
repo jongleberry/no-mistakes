@@ -651,5 +651,66 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       ],
       "warnings": []
     }
+  },
+  "member-spread-copies": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "escape.config.mts",
+          "line": 5,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default defineConfig(base)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "imported.config.mts",
+          "line": 6,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default defineConfig(base)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "inline.config.mts",
+          "line": 5,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default defineConfig(base)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown.config.mts",
+          "line": 5,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default defineConfig(base)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "write.config.mts",
+          "line": 6,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default defineConfig(base)",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-retries"
+          ]
+        }
+      ],
+      "warnings": []
+    }
   }
 }

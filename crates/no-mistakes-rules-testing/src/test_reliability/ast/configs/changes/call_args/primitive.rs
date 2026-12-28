@@ -12,7 +12,29 @@ use rustc_hash::FxHashMap;
 
 const MAX_PLAIN_DEPTH: usize = 4;
 
-impl Collector<'_, '_> {
+impl<'ast> Collector<'_, 'ast> {
+    // A shallow copy can still carry writes back through shared objects.
+    pub(in super::super::super) fn spreads_primitive_member(
+        &self,
+        parent: AstKind<'ast>,
+        grandparent: Option<AstKind<'ast>>,
+    ) -> bool {
+        let (AstKind::SpreadElement(spread), Some(AstKind::ArrayExpression(_))) =
+            (parent, grandparent)
+        else {
+            return false;
+        };
+        let Some(Expression::ArrayExpression(array)) = self.literal_member_value(&spread.argument)
+        else {
+            return false;
+        };
+        array.elements.iter().all(|element| {
+            element
+                .as_expression()
+                .is_some_and(|value| self.is_definitely_primitive(value))
+        })
+    }
+
     pub(in super::super::super) fn is_provably_primitive_member(
         &self,
         symbol: SymbolId,

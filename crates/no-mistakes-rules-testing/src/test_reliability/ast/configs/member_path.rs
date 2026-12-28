@@ -141,6 +141,9 @@ impl Collector<'_, '_> {
             }
             if !is_primitive && !self.is_provably_primitive_member(symbol, &path) {
                 let peeked = parents.peek().map(|&id| nodes.kind(id));
+                if self.spreads_primitive_member(parent, peeked) {
+                    return;
+                }
                 if let Some(container) = self.value_wrapper_kind(parent, peeked, span, true) {
                     in_container |= container;
                     span = parent.span();

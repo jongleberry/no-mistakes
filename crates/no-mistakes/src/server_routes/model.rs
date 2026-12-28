@@ -120,7 +120,13 @@ pub(super) fn mount_evidence(routes: &FileFacts) -> FileFacts {
         commonjs_middleware: routes.commonjs_middleware,
         commonjs_forwards: routes.commonjs_forwards.clone(),
         express_factories: routes.express_factories.clone(),
+        express_path_names: routes
+            .express_paths
+            .iter()
+            .map(|(name, _)| name.clone())
+            .collect(),
         express_mounts: routes.express_mounts.clone(),
+        dynamic_mount_lines: routes.dynamic_mount_lines.clone(),
         commonjs_mounts: routes.commonjs_mounts.clone(),
         commonjs_export: super::mounts::child::commonjs_export(routes),
         route_bindings: routes.route_bindings.clone(),
@@ -134,4 +140,20 @@ pub(super) fn mount_evidence(routes: &FileFacts) -> FileFacts {
         hono_mount_lines: routes.hono_mount_lines.clone(),
         ..FileFacts::default()
     }
+}
+
+pub(super) fn has_mount_evidence(routes: &FileFacts) -> bool {
+    !routes.hono_exports.is_empty()
+        || !routes.autoloads.is_empty()
+        || !routes.plugin_mounts.is_empty()
+        || !routes.plugin_stars.is_empty()
+        || !routes.reexports.is_empty()
+        || !routes.exports.is_empty()
+        || !routes.hono_mount_lines.is_empty()
+        || !routes.express_mounts.is_empty()
+        || !routes.dynamic_mount_lines.is_empty()
+        || !routes.commonjs_mounts.is_empty()
+        || routes.commonjs_export.is_some()
+        || routes.commonjs_middleware
+        || routes.commonjs_forwards.is_some()
 }

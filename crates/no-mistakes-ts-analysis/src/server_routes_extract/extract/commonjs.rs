@@ -1,5 +1,5 @@
-use crate::server_routes_extract::model::Binding;
 use crate::server_routes_extract::model::Framework;
+use crate::server_routes_extract::model::{Binding, ForwardTarget};
 use oxc_ast::ast::{Argument, Expression};
 
 pub(super) fn server_module_from_require<'a>(
@@ -89,7 +89,7 @@ pub fn is_client_http_module(source: &str) -> bool {
 }
 
 mod forwarding;
-mod inline;
+pub(super) mod mounts;
 
 impl super::ServerRouteVisitor<'_> {
     pub(super) fn record_commonjs_export(
@@ -126,7 +126,7 @@ impl super::ServerRouteVisitor<'_> {
         self.facts.commonjs_forwards = direct
             .then(|| server_module_from_require(value))
             .flatten()
-            .map(|source| vec![source.into_owned()]);
+            .map(|source| vec![ForwardTarget::Module(source.into_owned(), "default".into())]);
         self.facts.commonjs_export = match value {
             Expression::Identifier(id) if direct => Some(id.name.to_string()),
             _ => None,

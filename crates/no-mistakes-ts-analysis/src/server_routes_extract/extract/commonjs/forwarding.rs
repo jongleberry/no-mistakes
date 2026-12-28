@@ -4,9 +4,10 @@ mod helper;
 mod members;
 mod origin;
 mod patterns;
+mod reexport;
 
 use super::super::helpers::binding_names;
-use crate::server_routes_extract::model::FileFacts;
+use crate::server_routes_extract::model::{FileFacts, ForwardTarget};
 use flow::Flow;
 use helper::{Helper, Step};
 use origin::Origin;
@@ -19,44 +20,22 @@ use oxc_syntax::scope::{ScopeFlags, ScopeId};
 use std::cell::Cell;
 use std::collections::{BTreeSet, HashMap};
 
-// Plain require bindings are not ESM imports. Look only at module-level
-// declarations so a shadowing local cannot supply a child for the export.
-pub(super) fn reexport(
-    program: &Program<'_>,
-    name: &str,
-    facts: &FileFacts,
-) -> Option<Vec<String>> {
-    if let Some(import) = facts.imports.iter().find(|import| import.local == name) {
-        return Some(vec![import.source.clone()]);
-    }
-    program.body.iter().find_map(|statement| {
-        let Statement::VariableDeclaration(vars) = statement else {
-            return None;
-        };
-        vars.declarations.iter().find_map(|var| {
-            let oxc_ast::ast::BindingPattern::BindingIdentifier(id) = &var.id else {
-                return None;
-            };
-            if id.name != name {
-                return None;
-            }
-            let source = super::server_module_from_require(var.init.as_ref()?)?;
-            Some(vec![source.into_owned()])
-        })
-    })
-}
+pub(super) use reexport::reexport;
 
 pub(super) fn sources<'a>(
     program: &'a Program<'a>,
     export: oxc_span::Span,
     facts: &FileFacts,
-) -> Option<Vec<String>> {
+) -> Option<Vec<ForwardTarget>> {
     let mut calls = Calls {
         scopes: vec![Scope::default()],
         ..Calls::default()
     };
     for import in &facts.imports {
-        calls.bind(import.local.clone(), Origin::module(import.source.clone()));
+        calls.bind(
+            import.local.clone(),
+            Origin::module(import.source.clone(), import.imported.clone()),
+        );
     }
     calls.visit_statements(&program.body);
     calls.in_handler = true;
@@ -76,6 +55,9 @@ pub(super) fn sources<'a>(
     );
     calls.run();
     // A dynamic target still warrants a warning, even without a known child.
+    if calls.forwarded && calls.sources.is_empty() {
+        calls.sources.insert(ForwardTarget::Dynamic);
+    }
     calls.forwarded.then(|| calls.sources.into_iter().collect())
 }
 
@@ -92,7 +74,7 @@ struct Calls<'a> {
     pending: Vec<Step<'a>>,
     in_handler: bool,
     forwarded: bool,
-    sources: BTreeSet<String>,
+    sources: BTreeSet<ForwardTarget>,
 }
 
 impl<'a> Calls<'a> {

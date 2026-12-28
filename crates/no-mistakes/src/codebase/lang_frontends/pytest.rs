@@ -6,6 +6,9 @@ pub(crate) mod names;
 mod parameters;
 mod plugins;
 mod reader;
+mod receivers;
+pub(super) use parameters::patch_fixture;
+pub(super) use receivers::fixture_provider;
 mod resolve;
 mod shared;
 pub(super) mod templates;
@@ -30,6 +33,7 @@ enum Kind {
 
 #[derive(Debug, Default)]
 pub(super) struct Fixtures {
+    pub(super) receivers: receivers::Providers,
     /// Same-name requests start outside the defining fixture scope.
     extensions: BTreeSet<u32>,
     /// Parameter offsets supplied by pytest patch fixtures.
@@ -72,7 +76,16 @@ struct Scope {
 }
 
 fn has_pytest_markers(source: &str) -> bool {
-    source.contains("def pytest_") || source.contains("fixture") || source.contains("def test")
+    [
+        "def pytest_",
+        "fixture",
+        "def test",
+        "def setup_method",
+        "def setup_class",
+        "def setUp",
+    ]
+    .iter()
+    .any(|marker| source.contains(marker))
 }
 
 pub(crate) fn parse_gap_message(error: &str) -> String {
@@ -153,40 +166,4 @@ pub(super) fn extract(
         sources.record_python_error(path, "unresolved non-literal pytest fixture name".into());
     }
     Some(facts)
-}
-
-pub(super) fn overrides_fixture(
-    name: &str,
-    offset: u32,
-    imported: impl Fn(&Path) -> Option<(std::path::PathBuf, String)>,
-    path: &Path,
-    files: &resolve::Files,
-    facts: &LangFactMap,
-) -> bool {
-    let Some(test) = facts.files.get(path) else {
-        return false;
-    };
-    std::iter::once(path.to_owned())
-        .chain(path.ancestors().skip(1).map(|dir| dir.join("conftest.py")))
-        .filter(|provider| {
-            provider != path
-                || !files
-                    .get(path)
-                    .is_some_and(|f| f.extensions.contains(&offset))
-        })
-        .any(|provider| {
-            files.get(&provider).is_some_and(|file| {
-                (file.module.definitions.contains_key(name)
-                    || file.imported.contains_key(name)
-                        && imported(&provider).is_some_and(|(path, original)| {
-                            files
-                                .get(&path)
-                                .is_some_and(|f| f.module.definitions.contains_key(&original))
-                        }))
-                    && facts
-                        .files
-                        .get(&provider)
-                        .is_some_and(|file| file.package == test.package)
-            })
-        })
 }

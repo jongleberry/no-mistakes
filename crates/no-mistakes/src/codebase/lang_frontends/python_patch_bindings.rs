@@ -4,6 +4,21 @@ fn provider(binding: Option<&String>) -> Option<&String> {
 }
 
 impl Reader<'_> {
+    fn receiver_value(&mut self, stmt: &Stmt, attributes: &[String], marked: Option<&Marked<'_>>) {
+        let value = match stmt {
+            Stmt::Return(ret) => ret.value.as_deref().and_then(|v| self.patch_qualified(v)),
+            Stmt::Expr(e) => match e.value.as_ref() {
+                Expr::Yield(y) => y.value.as_deref().and_then(|v| self.patch_qualified(v)),
+                _ => None,
+            },
+            _ if !attributes.is_empty() => marked.map(|(_, marker, _)| marker.clone()),
+            _ => None,
+        };
+        if let Some(marker) = value.filter(|m| Self::patch_parameter(m)) {
+            self.file.flow.values.insert(stmt.start().to_u32(), marker);
+        }
+    }
+
     fn patch_marker(value: &str) -> bool {
         value.starts_with("<parameter:")
             || value.starts_with("<string:")

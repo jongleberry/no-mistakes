@@ -23,11 +23,18 @@ pub(super) struct Loose<'r> {
 
 impl<'a> Visitor<'a> for Loose<'_> {
     fn visit_stmt(&mut self, stmt: &'a Stmt) {
+        if let Stmt::ClassDef(class) = stmt {
+            self.facts.receivers.class(class, self.names);
+        }
         if let Stmt::FunctionDef(function) = stmt {
             let loose = self.may_request(function);
             let offset = function.name.range.start().to_u32();
             let declared = self.names.declared(function);
+            if let Some(name) = declared.as_ref().and_then(|d| d.name.as_deref()) {
+                self.facts.receivers.fixture(name, function);
+            }
             let pytest_parameter = declared.is_some()
+                || super::receivers::setup(function)
                 || matches!(self.facts.kind, super::Kind::Test(true))
                     && (self.renamed || function.name.starts_with("test"));
             if pytest_parameter {
@@ -40,7 +47,6 @@ impl<'a> Visitor<'a> for Loose<'_> {
                     let name = arg.parameter.name.as_str();
                     let extension = declared.as_ref().and_then(|d| d.name.as_deref()) == Some(name);
                     if arg.default.is_none()
-                        && super::parameters::patch_fixture(name)
                         && !self.facts.module.direct_params.contains(name)
                         && !function
                             .decorator_list

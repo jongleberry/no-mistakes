@@ -1,7 +1,7 @@
 use super::names::Names;
 use ruff_python_ast::Expr;
 
-pub(super) fn patch_fixture(name: &str) -> bool {
+pub(in crate::codebase::lang_frontends) fn patch_fixture(name: &str) -> bool {
     matches!(
         name,
         "monkeypatch"
@@ -24,7 +24,7 @@ impl Names {
             let Some(names) = args.find_argument_value("argnames", 0) else {
                 continue;
             };
-            for name in strings(names).filter(|name| patch_fixture(name)) {
+            for name in strings(names) {
                 if !args
                     .find_argument_value("indirect", 2)
                     .is_some_and(|arg| match arg {

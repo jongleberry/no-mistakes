@@ -1068,6 +1068,14 @@ dependency. For pytest-mock, pass `mocker`, `class_mocker`, `module_mocker`,
 `package_mocker` or `session_mocker` to a test or fixture. Helpers can forward
 these receivers. Use `patch("shop.pricing.price")`, `patch.dict("shop.pricing.CACHE")`
 or `patch.multiple("shop.pricing", price=5)` on them.
+For either `mocker` or `monkeypatch`, a local or ancestor `conftest.py` fixture
+can return or yield the parameter. A fixture or setup method (`setup_method`,
+`setUp`, `setup_class`) can store it on `self` or `cls`, including in a local
+or imported base class. Use bound aliases such as `p = mocker.patch` or
+`remove = monkeypatch.delattr`. Reassignment replaces the binding. For
+`mocker.patch.object` and `mocker.spy`, import the target object explicitly.
+If its origin is unclear, check `python-import-unresolved` warnings and run
+the package tests.
 The `monkeypatch` receiver stays recognized through helper arguments
 and nested `context()` receivers, and a local re-export of `patch` keeps patch
 semantics. A project fixture with the same name can supply a different object,

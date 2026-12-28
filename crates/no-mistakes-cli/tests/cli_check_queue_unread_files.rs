@@ -151,7 +151,7 @@ fn queue_globs_stay_incomplete_for_every_unread_file_check_json_snapshot() {
                 "src/processors/labels.ts",
                 "src/processors/receipts.ts",
             ],
-            0,
+            2,
         ),
     ];
     let names = ["inside", "outside", "imports"];

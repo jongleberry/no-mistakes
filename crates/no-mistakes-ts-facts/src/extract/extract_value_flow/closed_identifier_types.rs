@@ -11,6 +11,8 @@ pub struct IdentifierRuleFacts {
     pub opaque_identifier_returns: FxHashSet<CallableId>,
     /// Unchanged scalar parameters supplied by literal Vitest tables.
     pub each_parameters: FxHashMap<usize, FxHashSet<String>>,
+    /// Fields another callback may have overwritten on the same object row.
+    pub mutated_each_parameters: FxHashMap<usize, FxHashSet<String>>,
     /// Locals as an identifier source reads them.
     pub locals: Vec<ValueBinding>,
     /// What a `let` that statements write again started with. It is a source of

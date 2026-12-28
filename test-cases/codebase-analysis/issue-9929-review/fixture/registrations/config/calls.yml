@@ -1,0 +1,3 @@
+services:
+  App\Order: ~
+  calls: { class: App\Order, calls: [[set, [!service { class: App\Mailer }]]] }

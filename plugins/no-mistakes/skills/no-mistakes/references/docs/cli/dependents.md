@@ -1,5 +1,9 @@
 # `no-mistakes dependents`
 
+When a Fastify prefix is unknown, `omitted-server-route` identifies the
+registration that prevented matching callers to a handler. An empty result
+then cannot rule out clients of that handler.
+
 For a Rust `unplaced-rust-name` diagnostic, inspect the reported caller
 and candidate declaration together. Check for an alias cycle with no
 concrete type or a computed `include!` that could compile either file

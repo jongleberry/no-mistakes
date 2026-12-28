@@ -74,6 +74,8 @@ fn parser_edges_cover_wrappers_hosts_and_yaml_shapes() {
     assert_eq!(hit("echo pg | xargs -t docker run -p 1:2 img").len(), 1);
     assert_eq!(hit("docker --debug run -p 1:2 img").len(), 1);
     assert_eq!(hit("docker run -q -p 1:2 img").len(), 1);
+    assert_eq!(hit("docker run --volume-driver local -p 1:2 img").len(), 1);
+    assert_eq!(hit("docker run --detach-keys ctrl-x -p 1:2 img").len(), 1);
     assert_eq!(hit("docker create -p 1:2 img").len(), 1);
     assert_eq!(hit("docker container create -p 1:2 img").len(), 1);
     assert_eq!(hit("docker --context ci run -p 1:2 img").len(), 1);

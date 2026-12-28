@@ -1,4 +1,4 @@
-<!-- cspell:ignore psycopg pgxpool Npgsql npgsql asyncpg executemany postgresnio xcstrings stringsdict resx xcodeproj xcworkspace xctestplan noqa nolint -->
+<!-- cspell:ignore psycopg pgxpool Npgsql npgsql asyncpg executemany postgresnio xcstrings stringsdict resx xcodeproj xcworkspace xctestplan noqa nolint monkeypatch -->
 
 # Feature Parity
 
@@ -755,7 +755,9 @@ graph exists. Full-suite fallback remains explicit opt-in.
 **HTTP routes.** `server routes`, `server edges`, `server related`, and
 `server contracts` list configured TS/JS route definitions and static client
 calls. NestJS controller aliases and local URI mounts preserve named `@Query` keys.
-Fastify inline plugins contribute prefixed routes. Local Axios option objects
+Fastify inline plugins and `@fastify/autoload` directories contribute prefixed
+routes. Unresolved autoload prefixes produce warnings and leave affected paths
+out of the graph. Local Axios option objects
 and same-origin fetch URL constructors contribute client references.
 Language v1 extractors emit `route` edges into `DepGraph` for Django,
 Flask, FastAPI, Go HTTP, Rails, Laravel, Symfony, Rust Axum/Actix/Rocket,
@@ -964,8 +966,19 @@ are configured domain extractors on top of it.
 
 Python plans follow literal module names in dynamic imports and mock targets.
 A change to a patched module can select tests that never import it directly.
-Computed targets produce a warning. A missing child of a proven local package
-also warns for pytest patching fixture receivers and locally re-exported
+Python plans follow pytest-mock and `monkeypatch` through helper parameters,
+fixture returns and yields inside control flow, and attributes stored by
+fixtures that run automatically before teardown. Class fixtures and inherited fixtures
+take precedence over module and ancestor `conftest.py` fixtures. Dependencies of
+those fixtures use the requesting test's class, including bases reached through
+an imported module. Fixtures can also yield their own `pytest.MonkeyPatch()`
+or its context manager's receiver. A nested wrapper or a factory-created base
+can hide the receiver. When the planner sees evidence of a patch in those
+forms, it warns so the affected test can be run separately. A saved patch method
+keeps its receiver until the alias is reassigned. Dictionary patches through
+a local re-export of `patch` also count. Computed targets produce a warning,
+including unresolved objects passed to `mocker.patch.object` or `mocker.spy`. A missing child of a proven local package
+warns once per file for pytest patching fixtures and locally re-exported
 `patch` calls; direct `patch`, `patch.dict` and `import_module` calls do not
 add that missing-child warning. Known mappings passed to `patch.dict` and
 calls on a custom replacement for the pytest patching fixture do not imply module lookups.
@@ -1360,6 +1373,34 @@ non-edges. A call that sets both
 `only` and `except`, or names an action outside that call's set, stays a
 non-edge. Missing `tests.php.framework` still enables neither Laravel nor
 Symfony extractors.
+
+Symfony can register a service without importing its class in PHP. To include
+those dependencies in the graph, each configured app contributes its
+`config/services.yaml` and `config/services_test.yaml` (also `.yml`) and the
+YAML files they import by relative path. These are the base and test
+containers. Unrelated YAML files do not register classes. Registrations in
+`when@test` count alongside base registrations so an override cannot hide a
+test dependency.
+
+A service file depends on classes named by `class:`, class-name IDs and
+PSR-4 directories after exclusions. A child can inherit its class through
+a chain of parents, including abstract templates in imported files.
+Each app resolves that chain against its own YAML imports, even when a
+template lives under another app root. A child with an explicit class
+still selects that class's tests when its parent is missing. The plan
+warns about the gap. If several definitions match a parent, the warning
+also covers the ancestors of every candidate, so a traced sibling cannot
+prevent fallback for a changed ancestor.
+Changing any file in that chain selects tests for the effective child
+class, even when the child overrides its parent. Changing one PHP class
+exposes the service files as dependents without selecting tests for sibling
+services. If a definition or import cannot be analyzed, the plan keeps the
+tests it found. This includes unresolved parents, unreadable classes, stacks
+and inline services.
+A declaration in another app cannot rule out a missing local implementation
+when the registering app has unreadable PHP and no matching local class.
+The changed service file and any changed YAML importers remain unaccounted for,
+so the configured fallback can select the remaining tests.
 
 ## Java, Spring
 

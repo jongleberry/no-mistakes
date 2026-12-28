@@ -1,4 +1,5 @@
 struct SwiftRouteDefInputs<'a> {
+    route_projection: Arc<RouteProjection>,
     root: &'a Path,
     tsconfig: &'a TsConfig,
     tsconfig_catalog: Option<&'a crate::codebase::ts_resolver::TsConfigCatalog>,
@@ -14,6 +15,7 @@ pub(crate) struct SwiftReverseSeeds {
 }
 
 struct SwiftEdgeInputs<'a> {
+    route_projection: Arc<RouteProjection>,
     root: &'a Path,
     tsconfig: &'a TsConfig,
     tsconfig_catalog: Option<&'a crate::codebase::ts_resolver::TsConfigCatalog>,
@@ -74,6 +76,7 @@ fn collect_swift_edges_with_facts(
     }
     collect_swift_http_edges(
         SwiftRouteDefInputs {
+            route_projection: inputs.route_projection.clone(),
             root: inputs.root,
             tsconfig: inputs.tsconfig,
             tsconfig_catalog: inputs.tsconfig_catalog,

@@ -18,12 +18,14 @@ pub(crate) struct WorkerOwners {
     entered: FxHashSet<u32>,
     uncertain_bodies: FxHashSet<u32>,
     filtered: FxHashSet<u32>,
+    fallback: FxHashSet<u32>,
     pub(crate) literal_depth: Option<usize>,
     pub(super) discarded_callbacks: FxHashSet<u32>,
     read: FxHashSet<u32>,
     jobs: FxHashMap<u32, Vec<String>>,
     job_imports: FxHashMap<u32, Vec<String>>,
     dynamic: FxHashSet<u32>,
+    pub(crate) work: crate::extract_processor::work::Work,
     pub(crate) observations: FxHashSet<u32>,
     producers: Vec<(usize, u32)>,
     wrappers: Vec<(usize, u32)>,
@@ -71,6 +73,14 @@ impl WorkerOwners {
                 .entry(worker)
                 .or_default()
                 .push(local.clone());
+        }
+    }
+
+    pub(crate) fn note_fallback(&mut self) {
+        if let Some((body, owners)) = self.stack.last() {
+            if self.filtered.contains(body) && !self.uncertain_bodies.contains(body) {
+                self.fallback.extend(owners);
+            }
         }
     }
 
@@ -138,7 +148,7 @@ impl WorkerOwners {
             worker.dispatch_uncertain = self.dynamic.contains(start) || self.unread.contains(start);
             // The union of literal matches is exhaustive only when each
             // possible local body contributed its own filter.
-            let mut open = false;
+            let mut open = self.fallback.contains(start);
             for body in self.alternatives.get(start).into_iter().flatten() {
                 if !self.entered.contains(body) {
                     worker.dispatch_uncertain = true;

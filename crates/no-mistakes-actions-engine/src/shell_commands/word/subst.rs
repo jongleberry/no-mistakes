@@ -56,11 +56,17 @@ fn bare_substitution(node: Node<'_>) -> Option<Node<'_>> {
 
 fn push_sub_placeholder(source: &Text, node: Node<'_>, words: &mut Vec<Word>) {
     let offset = source.offset(node.start_byte());
+    let end = if node.end_byte() == node.start_byte() {
+        offset
+    } else {
+        source.offset(node.end_byte() - 1) + 1
+    };
     let mut word = Word {
         value: Text::default(),
         literal: false,
         splits: true,
         offset,
+        span: offset..end,
     };
     push_placeholder(&mut word, offset);
     words.push(word);

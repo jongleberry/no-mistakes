@@ -11,7 +11,9 @@ call keeps the argument in `rawPath` and the resolved URL in `path`.
 The async `importers()` result counts literal loads and TypeScript import type
 expressions in `directImporters`. Computed paths can leave `partial` true.
 The corresponding `dependencies()` and `dependents()` traversals identify
-uncertain callers with a `computed-import` diagnostic.
+uncertain callers with a `computed-import` diagnostic. An
+`omitted-server-route` diagnostic identifies a registration whose public
+path is unknown. Its `candidates` list names the affected handler files.
 
 `importers()`, `exportsOf()`, `deadExports()` and `callSites()` resolve callers
 with the nested project's `baseUrl` and effective `paths`. Mapped files can

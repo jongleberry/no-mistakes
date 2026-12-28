@@ -142,7 +142,7 @@ pub(super) fn collect_alter_table(
                         let mut key =
                             fk_metadata(&table_name, Some(&column_def.name.value), fk, line);
                         key.conditional_addition =
-                            if_not_exists.then_some((source_order, addition));
+                            if_not_exists.then(|| (vec![source_order], addition));
                         facts.foreign_keys.push(key);
                     }
                 }

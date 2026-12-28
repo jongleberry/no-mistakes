@@ -1,0 +1,5 @@
+services:
+  App\Order: ~
+imports:
+  - { resource: local.yaml, ignore_errors: true }
+  - { resource: local.yml, ignore_errors: not_found }

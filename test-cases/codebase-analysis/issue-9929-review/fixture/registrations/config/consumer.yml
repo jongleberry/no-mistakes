@@ -1,0 +1,2 @@
+services:
+  shared_child: { parent: shared_middle, class: App\Mailer }

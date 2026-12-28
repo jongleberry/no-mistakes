@@ -83,7 +83,23 @@ impl<F: Fn(&str, &Path) -> Option<PathBuf>> Evaluator<'_, F> {
         let mut values: super::value::Values = children
             .iter()
             .map(|child| {
-                let value = self.operand(child, path, env, context);
+                let value = if matches!(expr, Expr::Record(_, _))
+                    && matches!(child, Expr::Call { callee, .. } if matches!(callee.as_ref(), Expr::Name(_)))
+                    && self.files[path].facts.precise_records
+                {
+                    // A direct call already invalidated builders reachable through
+                    // its target and arguments. Its unknown result belongs only to
+                    // this field. Preserve explicit failures and unsupported effects.
+                    match self.expr(child, path, env, context.0, context.1) {
+                        Value::Unknown => Value::Evaluated(Box::new(Value::Unknown), true),
+                        value => {
+                            self.preserve_operand_effect(child, &value, path, *env);
+                            value
+                        }
+                    }
+                } else {
+                    self.operand(child, path, env, context)
+                };
                 self.retain_temporary_roots(&value);
                 value
             })

@@ -1,5 +1,8 @@
 # `no-mistakes tests plan`
 
+When a Fastify prefix hides a changed handler, the plan follows possible
+links from configured clients so their tests remain eligible. The
+`omitted-server-route` warning explains why the plan includes these links.
 <!-- cspell:ignore testdata -->
 
 The plan identifies tests relevant to a change. It records selection reasons and

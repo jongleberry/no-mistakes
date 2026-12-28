@@ -1,0 +1,3 @@
+services:
+  App\Order: ~
+  configurator: { class: App\Order, configurator: [!service { class: App\Mailer }, configure] }

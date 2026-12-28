@@ -1,0 +1,88 @@
+on: push
+jobs:
+  test:
+    env:
+      DOCKER_CONTEXT: old
+    steps:
+      - run: |
+          DOCKER_CONTEXT=new
+          docker build -t redis:job .
+          DOCKER_CONTEXT=new docker run redis:job
+      - run: |
+          DOCKER_CONFIG=/new
+          docker build -t redis:step .
+          DOCKER_CONFIG=/new docker run redis:step
+        env:
+          DOCKER_CONFIG: /old
+  shell:
+    steps:
+      - run: |
+          export DOCKER_CONTEXT=old
+          DOCKER_CONTEXT=new
+          docker build -t redis:export .
+          DOCKER_CONTEXT=new docker run redis:export
+      - run: |
+          declare -x DOCKER_CONTEXT=new
+          docker build -t redis:declare .
+          DOCKER_CONTEXT=new docker run redis:declare
+      - run: |
+          typeset -x DOCKER_CONTEXT=new
+          docker build -t redis:typeset .
+          DOCKER_CONTEXT=new docker run redis:typeset
+      - run: |
+          DOCKER_CONTEXT=new
+          export DOCKER_CONTEXT
+          docker build -t redis:late .
+          DOCKER_CONTEXT=new docker run redis:late
+      - run: |
+          export DOCKER_CONTEXT
+          DOCKER_CONTEXT=new
+          docker build -t redis:early .
+          DOCKER_CONTEXT=new docker run redis:early
+      - run: |
+          set -a
+          DOCKER_CONTEXT=new
+          set +a
+          docker build -t redis:auto .
+          DOCKER_CONTEXT=new docker run redis:auto
+      - run: |
+          export DOCKER_CONTEXT=old
+          eval 'DOCKER_CONTEXT=new'
+          docker build -t redis:eval .
+          DOCKER_CONTEXT=new docker run redis:eval
+      - run: |
+          export DOCKER_CONTEXT=old
+          source /dev/stdin <<< 'DOCKER_CONTEXT=new'
+          docker build -t redis:source .
+          DOCKER_CONTEXT=new docker run redis:source
+      - run: |
+          eval 'export DOCKER_CONTEXT=new'
+          docker build -t redis:nested .
+          DOCKER_CONTEXT=new docker run redis:nested
+      - run: echo "DOCKER_CONTEXT=old" >> "$GITHUB_ENV"
+      - run: |
+          DOCKER_CONTEXT=new
+          docker build -t redis:github .
+          DOCKER_CONTEXT=new docker run redis:github
+  scope:
+    steps:
+      - run: |
+          export DOCKER_CONTEXT=outer
+          (export DOCKER_CONTEXT=inner)
+          docker build -t redis:subshell .
+          DOCKER_CONTEXT=outer docker run redis:subshell
+      - run: |
+          export DOCKER_CONTEXT=outer
+          update() { local -x DOCKER_CONTEXT=inner; }
+          update
+          docker build -t redis:function .
+          DOCKER_CONTEXT=outer docker run redis:function
+      - run: |
+          export DOCKER_CONTEXT=old
+          DOCKER_CONTEXT=new
+          env DOCKER_CONTEXT=new docker build -t redis:child .
+          sh -c 'docker run redis:child'
+      - run: |
+          DOCKER_CONTEXT=new
+          docker build -t redis:default .
+          docker run redis:default

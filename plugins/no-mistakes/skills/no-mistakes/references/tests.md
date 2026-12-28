@@ -570,6 +570,50 @@ Resolved setup edges use `via: ["vitest-setup"]`; optional aligned
 "globalSetup" | "runner" | "environment" | "snapshotEnvironment" }`. `tests why` and `tests graph` expose the same structured
 `detail`.
 
+### Symfony services
+
+With `tests.php.framework: symfony`, run
+`no-mistakes tests plan php --root . --changed-file config/services.yaml --format json`.
+Check `warnings` before relying on an empty plan. Inspect registrations with
+`no-mistakes dependencies config/services.yaml --root . --format json`.
+
+Each `tests.php.apps` root contributes `config/services.yaml` and
+`config/services_test.yaml` (or `.yml`). The analyzer follows literal relative
+YAML imports within the configured inventory and includes `when@test`.
+Both `type: yaml` and `type: yml` work. For a missing optional file, use
+`ignore_errors: true` or `ignore_errors: not_found`. An existing file outside
+the inventory still produces a warning.
+It keeps both base and test definitions. Other environments and custom
+kernel loading logic are outside this scope.
+
+Use literal PHP class names in `class:` or as service IDs, including IDs with
+a list of constructor arguments. Empty sections and null options are ignored.
+A PSR-4 namespace ending in a backslash can register a relative directory
+with `resource:`.
+Use a relative path or a list of paths or globs for `exclude:`, relative
+to the declaring YAML file. A concrete child inherits the nearest explicit
+class through `parent:`, including templates in imported files. Inspect
+any file in the parent chain to see the effective child class. Unused
+templates, aliases and synthetic services supply no class edge themselves.
+Follow imports from each configured app separately. A template under
+another app root participates when the importing app loads its YAML.
+A failed resolution keeps a valid explicit child class and marks the
+child and all reached parent files, including every ambiguous candidate's
+ancestors. Check both `warnings` and `fallback_triggered`. In CI, inspect
+the dependencies group to distinguish traced tests from fallback picks.
+If only another app declares the class, check unreadable PHP in the
+registering app before relying on a narrow plan.
+
+Check warnings for missing, ambiguous or cyclic parents, parameterized or
+unresolved classes, unreadable PHP files, factories without an explicit class,
+stacks and nested `!service` definitions. Other resolvable entries still
+contribute edges. Enable `unaccountedChangedFilesFallback` in the PHP
+`ci` plan environment and pass `--environment ci` to add the remaining tests
+when a changed service file or any YAML it imports has an analysis gap.
+Check YAML syntax, the namespace and the configured app roots.
+Replace dynamic resources, resource globs or directory imports with explicit
+directories for PSR-4 and individual files for imports.
+
 ## `tests why`
 
 Explain the dependency path from a changed file to a selected test.
@@ -1064,13 +1108,32 @@ Use a literal dotted target with `unittest.mock.patch`, `mock.patch`,
 `patch.dict`, the pytest `monkeypatch` fixture's `setattr` or `delattr`, or
 `importlib.import_module`. For relative names, pass a literal package as in
 `import_module(".pricing", "shop")`. The longest matching project module supplies the
-dependency. The `monkeypatch` receiver stays recognized through helper arguments
+dependency. For pytest-mock, pass `mocker`, `class_mocker`, `module_mocker`,
+`package_mocker` or `session_mocker` to a test or fixture. Helpers can forward
+these receivers. Use `patch("shop.pricing.price")`, `patch.dict("shop.pricing.CACHE")`
+or `patch.multiple("shop.pricing", price=5)` on them.
+For either `mocker` or `monkeypatch`, return or yield the parameter directly,
+including inside `with`, `try` or `if`. Lookup starts on the test class and its
+bases, then checks the module and each enclosing `conftest.py` from nearest
+to farthest. This order also applies inside fixtures. A parameter with the
+fixture's own name requests the next definition out. Use an imported base
+such as `base.PriceBase` directly. For a fresh receiver, yield
+`pytest.MonkeyPatch()` or yield `mp` inside
+`with pytest.MonkeyPatch.context() as mp:`. If a factory hides the base,
+declare the class directly or run the package tests. An autouse fixture can store the receiver on `self` or `cls`
+and clear it after `yield`. If a wrapper obscures the receiver, return the
+parameter directly or run the package tests. Use bound aliases such as `p = mocker.patch` or
+`remove = monkeypatch.delattr`. Reassignment replaces the binding. For
+`mocker.patch.object` and `mocker.spy`, import the target object explicitly.
+If its origin is unclear, check `python-import-unresolved` warnings and run
+the package tests.
+The `monkeypatch` receiver stays recognized through helper arguments
 and nested `context()` receivers, and a local re-export of `patch` keeps patch
-semantics. A project fixture named `monkeypatch` can supply a different object,
+semantics. A project fixture with the same name can supply a different object,
 so import its dependencies explicitly. Direct dictionary literals, names bound
 to them and `os.environ` are mapping arguments to `patch.dict`. Other computed
 arguments may be strings and can produce a warning. A missing child of a proven
-local package warns for `monkeypatch` receivers and re-exported `patch` calls,
+local package warns once per file for pytest patch receivers and re-exported `patch` calls,
 not for direct `patch`, `patch.dict` or `import_module` calls. For
 `patch.object`, import the object explicitly. Its attribute
 name is not a module. For a computed target, run the package tests or replace

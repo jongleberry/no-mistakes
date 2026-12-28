@@ -1,81 +1,127 @@
 //! Whether a command reads its standard input as a shell script or forwards it
 //! as arguments via `xargs`.
 
+mod positional;
+mod shell_input;
+mod transparent;
 mod xargs;
 
-use super::nested::{command_option, is_shell, joined, ssh_command};
-use super::{stdin, tree, Text, Word};
+pub(super) use super::nested::shell_reads_input;
+use super::nested::{
+    command_option, container_command_with_stdin, executable, is_shell, joined, launcher_command,
+    ssh_command, ContainerStdinCommand,
+};
+use super::parse::tree;
+use super::{stdin, Text, Word};
 use crate::launchers::{launcher, Step};
+use positional::positional_command_feeds_input;
+use shell_input::positional_shell_feeds_input;
 use tree_sitter::Node;
 pub(super) use xargs::{is_safe_xargs_flag, push_xargs, XargsTarget};
 
+pub(super) fn passes_input_through(source: &Text, stage: Node<'_>) -> bool {
+    transparent::transparent(source, stage)
+}
+
 pub(super) enum Consumer {
     Shell,
+    Transformed,
     Xargs(XargsTarget),
 }
 
 pub(super) fn pipeline_consumer(source: &Text, later: &[Node<'_>]) -> Option<Consumer> {
-    if later.iter().any(|stage| feeds_shell(source, *stage, 0)) {
-        return Some(Consumer::Shell);
+    let mut shell_transformed = false;
+    let mut xargs_transformed = false;
+    for stage in later {
+        if transparent::transparent(source, *stage) {
+            continue;
+        }
+        if feeds_shell(source, *stage, 0) {
+            return Some(if shell_transformed {
+                Consumer::Transformed
+            } else {
+                Consumer::Shell
+            });
+        }
+        if let Some(target) = xargs::xargs_consumer(source, *stage) {
+            return Some(if xargs_transformed {
+                Consumer::Transformed
+            } else {
+                Consumer::Xargs(target)
+            });
+        }
+        if transparent::plain_sort(source, *stage) {
+            shell_transformed = true;
+            continue;
+        }
+        shell_transformed = true;
+        xargs_transformed = true;
     }
-    xargs::xargs_consumer(source, *later.first()?).map(Consumer::Xargs)
+    None
+}
+
+/// The first-word offset of the command that reads standard input as shell.
+pub(super) fn consumer_key(source: &Text, node: Node<'_>, depth: usize) -> Option<usize> {
+    if node.kind() == "heredoc_body" {
+        return None;
+    }
+    if node.kind() == "command" {
+        let words = stdin::words(source, node);
+        if command_feeds_shell(&words, depth) {
+            return words.first().map(|word| word.offset);
+        }
+        return None;
+    }
+    node.named_children(&mut node.walk())
+        .find_map(|child| consumer_key(source, child, depth))
 }
 
 /// Whether a command under `node` does. `depth` counts `ssh` hosts.
 pub(super) fn feeds_shell(source: &Text, node: Node<'_>, depth: usize) -> bool {
-    if node.kind() == "heredoc_body" {
+    consumer_key(source, node, depth).is_some()
+}
+
+fn command_feeds_shell(words: &[Word], depth: usize) -> bool {
+    if stdin::printed_command(words).is_some() {
         return false;
     }
-    if node.kind() == "command" {
-        let words = stdin::words(source, node);
-        return words.iter().enumerate().any(|(index, word)| {
-            let rest = &words[index + 1..];
-            match word.base_name() {
-                name if is_shell(name) => shell_reads_input(rest),
-                "su" | "runuser" => command_option(rest).is_none(),
-                "sudo" => sudo_opens_shell(rest),
-                "ssh" => ssh_reads_input(rest, depth),
-                "stdin" => word.text() == "/dev/stdin",
-                _ => false,
-            }
-        });
+    if words.first().is_some_and(|word| word.base_name() == "sudo") && sudo_opens_shell(&words[1..])
+    {
+        return true;
     }
-    node.named_children(&mut node.walk())
-        .any(|child| feeds_shell(source, child, depth))
+    let executable = executable(words, 0);
+    if executable.is_some_and(|index| executable_feeds_shell(words, index, depth)) {
+        return true;
+    }
+    positional_command_feeds_input(words, executable, depth)
+        || positional_shell_feeds_input(words, executable)
 }
 
-/// A shell reads its input without `-c` and without a script file to run.
-pub(super) fn shell_reads_input(args: &[Word]) -> bool {
-    let mut from_input = false;
-    let mut args = args.iter();
-    while let Some(word) = args.next() {
-        let text = word.text();
-        if text == "-" || text == "--" {
-            return args
-                .next()
-                .is_none_or(|file| from_input || !names_file(file));
+fn executable_feeds_shell(words: &[Word], index: usize, depth: usize) -> bool {
+    let Some(word) = words.get(index) else {
+        return false;
+    };
+    let rest = &words[index + 1..];
+    match word.base_name() {
+        name if is_shell(name) => shell_reads_input(rest),
+        "su" | "runuser" => command_option(rest).is_none(),
+        "sudo" => sudo_opens_shell(rest),
+        "ssh" => ssh_reads_input(rest, depth),
+        "vagrant" if rest.first().is_some_and(|word| word.base_name() == "ssh") => {
+            ssh_reads_input(&rest[1..], depth)
         }
-        if !text.starts_with(['-', '+']) {
-            return from_input || !names_file(word);
-        }
-        if matches!(text, "--rcfile" | "--init-file") {
-            args.next();
-        } else if !text.starts_with("--") {
-            if text.starts_with('-') && text.contains('c') {
-                return false;
+        "." | "source" => rest.first().is_some_and(|word| word.text() == "/dev/stdin"),
+        "docker" | "podman" => match container_command_with_stdin(words, index) {
+            Some(ContainerStdinCommand::Executable(command)) => {
+                executable_feeds_shell(words, command, depth)
             }
-            from_input |= text.contains('s');
-            if text.ends_with(['o', 'O']) {
-                args.next();
-            }
-        }
+            Some(ContainerStdinCommand::ShellEntrypoint) => true,
+            None => false,
+        },
+        "timeout" | "gtimeout" => launcher_command(words, index, word.base_name())
+            .is_some_and(|command| executable_feeds_shell(words, command, depth)),
+        _ => false,
     }
-    true
-}
-
-/// An operand that may expand to options is not known to be a file.
-fn names_file(word: &Word) -> bool {
-    word.text() != "/dev/stdin" && (word.literal || !word.text().starts_with('$'))
 }
 
 /// `sudo -i` and `sudo -s` without a command start a shell.
@@ -127,8 +173,8 @@ fn remote_reads_input(remote: &[Word], depth: usize) -> bool {
     let Some(command) = joined(remote) else {
         return true;
     };
-    let Some(tree) = tree(&command.text).filter(|_| depth < 4) else {
+    let Some(tree) = tree(&command.text.text).filter(|_| depth < 4) else {
         return true;
     };
-    feeds_shell(&command, tree.root_node(), depth + 1)
+    feeds_shell(&command.text, tree.root_node(), depth + 1)
 }

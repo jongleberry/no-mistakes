@@ -1,3 +1,5 @@
+//! Shell-template classification for Bourne-compatible workflow steps.
+
 use crate::download_integrity::words::is_assignment;
 use crate::launchers::{launcher, Step};
 use serde_yaml::{Mapping, Value};

@@ -14,35 +14,37 @@ pub(super) type Writes = HashSet<SymbolId>;
 // The fixture binding stays stable when code replaces its page property.
 // Collect writes before crediting visits, including through a local alias.
 pub(super) fn collect(program: &Program<'_>, scope: &Scoping) -> Writes {
-    let mut visitor = Visitor {
-        scope,
-        helpers: helpers::Helpers::default(),
-        aliases: HashMap::new(),
-        written: Writes::new(),
-    };
-    visitor.visit_program(program);
-    visitor
-        .helpers
-        .connect(&mut visitor.aliases, &mut visitor.written);
-    let mut pending: Vec<_> = visitor.written.iter().copied().collect();
-    while let Some(id) = pending.pop() {
-        for &parent in visitor.aliases.get(&id).into_iter().flatten() {
-            if visitor.written.insert(parent) {
-                pending.push(parent);
-            }
-        }
-    }
-    visitor.written
+    collect_writes(program, scope, false, |_| false)
 }
+
+pub fn option_writes<'a>(
+    program: &'a Program<'a>,
+    scope: &Scoping,
+    skip: impl FnMut(&'a oxc_ast::ast::Statement<'a>) -> bool,
+) -> HashSet<SymbolId> {
+    collect_writes(program, scope, true, skip)
+}
+
+mod collect;
+use collect::collect_writes;
 
 struct Visitor<'s> {
     scope: &'s Scoping,
+    options: bool,
     helpers: helpers::Helpers,
     aliases: HashMap<SymbolId, Vec<SymbolId>>,
     written: Writes,
 }
 
 impl Visitor<'_> {
+    fn tracks(&self, key: &str) -> bool {
+        if self.options {
+            crate::playwright_urls::overrides_project_page(key)
+        } else {
+            key == "page"
+        }
+    }
+
     // Reassignment invalidates positive page proof, but every object ever
     // assigned to that symbol is still a possible recipient of a write.
     fn symbol(&self, id: &IdentifierReference<'_>) -> Option<SymbolId> {
@@ -87,7 +89,7 @@ impl Visitor<'_> {
         if member
             .static_property_name()
             .and_then(|key| key.as_str())
-            .is_none_or(|key| key == "page")
+            .is_none_or(|key| self.tracks(key))
         {
             self.record_member_path(member.object());
             self.written.extend(self.sources(member.object()));
@@ -150,7 +152,11 @@ impl<'a> Visit<'a> for Visitor<'_> {
                 self.link_arguments(callee, call);
             }
         }
-        if crate::property_writes::mutates(call, "page") {
+        let mut mutates = false;
+        crate::property_writes::written_keys(call, |key| {
+            mutates |= key.is_none_or(|key| self.tracks(key));
+        });
+        if mutates {
             if let Some(target) = call.arguments.first().and_then(|arg| arg.as_expression()) {
                 self.record_member_path(target);
                 self.written.extend(self.sources(target));

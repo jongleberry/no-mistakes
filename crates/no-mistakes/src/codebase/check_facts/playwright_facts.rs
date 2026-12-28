@@ -6,6 +6,7 @@ use no_mistakes_playwright::facts::{occurrence::TestOccurrence, selectors::Playw
 use std::collections::BTreeMap;
 use std::sync::Arc;
 mod suites;
+pub(super) use suites::has_options;
 mod visits;
 pub(super) use visits::Visits;
 
@@ -20,8 +21,8 @@ pub struct PlaywrightTestFacts {
 }
 
 impl PlaywrightTestFacts {
-    /// Coverage follows the innermost suite's URL. Planning also keeps the
-    /// original visit so changes under the project base still select the spec.
+    /// Coverage follows the innermost suite's URL. Keep existing planner
+    /// edges for computed options. A literal initializer selects its own page.
     pub(crate) fn suite_occurrences(
         &self,
         key: &PlaywrightOccurrenceKey,
@@ -37,25 +38,44 @@ impl PlaywrightTestFacts {
             if !no_mistakes_playwright::url::relative_goto(&visit.value) {
                 return true;
             }
-            let Some(base) = self
+            let mut keep = false;
+            let mut blocked = false;
+            let mut candidates = Vec::new();
+            for base in self
                 .suite_bases
                 .iter()
-                .filter(|base| visit.suite_path.starts_with(&base.path))
-                // Playwright merges keys. No base can undo a page replacement.
-                .max_by_key(|base| (base.url.is_none(), !base.registration, base.path.len()))
-            else {
-                return true;
-            };
-            if let Some(target) = base
-                .url
-                .as_ref()
-                .and_then(|url| url.join(&visit.value).ok())
+                .filter(|b| visit.suite_path.starts_with(&b.path))
             {
-                let mut mapped = visit.clone();
-                mapped.value = target.into();
-                resolved.push(mapped);
+                keep |= base.retain_project;
+                blocked |= base.uncertain || base.url.is_none();
+                candidates.push(base);
             }
-            planning && base.retain_project
+            if candidates.is_empty() {
+                return true;
+            }
+            if blocked && !planning {
+                return false;
+            }
+            if !blocked {
+                candidates = candidates
+                    .into_iter()
+                    .max_by_key(|base| (!base.registration, base.path.len()))
+                    .into_iter()
+                    .collect();
+                keep = candidates[0].retain_project;
+            }
+            for base in candidates {
+                if let Some(target) = base
+                    .url
+                    .as_ref()
+                    .and_then(|url| url.join(&visit.value).ok())
+                {
+                    let mut mapped = visit.clone();
+                    mapped.value = target.into();
+                    resolved.push(mapped);
+                }
+            }
+            planning && keep
         });
         urls.extend(resolved);
         Some(result)

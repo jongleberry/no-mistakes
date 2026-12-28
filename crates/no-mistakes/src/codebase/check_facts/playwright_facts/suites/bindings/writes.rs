@@ -1,44 +1,68 @@
-use super::{
-    overrides_project_page, Binding, Bindings, Expression, Program, Statement, SuiteOptions,
-};
+use super::{Binding, Bindings, Expression, Program, Statement, SuiteOptions};
+use oxc_ast::ast::IdentifierReference;
+use oxc_semantic::Scoping;
 
-// Imported objects are observed after module initialization. A const binding
-// does not freeze its properties. Follow direct writes to a known plain object.
-pub(super) fn apply(program: &Program<'_>, bindings: &mut Bindings) {
-    for statement in &program.body {
-        let Statement::ExpressionStatement(stmt) = statement else {
-            continue;
-        };
-        let Expression::AssignmentExpression(assignment) = stmt.expression.get_inner_expression()
-        else {
-            continue;
-        };
-        let Some(member) = assignment.left.as_member_expression() else {
-            continue;
-        };
-        let Expression::Identifier(id) = member.object().get_inner_expression() else {
-            continue;
-        };
-        let key = member.static_property_name().and_then(|name| name.as_str());
-        if key.is_some_and(|name| !overrides_project_page(name)) {
+// Skip only proven assignments to the original object. A write to an
+// alias or import must still reach the shared mutation analysis.
+pub(super) fn apply(program: &Program<'_>, bindings: &mut Bindings, scope: &Scoping) {
+    let written =
+        no_mistakes_playwright::playwright_urls::option_writes(program, scope, |statement| {
+            let Some((id, base)) = direct(statement) else {
+                return false;
+            };
+            let Some(Binding::Object(options)) = bindings.get_mut(id.name.as_str()) else {
+                return false;
+            };
+            *options = SuiteOptions::Base(base);
+            true
+        });
+    for symbol in written {
+        let ident = scope.symbol_ident(symbol);
+        if scope.get_root_binding(ident) != Some(symbol) {
             continue;
         }
-        let Some(binding @ (Binding::Object(false) | Binding::Written(_))) =
-            bindings.get_mut(id.name.as_str())
-        else {
-            continue;
-        };
-        let result = match (key, assignment.right.get_inner_expression()) {
-            (Some("baseURL"), Expression::StringLiteral(value))
-                if assignment.operator.is_assign()
-                    && !matches!(binding, Binding::Written(SuiteOptions::Unknown)) =>
-            {
-                value.value.as_str().map_or(SuiteOptions::Unknown, |base| {
-                    SuiteOptions::Base(base.to_owned())
-                })
-            }
-            _ => SuiteOptions::Unknown,
-        };
-        *binding = Binding::Written(result);
+        if scope.symbol_flags(symbol).is_import() {
+            bindings.insert(
+                ident.to_string(),
+                Binding::Object(SuiteOptions::Unreadable(None)),
+            );
+        } else if let Some(Binding::Object(options)) = bindings.get_mut(ident.as_str()) {
+            let possible = match options {
+                SuiteOptions::Base(text) | SuiteOptions::InitialBase(text) => {
+                    Some(std::mem::take(text))
+                }
+                _ => None,
+            };
+            *options = SuiteOptions::Unreadable(possible);
+        }
     }
+}
+
+fn direct<'a>(statement: &'a Statement<'a>) -> Option<(&'a IdentifierReference<'a>, String)> {
+    let Statement::ExpressionStatement(stmt) = statement else {
+        return None;
+    };
+    let Expression::AssignmentExpression(expr) = stmt.expression.get_inner_expression() else {
+        return None;
+    };
+    let member = expr.left.as_member_expression()?;
+    if !expr.operator.is_assign() || member.static_property_name()?.as_str()? != "baseURL" {
+        return None;
+    }
+    let Expression::Identifier(id) = member.object().get_inner_expression() else {
+        return None;
+    };
+    let Expression::StringLiteral(text) = expr.right.get_inner_expression() else {
+        return None;
+    };
+    Some((id, text.value.as_str()?.to_owned()))
+}
+
+pub(super) fn initializer(expr: &Expression<'_>) -> SuiteOptions {
+    if let Expression::StringLiteral(text) = expr.get_inner_expression() {
+        if let Some(value) = text.value.as_str() {
+            return SuiteOptions::InitialBase(value.to_owned());
+        }
+    }
+    SuiteOptions::Unreadable(None)
 }

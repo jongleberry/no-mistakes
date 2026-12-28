@@ -1,5 +1,5 @@
 // no-mistakes-disable-file test-correspondence: CLI subprocess test exercises the compiled no-mistakes binary
-use super::{navigation_warnings, report_for, report_status};
+use super::super::{navigation_warnings, report_for, report_status};
 
 #[test]
 fn extended_and_overridden_relative_visits_follow_the_effective_page() {

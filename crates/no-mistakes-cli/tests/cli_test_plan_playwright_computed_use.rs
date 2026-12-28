@@ -85,6 +85,9 @@ fn computed_suite_options_resolve_routes_without_narrowing_plans() {
             ("specs/environment.spec.ts", 6),
             ("specs/opaque.spec.ts", 9),
         ];
+        if route == photo {
+            expected.push(("specs/control.spec.ts", 5));
+        }
         if route == cart {
             expected.extend([
                 ("specs/environment.spec.ts", 7),
@@ -119,7 +122,7 @@ fn readable_overrides_win_and_opaque_calls_require_a_test_receiver() {
     for (name, route, warning_line) in [
         ("merged", Some("photo"), Some(5)),
         ("barrel", Some("photo"), Some(5)),
-        ("opaque-forms", Some("photo"), None),
+        ("opaque-forms", Some("photo"), Some(6)),
         ("harmless", Some("photo"), None),
         ("page-first", None, None),
         ("base-first", None, None),
@@ -192,7 +195,11 @@ fn readable_overrides_win_and_opaque_calls_require_a_test_receiver() {
             .collect();
         assert_eq!(
             messages.len(),
-            usize::from(warning_line.is_some()),
+            if name == "opaque-forms" {
+                8
+            } else {
+                usize::from(warning_line.is_some())
+            },
             "{spec}: {messages:?}"
         );
         if let Some(line) = warning_line {
@@ -307,7 +314,6 @@ fn suite_options_follow_factory_results_and_warn_on_unresolved_arguments() {
         specs("/photo/tools"),
         &serde_json::json!([
             "specs/destructure.spec.ts",
-            "specs/dynamic.spec.ts",
             "specs/locale.spec.ts",
             "specs/native-locale.spec.ts",
             "specs/parameter.spec.ts",
@@ -329,4 +335,22 @@ fn suite_options_follow_factory_results_and_warn_on_unresolved_arguments() {
             "{warnings:?}"
         );
     }
+}
+
+#[path = "cli_test_plan_playwright_option_writes.rs"]
+mod option_writes;
+
+#[path = "cli_test_plan_playwright_extended.rs"]
+mod extended;
+
+pub(super) fn check_relative_warnings(coverage: &Value) {
+    assert_eq!(coverage["warnings"],serde_json::json!([
+    "specs/custom-browser.spec.ts:12: cannot determine whether the fixture chain for test changes the project page. Use a statically bound test and literal options.",
+    "specs/custom-context.spec.ts:8: cannot determine whether the fixture chain for test changes the project page. Use a statically bound test and literal options.",
+    "specs/custom-page.spec.ts:8: cannot determine whether the fixture chain for test changes the project page. Use a statically bound test and literal options.",
+    "specs/fixture-neighbors.spec.ts:15: cannot determine whether the fixture chain for opaque changes the project page. Use a statically bound test and literal options.",
+    "specs/linden-key.spec.ts:4: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options.",
+    "specs/spread.spec.ts:5: cannot determine whether the fixture chain for test changes the project page. Use a statically bound test and literal options.",
+    "specs/unknown.spec.ts:3: cannot determine whether test.use changes the project page. Use a statically bound test and literal options."
+]));
 }

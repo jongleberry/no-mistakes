@@ -21,16 +21,10 @@ fn report_status(case: &str, args: &[&str], status: i32) -> Value {
 
 #[test]
 fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
-    let coverage = report_status("playwright-relative-goto", &["playwright", "check", "--json"], 1);
+    let args = ["playwright", "check", "--json"];
+    let coverage = report_status("playwright-relative-goto", &args, 1);
     assert_eq!(coverage["summary"]["uncoveredRoutes"], 0, "{coverage}");
-    assert_eq!(
-        coverage["warnings"],
-        serde_json::json!([
-            "specs/linden-key.spec.ts:4: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options.",
-            "specs/unknown.spec.ts:3: cannot determine whether test.use changes the project page. Use a statically bound test and literal options."
-        ]),
-        "{coverage}"
-    );
+    computed_use::check_relative_warnings(&coverage);
     for (page, expected) in [
         (
             "app/photo/[id]/page.tsx",
@@ -130,7 +124,8 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
         assert_eq!(plan["fallback_triggered"], false);
         assert!(
             !navigation_warnings(&plan).iter().any(|warning| {
-                warning["file"] == "specs/scope-opaque.spec.ts" && warning["line"] == 6
+                (warning["file"] == "specs/scope-opaque.spec.ts" && warning["line"] == 6)
+                    || (warning["file"] == "specs/suite-options.spec.ts" && warning["line"] == 4)
             }),
             "{plan}"
         );
@@ -496,5 +491,3 @@ fn removed_page_hints_keep_the_project_directory() {
 
 #[path = "cli_test_plan_playwright_computed_use.rs"]
 mod computed_use;
-#[path = "cli_test_plan_playwright_extended.rs"]
-mod extended;

@@ -11,7 +11,7 @@ pub(super) fn linked(
         },
         SuiteOptions::Imported(name) => match lookup(name) {
             Some(Value::Other | Value::Function(_)) => SuiteOptions::Inherit,
-            Some(Value::Written(options)) => options,
+            Some(Value::Object(options)) => options,
             Some(Value::Override) => SuiteOptions::Replace,
             _ => SuiteOptions::Unknown,
         },
@@ -25,24 +25,31 @@ pub(super) fn linked(
             value => value,
         },
         SuiteOptions::Combined { parts, conditional } => {
-            let mut result = SuiteOptions::Inherit;
-            for part in parts {
-                match linked(part, lookup) {
-                    SuiteOptions::Inherit | SuiteOptions::Nullish | SuiteOptions::False => {}
-                    SuiteOptions::Unknown if result == SuiteOptions::Inherit => {
-                        result = SuiteOptions::Unknown;
-                    }
-                    SuiteOptions::Unknown if result == SuiteOptions::Unknown => {}
-                    _ if *conditional => return SuiteOptions::Ambiguous,
-                    SuiteOptions::Replace => return SuiteOptions::Replace,
-                    SuiteOptions::Base(base) if result == SuiteOptions::Inherit => {
-                        result = SuiteOptions::Base(base);
-                    }
-                    _ => result = SuiteOptions::Ambiguous,
-                }
-            }
-            result
+            combine(parts.iter().map(|part| linked(part, lookup)), *conditional)
         }
         options => options.clone(),
     }
+}
+
+fn combine(parts: impl Iterator<Item = SuiteOptions>, conditional: bool) -> SuiteOptions {
+    let mut result = SuiteOptions::Inherit;
+    for part in parts {
+        match part {
+            unreadable @ SuiteOptions::Unreadable(_) => return unreadable,
+            SuiteOptions::Inherit | SuiteOptions::Nullish | SuiteOptions::False => {}
+            SuiteOptions::Unknown if result == SuiteOptions::Inherit => {
+                result = SuiteOptions::Unknown;
+            }
+            SuiteOptions::Unknown if result == SuiteOptions::Unknown => {}
+            _ if conditional => return SuiteOptions::Ambiguous,
+            SuiteOptions::Replace => return SuiteOptions::Replace,
+            SuiteOptions::InitialBase(base) | SuiteOptions::Base(base)
+                if result == SuiteOptions::Inherit =>
+            {
+                result = SuiteOptions::Base(base);
+            }
+            _ => result = SuiteOptions::Ambiguous,
+        }
+    }
+    result
 }

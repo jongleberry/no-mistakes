@@ -2,24 +2,31 @@ use no_mistakes_playwright::playwright_urls::computed::{
     factory_options, function_options, KeyStatus, SuiteOptions,
 };
 use no_mistakes_playwright::playwright_urls::overrides_project_page;
-use no_mistakes_ts_facts::fx::{fx_map, FxHashMap};
+mod keys;
+pub(in crate::codebase::check_facts) use keys::has_options;
+use keys::key_values;
 use oxc_ast::ast::{
     BindingPattern, Declaration, Expression, ObjectPropertyKind, Program, Statement,
     VariableDeclaration,
 };
 
+mod writes;
+
 pub(in super::super) type Bindings = std::collections::HashMap<String, Binding>;
 
 pub(in super::super) enum Binding {
     Local(String),
-    Object(bool),
-    Written(SuiteOptions),
+    Override,
+    Object(SuiteOptions),
     Factory(String, Option<Vec<String>>),
     Extended(String, SuiteOptions),
     Function(SuiteOptions),
 }
 
-pub(in super::super) fn bindings(program: &Program<'_>) -> Bindings {
+pub(in super::super) fn bindings(
+    program: &Program<'_>,
+    scope: Option<&oxc_semantic::Scoping>,
+) -> Bindings {
     let key_values = key_values(program);
     let keys = |value: &Expression<'_>, preset: bool| match value.get_inner_expression() {
         Expression::Identifier(id) if preset => Some(program.body.iter().any(|statement| {
@@ -96,24 +103,27 @@ pub(in super::super) fn bindings(program: &Program<'_>) -> Bindings {
             }
         }
     }
-    writes::apply(program, &mut result);
+    if let Some(scope) = scope {
+        writes::apply(program, &mut result, scope);
+    }
     result
 }
-
-mod writes;
 
 fn binding(expr: &Expression<'_>, keys: &KeyStatus<'_>) -> Option<Binding> {
     match expr {
         Expression::Identifier(id) => Some(Binding::Local(id.name.to_string())),
         Expression::ObjectExpression(object) => {
             let mut opaque = false;
+            let mut options = SuiteOptions::Inherit;
             for prop in &object.properties {
                 if let ObjectPropertyKind::ObjectProperty(prop) = prop {
                     if let Some(key) =
                         no_mistakes_ts_facts::syntax_helpers::static_property_key_name(&prop.key)
                     {
-                        if overrides_project_page(&key) {
-                            return Some(Binding::Object(true));
+                        if key == "baseURL" {
+                            options = writes::initializer(&prop.value);
+                        } else if overrides_project_page(&key) {
+                            return Some(Binding::Override);
                         }
                         continue;
                     }
@@ -123,7 +133,7 @@ fn binding(expr: &Expression<'_>, keys: &KeyStatus<'_>) -> Option<Binding> {
                 }
                 opaque = true;
             }
-            (!opaque).then_some(Binding::Object(false))
+            (!opaque).then_some(Binding::Object(options))
         }
         Expression::CallExpression(call) => calls::binding(call, keys),
         Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_) => Some(
@@ -134,58 +144,3 @@ fn binding(expr: &Expression<'_>, keys: &KeyStatus<'_>) -> Option<Binding> {
 }
 
 mod calls;
-
-fn key_values(program: &Program<'_>) -> FxHashMap<String, bool> {
-    let mut values = fx_map();
-    let mut aliases = Vec::new();
-    for declaration in program.body.iter().filter_map(variables) {
-        if !declaration.kind.is_const() {
-            continue;
-        }
-        for variable in &declaration.declarations {
-            let (BindingPattern::BindingIdentifier(binding), Some(init)) =
-                (&variable.id, &variable.init)
-            else {
-                continue;
-            };
-            match init.get_inner_expression() {
-                Expression::StringLiteral(value) => {
-                    if let Some(key) = value.value.as_str() {
-                        values.insert(binding.name.to_string(), !overrides_project_page(key));
-                    }
-                }
-                Expression::Identifier(source) => {
-                    aliases.push((binding.name.to_string(), source.name.to_string()));
-                }
-                _ => {}
-            }
-        }
-    }
-    for _ in 0..aliases.len() {
-        let mut changed = false;
-        for (target, source) in &aliases {
-            if values.contains_key(target) {
-                continue;
-            }
-            if let Some(value) = values.get(source).copied() {
-                values.insert(target.clone(), value);
-                changed = true;
-            }
-        }
-        if !changed {
-            break;
-        }
-    }
-    values
-}
-
-fn variables<'a>(statement: &'a Statement<'a>) -> Option<&'a VariableDeclaration<'a>> {
-    match statement {
-        Statement::VariableDeclaration(declaration) => Some(declaration),
-        Statement::ExportDeclaration(export) => match &export.declaration {
-            Declaration::VariableDeclaration(declaration) => Some(declaration),
-            _ => None,
-        },
-        _ => None,
-    }
-}

@@ -27,7 +27,7 @@ impl Visits {
     ) -> Option<Box<Self>> {
         let plan = plan?;
         let (semantic, candidates) = prepared;
-        let bindings = super::suites::bindings(program);
+        let bindings = super::suites::bindings(program, semantic.map(|s| s.semantic.scoping()));
         let Some(built) = semantic.map(|s| &s.semantic) else {
             return (!bindings.is_empty()).then(|| {
                 Box::new(Self {

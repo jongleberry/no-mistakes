@@ -44,18 +44,17 @@ fn follow(
             };
             (module, &binding.local)
         } else if let Some(i) = import(&name) {
+            if let Some(Binding::Object(value)) =
+                file.visits.as_ref().and_then(|v| v.bindings.get(&name))
+            {
+                return Some(Value::Object(value.clone()));
+            }
             (&i.specifier, &i.imported)
         } else {
             match file.visits.as_ref()?.bindings.get(&name)? {
-                Binding::Written(options) => return Some(Value::Written(options.clone())),
+                Binding::Object(options) => return Some(Value::Object(options.clone())),
                 Binding::Function(options) => return Some(Value::Function(options.clone())),
-                Binding::Object(overrides) => {
-                    return Some(if *overrides {
-                        Value::Override
-                    } else {
-                        Value::Other
-                    })
-                }
+                Binding::Override => return Some(Value::Override),
                 Binding::Extended(parent, layer) => {
                     options = inherit(options, layer.clone());
                     name.clone_from(parent);
@@ -66,17 +65,14 @@ fn follow(
                     if matches!(i.specifier.as_str(), "@playwright/test" | "playwright/test")
                         && i.imported == "mergeTests"
                     {
-                        let args = args.as_ref()?;
-                        if args.is_empty() {
-                            return None;
-                        }
-                        for arg in args.iter().rev() {
-                            let Value::Test(layer) = follow(files, resolver, &path, arg, budget)?
-                            else {
-                                return None;
-                            };
-                            options = inherit(options, layer);
-                        }
+                        let args = args.as_ref().filter(|args| !args.is_empty())?;
+                        options =
+                            args.iter().rev().try_fold(options, |newer, arg| {
+                                match follow(files, resolver, &path, arg, budget)? {
+                                    Value::Test(layer) => Some(inherit(newer, layer)),
+                                    _ => None,
+                                }
+                            })?;
                         return Some(Value::Test(options));
                     }
                     return (i.specifier == "msw/node" && i.imported == "setupServer")

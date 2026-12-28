@@ -88,7 +88,9 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
   },
   {
     "spec": "key-identifier-base.spec.ts",
-    "routes": [],
+    "routes": [
+      "/cart/tools"
+    ],
     "warnings": []
   },
   {
@@ -107,7 +109,9 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
   },
   {
     "spec": "key-string-base.spec.ts",
-    "routes": [],
+    "routes": [
+      "/cart/tools"
+    ],
     "warnings": []
   },
   {
@@ -204,7 +208,9 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
   },
   {
     "spec": "mix-first-safe-const.spec.ts",
-    "routes": [],
+    "routes": [
+      "/cart/tools"
+    ],
     "warnings": []
   },
   {
@@ -216,7 +222,9 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
   },
   {
     "spec": "mix-first-safe-inline.spec.ts",
-    "routes": [],
+    "routes": [
+      "/cart/tools"
+    ],
     "warnings": []
   },
   {
@@ -273,7 +281,9 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
   },
   {
     "spec": "mix-last-safe-const.spec.ts",
-    "routes": [],
+    "routes": [
+      "/cart/tools"
+    ],
     "warnings": []
   },
   {
@@ -285,7 +295,9 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
   },
   {
     "spec": "mix-last-safe-inline.spec.ts",
-    "routes": [],
+    "routes": [
+      "/cart/tools"
+    ],
     "warnings": []
   },
   {
@@ -566,7 +578,9 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
   },
   {
     "spec": "receiver-default-const-base.spec.ts",
-    "routes": [],
+    "routes": [
+      "/cart/tools"
+    ],
     "warnings": []
   },
   {
@@ -592,12 +606,16 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
   },
   {
     "spec": "receiver-default-inline-base.spec.ts",
-    "routes": [],
+    "routes": [
+      "/cart/tools"
+    ],
     "warnings": []
   },
   {
     "spec": "receiver-default-spread-base.spec.ts",
-    "routes": [],
+    "routes": [
+      "/cart/tools"
+    ],
     "warnings": []
   },
   {
@@ -616,7 +634,9 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
   },
   {
     "spec": "receiver-local-const-base.spec.ts",
-    "routes": [],
+    "routes": [
+      "/cart/tools"
+    ],
     "warnings": []
   },
   {
@@ -642,12 +662,16 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
   },
   {
     "spec": "receiver-local-inline-base.spec.ts",
-    "routes": [],
+    "routes": [
+      "/cart/tools"
+    ],
     "warnings": []
   },
   {
     "spec": "receiver-local-spread-base.spec.ts",
-    "routes": [],
+    "routes": [
+      "/cart/tools"
+    ],
     "warnings": []
   },
   {
@@ -673,7 +697,9 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
   },
   {
     "spec": "receiver-named-inline-base.spec.ts",
-    "routes": [],
+    "routes": [
+      "/cart/tools"
+    ],
     "warnings": []
   },
   {
@@ -734,7 +760,9 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
   },
   {
     "spec": "source-const-base-named.spec.ts",
-    "routes": [],
+    "routes": [
+      "/cart/tools"
+    ],
     "warnings": []
   },
   {
@@ -774,7 +802,9 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
   },
   {
     "spec": "source-inline-base-named.spec.ts",
-    "routes": [],
+    "routes": [
+      "/cart/tools"
+    ],
     "warnings": []
   },
   {
@@ -793,7 +823,9 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
   },
   {
     "spec": "source-spread-base-named.spec.ts",
-    "routes": [],
+    "routes": [
+      "/cart/tools"
+    ],
     "warnings": []
   },
   {

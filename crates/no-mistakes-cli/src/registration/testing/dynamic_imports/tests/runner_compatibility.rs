@@ -54,7 +54,7 @@ fn partial_runner_facts_are_supplemented_by_framework_and_retained() {
     let session = AnalysisSession::new(Some(
         no_mistakes_core::diagnostics::InvocationObserver::new(true),
     ));
-    let supplemented = super::super::with_facts::supplement_runner_facts(
+    let supplemented = no_mistakes_core::codebase::rules::test_no_unmocked_dynamic_imports::supplement_runner_facts(
         &root, &config, &catalog, &shared, &session, &sources,
     )
     .expect("a present path without Vitest results is incomplete");
@@ -66,7 +66,7 @@ fn partial_runner_facts_are_supplemented_by_framework_and_retained() {
     assert_eq!(retained[0].include, original[0].include);
     assert!(merged.vitest_projects().unwrap().is_ok());
     let reads = sources.physical_read_count();
-    assert!(super::super::with_facts::supplement_runner_facts(
+    assert!(no_mistakes_core::codebase::rules::test_no_unmocked_dynamic_imports::supplement_runner_facts(
         &root,
         &config,
         &catalog,

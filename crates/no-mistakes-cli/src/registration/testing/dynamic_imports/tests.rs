@@ -1,3 +1,4 @@
+use super::with_facts::{check_standalone as check, check_with_facts, check_with_prepared_facts};
 use super::*;
 use anyhow::Result;
 use dashmap::DashMap;
@@ -5,6 +6,7 @@ use no_mistakes_core::codebase::dependencies::graph::from_raw_maps;
 use no_mistakes_core::codebase::dependencies::graph::{DepGraph, GraphBuildPlan};
 use no_mistakes_core::codebase::ts_resolver::{load_tsconfig, ImportResolver, TsConfig};
 use no_mistakes_core::codebase::ts_source::has_disable_comment;
+use no_mistakes_core::config::v2::NoMistakesConfig;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

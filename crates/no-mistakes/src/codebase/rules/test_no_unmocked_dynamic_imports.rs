@@ -1,9 +1,3 @@
-#[cfg(test)]
-pub(crate) mod ast {
-    pub use no_mistakes_testing_engine::test_no_unmocked_dynamic_imports::dynamic_imports::{
-        DynamicImport, TestFacts,
-    };
-}
 #[doc(hidden)]
 pub mod config;
 mod with_facts;

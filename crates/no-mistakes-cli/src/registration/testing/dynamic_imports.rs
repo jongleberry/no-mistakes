@@ -13,14 +13,8 @@ mod with_facts;
 
 use no_mistakes_core::codebase::rules::rule_set::TestNoUnmockedDynamicImportsRule;
 use no_mistakes_core::codebase::rules::RuleFinding;
-#[cfg(test)]
-use no_mistakes_core::config::v2::NoMistakesConfig;
 pub(crate) use runtime::runtime_deps;
 pub(crate) use standalone::{matching_test_files_with_filter, remap_resolved_path};
-#[cfg(test)]
-pub(super) use with_facts::check_standalone as check;
-#[cfg(test)]
-pub(super) use with_facts::{check_with_facts, check_with_prepared_facts};
 
 pub(crate) static RULE: TestNoUnmockedDynamicImportsRule = TestNoUnmockedDynamicImportsRule {
     check_standalone: with_facts::check_standalone,

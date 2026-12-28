@@ -22,8 +22,6 @@ mod projections;
 mod receivers;
 mod request;
 
-#[cfg(test)]
-pub(super) use no_mistakes_core::codebase::rules::test_no_unmocked_dynamic_imports::supplement_runner_facts;
 pub use request::check as check_standalone;
 
 mod setup_contexts;

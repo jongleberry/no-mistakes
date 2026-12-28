@@ -17,6 +17,26 @@ fn fixture() -> PathBuf {
     )
 }
 
+fn setup_fixture(
+    cfg: &str,
+) -> (
+    PathBuf,
+    NoMistakesConfig,
+    Vec<PathBuf>,
+    std::sync::Arc<no_mistakes_core::codebase::ts_source::SourceStore>,
+) {
+    let root = no_mistakes_core::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
+            "../../test-cases/codebase-analysis/test-no-unmocked-dynamic-imports-project-setups",
+        ),
+    );
+    let config =
+        no_mistakes_core::config::v2::load_v2_config(&root, Some(&root.join(cfg))).unwrap();
+    let files = no_mistakes_core::codebase::ts_source::discover_files(&root, &[]);
+    let sources = no_mistakes_core::codebase::rules::source_store_for_files(&files);
+    (root, config, files, sources)
+}
+
 #[test]
 fn named_project_helper_does_not_supply_an_unscoped_setup_fallback() {
     use no_mistakes_core::codebase::ts_resolver::TsConfigCatalog;
@@ -133,18 +153,7 @@ fn pass4b_prepared_setup_files_drop_ignored_candidate_and_keep_visible_fallback(
 
 #[test]
 fn runner_setup_projection_requires_prepared_vitest_projects() {
-    let root = no_mistakes_core::codebase::ts_resolver::normalize_path(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
-            "../../test-cases/codebase-analysis/test-no-unmocked-dynamic-imports-project-setups",
-        ),
-    );
-    let config = no_mistakes_core::config::v2::load_v2_config(
-        &root,
-        Some(&root.join(".no-mistakes-inherit.yml")),
-    )
-    .unwrap();
-    let files = no_mistakes_core::codebase::ts_source::discover_files(&root, &[]);
-    let sources = no_mistakes_core::codebase::rules::source_store_for_files(&files);
+    let (root, config, files, sources) = setup_fixture(".no-mistakes-inherit.yml");
     let error = prepare_with_runner_facts(&root, &config, &files, &sources, &Default::default())
         .err()
         .expect("the runner projection must be supplied by its owner");
@@ -158,18 +167,7 @@ fn playwright_targets_reuse_prepared_runner_facts_and_ignore_unselected_vitest()
     use no_mistakes_core::codebase::analysis_session::AnalysisSession;
     use no_mistakes_core::codebase::ts_resolver::TsConfigCatalog;
     use std::sync::Arc;
-    let root = no_mistakes_core::codebase::ts_resolver::normalize_path(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
-            "../../test-cases/codebase-analysis/test-no-unmocked-dynamic-imports-project-setups",
-        ),
-    );
-    let config = no_mistakes_core::config::v2::load_v2_config(
-        &root,
-        Some(&root.join(".no-mistakes-playwright-config.yml")),
-    )
-    .unwrap();
-    let files = no_mistakes_core::codebase::ts_source::discover_files(&root, &[]);
-    let sources = no_mistakes_core::codebase::rules::source_store_for_files(&files);
+    let (root, config, files, sources) = setup_fixture(".no-mistakes-playwright-config.yml");
     let runner = no_mistakes_core::integration_tests::runner_config::prepare_dynamic_configs(
         &root,
         &config,

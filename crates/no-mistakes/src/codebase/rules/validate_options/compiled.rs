@@ -76,17 +76,20 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         |rule, _| rules::queue_no_enqueue_in_transaction::validate_options(rule),
     ),
     (rules::swift_no_raw_print::RULE_ID, |rule, _| {
-        rules::swift_no_raw_print::compile_options(rule.strict_rule_options()?).map(drop)
+        (rules::rule_set::quality().swift.validate_no_raw_print)(rule)
     }),
     (
         rules::swift_no_unguarded_darwin_import::RULE_ID,
         |rule, _| {
-            rules::swift_no_unguarded_darwin_import::compile_options(rule.strict_rule_options()?)
-                .map(drop)
+            (rules::rule_set::quality()
+                .swift
+                .validate_no_unguarded_darwin_import)(rule)
         },
     ),
     (rules::swift_viewmodel_main_actor::RULE_ID, |rule, _| {
-        rules::swift_viewmodel_main_actor::compile_options(rule.strict_rule_options()?).map(drop)
+        (rules::rule_set::quality()
+            .swift
+            .validate_viewmodel_main_actor)(rule)
     }),
     (
         rules::github_actions_max_inline_script_lines::RULE_ID,

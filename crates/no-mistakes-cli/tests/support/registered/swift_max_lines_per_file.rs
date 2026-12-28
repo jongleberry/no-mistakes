@@ -1,13 +1,47 @@
-use super::prepared::{
-    is_test_file, PreparedRule, DEFAULT_SRC_MAX, DEFAULT_TEST_MAX, DEFAULT_TEST_ROOTS,
+use crate::registration::quality::swift::max_lines_per_file::prepared::{
+    self, is_test_file, PreparedRule, DEFAULT_SRC_MAX, DEFAULT_TEST_MAX, DEFAULT_TEST_ROOTS,
 };
-use super::*;
-use crate::codebase::rules::path_filter::GlobMatcher;
-use crate::config::v2::{
+use crate::registration::quality::swift::max_lines_per_file::{
+    check, diagnostics_with_files_and_sources, RULE_ID,
+};
+use crate::{codebase, config};
+use codebase::rules::{path_filter::GlobMatcher, run_filesystem_rules, source_store_for_files};
+use config::v2::{
     schema::{RuleDef, RuleScope},
     NoMistakesConfig,
 };
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
+
+fn check_with_files(
+    root: &Path,
+    config: &NoMistakesConfig,
+    files: &[PathBuf],
+) -> anyhow::Result<Vec<RuleFinding>> {
+    let sources = source_store_for_files(files);
+    check_with_files_and_sources(root, config, files, &sources)
+}
+
+fn check_with_files_and_sources(
+    root: &Path,
+    config: &NoMistakesConfig,
+    files: &[PathBuf],
+    sources: &codebase::ts_source::SourceStore,
+) -> anyhow::Result<Vec<RuleFinding>> {
+    diagnostics_with_files_and_sources(root, config, files, sources, false)
+        .map(|output| output.findings)
+}
+
+fn check_with_files_sources_and_deferred_suppression(
+    root: &Path,
+    config: &NoMistakesConfig,
+    files: &[PathBuf],
+    sources: &codebase::ts_source::SourceStore,
+    defer_suppression: bool,
+) -> anyhow::Result<Vec<RuleFinding>> {
+    diagnostics_with_files_and_sources(root, config, files, sources, defer_suppression)
+        .map(|output| output.findings)
+}
 
 fn config_with_rule(yaml: &str) -> NoMistakesConfig {
     let mut config = NoMistakesConfig::default();
@@ -21,7 +55,7 @@ fn config_with_rule(yaml: &str) -> NoMistakesConfig {
 }
 
 fn fixture(path: &str) -> PathBuf {
-    crate::codebase::ts_resolver::normalize_path(
+    codebase::ts_resolver::normalize_path(
         &Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/rules/swift-max-lines-per-file/fixture")
             .join(path),
@@ -49,14 +83,20 @@ fn is_test_file_matches_default_swift_test_roots() {
         "/project/tests/Helper.swift",
         "/project/OrderAppTests/OrderTests.swift",
     ] {
-        assert!(is_test_file(Path::new("/project"), Path::new(path), &matcher), "{path}");
+        assert!(
+            is_test_file(Path::new("/project"), Path::new(path), &matcher),
+            "{path}"
+        );
     }
     for path in [
         "/project/Sources/OrderService.swift",
         "/project/Sources/OrderTests.swift",
         "/project/Sources/Tests.swift",
     ] {
-        assert!(!is_test_file(Path::new("/project"), Path::new(path), &matcher), "{path}");
+        assert!(
+            !is_test_file(Path::new("/project"), Path::new(path), &matcher),
+            "{path}"
+        );
     }
 }
 
@@ -99,7 +139,9 @@ fn check_rejects_invalid_globs() {
 #[test]
 fn check_unconfigured_returns_empty() {
     let root = fixture("fail");
-    assert!(check(&root, &NoMistakesConfig::default()).unwrap().is_empty());
+    assert!(check(&root, &NoMistakesConfig::default())
+        .unwrap()
+        .is_empty());
 }
 
 #[test]
@@ -109,7 +151,7 @@ fn check_respects_disable_file_and_deferred_suppression() {
     assert!(findings.iter().all(|f| f.file != "Suppressed.swift"));
 
     let files = vec![root.join("Suppressed.swift")];
-    let sources = crate::codebase::rules::source_store_for_files(&files);
+    let sources = source_store_for_files(&files);
     let deferred = check_with_files_sources_and_deferred_suppression(
         &root,
         &config_with_rule("{srcMax: 3}"),
@@ -126,7 +168,7 @@ fn check_respects_disable_file_and_deferred_suppression() {
 fn check_with_files_and_sources_reads_once_and_reports_missing() {
     let root = fixture("fail");
     let files = vec![root.join("OverLimit.swift")];
-    let sources = crate::codebase::rules::source_store_for_files(&files);
+    let sources = source_store_for_files(&files);
     let findings =
         check_with_files_and_sources(&root, &config_with_rule("{srcMax: 3}"), &files, &sources)
             .unwrap();
@@ -134,7 +176,7 @@ fn check_with_files_and_sources_reads_once_and_reports_missing() {
     assert_eq!(sources.physical_read_count(), 1);
 
     let missing = vec![root.join("Missing.swift")];
-    let missing_sources = crate::codebase::rules::source_store_for_files(&missing);
+    let missing_sources = source_store_for_files(&missing);
     let missing_findings = check_with_files_and_sources(
         &root,
         &config_with_rule("{srcMax: 3}"),
@@ -166,7 +208,10 @@ fn check_with_files_allows_globs_and_respects_per_application_options() {
     let findings = check_with_files(
         &root,
         &config,
-        &[root.join("OverLimit.swift"), root.join("sub/NestedOverLimit.swift")],
+        &[
+            root.join("OverLimit.swift"),
+            root.join("sub/NestedOverLimit.swift"),
+        ],
     )
     .unwrap();
     assert_eq!(findings.len(), 1);
@@ -175,7 +220,9 @@ fn check_with_files_allows_globs_and_respects_per_application_options() {
 
     let allowed = check(
         &root,
-        &config_with_rule("{srcMax: 3, allow: [\"AllowedLegacy.swift\"], excludes: [\"Generated/**\"]}"),
+        &config_with_rule(
+            "{srcMax: 3, allow: [\"AllowedLegacy.swift\"], excludes: [\"Generated/**\"]}",
+        ),
     )
     .unwrap();
     assert!(allowed.iter().all(|f| f.file != "AllowedLegacy.swift"));
@@ -194,7 +241,7 @@ fn check_syntax_error_reports_unanalyzable_and_allow_can_suppress_missing() {
     assert!(findings.iter().all(|f| f.file != "SuppressedBroken.swift"));
 
     let missing = vec![root.join("Missing.swift")];
-    let sources = crate::codebase::rules::source_store_for_files(&missing);
+    let sources = source_store_for_files(&missing);
     let suppressed = check_with_files_and_sources(
         &root,
         &config_with_rule("{srcMax: 3, allow: [\"Missing.swift\"]}"),
@@ -214,4 +261,14 @@ fn prepared_rule_uses_target_roots_when_option_roots_omitted() {
     )
     .unwrap();
     assert_eq!(prepared.roots, vec![PathBuf::from("/repo/Packages/Core")]);
+}
+
+#[test]
+fn run_filesystem_rules_executes_swift_max_lines_per_file() {
+    let root = codebase::ts_resolver::normalize_path(
+        &Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/rules/swift-max-lines-per-file/fixture/fail"),
+    );
+    let findings = run_filesystem_rules(&root, Some(&root.join(".no-mistakes.yml"))).unwrap();
+    assert!(findings.iter().any(|finding| finding.rule == RULE_ID));
 }

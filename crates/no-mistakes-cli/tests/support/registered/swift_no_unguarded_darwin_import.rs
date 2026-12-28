@@ -1,16 +1,64 @@
-use super::conditions::parse_condition;
-use super::imports::Proof;
-use super::*;
+use crate::registration::quality::swift::no_unguarded_darwin_import::{
+    conditions::parse_condition,
+    diagnostics_with_files_and_sources,
+    imports::Proof,
+    packages::{self, FileScope},
+};
+use crate::{codebase, config, test_support};
+use codebase::rules::source_store_for_files;
+use config::v2::NoMistakesConfig;
+use no_mistakes_rule_kernel::finding::RuleFinding;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
+
+fn check_with_files(
+    root: &Path,
+    config: &NoMistakesConfig,
+    files: &[PathBuf],
+) -> anyhow::Result<Vec<RuleFinding>> {
+    let sources = source_store_for_files(files);
+    diagnostics_with_files_and_sources(root, config, files, &sources, false)
+        .map(|output| output.findings)
+}
 
 fn manifest_index(root: &Path, source: &str) -> packages::PackageIndex {
     packages::PackageIndex::from_resolved([(root.to_path_buf(), Ok(Arc::from(source)))])
 }
 
+fn saved_options_audit_config(name: &str) -> NoMistakesConfig {
+    let file = test_support::rule_fixture_root("options-audit")
+        .join("issue-4110")
+        .join(name);
+    serde_yaml::from_str(&std::fs::read_to_string(file).unwrap()).unwrap()
+}
+
+fn swift_options_audit_error(name: &str) -> String {
+    let root = test_support::rule_fixture_root("options-audit").join("issue-4110");
+    let config = saved_options_audit_config(name);
+    let sources = source_store_for_files(&[]);
+    let err = diagnostics_with_files_and_sources(&root, &config, &[], &sources, false)
+        .err()
+        .unwrap();
+    format!("{err:#}")
+}
+
+#[test]
+fn in_memory_swift_rule_calls_validate_options_and_scope() {
+    let semantic = swift_options_audit_error("semantic-errors.yml");
+    assert!(semantic.contains("options.allow"), "{semantic}");
+    let scope = swift_options_audit_error("legacy-policies.yml");
+    assert!(scope.contains("include contains invalid glob"), "{scope}");
+    let malformed = swift_options_audit_error("malformed-source-options.yml");
+    assert!(
+        malformed.contains("at options.allow: invalid type"),
+        "{malformed}"
+    );
+}
+
 #[test]
 fn initializer_shapes_only_prove_a_direct_package_with_static_targets() {
-    let fixtures = crate::codebase::ts_resolver::normalize_path(
-        &crate::test_support::rule_fixture_root("swift-no-unguarded-darwin-import")
+    let fixtures = codebase::ts_resolver::normalize_path(
+        &test_support::rule_fixture_root("swift-no-unguarded-darwin-import")
             .join("initializer-shapes"),
     );
     for (name, proven) in [
@@ -39,13 +87,13 @@ fn initializer_shapes_only_prove_a_direct_package_with_static_targets() {
 
 #[test]
 fn swift_darwin_imports_report_unreadable_selected_sources() {
-    let fixture = crate::codebase::ts_resolver::normalize_path(
+    let fixture = codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/rules/swift-no-unguarded-darwin-import"),
     );
     let root = fixture.join("fixture");
     let config =
-        crate::config::v2::load_v2_config(&root, Some(&fixture.join("configs/check.yml"))).unwrap();
+        config::v2::load_v2_config(&root, Some(&fixture.join("configs/check.yml"))).unwrap();
     let files = [
         root.join("Package.swift"),
         root.join("Tests/ClockTests.swift"),
@@ -62,13 +110,13 @@ fn swift_darwin_imports_report_unreadable_selected_sources() {
 
 #[test]
 fn empty_named_test_directory_prevents_package_root_fallback() {
-    let fixture = crate::codebase::ts_resolver::normalize_path(
+    let fixture = codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/rules/swift-no-unguarded-darwin-import"),
     );
     let root = fixture.join("scope-empty-named-test");
     let config =
-        crate::config::v2::load_v2_config(&root, Some(&fixture.join("configs/check.yml"))).unwrap();
+        config::v2::load_v2_config(&root, Some(&fixture.join("configs/check.yml"))).unwrap();
     let files = [
         root.join("Package.swift"),
         root.join("Tests/Other/Imports.swift"),

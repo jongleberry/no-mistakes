@@ -1,4 +1,6 @@
-use crate::codebase::swift::scanner::{find_matching_delimiter, read_quoted_string, Scanner};
+use no_mistakes_core::codebase::swift::scanner::{
+    find_matching_delimiter, read_quoted_string, Scanner,
+};
 
 pub(super) fn has_conditional_directive(source: &str) -> bool {
     let mut scanner = Scanner::new(source);

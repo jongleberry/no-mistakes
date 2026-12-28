@@ -1,10 +1,7 @@
-use super::{CompiledOptions, RULE_ID};
-use crate::codebase::analysis_session::AnalysisSession;
-use crate::codebase::ts_source::SourceStore;
+use super::CompiledOptions;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rules_quality::swift_viewmodel_main_actor::{evaluate, ClassDeclaration};
 use regex::Regex;
-use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
 static CLASS_DECL: LazyLock<Regex> =
@@ -25,62 +22,26 @@ const MODIFIERS: &[&str] = &[
     "package",
 ];
 
-pub(super) fn scan(
-    root: &Path,
+pub(super) fn detect(
     opts: &CompiledOptions,
-    files: &[PathBuf],
-    sources: &SourceStore,
-    session: Option<&AnalysisSession>,
-    defer_suppression: bool,
+    source: &str,
+    code: &str,
+    rel: &str,
 ) -> Vec<RuleFinding> {
-    super::super::masked_source::scan_masked_files_checked(
-        root,
-        opts,
-        files,
-        sources,
-        session,
-        defer_suppression,
-        check_file,
-    )
-}
-
-fn check_file(
-    root: &Path,
-    path: &Path,
-    opts: &CompiledOptions,
-    sources: &SourceStore,
-    session: Option<&AnalysisSession>,
-    defer_suppression: bool,
-) -> Vec<RuleFinding> {
-    super::super::masked_source::scan_masked_file_checked(
-        super::super::MaskedFileContext::new(
-            root,
-            path,
-            RULE_ID,
-            &opts.allow,
-            sources,
-            defer_suppression,
-        ),
-        session,
-        super::super::lexical_mask::swift_code_mask,
-        |source, code, rel| {
-            let classes = CLASS_DECL.captures_iter(code).filter_map(|cap| {
-                let name = cap.get(1)?;
-                // Avoid rescanning the source prefix and attributes for unrelated classes.
-                if !name.as_str().ends_with(&opts.suffix) {
-                    return None;
-                }
-                let start = cap.get(0).map_or(name.start(), |m| m.start());
-                let line = source[..start].bytes().filter(|&b| b == b'\n').count() + 1;
-                Some(ClassDeclaration {
-                    name: name.as_str(),
-                    line,
-                    attributes: attributes(code, start),
-                })
-            });
-            evaluate(rel, classes, &opts.suffix, &opts.attribute, &opts.message)
-        },
-    )
+    let classes = CLASS_DECL.captures_iter(code).filter_map(|cap| {
+        let name = cap.get(1)?;
+        if !name.as_str().ends_with(&opts.suffix) {
+            return None;
+        }
+        let start = cap.get(0).map_or(name.start(), |m| m.start());
+        let line = source[..start].bytes().filter(|&b| b == b'\n').count() + 1;
+        Some(ClassDeclaration {
+            name: name.as_str(),
+            line,
+            attributes: attributes(code, start),
+        })
+    });
+    evaluate(rel, classes, &opts.suffix, &opts.attribute, &opts.message)
 }
 
 fn attributes(source: &str, mut i: usize) -> Vec<&str> {

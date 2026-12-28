@@ -1,13 +1,14 @@
-use super::super::masked_source::FileAllow;
-use super::super::path_filter::GlobMatcher;
-use crate::codebase::ts_source::relative_slash_path;
 use anyhow::Result;
+use no_mistakes_core::codebase::rules::masked_source::FileAllow;
+use no_mistakes_core::codebase::rules::path_filter::GlobMatcher;
+use no_mistakes_core::codebase::ts_resolver::normalize_path;
+use no_mistakes_core::codebase::ts_source::relative_slash_path;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
 pub(crate) const DEFAULT_SRC_MAX: usize = 200;
 pub(crate) const DEFAULT_TEST_MAX: usize = 500;
-pub(super) const DEFAULT_TEST_ROOTS: &[&str] = &["**/Tests/**", "**/tests/**", "**/*Tests/**"];
+pub(crate) const DEFAULT_TEST_ROOTS: &[&str] = &["**/Tests/**", "**/tests/**", "**/*Tests/**"];
 
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
@@ -20,22 +21,18 @@ pub(crate) struct Options {
     pub(crate) test_roots: Option<Vec<String>>,
 }
 
-pub(in crate::codebase::rules) struct PreparedRule {
+pub(crate) struct PreparedRule {
     src_max: usize,
     test_max: usize,
-    pub(super) roots: Vec<PathBuf>,
+    pub(crate) roots: Vec<PathBuf>,
     excludes: Vec<String>,
     exclude_globs: GlobMatcher,
-    pub(super) allow: FileAllow,
-    pub(super) test_roots: GlobMatcher,
+    pub(crate) allow: FileAllow,
+    pub(crate) test_roots: GlobMatcher,
 }
 
 impl PreparedRule {
-    pub(in crate::codebase::rules) fn new(
-        opts: &Options,
-        root: &Path,
-        target_roots: &[PathBuf],
-    ) -> Result<Self> {
+    pub(crate) fn new(opts: &Options, root: &Path, target_roots: &[PathBuf]) -> Result<Self> {
         let test_root_patterns = effective_test_roots(opts);
         Ok(Self {
             src_max: opts.src_max.unwrap_or(DEFAULT_SRC_MAX),
@@ -51,7 +48,7 @@ impl PreparedRule {
         })
     }
 
-    pub(super) fn is_excluded(&self, root: &Path, path: &Path) -> bool {
+    pub(crate) fn is_excluded(&self, root: &Path, path: &Path) -> bool {
         let rel = relative_slash_path(root, path);
         self.excludes
             .iter()
@@ -59,7 +56,7 @@ impl PreparedRule {
             || self.exclude_globs.is_match(&rel)
     }
 
-    pub(super) fn limit_for(&self, root: &Path, path: &Path) -> usize {
+    pub(crate) fn limit_for(&self, root: &Path, path: &Path) -> usize {
         if is_test_file(root, path, &self.test_roots) {
             self.test_max
         } else {
@@ -68,12 +65,12 @@ impl PreparedRule {
     }
 }
 
-pub(super) fn is_test_file(root: &Path, path: &Path, test_roots: &GlobMatcher) -> bool {
+pub(crate) fn is_test_file(root: &Path, path: &Path, test_roots: &GlobMatcher) -> bool {
     let rel = relative_slash_path(root, path);
     test_roots.is_match(&rel)
 }
 
-pub(super) fn is_swift_file(path: &Path) -> bool {
+pub(crate) fn is_swift_file(path: &Path) -> bool {
     path.extension().and_then(|ext| ext.to_str()) == Some("swift")
 }
 
@@ -83,12 +80,12 @@ fn normalize_roots(opts: &Options, root: &Path, target_roots: &[PathBuf]) -> Vec
         .map(|roots| {
             roots
                 .iter()
-                .map(|rule_root| crate::config::resolve(root, rule_root))
+                .map(|rule_root| no_mistakes_core::config::resolve(root, rule_root))
                 .collect()
         })
         .unwrap_or_else(|| target_roots.to_vec())
         .into_iter()
-        .map(|root| crate::codebase::ts_resolver::normalize_path(&root))
+        .map(|root| normalize_path(&root))
         .collect()
 }
 

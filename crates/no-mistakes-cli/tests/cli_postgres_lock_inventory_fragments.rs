@@ -313,9 +313,14 @@ fn fixed_helpers_keep_ordinary_binds_beside_imported_scalars() {
 
 #[test]
 fn local_writes_keep_unknown_fields_unresolved_and_plain_binds_quiet() {
-    for name in ["writer-loop", "writer-sources", "writer-untagged"] {
+    for name in ["writer-loop", "writer-sources"] {
         assert_marked(&fixture(name), ".no-mistakes.yml", &["src/use.mts"]);
     }
+    assert_marked(
+        &fixture("writer-untagged"),
+        ".no-mistakes.yml",
+        &["src/use.mts", "src/inline.mts"],
+    );
     assert_marked(
         &fixture("writer-binds"),
         ".no-mistakes.yml",
@@ -377,6 +382,12 @@ fn query_row_writes_only_expose_fragments_in_the_selected_field() {
     assert_marked(
         &fixture("writer-rows"),
         ".no-mistakes.yml",
-        &["src/write_after.mts", "src/tagged.mts", "src/untagged.mts"],
+        &[
+            "src/write_after.mts",
+            "src/tagged.mts",
+            "src/untagged.mts",
+            "src/nested.mts",
+            "src/nested-tagged.mts",
+        ],
     );
 }

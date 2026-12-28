@@ -103,14 +103,7 @@ impl<'a> Visit<'a> for ReassignedNames<'a> {
                 .arguments
                 .iter()
                 .filter_map(|arg| arg.as_expression())
-                .any(|expr| {
-                    matches!(
-                        super::unwrap_ts_wrappers(expr),
-                        super::Expression::Identifier(_)
-                            | super::Expression::StaticMemberExpression(_)
-                            | super::Expression::ChainExpression(_)
-                    )
-                });
+                .any(|expr| !super::unwrap_ts_wrappers(expr).is_literal());
         }
         walk::walk_call_expression(self, call);
     }

@@ -22,6 +22,7 @@ impl FragmentBindings {
         &mut self,
         links: Vec<(Binding, Binding)>,
     ) {
+        self.index_non_plain_subtrees();
         let mut edges: FxHashMap<_, Vec<_>> = FxHashMap::default();
         let mut connect = |from: &Binding, to: &Binding| {
             edges
@@ -54,6 +55,7 @@ impl FragmentBindings {
         let roots = self.imported_fields.keys().map(Binding::root).chain(
             self.written
                 .keys()
+                .chain(&self.opaque)
                 .map(|key| key.1.root())
                 .filter(|root| self.related.contains(*root)),
         );

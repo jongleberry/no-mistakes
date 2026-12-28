@@ -7,6 +7,66 @@ expression: "serde_json::to_string_pretty(&inventory).unwrap()"
   "counts": {},
   "unanalyzed": [
     {
+      "file": "src/nested-tagged.mts",
+      "line": 7,
+      "reason": "executor SQL could not be resolved",
+      "key": "bf2fcd02ae43a45b2225a8e2fb2a7891#1"
+    },
+    {
+      "file": "src/nested-tagged.mts",
+      "line": 13,
+      "reason": "executor SQL could not be resolved",
+      "key": "c42346ec5ae87d443a1bd95dbec6dcb1#1"
+    },
+    {
+      "file": "src/nested-tagged.mts",
+      "line": 19,
+      "reason": "executor SQL could not be resolved",
+      "key": "c42346ec5ae87d443a1bd95dbec6dcb1#2"
+    },
+    {
+      "file": "src/nested-tagged.mts",
+      "line": 25,
+      "reason": "executor SQL could not be resolved",
+      "key": "d471e5a0a47846e61e75d72c5184d26e#1"
+    },
+    {
+      "file": "src/nested-tagged.mts",
+      "line": 43,
+      "reason": "executor SQL could not be resolved",
+      "key": "d471e5a0a47846e61e75d72c5184d26e#2"
+    },
+    {
+      "file": "src/nested.mts",
+      "line": 7,
+      "reason": "executor SQL could not be resolved",
+      "key": "15f8037777989880a78f61baf79e52b5#1"
+    },
+    {
+      "file": "src/nested.mts",
+      "line": 13,
+      "reason": "executor SQL could not be resolved",
+      "key": "7a9662324632662ee6b20c878b65343d#1"
+    },
+    {
+      "file": "src/nested.mts",
+      "line": 19,
+      "reason": "executor SQL could not be resolved",
+      "key": "7a9662324632662ee6b20c878b65343d#2"
+    },
+    {
+      "file": "src/nested.mts",
+      "line": 25,
+      "reason": "executor SQL could not be resolved",
+      "key": "a59ce25a50a563c7f70ab572451460ea#1"
+    },
+    {
+      "file": "src/nested.mts",
+      "line": 43,
+      "reason": "executor SQL could not be resolved",
+      "key": "a59ce25a50a563c7f70ab572451460ea#2"
+    },
+    {
       "file": "src/tagged.mts",
       "line": 45,
       "reason": "executor SQL could not be resolved",
@@ -32,10 +92,10 @@ expression: "serde_json::to_string_pretty(&inventory).unwrap()"
     }
   ],
   "unanalyzedByReason": {
-    "executor SQL could not be resolved": 4
+    "executor SQL could not be resolved": 14
   },
   "unanalyzedByDirectory": {
-    "src": 4
+    "src": 14
   },
   "baselineFile": ".no-mistakes/postgres-locks.json",
   "baselineUnanalyzed": false,

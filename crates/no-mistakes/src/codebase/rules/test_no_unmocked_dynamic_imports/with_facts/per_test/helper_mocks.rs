@@ -1,10 +1,10 @@
+use super::loader_uses::LoaderUse;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::dependencies::graph::{DepGraph, GraphFiles};
 use crate::codebase::rules::test_no_unmocked_dynamic_imports::runtime::resolve_loads;
 use crate::codebase::ts_resolver::ScopedImportResolver;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
-use super::loader_uses::LoaderUse;
 
 pub(in super::super) struct Collected {
     pub(in super::super) mocks: HashSet<PathBuf>,
@@ -66,6 +66,7 @@ pub(in super::super) fn collect(
                         source: file.to_path_buf(),
                         specifier: specifier.clone(),
                         name: call.name.clone(),
+                        member: call.member.clone(),
                         initializer: call.initializer,
                         timing_uncertain: call.timing_uncertain,
                     }));

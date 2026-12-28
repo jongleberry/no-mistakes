@@ -2,7 +2,7 @@ use oxc_ast::AstKind;
 use oxc_semantic::{NodeId, Semantic};
 use oxc_span::GetSpan;
 
-pub(super) fn call_reference(semantic: &Semantic<'_>, id: NodeId, namespace: bool) -> bool {
+pub(super) fn call_reference(semantic: &Semantic<'_>, id: NodeId) -> bool {
     let nodes = semantic.nodes();
     let mut span = nodes.get_node(id).span();
     let mut member = false;
@@ -10,11 +10,12 @@ pub(super) fn call_reference(semantic: &Semantic<'_>, id: NodeId, namespace: boo
         match parent.kind() {
             AstKind::CallExpression(call) => return call.callee.span() == span,
             AstKind::StaticMemberExpression(member_expression)
-                if namespace && !member && member_expression.object.span() == span =>
+                if !member && member_expression.object.span() == span =>
             {
                 member = true;
                 span = member_expression.span();
             }
+            AstKind::NewExpression(expr) if expr.callee.span() == span => span = expr.span,
             AstKind::ParenthesizedExpression(_)
             | AstKind::TSAsExpression(_)
             | AstKind::TSSatisfiesExpression(_)

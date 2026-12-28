@@ -6,6 +6,7 @@ use std::ops::Range;
 #[derive(Clone)]
 pub(super) struct Site {
     pub offset: u32,
+    pub function: Option<NodeId>,
     pub scope: Option<Range<u32>>,
     pub uncertain: bool,
     pub timing_uncertain: bool,
@@ -23,6 +24,7 @@ pub(super) fn sites(semantic: &Semantic<'_>, id: NodeId, offset: u32) -> Vec<Sit
             continue;
         }
         let mut scope = None;
+        let mut function = None;
         let mut expanded = false;
         for parent in nodes.ancestors(id) {
             let (symbol, asynchronous) = match parent.kind() {
@@ -41,6 +43,7 @@ pub(super) fn sites(semantic: &Semantic<'_>, id: NodeId, offset: u32) -> Vec<Sit
                 }
             };
             let span = parent.span();
+            function = Some(parent.id());
             scope = Some(span.start..span.end);
             let mut outer = nodes
                 .ancestors(parent.id())
@@ -86,6 +89,7 @@ pub(super) fn sites(semantic: &Semantic<'_>, id: NodeId, offset: u32) -> Vec<Sit
         if !expanded {
             result.push(Site {
                 offset,
+                function,
                 scope,
                 uncertain,
                 timing_uncertain,

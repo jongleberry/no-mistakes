@@ -73,7 +73,7 @@ pub(super) fn prepare(request: Request<'_>) -> reachable::Delayed {
                 invoked: true,
             });
     }
-    let initialized = loader_uses::initializers(
+    let initialized = super::initializers::collect(
         request.graph,
         request.shared,
         request.visible_files,

@@ -109,3 +109,26 @@ fn bun_loader_references() {
         )],
     );
 }
+
+#[test]
+fn bun_cross_module_initializers() {
+    let cases = [
+        "single",
+        "chain",
+        "barrel",
+        "namespace",
+        "method",
+        "unknown",
+        "control",
+        "exported",
+        "passed",
+    ]
+    .map(|label| {
+        c(
+            label,
+            &format!("test-no-unmocked-dynamic-imports/fixture/bun-cross-{label}"),
+            ".no-mistakes.yml",
+        )
+    });
+    assert_saved_fixture("bun_cross_module_initializers", &cases);
+}

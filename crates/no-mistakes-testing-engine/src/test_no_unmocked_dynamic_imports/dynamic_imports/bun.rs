@@ -1,6 +1,7 @@
 mod execution;
 mod references;
 mod scope;
+mod wrappers;
 use super::string_arg;
 use oxc_ast::{ast::CallExpression, AstKind};
 use oxc_semantic::Semantic;
@@ -36,6 +37,8 @@ pub struct Registration {
 #[derive(Clone)]
 pub struct LoaderCall {
     pub name: String,
+    pub member: Option<String>,
+    pub callers: Vec<wrappers::Caller>,
     pub initializer: bool,
     pub timing_uncertain: bool,
 }

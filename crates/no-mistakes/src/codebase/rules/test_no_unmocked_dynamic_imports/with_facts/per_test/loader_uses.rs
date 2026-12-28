@@ -11,6 +11,7 @@ pub(in super::super) struct LoaderUse {
     pub(in super::super) source: PathBuf,
     pub(in super::super) specifier: String,
     pub(in super::super) name: String,
+    pub(super) member: Option<String>,
     pub(in super::super) initializer: bool,
     pub(in super::super) timing_uncertain: bool,
 }
@@ -25,6 +26,7 @@ pub(super) fn test_file(file: &Path, facts: &ast::TestFacts) -> Vec<LoaderUse> {
                 source: file.to_path_buf(),
                 specifier: specifier.clone(),
                 name: call.name.clone(),
+                member: call.member.clone(),
                 initializer: false,
                 timing_uncertain: false,
             })
@@ -57,32 +59,10 @@ pub(super) fn collect(
             mocks,
         );
         for path in std::iter::once(loader.to_owned()).chain(dependencies) {
-            coverage
-                .entry(path)
-                .or_default()
-                .extend_from_slice(offsets);
+            coverage.entry(path).or_default().extend_from_slice(offsets);
         }
     }
     Uses { coverage }
-}
-
-pub(super) fn initializers(
-    graph: &DepGraph,
-    shared: &crate::codebase::check_facts::CheckFactMap,
-    visible_files: &crate::fx::PathSet,
-    mocks: &HashSet<PathBuf>,
-    calls: &[LoaderUse],
-) -> std::collections::HashMap<PathBuf, bool> {
-    let mut initialized = std::collections::HashMap::new();
-    for call in calls.iter().filter(|call| call.initializer) {
-        for loader in resolve_use(graph, shared, visible_files, mocks, call) {
-            initialized
-                .entry(loader.file)
-                .and_modify(|uncertain| *uncertain &= call.timing_uncertain)
-                .or_insert(call.timing_uncertain);
-        }
-    }
-    initialized
 }
 
 pub(super) fn invocations(
@@ -97,13 +77,14 @@ pub(super) fn invocations(
         invoked.extend(
             resolve_use(graph, shared, visible_files, mocks, call)
                 .into_iter()
+                .filter(|loader| super::loader_relevance::loader_relevant(shared, loader))
                 .map(|loader| loader.file),
         );
     }
     invoked
 }
 
-fn resolve_use(
+pub(super) fn resolve_use(
     graph: &DepGraph,
     shared: &crate::codebase::check_facts::CheckFactMap,
     visible_files: &crate::fx::PathSet,
@@ -117,7 +98,6 @@ fn resolve_use(
     exported_loader(graph, shared, loader, &call.name, &mut seen)
         .into_iter()
         .filter(|loader| visible_files.contains(&loader.file) && !mocks.contains(&loader.file))
-        .filter(|loader| super::loader_relevance::loader_relevant(shared, loader))
         .collect()
 }
 
@@ -155,7 +135,13 @@ fn exported_loader(
             .find(|binding| binding.local == export.local);
         if let Some(imported) = imported {
             if let Some(target) = graph.resolved_import_file(file, &imported.specifier) {
-                resolved.extend(exported_loader(graph, shared, target, &imported.imported, seen));
+                resolved.extend(exported_loader(
+                    graph,
+                    shared,
+                    target,
+                    &imported.imported,
+                    seen,
+                ));
                 continue;
             }
         }

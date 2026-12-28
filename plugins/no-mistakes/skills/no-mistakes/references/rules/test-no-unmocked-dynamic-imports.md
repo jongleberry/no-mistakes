@@ -35,8 +35,17 @@ A `beforeAll` or `beforeEach` hook covers only tests in its suite and nested
 suites. A mock inside one test does not cover a sibling test.
 
 Each use of a lazy loader needs a replacement before it starts. Two tests
-can each register their own replacement. A sibling that never calls the
-loader needs none. A directly called setup helper counts at its call site.
+can each register a replacement before calling the same loader.
+The rule groups loader calls by source module. If one module exports
+`loadA` and `loadB`, a test that mocks and calls only A and a second test
+that mocks and calls only B can still produce both findings. An unused
+third loader in that module can also be reported. Separate modules keep
+these checks independent.
+
+The rule skips an unused loader only when it can account for every
+reference. For example, `void load` discards a binding, while storing
+`load` in an object can let another module call it.
+A directly called setup helper counts at its call site.
 A conditional registration or an unfinished async setup can leave the
 order uncertain. The rule then uses the configured `unanalyzable` behavior.
 

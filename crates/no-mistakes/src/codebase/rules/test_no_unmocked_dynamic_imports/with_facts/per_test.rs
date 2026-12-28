@@ -14,6 +14,7 @@ use std::sync::Arc;
 
 mod delayed_coverage;
 pub(super) mod helper_mocks;
+mod initializers;
 mod loader_relevance;
 mod loader_uses;
 
@@ -185,7 +186,6 @@ pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResu
         dependency_cache,
         defer_suppression,
     )?;
-
     Ok(PerTestResult {
         direct_findings,
         reachable_findings: reachable.findings,

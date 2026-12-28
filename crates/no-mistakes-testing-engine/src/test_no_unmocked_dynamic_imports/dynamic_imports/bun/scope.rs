@@ -73,14 +73,18 @@ impl Bun {
                 _ => continue,
             };
             let specifier = no_mistakes_ts_facts::ast::js_literal(&import.source).into_owned();
-            if scopes.get_resolved_references(id).all(|r| {
+            // A missing reader is not evidence that an imported export was discarded.
+            let mut readers = scopes.get_resolved_references(id).peekable();
+            if readers.peek().is_some() && readers.all(|r| {
                 matches!(nodes.parent_kind(r.node_id()), AstKind::UnaryExpression(u) if u.operator.is_void())
             }) {
                 self.discarded.insert(scopes.symbol_name(id).to_string());
             }
             for reference in scopes.get_resolved_references(id) {
                 let start = nodes.get_node(reference.node_id()).span().start;
-                let called = call_reference(semantic, reference.node_id(), namespace);
+                let called = call_reference(semantic, reference.node_id());
+                let member = super::wrappers::called_member(semantic, reference.node_id());
+                let mut callers = Vec::new();
                 let potential =
                     called || escape_reference(semantic, reference.node_id(), namespace);
                 let mut initializer = None;
@@ -91,6 +95,13 @@ impl Bun {
                             .entry(specifier.clone())
                             .or_default()
                             .push((site.offset, start));
+                    }
+                    if let Some(function) = site.function {
+                        callers.push(super::wrappers::caller(
+                            semantic,
+                            function,
+                            !called || site.uncertain,
+                        ));
                     }
                     if potential && site.scope.is_none() {
                         if called {
@@ -108,7 +119,13 @@ impl Bun {
                         .entry(specifier.clone())
                         .or_default()
                         .push(LoaderCall {
-                            name: name.clone(),
+                            name: if namespace {
+                                member.clone().unwrap_or_else(|| name.clone())
+                            } else {
+                                name.clone()
+                            },
+                            member: if namespace { None } else { member },
+                            callers,
                             initializer: initializer.is_some() || escaped_initializer,
                             timing_uncertain: initializer.unwrap_or(escaped_initializer),
                         });

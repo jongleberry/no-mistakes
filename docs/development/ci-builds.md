@@ -1743,7 +1743,10 @@ backstop only restores the Rust cache (`save-if: "false"`), so it does not
 compete with Test CI's push-time cache saves for a key. A failed push run opens
 (or comments on) an open `ci` issue titled "Rust backstop failed on main" with
 the run and the commit linked, because a failed push run notifies only the
-pusher, often the merge queue.
+pusher, often the merge queue. Its shards fetch their bundle with
+[`download-rust-test-bundle.py`](../../.github/scripts/download-rust-test-bundle.py),
+as the queue shards do, so a stalled transfer is dropped and resumed instead of
+failing the run and reopening that issue without a failed test.
 [`rust-crate-scope.test.mts`](../../.github/scripts/rust-crate-scope.test.mts)
 locks the base wiring, the fail-open inputs, the gate skips, and the parity of
 the backstop matrix with the queue matrix.

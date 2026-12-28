@@ -134,10 +134,10 @@ fn analyze_project_inner<T>(
     let diagnostics = ts_facts
         .iter()
         .filter_map(|(path, file)| {
-            let error = file
-                .parse_error
-                .as_deref()
-                .or(file.operational_error.as_deref())?;
+            if file.operational_error.is_some() {
+                return None;
+            }
+            let error = file.parse_error.as_deref()?;
             Some(super::warnings::warning(root, path, error))
         })
         .collect();

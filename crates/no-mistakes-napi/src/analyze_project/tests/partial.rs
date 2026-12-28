@@ -99,6 +99,13 @@ fn queue_queries_keep_unread_warnings_separate_from_check_incompleteness() {
     let mixed: Value = serde_json::from_str(&mixed).unwrap();
     let reports = &mixed["reports"];
     assert_eq!(reports[0], output["reports"][0]);
+    let standalone = crate::queue_check_json_impl(json!({
+        "root": root, "includeDiagnostics": true
+    }))
+    .unwrap();
+    let standalone: Value = serde_json::from_str(&standalone).unwrap();
+    assert_eq!(reports[1]["result"], standalone);
+
     let diagnostics = reports[1]["result"]["diagnostics"].as_array().unwrap();
     for path in ["src/broken.ts", "src/unrelated.ts"] {
         assert!(diagnostics.iter().any(|row| row["file"] == path));

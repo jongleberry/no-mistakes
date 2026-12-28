@@ -96,13 +96,21 @@ pub(super) fn analyze_with<T>(
     let mut unread = unread::collect(shared, &queue_inputs);
     // Aggregate check owns completeness and abstentions. Queries preserve
     // their existing rows and surface scoped syntax failures separately.
+    let mut facts = queue_project_facts_from_shared(shared, filter.as_ref(), root);
     let mut diagnostics = Vec::new();
     if query_filters.is_some() {
         unread.retain(|file| {
             if !file.failure.is_syntax() {
-                return true;
+                return !shared
+                    .ts
+                    .get(&file.path)
+                    .and_then(|facts| facts.ts.operational_error.as_deref())
+                    .is_some_and(crate::codebase::ts_source::SourceStore::listed_reason);
             }
             if !super::fact_sources::excluded_by_filter(&file.path, filter.as_ref(), root) {
+                // Keep the module addressable just as in standalone resolution.
+                // A missing module would make its imports look external.
+                facts.entry(file.path.clone()).or_default();
                 diagnostics.push(super::warnings::warning(
                     root,
                     &file.path,
@@ -120,9 +128,6 @@ pub(super) fn analyze_with<T>(
             unread::failures(&unread),
         )?;
     }
-    // A `.js`, `.mjs` or `.cjs` file is parsed with JSX by the shared parser,
-    // so a file that failed here failed for another reason. It is not parsed again.
-    let mut facts = queue_project_facts_from_shared(shared, filter.as_ref(), root);
     let visible_files: crate::fx::PathSet = shared.files().iter().cloned().collect();
     let scoped_resolver = crate::codebase::ts_resolver::ScopedImportResolver::new_in_session(
         tsconfig_catalog,

@@ -55,3 +55,33 @@ fn queue_queries_report_bad_sources_without_losing_valid_edges() {
         }
     }
 }
+
+#[test]
+fn queue_queries_agree_on_imports_from_broken_or_excluded_files() {
+    let repo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    for fixture in [
+        "fixtures/check/queue-unread-files/imported-values",
+        "fixtures/check/queue-unread-files/with-globs-imports",
+        "test-cases/codebase-analysis/queue-skipped-processors/fixture",
+    ] {
+        let root = repo.join(fixture);
+        let standalone = crate::queues_json_impl(json!({"root":root})).unwrap();
+        let standalone: Value = serde_json::from_str(&standalone).unwrap();
+        let batch = analyze_project_json_impl(json!({
+            "root":root, "reports":[{"type":"queues"}]
+        }))
+        .unwrap();
+        let batch: Value = serde_json::from_str(&batch).unwrap();
+        assert_eq!(batch["reports"][0]["result"], standalone, "{fixture}");
+        assert!(standalone["check"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|row| { row["kind"] != "single-flight-ordering" }));
+        assert!(standalone["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|row| { row["file"] != "email/processors.ts" }));
+    }
+}

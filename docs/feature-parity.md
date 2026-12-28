@@ -966,8 +966,10 @@ are configured domain extractors on top of it.
 
 Python plans follow literal module names in dynamic imports and mock targets.
 A change to a patched module can select tests that never import it directly.
-Computed targets produce a warning. A missing child of a proven local package
-also warns for pytest patching fixture receivers and locally re-exported
+This includes pytest-mock fixtures passed through helpers and dictionary
+patches made through a local re-export of `patch`. Computed targets produce
+a warning. A missing child of a proven local package
+warns once per file for pytest patching fixtures and locally re-exported
 `patch` calls; direct `patch`, `patch.dict` and `import_module` calls do not
 add that missing-child warning. Known mappings passed to `patch.dict` and
 calls on a custom replacement for the pytest patching fixture do not imply module lookups.

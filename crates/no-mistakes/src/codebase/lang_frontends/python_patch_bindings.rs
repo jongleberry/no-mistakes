@@ -20,20 +20,18 @@ impl Reader<'_> {
         self.bind(function.name.as_str(), Some(marker));
     }
 
-    fn patch_parameters(
-        &mut self,
-        body: &Deferred<'_>,
-        fixture: Option<u32>,
-        params: &ruff_python_ast::Parameters,
-    ) {
+    fn patch_parameters(&mut self, body: &Deferred<'_>, params: &ruff_python_ast::Parameters) {
         let mut markers = Vec::new();
         for param in params {
             let name = param.name().as_str();
-            let marker = if fixture.is_some() && name == "monkeypatch" {
-                "<monkeypatch>".to_owned()
-            } else {
-                format!("<parameter:{}>", param.name().start().to_u32())
-            };
+            let offset = param.name().start().to_u32();
+            let marker = format!("<parameter:{offset}>");
+            if self.patch_params.contains(&offset) {
+                self.file
+                    .flow
+                    .fixtures
+                    .insert(marker.clone(), (offset, name.to_owned()));
+            }
             markers.push((name.to_owned(), marker.clone()));
             self.bind(name, Some(marker));
         }
@@ -73,7 +71,7 @@ impl Reader<'_> {
             return;
         };
         let origin = match marker.as_str() {
-            "<monkeypatch>" | "<context>" => super::Origin::Direct,
+            "<context>" => super::Origin::Direct,
             id if Self::patch_parameter(id) => super::Origin::Parameter(id.into()),
             _ => return,
         };
@@ -91,8 +89,7 @@ impl Reader<'_> {
             }
             _ => return,
         };
-        let argument =
-            self.string_dependency(arg, marker == "<monkeypatch>", String::new(), origin);
+        let argument = self.string_dependency(arg, String::new(), origin);
         self.file.flow.transfers.push(super::Transfer {
             argument,
             callee,
@@ -117,7 +114,6 @@ impl Reader<'_> {
         // its parent. Only the pytest class establishes a new direct origin.
         let marker = match api.strip_suffix(".context") {
             Some("pytest.MonkeyPatch" | "<context>") => "<context>",
-            Some("<monkeypatch>") => "<monkeypatch>",
             Some(receiver) if Self::patch_parameter(receiver) => receiver,
             _ => return None,
         };

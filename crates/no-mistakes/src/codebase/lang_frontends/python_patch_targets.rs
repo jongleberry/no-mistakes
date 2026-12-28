@@ -9,13 +9,19 @@ impl Reader<'_> {
             return (false, Some(Origin::Direct));
         }
         if let Some((receiver, "setattr" | "delattr")) = api.rsplit_once('.') {
-            if matches!(receiver, "<context>" | "<monkeypatch>") {
+            if receiver == "<context>" {
                 return (true, Some(Origin::Monkey));
             }
             if Self::patch_parameter(receiver) {
                 return (true, Some(Origin::Parameter(receiver.into())));
             }
         }
+        if let Some((receiver, "patch" | "patch.dict" | "patch.multiple")) = api.split_once('.') {
+            if Self::patch_parameter(receiver) {
+                return (false, Some(Origin::Mocker(receiver.into())));
+            }
+        }
+        let api = api.strip_suffix(".dict").unwrap_or(api);
         let imported = !api.starts_with('<') && api.contains('.');
         (false, imported.then(|| Origin::Imported(api.into())))
     }

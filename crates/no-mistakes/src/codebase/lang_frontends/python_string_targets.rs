@@ -6,7 +6,6 @@ pub(super) struct StringTarget {
     // Lexical binding and star imports visible at this call. Branch joins can
     // truncate the module list before linking.
     origin: Origin,
-    fixture: Option<u32>,
     guards: Vec<StarGuard>,
 }
 
@@ -56,7 +55,12 @@ impl StringTarget {
         self.unshadowed(modules, names, source)
             && match &self.origin {
                 Origin::Direct | Origin::Monkey => true,
-                Origin::Parameter(id) => active.contains(&(source, id.as_str())),
+                Origin::Parameter(id) => {
+                    active.contains(&((source, id.as_str()), PatchReceiver::Monkey))
+                }
+                Origin::Mocker(id) => {
+                    active.contains(&((source, id.as_str()), PatchReceiver::Mocker))
+                }
                 Origin::Imported(api) => exported_patch(api, source, modules, names, facts),
             }
     }
@@ -67,19 +71,6 @@ impl StringTarget {
         names: &BTreeMap<PathBuf, Names>,
         source: &Path,
     ) -> bool {
-        if let Some(args) = self
-            .fixture
-            .and_then(|id| names.get(source)?.mock_args.get(&id))
-        {
-            let count = args
-                .injected
-                .iter()
-                .filter(|guards| visible_guards(guards, modules, names, source))
-                .count();
-            if args.index < count {
-                return false;
-            }
-        }
         visible_guards(&self.guards, modules, names, source)
     }
 }
@@ -102,20 +93,24 @@ fn visible_guards(
         })
 }
 
-impl Names {
-    pub(super) fn uses_monkeypatch(&self) -> bool {
-        self.targets
-            .iter()
-            .chain(&self.gaps)
-            .chain(self.flow.transfers.iter().map(|call| &call.argument))
-            .any(|target| target.fixture.is_some())
-    }
+type FixtureFiles = BTreeMap<PathBuf, super::super::pytest::Fixtures>;
+pub(super) type PythonScopes<'a, 'b> = (&'a BTreeMap<PathBuf, Names>, &'b FixtureFiles);
 
-    pub(super) fn exclude_monkeypatch(&mut self) {
-        self.targets.retain(|target| target.fixture.is_none());
-        self.flow
-            .transfers
-            .retain(|call| call.argument.fixture.is_none());
-        self.gaps.retain(|target| target.fixture.is_none());
-    }
+fn imported_fixture(
+    source: &Path,
+    local: &str,
+    facts: &LangFactMap,
+    modules: &Modules,
+    names: &BTreeMap<PathBuf, Names>,
+) -> Option<(PathBuf, String)> {
+    let (module, name) = names.get(source)?.bindings.get(local)?;
+    declaration(
+        facts,
+        names,
+        modules,
+        source,
+        std::slice::from_ref(module),
+        name,
+        false,
+    )
 }

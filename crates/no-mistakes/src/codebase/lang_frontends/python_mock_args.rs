@@ -1,19 +1,49 @@
 impl Reader<'_> {
-    fn fixture_position(&self, body: &Deferred<'_>) -> Option<u32> {
-        let Deferred::Function(f) = body else {
-            return None;
-        };
-        let id = f.name.range.start().to_u32();
-        self.monkeypatch.contains(&id).then_some(id)
+    fn mock_default(&self, expr: &Expr) -> bool {
+        matches!(
+            self.qualified(expr).as_deref(),
+            Some("mock.DEFAULT" | "unittest.mock.DEFAULT")
+        )
+    }
+
+    // patch.multiple supplies named arguments, including keyword-only ones.
+    fn keyword_mocks(
+        &mut self,
+        function: &ruff_python_ast::StmtFunctionDef,
+        call: &ruff_python_ast::ExprCall,
+    ) {
+        for arg in function
+            .parameters
+            .args
+            .iter()
+            .chain(&function.parameters.kwonlyargs)
+        {
+            let offset = arg.parameter.name.range.start().to_u32();
+            if !self.patch_params.contains(&offset) {
+                continue;
+            }
+            let name = arg.parameter.name.as_str();
+            if call
+                .arguments
+                .keywords
+                .iter()
+                .any(|kw| kw.arg.as_deref() == Some(name) && self.mock_default(&kw.value))
+            {
+                self.file.mock_args.insert(
+                    offset,
+                    super::MockArgs {
+                        index: 0,
+                        injected: vec![self.star_guards(&call.func)],
+                    },
+                );
+            }
+        }
     }
 
     // patch decorators without an explicit replacement supply leading mock
     // arguments before pytest assigns fixtures. Methods also receive self.
     fn record_mock_arguments(&mut self, function: &ruff_python_ast::StmtFunctionDef) {
-        if !self
-            .monkeypatch
-            .contains(&function.name.range.start().to_u32())
-        {
+        if self.patch_params.is_empty() {
             return;
         }
         let injected: Vec<_> = function
@@ -27,11 +57,15 @@ impl Reader<'_> {
                 let position = match path.as_str() {
                     "mock.patch" | "unittest.mock.patch" => 1,
                     "mock.patch.object" | "unittest.mock.patch.object" => 2,
+                    "mock.patch.multiple" | "unittest.mock.patch.multiple" => {
+                        self.keyword_mocks(function, call);
+                        return None;
+                    }
                     _ => return None,
                 };
                 call.arguments
                     .find_argument_value("new", position)
-                    .is_none()
+                    .is_none_or(|expr| self.mock_default(expr))
                     .then(|| self.star_guards(&call.func))
             })
             .collect();
@@ -40,18 +74,25 @@ impl Reader<'_> {
                 matches!(&d.expression,
                 Expr::Name(name) if name.id.as_str() == "staticmethod")
             });
-        let position = function
+        for (index, arg) in function
             .parameters
             .posonlyargs
             .iter()
             .chain(&function.parameters.args)
             .skip(usize::from(method))
-            .position(|arg| arg.parameter.name.as_str() == "monkeypatch");
-        if let Some(index) = position.filter(|index| *index < injected.len()) {
-            self.file.mock_args.insert(
-                function.name.range.start().to_u32(),
-                super::MockArgs { index, injected },
-            );
+            .take(injected.len())
+            .enumerate()
+        {
+            let offset = arg.parameter.name.range.start().to_u32();
+            if self.patch_params.contains(&offset) {
+                self.file.mock_args.insert(
+                    offset,
+                    super::MockArgs {
+                        index,
+                        injected: injected.clone(),
+                    },
+                );
+            }
         }
     }
 }
@@ -60,18 +101,12 @@ impl Reader<'_> {
     fn string_dependency(
         &self,
         func: &Expr,
-        monkey: bool,
         value: String,
         origin: super::Origin,
     ) -> super::StringTarget {
         super::StringTarget {
             value,
             origin,
-            fixture: if monkey {
-                self.scopes.iter().rev().find_map(|scope| scope.fixture)
-            } else {
-                None
-            },
             guards: self.star_guards(func),
         }
     }

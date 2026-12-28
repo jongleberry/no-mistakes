@@ -32,7 +32,7 @@ function usedAsHelper(owner, context) {
   const binding = owner.type === "FunctionDeclaration" ? owner : owner.parent;
   if (binding.type !== "FunctionDeclaration" && binding.type !== "VariableDeclarator") {
     // Unknown calls can store or return a callback. Only inherit the lexical
-    // count for test bodies and iteration or retry callbacks.
+    // count for test bodies, array-literal forEach calls and retry callbacks.
     if (binding.type !== "CallExpression") return true;
     if (runnerCallback(binding, context)) return false;
     const target = resolveModuleBinding(binding.callee, context);

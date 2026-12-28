@@ -287,7 +287,9 @@ applies under both `eslint --fix` and `oxlint --fix` (including
 - The rule withholds fixes that remove an assertion in locally referenced or
   exported helpers, methods, class fields, assigned functions and callbacks
   passed to unrecognized calls. A local `test` wrapper or custom `forEach`
-  can retain a callback. Uncounted runner callbacks such as tagged `it.each`
+  can retain a callback. Only a direct array literal gets the `forEach`
+  removal fix. Named arrays and `Object.entries(x)` keep the assertion.
+  Uncounted runner callbacks such as tagged `it.each`
   and `test.extend(...)` still allow removal. This protects
   `expect.assertions(n)` and `expect.hasAssertions()`. The diagnostic remains.
   Matcher replacements that keep the assertion are still available.

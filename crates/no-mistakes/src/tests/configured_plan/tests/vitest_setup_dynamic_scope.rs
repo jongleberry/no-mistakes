@@ -234,6 +234,8 @@ fn conditional_spread_tracks_module_literals_outside_the_project() {
         "snapshot.mts",
         "custom.mts",
         "asserted.mts",
+        "nested-ci.mts",
+        "nested-local.mts",
     ] {
         let plan = plan_for("vitest-spread-root", module);
         assert_eq!(selected_files(&plan), ["pkg/parent.test.mts"], "{plan:#?}");

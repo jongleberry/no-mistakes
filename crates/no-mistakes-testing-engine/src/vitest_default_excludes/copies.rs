@@ -103,6 +103,7 @@ fn unused_factory<'a>(
                 function.id.as_ref()
             }
             AstKind::VariableDeclarator(var) => var.id.get_binding_identifier(),
+            AstKind::CallExpression(call) => return imports.wrapper_argument(call).is_some(),
             AstKind::ExportDefaultDeclaration(_) => return true,
             AstKind::Function(_) | AstKind::ArrowFunctionExpression(_) => continue,
             _ => return false,

@@ -7,40 +7,40 @@ use std::collections::BTreeSet;
 /// the requested property can name a module, never the condition or sibling keys.
 pub(super) fn literals(value: &Expression<'_>, key: &str, ctx: &Ctx<'_, '_>) -> BTreeSet<String> {
     let mut names = BTreeSet::new();
-    let mut pending = vec![value];
+    let mut pending = vec![(value, false)];
     // A cyclic local binding or a shared subtree must not expand indefinitely.
     let mut seen = BTreeSet::new();
-    while let Some(value) = pending.pop() {
+    while let Some((value, module)) = pending.pop() {
         let value = unwrap_ts_wrappers(shared::expression_value(value, &ctx.bindings));
         let span = oxc_span::GetSpan::span(value);
-        if !seen.insert((span.start, span.end)) {
+        if !seen.insert((span.start, span.end, module)) {
             continue;
         }
         match value {
             Expression::ConditionalExpression(branch) => {
-                pending.extend([&branch.consequent, &branch.alternate]);
+                pending.extend([(&branch.consequent, module), (&branch.alternate, module)]);
             }
             Expression::LogicalExpression(logical) => {
-                pending.push(&logical.right);
+                pending.push((&logical.right, module));
                 if logical.operator != LogicalOperator::And {
-                    pending.push(&logical.left);
+                    pending.push((&logical.left, module));
+                }
+            }
+            _ if module => {
+                if let Some(name) = shared::optional_string(value, ctx.source) {
+                    names.insert(name);
                 }
             }
             Expression::ObjectExpression(object) => {
                 for property in object.properties.iter().rev() {
                     match property {
                         ObjectPropertyKind::SpreadProperty(spread) => {
-                            pending.push(&spread.argument);
+                            pending.push((&spread.argument, false));
                         }
                         ObjectPropertyKind::ObjectProperty(prop)
                             if shared::property_key_name(&prop.key).as_deref() == Some(key) =>
                         {
-                            let value = shared::expression_value(&prop.value, &ctx.bindings);
-                            if let Some(name) =
-                                shared::optional_string(unwrap_ts_wrappers(value), ctx.source)
-                            {
-                                names.insert(name);
-                            }
+                            pending.push((&prop.value, true));
                             break;
                         }
                         _ => {}

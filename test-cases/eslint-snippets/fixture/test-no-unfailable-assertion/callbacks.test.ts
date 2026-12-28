@@ -7,3 +7,6 @@ test.extend({})("extended", () => { expect(screen.getByText("Extended")).toBeDef
 }
 custom.forEach(() => { expect(screen.getByText("Custom")).toBeDefined(); });
 it("normal", () => { expect(screen.getByText("Normal")).toBeDefined(); });
+const cases = ["Named"];
+cases.forEach(name => { expect(screen.getByText(name)).toBeDefined(); });
+["Literal"].forEach(name => { expect(screen.getByText(name)).toBeDefined(); });

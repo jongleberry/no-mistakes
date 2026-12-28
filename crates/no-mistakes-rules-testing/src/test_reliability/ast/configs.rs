@@ -166,7 +166,7 @@ impl<'ast> Collector<'_, 'ast> {
         self.record(shape, setting.property.key_span, project);
     }
 
-    /// Records each value of `name` that has a branch for which `serial` holds.
+    /// Records each value of `name` with a branch where `serial` holds or is unknown.
     fn serial_setting(
         &mut self,
         config: &Config<'ast>,

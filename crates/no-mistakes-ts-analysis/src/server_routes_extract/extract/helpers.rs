@@ -11,6 +11,7 @@ impl<'a> ServerRouteVisitor<'a> {
         init: &Expression<'_>,
         commonjs_source: Option<&str>,
     ) {
+        self.index_plugin_binding(name, init);
         if self.client_http_module_from_expr(init) || self.client_http_from_expr(init) {
             self.client_http_names.insert(name.to_owned());
         }
@@ -19,6 +20,8 @@ impl<'a> ServerRouteVisitor<'a> {
             if source.starts_with("./") || source.starts_with("../") {
                 self.const_strings.required(name, source);
             }
+            self.commonjs_plugins
+                .insert(name.into(), (source.into(), "default".into()));
         }
         if let Some(binding) = self.binding_from_expr(init) {
             if binding.framework == Framework::Express {
@@ -33,21 +36,6 @@ impl<'a> ServerRouteVisitor<'a> {
         self.bind_hono_chain(name, init);
     }
 
-    pub(super) fn record_export_variables(&mut self, export: &oxc_ast::ast::ExportDeclaration<'_>) {
-        if let oxc_ast::ast::Declaration::FunctionDeclaration(function) = &export.declaration {
-            if let Some(id) = self.exported_factory(function) {
-                self.facts.exports.insert(id.clone(), id);
-            }
-        }
-        if let oxc_ast::ast::Declaration::VariableDeclaration(var_decl) = &export.declaration {
-            for decl in &var_decl.declarations {
-                if let Some(name) = binding_name(&decl.id) {
-                    self.facts.exports.insert(name.clone(), name);
-                }
-            }
-        }
-    }
-
     pub(super) fn new(
         path: &'a Path,
         source: &'a str,
@@ -57,10 +45,13 @@ impl<'a> ServerRouteVisitor<'a> {
             path,
             source,
             facts: FileFacts::default(),
+            pending_register: None,
             commonjs_function: None,
             direct_statements: HashSet::new(),
             const_strings: ConstStringScopes::new(program),
             express_names: HashSet::new(),
+            commonjs_plugins: HashMap::new(),
+            plugin_params: HashMap::new(),
             fastify_names: HashSet::new(),
             hono: Default::default(),
             hono_names: HashSet::new(),

@@ -2,7 +2,7 @@ use anyhow::{bail, Result};
 use no_mistakes_rule_kernel::config::rules::StringOrList;
 use serde::Deserialize;
 
-pub const RULE_ID: &str = "test-no-live-repository-scan";
+pub use no_mistakes_testing_engine::ids::TEST_NO_LIVE_REPOSITORY_SCAN as RULE_ID;
 
 /// Segments that mark a path as bounded fixture input.
 pub const DEFAULT_FIXTURE_DIRS: &[&str] = &["fixtures", "__fixtures__"];

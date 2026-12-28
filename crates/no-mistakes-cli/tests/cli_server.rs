@@ -1,3 +1,6 @@
+#[path = "cli_server_autoload.rs"]
+mod autoload;
+
 use std::path::PathBuf;
 use std::process::{Command, Output};
 
@@ -28,13 +31,8 @@ fn stdout(output: &Output) -> String {
 #[test]
 fn server_routes_json_lists_routes() {
     let root = server_fixture("express");
-    let output = run(&[
-        "server",
-        "--root",
-        root.to_str().unwrap(),
-        "--json",
-        "routes",
-    ]);
+    let root = root.to_str().unwrap();
+    let output = run(&["server", "--root", root, "--json", "routes"]);
 
     assert!(output.status.success());
     let json: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();

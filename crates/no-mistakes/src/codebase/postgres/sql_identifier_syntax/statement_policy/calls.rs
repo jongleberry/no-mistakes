@@ -21,6 +21,7 @@ pub(super) fn empty(path: &Path) -> EmbeddedSqlFileFacts {
         exported_helpers: Default::default(),
         exported_programs: Default::default(),
         silent_functions: Default::default(),
+        function_return_fragments: Default::default(),
         exported_constants: Default::default(),
         exported_const_records: Default::default(),
         imported_record_escapes: Vec::new(),

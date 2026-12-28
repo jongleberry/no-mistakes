@@ -23,8 +23,12 @@ such as `#!/usr/bin/bash`, `#!/usr/bin/env -S bash -e`, or `env` with `-u`,
 after `&&`, `;` or `|` and behind a launcher such as `sudo`, while help text
 that only mentions the command passes: a quoted argument, a comment, an `echo`
 or a here-document. Quoted text is still read where a shell runs it, such as
-`bash -c`, `eval` or a here-document fed to a shell. The point is to report
-what would change the identity, not what tells a person how to change it.
+`bash -c`, `eval` or a here-document fed to a shell. Command-running words
+such as `ssh`, `su -c`, `eval`, and `git submodule foreach` are recognized at
+any position in a simple command, so an unlisted launcher cannot hide them;
+positions plainly passed as data to a printer, interpreter, or shell invocation
+are not read as commands. The point is to report what would change the
+identity, not what tells a person how to change it.
 
 ## Valid example
 

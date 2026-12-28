@@ -1,0 +1,107 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+assertion_line: 156
+---
+{
+  "same-file-fragment-args": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/uses.mts",
+          "line": 26,
+          "message": "new PostgreSQL lock site (for-update, 1a9885c1dbe6cdbeb28589c9a424ff80#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await query(here(on ? { filter: ACTIVE_LOCKED } : { filter: SECOND_LOCKED })); // LOCK",
+          "target": "for-update"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 26,
+          "message": "new PostgreSQL lock site (for-update, b5058f153f332a7a98fff171886c9a2e#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await query(here(on ? { filter: ACTIVE_LOCKED } : { filter: SECOND_LOCKED })); // LOCK",
+          "target": "for-update"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 28,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await query(here(on ? { filter: ACTIVE_LOCKED } : { filter: args[0].filter })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 29,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await query(here(...args)); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 30,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await query(filtered(on ? { filter: ACTIVE_LOCKED } : { filter: SECOND_LOCKED })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 31,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await query(memberFiltered({ filter: DESTRUCTURED_LOCKED })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 32,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await query(memberFiltered({ filter: DEFAULTED_LOCKED })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 33,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await query(here({ filter: DEFAULTED_LOCKED })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 38,
+          "message": "new PostgreSQL lock site (for-update, ddfa66234d0bae92f337df748a36985e#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await query(here({ filter: locking() })); // LOCK",
+          "target": "for-update"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 39,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await query(here({ filter: branchLock(on) })); // GAP",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-inventory"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

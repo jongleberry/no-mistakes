@@ -1,0 +1,249 @@
+name: GitHub environment local images
+on: push
+jobs:
+  same-literal:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Write build and run
+        run: |
+          echo "TAG=1" >> "$GITHUB_ENV"
+          docker build -t registry.example.test/ge-literal-same:1 .
+          docker run registry.example.test/ge-literal-same:1
+  before-literal:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Write literal
+        run: |
+          echo "TAG=1" >> "$GITHUB_ENV"
+      - name: Build local
+        run: |
+          docker build -t registry.example.test/ge-literal-before:1 .
+      - name: Run local
+        run: |
+          docker run registry.example.test/ge-literal-before:1
+  between-literal:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Build local
+        run: |
+          docker build -t registry.example.test/ge-literal-between:1 .
+      - name: Write literal
+        run: |
+          echo "TAG=1" >> "$GITHUB_ENV"
+      - name: Run local
+        run: |
+          docker run registry.example.test/ge-literal-between:1
+  control-literal:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Write literal
+        run: |
+          echo "TAG=1" >> "$GITHUB_ENV"
+      - name: Run never built
+        run: |
+          docker run registry.example.test/ge-literal-control:1
+  same-date:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Write build and run
+        run: |
+          echo "TAG=$(date +%s)" >> $GITHUB_ENV
+          docker build -t registry.example.test/ge-date-same:1 .
+          docker run registry.example.test/ge-date-same:1
+  before-date:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Write date
+        run: |
+          echo "TAG=$(date +%s)" >> $GITHUB_ENV
+      - name: Build local
+        run: |
+          docker build -t registry.example.test/ge-date-before:1 .
+      - name: Run local
+        run: |
+          docker run registry.example.test/ge-date-before:1
+  between-date:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Build local
+        run: |
+          docker build -t registry.example.test/ge-date-between:1 .
+      - name: Write date
+        run: |
+          echo "TAG=$(date +%s)" >> $GITHUB_ENV
+      - name: Run local
+        run: |
+          docker run registry.example.test/ge-date-between:1
+  control-date:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Write date
+        run: |
+          echo "TAG=$(date +%s)" >> $GITHUB_ENV
+      - name: Run never built
+        run: |
+          docker run registry.example.test/ge-date-control:1
+  same-sha:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Write build and run
+        run: |
+          echo "TAG=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+          docker build -t registry.example.test/ge-sha-same:1 .
+          docker run registry.example.test/ge-sha-same:1
+  before-sha:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Write sha
+        run: |
+          echo "TAG=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+      - name: Build local
+        run: |
+          docker build -t registry.example.test/ge-sha-before:1 .
+      - name: Run local
+        run: |
+          docker run registry.example.test/ge-sha-before:1
+  between-sha:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Build local
+        run: |
+          docker build -t registry.example.test/ge-sha-between:1 .
+      - name: Write sha
+        run: |
+          echo "TAG=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+      - name: Run local
+        run: |
+          docker run registry.example.test/ge-sha-between:1
+  control-sha:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Write sha
+        run: |
+          echo "TAG=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+      - name: Run never built
+        run: |
+          docker run registry.example.test/ge-sha-control:1
+  same-heredoc:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Write build and run
+        run: |
+          { echo "NOTES<<EOF"; cat notes.md; echo EOF; } >> "$GITHUB_ENV"
+          docker build -t registry.example.test/ge-heredoc-same:1 .
+          docker run registry.example.test/ge-heredoc-same:1
+  before-heredoc:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Write heredoc
+        run: |
+          { echo "NOTES<<EOF"; cat notes.md; echo EOF; } >> "$GITHUB_ENV"
+      - name: Build local
+        run: |
+          docker build -t registry.example.test/ge-heredoc-before:1 .
+      - name: Run local
+        run: |
+          docker run registry.example.test/ge-heredoc-before:1
+  between-heredoc:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Build local
+        run: |
+          docker build -t registry.example.test/ge-heredoc-between:1 .
+      - name: Write heredoc
+        run: |
+          { echo "NOTES<<EOF"; cat notes.md; echo EOF; } >> "$GITHUB_ENV"
+      - name: Run local
+        run: |
+          docker run registry.example.test/ge-heredoc-between:1
+  control-heredoc:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Write heredoc
+        run: |
+          { echo "NOTES<<EOF"; cat notes.md; echo EOF; } >> "$GITHUB_ENV"
+      - name: Run never built
+        run: |
+          docker run registry.example.test/ge-heredoc-control:1
+  same-catfile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Write build and run
+        run: |
+          cat .env >> "$GITHUB_ENV"
+          docker build -t registry.example.test/ge-catfile-same:1 .
+          docker run registry.example.test/ge-catfile-same:1
+  before-catfile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Write catfile
+        run: |
+          cat .env >> "$GITHUB_ENV"
+      - name: Build local
+        run: |
+          docker build -t registry.example.test/ge-catfile-before:1 .
+      - name: Run local
+        run: |
+          docker run registry.example.test/ge-catfile-before:1
+  between-catfile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Build local
+        run: |
+          docker build -t registry.example.test/ge-catfile-between:1 .
+      - name: Write catfile
+        run: |
+          cat .env >> "$GITHUB_ENV"
+      - name: Run local
+        run: |
+          docker run registry.example.test/ge-catfile-between:1
+  control-catfile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Write catfile
+        run: |
+          cat .env >> "$GITHUB_ENV"
+      - name: Run never built
+        run: |
+          docker run registry.example.test/ge-catfile-control:1
+  same-script:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Write build and run
+        run: |
+          node scripts/env.js >> "$GITHUB_ENV"
+          docker build -t registry.example.test/ge-script-same:1 .
+          docker run registry.example.test/ge-script-same:1
+  before-script:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Write script
+        run: |
+          node scripts/env.js >> "$GITHUB_ENV"
+      - name: Build local
+        run: |
+          docker build -t registry.example.test/ge-script-before:1 .
+      - name: Run local
+        run: |
+          docker run registry.example.test/ge-script-before:1
+  between-script:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Build local
+        run: |
+          docker build -t registry.example.test/ge-script-between:1 .
+      - name: Write script
+        run: |
+          node scripts/env.js >> "$GITHUB_ENV"
+      - name: Run local
+        run: |
+          docker run registry.example.test/ge-script-between:1
+  control-script:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Write script
+        run: |
+          node scripts/env.js >> "$GITHUB_ENV"
+      - name: Run never built
+        run: |
+          docker run registry.example.test/ge-script-control:1

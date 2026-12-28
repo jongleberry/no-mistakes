@@ -78,6 +78,7 @@ fn project_route_only_swift_http_edges_reuse_prepared_server_facts_once() {
     let session = crate::codebase::analysis_session::AnalysisSession::disabled();
     let reused = collect_swift_edges_with_facts(
         SwiftEdgeInputs {
+            route_projection: Default::default(),
             root: &root,
             tsconfig: &tsconfig,
             tsconfig_catalog: None,

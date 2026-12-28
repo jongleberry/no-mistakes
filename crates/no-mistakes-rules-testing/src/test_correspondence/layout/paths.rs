@@ -171,10 +171,11 @@ pub(super) fn source_target(relative: &Path) -> Option<PathBuf> {
         .next()
         .and_then(|target| target.to_str())
         .and_then(|target| {
-            super::super::language_meta::test_target_stem(target).map(|stem| {
-                let mut candidate = PathBuf::from(stem);
-                candidate.push(relative.strip_prefix(target).unwrap_or(relative));
-                candidate
-            })
+            no_mistakes_testing_engine::test_correspondence::language_meta::test_target_stem(target)
+                .map(|stem| {
+                    let mut candidate = PathBuf::from(stem);
+                    candidate.push(relative.strip_prefix(target).unwrap_or(relative));
+                    candidate
+                })
         })
 }

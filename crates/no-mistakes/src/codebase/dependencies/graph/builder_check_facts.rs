@@ -92,6 +92,7 @@ impl DepGraph {
             .and_then(|resolver| resolver.graph_classifications(tsconfig_catalog, workspace, &graph_files));
         Self::build_with_plan_files_options_and_facts(
             GraphEdgeBuildInputs {
+                route_projection: Default::default(),
                 root,
                 tsconfig,
                 tsconfig_catalog: Some(tsconfig_catalog),
@@ -138,6 +139,7 @@ impl DepGraph {
         );
         Self::build_with_plan_files_options_and_facts(
             GraphEdgeBuildInputs {
+                route_projection: Default::default(),
                 root,
                 tsconfig,
                 tsconfig_catalog: Some(tsconfig_catalog),

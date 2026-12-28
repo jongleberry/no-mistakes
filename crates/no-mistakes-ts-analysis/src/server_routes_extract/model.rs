@@ -2,6 +2,10 @@ use serde::Serialize;
 use std::collections::HashMap;
 use std::path::PathBuf;
 
+pub const UNRESOLVED_REGISTER: &str = "Cannot resolve Fastify register prefix";
+pub const UNRESOLVED_RECEIVER: &str = "Cannot resolve Fastify plugin receiver";
+pub const UNRESOLVED_ROUTE: &str = "Cannot resolve Fastify route method or URL";
+
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Framework {
@@ -68,6 +72,23 @@ pub enum ForwardTarget {
 
 #[derive(Debug, Default, Clone)]
 pub struct FileFacts {
+    pub mounted_receivers: std::collections::HashSet<String>,
+    pub plugin_wrappers: HashMap<String, (String, String)>,
+    pub plugin_scopes: HashMap<String, PluginScope>,
+    /// Written names for provisional Fastify receivers on ordinary routes.
+    pub route_parameters: HashMap<String, String>,
+    pub plugin_functions: HashMap<String, String>,
+    pub plugin_stars: Vec<String>,
+    pub plugin_mounts: Vec<PluginMount>,
+    pub plugin_routes: Vec<(String, usize, Option<RouteSite>)>,
+    pub register_callbacks: Vec<RegisterCallback>,
+    pub plugin_scope: PluginScope,
+    pub plugin_enabled: HashMap<Option<String>, Option<bool>>,
+    pub plugin_name: Option<String>,
+    pub plugin_assignments: HashMap<String, HashMap<String, Option<String>>>,
+    pub plugin_receiver: Option<String>,
+    pub plugin_prefixes: HashMap<String, Option<String>>,
+    pub autoloads: Vec<Autoload>,
     pub express_paths: Vec<(String, RouteSite)>,
     pub express_path_names: std::collections::HashSet<String>,
     pub express_mounts: HashMap<usize, ExpressMount>,
@@ -156,3 +177,6 @@ impl FileFacts {
         });
     }
 }
+
+mod autoload;
+pub use autoload::{Autoload, DirectoryOptions, PluginMount, PluginScope, RegisterCallback};

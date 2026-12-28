@@ -166,6 +166,10 @@ impl Walker<'_> {
         if !raw.starts_with('`') {
             return false;
         }
+        // Exec receives the substitution output, which can be empty.
+        if words.first().is_some_and(|word| word.text == "exec") {
+            return false;
+        }
         let Some(body) = super::substitution_body(raw) else {
             return false;
         };

@@ -5,7 +5,7 @@ use std::{collections::HashMap, rc::Rc};
 
 // Shape describes the value at this point in a chain. Provenance separately
 // describes which source could be changed by a write through that value.
-#[derive(Clone, Default, PartialEq)]
+#[derive(Clone, Default)]
 pub(super) enum Shape {
     #[default]
     Unknown,
@@ -50,22 +50,10 @@ impl Shape {
             _ => Self::Unknown,
         }
     }
-    pub(super) fn common(self, other: Self) -> Self {
-        if let (Self::Object(a), Self::Object(b)) = (&self, &other) {
-            return Self::Object(Rc::new(
-                a.iter()
-                    .filter(|(k, v)| b.get(*k) == Some(*v))
-                    .map(|(k, v)| (k.clone(), v.clone()))
-                    .collect(),
-            ));
-        }
-        if self == other {
-            self
-        } else {
-            Self::Unknown
-        }
-    }
 }
+
+#[path = "mutation_shape/common.rs"]
+mod common;
 
 impl Links {
     pub fn scalar_array(&self, e: &Expression<'_>, s: &Scoping) -> bool {

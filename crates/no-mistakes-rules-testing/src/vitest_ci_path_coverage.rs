@@ -8,52 +8,15 @@ use anyhow::Result;
 use coverage_paths::coverage_paths;
 use globs::selected_by_paths_filter;
 use no_mistakes_rule_kernel::finding::{sort_by_file_and_message, RuleFinding};
-use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use uncovered::Uncovered;
 pub use workflow_filters::{ci_filters_from_parsed_with_sources, CiFilter, WorkflowSelector};
 
-pub const RULE_ID: &str = "vitest-ci-path-coverage";
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-pub struct Options {
-    pub project_filters: BTreeMap<String, Vec<String>>,
-    pub source_globs_by_project: BTreeMap<String, Vec<String>>,
-    pub workflows: Vec<WorkflowSelector>,
-    pub include_vitest_project_globs: Option<bool>,
-    pub include_full_suite_triggers: Option<bool>,
-    pub explicit_projects_only: bool,
-}
-
-#[derive(Debug)]
-pub struct CoverageUnit {
-    pub project: String,
-    pub source: CoverageSource,
-    pub patterns: Vec<String>,
-}
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum CoverageSource {
-    TestInclude,
-    FullSuiteTrigger,
-    ConfiguredSource,
-}
-
-impl CoverageSource {
-    pub fn label(self) -> &'static str {
-        match self {
-            CoverageSource::TestInclude => "test include",
-            CoverageSource::FullSuiteTrigger => "full-suite trigger",
-            CoverageSource::ConfiguredSource => "configured source",
-        }
-    }
-
-    pub fn uses_all_files(self) -> bool {
-        self != CoverageSource::TestInclude
-    }
-}
+pub use no_mistakes_testing_engine::ids::VITEST_CI_PATH_COVERAGE as RULE_ID;
+pub use no_mistakes_testing_engine::vitest_ci_path_coverage::{
+    CoverageSource, CoverageUnit, Options,
+};
 
 #[derive(Debug, Default)]
 pub struct UnitDiagnostics {

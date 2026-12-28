@@ -47,7 +47,7 @@ fn collect_commonjs<'a>(
             child_file: child_file.clone(),
             child,
             prefix: Some(mount_path.to_owned()),
-            hono: false,
+            requires_parent: false,
         });
     }
 }
@@ -95,7 +95,7 @@ pub(in crate::server_routes) fn resolve_mounts_with_resolver<'a>(
                     child_file,
                     child,
                     prefix: mount.prefix.clone(),
-                    hono: false,
+                    requires_parent: false,
                 });
             }
         }

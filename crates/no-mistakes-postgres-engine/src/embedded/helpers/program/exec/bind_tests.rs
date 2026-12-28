@@ -37,6 +37,30 @@ fn destructured_fragments_are_copied_into_the_result() {
 }
 
 #[test]
+fn a_choice_runs_each_arm_and_fails_when_one_cannot() {
+    let p = load("fragments.ts");
+    let share = object(&[("id", SiteArg::Scalar), ("tail", fragment(" FOR SHARE"))]);
+    let limit = object(&[("id", SiteArg::Scalar), ("tail", fragment(" LIMIT 1"))]);
+    let outcomes = exec_as(
+        &p,
+        "appended",
+        &[SiteArg::Choice(vec![share.clone(), limit].into())],
+        true,
+    );
+    assert_eq!(
+        outcomes,
+        Some(vec![
+            "sql:SELECT $1 FOR SHARE".to_string(),
+            "sql:SELECT $1 LIMIT 1".to_string()
+        ])
+    );
+    let unknown = object(&[("id", SiteArg::Scalar), ("tail", SiteArg::Scalar)]);
+    let mixed = [SiteArg::Choice(vec![share, unknown].into())];
+    assert_eq!(exec_as(&p, "appended", &mixed, true), None);
+    fails(&p, "appended", &mixed);
+}
+
+#[test]
 fn an_unknown_fragment_can_be_tested_but_not_copied() {
     let p = load("fragments.ts");
     let unknown = object(&[("id", SiteArg::Scalar), ("tail", SiteArg::Scalar)]);
@@ -55,7 +79,7 @@ fn only_an_object_can_be_destructured() {
         SiteArg::Null,
         lit("x"),
         fragment("x"),
-        SiteArg::Array(vec![]),
+        SiteArg::Array(vec![].into()),
     ] {
         fails(&p, "defaulted", &[value]);
     }

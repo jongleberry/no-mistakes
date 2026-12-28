@@ -1,6 +1,13 @@
 //! Which files are tests themselves, and which run as a binary.
-use super::{modules::Modules, InlineTest, RustTestFacts};
+use super::{modules::Modules, RustTestFacts};
 use std::path::{Path, PathBuf};
+
+#[doc(hidden)]
+pub struct InlineTest {
+    pub name: String,
+    pub line: usize,
+    pub uses_parent: bool,
+}
 
 impl RustTestFacts {
     /// Missing files have no compiled targets. Use the manifest's explicit
@@ -14,19 +21,24 @@ impl RustTestFacts {
                 == Some("tests")
     }
 
-    pub(crate) fn explicit_test(&self, path: &Path) -> bool {
+    #[doc(hidden)]
+    pub fn explicit_test(&self, path: &Path) -> bool {
         self.explicit_tests.contains(path)
     }
-    pub(crate) fn test_only_module(&self, path: &Path) -> bool {
+    #[doc(hidden)]
+    pub fn test_only_module(&self, path: &Path) -> bool {
         self.test_only_modules.contains(path)
     }
-    pub(crate) fn explicit_test_helper(&self, path: &Path) -> bool {
+    #[doc(hidden)]
+    pub fn explicit_test_helper(&self, path: &Path) -> bool {
         self.test_helpers.contains(path)
     }
-    pub(crate) fn inline(&self, path: &Path) -> &[InlineTest] {
+    #[doc(hidden)]
+    pub fn inline(&self, path: &Path) -> &[InlineTest] {
         self.inline.get(path).map_or(&[], Vec::as_slice)
     }
-    pub(crate) fn include_parents(&self, path: &Path) -> &[PathBuf] {
+    #[doc(hidden)]
+    pub fn include_parents(&self, path: &Path) -> &[PathBuf] {
         self.include_parents.get(path).map_or(&[], Vec::as_slice)
     }
 

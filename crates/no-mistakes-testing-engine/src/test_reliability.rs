@@ -1,5 +1,13 @@
+pub mod options;
 pub mod playwright_provenance;
 use std::{path::PathBuf, sync::Arc};
+
+pub fn is_native_retry_source(path: &std::path::Path) -> bool {
+    let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
+    name == "nextest.toml"
+        || name.ends_with(".nextest.toml")
+        || path.extension().and_then(|e| e.to_str()) == Some("cs")
+}
 
 #[derive(Clone)]
 pub struct Location {
@@ -69,6 +77,10 @@ pub struct SettingsImport {
 
 #[derive(Clone, Copy)]
 pub enum Shape {
+    /// A Bun registration without a per-test retry override.
+    BunDefault,
+    /// A Bun registration whose options may or may not set a per-test retry override.
+    BunDefaultUncertain,
     /// Vitest alternatives that require the configured limit to classify.
     PartialRetry {
         target: &'static str,

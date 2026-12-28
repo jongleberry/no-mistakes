@@ -14,7 +14,7 @@ use serde::Deserialize;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-pub const RULE_ID: &str = "vitest-test-correspondence";
+pub use no_mistakes_testing_engine::ids::VITEST_TEST_CORRESPONDENCE as RULE_ID;
 
 const DEFAULT_TEST_EXTENSIONS: &[&str] = &[".test.mts", ".test.ts", ".test.tsx"];
 const DEFAULT_TESTS_DIR: &str = "__tests__";

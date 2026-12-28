@@ -34,6 +34,9 @@ use values::{Arguments, Cell, FileId, Receiver, Site, TextId, Value, Values};
 
 /// The files a spec can import. The caller owns parsing and resolution.
 pub trait NavigationModules {
+    fn navigation_helpers(&self) -> &[String] {
+        &[]
+    }
     fn unresolved_mount(&self) -> bool {
         false
     }

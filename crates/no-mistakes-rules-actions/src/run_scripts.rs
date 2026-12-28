@@ -11,8 +11,7 @@ pub struct RunScript {
     pub bourne: bool,
 }
 
-mod bourne;
-pub use bourne::{assume_bourne, is_bourne_shell, is_bourne_step};
+pub use no_mistakes_actions_engine::bourne::{assume_bourne, is_bourne_shell, is_bourne_step};
 
 pub fn run_scripts(action: bool, value: &Value) -> Vec<RunScript> {
     if action {

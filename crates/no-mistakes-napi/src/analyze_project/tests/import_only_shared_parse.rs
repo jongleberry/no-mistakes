@@ -240,7 +240,16 @@ fn mixed_dependents_still_seed_later_import_only_reports() {
 fn ineligible_reports_do_not_block_import_only_graph_seed() {
     // Mixed includeSymbols/workspace reports used to build the canonical graph
     // inside par_iter and deadlock (release Validate job 104231016976).
-    let root = lazy_import_root();
+    // The missing file is deleted in a repository of its own: outside Git the
+    // same request rejects, and release validation runs from a source archive.
+    let fixture = no_mistakes::test_support::materialize_saved_fixture(&lazy_import_root());
+    let root = fixture.path();
+    let missing = root.join("src/missing.mts");
+    std::fs::copy(root.join("src/b.mts"), &missing).unwrap();
+    no_mistakes::test_support::git_init(root);
+    no_mistakes::test_support::git_commit_all(root, "add the file");
+    std::fs::remove_file(missing).unwrap();
+    no_mistakes::test_support::git_commit_all(root, "delete the file");
     let observer = no_mistakes::diagnostics::InvocationObserver::new(true);
     let output = {
         let _guard = no_mistakes::diagnostics::InvocationGuard::install(observer.clone());

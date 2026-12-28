@@ -52,6 +52,3 @@ pub(super) fn run(
     no_mistakes::codebase::rules::analysis_policy::dedup_findings(&mut output.findings);
     Ok(output)
 }
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod tests;

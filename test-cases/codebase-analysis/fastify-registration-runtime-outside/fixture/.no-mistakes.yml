@@ -1,0 +1,11 @@
+version: 2
+projects:
+  backend:
+    type: server
+    root: backend
+    routes: ["**/*.ts"]
+tests:
+  vitest:
+    projects:
+      client:
+        include: ["src/**/*.test.ts"]

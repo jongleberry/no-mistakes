@@ -155,6 +155,28 @@ fn vitest_mapping_distinguishes_playwright_globs_and_unknown_selection() {
     );
 }
 
+/// A file that imports Vitest's test API keeps its finding, whether the Playwright
+/// config cannot be read or its folder covers the file.
+#[test]
+fn vitest_mapping_reports_vitest_imports_despite_playwright() {
+    use super::check_json_case::case;
+    assert_saved_fixture(
+        "vitest_project_mapping_vitest_imports",
+        &[
+            case(
+                "unread",
+                "test-cases/rules/vitest-project-mapping/playwright-vitest-import",
+                ".no-mistakes.yml",
+            ),
+            case(
+                "selected",
+                "test-cases/rules/vitest-project-mapping/playwright-vitest-selected",
+                ".no-mistakes.yml",
+            ),
+        ],
+    );
+}
+
 #[test]
 fn vitest_mapping_prepares_playwright_in_the_shared_store() {
     use no_mistakes::codebase::{rules, ts_resolver, ts_source::VisiblePathSnapshot};

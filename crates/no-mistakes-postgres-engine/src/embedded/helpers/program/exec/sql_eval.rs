@@ -167,10 +167,15 @@ impl Machine<'_> {
 /// elements are all scalar data. The array still binds as one value, unlike
 /// a container with an unknown or SQL-holding element.
 fn scalar_data(value: &Val) -> bool {
-    match value {
-        Val::Scalar | Val::Str(_) | Val::Bool(_) | Val::Num(_) | Val::Null | Val::Undef => true,
-        Val::ScalarArray => true,
-        Val::Arr(elements) => elements.iter().all(scalar_data),
-        _ => false,
-    }
+    !value.any(|v| match v {
+        Val::Arr(_) => None,
+        Val::Scalar
+        | Val::Str(_)
+        | Val::Bool(_)
+        | Val::Num(_)
+        | Val::Null
+        | Val::Undef
+        | Val::ScalarArray => Some(false),
+        _ => Some(true),
+    })
 }

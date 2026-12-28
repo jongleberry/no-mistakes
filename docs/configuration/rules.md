@@ -1,5 +1,9 @@
 # Rule Applications
 
+A project-scoped [`test-no-retries`](../rules/test-no-retries.md) application
+checks Bun defaults only where selected tests inherit them. A sibling package
+with a different retry budget can use a separate application.
+
 Use `repository` to run a rule across the repository. Use `rule` with
 `projects` to limit it to selected projects. Each list entry stands on its
 own, so the same rule can have different options in different places.

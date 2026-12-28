@@ -15,6 +15,7 @@ pub(super) struct Helper {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum Binding {
     Local,
+    Reiterable,
     Argument,
     ModuleArgument,
     Deferred(super::generators::Deferred),

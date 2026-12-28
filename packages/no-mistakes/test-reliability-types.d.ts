@@ -13,6 +13,7 @@ export interface PlaywrightFixtureExport {
 
 /** Options for the `test-no-retries` check rule. */
 export interface TestNoRetriesOptions {
+  /** Maximum additional attempts, including inherited Bun test.retry defaults. */
   maxRetries?: number;
   allowlist?: TestReliabilityAllowlistEntry[];
   testCommands?: string[][];

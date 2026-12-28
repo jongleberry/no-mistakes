@@ -18,17 +18,17 @@ fn values_forks_and_failures_in_expressions() {
         one(&p, "addsUnknown", std::slice::from_ref(&s)),
         "sql:SELECT $1"
     );
-    fails(&p, "arrayMember", &[SiteArg::Array(vec![])]);
+    fails(&p, "arrayMember", &[SiteArg::Array(vec![].into())]);
     // Five independent unknown tests are 32 paths, past the cap of 16.
     fails(&p, "thirtyTwoPaths", std::slice::from_ref(&s));
-    let letters = SiteArg::Array(vec![lit("a"), lit("b")]);
+    let letters = SiteArg::Array(vec![lit("a"), lit("b")].into());
     assert_eq!(
         exec(&p, "loopThatForks", &[letters, s.clone()])
             .unwrap()
             .len(),
         3
     );
-    let many = SiteArg::Array(vec![lit("a"), lit("b"), lit("c"), lit("d"), lit("e")]);
+    let many = SiteArg::Array(vec![lit("a"), lit("b"), lit("c"), lit("d"), lit("e")].into());
     fails(&p, "loopThatForks", &[many, s.clone()]);
     // A default that itself forks cannot be bound to one value.
     fails(&p, "forkingDefault", std::slice::from_ref(&s));
@@ -104,7 +104,7 @@ fn equality_decides_only_between_known_primitives() {
     assert_eq!(outcome("strictEquality", n.clone(), n), yes);
     assert_eq!(outcome("strictEquality", s.clone(), s), both);
     assert_eq!(
-        outcome("strictEquality", SiteArg::Array(vec![]), lit("a")),
+        outcome("strictEquality", SiteArg::Array(vec![].into()), lit("a")),
         both
     );
 }

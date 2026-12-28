@@ -143,6 +143,7 @@ fn check_fact_plan(
     if has_server_report(options) {
         graph.0.route_refs = true;
         graph.0.server_routes = true;
+        graph.0.imports = true;
         no_mistakes::server_routes::configure_fact_context(
             &mut graph.1,
             traversal.root(),

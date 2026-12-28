@@ -42,6 +42,7 @@ fn with_prepared_flow_in(
     let config = crate::codebase::ts_resolver::load_tsconfig(&root.join("tsconfig.json")).unwrap();
     let resolver = crate::codebase::ts_resolver::ImportResolver::new(&config);
     let inputs = GraphEdgeBuildInputs {
+        route_projection: Default::default(),
         root: &root, tsconfig: &config, tsconfig_catalog: None,
         plan: GraphBuildPlan { calls: true, ..Default::default() },
         workspace: None, graph_files: &graph_files, config_options: None,

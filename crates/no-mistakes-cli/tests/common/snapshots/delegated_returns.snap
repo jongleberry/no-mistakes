@@ -1,0 +1,442 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "delegated-returns": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/uses.mts",
+          "line": 38,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(filtered({ filter: remoteCall() })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 39,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(filtered({ filter: remoteArrow() })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 40,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(filtered({ filter: remoteAlias() })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 41,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(filtered({ filter: localCall() })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 42,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(filtered({ filter: localArrow() })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 43,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(filtered({ filter: localAlias() })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 44,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(filtered({ filter: renamedCall() })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 45,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(filtered({ filter: renamedArrow() })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 46,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(filtered({ filter: renamedAlias() })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 47,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(filtered({ filter: barrelCall() })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 48,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(filtered({ filter: barrelArrow() })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 49,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(filtered({ filter: barrelAlias() })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 50,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(filtered({ filter: defaultCall() })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 51,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(filtered({ filter: defaultArrow() })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 52,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(filtered({ filter: defaultAlias() })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 53,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(filtered({ filter: namespaceCall() })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 54,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(filtered({ filter: namespaceArrow() })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 55,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(filtered({ filter: namespaceAlias() })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 56,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(filtered({ filter: wrap(ACTIVE_LOCKED) })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 57,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(filtered({ filter: localWrap(ACTIVE_LOCKED) })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 58,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(filtered({ filter: wrap(defaultLock) })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 59,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(filtered({ filter: wrap(barrelLock) })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 60,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(filtered({ filter: wrap(fragments.ACTIVE_LOCKED) })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 61,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(filtered({ filter: wrap(remoteCall()) })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 62,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(filtered({ filter: mixed(false) })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 63,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(filtered({ filter: nested(false) })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 65,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(here({ filter: remoteCall() })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 66,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(here({ filter: remoteArrow() })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 67,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(here({ filter: remoteAlias() })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 68,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(here({ filter: localCall() })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 69,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(here({ filter: localArrow() })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 70,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(here({ filter: localAlias() })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 71,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(here({ filter: renamedCall() })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 72,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(here({ filter: renamedArrow() })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 73,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(here({ filter: renamedAlias() })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 74,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(here({ filter: barrelCall() })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 75,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(here({ filter: barrelArrow() })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 76,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(here({ filter: barrelAlias() })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 77,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(here({ filter: defaultCall() })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 78,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(here({ filter: defaultArrow() })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 79,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(here({ filter: defaultAlias() })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 80,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(here({ filter: namespaceCall() })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 81,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(here({ filter: namespaceArrow() })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 82,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(here({ filter: namespaceAlias() })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 83,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(here({ filter: wrap(ACTIVE_LOCKED) })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 84,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(here({ filter: localWrap(ACTIVE_LOCKED) })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 85,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(here({ filter: wrap(defaultLock) })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 86,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(here({ filter: wrap(barrelLock) })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 87,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(here({ filter: wrap(fragments.ACTIVE_LOCKED) })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 88,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(here({ filter: wrap(remoteCall()) })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 89,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(here({ filter: mixed(false) })); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 90,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(here({ filter: nested(false) })); // GAP",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-inventory"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

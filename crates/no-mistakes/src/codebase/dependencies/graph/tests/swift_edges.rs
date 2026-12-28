@@ -323,6 +323,7 @@ fn swift_http_edge_helper_covers_configured_route_lookup_without_matches() {
     let mut edges = Vec::new();
     collect_swift_http_edges(
         SwiftRouteDefInputs {
+            route_projection: Default::default(),
             root: &root,
             tsconfig: &tsconfig,
             tsconfig_catalog: None,
@@ -362,6 +363,7 @@ fn swift_http_edges_include_backend_route_defs() {
     let mut edges = Vec::new();
     collect_swift_http_edges(
         SwiftRouteDefInputs {
+            route_projection: Default::default(),
             root: &root,
             tsconfig: &tsconfig,
             tsconfig_catalog: None,

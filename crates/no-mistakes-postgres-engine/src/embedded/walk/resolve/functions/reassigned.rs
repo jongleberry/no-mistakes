@@ -33,7 +33,8 @@ pub(crate) struct ReassignedNames<'a> {
     pub(super) member_write: bool,
     pub(super) read_argument: bool,
     pub(super) awaited: bool,
-    pub(super) projections: u8,
+    pub(super) member_argument: bool,
+    pub(super) identifiers: u8,
     names: HashSet<&'a str>,
     shadowed_conversions: HashSet<&'a str>,
     param_stack: Vec<HashSet<&'a str>>,
@@ -106,13 +107,14 @@ impl<'a> Visit<'a> for ReassignedNames<'a> {
 
     fn visit_call_expression(&mut self, call: &super::CallExpression<'a>) {
         for expr in call.arguments.iter().filter_map(|arg| arg.as_expression()) {
-            if self.projections >= 2 || (self.member_write && self.read_argument) {
+            let candidate = self.member_argument || self.identifiers >= 2;
+            if candidate || (self.member_write && self.read_argument) {
                 break;
             }
             let expr = super::unwrap_ts_wrappers(expr);
             self.read_argument |= !expr.is_literal();
-            let projected = expr.is_identifier_reference() || expr.is_member_expression();
-            self.projections += u8::from(projected);
+            self.member_argument |= expr.is_member_expression();
+            self.identifiers += u8::from(expr.is_identifier_reference());
         }
         walk::walk_call_expression(self, call);
     }
@@ -182,12 +184,8 @@ impl<'a> Visit<'a> for ReassignedNames<'a> {
         walk::walk_for_statement_left(self, it);
     }
 
-    /// `build++`/`build--` writes through `UpdateExpression.argument`, a
-    /// `SimpleAssignmentTarget` — a separate node type from the
-    /// `AssignmentTarget` `visit_assignment_target` above already catches,
-    /// reached through its own visitor method.
-    /// Only the identifier form is a same-file-helper-name rebinding; a
-    /// member update changes a property, leaving the binding intact.
+    /// Updates use a SimpleAssignmentTarget. Only identifier updates
+    /// rebind a helper name. Member updates leave the binding intact.
     fn visit_update_expression(&mut self, it: &UpdateExpression<'a>) {
         if let SimpleAssignmentTarget::AssignmentTargetIdentifier(ident) = &it.argument {
             if self.records_name(ident.name.as_str()) {

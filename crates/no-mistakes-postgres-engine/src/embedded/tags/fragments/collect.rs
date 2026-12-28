@@ -74,6 +74,12 @@ struct Collector<'t> {
 }
 
 impl<'a> Visit<'a> for Collector<'_> {
+    fn enter_node(&mut self, kind: oxc_ast::AstKind<'a>) {
+        self.bindings.enter(kind);
+    }
+    fn leave_node(&mut self, kind: oxc_ast::AstKind<'a>) {
+        self.bindings.calls.leave(kind);
+    }
     fn visit_for_of_statement(&mut self, stmt: &oxc_ast::ast::ForOfStatement<'a>) {
         self.iteration(stmt);
         walk::walk_for_of_statement(self, stmt);
@@ -85,7 +91,6 @@ impl<'a> Visit<'a> for Collector<'_> {
     }
 
     fn visit_call_expression(&mut self, call: &oxc_ast::ast::CallExpression<'a>) {
-        self.bindings.note_arguments(call);
         self.bindings.append_operand(call, self.tags);
         walk::walk_call_expression(self, call);
     }

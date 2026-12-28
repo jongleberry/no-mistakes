@@ -5,6 +5,7 @@ use oxc_ast::ast::{
     Expression, IdentifierReference, ObjectExpression, ObjectPropertyKind, Program, Statement,
     VariableDeclaration, VariableDeclarationKind,
 };
+mod calls;
 mod evidence;
 mod plain;
 mod writes;
@@ -87,7 +88,7 @@ pub(in crate::embedded::tags) struct FragmentBindings {
     pub(super) related: FxHashSet<Binding>,
     pub(super) written_related: FxHashSet<Binding>,
     pub(super) non_plain_subtrees: results::WritePaths,
-    pub(super) call_arguments: Vec<(Key, u32)>,
+    pub(super) calls: calls::Calls,
     pub(super) opaque: FxHashSet<Key>,
     pub(super) sources: FxHashMap<Binding, Source>,
     pub(super) parameter_writes: FxHashMap<Binding, Vec<(String, Source)>>,

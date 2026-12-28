@@ -1,7 +1,9 @@
 //! A confirmed executor consumes SQL and returns data. Follow only a single
 //! projection back to that call, checking writes at each step along the path.
+use super::calls::ReadOrder;
 use super::{Binding, FragmentBindings, Key, Read};
 use crate::embedded::tags::SqlTagNames;
+use oxc_span::Span;
 
 impl FragmentBindings {
     // Preserve the full suffix while following aliases, including aliases of
@@ -50,7 +52,7 @@ impl FragmentBindings {
             };
             for (field, write) in writes {
                 if !write.plain {
-                    paths.record(receiver.clone().property(field), 0);
+                    paths.record(receiver.clone().property(field), None, 0);
                 }
             }
         }
@@ -61,52 +63,76 @@ impl FragmentBindings {
                 continue;
             }
             if let Some((_, receiver)) = self.result_path(key.clone()) {
-                paths.record(receiver, 0);
+                paths.record(receiver, None, 0);
             }
         }
-        for (key, end) in std::mem::take(&mut self.call_arguments) {
+        for (key, function, end) in std::mem::take(&mut self.calls.arguments) {
             if let Some((_, path)) = self.result_path(key) {
-                paths.record(path, end);
+                paths.record(path, function, end);
             }
         }
         self.non_plain_subtrees = paths;
     }
+}
 
-    pub(in crate::embedded::tags::fragments) fn note_arguments(
-        &mut self,
-        call: &oxc_ast::ast::CallExpression<'_>,
-    ) {
-        if self.awaited.is_empty() {
-            return;
+// Source order is meaningful only inside one function. With effects in two
+// functions at least one is unordered relative to any particular read.
+// Keep two distinct ends so a loop can exclude the call consuming this
+// argument and still see a later setter from the previous iteration.
+#[derive(Clone, Copy)]
+struct Effects {
+    function: Option<Span>,
+    first: u32,
+    second: u32,
+}
+
+impl Effects {
+    fn include(&mut self, function: Option<Span>, end: u32) {
+        if self.function != function {
+            self.first = 0;
+        } else if end < self.first {
+            self.second = self.first;
+            self.first = end;
+        } else if end != self.first {
+            self.second = self.second.min(end);
         }
-        for expr in call.arguments.iter().filter_map(|arg| arg.as_expression()) {
-            if let Some(read) = Read::of(expr).or_else(|| Read::base(expr)) {
-                if !read.called {
-                    self.call_arguments.push((self.key(&read), call.span.end));
-                }
-            }
+    }
+
+    fn reaches(self, read: &ReadOrder) -> bool {
+        if self.first == 0 || self.function != read.function {
+            return true;
         }
+        let end = if self.first == read.enclosing {
+            self.second
+        } else {
+            self.first
+        };
+        end <= read.limit
     }
 }
 
-// Direct writes apply throughout the analysis. A call cannot mutate its
-// arguments until they have been evaluated, so index its end offset.
 #[derive(Default)]
 pub(in crate::embedded::tags::fragments) struct WritePaths {
-    direct: crate::fx::FxHashMap<Binding, u32>,
-    subtree: crate::fx::FxHashMap<Binding, u32>,
+    direct: crate::fx::FxHashMap<Binding, Effects>,
+    subtree: crate::fx::FxHashMap<Binding, Effects>,
 }
 
 impl WritePaths {
-    fn record(&mut self, mut path: Binding, at: u32) {
-        let first = self.direct.entry(path.clone()).or_insert(at);
-        *first = (*first).min(at);
+    fn record(&mut self, mut path: Binding, function: Option<Span>, end: u32) {
+        let effect = Effects {
+            function,
+            first: end,
+            second: u32::MAX,
+        };
+        self.direct
+            .entry(path.clone())
+            .or_insert(effect)
+            .include(function, end);
         loop {
-            let first = self.subtree.entry(path.clone()).or_insert(u32::MAX);
-            if *first <= at {
-                break;
-            }
-            *first = at;
+            self.subtree
+                .entry(path.clone())
+                .or_insert(effect)
+                .include(function, end);
             let Binding::Property(parent, _) = path else {
                 break;
             };
@@ -114,13 +140,21 @@ impl WritePaths {
         }
     }
 
-    fn overlaps(&self, mut path: &Binding, position: u32) -> bool {
-        if self.subtree.get(path).is_some_and(|at| *at <= position) {
+    fn overlaps(&self, mut path: &Binding, read: &ReadOrder) -> bool {
+        if self
+            .subtree
+            .get(path)
+            .is_some_and(|effect| effect.reaches(read))
+        {
             return true;
         }
         while let Binding::Property(parent, _) = path {
             path = parent;
-            if self.direct.get(path).is_some_and(|at| *at <= position) {
+            if self
+                .direct
+                .get(path)
+                .is_some_and(|effect| effect.reaches(read))
+            {
                 return true;
             }
         }
@@ -146,10 +180,8 @@ impl SqlTagNames {
         if !results.contains(&id) {
             return None;
         }
-        if facts
-            .non_plain_subtrees
-            .overlaps(&path, read.root.span.start)
-        {
+        let order = facts.calls.order(read.root.span.start, id);
+        if facts.non_plain_subtrees.overlaps(&path, &order) {
             return Some(false);
         }
         (!facts.written.is_empty()).then_some(true)

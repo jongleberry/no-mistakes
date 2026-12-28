@@ -103,3 +103,109 @@ export async function parentAfterCall(mutate) {
   mutate(row.options.settings)
   await query(helper(row.options)) // GAP
 }
+
+export async function straightAfter() {
+  const row = await query(selectRow())
+  await query(helper(row.options)) // CLEAN
+  setLock(row.options)
+}
+
+export async function loopAfter(again) {
+  const row = await query(selectRow())
+  while (again()) {
+    await query(helper(row.options)) // GAP
+    setLock(row.options)
+  }
+}
+
+export async function loopBefore(again) {
+  const row = await query(selectRow())
+  while (again()) {
+    setLock(row.options)
+    await query(helper(row.options)) // GAP
+  }
+}
+
+export async function deferredRead() {
+  const row = await query(selectRow())
+  async function read() {
+    await query(helper(row.options)) // GAP
+  }
+  setLock(row.options)
+  await read()
+}
+
+export async function deferredWrite() {
+  const row = await query(selectRow())
+  write()
+  await query(helper(row.options)) // GAP
+  function write() {
+    setLock(row.options)
+  }
+}
+
+export async function capturedBefore() {
+  const row = await query(selectRow())
+  setLock(row.options)
+  const read = async () => {
+    await query(helper(row.options)) // GAP
+  }
+  await read()
+}
+
+export async function wrappedObject(mutate) {
+  const row = await query(selectRow())
+  mutate({ target: row.options })
+  await query(helper(row.options)) // GAP
+}
+
+export async function wrappedArray(mutate) {
+  const row = await query(selectRow())
+  mutate([row.options])
+  await query(helper(row.options)) // GAP
+}
+
+export async function choice(mutate, flag) {
+  const row = await query(selectRow())
+  mutate(flag ? row.options : {})
+  await query(helper(row.options)) // GAP
+}
+
+export async function method() {
+  const row = await query(selectRow())
+  row.options.apply()
+  await query(helper(row.options)) // GAP
+}
+
+export async function constructor(X) {
+  const row = await query(selectRow())
+  new X(row.options)
+  await query(helper(row.options)) // GAP
+}
+
+export async function loopSibling(again) {
+  const row = await query(selectRow())
+  while (again()) {
+    await query(helper(row.id)) // CLEAN
+    setLock(row.options)
+  }
+}
+
+export async function repeatedClosure() {
+  const row = await query(selectRow())
+  const step = async () => {
+    await query(helper(row.options)) // GAP
+    setLock(row.options)
+  }
+  await step()
+  await step()
+}
+
+export async function deferredAncestor() {
+  const row = await query(selectRow())
+  const read = async () => {
+    await query(helper(row.options)) // GAP
+  }
+  setRowLock(row)
+  await read()
+}

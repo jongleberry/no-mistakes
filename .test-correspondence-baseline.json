@@ -78,7 +78,6 @@
     {"file":"crates/no-mistakes-cli/src/registration/testing/live_scan/registry_coverage_resolver_tests.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes-cli/src/registration/testing/live_scan/registry_coverage_tests.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes-cli/src/registration/testing/live_scan/subprocess/place_tests.rs","check":"test-subject","target":"crates/no-mistakes-cli/src/registration/testing/live_scan/subprocess/place.rs"},
-    {"file":"crates/no-mistakes-cli/src/registration/testing/live_scan/tests.rs","check":"test-subject","target":"crates/no-mistakes-cli/src/registration/testing/live_scan.rs"},
     {"file":"crates/no-mistakes-cli/src/registration/testing/live_scan/tests/scan_origin.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes-invocation/src/invocation/deadline/expiry_reference_tests.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes-invocation/src/invocation/deadline/tests/cli.rs","check":"test-location","target":null},

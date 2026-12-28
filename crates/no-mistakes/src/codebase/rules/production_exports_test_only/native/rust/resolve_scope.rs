@@ -34,8 +34,7 @@ pub(super) type GlobLevel = Vec<(bool, bool, ModuleExports)>;
 pub(super) struct FileScopes {
     pub(super) prod_explicit: NsScopedMap,
     pub(super) test_explicit: NsScopedMap,
-    /// `(mod_path, scope, name) -> has_unconditional_external_use`.
-    pub(super) prod_external_uses: ScopedMap<bool>,
+    pub(super) prod_external_uses: ScopedMap<super::resolve_modules::External>,
     pub(super) external_uses: ScopedMap<bool>,
     pub(super) unresolved_globs: HashSet<(Vec<String>, Vec<usize>)>,
     pub(super) prod_mod_aliases: ScopedMap<Vec<ModKey>>,
@@ -113,7 +112,7 @@ impl FileScopes {
                 push_ns_binding(map, (&u.mod_path, &u.scope, &local), RustNs::TYPE, entry);
             }
             if !resolved_any {
-                scopes.record_external((u.mod_path.clone(), u.scope.clone(), local), is_test, conditional);
+                scopes.record_external((u.mod_path.clone(), u.scope.clone(), local), is_test, conditional, &segments, u.line);
             }
         }
         scopes
@@ -137,8 +136,10 @@ impl FileScopes {
         }
     }
 
-    fn record_external(&mut self, key: (Vec<String>, Vec<usize>, String), is_test: bool, conditional: bool) {
-        if !is_test && !conditional { self.prod_external_uses.insert(key.clone(), true); }
+    fn record_external(&mut self, key: (Vec<String>, Vec<usize>, String), is_test: bool, conditional: bool, path: &[String], line: usize) {
+        if !is_test && !conditional {
+            if let Some(binding) = super::resolve_modules::external(path, line) { self.prod_external_uses.insert(key.clone(), binding); }
+        }
         *self.external_uses.entry(key).or_default() |= !conditional;
     }
 

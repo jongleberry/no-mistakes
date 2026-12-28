@@ -6,6 +6,7 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 pub(super) struct Consumed<'a> {
+    pub(super) uncertain: &'a HashSet<DeclKey>,
     pub(super) platform: &'a HashSet<DeclKey>,
     pub(super) prod: &'a HashSet<DeclKey>,
     pub(super) test: &'a HashSet<DeclKey>,
@@ -22,7 +23,8 @@ pub(super) fn findings(
 ) -> Vec<(PathBuf, usize, String)> {
     let mut used: HashSet<(&Path, usize, &str)> = HashSet::new();
     for (key, (file, decl)) in &idx.decls {
-        if consumed.platform.contains(key)
+        if consumed.uncertain.contains(key)
+            || consumed.platform.contains(key)
             || (ctx.options.ignore_exports_used_in_file && consumed.same_file.contains(key))
             || consumed.prod.contains(key)
             || is_affected_by_broken_crate(key, &decl.vis, ws, &idx.broken_crates)

@@ -1,5 +1,4 @@
-use super::super::run_all::run_all_with_session_options;
-use super::super::AnalysisOptions;
+use crate::test_support::registered::run_all_with_session_config;
 use git2::{IndexAddOption, Repository, Signature};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -33,7 +32,7 @@ fn run_observed(
     root: &Path,
     config: &str,
 ) -> (
-    super::super::CheckResults,
+    no_mistakes::check_runner::CheckResults,
     BTreeSet<String>,
     std::collections::BTreeMap<&'static str, u64>,
 ) {
@@ -42,16 +41,7 @@ fn run_observed(
         no_mistakes::codebase::analysis_session::AnalysisSession::new(Some(Arc::clone(&observer)));
     let results = {
         let _guard = no_mistakes::diagnostics::InvocationGuard::install(Arc::clone(&observer));
-        run_all_with_session_options(
-            &session,
-            root.to_path_buf(),
-            Some(root.join(config)),
-            None,
-            false,
-            false,
-            AnalysisOptions::default(),
-        )
-        .unwrap()
+        run_all_with_session_config(&session, root.to_path_buf(), Some(root.join(config))).unwrap()
     };
     let read_files = observer
         .source_read_snapshot()

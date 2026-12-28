@@ -6,6 +6,8 @@ use no_mistakes_rule_kernel::baseline::{
 };
 use serde::Deserialize;
 
+pub const TARGET: &str = "uncovered-lines";
+
 #[derive(Clone, Copy, Debug, Default, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Aggregate {

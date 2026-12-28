@@ -167,11 +167,6 @@
       "max": 21
     },
     {
-      "file": "crates/no-mistakes/src/codebase/rules/required_local_docs/doc_section.rs",
-      "symbol": "crates/no-mistakes/src/codebase/rules/test_no_dependency_pins.rs#6deb7d793fe8a246:7f0607d08ddcd077",
-      "max": 30
-    },
-    {
       "file": "crates/no-mistakes/src/codebase/rules/test_no_live_repository_scan/owned/env_query.rs",
       "symbol": "crates/no-mistakes/src/codebase/rules/test_no_live_repository_scan/owned/parameters.rs#e59ec0d7e2c1896c:8276ba8256ae4c67",
       "max": 28

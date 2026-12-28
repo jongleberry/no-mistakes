@@ -48,7 +48,7 @@ fn allow_audit_config() -> NoMistakesConfig {
 fn allow_audit_tracks_raw_findings_and_all_overlapping_entries() {
     let root = fixture("allow-audit");
     let files = vec![root.join("dirty.txt"), root.join("clean.txt")];
-    let sources = super::super::source_store_for_files(&files);
+    let sources = super::source_store_for_files(&files);
     let findings =
         check_with_files_and_sources(&root, &allow_audit_config(), &files, &sources).unwrap();
     let stale: Vec<_> = findings
@@ -64,7 +64,7 @@ fn allow_audit_tracks_raw_findings_and_all_overlapping_entries() {
 fn allow_audit_requires_the_full_application_universe() {
     let root = fixture("allow-audit");
     let inventory = vec![root.join("dirty.txt"), root.join("clean.txt")];
-    let sources = super::super::source_store_for_files(&inventory);
+    let sources = super::source_store_for_files(&inventory);
     let findings =
         check_with_files_and_sources(&root, &allow_audit_config(), &inventory[1..], &sources)
             .unwrap();
@@ -80,7 +80,7 @@ fn allow_audit_requires_the_full_application_universe() {
 fn allow_audit_is_silent_when_relevant_input_is_unreadable() {
     let root = fixture("allow-audit");
     let files = vec![root.join("missing.txt")];
-    let sources = super::super::source_store_for_files(&files);
+    let sources = super::source_store_for_files(&files);
     let findings =
         check_with_files_and_sources(&root, &allow_audit_config(), &files, &sources).unwrap();
     assert!(

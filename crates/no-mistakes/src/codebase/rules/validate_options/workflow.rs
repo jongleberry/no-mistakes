@@ -1,4 +1,4 @@
-use super::{decode, RuleValidator};
+use super::RuleValidator;
 use crate::codebase::rules;
 
 pub(super) const VALIDATORS: &[RuleValidator] = &[
@@ -72,10 +72,11 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         let options: rules::vitest_project_mapping::Options = rule.strict_rule_options()?;
         explicit_projects(options.explicit_projects_only, rule, context)
     }),
-    (
-        rules::vitest_test_correspondence::RULE_ID,
-        decode::<rules::vitest_test_correspondence::Options>,
-    ),
+    (rules::vitest_test_correspondence::RULE_ID, |rule, _| {
+        (rules::rule_set::testing()
+            .vitest_test_correspondence
+            .validate)(rule)
+    }),
 ];
 
 use super::ValidationContext;

@@ -8,6 +8,10 @@ pub fn first_rule_line(root: &Path, cfg: &NoMistakesConfig, sources: &SourceStor
         .rule_line()
 }
 
+pub fn prefix_globs(root: &Path, base: &Path, patterns: &[String]) -> Vec<String> {
+    crate::integration_tests::project_config::prefix_globs(root, base, patterns)
+}
+
 pub fn suppress(root: &Path, findings: &mut Vec<RuleFinding>, sources: &SourceStore) {
     rules::suppress_rule_findings_with_sources(root, findings, sources);
 }
@@ -87,5 +91,38 @@ pub fn route_diagnostics(
 ) -> Result<no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics> {
     rules::server_route_client_boundary::diagnostics_with_facts_for_aggregate_and_session(
         root, config, facts, sources, None, defer, None,
+    )
+}
+
+pub fn run_all_with_session(
+    session: &std::sync::Arc<crate::codebase::analysis_session::AnalysisSession>,
+    root: PathBuf,
+) -> Result<crate::check_runner::CheckResults> {
+    crate::check_runner::run_all::run_all_with_session_options(
+        session,
+        root,
+        None,
+        None,
+        false,
+        false,
+        crate::check_runner::AnalysisOptions::default(),
+    )
+}
+
+pub fn prepare_default_with_session(
+    session: &crate::codebase::analysis_session::AnalysisSession,
+    root: &Path,
+) -> Result<crate::check_runner::prepared::PreparedCheckInputs> {
+    crate::check_runner::prepared::prepare_with_session(
+        session,
+        root,
+        None,
+        None,
+        None,
+        &crate::codebase::rules::rule_selectors::RuleSelection::default(),
+        crate::check_runner::prepared::PrepareFlags {
+            deadlines: false,
+            allow_shrink_base: None,
+        },
     )
 }

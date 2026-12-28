@@ -73,7 +73,7 @@ fn prepared_vitest_catalog_matches_standalone_project_loading() {
     let tsconfig_catalog =
         crate::codebase::ts_resolver::TsConfigCatalog::forced(&root, tsconfig, None);
     let catalog =
-        super::super::prepare_vitest_project_catalog(&root, &config, &snapshot, &tsconfig_catalog);
+        super::prepare_vitest_project_catalog(&root, &config, &snapshot, &tsconfig_catalog);
 
     let standalone = check_with_files(&root, &config, &files).unwrap();
     let prepared = check_with_files_and_catalog(
@@ -242,7 +242,7 @@ exclude: [./src/unmapped.spec.ts]
 #[test]
 fn configured_project_globs_escape_literal_config_roots() {
     let root = fixture_root("fixture");
-    let include = crate::integration_tests::project_config::prefix_globs(
+    let include = no_mistakes_core::test_support::registered::prefix_globs(
         &root,
         &root.join("packages/[tenant]"),
         &["src/**/*.test.ts".to_string()],

@@ -9,7 +9,9 @@ use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use std::collections::BTreeSet;
 use std::sync::OnceLock;
 mod actions;
+mod testing;
 pub use actions::*;
+pub use testing::*;
 
 /// A rule that reads the prepared dependency graph.
 pub struct GraphRule {
@@ -19,6 +21,7 @@ pub struct GraphRule {
 
 pub struct RuleSet {
     pub actions: &'static ActionsRules,
+    pub testing: &'static TestingRules,
     pub tsconfig_gate_coverage: &'static dyn TsconfigGateHooks,
     pub queue_no_enqueue_in_transaction: GraphRule,
     pub queue_rate_limit_error_delay: GraphRule,
@@ -38,6 +41,10 @@ pub(crate) fn installed() -> &'static RuleSet {
 
 pub(crate) fn actions() -> &'static ActionsRules {
     installed().actions
+}
+
+pub(crate) fn testing() -> &'static TestingRules {
+    installed().testing
 }
 
 /// Dispatch through the installed adapter with the caller's prepared sources.

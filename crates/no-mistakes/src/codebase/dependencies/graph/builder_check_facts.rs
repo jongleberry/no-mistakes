@@ -20,14 +20,15 @@ pub(crate) struct PreparedCheckFactGraphBuildRequest<'a> {
     pub(crate) prepared: &'a PreparedGraphConfig,
 }
 
-pub(crate) struct CompleteCheckFactGraphBuildRequest<'a> {
-    pub(crate) root: &'a Path,
-    pub(crate) tsconfig: &'a TsConfig,
-    pub(crate) tsconfig_catalog: &'a crate::codebase::ts_resolver::TsConfigCatalog,
-    pub(crate) plan: GraphBuildPlan,
-    pub(crate) files: Vec<PathBuf>,
-    pub(crate) config_path: Option<&'a Path>,
-    pub(crate) facts: &'a crate::codebase::check_facts::CheckFactMap,
+#[doc(hidden)]
+pub struct CompleteCheckFactGraphBuildRequest<'a> {
+    pub root: &'a Path,
+    pub tsconfig: &'a TsConfig,
+    pub tsconfig_catalog: &'a crate::codebase::ts_resolver::TsConfigCatalog,
+    pub plan: GraphBuildPlan,
+    pub files: Vec<PathBuf>,
+    pub config_path: Option<&'a Path>,
+    pub facts: &'a crate::codebase::check_facts::CheckFactMap,
 }
 
 impl DepGraph {
@@ -116,7 +117,8 @@ impl DepGraph {
         )
     }
 
-    pub(crate) fn build_with_complete_check_facts_and_session(
+    #[doc(hidden)]
+    pub fn build_with_complete_check_facts_and_session(
         request: CompleteCheckFactGraphBuildRequest<'_>,
         session: std::sync::Arc<crate::codebase::analysis_session::AnalysisSession>,
     ) -> Result<Self> {

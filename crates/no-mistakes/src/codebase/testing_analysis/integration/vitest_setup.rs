@@ -1,15 +1,17 @@
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
-pub(crate) use crate::codebase::dependencies::graph::VitestSetupField;
+#[doc(hidden)]
+pub use crate::codebase::dependencies::graph::VitestSetupField;
 
 /// A single statically declared (or conservatively dynamic) Vitest setup
 /// dependency. `specifier` is absent only for a dynamic expression; a literal
 /// with no `resolved_path` is an unresolved candidate and must remain visible
 /// to impact planning.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub(crate) struct VitestSetupDependency {
-    pub(crate) field: VitestSetupField,
+#[doc(hidden)]
+pub struct VitestSetupDependency {
+    pub field: VitestSetupField,
     pub(crate) specifier: Option<String>,
     pub(crate) dynamic_expression: Option<String>,
     /// An imported setup helper could not resolve through the preliminary
@@ -23,8 +25,8 @@ pub(crate) struct VitestSetupDependency {
     /// A readable static config `extends` target. This preserves its resolved
     /// path and candidates for owner-scoped config-change planning without
     /// creating a synthetic setup edge.
-    pub(crate) config_extends_provenance: bool,
-    pub(crate) resolved_path: Option<PathBuf>,
+    pub config_extends_provenance: bool,
+    pub resolved_path: Option<PathBuf>,
     /// Effective Vitest project root used to resolve a relative setup
     /// specifier. This deliberately differs from `declaration_path` for
     /// imported config objects and projects with an explicit `root`.

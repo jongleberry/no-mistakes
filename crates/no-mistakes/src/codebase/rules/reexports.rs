@@ -86,10 +86,9 @@ pub(crate) use super::postgres_findings::{LocatedRuleFinding, PostgresFindings};
 pub(crate) use super::prepared_facts::*;
 pub(crate) use super::rule_context::PreparedRuleContext;
 pub(crate) use super::selected_files::*;
-pub(crate) use super::target_roots::{
-    file_allowed_by_roots_and_skip, skip_dir_set, target_project_root, target_roots,
-    target_roots_with_inferred,
-};
+#[doc(hidden)]
+pub use super::target_roots::{file_allowed_by_roots_and_skip, skip_dir_set, target_roots};
+pub(crate) use super::target_roots::{target_project_root, target_roots_with_inferred};
 pub(crate) use super::variant_findings::{index_sql_variants, VariantFindingDedup};
 pub(crate) use super::{
     catalog_rule::run_catalog_rule,

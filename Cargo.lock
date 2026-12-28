@@ -1611,6 +1611,7 @@ dependencies = [
  "clap",
  "codspeed-criterion-compat",
  "ctor",
+ "dashmap",
  "git2",
  "ignore",
  "insta",

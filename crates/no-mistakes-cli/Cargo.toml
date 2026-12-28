@@ -44,6 +44,7 @@ no-mistakes-rules-tsconfig-gate.workspace = true
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }
 ctor = { version = "1.0.6", default-features = false }
+dashmap = "6.2.1"
 rayon = "1.10"
 
 [target.'cfg(unix)'.dev-dependencies]

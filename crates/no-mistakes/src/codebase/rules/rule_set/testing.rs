@@ -15,6 +15,7 @@ pub struct TestingRules {
     pub test_no_dependency_pins: TestNoDependencyPinsRule,
     pub test_no_duplicate_bodies: TestNoDuplicateBodiesRule,
     pub test_no_skips: TestNoSkipsRule,
+    pub test_no_unmocked_dynamic_imports: TestNoUnmockedDynamicImportsRule,
     pub test_reliability: TestReliabilityRule,
     pub vitest_ci_path_coverage: VitestCiPathCoverageRule,
     pub vitest_project_mapping: VitestProjectMappingRule,
@@ -53,6 +54,14 @@ pub struct TestNoDuplicateBodiesRule {
 
 pub struct TestNoSkipsRule {
     pub diagnostics_prepared: TestNoSkipsCheck,
+}
+
+#[derive(Clone, Copy)]
+pub struct TestNoUnmockedDynamicImportsRule {
+    pub check_standalone: DynamicImportsStandaloneCheck,
+    pub check_with_facts: DynamicImportsWithFactsCheck,
+    pub check_with_prepared_facts: DynamicImportsWithPreparedFactsCheck,
+    pub check_prepared_graph: DynamicImportsPreparedGraphCheck,
 }
 
 pub struct TestReliabilityRule {

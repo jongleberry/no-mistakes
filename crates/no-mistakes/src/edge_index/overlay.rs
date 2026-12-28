@@ -97,7 +97,8 @@ fn seed_from<Node: Clone, Kind: Clone>(
 }
 
 /// Borrowed traversal view combining the base CSR index with an optional setup overlay.
-pub(crate) struct TraversalEdges<'a, Node, Kind> {
+#[doc(hidden)]
+pub struct TraversalEdges<'a, Node, Kind> {
     base: &'a EdgeIndex<Node, Kind>,
     overlay: Option<&'a SetupEdgeOverlay<Node, Kind>>,
     forward: bool,
@@ -142,7 +143,8 @@ where
         }
     }
 
-    pub(crate) fn forward_neighbors(&self, node: &Node) -> Option<EdgeNeighbors<'a, Node, Kind>> {
+    #[doc(hidden)]
+    pub fn forward_neighbors(&self, node: &Node) -> Option<EdgeNeighbors<'a, Node, Kind>> {
         if let Some(list) = self.overlay.and_then(|o| o.forward_overrides.get(node)) {
             return Some(EdgeNeighbors::from_slice(list));
         }

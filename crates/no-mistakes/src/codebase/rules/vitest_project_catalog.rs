@@ -27,7 +27,8 @@ pub struct PreparedVitestProjectCatalog {
 pub const UNRESOLVED_VITEST_PROJECTS: &str = "Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.";
 
 /// Report configs a rule could not read, next to the findings it could prove.
-pub(crate) fn record_unresolved_vitest_projects(
+#[doc(hidden)]
+pub fn record_unresolved_vitest_projects(
     session: &AnalysisSession,
     consumer: &str,
     unresolved: &BTreeMap<PathBuf, u32>,

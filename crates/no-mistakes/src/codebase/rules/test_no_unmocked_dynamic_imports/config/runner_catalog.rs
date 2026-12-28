@@ -23,7 +23,7 @@ pub(crate) fn jest_config_paths(
     .collect()
 }
 
-pub(super) fn config_files(
+pub fn config_files(
     root: &Path,
     config: &NoMistakesConfig,
     visible: &[PathBuf],

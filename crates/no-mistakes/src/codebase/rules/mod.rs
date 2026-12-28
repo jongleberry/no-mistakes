@@ -20,7 +20,8 @@ mod graph_source_prerequisites;
 pub mod host;
 mod ids;
 mod lexical_mask;
-mod runtime_aliases;
+#[doc(hidden)]
+pub mod runtime_aliases;
 pub(crate) use lexical_mask::{csharp_code_mask, swift_code_mask, swift_declaration_mask};
 pub mod entry_messages;
 mod manifest_analysis;
@@ -39,7 +40,8 @@ pub mod rule_selectors;
 #[doc(hidden)]
 pub mod rule_set;
 pub mod rule_skills;
-mod run;
+#[doc(hidden)]
+pub mod run;
 #[cfg(feature = "test-support")]
 pub(crate) use run::graph_rule_findings_with_session;
 mod runner_project_catalog;
@@ -49,12 +51,14 @@ mod sort_findings;
 mod source_access;
 mod sql_glob_rules;
 mod standalone_migration;
-mod suppression;
+#[doc(hidden)]
+pub mod suppression;
 pub(crate) mod target_roots;
 mod target_warnings;
 mod validate_options;
 mod variant_findings;
-mod vitest_project_catalog;
+#[doc(hidden)]
+pub mod vitest_project_catalog;
 
 include!("mod_docs.rs");
 include!("mod_github_actions.rs");

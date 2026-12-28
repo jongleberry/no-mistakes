@@ -1,0 +1,131 @@
+use super::discovery::{
+    build_globset, build_regexes, extract_property_strings, extract_test_property_strings,
+    extract_test_regexes, ConfigFile,
+};
+use super::rule_targets::PreparedTargets;
+use anyhow::Result;
+use std::path::Path;
+
+pub use no_mistakes_core::codebase::testing_analysis::runner_filter::TestFilter;
+
+/// The test files that this rule checks. `candidates` holds the matchers of the
+/// prepared runner projects. With `default_names`, a test with a default name is checked
+/// when no config in `config_files` has a matcher.
+pub(super) fn rule_filter(
+    root: &Path,
+    config_files: &[ConfigFile],
+    sources: Option<&no_mistakes_core::codebase::ts_source::SourceStore>,
+    targets: &PreparedTargets,
+    candidates: Vec<TestFilter>,
+    default_names: bool,
+) -> Result<TestFilter> {
+    let targeted = !targets.includes.is_empty() || !targets.executions.is_empty();
+    if targeted && targets.project_scope.is_empty() {
+        return test_filter_with_targets(root, config_files, sources, targets, default_names);
+    }
+    let mut untargeted = PreparedTargets::default();
+    untargeted.written.clone_from(&targets.written);
+    untargeted.excludes.clone_from(&targets.excludes);
+    let runner = test_filter_with_targets(root, config_files, sources, &untargeted, default_names)?;
+    let mut filters = candidates;
+    if targets.project_scope.is_empty() {
+        filters.push(runner);
+        return TestFilter::union(filters, &targets.excludes);
+    }
+    // A test can belong to a runner whose matcher the raw configs do not show,
+    // so a project also keeps the files with a default test name.
+    let named = no_mistakes_core::codebase::dependencies::VITEST_JEST_TEST_GLOBS;
+    filters.push(TestFilter {
+        include: build_globset(&named.iter().map(ToString::to_string).collect::<Vec<_>>())?,
+        ..runner.clone()
+    });
+    filters.push(runner);
+    let mut scoped = TestFilter::union(filters, &targets.excludes)?;
+    scoped.required = Some(build_globset(&targets.project_scope)?);
+    if !targeted {
+        return Ok(scoped);
+    }
+    let selected = test_filter_with_targets(root, config_files, sources, targets, default_names)?;
+    TestFilter::union(vec![scoped, selected], &targets.excludes)
+}
+
+fn test_filter_with_targets(
+    root: &Path,
+    config_files: &[ConfigFile],
+    sources: Option<&no_mistakes_core::codebase::ts_source::SourceStore>,
+    targets: &PreparedTargets,
+    default_names: bool,
+) -> Result<TestFilter> {
+    let mut includes = targets.includes.clone();
+    let mut excludes = targets.excludes.clone();
+    let has_rule_target_includes = !includes.is_empty() || !targets.executions.is_empty();
+    let alternatives = targets
+        .executions
+        .iter()
+        .map(|execution| {
+            Ok(TestFilter {
+                alternatives: Vec::new(),
+                include: build_globset(&execution.include)?,
+                include_regex: Vec::new(),
+                exclude: build_globset(&execution.exclude)?,
+                required: (!execution.scope.is_empty())
+                    .then(|| build_globset(&execution.scope))
+                    .transpose()?,
+            })
+        })
+        .collect::<Result<Vec<_>>>()?;
+    let mut include_regex = Vec::new();
+    let mut config_includes = Vec::new();
+    if alternatives.is_empty() {
+        config_includes.clone_from(&targets.written.include);
+        excludes.extend_from_slice(&targets.written.exclude);
+    }
+    // Selected runner projects already carry their effective include/exclude
+    // pairs. Re-reading raw config exclusions here would let one project veto
+    // a test executed by another project in the same config file.
+    for config_file in config_files.iter().filter(|_| alternatives.is_empty()) {
+        let source = match sources {
+            Some(sources) => no_mistakes_rule_kernel::source_access::read_language_source(
+                sources,
+                &config_file.path,
+            )
+            .ok_or_else(|| anyhow::anyhow!("failed to read {}", config_file.path.display()))?
+            .to_string(),
+            None => std::fs::read_to_string(&config_file.path)?,
+        };
+        let base = config_file.path.parent().unwrap_or(root);
+        config_includes.extend(super::normalize_matcher_patterns(
+            root,
+            base,
+            extract_test_property_strings(&source, "include"),
+        ));
+        config_includes.extend(super::normalize_matcher_patterns(
+            root,
+            base,
+            extract_property_strings(&source, "testMatch"),
+        ));
+        include_regex.extend(extract_test_regexes(&source));
+        excludes.extend(super::normalize_matcher_patterns(
+            root,
+            base,
+            extract_test_property_strings(&source, "exclude"),
+        ));
+    }
+    if has_rule_target_includes {
+        include_regex.clear();
+    } else if !config_includes.is_empty() || !include_regex.is_empty() {
+        includes = config_includes;
+    } else if default_names {
+        includes = no_mistakes_core::codebase::dependencies::VITEST_JEST_TEST_GLOBS
+            .iter()
+            .map(|s| (*s).to_string())
+            .collect();
+    }
+    Ok(TestFilter {
+        alternatives,
+        include: build_globset(&includes)?,
+        include_regex: build_regexes(&include_regex)?,
+        exclude: build_globset(&excludes)?,
+        required: None,
+    })
+}

@@ -1,8 +1,9 @@
 /// A lazy projection of the canonical index, shared by test rules. Like the
 /// Vitest setup overlay it indexes both directions and borrows untouched rows.
-pub(crate) struct TestRuntimeEdges {
-    pub(crate) uncertain: FxHashSet<PathBuf>,
-    pub(crate) uncertain_helpers: FxHashSet<PathBuf>,
+#[doc(hidden)]
+pub struct TestRuntimeEdges {
+    pub uncertain: FxHashSet<PathBuf>,
+    pub uncertain_helpers: FxHashSet<PathBuf>,
     // Importer and spelling identify the loaded export even when paths converge.
     call_entries: FxHashMap<PathBuf, FxHashMap<String, FileNode>>,
     // Direct import() checks start at the loaded entry. A missing value records
@@ -32,7 +33,8 @@ impl DepGraph {
         entries
     }
 
-    pub(crate) fn test_runtime_overlay(&self) -> &TestRuntimeEdges {
+    #[doc(hidden)]
+    pub fn test_runtime_overlay(&self) -> &TestRuntimeEdges {
         self.test_runtime
             .get_or_init(|| self.project_test_runtime(|_, _, _| Some(true)))
     }
@@ -121,7 +123,8 @@ impl DepGraph {
         }
     }
 
-    pub(crate) fn test_runtime_edges<'a>(
+    #[doc(hidden)]
+    pub fn test_runtime_edges<'a>(
         &'a self,
         projection: Option<&'a TestRuntimeEdges>,
     ) -> crate::edge_index::TraversalEdges<'a, NodeId, EdgeKind> {
@@ -135,7 +138,8 @@ impl DepGraph {
         )
     }
 
-    pub(crate) fn test_runtime_deps(
+    #[doc(hidden)]
+    pub fn test_runtime_deps(
         &self,
         projection: Option<&TestRuntimeEdges>,
         roots: &[NodeId],
@@ -155,12 +159,14 @@ impl DepGraph {
 }
 
 impl TestRuntimeEdges {
-    pub(crate) fn dynamic_entry(&self, file: &Path, name: &str) -> Option<&Option<FileNode>> {
+    #[doc(hidden)]
+    pub fn dynamic_entry(&self, file: &Path, name: &str) -> Option<&Option<FileNode>> {
         self.dynamic.get(file)?.get(name)
     }
 
     // Two load specifiers can share a TypeScript target but execute different files.
-    pub(crate) fn entries_for<'a>(
+    #[doc(hidden)]
+    pub fn entries_for<'a>(
         &'a self,
         source: &Path,
         specifier: &'a str,

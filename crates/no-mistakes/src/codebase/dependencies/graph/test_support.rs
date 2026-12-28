@@ -1,5 +1,4 @@
 use super::*;
-use std::collections::HashMap;
 use std::path::PathBuf;
 pub(crate) fn merge_import_target(
     map: &mut ImportTargetMap,
@@ -23,27 +22,7 @@ pub(super) use edge_maps::add_queue_edges;
 use edge_maps::edge_index_from_test_maps;
 pub(super) use playwright::{collect_playwright_route_edges, run_playwright_selector_analysis};
 
-/// Construct a graph directly from pre-built maps for tests.
-pub(crate) fn from_raw_maps(
-    root: PathBuf,
-    forward: HashMap<PathBuf, Vec<PathBuf>>,
-    reverse: HashMap<PathBuf, Vec<PathBuf>>,
-) -> DepGraph {
-    from_typed_maps(root, import_edges(forward), import_edges(reverse))
-}
-
-fn import_edges(paths: HashMap<PathBuf, Vec<PathBuf>>) -> EdgeMap {
-    paths
-        .into_iter()
-        .map(|(file, targets)| {
-            let imports = targets
-                .into_iter()
-                .map(|target| (NodeId::file(target), EdgeKind::Import))
-                .collect();
-            (NodeId::file(file), imports)
-        })
-        .collect()
-}
+pub(crate) use super::from_raw_maps;
 
 /// Construct a graph directly from typed edge maps for tests that need non-File nodes.
 pub(crate) fn from_typed_maps(root: PathBuf, forward: EdgeMap, reverse: EdgeMap) -> DepGraph {

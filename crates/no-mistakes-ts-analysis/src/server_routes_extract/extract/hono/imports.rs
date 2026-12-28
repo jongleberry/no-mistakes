@@ -1,4 +1,5 @@
 use super::super::helpers::{const_string, module_export_name};
+use super::builders::{lookup, Callable};
 use super::{HonoState, ServerRouteVisitor};
 use crate::server_routes_extract::model::HonoExport;
 use oxc_ast::ast::{
@@ -135,16 +136,19 @@ impl ServerRouteVisitor<'_> {
         &mut self,
         decl: &ExportDefaultDeclarationKind<'_>,
     ) {
+        let constants = lookup(Some(&self.const_strings.constants));
         let value = match decl {
             ExportDefaultDeclarationKind::FunctionDeclaration(function) => {
                 self.hono.default_function = function.id.as_ref().map(|id| id.name.to_string());
-                HonoExport::from_function(function)
+                Callable::function(function, &constants).export()
             }
             _ => match decl.as_expression().map(Expression::get_inner_expression) {
                 Some(Expression::FunctionExpression(function)) => {
-                    HonoExport::from_function(function)
+                    Callable::function(function, &constants).export()
                 }
-                Some(Expression::ArrowFunctionExpression(arrow)) => HonoExport::from_arrow(arrow),
+                Some(Expression::ArrowFunctionExpression(arrow)) => {
+                    Callable::arrow(arrow, &constants).export()
+                }
                 _ => {
                     let Some(path) = decl.as_expression().and_then(const_string) else {
                         return;

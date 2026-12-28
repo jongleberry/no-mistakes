@@ -30,6 +30,13 @@ fn declaration<'a>(statement: &'a Statement<'a>) -> Option<&'a Declaration<'a>> 
 pub(in crate::server_routes_extract::extract) fn hoisted<'a>(
     statement: &'a Statement<'a>,
 ) -> Option<&'a Function<'a>> {
+    if let Statement::ExportDefaultDeclaration(export) = statement {
+        if let oxc_ast::ast::ExportDefaultDeclarationKind::FunctionDeclaration(function) =
+            &export.declaration
+        {
+            return Some(function);
+        }
+    }
     match declaration(statement)? {
         Declaration::FunctionDeclaration(function) => Some(function),
         _ => None,
@@ -143,11 +150,5 @@ impl HonoExport {
         function: &Function<'_>,
     ) -> Self {
         Callable::function(function, &lookup(None)).export()
-    }
-
-    pub(in crate::server_routes_extract::extract) fn from_arrow(
-        arrow: &ArrowFunctionExpression<'_>,
-    ) -> Self {
-        Callable::arrow(arrow, &lookup(None)).export()
     }
 }

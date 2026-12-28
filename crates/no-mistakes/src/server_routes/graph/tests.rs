@@ -477,3 +477,21 @@ fn inline_commonjs_router_warns_without_guessing_an_unknown_target() {
         assert_eq!(filtered.routes[0].route, "/bolts");
     }
 }
+
+#[test]
+fn hono_default_builders_use_module_bindings() {
+    let root = fixture("hono-default-builders");
+    let report = analyze_project(&root, None, &[]).unwrap();
+    let routes: Vec<_> = report
+        .routes
+        .iter()
+        .map(|r| (r.line, r.route.as_str()))
+        .collect();
+    assert_eq!(routes, [(8, "/users"), (9, "/control")]);
+    assert_eq!(report.diagnostics.len(), 1);
+    assert_eq!(report.diagnostics[0].line, 7);
+    assert_eq!(
+        report.diagnostics[0].message,
+        "Cannot resolve Hono route path"
+    );
+}

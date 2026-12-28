@@ -1,6 +1,6 @@
-use super::{conditional, merge_path, safety};
 use super::super::flow::Flow;
 use super::super::{Reader, Scope};
+use super::{conditional, merge_path, safety};
 use ruff_python_ast::{ExceptHandler, StmtIf, StmtMatch, StmtTry, StmtWhile};
 use ruff_text_size::{Ranged, TextSize};
 
@@ -125,11 +125,14 @@ impl<'a> Scope<'a, '_> {
     ) {
         let entry = flow.clone();
         let mut joined = None;
+        let imports = reader.imports.clone();
+        let mut exits = None;
         let mut exhaustive = false;
         for case in &branch.cases {
             if exhaustive {
                 break;
             }
+            reader.imports.clone_from(&imports);
             let mut case_flow = entry.clone();
             self.scan(
                 reader,
@@ -137,10 +140,17 @@ impl<'a> Scope<'a, '_> {
                 conditional(&case.body, guard),
                 &mut case_flow,
             );
+            if let Some(agreed) = &mut exits {
+                super::super::super::marks::merge(agreed, &reader.imports);
+            } else {
+                exits = Some(reader.imports.clone());
+            }
             merge_path(&mut joined, case_flow);
             exhaustive = case.guard.is_none() && case.pattern.is_irrefutable();
         }
+        reader.imports = exits.unwrap_or_default();
         if !exhaustive {
+            super::super::super::marks::merge(&mut reader.imports, &imports);
             if let Some(joined) = &mut joined {
                 joined.merge(&entry);
             } else {
@@ -151,5 +161,4 @@ impl<'a> Scope<'a, '_> {
             *flow = joined;
         }
     }
-
 }

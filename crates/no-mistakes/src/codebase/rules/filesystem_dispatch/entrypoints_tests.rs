@@ -1,5 +1,4 @@
 use crate::codebase::ts_source::VisiblePathSnapshot;
-use std::path::Path;
 
 #[test]
 fn partial_work_lists_do_not_audit_missing_paths_from_a_full_snapshot() {

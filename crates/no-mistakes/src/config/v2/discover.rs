@@ -83,7 +83,8 @@ pub fn load_v2_config_from_visible(
 ) -> Result<NoMistakesConfig> {
     load_v2_config_with_path_from_visible(root, cli_config, visible_paths).map(|(config, _)| config)
 }
-pub(crate) fn load_v2_config_with_path_from_visible(
+#[doc(hidden)]
+pub fn load_v2_config_with_path_from_visible(
     root: &Path,
     cli_config: Option<&Path>,
     visible_paths: &[PathBuf],

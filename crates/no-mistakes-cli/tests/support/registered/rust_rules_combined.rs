@@ -410,3 +410,66 @@ fn aggregate_reads_rust_sources_once_without_global_suppression_rereads() {
     assert_eq!(findings.len(), 3, "{findings:#?}");
     assert_eq!(sources.physical_read_count(), 1);
 }
+
+#[test]
+fn redirect_task_propagates_rule_and_other_filesystem_errors() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/nextjs-redirect-destinations/fixture/low-path-alias")
+        .canonicalize()
+        .unwrap();
+    let files = codebase::ts_source::walk_files(&root, &[]);
+    let snapshot = codebase::ts_source::VisiblePathSnapshot::from_paths(&root, &files);
+    let sources = snapshot.source_store_for(&root);
+    let catalog = codebase::ts_resolver::TsConfigCatalog::from_visible_and_sources(
+        &root,
+        std::slice::from_ref(&root),
+        &files,
+        &sources,
+    );
+    let session = codebase::analysis_session::AnalysisSession::disabled();
+    let resolver = codebase::rules::nextjs_redirect_destinations::PreparedConfigResolver::new(
+        &catalog, &files, &session,
+    );
+    for prepared_resolver in [None, Some(&resolver)] {
+        for deferred in [false, true] {
+            for (rule, options) in [
+                (
+                    codebase::rules::NEXTJS_REDIRECT_DESTINATIONS,
+                    "{ configPath: false }",
+                ),
+                (RUST_MAX_LINES_PER_FILE, "{ srcMax: wrong-type }"),
+            ] {
+                let mut config = config::v2::NoMistakesConfig::default();
+                config.rules.push(config::v2::schema::RuleDef {
+                    rule: rule.into(),
+                    scope: Some(config::v2::schema::RuleScope::Repository),
+                    options: serde_yaml::from_str(options).unwrap(),
+                    ..Default::default()
+                });
+                let result = no_mistakes_core::check_tasks::filesystem::run_filesystem_rules_check_with_facts(
+                    &root,
+                    &config,
+                    true,
+                    &files,
+                    codebase::rules::filesystem_dispatch::PreparedFilesystemRuleInputs {
+                        dependency_graph: None,
+                        session: None,
+                        snapshot: &snapshot,
+                        next_config_resolver: prepared_resolver,
+                        vitest_catalog: None,
+                        sources: std::sync::Arc::clone(&sources),
+                        workflow_documents: None,
+                        tsconfig_gate_project_inputs: None,
+                        config_path: None,
+                    },
+                    None,
+                    deferred,
+                );
+                let error = result
+                    .err()
+                    .expect("invalid options must propagate through the task");
+                assert!(error.to_string().contains(rule), "{error:#}");
+            }
+        }
+    }
+}

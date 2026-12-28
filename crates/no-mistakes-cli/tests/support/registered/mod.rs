@@ -2,7 +2,9 @@ mod agents_md_max_size;
 mod banned_paths;
 mod checkout_credentials;
 mod chunk_mapper_reliability;
+mod config_fragments;
 mod container_image_policy;
+mod core_analysis_traversal;
 mod correspondence_baseline;
 #[cfg(unix)]
 mod coverage_patch;

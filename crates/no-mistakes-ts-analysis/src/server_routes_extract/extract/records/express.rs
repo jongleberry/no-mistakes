@@ -30,6 +30,15 @@ impl ServerRouteVisitor<'_> {
         method: &str,
     ) -> bool {
         if let Some((owner, path)) = self.const_strings.saved_route(binding) {
+            // Explicit paths still use the saved binding's own prefixes.
+            // Only handler registrations inherit the owner's route directly.
+            if call
+                .arguments
+                .first()
+                .is_some_and(|arg| self.literal_arg(arg).is_some())
+            {
+                return false;
+            }
             if let Some(path) = path {
                 self.push_route(call, &owner, method, &path);
             } else {

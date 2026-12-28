@@ -102,8 +102,11 @@ fn get_lookups_preserve_saved_route_handlers() {
     let arena = oxc_allocator::Allocator::default();
     let parsed = oxc_parser::Parser::new(&arena, &source, oxc_span::SourceType::ts()).parse();
     let facts = extract_program(&file, &source, &parsed.program);
-    assert!(facts
+    let books: Vec<_> = facts
         .routes
         .iter()
-        .any(|route| route.binding == "bookRoute" && route.method == "get"));
+        .filter(|route| route.raw_path == "/books/:id")
+        .map(|route| (route.binding.as_str(), route.method.as_str()))
+        .collect();
+    assert_eq!(books, [("expressApp", "get")]);
 }

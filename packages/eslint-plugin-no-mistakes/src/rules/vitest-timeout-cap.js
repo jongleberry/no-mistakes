@@ -145,6 +145,11 @@ module.exports = rule(
             check({ value: { kind: "unknown" }, origin: node }, "framework API carrier", max, node);
             continue;
           }
+          if (kind === "defaultTimeout") {
+            const [origin] = callArguments;
+            if (origin) check({ value: evaluate(origin), origin }, "timeout", max);
+            continue;
+          }
           if (kind === "runtime") {
             properties(
               evaluate(callArguments[0]),

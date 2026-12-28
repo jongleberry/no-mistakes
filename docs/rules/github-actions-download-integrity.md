@@ -29,8 +29,15 @@ the right side of `&&` or `||`. This also applies to a function defined on
 one of those paths. An `if` statement always evaluates its first condition,
 so `if exec >out; then :; fi` saves subsequent responses.
 
+Within a loop body or case arm, a later send after `exec >out` still writes
+to the file. In `cd d && exec >out && curl -d x URL`, reaching the curl also
+requires the redirect to have run. The destination becomes uncertain after
+the body or chain ends.
+
 An unquoted parameter in `exec $cmd >out` can disappear, leaving a redirect
-in the current shell. The rule treats that destination as uncertain. Quoting
+in the current shell. Adjacent parameters in `exec $a$b >out` and an empty
+command substitution in `exec $(printf '') >out` can do the same. The rule
+treats those destinations as uncertain. Quoting
 `"$cmd"` keeps the argument even when it is empty. A download still needs
 verification in either case.
 

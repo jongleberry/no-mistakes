@@ -81,6 +81,9 @@ pub(super) fn decode_into(
         }
         "command_substitution" => {
             let raw = split_leading_trivia(raw, quoting, word, &['$', '`']);
+            if quoting.is_none() {
+                word.quotes.substitution_bytes += raw.len();
+            }
             push_dynamic_expansion(word, raw, quoting, cmd_dynamic);
             walker.record_substitution_quoted(node, false, quoting == Some('"'));
         }

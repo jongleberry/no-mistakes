@@ -130,6 +130,9 @@ impl Scan<'_> {
             self.unterminated_substitution = true;
         } else if open == '(' && self.chars.get(body_start) != Some(&'(') {
             let body: String = self.chars[body_start..next - 1].iter().collect();
+            if self.quoting.is_none() {
+                self.word_quotes.substitution_bytes += self.word.len() - word_at;
+            }
             self.dollar_body(body_line, body_start, body);
         } else {
             self.record_inner(body_start, next, body_line);

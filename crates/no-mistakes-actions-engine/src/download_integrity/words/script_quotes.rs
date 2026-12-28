@@ -15,6 +15,8 @@ pub struct ScriptQuotes {
     /// An expansion between the script's own double quotes.
     inside: bool,
     outside: bool,
+    /// Bytes an unquoted command substitution may remove from this word.
+    pub(super) substitution_bytes: usize,
 }
 
 impl ScriptQuotes {

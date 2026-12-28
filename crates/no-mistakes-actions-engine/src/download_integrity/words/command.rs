@@ -12,7 +12,9 @@ pub struct Command {
     pub redirected_output: bool,
     /// Effect on subsequent commands in this shell, including uncertain calls.
     pub redirects_shell: Redirect,
-    pub(super) conditional: bool,
+    /// A conditional redirect is certain within its own branch.
+    pub definite_until: usize,
+    pub(super) conditional_end: Option<usize>,
     pub(super) restores_stdout: bool,
     /// The word scanner saw `&&`, `||`, `|` or `|&` after this command.
     pub joins_next: bool,
@@ -33,15 +35,7 @@ impl Redirect {
     pub(super) fn exec(words: &[Word]) -> Self {
         match words {
             [name] if name.text == "exec" => Self::Definite,
-            // An unquoted parameter can disappear entirely, as can quoted "$@".
-            [name, args @ ..]
-                if name.text == "exec"
-                    && args.iter().all(|arg| {
-                        matches!(arg.text.as_str(), "$@" | "${@}")
-                            || arg.expansion_may_split
-                                && arg.parameter_expansions.contains(&(0, arg.text.len()))
-                    }) =>
-            {
+            [name, args @ ..] if name.text == "exec" && args.iter().all(may_disappear) => {
                 Self::Possible
             }
             _ => Self::None,
@@ -73,4 +67,19 @@ impl Command {
         };
         self.restores_stdout = self.redirects_shell == Redirect::None;
     }
+}
+
+// Literal bytes or a quoted scalar keep at least one argument, even if
+// every unquoted substitution and parameter expands to nothing.
+fn may_disappear(word: &Word) -> bool {
+    matches!(word.text.as_str(), "$@" | "${@}")
+        || word.expansion_may_split
+            && word.quoted_expansion.is_none()
+            && word
+                .parameter_expansions
+                .iter()
+                .map(|(_, len)| len)
+                .sum::<usize>()
+                + word.quotes.substitution_bytes
+                == word.text.len()
 }

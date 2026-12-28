@@ -9,26 +9,6 @@ fn command_name(words: &[Word]) -> Option<&Word> {
         .find(|word| !word.header && !is_assignment(&word.text))
 }
 
-pub(super) fn conditional(mut node: Node<'_>) -> bool {
-    while let Some(parent) = node.parent() {
-        match parent.kind() {
-            "function_definition" => break,
-            "case_item" | "do_group" | "elif_clause" | "else_clause" => return true,
-            // Only the right operand of && or || can be skipped.
-            "list" if parent.named_child(0) != Some(node) => return true,
-            "if_statement"
-                if !parent
-                    .children_by_field_name("condition", &mut parent.walk())
-                    .any(|child| child == node) =>
-            {
-                return true
-            }
-            _ => node = parent,
-        }
-    }
-    false
-}
-
 fn unresolved(name: &Word) -> bool {
     let expanded = name.expansion_may_split
         || name.quoted_expansion.is_some()
@@ -78,7 +58,7 @@ impl Walker<'_> {
                     } else {
                         outer.unwrap_or(usize::MAX)
                     },
-                    conditional: conditional(node),
+                    conditional: super::branch::end(node).is_some(),
                     calls: Vec::new(),
                 };
                 // A subshell body can end at exactly the definition's end.
@@ -112,7 +92,12 @@ impl Walker<'_> {
             if !command.restores_stdout && command_name(&command.words).is_some_and(unresolved) {
                 command.redirects_shell = Redirect::Possible;
             }
-            command.redirects_shell = command.redirects_shell.conditional(command.conditional);
+            if command.redirects_shell == Redirect::Definite {
+                command.definite_until = command.conditional_end.unwrap_or(0);
+            }
+            command.redirects_shell = command
+                .redirects_shell
+                .conditional(command.conditional_end.is_some());
         }
         if self.functions.is_empty() {
             return;
@@ -136,7 +121,7 @@ impl Walker<'_> {
         let mut seen = HashSet::new();
         while let Some((call, uncertain, local)) = pending.pop() {
             let command = &self.commands[call];
-            let uncertain = uncertain || command.conditional;
+            let uncertain = uncertain || command.conditional_end.is_some();
             let local = local || command.restores_stdout;
             let Some(name) = command_name(&command.words) else {
                 continue;

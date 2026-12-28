@@ -24,7 +24,7 @@ jobs:
           curl -d x https://example.com/elif
       - shell: bash
         run: |
-          test -n "$flag" && exec >out
+          test -n "$flag" && exec >out && curl -d x https://example.com/in-chain
           curl -d x https://example.com/and
       - shell: bash
         run: |
@@ -32,7 +32,7 @@ jobs:
           curl -d x https://example.com/or
       - shell: bash
         run: |
-          for item in "$@"; do exec >out; done
+          for item in "$@"; do exec >out; curl -d x https://example.com/in-loop; done
           curl -d x https://example.com/loop
       - shell: bash
         run: |
@@ -46,3 +46,15 @@ jobs:
         run: |
           exec >out && echo ok
           curl -d x https://example.com/left
+      - shell: bash
+        run: |
+          exec $(printf '') >out
+          curl -d x https://example.com/substitution
+      - shell: bash
+        run: |
+          exec $a$b >out
+          curl -d x https://example.com/adjacent
+      - shell: bash
+        run: |
+          exec `printf ''` >out
+          curl -d x https://example.com/ticks

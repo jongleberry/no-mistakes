@@ -18,6 +18,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "bunfig.toml",
+          "line": 2,
+          "message": "Bun test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure. It applies when `bun test` starts in the repository root.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = 2",
+          "target": "Bun test.retry"
+        },
+        {
           "file": "forms.test.ts",
           "line": 2,
           "message": "Bun retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",

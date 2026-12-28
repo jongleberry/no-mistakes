@@ -23,6 +23,10 @@ impl SiteArg {
                         value.digest(seen).hash(&mut state);
                     }
                 }
+                Self::AfterRead(read) => {
+                    read.0.hash(&mut state);
+                    read.1.digest(seen).hash(&mut state);
+                }
                 Self::ImportedCall(call) => {
                     call.0.hash(&mut state);
                     for item in &call.1 {
@@ -66,6 +70,7 @@ impl SiteArg {
                                 key == other_key && left.same(right, seen)
                             })
                 }
+                (Self::AfterRead(a), Self::AfterRead(b)) => a.0 == b.0 && a.1.same(&b.1, seen),
                 (Self::ImportedCall(a), Self::ImportedCall(b)) => {
                     a.0 == b.0
                         && a.1.len() == b.1.len()

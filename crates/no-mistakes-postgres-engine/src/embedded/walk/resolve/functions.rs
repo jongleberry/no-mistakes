@@ -100,6 +100,12 @@ impl LocalFunctions {
         self.parameter_builders.get(name)
     }
 
+    pub(in crate::embedded::walk) fn projects_sql_fields(&self, name: &str) -> bool {
+        self.programs
+            .get(name)
+            .is_some_and(|p| p.projects_sql_fields())
+    }
+
     pub fn is_tag_shadowed(&self, name: &str) -> bool {
         self.tag_shadows.contains(name)
     }

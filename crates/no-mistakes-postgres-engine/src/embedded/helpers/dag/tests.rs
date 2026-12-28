@@ -175,3 +175,16 @@ fn repeated_written_imports_settle_once_per_shared_value() {
     assert_eq!(lookups, 1);
     assert!(result[0].is_data());
 }
+
+#[test]
+fn a_previous_reader_is_part_of_the_helper_cache_key() {
+    let after = |callee: &str, field: &str| {
+        let fields = vec![("filter".into(), SiteArg::Imported(field.into()))];
+        SiteArg::AfterRead((callee.into(), SiteArg::Object(fields.into())).into())
+    };
+    let mut keys = std::collections::HashSet::new();
+    assert!(keys.insert(after("list", "active")));
+    assert!(!keys.insert(after("list", "active")));
+    assert!(keys.insert(after("replace", "active")));
+    assert!(keys.insert(after("list", "locked")));
+}

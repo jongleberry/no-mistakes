@@ -1,0 +1,12 @@
+import { Worker } from "bullmq";
+import processJob, { run, filter, other } from "./real";
+import { via, via2 } from "./exports";
+new Worker("named", run);
+new Worker("defaulted", processJob);
+new Worker("filtered", filter);
+new Worker("barrel", via);
+new Worker("choice", cond ? via : via2);
+new Worker("dead", (async (job) => { if (job.name === "a") return special(job.data); }) || run);
+new Worker("importedFallback", other);
+import { opaque } from "./exports";
+new Worker("opaque", opaque);

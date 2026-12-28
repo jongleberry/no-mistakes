@@ -148,6 +148,14 @@ impl<'a> QueueVisitor<'a> {
 
 impl QueueVisitor<'_> {
     pub(crate) fn enter_worker(&mut self, span: oxc_span::Span) -> bool {
+        if self
+            .workers
+            .dead
+            .iter()
+            .any(|dead| dead.start <= span.start && span.end <= dead.end)
+        {
+            return false;
+        }
         let Some(&(start, end, _)) = self
             .processor_spans
             .iter()

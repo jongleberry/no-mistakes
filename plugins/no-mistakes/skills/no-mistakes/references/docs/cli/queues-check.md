@@ -2,6 +2,18 @@
 
 Check queue producers, workers, and the enqueue calls those workers make.
 
+For an imported worker, inspect the selected export's first parameter in
+the defining file, including through barrels. A function literal before
+`||` or `??` makes the right processor unreachable.
+
+For a CommonJS file worker, use a single `module.exports = handler`,
+`exports.default = handler` or `module.exports = { default: handler }`.
+Keep that binding stable and avoid assigning a different handler to
+`handler.default`. In a worker factory, compare the inline callback's job
+parameter to filter jobs. A check on the factory configuration is separate.
+If nested dispatch is uncertain, put the comparison in the processor or
+delegate directly to a parameterless closure that reads the outer job.
+
 ```sh
 no-mistakes queues check --format json
 no-mistakes queues check --format json --include-diagnostics

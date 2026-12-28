@@ -168,6 +168,8 @@ fn setup_files_from_configs_inner(
 #[cfg(test)]
 mod prepared_tests;
 #[cfg(test)]
+mod rule_targets_tests;
+#[cfg(test)]
 mod tests;
 
 #[cfg(test)]

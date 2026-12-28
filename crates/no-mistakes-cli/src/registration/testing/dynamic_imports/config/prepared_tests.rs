@@ -1,8 +1,6 @@
 use super::*;
 use no_mistakes_core::config::v2::schema::StringOrList;
 
-mod bun_overlap_tests;
-
 fn prepare_from_visible(
     root: &Path,
     config: &NoMistakesConfig,

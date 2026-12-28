@@ -15,7 +15,7 @@ fn bun_selector_preserves_matching_broad_runs_in_combined_config() {
     ] {
         let config =
             no_mistakes_core::config::v2::load_v2_config(&root, Some(&root.join(name))).unwrap();
-        let prepared = prepare_from_visible(&root, &config, &files, &sources).unwrap();
+        let prepared = prepared::prepare_inner(&root, &config, &files, &sources, None).unwrap();
         assert!(prepared.test_filter().is_match("shared.test.ts"));
         assert_eq!(
             prepared.runner_ownership("shared.test.ts"),

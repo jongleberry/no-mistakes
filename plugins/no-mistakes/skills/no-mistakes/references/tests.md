@@ -1031,8 +1031,9 @@ A setup-only `unittest.TestCase` counts as a helper. Plan a change to its
 module to find the subclasses that use it. A `test*` method, a `runTest` method
 or a base that may supply tests keeps the file in the plan. A case can define,
 assign or inherit `runTest`. If a helper only defines a plain zero-argument
-`runTest` or directly imports that function, `tests targets python --format
-commands` exits 2. Use `tests plan python --changed-file <helper>` to find
+`runTest` or directly imports that function, pass its path to
+`tests targets python <helper> --format commands`. It exits 2 and reports
+that the file holds no tests. Use `tests plan python --changed-file <helper>` to find
 tests that use it. Uncertain imports keep their command. Use a direct import
 for a shared base. If the project import is ambiguous or unreadable, the
 planner keeps the subclass as a possible test.

@@ -71,6 +71,7 @@ pub(in super::super) fn add_queue_edges(
             facts,
             config_options,
             &crate::codebase::analysis_session::PathInterner::new(),
+            None,
         ),
     );
 }

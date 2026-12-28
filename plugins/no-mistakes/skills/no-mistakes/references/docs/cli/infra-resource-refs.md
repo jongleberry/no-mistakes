@@ -16,3 +16,7 @@ Node API: `infraResourceRefs(options)`.
 The address must be declared in the analyzed Terraform files. A misspelled or
 undeclared address returns an error even when no references match; a declared
 address with no references returns an empty list.
+
+Pass `--include-skipped` with JSON or YAML to get an object with `rows` and
+`skipped_files`. The latter names configured Terraform files excluded by
+the source policy. By default the command returns the rows as an array.

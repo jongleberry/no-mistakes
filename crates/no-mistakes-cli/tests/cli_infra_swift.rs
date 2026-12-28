@@ -344,3 +344,76 @@ fn native_queries_reject_mistyped_inputs_but_keep_valid_empty_answers() {
         assert_eq!(results, &serde_json::json!([]), "{command}: {value}");
     }
 }
+
+#[test]
+fn skipped_sources_do_not_supply_queue_jobs() {
+    let root = fixture("queue-skipped-processors");
+    let output = run_in(
+        &root,
+        &[
+            "dependencies",
+            "producer.ts",
+            "--relationship",
+            "queue",
+            "--format",
+            "json",
+        ],
+    );
+    assert!(output.status.success(), "{output:?}");
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let files = report["files"].to_string();
+    assert!(
+        files.contains("sendCode") && files.contains("sms/processors.ts"),
+        "{report}"
+    );
+    assert!(
+        !files.contains("sendWelcome") && !files.contains("email/processors.ts"),
+        "{report}"
+    );
+    assert!(
+        report["diagnostics"]
+            .to_string()
+            .contains("email/processors.ts"),
+        "{report}"
+    );
+}
+
+#[test]
+fn skipped_sources_are_reported_by_infra() {
+    let root = fixture("infra-skipped-outputs");
+    let query = |args: &[&str]| {
+        let result = run_in(&root, args);
+        assert!(
+            result.status.success() && result.stderr.is_empty(),
+            "{result:?}"
+        );
+        serde_json::from_slice::<serde_json::Value>(&result.stdout).unwrap()
+    };
+    let listed = query(&["infra", "outputs", "infra", "--json"]);
+    assert_eq!(
+        listed["skipped_files"],
+        serde_json::json!(["infra/hidden.tf"])
+    );
+    assert_eq!(listed["exports"].as_array().unwrap().len(), 1);
+    assert_eq!(listed["exports"][0]["name"], "visible");
+    let control = query(&[
+        "infra",
+        "outputs",
+        "infra",
+        "--config",
+        "control.yml",
+        "--json",
+    ]);
+    assert!(control.get("skipped_files").is_none());
+    assert_eq!(control["exports"].as_array().unwrap().len(), 2);
+    for (command, value) in [
+        ("test-for", "infra/hidden.tf"),
+        ("resource-refs", "aws_sqs_queue.mail"),
+    ] {
+        let rows = query(&["infra", command, value, "--json"]);
+        let report = query(&["infra", command, value, "--include-skipped", "--json"]);
+        assert!(rows.is_array());
+        assert_eq!(report["rows"], rows);
+        assert_eq!(report["skipped_files"], listed["skipped_files"]);
+    }
+}

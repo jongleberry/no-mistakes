@@ -1,6 +1,7 @@
 fn extract_processor_job_names(
     processors_file: &Path,
     facts: Option<&dyn TsFactLookup>,
+    sources: Option<&SourceStore>,
 ) -> Option<Vec<String>> {
     use crate::codebase::ts_symbols::extract_symbols_at_path;
 
@@ -18,7 +19,7 @@ fn extract_processor_job_names(
         );
     }
 
-    let proc_source = std::fs::read_to_string(processors_file).unwrap_or_default();
+    let proc_source = SourceStore::read_prepared_or_open(sources, processors_file).ok()?;
     let is_tsx = processors_file
         .extension()
         .and_then(|e| e.to_str())

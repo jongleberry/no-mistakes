@@ -172,9 +172,9 @@ fn function_spec(function: SharedOptionsFunction, impact: bool) -> (&'static str
         ),
         F::PlaywrightRelated => ("`playwrightRelated`", PW_RELATED),
         F::PlaywrightTests => ("`playwrightTests`", PW_RELATED),
-        F::InfraResourceRefs => ("`infraResourceRefs`", "address config root"),
+        F::InfraResourceRefs => ("`infraResourceRefs`", "address config includeSkipped root"),
         F::InfraOutputs => ("`infraOutputs`", "config moduleDir root"),
-        F::InfraTestFor => ("`infraTestFor`", "config root tfFile"),
+        F::InfraTestFor => ("`infraTestFor`", "config includeSkipped root tfFile"),
         F::Symbols if impact => (
             "`symbols` in signature-impact mode",
             "config files mode root symbol tsconfig",

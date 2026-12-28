@@ -37,6 +37,7 @@ fn queue_edges_use_precomputed_shared_facts() {
         Some(&facts),
         config_options.as_ref(),
         &crate::codebase::analysis_session::PathInterner::new(),
+        None,
     );
     let queue_job = NodeId::queue_job(emails.clone(), "sendWelcomeEmail");
 
@@ -142,7 +143,7 @@ fn processor_export_kind_accepts_runtime_exports_only() {
 fn processor_job_names_fallback_reads_symbols_from_disk() {
     let root = crate::codebase::ts_resolver::normalize_path(&fixture("codebase-intel"));
     let processors = root.join("packages/api/src/processors.mts");
-    let names = extract_processor_job_names(&processors, None).unwrap();
+    let names = extract_processor_job_names(&processors, None, None).unwrap();
 
     assert_eq!(names, vec!["sendWelcomeEmail".to_string()]);
 }
@@ -232,6 +233,7 @@ fn scoped_queue_edges_keep_symlink_root_targets_in_visible_namespace() {
         Some(&facts),
         Some(&options),
         &crate::codebase::analysis_session::PathInterner::new(),
+        None,
     );
     let queue_job = NodeId::queue_job(root.join("src/queues.ts"), "sendEmail");
     assert!(relationships.iter().any(|edge| {

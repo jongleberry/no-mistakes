@@ -1,5 +1,10 @@
 # Node/N-API Guide
 
+`infraOutputs()` includes `skipped_files` when the source policy excludes
+configured Terraform inputs. For `infraResourceRefs()` and `infraTestFor()`,
+pass `includeSkipped: true` to receive `{ rows, skipped_files }`. These two
+methods return arrays by default.
+
 The async [`fetches()`](cli/fetches.md) report includes calls behind rendered
 React lazy components with fixed imports. For a proven string constant, the
 call keeps the argument in `rawPath` and the resolved URL in `path`.

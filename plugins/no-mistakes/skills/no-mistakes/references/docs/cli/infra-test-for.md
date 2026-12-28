@@ -16,3 +16,7 @@ Node API: `infraTestFor(options)`.
 
 `tfFile` must exist or be known to Git as deleted. A mistyped path returns an
 error; a valid file with no matching tests returns an empty list.
+
+Pass `--include-skipped` with JSON or YAML to get an object with `rows` and
+`skipped_files`. The latter names configured Terraform files excluded by
+the source policy. By default the command returns the rows as an array.

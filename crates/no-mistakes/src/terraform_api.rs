@@ -140,6 +140,7 @@ impl InfraReport {
             module: self.rel(&dir),
             exports,
             consumers,
+            skipped_files: self.skipped_files(),
         }
     }
 

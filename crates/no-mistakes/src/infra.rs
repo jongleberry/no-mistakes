@@ -37,6 +37,9 @@ enum InfraCommand {
     ResourceRefs {
         /// The resource or data-source address, e.g. `aws_route53_record.foo`.
         address: String,
+        /// Wrap JSON and YAML rows with a skipped_files list.
+        #[arg(long)]
+        include_skipped: bool,
     },
     /// Outputs a module exports and the root modules that consume them.
     Outputs {
@@ -47,6 +50,9 @@ enum InfraCommand {
     TestFor {
         /// The `.tf` file, relative to the root.
         tf_file: String,
+        /// Wrap JSON and YAML rows with a skipped_files list.
+        #[arg(long)]
+        include_skipped: bool,
     },
 }
 
@@ -57,26 +63,44 @@ pub(crate) fn run(args: InfraArgs) -> Result<ExitCode> {
     let report = analyze_project(&root, args.config.as_deref())?;
 
     match &args.command {
-        InfraCommand::ResourceRefs { address } => {
+        InfraCommand::ResourceRefs {
+            address,
+            include_skipped,
+        } => {
             report.validate_resource_address(address)?;
-            print_resource_refs(address, &report.resource_refs(address), format)?;
+            let rows = report.resource_refs(address);
+            print_resource_refs(
+                address,
+                &rows,
+                format,
+                &report.rows(&rows, *include_skipped),
+            )?;
         }
         InfraCommand::Outputs { module_dir } => {
             report.validate_module_dir(module_dir)?;
             print_outputs(&report.outputs(module_dir), format)?;
         }
-        InfraCommand::TestFor { tf_file } => {
+        InfraCommand::TestFor {
+            tf_file,
+            include_skipped,
+        } => {
             report.validate_test_file(tf_file)?;
-            print_test_for(&report.test_for(tf_file), format)?;
+            let rows = report.test_for(tf_file);
+            print_test_for(&rows, format, &report.rows(&rows, *include_skipped))?;
         }
     }
     Ok(ExitCode::SUCCESS)
 }
 
-fn print_resource_refs(address: &str, rows: &[ResourceRefRow], format: Format) -> Result<()> {
+fn print_resource_refs(
+    address: &str,
+    rows: &[ResourceRefRow],
+    format: Format,
+    result: &impl serde::Serialize,
+) -> Result<()> {
     match format {
-        Format::Json => println!("{}", serde_json::to_string(rows)?),
-        Format::Yml => println!("{}", serde_yaml::to_string(rows)?),
+        Format::Json => println!("{}", serde_json::to_string(result)?),
+        Format::Yml => println!("{}", serde_yaml::to_string(result)?),
         Format::Md => {
             println!("# References to `{address}`");
             for row in rows {
@@ -141,10 +165,14 @@ fn join_names(result: &ModuleOutputsResult) -> String {
         .join(", ")
 }
 
-fn print_test_for(rows: &[TestForRow], format: Format) -> Result<()> {
+fn print_test_for(
+    rows: &[TestForRow],
+    format: Format,
+    result: &impl serde::Serialize,
+) -> Result<()> {
     match format {
-        Format::Json => println!("{}", serde_json::to_string(rows)?),
-        Format::Yml => println!("{}", serde_yaml::to_string(rows)?),
+        Format::Json => println!("{}", serde_json::to_string(result)?),
+        Format::Yml => println!("{}", serde_yaml::to_string(result)?),
         Format::Md => {
             println!("# Covering tests");
             for row in rows {

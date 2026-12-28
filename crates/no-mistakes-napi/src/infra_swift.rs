@@ -21,6 +21,7 @@ pub(crate) struct InfraOptions {
     pub(crate) module_dir: Option<String>,
     /// `test-for` `.tf` file.
     pub(crate) tf_file: Option<String>,
+    pub(crate) include_skipped: bool,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -53,7 +54,7 @@ pub(crate) fn infra_resource_refs_json_impl(options: serde_json::Value) -> napi:
     report
         .validate_resource_address(&address)
         .map_err(to_napi_error)?;
-    to_pretty(&report.resource_refs(&address))
+    to_pretty(&report.rows(&report.resource_refs(&address), options.include_skipped))
 }
 
 pub(crate) fn infra_outputs_json_impl(options: serde_json::Value) -> napi::Result<String> {
@@ -79,7 +80,7 @@ pub(crate) fn infra_test_for_json_impl(options: serde_json::Value) -> napi::Resu
         .ok_or_else(|| napi::Error::from_reason("tfFile is required".to_string()))?;
     let report = infra_report(&options)?;
     report.validate_test_file(&tf_file).map_err(to_napi_error)?;
-    to_pretty(&report.test_for(&tf_file))
+    to_pretty(&report.rows(&report.test_for(&tf_file), options.include_skipped))
 }
 
 fn swift_report(options: &SwiftOptions) -> napi::Result<no_mistakes::swift_api::SwiftReport> {

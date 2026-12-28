@@ -39,7 +39,7 @@ fn collect_fact_domain_remaining_edges(
                         with_observer_and_timing(observer.clone(), timing_kind, || {
                             collect_unless_timed_out(|| {
                                 crate::perf_trace::trace("graph.queues", || {
-                                    collect_queue_edges_for_plan(edge_inputs, facts, resolver)
+                                    collect_queue_edges_for_plan(edge_inputs, facts, resolver, session)
                                 })
                             })
                         })
@@ -157,6 +157,7 @@ fn collect_queue_edges_for_plan(
     edge_inputs: &GraphEdgeBuildInputs<'_>,
     facts: Option<&dyn TsFactLookup>,
     resolver: &dyn ImportResolution,
+    session: &AnalysisSession,
 ) -> Vec<Edge> {
     if !edge_inputs.plan.queues {
         return Vec::new();
@@ -168,6 +169,7 @@ fn collect_queue_edges_for_plan(
         facts,
         edge_inputs.config_options,
         &edge_inputs.interner,
+        Some(&graph_edge_sources(session, edge_inputs)),
     )
 }
 

@@ -6,6 +6,10 @@ pub(super) struct Targets<'a> {
     pub(super) gap: Option<usize>,
 }
 
+pub(super) fn test_name(name: &str) -> bool {
+    name.starts_with("test") || name.starts_with("Test")
+}
+
 impl<'a> Targets<'a> {
     pub(super) fn names(&self) -> impl Iterator<Item = &'a str> {
         self.items
@@ -19,8 +23,7 @@ impl<'a> Targets<'a> {
     }
 
     pub(super) fn test_alias(&self, source: &str) -> bool {
-        self.names()
-            .any(|name| name != source && (name.starts_with("test") || name.starts_with("Test")))
+        self.names().any(|name| name != source && test_name(name))
     }
 }
 
@@ -68,7 +71,7 @@ impl Scope<'_, '_> {
         };
         if (function(input) || inputs.any(function))
             && targets.names().any(|name| {
-                (name.starts_with("test") || name.starts_with("Test"))
+                test_name(name)
                     && !self
                         .last
                         .get(name)

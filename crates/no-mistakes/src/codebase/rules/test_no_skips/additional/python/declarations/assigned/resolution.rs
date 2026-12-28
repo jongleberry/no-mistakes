@@ -30,3 +30,10 @@ pub(super) fn resolve(
     }
     Some((marks, opaque))
 }
+
+pub(super) fn root_name(mut expr: &Expr) -> Option<&str> {
+    while let Expr::Attribute(attr) = expr {
+        expr = &attr.value;
+    }
+    expr.as_name_expr().map(|name| name.id.as_str())
+}

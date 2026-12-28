@@ -68,7 +68,7 @@ impl<'a> Scope<'a, '_> {
                 self.install(reader, name, decl.clone(), flow);
             } else if self.write(name, stmt, reader, guard) {
                 // Delay uncertainty until collection so an overwrite or deletion clears it.
-                if targets.gap.is_some() && (name.starts_with("test") || name.starts_with("Test")) {
+                if targets.gap.is_some() && arguments::test_name(name) {
                     if let Some(decl) = self.last.get_mut(name) {
                         decl.assignment_gap = targets.gap;
                     }
@@ -147,18 +147,23 @@ impl<'a> Scope<'a, '_> {
         inner: &'a Expr,
         decorators: Vec<&Expr>,
     ) -> Option<(Declaration<'a>, Option<&'a str>)> {
-        let source = inner.as_name_expr()?.id.as_str();
+        let source = resolution::root_name(inner)?;
         let Some(prior) = self.last.get(source) else {
             if reader.imports.contains_key(source)
-                && targets
-                    .names()
-                    .any(|name| name.starts_with("test") || name.starts_with("Test"))
+                && targets.names().any(arguments::test_name)
                 && resolve(reader, decorators, false).is_some_and(|(marks, _)| !marks.is_empty())
             {
                 targets.gap = Some(reader.line(value));
             }
             return None;
         };
+        if !inner.is_name_expr() {
+            return None;
+        }
+        if decorators.is_empty() && prior.assignment_gap.is_some() {
+            targets.gap = prior.assignment_gap;
+            return None;
+        }
         let class = matches!(prior.stmt, Stmt::ClassDef(_));
         if prior.fixture
             || prior.candidate == Candidate::Hook && !targets.test_alias(source)
@@ -170,7 +175,8 @@ impl<'a> Scope<'a, '_> {
         let same = targets.contains(source);
         let resolved = resolve(reader, decorators, same);
         if resolved.is_none() || guard != prior.guard || prior.ambiguous {
-            if !same && resolved.is_some() && prior.candidate == Candidate::Test {
+            let marked = matches!(&resolved, Some((marks, _)) if !marks.is_empty());
+            if !same && marked && prior.candidate == Candidate::Test {
                 reader.assignment_gap(reader.line(value));
             } else if targets.test_alias(source) {
                 targets.gap = Some(reader.line(value));

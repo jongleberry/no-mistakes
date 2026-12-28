@@ -12,6 +12,54 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "test_bindings.py",
+          "line": 13,
+          "message": "Cannot resolve the assigned test body. Apply the decorator directly.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_b = wrap(helper)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_bindings.py",
+          "line": 13,
+          "message": "Cannot resolve the assigned test mark. Apply the decorator directly.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_b = wrap(helper)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_bindings.py",
+          "line": 17,
+          "message": "Cannot resolve the assigned test body. Apply the decorator directly.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_d = wrap(helper)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_bindings.py",
+          "line": 17,
+          "message": "Cannot resolve the assigned test mark. Apply the decorator directly.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_d = wrap(helper)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_bindings.py",
+          "line": 21,
+          "message": "Cannot resolve the assigned test body. Apply the decorator directly.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_imported = pytest.mark.skip(shared.check_case)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_bindings.py",
+          "line": 21,
+          "message": "Cannot resolve the assigned test mark. Apply the decorator directly.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_imported = pytest.mark.skip(shared.check_case)",
+          "target": "unanalyzable"
+        },
+        {
           "file": "test_forms.py",
           "line": 10,
           "message": "test disabled by `pytest.mark.skip`",
@@ -88,6 +136,21 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "test disabled by `pytest.mark.skip`",
           "rule": "test-no-skips",
           "sourceLine": "@pytest.mark.skip",
+          "target": "skip"
+        },
+        {
+          "file": "test_plain_aliases.py",
+          "line": 11,
+          "message": "Identical test bodies: \"check_value\" at test_plain_aliases.py:11, \"test_other\" at test_plain_aliases.py:18. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def check_value():"
+        },
+        {
+          "file": "test_plain_aliases.py",
+          "line": 5,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"offline\")",
           "target": "skip"
         }
       ],

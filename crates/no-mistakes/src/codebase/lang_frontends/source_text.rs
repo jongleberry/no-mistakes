@@ -10,6 +10,8 @@ use std::path::{Path, PathBuf};
 use std::string::FromUtf8Error;
 use std::sync::{Arc, OnceLock};
 
+pub(crate) const SERVICE_ANALYSIS: &str = "Symfony services not analyzed: ";
+
 /// The frontend that needed a file. `Queue` is a file matched by queue globs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub(crate) enum SourceLanguage {

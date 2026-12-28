@@ -1,0 +1,7 @@
+rules:
+  - rule: queue-dashboard-reachability
+    scope: repository
+    options:
+      queuePattern: "*queues.ts"
+      factorySpecifier: "./factory"
+      factoryFunction: createQueue

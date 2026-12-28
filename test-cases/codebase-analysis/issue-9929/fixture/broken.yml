@@ -1,0 +1,2 @@
+tests:
+  php: { framework: symfony, apps: ["broken"] }

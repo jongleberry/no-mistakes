@@ -25,6 +25,18 @@ fn bun_mock_registrations_and_test_forms() {
 }
 
 #[test]
+fn bun_selector_preload_covers_global_tests() {
+    assert_saved_fixture(
+        "bun_selector_preload",
+        &[c(
+            "selected",
+            "test-no-unmocked-dynamic-imports/fixture/bun-selector-preload",
+            "selector.yml",
+        )],
+    );
+}
+
+#[test]
 fn bun_mock_order() {
     assert_saved_fixture(
         "bun_mock_order",

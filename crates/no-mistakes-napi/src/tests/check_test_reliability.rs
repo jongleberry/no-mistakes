@@ -151,6 +151,7 @@ fn bun_rule_selectors_preserve_runner_ownership_and_diagnostics() {
     );
     for (case, findings, warnings) in [
         ("bun", 8, 0),
+        ("both", 9, 0),
         ("vitest", 2, 0),
         ("empty", 0, 2),
         ("unknown", 0, 1),

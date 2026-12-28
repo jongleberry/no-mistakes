@@ -55,6 +55,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "test_classes.py",
+          "line": 5,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "MyTests = override_settings(DEBUG=True)(MyTests)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_classes.py",
+          "line": 5,
+          "message": "Dynamic reassignment makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "MyTests = override_settings(DEBUG=True)(MyTests)",
+          "target": "unanalyzable"
+        },
+        {
           "file": "test_functions.py",
           "line": 14,
           "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
@@ -111,6 +127,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "test_functions.py",
+          "line": 6,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_a = wrap(test_a)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_functions.py",
+          "line": 6,
+          "message": "Dynamic reassignment makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_a = wrap(test_a)",
+          "target": "unanalyzable"
+        },
+        {
           "file": "test_hooks.py",
           "line": 13,
           "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
@@ -157,6 +189,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "test-no-duplicate-bodies",
           "sourceLine": "def test_both(self): pass",
           "target": "unanalyzable"
+        },
+        {
+          "file": "test_methods.py",
+          "line": 5,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_a: object = wrap(test_a)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_methods.py",
+          "line": 5,
+          "message": "Dynamic reassignment makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_a: object = wrap(test_a)",
+          "target": "unanalyzable"
         }
       ],
       "codebase": [],
@@ -178,14 +226,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "test disabled by `self.skipTest`",
           "rule": "test-no-skips",
           "sourceLine": "def test_original(self): self.skipTest(\"original\")",
-          "target": "skip"
-        },
-        {
-          "file": "test_classes.py",
-          "line": 4,
-          "message": "test disabled by `self.skipTest`",
-          "rule": "test-no-skips",
-          "sourceLine": "def test_a(self): self.skipTest(\"wrapped class\")",
           "target": "skip"
         },
         {
@@ -229,21 +269,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "test_functions.py",
-          "line": 5,
-          "message": "Identical test bodies: \"test_a\" at test_functions.py:5, \"test_copy\" at test_functions.py:7. Merge these cases into one test or make each assert something different.",
-          "rule": "test-no-duplicate-bodies",
-          "sourceLine": "def test_a(): pytest.skip(\"wrapped\")"
-        },
-        {
-          "file": "test_functions.py",
-          "line": 5,
-          "message": "test disabled by `pytest.skip`",
-          "rule": "test-no-skips",
-          "sourceLine": "def test_a(): pytest.skip(\"wrapped\")",
-          "target": "skip"
-        },
-        {
-          "file": "test_functions.py",
           "line": 7,
           "message": "test disabled by `pytest.skip`",
           "rule": "test-no-skips",
@@ -264,21 +289,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "test disabled by `pytest.skip`",
           "rule": "test-no-skips",
           "sourceLine": "def test_try(self): pytest.skip(\"try\")",
-          "target": "skip"
-        },
-        {
-          "file": "test_methods.py",
-          "line": 4,
-          "message": "Identical test bodies: \"test_a\" at test_methods.py:4, \"test_copy\" at test_methods.py:6. Merge these cases into one test or make each assert something different.",
-          "rule": "test-no-duplicate-bodies",
-          "sourceLine": "def test_a(self): pytest.skip(\"method\")"
-        },
-        {
-          "file": "test_methods.py",
-          "line": 4,
-          "message": "test disabled by `pytest.skip`",
-          "rule": "test-no-skips",
-          "sourceLine": "def test_a(self): pytest.skip(\"method\")",
           "target": "skip"
         },
         {

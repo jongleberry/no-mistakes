@@ -1,0 +1,233 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "default": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "test_dynamic.py",
+          "line": 11,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_conditional = pytest.mark.skip(test_conditional)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_dynamic.py",
+          "line": 11,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_conditional = pytest.mark.skip(test_conditional)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_dynamic.py",
+          "line": 22,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_custom = decorate(test_custom)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_dynamic.py",
+          "line": 22,
+          "message": "Dynamic reassignment makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_custom = decorate(test_custom)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_dynamic.py",
+          "line": 30,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_factory = factory()(test_factory)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_dynamic.py",
+          "line": 30,
+          "message": "Dynamic reassignment makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_factory = factory()(test_factory)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_dynamic.py",
+          "line": 45,
+          "message": "Cannot resolve the assigned test body. Apply the decorator directly.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_alias = pytest.mark.skip(test_source)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_dynamic.py",
+          "line": 45,
+          "message": "Cannot resolve the assigned test mark. Apply the decorator directly.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_alias = pytest.mark.skip(test_source)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_dynamic.py",
+          "line": 52,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_expression = pytest.mark.skip(test_expression) if os.getenv(\"OFFLINE\") else test_expression",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_dynamic.py",
+          "line": 52,
+          "message": "Dynamic reassignment makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_expression = pytest.mark.skip(test_expression) if os.getenv(\"OFFLINE\") else test_expression",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_dynamic.py",
+          "line": 55,
+          "message": "Cannot resolve the assigned test body. Apply the decorator directly.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_other = pytest.mark.skip(test_source) if os.getenv(\"OFFLINE\") else test_source",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_dynamic.py",
+          "line": 55,
+          "message": "Cannot resolve the assigned test mark. Apply the decorator directly.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_other = pytest.mark.skip(test_source) if os.getenv(\"OFFLINE\") else test_source",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "repro/test_skip.py",
+          "line": 6,
+          "message": "test disabled by `pytest.mark.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "test_a = pytest.mark.skip(test_a)",
+          "target": "skip"
+        },
+        {
+          "file": "test_marks.py",
+          "line": 10,
+          "message": "test disabled by `pytest.mark.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "test_b = m.skip(test_a)",
+          "target": "skip"
+        },
+        {
+          "file": "test_marks.py",
+          "line": 104,
+          "message": "test disabled by `pytest.mark.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "test_aliased = offline(test_aliased)",
+          "target": "skip"
+        },
+        {
+          "file": "test_marks.py",
+          "line": 111,
+          "message": "test disabled by `pytest.mark.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "test_constant = m.skip(test_constant) if True else test_constant",
+          "target": "skip"
+        },
+        {
+          "file": "test_marks.py",
+          "line": 17,
+          "message": "test disabled by `pytest.mark.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "test_copy = pt.mark.slow(m.skip(reason=\"offline\")(test_copy))",
+          "target": "skip"
+        },
+        {
+          "file": "test_marks.py",
+          "line": 21,
+          "message": "Identical test bodies: \"test_enabled\" at test_marks.py:21, \"test_disabled\" at test_marks.py:26. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_enabled(self):"
+        },
+        {
+          "file": "test_marks.py",
+          "line": 29,
+          "message": "test disabled by `pytest.mark.skipif`",
+          "rule": "test-no-skips",
+          "sourceLine": "test_disabled: object = m.skipif(True, reason=\"offline\")(test_disabled)",
+          "target": "conditional"
+        },
+        {
+          "file": "test_marks.py",
+          "line": 33,
+          "message": "Identical test bodies: \"test_one\" at test_marks.py:33, \"test_two\" at test_marks.py:36. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_one(self):"
+        },
+        {
+          "file": "test_marks.py",
+          "line": 40,
+          "message": "test disabled by `unittest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "MyTests = disabled(\"offline\")(MyTests)",
+          "target": "skip"
+        },
+        {
+          "file": "test_marks.py",
+          "line": 47,
+          "message": "test disabled by `unittest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "test_wrapper = disabled(\"offline\")(test_original)",
+          "target": "skip"
+        },
+        {
+          "file": "test_marks.py",
+          "line": 6,
+          "message": "Identical test bodies: \"test_a\" at test_marks.py:6, \"test_copy\" at test_marks.py:13. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_a():"
+        },
+        {
+          "file": "test_marks.py",
+          "line": 68,
+          "message": "test disabled by `pytest.mark.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "test_deleted = pt.mark.skip(test_retained)",
+          "target": "skip"
+        },
+        {
+          "file": "test_marks.py",
+          "line": 85,
+          "message": "test disabled by `pytest.mark.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "Base = m.skip(Base)",
+          "target": "skip"
+        },
+        {
+          "file": "test_marks.py",
+          "line": 96,
+          "message": "test disabled by `pytest.mark.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "keep = m.skip(test_indirect_name)",
+          "target": "skip"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-duplicate-bodies",
+            "test-no-skips"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

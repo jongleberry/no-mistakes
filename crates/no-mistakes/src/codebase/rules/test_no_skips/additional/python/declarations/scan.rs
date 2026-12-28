@@ -35,24 +35,8 @@ impl<'a> Scope<'a, '_> {
                     flow.write(&c.name, stmt.start());
                     continue;
                 }
-                Stmt::Assign(a) => {
-                    reader.bind_global(stmt);
-                    for target in &a.targets {
-                        if let Some(name) = target.as_name_expr() {
-                            if self.write(&name.id, stmt, reader, guard) {
-                                flow.write(&name.id, stmt.start());
-                            }
-                        }
-                    }
-                    continue;
-                }
-                Stmt::AnnAssign(a) if a.value.is_some() => {
-                    reader.bind_global(stmt);
-                    if let Some(name) = a.target.as_name_expr() {
-                        if self.write(&name.id, stmt, reader, guard) {
-                            flow.write(&name.id, stmt.start());
-                        }
-                    }
+                Stmt::Assign(_) | Stmt::AnnAssign(_) => {
+                    self.assignment(reader, stmt, guard, flow);
                     continue;
                 }
                 Stmt::Delete(delete) => {
@@ -104,5 +88,4 @@ impl<'a> Scope<'a, '_> {
             reader.bind_global(stmt);
         }
     }
-
 }

@@ -294,3 +294,12 @@ fn python_binding_discovery_check_json_snapshot() {
         ],
     );
 }
+
+#[test]
+fn python_assigned_marks_check_json_snapshot() {
+    let root = rules_path("test-no-skips", "python-assigned", "");
+    assert_saved_fixture(
+        "python_assigned_marks",
+        &[("default", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}

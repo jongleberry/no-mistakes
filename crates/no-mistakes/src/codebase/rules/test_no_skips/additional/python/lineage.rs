@@ -17,6 +17,7 @@ pub(super) enum Kind {
 pub(super) struct Definition<'a> {
     pub node: &'a StmtClassDef,
     pub decorators: Bindings,
+    pub assigned: super::declarations::assigned::Assigned,
     pub module: Option<Bindings>,
 }
 
@@ -68,6 +69,7 @@ impl<'a> Classes<'a> {
         let mut order = vec![Rc::new(Definition {
             node,
             decorators: reader.imports.clone(),
+            assigned: Default::default(),
             module: module.cloned(),
         })];
         merge(&mut order, &parents);

@@ -42,6 +42,7 @@ impl Reader<'_> {
 
         // Marks accumulate across the MRO, even for bases not collected alone.
         for owner in &lineage.order {
+            params |= owner.assigned.apply(self);
             self.imports.clone_from(&owner.decorators);
             for d in &owner.node.decorator_list {
                 params |= self.mark(&d.expression, false);
@@ -95,6 +96,7 @@ impl Reader<'_> {
                     {
                         self.visit_calls(f, globals);
                     } else {
+                        let params = params | decl.assigned.apply(self);
                         self.function(f, params, globals, Some(class.start().to_u32()));
                     }
                 } else if let Some(inner) = &decl.lineage {

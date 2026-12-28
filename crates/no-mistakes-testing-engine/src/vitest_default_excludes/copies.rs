@@ -72,9 +72,18 @@ fn track_copy<'a>(
             AstKind::ExportDefaultDeclaration(_) => return true,
             // A locally used factory can expose the same array through its result.
             // An uncalled config factory still supplies a readable literal.
-            AstKind::ReturnStatement(_) | AstKind::ArrowFunctionExpression(_) => {
-                return unused_factory(imports, ancestors);
+            AstKind::ReturnStatement(_) => {
+                // The returned object may be nested under control flow. Only
+                // the nearest function owns this return.
+                let owner = ancestors.skip_while(|node| {
+                    !matches!(
+                        node,
+                        AstKind::Function(_) | AstKind::ArrowFunctionExpression(_)
+                    )
+                });
+                return unused_factory(imports, owner);
             }
+            AstKind::ArrowFunctionExpression(_) => return unused_factory(imports, ancestors),
             _ => return false,
         }
     }
@@ -95,10 +104,7 @@ fn unused_factory<'a>(
             }
             AstKind::VariableDeclarator(var) => var.id.get_binding_identifier(),
             AstKind::ExportDefaultDeclaration(_) => return true,
-            AstKind::FunctionBody(_)
-            | AstKind::BlockStatement(_)
-            | AstKind::Function(_)
-            | AstKind::ArrowFunctionExpression(_) => continue,
+            AstKind::Function(_) | AstKind::ArrowFunctionExpression(_) => continue,
             _ => return false,
         };
         return name

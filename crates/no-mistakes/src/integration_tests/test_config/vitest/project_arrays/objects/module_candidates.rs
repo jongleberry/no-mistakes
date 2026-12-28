@@ -36,7 +36,9 @@ pub(super) fn literals(value: &Expression<'_>, key: &str, ctx: &Ctx<'_, '_>) -> 
                             if shared::property_key_name(&prop.key).as_deref() == Some(key) =>
                         {
                             let value = shared::expression_value(&prop.value, &ctx.bindings);
-                            if let Some(name) = shared::optional_string(value, ctx.source) {
+                            if let Some(name) =
+                                shared::optional_string(unwrap_ts_wrappers(value), ctx.source)
+                            {
                                 names.insert(name);
                             }
                             break;

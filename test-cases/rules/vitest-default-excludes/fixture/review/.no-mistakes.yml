@@ -36,6 +36,10 @@ rules:
   - rule: vitest-default-excludes
     scope: repository
     options:
+      config: unused.mts
+  - rule: vitest-default-excludes
+    scope: repository
+    options:
       files: ["factory.mts"]
   - rule: vitest-default-excludes
     scope: repository

@@ -563,8 +563,10 @@ const worker = new Worker(new URL("./resize.worker.ts", import.meta.url));
 
 A literal `import.meta.resolve("./cli.mts")` also creates a `resource` edge.
 A second argument keeps the module-relative edge because Node ignores it
-by default. With experimental parent resolution enabled, the plan may select
-an extra test. Changing the CLI selects a test that resolves its path, even through an imported
+by default. With experimental parent resolution enabled, Node can resolve
+the file relative to the supplied parent. The graph still uses the calling
+module, so the plan can select an extra test or miss a change to the file
+under the supplied parent. Under default resolution, changing the CLI selects a test that resolves its path, even through an imported
 helper. Only `./` and `../` specifiers name local files here. Bare package names
 and computed arguments give no local file edge.
 

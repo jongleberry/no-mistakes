@@ -17,6 +17,7 @@ pub enum SuiteOptions {
     Nullish,
     False,
     Base(String),
+    UnknownBase,
     InitialBase(String),
     Inherit,
     Replace,
@@ -25,7 +26,7 @@ pub enum SuiteOptions {
     Ambiguous,
 }
 
-use SuiteOptions::{Base, Factory, Inherit, Replace, Unknown};
+use SuiteOptions::{Base, Factory, Inherit, Replace, Unknown, UnknownBase};
 
 mod base;
 mod combine;

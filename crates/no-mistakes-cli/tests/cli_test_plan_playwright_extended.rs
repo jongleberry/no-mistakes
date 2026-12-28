@@ -7,6 +7,7 @@ fn extended_and_overridden_relative_visits_follow_the_effective_page() {
     let check = report_status(case, &["playwright", "check", "--json"], 1);
     let warnings = check["warnings"].as_array().unwrap();
     let uncertain = [
+        "conditionalOverride",
         "contextTest",
         "custom",
         "dynamic",
@@ -43,8 +44,10 @@ fn extended_and_overridden_relative_visits_follow_the_effective_page() {
                 "cast",
                 "constant",
                 "describe",
+                "dynamicOverride",
                 "layer",
                 "literal",
+                "localOverride",
                 "satisfies",
                 "string",
             ][..],
@@ -92,5 +95,13 @@ fn extended_and_overridden_relative_visits_follow_the_effective_page() {
                 "{name} in {plan}"
             );
         }
+        assert!(
+            plan["selected_tests"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|t| t["test_file"] == "specs/conditionalOverride.spec.ts"),
+            "conditionalOverride in {base} {plan}"
+        );
     }
 }

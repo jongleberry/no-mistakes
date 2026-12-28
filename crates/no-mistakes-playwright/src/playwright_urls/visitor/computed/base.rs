@@ -19,7 +19,7 @@ impl Computed {
     pub(super) fn base(&self, value: &Expression<'_>, scope: &Scoping) -> SuiteOptions {
         let value = supplied_value(value).unwrap_or(value);
         self.base_string(value, scope)
-            .map_or(SuiteOptions::Unknown, SuiteOptions::Base)
+            .map_or(SuiteOptions::UnknownBase, SuiteOptions::Base)
     }
 }
 

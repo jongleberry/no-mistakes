@@ -25,7 +25,7 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
     let coverage = report_status("playwright-relative-goto", &args, 1);
     assert_eq!(coverage["summary"]["uncoveredRoutes"], 0, "{coverage}");
     computed_use::check_relative_warnings(&coverage);
-    for (page, expected) in [
+    for (page, expected, uncertain) in [
         (
             "app/photo/[id]/page.tsx",
             vec![
@@ -34,10 +34,11 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
                 "specs/relative.spec.ts",
                 "specs/template.spec.ts",
             ],
+            vec!["specs/unknown.spec.ts"],
         ),
-        ("app/cart/page.tsx", vec!["specs/relative.spec.ts"]),
-        ("app/42/page.tsx", vec!["specs/root.spec.ts"]),
-        ("app/manual/guide/page.tsx", vec!["specs/root.spec.ts"]),
+        ("app/cart/page.tsx", vec!["specs/relative.spec.ts"], vec![]),
+        ("app/42/page.tsx", vec!["specs/root.spec.ts"], vec![]),
+        ("app/manual/guide/page.tsx", vec!["specs/root.spec.ts"], vec![]),
         (
             "app/photo/tools/page.tsx",
             vec![
@@ -94,8 +95,9 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
                 "specs/tree.spec.ts",
                 "specs/unrelated.spec.ts",
             ],
+            vec![],
         ),
-        ("app/café/page.tsx", vec!["specs/unicode.spec.ts"]),
+        ("app/café/page.tsx", vec!["specs/unicode.spec.ts"], vec![]),
     ] {
         let covered = coverage["routes"]
             .as_array()
@@ -120,7 +122,10 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
             .map(|test| test["test_file"].as_str().unwrap())
             .collect();
         actual.sort_unstable();
-        assert_eq!(actual, expected, "{plan}");
+        let mut planned = expected.clone();
+        planned.extend(uncertain);
+        planned.sort_unstable();
+        assert_eq!(actual, planned, "{plan}");
         assert_eq!(plan["fallback_triggered"], false);
         assert!(
             !navigation_warnings(&plan).iter().any(|warning| {

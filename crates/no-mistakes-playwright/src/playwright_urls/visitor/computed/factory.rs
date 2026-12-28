@@ -1,4 +1,4 @@
-use super::{Base, Inherit, Replace, SuiteOptions, Unknown};
+use super::{Base, Inherit, Replace, SuiteOptions, Unknown, UnknownBase};
 use oxc_ast::ast::{
     Expression, FormalParameters, Function, FunctionBody, ObjectExpression, ObjectPropertyKind,
     Statement,
@@ -26,7 +26,7 @@ pub fn literal(value: &Expression<'_>, keys: &KeyStatus<'_>) -> SuiteOptions {
 fn literal_base(value: &Expression<'_>) -> SuiteOptions {
     match value.get_inner_expression() {
         Expression::StringLiteral(s) => s.value.as_str().map_or(Unknown, |s| Base(s.to_owned())),
-        _ => Unknown,
+        _ => UnknownBase,
     }
 }
 
@@ -67,7 +67,7 @@ pub(super) fn object_options(
             let next = base(&prop.value);
             let previous = std::mem::replace(&mut result, Inherit);
             result = match previous {
-                Inherit | Base(_) | SuiteOptions::InitialBase(_) => next,
+                Inherit | Base(_) | UnknownBase | SuiteOptions::InitialBase(_) => next,
                 unreadable => super::combine(unreadable, next, false),
             };
         } else if crate::playwright_urls::overrides_project_page(&key) {

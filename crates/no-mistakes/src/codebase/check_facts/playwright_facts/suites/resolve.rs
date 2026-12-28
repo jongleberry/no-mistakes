@@ -118,11 +118,13 @@ fn follow(
 
 // Walk from the newest layer toward the root. A newer base wins, but
 // it cannot establish the origin of a page supplied by another fixture.
+// UnknownBase is uncertainty only about the base value, so a literal base can
+// settle it without erasing page-ownership uncertainty.
 pub(super) fn inherit(newer: SuiteOptions, older: SuiteOptions) -> SuiteOptions {
-    use SuiteOptions::{Base, Inherit, Replace};
+    use SuiteOptions::{Base, Inherit, Replace, UnknownBase};
     match (newer, older) {
         (Inherit, layer) | (layer, Inherit) => layer,
-        (base @ Base(_), Base(_)) => base,
+        (base @ (Base(_) | UnknownBase), Base(_) | UnknownBase) => base,
         _ => Replace,
     }
 }

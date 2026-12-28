@@ -9,6 +9,7 @@ pub struct SuiteUse {
     pub bare_import: bool,
     pub withheld: bool,
     pub argument: SuiteOptions,
+    pub conditional: bool,
     pub suite_path: Vec<u32>,
     pub line: u32,
 }
@@ -33,7 +34,10 @@ impl UrlVisitor<'_, '_> {
         let value = call.arguments.first()?.as_expression()?;
         let bindings = &mut self.test_bindings;
         let native = self.project_bindings.direct.contains(&receiver);
-        if !(native || bindings.option_receivers.contains(&receiver)) {
+        if !(native
+            || bindings.direct.contains(&receiver)
+            || bindings.option_receivers.contains(&receiver))
+        {
             return None;
         }
         let argument = bindings.computed.options(value, self.scope).or_else(|| {
@@ -44,7 +48,10 @@ impl UrlVisitor<'_, '_> {
         // A literal base cannot prove that a spread did not replace the page.
         if static_options
             && (!bindings.plain_options(value, self.scope)
-                || !matches!(argument, SuiteOptions::Base(_) | SuiteOptions::Unknown))
+                || !matches!(
+                    argument,
+                    SuiteOptions::Base(_) | SuiteOptions::Unknown | SuiteOptions::UnknownBase
+                ))
         {
             return None;
         }
@@ -55,6 +62,7 @@ impl UrlVisitor<'_, '_> {
             static_options,
             receiver: self.scope.symbol_name(receiver).to_string(),
             argument,
+            conditional: self.status == crate::test_calls::TestStatus::Conditional,
             bare_import,
             withheld: static_options || native && may_override_base(call, bindings, self.scope),
             suite_path: self.suite_path.clone(),

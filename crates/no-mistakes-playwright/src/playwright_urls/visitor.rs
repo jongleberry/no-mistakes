@@ -10,6 +10,7 @@ mod bindings;
 mod calls;
 pub mod computed;
 mod context;
+mod pending_test;
 mod registration;
 mod variables;
 
@@ -18,7 +19,7 @@ pub use fixture_writes::option_writes;
 mod project_base;
 pub use bindings::SuiteUse;
 use bindings::{test_bindings, Receivers};
-use project_base::{may_override_base, project_test};
+use project_base::may_override_base;
 
 pub(super) struct UrlVisitor<'a, 'h> {
     pub source: &'a str,
@@ -64,9 +65,7 @@ impl<'a> Visit<'a> for UrlVisitor<'a, '_> {
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-        let registration = project_test(call, &self.test_bindings, self.scope)
-            .then(|| playwright_tests::registration::Registration::bound(call))
-            .flatten();
+        let registration = pending_test::registration(self, call);
         let suite = registration.as_ref().is_some_and(|reg| reg.suite())
             || project_base::imported_suite(call, &self.test_bindings, self.scope);
         if suite {

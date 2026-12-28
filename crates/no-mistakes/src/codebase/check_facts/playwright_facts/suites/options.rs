@@ -56,7 +56,9 @@ fn combine(parts: impl Iterator<Item = SuiteOptions>, conditional: bool) -> Suit
                     }
                 }
             }
-            SuiteOptions::Unknown | SuiteOptions::Ambiguous => uncertain = true,
+            SuiteOptions::Unknown | SuiteOptions::UnknownBase | SuiteOptions::Ambiguous => {
+                uncertain = true
+            }
             SuiteOptions::Replace => replace = true,
             _ => uncertain = true,
         }
@@ -80,6 +82,10 @@ fn conditional_combine(parts: impl Iterator<Item = SuiteOptions>) -> SuiteOption
                 result = SuiteOptions::Unknown;
             }
             SuiteOptions::Unknown if result == SuiteOptions::Unknown => {}
+            SuiteOptions::UnknownBase if result == SuiteOptions::Inherit => {
+                result = SuiteOptions::UnknownBase;
+            }
+            SuiteOptions::UnknownBase if result == SuiteOptions::UnknownBase => {}
             _ => return SuiteOptions::Ambiguous,
         }
     }

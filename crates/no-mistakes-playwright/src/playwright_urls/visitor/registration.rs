@@ -28,6 +28,7 @@ impl UrlVisitor<'_, '_> {
             bare_import: false,
             withheld: true,
             argument: SuiteOptions::Inherit,
+            conditional: false,
             suite_path: self.suite_path.clone(),
             line: no_mistakes_ts_analysis::text::byte_offset_to_line(
                 self.source,

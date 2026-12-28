@@ -23,6 +23,7 @@ mod resolve;
 use resolve::{inherit, resolve};
 mod options;
 use options::linked;
+mod apply;
 
 pub(super) fn link(
     files: &mut FileIdMap<CheckFileFacts>,
@@ -35,6 +36,7 @@ pub(super) fn link(
     if test.suite_uses.is_empty() {
         return;
     }
+    let lookup = |name: &str| resolve(files, resolver, spec, name);
     let mut overrides = Vec::new();
     let mut bases = Vec::new();
     let mut unknown = Vec::new();
@@ -49,7 +51,14 @@ pub(super) fn link(
         }
         let receiver = resolve(files, resolver, spec, &usage.receiver);
         if usage.registration {
-            registration(usage, receiver, &mut bases, &mut overrides, &mut unknown);
+            apply::registration(
+                usage,
+                receiver,
+                apply::definite_override(test, usage, &lookup),
+                &mut bases,
+                &mut overrides,
+                &mut unknown,
+            );
             continue;
         }
         if usage.static_options && receiver.is_none() {
@@ -62,9 +71,13 @@ pub(super) fn link(
         ) {
             continue;
         }
-        let options = linked(&usage.argument, &|name| {
-            resolve(files, resolver, spec, name)
-        });
+        let options = linked(&usage.argument, &lookup);
+        if usage.conditional {
+            if let SuiteOptions::InitialBase(base) | SuiteOptions::Base(base) = &options {
+                apply::conditional(usage, &receiver, base, &mut bases, &mut unknown);
+                continue;
+            }
+        }
         let retain_project = !matches!(options, SuiteOptions::InitialBase(_));
         let mut warn = || {
             // An opaque native test.use cannot establish the project page.
@@ -99,6 +112,12 @@ pub(super) fn link(
                 } else {
                     bases.push(Base::new(usage, None, true));
                 }
+            }
+            (
+                Some(Value::Test(_)),
+                SuiteOptions::Unknown | SuiteOptions::UnknownBase | SuiteOptions::Ambiguous,
+            ) => {
+                apply::opaque(usage, &mut bases, &mut unknown);
             }
             (Some(Value::Test(_)), SuiteOptions::InitialBase(base) | SuiteOptions::Base(base)) => {
                 match http_base(&base) {
@@ -160,24 +179,3 @@ impl Base {
 }
 
 use no_mistakes_playwright::playwright_urls::SuiteUse;
-
-fn registration(
-    usage: &SuiteUse,
-    receiver: Option<Value>,
-    bases: &mut Vec<Base>,
-    overrides: &mut Vec<Vec<u32>>,
-    unknown: &mut Vec<SuiteUse>,
-) {
-    match receiver {
-        Some(Value::Test(SuiteOptions::Inherit)) => {}
-        Some(Value::Test(SuiteOptions::Base(ref base))) if http_base(base).is_some() => {
-            bases.push(Base::new(usage, http_base(base), false));
-        }
-        other => {
-            overrides.push(usage.suite_path.clone());
-            if matches!(other, Some(Value::Test(_) | Value::UnknownTest)) {
-                unknown.push(usage.clone());
-            }
-        }
-    }
-}

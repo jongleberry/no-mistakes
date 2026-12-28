@@ -54,8 +54,7 @@ pub(super) fn push(
     let mut saved_output = false;
     let prints_only = match stdin::printed_command(&words) {
         Some((printer, args)) => {
-            saved_output =
-                !already_consumed && ctx.reads.saved(ctx.source, ctx.root, node, &printer, args);
+            saved_output = !already_consumed && ctx.reads.saved(ctx.source, ctx.root, node);
             already_consumed
                 || stdin::printer_is_harmless(
                     ctx.source,

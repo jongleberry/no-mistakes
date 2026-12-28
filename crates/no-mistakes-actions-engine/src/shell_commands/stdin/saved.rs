@@ -6,12 +6,8 @@ use std::cell::OnceCell;
 use std::collections::HashMap;
 use tree_sitter::Node;
 
-mod numbered;
-
-use numbered::LastRead;
-
 #[derive(Default)]
-pub(in crate::shell_commands) struct Reads(OnceCell<HashMap<String, LastRead>>);
+pub(in crate::shell_commands) struct Reads(OnceCell<HashMap<String, usize>>);
 
 fn path(word: &Word) -> &str {
     word.text().strip_prefix("./").unwrap_or(word.text())
@@ -23,8 +19,6 @@ impl Reads {
         source: &Text,
         root: Node<'_>,
         node: Node<'_>,
-        printer: &super::Printer,
-        args: &[Word],
     ) -> bool {
         let reused = |dest: &Word| {
             let name = path(dest);
@@ -37,7 +31,7 @@ impl Reads {
                     .0
                     .get_or_init(|| last_reads(source, root))
                     .get(name)
-                    .is_some_and(|read| read.may_run(dest.offset, printer, args))
+                    .is_some_and(|offset| *offset > dest.offset)
         };
         let mut current = node;
         // Follow the descriptor inherited from each enclosing scope. For
@@ -102,13 +96,11 @@ fn owns_redirect(scope: Node<'_>, command: Node<'_>) -> bool {
         .is_none_or(|last| command.start_byte() >= last.start_byte())
 }
 
-fn last_reads(source: &Text, root: Node<'_>) -> HashMap<String, LastRead> {
+fn last_reads(source: &Text, root: Node<'_>) -> HashMap<String, usize> {
     let mut reads = HashMap::new();
-    let mut record = |word: &Word, numbered: bool| {
-        reads
-            .entry(path(word).to_owned())
-            .or_insert_with(LastRead::default)
-            .record(word.offset, numbered);
+    let mut record = |word: &Word| {
+        let offset = reads.entry(path(word).to_owned()).or_insert(0);
+        *offset = (*offset).max(word.offset);
     };
     let mut pending = vec![root];
     while let Some(node) = pending.pop() {
@@ -121,9 +113,8 @@ fn last_reads(source: &Text, root: Node<'_>) -> HashMap<String, LastRead> {
                     name if super::is_shell(name) => super::super::nested::shell_file_operand(args)
                         .and_then(|index| args.get(index)),
                     "cat" if pipes_to_shell(source, node) => {
-                        let numbered = numbered::numbers_lines(args);
                         for arg in args.iter().filter(|arg| !arg.text().starts_with('-')) {
-                            record(arg, numbered);
+                            record(arg);
                         }
                         None
                     }
@@ -131,7 +122,7 @@ fn last_reads(source: &Text, root: Node<'_>) -> HashMap<String, LastRead> {
                     _ => Some(head),
                 };
                 if let Some(script) = script {
-                    record(script, false);
+                    record(script);
                 }
             }
         } else if node.kind() == "file_redirect"
@@ -147,7 +138,7 @@ fn last_reads(source: &Text, root: Node<'_>) -> HashMap<String, LastRead> {
                 .any(|child| child.kind() == "<")
         {
             if let Some(dest) = node.child_by_field_name("destination") {
-                record(&word::decode(source, dest), false);
+                record(&word::decode(source, dest));
             }
         }
         pending.extend(node.named_children(&mut node.walk()));

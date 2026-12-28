@@ -34,10 +34,9 @@ impl<F: Fn(&str, &Path) -> Option<PathBuf>> Evaluator<'_, F> {
             let own = evaluated
                 && self.files[path].facts.precise_records
                 && matches!(&receiver, Value::Record(_, keys) if keys.iter().any(|key| key == name));
-            // The call already applied its effects. Without an own data field,
-            // bind the same inert placeholder as an unsupported pattern.
             if projection && !own {
-                return Value::Evaluated(Box::new(Value::Unknown), true);
+                let value = self.destructured_length(receiver, name, path);
+                return Value::Evaluated(Box::new(value), true);
             }
             let value = self.member(receiver, name, path);
             if own
@@ -47,6 +46,26 @@ impl<F: Fn(&str, &Path) -> Option<PathBuf>> Evaluator<'_, F> {
             } else {
                 value
             }
+        }
+    }
+
+    // The call already applied its effects. Keep unsupported reads inert,
+    // including holes from deletion, which ordinary length reads can ignore.
+    fn destructured_length(&self, receiver: Value, name: &str, path: &Path) -> Value {
+        let Value::Array(id) = receiver else {
+            return Value::Unknown;
+        };
+        if name != "length"
+            || self
+                .deleted_argument_slots
+                .iter()
+                .any(|(array, _)| *array == id)
+        {
+            return Value::Unknown;
+        }
+        match self.member(receiver, name, path) {
+            number @ Value::Number(_) => number,
+            _ => Value::Unknown,
         }
     }
 

@@ -1,9 +1,5 @@
 # Node/N-API Guide
 
-The async `testsPlan()` API and the same report in `analyzeProject()` share
-the [CLI plan threshold](cli/tests-plan.md). Wide plans recommend the
-full suite through `fallbackTriggered` and `fallbackReason`.
-
 `infraOutputs()` includes `skipped_files` when the source policy excludes
 configured Terraform inputs. For `infraResourceRefs()` and `infraTestFor()`,
 pass `includeSkipped: true` to receive `{ rows, skipped_files }`. These two
@@ -170,6 +166,10 @@ Standalone and batched checks retain PostgreSQL migration evidence when
 an optional catalog is absent. Both reports identify the missing file.
 
 DynamoDB budget reports include per-scenario access patterns grouped by operation, table and index. Incomplete count totals are nullable. A reported minimum can prove that a cap was exceeded even when the exact total is unknown.
+
+The async `testsPlan()` API and the same report in `analyzeProject()` share
+the [CLI plan threshold](cli/tests-plan.md). Wide plans recommend the
+full suite through `fallbackTriggered` and `fallbackReason`.
 
 For Bun and Node, `testsPlan()` accepts `framework: "bun"` or `framework: "node"`
 and returns the same selected files and execution targets as the CLI.

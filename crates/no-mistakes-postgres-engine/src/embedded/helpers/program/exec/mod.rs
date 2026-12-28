@@ -11,6 +11,7 @@ mod applied;
 mod bind;
 mod call;
 mod call_arg;
+mod choice;
 mod columns;
 mod expr;
 mod forms;
@@ -92,6 +93,11 @@ pub trait Callees {
     /// `strict` is the caller's (see [`run`]).
     fn call(&mut self, name: &str, args: &[SiteArg], strict: bool) -> Callee;
 
+    /// Whether the callee is imported from an external, non-tag package.
+    fn external_scalar(&mut self, _name: &str) -> bool {
+        false
+    }
+
     /// Whether `name` is a scalar constant of the module, such as an imported
     /// number or text. What the module proves a fragment stays unbound; a
     /// proven scalar binds, and so does a name the module cannot resolve, the
@@ -150,6 +156,12 @@ pub(crate) fn run_with_lists<'a>(
     strict: bool,
     lists: &'a super::Lists,
 ) -> Option<Vec<Outcome>> {
+    if args.iter().any(|arg| matches!(arg, SiteArg::Spread)) {
+        return None;
+    }
+    if choice::present(args) {
+        return choice::run(program, args, stamp, callees, strict, lists);
+    }
     let given = |arg: &SiteArg| arg.holds_fragment() && !matches!(arg, SiteArg::OpenObject(_));
     if program.read_only || (!strict && (program.destructures() || args.iter().any(given))) {
         return None;

@@ -264,6 +264,26 @@ call, a `let`, a destructured `const`, a written parameter, `eval` or `arguments
 truth next to a comparison (`p` and `p !== undefined` differ for `""`). To
 connect tests of a property, assign it to a `const` first and test that.
 
+A helper in the query's own file can also build the query from fragments it is
+given. When its fixed template cannot bind those arguments, the call is read
+through the helper instead. A conditional object argument resolves when every
+arm can be read; one unreadable arm and every spread argument stay unresolved.
+For a helper imported from another module, unequal arms that would multiply
+the helper call stay unresolved, while equal arms read normally; spread
+arguments stay unresolved. Choose the object before the call, or write the
+query in the helper's module.
+
+When a wrapper passes an imported fragment to a same-file helper, check the
+helper argument as well as the wrapper. Fixed SQL from a project call is
+read. An unread callable, unresolved local re-export or potential fragment
+passed through a function leaves a gap. Prefer a direct literal export for
+ordinary data. Package calls outside the configured SQL tag module stay
+quiet. A tagged template from a relative barrel can also leave a gap, both
+as a helper argument and inside another template. Import the configured tag
+directly to make its SQL readable. A destructuring assignment default can
+also give an exported mutable binding a fragment. Using that export stays
+unresolved.
+
 A helper imported from another module can build the query from fragments it is
 given, positionally, in an array or in an object:
 
@@ -316,8 +336,9 @@ made inside a helper. It stays "executor SQL could not be resolved" when:
   export is, holds or may be a fragment - a trusted tagged template, a call on the
   tag, an object or array holding one, a value typed as `SQLStatement`, an export
   default of one, or an alias or call of an imported name, which the scan cannot
-  follow - so a page size, calculation, array, enum member or boolean can stay in
-  its own module.
+  follow, or a mutable export assigned one even through destructuring - so a
+  page size, calculation, array, enum member or boolean can stay in its own
+  module.
   Only when the export is one of those fragment shapes does the query stay
   unresolved; write the fragment inside the helper then.
 

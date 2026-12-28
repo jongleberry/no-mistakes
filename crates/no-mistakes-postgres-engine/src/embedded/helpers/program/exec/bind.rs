@@ -120,8 +120,14 @@ fn proven_data(value: Val, scalar: bool, array: bool) -> Val {
 pub(super) fn primitive(arg: &SiteArg) -> bool {
     fn check(arg: &SiteArg, seen: &mut Memo<bool>) -> bool {
         arg.memo(seen, |seen| match arg {
-            SiteArg::Array(items) => items.iter().all(|item| check(item, seen)),
-            SiteArg::Object(_) | SiteArg::Builder | SiteArg::Fragment(_) => false,
+            SiteArg::Choice(items) | SiteArg::Array(items) => {
+                items.iter().all(|item| check(item, seen))
+            }
+            SiteArg::Spread
+            | SiteArg::ImportedCall(_)
+            | SiteArg::Object(_)
+            | SiteArg::Builder
+            | SiteArg::Fragment(_) => false,
             _ => true,
         })
     }
@@ -157,7 +163,10 @@ fn arg_value(arg: &SiteArg, path: &mut Path, seen: &mut Memo<Val>) -> Val {
                     .collect(),
             ),
             SiteArg::Fragment(fragment) => path.lend((*fragment.0).clone()),
-            SiteArg::Hidden => Val::Hidden(vec![path.hidden_slot()]),
+            SiteArg::Choice(_) | SiteArg::Spread | SiteArg::ImportedCall(_) | SiteArg::Hidden => {
+                Val::Hidden(vec![path.hidden_slot()])
+            }
+            SiteArg::ProvenScalar => Val::Scalar,
             SiteArg::Plain => Val::Plain,
             SiteArg::Scalar | SiteArg::Imported(_) | SiteArg::Builder => Val::Unknown,
         }

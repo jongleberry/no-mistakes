@@ -19,7 +19,7 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Shared<'_, R> {
         let blocked = site
             .args
             .iter()
-            .any(|arg| arg.holds_fragment() || arg.holds_hidden() || arg.has_imported());
+            .any(|arg| arg.holds_fragment() || arg.holds_hidden() || arg.holds_imported());
         if site.kind != SiteKind::Sql || blocked {
             return None;
         }

@@ -7,7 +7,15 @@ use crate::codebase::postgres::SiteArg;
 use std::path::{Path, PathBuf};
 
 impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Frame<'_, '_, '_, R> {
-    pub(super) fn settle_import(&mut self, name: &str) -> SiteArg {
+    pub(super) fn resolve_imports(&mut self, args: &[SiteArg], collapse: bool) -> Vec<SiteArg> {
+        SiteArg::resolve_imports_with(args, collapse, |arg, resolved| match arg {
+            SiteArg::Imported(name) => self.settle_import(name),
+            SiteArg::ImportedCall(call) => self.settle_imported_call(&call.0, &call.1, resolved),
+            _ => unreachable!("only imports require a module lookup"),
+        })
+    }
+
+    fn settle_import(&mut self, name: &str) -> SiteArg {
         let file = self.file.clone();
         let Some((origin, local)) = self.shared.find(&file, name, None) else {
             return SiteArg::Scalar;
@@ -35,7 +43,8 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Frame<'_, '_, '_, R> {
                     SiteArg::Fragment(FragmentArg(Box::new(sql)))
                 }
             }
-            _ => SiteArg::Scalar,
+            Some(_) => SiteArg::ProvenScalar,
+            None => SiteArg::Scalar,
         }
     }
 

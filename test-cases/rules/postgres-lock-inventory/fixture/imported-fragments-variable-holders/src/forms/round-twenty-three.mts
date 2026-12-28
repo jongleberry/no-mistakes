@@ -1,6 +1,11 @@
 import { query } from "@example/db";
-import { filtered } from "../helpers.mts";
-import { ACTIVE_LOCKED, LATE_LOCKED, PLAIN_TAIL } from "../spread-fragments.mts";
+import { filtered, memberFiltered } from "../helpers.mts";
+import {
+  ACTIVE_LOCKED,
+  filter as DESTRUCTURED_LOCKED,
+  LATE_LOCKED,
+  PLAIN_TAIL,
+} from "../spread-fragments.mts";
 
 // A var object-pattern replacement with a default rebinds the binding to
 // whatever the default yields when the key is missing: the pattern is not
@@ -125,4 +130,17 @@ export async function varReplacementReadsLocked() {
 // binding the fragment as an ordinary value.
 export async function exportLateAssignmentUnanalyzable() {
   await query(filtered({ filter: LATE_LOCKED })); // GAP
+}
+
+// A destructuring assignment to the exported mutable binding must leave the
+// same evidence: the importer still cannot prove the installed value, but it
+// must not bind a possible fragment as an ordinary scalar silently.
+export async function exportDestructuredAssignmentUnanalyzable() {
+  await query(filtered({ filter: DESTRUCTURED_LOCKED })); // GAP
+}
+
+// A helper that reads the fragment through a member rather than destructuring
+// its parameter is where missing export evidence would bind the lock away.
+export async function exportDestructuredAssignmentMemberUnanalyzable() {
+  await query(memberFiltered({ filter: DESTRUCTURED_LOCKED })); // GAP
 }

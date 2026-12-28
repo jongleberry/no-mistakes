@@ -8,6 +8,8 @@ use crate::fx::FxHashMap;
 pub(in crate::embedded) enum Node {
     Object(*const (), bool),
     Array(*const ()),
+    Choice(*const ()),
+    Call(*const ()),
 }
 
 pub(in crate::embedded) type Memo<T> = FxHashMap<Node, T>;
@@ -59,6 +61,8 @@ impl Container for SiteArg {
         match self {
             Self::Object(props) => Some(Node::Object(props.as_ptr().cast(), false)),
             Self::OpenObject(props) => Some(Node::Object(props.as_ptr().cast(), true)),
+            Self::Choice(items) => Some(Node::Choice(items.as_ptr().cast())),
+            Self::ImportedCall(call) => Some(Node::Call(std::sync::Arc::as_ptr(call).cast())),
             Self::Array(items) => Some(Node::Array(items.as_ptr().cast())),
             _ => None,
         }
@@ -66,36 +70,83 @@ impl Container for SiteArg {
 }
 
 impl SiteArg {
-    pub fn has_imported(&self) -> bool {
-        self.any_leaf(|arg| matches!(arg, Self::Imported(_)))
-    }
-
     pub(super) fn any_leaf(&self, test: fn(&Self) -> bool) -> bool {
         fn visit(arg: &SiteArg, test: fn(&SiteArg) -> bool, seen: &mut Memo<bool>) -> bool {
-            arg.memo(seen, |seen| match arg {
-                SiteArg::Object(props) | SiteArg::OpenObject(props) => {
-                    props.iter().any(|(_, value)| visit(value, test, seen))
-                }
-                SiteArg::Array(items) => items.iter().any(|item| visit(item, test, seen)),
-                _ => test(arg),
+            arg.memo(seen, |seen| {
+                test(arg)
+                    || match arg {
+                        SiteArg::Object(props) | SiteArg::OpenObject(props) => {
+                            props.iter().any(|(_, value)| visit(value, test, seen))
+                        }
+                        SiteArg::Choice(items) | SiteArg::Array(items) => {
+                            items.iter().any(|item| visit(item, test, seen))
+                        }
+                        _ => false,
+                    }
             })
         }
         visit(self, test, &mut Memo::default())
     }
 
-    /// Resolve imports once per container, retaining sharing across arguments.
+    pub fn is_data(&self) -> bool {
+        !self.any_leaf(|v| {
+            !matches!(
+                v,
+                Self::Object(_)
+                    | Self::Array(_)
+                    | Self::ProvenScalar
+                    | Self::Literal(_)
+                    | Self::Bool(_)
+                    | Self::Null
+                    | Self::Undefined
+            )
+        })
+    }
+
+    pub fn has_imported(&self) -> bool {
+        self.holds_imported()
+    }
+
     pub fn resolve_imports(args: &[Self], mut resolve: impl FnMut(&str) -> Self) -> Vec<Self> {
+        Self::resolve_imports_with(args, false, |arg, _| match arg {
+            Self::Imported(name) => resolve(name),
+            _ => Self::Hidden,
+        })
+    }
+
+    /// Resolve imports once per container, retaining sharing across arguments.
+    pub fn resolve_imports_with(
+        args: &[Self],
+        collapse: bool,
+        mut resolve: impl FnMut(&Self, &[Self]) -> Self,
+    ) -> Vec<Self> {
         fn visit(
             arg: &SiteArg,
-            resolve: &mut impl FnMut(&str) -> SiteArg,
+            collapse: bool,
+            resolve: &mut impl FnMut(&SiteArg, &[SiteArg]) -> SiteArg,
             seen: &mut Memo<SiteArg>,
         ) -> SiteArg {
             arg.memo(seen, |seen| match arg {
-                SiteArg::Imported(name) => resolve(name),
+                SiteArg::Imported(_) => resolve(arg, &[]),
+                SiteArg::ImportedCall(call) => {
+                    let args = call
+                        .1
+                        .iter()
+                        .map(|a| visit(a, collapse, resolve, seen))
+                        .collect::<Vec<_>>();
+                    resolve(arg, &args)
+                }
+                SiteArg::Choice(_) if collapse => SiteArg::Hidden,
+                SiteArg::Choice(items) => SiteArg::Choice(
+                    items
+                        .iter()
+                        .map(|v| visit(v, collapse, resolve, seen))
+                        .collect(),
+                ),
                 SiteArg::Object(props) | SiteArg::OpenObject(props) => {
                     let mapped = props
                         .iter()
-                        .map(|(key, value)| (key.clone(), visit(value, resolve, seen)))
+                        .map(|(key, value)| (key.clone(), visit(value, collapse, resolve, seen)))
                         .collect();
                     if matches!(arg, SiteArg::Object(_)) {
                         SiteArg::Object(mapped)
@@ -106,7 +157,7 @@ impl SiteArg {
                 SiteArg::Array(items) => SiteArg::Array(
                     items
                         .iter()
-                        .map(|item| visit(item, resolve, seen))
+                        .map(|item| visit(item, collapse, resolve, seen))
                         .collect(),
                 ),
                 _ => arg.clone(),
@@ -114,7 +165,7 @@ impl SiteArg {
         }
         let mut seen = Memo::default();
         args.iter()
-            .map(|arg| visit(arg, &mut resolve, &mut seen))
+            .map(|arg| visit(arg, collapse, &mut resolve, &mut seen))
             .collect()
     }
 }

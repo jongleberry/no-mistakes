@@ -23,7 +23,13 @@ impl SiteArg {
                         value.digest(seen).hash(&mut state);
                     }
                 }
-                Self::Array(items) => {
+                Self::ImportedCall(call) => {
+                    call.0.hash(&mut state);
+                    for item in &call.1 {
+                        item.digest(seen).hash(&mut state);
+                    }
+                }
+                Self::Choice(items) | Self::Array(items) => {
                     for item in items.iter() {
                         item.digest(seen).hash(&mut state);
                     }
@@ -34,6 +40,8 @@ impl SiteArg {
                 Self::Imported(value) => value.hash(&mut state),
                 Self::Null
                 | Self::Undefined
+                | Self::Spread
+                | Self::ProvenScalar
                 | Self::Scalar
                 | Self::Plain
                 | Self::Builder
@@ -57,7 +65,12 @@ impl SiteArg {
                                 key == other_key && left.same(right, seen)
                             })
                 }
-                (Self::Array(a), Self::Array(b)) => {
+                (Self::ImportedCall(a), Self::ImportedCall(b)) => {
+                    a.0 == b.0
+                        && a.1.len() == b.1.len()
+                        && a.1.iter().zip(&b.1).all(|(x, y)| x.same(y, seen))
+                }
+                (Self::Choice(a), Self::Choice(b)) | (Self::Array(a), Self::Array(b)) => {
                     a.len() == b.len() && a.iter().zip(b.iter()).all(|(x, y)| x.same(y, seen))
                 }
                 (Self::Bool(a), Self::Bool(b)) => a == b,
@@ -66,6 +79,8 @@ impl SiteArg {
                 (Self::Imported(a), Self::Imported(b)) => a == b,
                 (Self::Null, Self::Null)
                 | (Self::Undefined, Self::Undefined)
+                | (Self::Spread, Self::Spread)
+                | (Self::ProvenScalar, Self::ProvenScalar)
                 | (Self::Scalar, Self::Scalar)
                 | (Self::Plain, Self::Plain)
                 | (Self::Builder, Self::Builder)

@@ -2,15 +2,19 @@
 
 #[path = "fragment_scan/assignments.rs"]
 mod assignments;
+#[path = "fragment_scan/returns.rs"]
+mod returns;
+#[path = "fragment_scan/shape.rs"]
+mod shape;
 
 use crate::embedded::helpers::ExportedConstant;
-use crate::embedded::tags::fragments::holds_fragment;
-use crate::embedded::walk::resolve::compose::tag_shadowed;
 use crate::embedded::walk::resolve::functions::provenance::RecoveredSql;
 use crate::embedded::walk::ScopeVisitor;
 use no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line;
 use oxc_ast::ast::{Declaration, Program, Statement};
 use oxc_span::GetSpan;
+
+pub(in crate::embedded::walk) use shape::may_be_fragment;
 
 /// Records a fragment entry for every top-level declarator whose value is,
 /// holds or may be a fragment: a trusted tagged template, a call on the tag,
@@ -65,85 +69,8 @@ pub(super) fn scan_fragment_exports(visitor: &mut ScopeVisitor<'_>, program: &Pr
             }
         }
     }
+    returns::note_fragment_returns(visitor, program);
     assignments::note_assignment_fragments(visitor, program);
-}
-
-/// Whether the expression is, holds or may be a fragment. Besides the shapes
-/// [`holds_fragment`] knows, an object property, array element or conditional
-/// arm may be an alias or call of an imported name, which the per-file scan
-/// cannot follow and therefore must not bind either.
-pub(super) fn may_be_fragment(
-    visitor: &ScopeVisitor<'_>,
-    init: &oxc_ast::ast::Expression<'_>,
-) -> bool {
-    use oxc_ast::ast::{ArrayExpressionElement, Expression, ObjectPropertyKind};
-    if holds_fragment(
-        init,
-        false,
-        &mut |shadowed| tag_shadowed(shadowed, visitor),
-        visitor.functions.imported_sql_tags(),
-    ) || imported_shape(visitor, init)
-    {
-        return true;
-    }
-    match no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(init) {
-        Expression::ObjectExpression(object) => object.properties.iter().any(|property| {
-            let value = match property {
-                ObjectPropertyKind::ObjectProperty(property) => Some(&property.value),
-                ObjectPropertyKind::SpreadProperty(spread) => Some(&spread.argument),
-                ObjectPropertyKind::MethodProperty(_) => None,
-            };
-            value.is_some_and(|value| may_be_fragment(visitor, value))
-        }),
-        Expression::ArrayExpression(array) => array.elements.iter().any(|element| {
-            let value = match element {
-                ArrayExpressionElement::SpreadElement(spread) => Some(&spread.argument),
-                element => element.as_expression(),
-            };
-            value.is_some_and(|value| may_be_fragment(visitor, value))
-        }),
-        Expression::ConditionalExpression(conditional) => {
-            may_be_fragment(visitor, &conditional.consequent)
-                || may_be_fragment(visitor, &conditional.alternate)
-        }
-        Expression::LogicalExpression(logical) => {
-            may_be_fragment(visitor, &logical.left) || may_be_fragment(visitor, &logical.right)
-        }
-        _ => false,
-    }
-}
-
-/// An alias or a call of an imported name may stand for a fragment another
-/// module wrote; the per-file scan cannot follow it, so the importer must not
-/// bind the export either.
-fn imported_shape(visitor: &ScopeVisitor<'_>, init: &oxc_ast::ast::Expression<'_>) -> bool {
-    use oxc_ast::ast::Expression;
-    let root = match no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(init) {
-        Expression::Identifier(ident) => Some(ident.name.as_str()),
-        Expression::CallExpression(call) => {
-            match no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(&call.callee) {
-                Expression::Identifier(ident) => Some(ident.name.as_str()),
-                Expression::StaticMemberExpression(member) => {
-                    match no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(&member.object) {
-                        Expression::Identifier(ident) => Some(ident.name.as_str()),
-                        _ => None,
-                    }
-                }
-                _ => None,
-            }
-        }
-        Expression::StaticMemberExpression(member) => {
-            match no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(&member.object) {
-                Expression::Identifier(ident) => Some(ident.name.as_str()),
-                _ => None,
-            }
-        }
-        _ => None,
-    };
-    root.is_some_and(|name| {
-        !visitor.shadowed_locally(name)
-            && (visitor.imported_names.contains(name) || visitor.constant_namespaces.contains(name))
-    })
 }
 
 /// Whether the declarator's annotation names a `SQLStatement` type.

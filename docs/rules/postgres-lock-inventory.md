@@ -174,6 +174,32 @@ fragments, so a `FOR SHARE` in any part of the query is listed where it is
 written, and a query without one needs no baseline entry. A fragment whose text
 is not known leaves a gap at the query.
 
+A helper in the query's own file is also run at the call when its fixed SQL
+would otherwise swallow a caller-supplied fragment. A conditional argument is
+read as its alternatives: a lock in any readable arm counts, and an arm that
+cannot be read leaves the query unresolved. A spread argument has no proven
+arity, so it leaves the query unresolved. Alternatives are multiplied only at
+that same-file boundary; a helper in another module keeps the unresolved
+reading for a conditional call shape it would have to multiply.
+
+A wrapper that passes an imported value to a same-file helper can hide a
+lock behind a placeholder. The inventory follows the argument into the
+helper. It reads fixed SQL from project calls and reports a gap for unread
+callables, unresolved local re-exports and calls that may forward a fragment.
+Imported literal constants bind as data. Calls to external packages outside
+the configured SQL tag module also bind as data.
+
+A relative barrel can re-export a SQL tag under a different name. A tagged
+template using that import can splice SQL into a helper argument or directly
+into another template. Without a trusted tag binding, the inventory reports
+a gap because the tag can change the text. An unrelated package tag keeps
+its existing behavior.
+
+A fragment assigned
+through a destructuring default to an exported mutable binding is also a
+fragment export, so using it fails closed instead of disappearing from the
+inventory.
+
 A helper can pick between constant texts by an option, such as one conditional
 that chooses one of two `sql` templates. Every combination of the constant
 choices is a form of the statement, and the inventory reads each form, so a

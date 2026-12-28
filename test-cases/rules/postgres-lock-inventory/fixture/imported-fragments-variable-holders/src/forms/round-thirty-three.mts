@@ -1,4 +1,4 @@
-import { query } from "@example/db";
+import { query, sql } from "@example/db";
 import { filtered } from "../helpers.mts";
 import { ACTIVE_LOCKED, PLAIN_TAIL, SHADOWED } from "../spread-fragments.mts";
 
@@ -56,4 +56,5 @@ export async function spreadSuppliedPropertyPure() {
 // importer's query keeps the exact lock its real fragment answers.
 export async function exportShadowedAssignmentExact() {
   await query(filtered({ filter: ACTIVE_LOCKED, limit: SHADOWED })); // LOCK
+  await query(sql`SELECT ${SHADOWED}`);
 }

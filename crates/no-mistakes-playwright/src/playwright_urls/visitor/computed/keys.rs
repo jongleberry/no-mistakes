@@ -78,3 +78,17 @@ pub(super) fn status(
     }
     stable_symbol(value, scope).and_then(|id| values.get(&id).copied())
 }
+
+pub(super) fn key_status<'s>(
+    values: &'s FxHashMap<SymbolId, bool>,
+    devices: &'s [SymbolId],
+    scope: &'s Scoping,
+) -> impl Fn(&Expression<'_>, bool) -> Option<bool> + 's {
+    move |value, preset| {
+        if preset {
+            stable_symbol(value, scope).map(|id| devices.contains(&id))
+        } else {
+            status(values, value, scope)
+        }
+    }
+}

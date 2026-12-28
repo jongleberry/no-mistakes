@@ -47,6 +47,20 @@ The mount applies at a segment boundary. Paths outside it, such as `/guide`
 and `/docs2/guide`, do not cover the mounted app. Projects with an origin-only
 base URL keep their existing route matching.
 
+Relative visits keep the project base through a re-export, a renamed import,
+an empty extension or an extension that adds unrelated fixtures. A merged
+test inherits the project page when every input preserves it. A replacement
+page or context, or a fixture whose base cannot be read, leaves the visit
+uncredited and produces a warning. Root-relative visits need no such proof.
+
+With the same project, `test.use({ baseURL: 'https://example.org/cart/' })`
+makes `page.goto('guide')` cover only `/cart/guide`. A file-level override
+applies to the file. Inside `test.describe` it applies to that suite and its
+descendants. A local constant, a TypeScript assertion or a fixture that
+supplies one literal through `await use(...)` has the same result. With
+`process.env.SITE ?? 'https://example.org/cart/'`, the actual base depends
+on the environment, so coverage warns and leaves the relative visit uncredited.
+
 Playwright’s own test and an extended test can set suite options with a local
 or imported function that returns an object literal. An awaited call can also
 supply the result of an async factory. A direct assignment of a literal

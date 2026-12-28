@@ -18,8 +18,8 @@ pub(crate) fn discover_playwright_test_files(
         for usage in &prepared.suite_uses {
             let path = no_mistakes_playwright::facts::paths::relative_string(root, &test.path);
             Arc::make_mut(&mut warnings).push(format!(
-                "{path}:{}: cannot determine whether {}.use changes the project page. Use a statically bound test and literal options.",
-                usage.line, usage.receiver
+                "{path}:{}: cannot determine whether {} changes the project page. Use a statically bound test and literal options.",
+                usage.line, usage.label()
             ));
         }
     }

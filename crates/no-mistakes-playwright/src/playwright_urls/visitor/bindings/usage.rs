@@ -3,12 +3,24 @@ use super::stable_symbol;
 
 #[derive(Clone, PartialEq, Eq)]
 pub struct SuiteUse {
+    pub registration: bool,
+    pub static_options: bool,
     pub receiver: String,
     pub bare_import: bool,
     pub withheld: bool,
     pub argument: SuiteOptions,
     pub suite_path: Vec<u32>,
     pub line: u32,
+}
+
+impl SuiteUse {
+    pub fn label(&self) -> String {
+        if self.registration {
+            format!("the fixture chain for {}", self.receiver)
+        } else {
+            format!("{}.use", self.receiver)
+        }
+    }
 }
 
 impl UrlVisitor<'_, '_> {
@@ -20,25 +32,31 @@ impl UrlVisitor<'_, '_> {
         let receiver = stable_symbol(member.object(), self.scope)?;
         let value = call.arguments.first()?.as_expression()?;
         let bindings = &mut self.test_bindings;
-        // Let may_override_base withhold visits even when another spread or
-        // conditional branch would otherwise claim this as a factory result.
         let native = self.project_bindings.direct.contains(&receiver);
-        if !(native || bindings.option_receivers.contains(&receiver))
-            || bindings.has_static_options(value, self.scope)
-        {
+        if !(native || bindings.option_receivers.contains(&receiver)) {
             return None;
         }
         let argument = bindings.computed.options(value, self.scope).or_else(|| {
             // A parameter or destructured binding may have no recorded initializer.
             stable_symbol(value, self.scope).map(|_| SuiteOptions::Unknown)
         })?;
+        let static_options = bindings.has_static_options(value, self.scope);
+        // A literal base cannot prove that a spread did not replace the page.
+        if static_options
+            && (!bindings.plain_options(value, self.scope)
+                || !matches!(argument, SuiteOptions::Base(_) | SuiteOptions::Unknown))
+        {
+            return None;
+        }
         let bare_import = stable_symbol(value, self.scope)
             .is_some_and(|id| self.scope.symbol_flags(id).is_import());
         bindings.uses.push(SuiteUse {
+            registration: false,
+            static_options,
             receiver: self.scope.symbol_name(receiver).to_string(),
             argument,
             bare_import,
-            withheld: native && may_override_base(call, bindings, self.scope),
+            withheld: static_options || native && may_override_base(call, bindings, self.scope),
             suite_path: self.suite_path.clone(),
             line: no_mistakes_ts_analysis::text::byte_offset_to_line(
                 self.source,

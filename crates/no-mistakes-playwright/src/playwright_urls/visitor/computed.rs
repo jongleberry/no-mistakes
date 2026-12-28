@@ -25,16 +25,17 @@ pub enum SuiteOptions {
 
 use SuiteOptions::{Base, Factory, Inherit, Replace, Unknown};
 
+mod base;
 mod combine;
 use combine::combine;
 mod factory;
 mod keys;
-use factory::literal;
-pub use factory::{factory_options, function_options, KeyStatus};
+pub use factory::{factory_options, function_options, literal, KeyStatus};
 
 #[derive(Default)]
 pub(super) struct Computed {
     pub(super) devices: Vec<SymbolId>,
+    strings: FxHashMap<SymbolId, String>,
     functions: FxHashMap<SymbolId, SuiteOptions>,
     values: FxHashMap<SymbolId, SuiteOptions>,
     key_values: FxHashMap<SymbolId, bool>,
@@ -42,19 +43,7 @@ pub(super) struct Computed {
     written: FxHashSet<SymbolId>,
 }
 
-fn key_status<'s>(
-    values: &'s FxHashMap<SymbolId, bool>,
-    devices: &'s [SymbolId],
-    scope: &'s Scoping,
-) -> impl Fn(&Expression<'_>, bool) -> Option<bool> + 's {
-    move |value, preset| {
-        if preset {
-            stable_symbol(value, scope).map(|id| devices.contains(&id))
-        } else {
-            keys::status(values, value, scope)
-        }
-    }
-}
+use keys::key_status;
 
 impl Computed {
     // Function declarations are hoisted, including inside a describe callback.
@@ -90,6 +79,7 @@ impl Computed {
             }
             return;
         }
+        self.remember_base(id, value, scope);
         let status = key_status(&self.key_values, &self.devices, scope);
         if let Some(options) = factory_options(value, &status) {
             self.functions.insert(id, options);
@@ -127,9 +117,12 @@ impl Computed {
             }
             Expression::ObjectExpression(obj) => {
                 let status = key_status(&self.key_values, &self.devices, scope);
-                Some(factory::object_options(obj, &status, |arg| {
-                    self.branch(arg, scope)
-                }))
+                Some(factory::object_options(
+                    obj,
+                    &status,
+                    |arg| self.base(arg, scope),
+                    |arg| self.branch(arg, scope),
+                ))
             }
             Expression::ConditionalExpression(c) => {
                 let left = self.branch(&c.consequent, scope);

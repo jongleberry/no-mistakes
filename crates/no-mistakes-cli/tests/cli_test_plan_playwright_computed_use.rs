@@ -22,6 +22,7 @@ fn computed_suite_options_resolve_routes_without_narrowing_plans() {
         tests(cart),
         &serde_json::json!([
             "specs/constant.spec.ts",
+            "specs/control.spec.ts",
             "specs/direct.spec.ts",
             "specs/inside.spec.ts",
             "specs/sibling.spec.ts"
@@ -68,6 +69,9 @@ fn computed_suite_options_resolve_routes_without_narrowing_plans() {
                 .iter()
                 .filter(|_| route == photo),
         ) {
+            if route == photo && spec == "specs/control.spec.ts" {
+                continue;
+            }
             assert!(
                 selected.iter().any(|entry| entry["test_file"] == *spec),
                 "{spec} in {plan}"
@@ -78,7 +82,6 @@ fn computed_suite_options_resolve_routes_without_narrowing_plans() {
             .map(|w| (w["file"].as_str().unwrap(), w["line"].as_u64().unwrap()))
             .collect();
         let mut expected = vec![
-            ("specs/control.spec.ts", 5),
             ("specs/environment.spec.ts", 6),
             ("specs/opaque.spec.ts", 9),
         ];
@@ -140,7 +143,7 @@ fn readable_overrides_win_and_opaque_calls_require_a_test_receiver() {
         ("import-spread", Some("photo"), Some(5)),
         ("known", Some("cart"), None),
         ("let", Some("photo"), Some(6)),
-        ("literal", None, None),
+        ("literal", Some("cart"), None),
         ("logical", Some("photo"), Some(5)),
         ("mixed-baseURL", None, None),
         ("mixed-browser", None, None),

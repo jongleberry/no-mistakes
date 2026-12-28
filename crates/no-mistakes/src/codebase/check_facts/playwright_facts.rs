@@ -14,7 +14,7 @@ pub struct PlaywrightTestFacts {
         BTreeMap<PlaywrightOccurrenceKey, Vec<TestOccurrence<PlaywrightSelector>>>,
     pub(crate) suite_uses: Vec<no_mistakes_playwright::playwright_urls::SuiteUse>,
     pub(crate) uncertain_visits: Vec<(u32, String)>,
-    suite_bases: Vec<(Vec<u32>, Option<url::Url>)>,
+    suite_bases: Vec<suites::Base>,
     common: Arc<CommonOccurrences>,
     variants: BTreeMap<PlaywrightOccurrenceKey, Arc<VariantOccurrences>>,
 }
@@ -37,21 +37,25 @@ impl PlaywrightTestFacts {
             if !no_mistakes_playwright::url::relative_goto(&visit.value) {
                 return true;
             }
-            let Some((_, base)) = self
+            let Some(base) = self
                 .suite_bases
                 .iter()
-                .filter(|(path, _)| visit.suite_path.starts_with(path))
+                .filter(|base| visit.suite_path.starts_with(&base.path))
                 // Playwright merges keys. No base can undo a page replacement.
-                .max_by_key(|(path, base)| (base.is_none(), path.len()))
+                .max_by_key(|base| (base.url.is_none(), !base.registration, base.path.len()))
             else {
                 return true;
             };
-            if let Some(target) = base.as_ref().and_then(|url| url.join(&visit.value).ok()) {
+            if let Some(target) = base
+                .url
+                .as_ref()
+                .and_then(|url| url.join(&visit.value).ok())
+            {
                 let mut mapped = visit.clone();
                 mapped.value = target.into();
                 resolved.push(mapped);
             }
-            planning
+            planning && base.retain_project
         });
         urls.extend(resolved);
         Some(result)

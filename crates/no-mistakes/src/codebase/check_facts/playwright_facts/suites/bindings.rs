@@ -14,7 +14,8 @@ pub(in super::super) enum Binding {
     Local(String),
     Object(bool),
     Written(SuiteOptions),
-    Factory(String),
+    Factory(String, Option<Vec<String>>),
+    Extended(String, SuiteOptions),
     Function(SuiteOptions),
 }
 
@@ -124,23 +125,15 @@ fn binding(expr: &Expression<'_>, keys: &KeyStatus<'_>) -> Option<Binding> {
             }
             (!opaque).then_some(Binding::Object(false))
         }
-        Expression::CallExpression(call) => {
-            if let Expression::Identifier(id) = call.callee.get_inner_expression() {
-                return Some(Binding::Factory(id.name.to_string()));
-            }
-            let member = call.callee.get_inner_expression().as_member_expression()?;
-            let Expression::Identifier(id) = member.object().get_inner_expression() else {
-                return None;
-            };
-            (member.static_property_name()?.as_str()? == "extend")
-                .then(|| Binding::Local(id.name.to_string()))
-        }
+        Expression::CallExpression(call) => calls::binding(call, keys),
         Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_) => Some(
             Binding::Function(factory_options(expr, keys).unwrap_or(SuiteOptions::Unknown)),
         ),
         _ => None,
     }
 }
+
+mod calls;
 
 fn key_values(program: &Program<'_>) -> FxHashMap<String, bool> {
     let mut values = fx_map();

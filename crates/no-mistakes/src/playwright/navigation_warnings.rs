@@ -53,7 +53,7 @@ pub(crate) fn for_selection(
             r#type: "playwright-navigation-unresolved".into(),
             file: relative_path(root, path),
             line: Some(*line),
-            message: format!("Cannot determine whether {receiver}.use changes the project page. Use a statically bound test and literal options."),
+            message: format!("Cannot determine whether {receiver} changes the project page. Use a statically bound test and literal options."),
         });
     specs
         .into_iter()

@@ -10,73 +10,15 @@ use no_mistakes_playwright::playwright_urls::computed::SuiteOptions;
 
 #[derive(Clone, PartialEq)]
 enum Value {
-    Test,
+    Test(SuiteOptions),
     Function(SuiteOptions),
     Override,
     Written(SuiteOptions),
     Other,
 }
 
-fn resolve(
-    files: &FileIdMap<CheckFileFacts>,
-    resolver: &PlaywrightModuleResolution,
-    spec: &Path,
-    local: &str,
-) -> Option<Value> {
-    let mut path = spec.to_path_buf();
-    let mut name = local.to_owned();
-    let mut exported = false;
-    let mut seen = std::collections::HashSet::new();
-    while seen.insert((path.clone(), name.clone(), exported)) {
-        let file = files.get(&path).filter(|f| f.parse_error.is_none())?;
-        let ts = &file.ts;
-        let import = |id: &str| {
-            ts.imported_bindings
-                .iter()
-                .find(|i| !i.is_type_only && i.local == id)
-        };
-        let (module, next) = if exported {
-            let binding = ts.exported_bindings.iter().find(|b| b.exported == name)?;
-            let Some(module) = &binding.specifier else {
-                name.clone_from(&binding.local);
-                exported = false;
-                continue;
-            };
-            (module, &binding.local)
-        } else if let Some(i) = import(&name) {
-            (&i.specifier, &i.imported)
-        } else {
-            match file.visits.as_ref()?.bindings.get(&name)? {
-                Binding::Written(options) => return Some(Value::Written(options.clone())),
-                Binding::Function(options) => return Some(Value::Function(options.clone())),
-                Binding::Object(overrides) => {
-                    return Some(if *overrides {
-                        Value::Override
-                    } else {
-                        Value::Other
-                    })
-                }
-                Binding::Factory(factory) => {
-                    let i = import(factory)?;
-                    return (i.specifier == "msw/node" && i.imported == "setupServer")
-                        .then_some(Value::Other);
-                }
-                Binding::Local(alias) => {
-                    name.clone_from(alias);
-                    continue;
-                }
-            }
-        };
-        if matches!(module.as_str(), "@playwright/test" | "playwright/test") {
-            return (next == "test").then_some(Value::Test);
-        }
-        path = resolver.support_path(module, &path)?;
-        name.clone_from(next);
-        exported = true;
-    }
-    None
-}
-
+mod resolve;
+use resolve::{inherit, resolve};
 mod options;
 use options::linked;
 
@@ -104,6 +46,25 @@ pub(super) fn link(
             continue;
         }
         let receiver = resolve(files, resolver, spec, &usage.receiver);
+        if usage.registration {
+            match receiver {
+                Some(Value::Test(SuiteOptions::Inherit)) => {}
+                Some(Value::Test(SuiteOptions::Base(ref base))) if http_base(base).is_some() => {
+                    bases.push(Base::new(usage, http_base(base)));
+                }
+                other => {
+                    overrides.push(usage.suite_path.clone());
+                    if matches!(other, Some(Value::Test(_))) {
+                        unknown.push(usage.clone());
+                    }
+                }
+            }
+            continue;
+        }
+        if usage.static_options && receiver.is_none() {
+            overrides.push(usage.suite_path.clone());
+            continue;
+        }
         if matches!(
             receiver,
             Some(Value::Other | Value::Override | Value::Written(_) | Value::Function(_))
@@ -124,16 +85,16 @@ pub(super) fn link(
             // An opaque call alone is no evidence that middleware sets page options.
             (_, SuiteOptions::Inherit | SuiteOptions::Nullish | SuiteOptions::False) => {}
             (None, SuiteOptions::Unknown) if !usage.bare_import => {}
-            (Some(Value::Test), SuiteOptions::Replace) => {
+            (Some(Value::Test(_)), SuiteOptions::Replace) => {
                 if matches!(usage.argument, SuiteOptions::Imported(_)) {
                     overrides.push(usage.suite_path.clone());
                 } else {
-                    bases.push((usage.suite_path.clone(), None));
+                    bases.push(Base::new(usage, None));
                 }
             }
-            (Some(Value::Test), SuiteOptions::Base(base)) => match url::Url::parse(&base) {
-                Ok(url) if matches!(url.scheme(), "https" | "http") => {
-                    bases.push((usage.suite_path.clone(), Some(url)));
+            (Some(Value::Test(_)), SuiteOptions::Base(base)) => match http_base(&base) {
+                Some(url) => {
+                    bases.push(Base::new(usage, Some(url)));
                 }
                 _ => warn(),
             },
@@ -146,11 +107,8 @@ pub(super) fn link(
         .expect("selected test");
     test.suite_bases = bases;
     test.suite_uses = unknown;
-    test.uncertain_visits.extend(
-        test.suite_uses
-            .iter()
-            .map(|u| (u.line, format!("{}.use", u.receiver))),
-    );
+    test.uncertain_visits
+        .extend(test.suite_uses.iter().map(|u| (u.line, u.label())));
     for variant in test.variants.values_mut() {
         std::sync::Arc::make_mut(variant).urls.retain(|url| {
             !no_mistakes_playwright::url::relative_goto(&url.value)
@@ -158,5 +116,32 @@ pub(super) fn link(
                     .iter()
                     .any(|scope| url.suite_path.starts_with(scope))
         });
+    }
+}
+
+fn http_base(text: &str) -> Option<url::Url> {
+    url::Url::parse(text)
+        .ok()
+        .filter(|url| matches!(url.scheme(), "https" | "http"))
+}
+
+pub(super) struct Base {
+    pub path: Vec<u32>,
+    pub url: Option<url::Url>,
+    pub registration: bool,
+    pub retain_project: bool,
+}
+
+impl Base {
+    fn new(
+        usage: &no_mistakes_playwright::playwright_urls::SuiteUse,
+        url: Option<url::Url>,
+    ) -> Self {
+        Self {
+            path: usage.suite_path.clone(),
+            url,
+            registration: usage.registration,
+            retain_project: !usage.static_options && !usage.registration,
+        }
     }
 }

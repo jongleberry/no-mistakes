@@ -32,12 +32,21 @@ pub struct SetSpec {
     pub kind: String,
     pub target: String,
     pub property: String,
+    pub ignore_null: bool,
+    pub variant: Option<Variant>,
     pub pattern: String,
     pub key: String,
     pub min_size: usize,
     pub strip_prefix: String,
     pub exclude_values: std::collections::BTreeSet<String>,
     pub exclude_prefix: String,
+}
+
+#[derive(Debug, Clone, Deserialize, Ord, PartialOrd, Eq, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Variant {
+    pub property: String,
+    pub value: String,
 }
 
 #[derive(Deserialize, Default)]

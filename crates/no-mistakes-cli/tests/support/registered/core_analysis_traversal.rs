@@ -33,9 +33,8 @@ fn core_analysis_traversal_reuses_workspace_manifest_documents_across_lazy_and_s
         &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/performance/core-analysis"),
     );
     let observer = no_mistakes::diagnostics::InvocationObserver::new(true);
-    let session = crate::codebase::analysis_session::AnalysisSession::new(Some(Arc::clone(
-        &observer,
-    )));
+    let session =
+        crate::codebase::analysis_session::AnalysisSession::new(Some(Arc::clone(&observer)));
     let build_plan = crate::codebase::dependencies::graph::GraphBuildPlan {
         imports: true,
         symbols: true,

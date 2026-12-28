@@ -199,11 +199,10 @@ fn failing_required_fields_does_not_drop_other_filesystem_rules() {
         config_path: None,
         dependency_graph: None,
     };
-    let diagnostics =
-        no_mistakes_core::check_tasks::filesystem::redirects::run(
-            &root, &config, true, &files, prepared, None, false,
-        )
-        .unwrap();
+    let diagnostics = no_mistakes_core::check_tasks::filesystem::redirects::run(
+        &root, &config, true, &files, prepared, None, false,
+    )
+    .unwrap();
     let failures = session.check_failures();
     assert_eq!(failures.len(), 1, "{failures:?}");
     assert_eq!(

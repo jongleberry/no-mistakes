@@ -3,6 +3,7 @@ mod assets;
 mod enumerators;
 mod evaluate;
 mod findings;
+mod groups;
 mod links;
 mod node_loaders;
 mod owned;
@@ -52,7 +53,7 @@ fn check_with_graph(request: LiveScanGraphRequest<'_>) -> Result<AnalysisDiagnos
     let resolution = Resolution::new(tsconfig_catalog, prepared_graph).with_session(session);
     let root = no_mistakes_core::codebase::ts_resolver::normalize_path(root);
     let mut diagnostics = AnalysisDiagnostics::default();
-    let mut asset_paths = assets::AssetPaths::new(&root);
+    let asset_paths = assets::AssetPaths::new(&root);
     for application in config.rule_applications(RULE_ID) {
         let options: Options = application.try_rule_options()?;
         options.validate()?;
@@ -72,13 +73,13 @@ fn check_with_graph(request: LiveScanGraphRequest<'_>) -> Result<AnalysisDiagnos
         })?;
         let policy = config.effective_rule_analysis(application)?.unanalyzable;
         let selected = owned::setups::ConfiguredSetups::new(&root, vitest, &root_files);
-        let mut callers = findings::CallerFindings::default();
-        let source_index = std::cell::OnceCell::new();
-        for (setups, roots, root_files) in
-            selected.groups(graph, &resolution, graph_files, roots, root_files)
-        {
+        let source_index = std::sync::OnceLock::new();
+        let groups = selected.groups(graph, &resolution, graph_files, roots, root_files);
+        let results = groups::scan(&groups, |(setups, roots, root_files)| {
+            let mut diagnostics = AnalysisDiagnostics::default();
+            let mut callers = findings::CallerFindings::default();
             let mut scope = trace("test-no-live-repository-scan.reachability", || {
-                reachable::sources(graph, &roots, &root_files, graph_files, &setups)
+                reachable::sources(graph, roots, root_files, graph_files, setups)
             })?;
             setups.report_gaps(&scope.files, &mut diagnostics, policy);
             let filter = path_filter::RulePathFilter::new(&root, config, application)?;
@@ -141,13 +142,13 @@ fn check_with_graph(request: LiveScanGraphRequest<'_>) -> Result<AnalysisDiagnos
                 facts,
                 graph_files,
                 resolution: &resolution,
-                setups: &setups,
+                setups,
                 fixture_dirs: &fixture_dirs,
                 policy,
             };
             let mut state = evaluate::EvalState {
                 analyzers: &analyzers,
-                asset_paths: &mut asset_paths,
+                asset_paths: &asset_paths,
                 sites: &mut sites,
                 owners: &owners,
                 callers: &mut callers,
@@ -163,6 +164,12 @@ fn check_with_graph(request: LiveScanGraphRequest<'_>) -> Result<AnalysisDiagnos
             if let Some(owners) = owners.get() {
                 owners.report_scan_stats();
             }
+            Ok((diagnostics, callers))
+        })?;
+        let mut callers = findings::CallerFindings::default();
+        for (group, evidence) in results {
+            diagnostics.append(group);
+            callers.append(evidence);
         }
         findings::unresolved_findings(&mut diagnostics, options.unresolved_root)
             .extend(callers.into_findings());

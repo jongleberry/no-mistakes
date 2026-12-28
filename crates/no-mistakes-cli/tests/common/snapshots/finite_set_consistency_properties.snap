@@ -21,10 +21,10 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "Duplicate.mts",
-          "line": 1,
+          "line": 2,
           "message": "`Duplicate.state` is unanalyzable: missing or unsupported property. Provide a top-level object type or interface with a required string literal property.",
           "rule": "finite-set-consistency",
-          "sourceLine": "export type Duplicate = { state: 'new'; state: 'ready' }",
+          "sourceLine": "state: 'new'",
           "target": "Duplicate"
         },
         {
@@ -85,10 +85,10 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "Optional.mts",
-          "line": 1,
+          "line": 2,
           "message": "`Optional.state` is unanalyzable: missing or unsupported property. Provide a top-level object type or interface with a required string literal property.",
           "rule": "finite-set-consistency",
-          "sourceLine": "export type Optional = { state?: 'new' | 'ready' }",
+          "sourceLine": "state?: 'new' | 'ready'",
           "target": "Optional"
         },
         {

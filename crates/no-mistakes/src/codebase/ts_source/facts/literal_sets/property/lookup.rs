@@ -61,7 +61,32 @@ pub(super) fn field<'a>(
     Ok(found)
 }
 
-pub(super) fn members<'a>(fields: &'a [TSSignature<'a>], name: &str) -> Result<Field<'a>> {
+// Direct declarations select only identifier properties. An intersection must
+// also rule out other members that could narrow the selected field.
+pub(super) fn direct<'a>(
+    fields: &'a [TSSignature<'a>],
+    name: &str,
+    offset: &mut u32,
+) -> Result<&'a TSType<'a>> {
+    let mut matches = fields.iter().filter_map(|member| {
+        let TSSignature::TSPropertySignature(field) = member else {
+            return None;
+        };
+        matches!(&field.key, PropertyKey::StaticIdentifier(id) if id.name == name).then_some(field)
+    });
+    let field = matches.next().ok_or(REQUIRED)?;
+    *offset = field.span.start;
+    if field.optional || matches.next().is_some() {
+        return Err(REQUIRED);
+    }
+    Ok(&field
+        .type_annotation
+        .as_ref()
+        .ok_or(REQUIRED)?
+        .type_annotation)
+}
+
+fn members<'a>(fields: &'a [TSSignature<'a>], name: &str) -> Result<Field<'a>> {
     let mut found = None;
     for member in fields {
         let key = match member {

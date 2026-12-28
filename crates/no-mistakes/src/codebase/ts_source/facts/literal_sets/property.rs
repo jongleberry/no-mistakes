@@ -6,7 +6,7 @@ use oxc_ast::ast::{
 };
 
 mod lookup;
-use lookup::{field, members, resolve};
+use lookup::{direct, field, resolve};
 
 type Result<T> = std::result::Result<T, &'static str>;
 const REQUIRED: &str = "missing or unsupported property";
@@ -16,14 +16,16 @@ const ARRAY: &str = "use [] for each array element, for example tickets.[].state
 #[derive(Clone, Copy)]
 enum Root<'a> {
     Alias(&'a TSType<'a>),
-    Interface(&'a [TSSignature<'a>]),
+    Object(&'a [TSSignature<'a>]),
 }
 
 pub(super) fn alias(collector: &mut Collector<'_, '_>, alias: &TSTypeAliasDeclaration<'_>) {
-    let root = alias
-        .type_parameters
-        .is_none()
-        .then_some(Root::Alias(&alias.type_annotation));
+    let root = alias.type_parameters.is_none().then(|| {
+        match alias.type_annotation.without_parenthesized() {
+            TSType::TSTypeLiteral(object) => Root::Object(&object.members),
+            ty => Root::Alias(ty),
+        }
+    });
     collect(collector, alias.id.name.as_str(), alias.span.start, root);
 }
 
@@ -33,7 +35,7 @@ pub(super) fn interface(collector: &mut Collector<'_, '_>, interface: &TSInterfa
         collector,
         interface.id.name.as_str(),
         interface.span.start,
-        simple.then_some(Root::Interface(&interface.body.body)),
+        simple.then_some(Root::Object(&interface.body.body)),
     );
 }
 
@@ -64,8 +66,16 @@ fn collect(collector: &mut Collector<'_, '_>, name: &str, start: u32, root: Opti
             continue;
         }
         let result = root.ok_or(REQUIRED).and_then(|root| {
-            let (start, ty) = select(root, property, variant.as_ref(), &collector.bindings)?;
-            set.line = line_number(collector.source, start);
+            let mut offset = start;
+            let selected = select(
+                root,
+                property,
+                variant.as_ref(),
+                &collector.bindings,
+                &mut offset,
+            );
+            set.line = line_number(collector.source, offset);
+            let ty = selected?;
             literals(ty, *ignore_null, set)?;
             if set.values.is_empty() {
                 return Err(REQUIRED);
@@ -85,20 +95,16 @@ fn select<'a>(
     path: &str,
     variant: Option<&Variant>,
     bindings: &ModuleBindings<'a>,
-) -> Result<(u32, &'a TSType<'a>)> {
+    offset: &mut u32,
+) -> Result<&'a TSType<'a>> {
     let mut steps = path.split('.');
-    let (mut start, mut ty) = match (root, variant) {
-        (Root::Interface(fields), None) => {
-            members(fields, steps.next().ok_or(REQUIRED)?)?.ok_or(REQUIRED)?
-        }
-        (Root::Interface(_), Some(_)) => return Err(VARIANT),
-        (Root::Alias(ty), selector) => {
-            let ty = match selector {
-                Some(tag) => branch(ty, tag, bindings)?,
-                None => ty,
-            };
-            (oxc_span::GetSpan::span(ty).start, ty)
-        }
+    let mut ty = match (root, variant) {
+        (Root::Object(fields), None) => direct(fields, steps.next().ok_or(REQUIRED)?, offset)?,
+        (Root::Object(_), Some(_)) => return Err(VARIANT),
+        (Root::Alias(ty), selector) => match selector {
+            Some(tag) => branch(ty, tag, bindings)?,
+            None => ty,
+        },
     };
     for step in steps {
         if step == "[]" {
@@ -107,10 +113,10 @@ fn select<'a>(
             };
             ty = &array.element_type;
         } else {
-            (start, ty) = field(ty, step, bindings)?.ok_or(REQUIRED)?;
+            (*offset, ty) = field(ty, step, bindings)?.ok_or(REQUIRED)?;
         }
     }
-    Ok((start, ty))
+    Ok(ty)
 }
 
 fn branch<'a>(

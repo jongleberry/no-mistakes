@@ -570,6 +570,14 @@ Resolved setup edges use `via: ["vitest-setup"]`; optional aligned
 "globalSetup" | "runner" | "environment" | "snapshotEnvironment" }`. `tests why` and `tests graph` expose the same structured
 `detail`.
 
+### Rails mixins
+
+`ruby-mixin-unresolved` points to the first computed `include` or `prepend`
+argument in each file, such as `include helper_for(:x)`. The plan keeps known
+dependencies and does not widen selection for this warning. It can miss tests
+that use constants supplied by the unknown module. Pass a module constant
+directly or run the affected app's tests.
+
 ### Symfony services
 
 With `tests.php.framework: symfony`, run

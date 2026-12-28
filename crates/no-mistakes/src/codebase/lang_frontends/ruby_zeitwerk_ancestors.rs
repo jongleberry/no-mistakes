@@ -19,19 +19,21 @@ impl Hierarchy {
         app: &App<'_>,
         module: Option<&str>,
         info: &Reads,
-        headers: bool,
+        providers: Option<&Self>,
     ) {
         let test = module.filter(|path| path.starts_with("spec/") || path.starts_with("test/"));
         for parent in &info.parents {
-            if (parent.kind == Ancestor::Superclass) != headers {
+            let headers = parent.kind == Ancestor::Superclass;
+            if !headers && providers.is_none() {
                 continue;
             }
+            let hierarchy = providers.unwrap_or(self);
             let mut scope = resolve_nesting(app, &parent.scope);
             let owners = if let Some(target) = &parent.receiver {
                 if let Some(absolute) = target.strip_prefix("::") {
                     vec![(absolute.to_owned(), false)]
                 } else {
-                    self.lookup(app, &scope, target, module, false, true)
+                    hierarchy.lookup(app, &scope, target, module, false, true)
                 }
             } else if let Some(owner) = scope.last() {
                 vec![(owner.clone(), false)]
@@ -46,7 +48,7 @@ impl Hierarchy {
             let names = if headers || parent.base.starts_with("::") {
                 vec![(qualified(app, &scope, &parent.base), false)]
             } else {
-                self.lookup(app, &scope, &parent.base, module, false, true)
+                hierarchy.lookup(app, &scope, &parent.base, module, false, true)
             };
             // An alternative receiver may leave even the fallback class untouched.
             let multiple = owners.len() > 1;
@@ -63,6 +65,10 @@ impl Hierarchy {
                 }
             }
         }
+    }
+
+    pub(super) fn edge_count(&self) -> usize {
+        self.bases.values().map(Vec::len).sum()
     }
 
     pub(super) fn sort(&mut self) {

@@ -11,7 +11,11 @@ fn extended_and_overridden_relative_visits_follow_the_effective_page() {
         "custom",
         "dynamic",
         "environment",
+        "factoryMade",
+        "inlineMerge",
         "isolated",
+        "namespaceCustom",
+        "spreadReplacement",
         "unsafeMerge",
         "wrongCallback",
     ];
@@ -28,8 +32,8 @@ fn extended_and_overridden_relative_visits_follow_the_effective_page() {
         (
             "photo",
             &[
-                "both", "chain", "describe", "empty", "isolated", "local", "merged", "native",
-                "root", "test", "user",
+                "both", "chain", "describe", "empty", "isolated", "local", "merged",
+                "namespaceBase", "native", "root", "test", "user",
             ][..],
         ),
         (

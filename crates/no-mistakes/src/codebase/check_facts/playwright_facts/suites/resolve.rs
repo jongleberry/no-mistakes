@@ -60,19 +60,41 @@ fn follow(
                     name.clone_from(parent);
                     continue;
                 }
+                Binding::ExtendedMember(namespace, member, layer) => {
+                    options = inherit(options, layer.clone());
+                    let Some(i) = import(namespace) else {
+                        return Some(Value::UnknownTest);
+                    };
+                    if i.kind
+                        != crate::codebase::dependencies::extract::ImportedBindingKind::Namespace
+                    {
+                        return Some(Value::UnknownTest);
+                    }
+                    if matches!(i.specifier.as_str(), "@playwright/test" | "playwright/test") {
+                        return (member == "test").then_some(Value::Test(options));
+                    }
+                    path = resolver.support_path(&i.specifier, &path)?;
+                    name.clone_from(member);
+                    exported = true;
+                    continue;
+                }
                 Binding::Factory(factory, args) => {
-                    let i = import(factory)?;
+                    let Some(i) = import(factory) else {
+                        return Some(Value::UnknownTest);
+                    };
                     if matches!(i.specifier.as_str(), "@playwright/test" | "playwright/test")
                         && i.imported == "mergeTests"
                     {
-                        let args = args.as_ref().filter(|args| !args.is_empty())?;
-                        options =
-                            args.iter().rev().try_fold(options, |newer, arg| {
-                                match follow(files, resolver, &path, arg, budget)? {
-                                    Value::Test(layer) => Some(inherit(newer, layer)),
-                                    _ => None,
-                                }
-                            })?;
+                        let Some(args) = args.as_ref().filter(|args| !args.is_empty()) else {
+                            return Some(Value::UnknownTest);
+                        };
+                        for arg in args.iter().rev() {
+                            let layer = match follow(files, resolver, &path, arg, budget) {
+                                Some(Value::Test(layer)) => layer,
+                                _ => return Some(Value::UnknownTest),
+                            };
+                            options = inherit(options, layer);
+                        }
                         return Some(Value::Test(options));
                     }
                     return (i.specifier == "msw/node" && i.imported == "setupServer")

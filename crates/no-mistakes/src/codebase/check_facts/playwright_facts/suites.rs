@@ -12,6 +12,7 @@ use no_mistakes_playwright::playwright_urls::computed::SuiteOptions;
 #[derive(Clone, PartialEq)]
 enum Value {
     Test(SuiteOptions),
+    UnknownTest,
     Function(SuiteOptions),
     Override,
     Object(SuiteOptions),
@@ -74,17 +75,22 @@ pub(super) fn link(
         };
         match (receiver, options) {
             // An opaque call alone is no evidence that middleware sets page options.
-            (_, SuiteOptions::Inherit | SuiteOptions::Nullish | SuiteOptions::False) => {}
+            (receiver, SuiteOptions::Inherit | SuiteOptions::Nullish | SuiteOptions::False)
+                if !matches!(receiver, Some(Value::UnknownTest)) => {}
             (None, SuiteOptions::Unknown | SuiteOptions::Unreadable(_)) if !usage.bare_import => {}
             (Some(Value::Test(_)), SuiteOptions::Unreadable(possible)) => {
-                // Keep existing planner selections without claiming coverage.
-                let mut base = Base::new(
-                    usage,
-                    possible.and_then(|text| url::Url::parse(&text).ok()),
-                    true,
-                );
-                base.uncertain = true;
-                bases.push(base);
+                // Keep existing planner selections without claiming coverage,
+                // and add every readable destination an uncertain object may use.
+                let mut project = Base::new(usage, None, true);
+                project.uncertain = true;
+                bases.push(project);
+                for text in possible {
+                    if let Ok(url) = url::Url::parse(&text) {
+                        let mut base = Base::new(usage, Some(url), true);
+                        base.uncertain = true;
+                        bases.push(base);
+                    }
+                }
                 unknown.push(usage.clone());
             }
             (Some(Value::Test(_)), SuiteOptions::Replace) => {
@@ -169,7 +175,7 @@ fn registration(
         }
         other => {
             overrides.push(usage.suite_path.clone());
-            if matches!(other, Some(Value::Test(_))) {
+            if matches!(other, Some(Value::Test(_) | Value::UnknownTest)) {
                 unknown.push(usage.clone());
             }
         }

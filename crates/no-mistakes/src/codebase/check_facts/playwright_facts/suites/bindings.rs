@@ -20,6 +20,7 @@ pub(in super::super) enum Binding {
     Object(SuiteOptions),
     Factory(String, Option<Vec<String>>),
     Extended(String, SuiteOptions),
+    ExtendedMember(String, String, SuiteOptions),
     Function(SuiteOptions),
 }
 

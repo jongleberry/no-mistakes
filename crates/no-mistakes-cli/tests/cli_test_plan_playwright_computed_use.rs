@@ -307,6 +307,7 @@ fn suite_options_follow_factory_results_and_warn_on_unresolved_arguments() {
             "specs/extended.spec.ts",
             "specs/native-await.spec.ts",
             "specs/native.spec.ts",
+            "specs/spread-control.spec.ts",
             "specs/written.spec.ts"
         ])
     );
@@ -314,6 +315,7 @@ fn suite_options_follow_factory_results_and_warn_on_unresolved_arguments() {
         specs("/photo/tools"),
         &serde_json::json!([
             "specs/destructure.spec.ts",
+            "specs/imported-helper-control.spec.ts",
             "specs/locale.spec.ts",
             "specs/native-locale.spec.ts",
             "specs/parameter.spec.ts",
@@ -321,18 +323,48 @@ fn suite_options_follow_factory_results_and_warn_on_unresolved_arguments() {
         ])
     );
     let warnings = report["warnings"].as_array().unwrap();
-    assert_eq!(warnings.len(), 4, "{report}");
+    assert_eq!(warnings.len(), 7, "{report}");
     for prefix in [
         "specs/destructure.spec.ts:5: cannot determine whether namedTest.use",
         "specs/dynamic.spec.ts:4: cannot determine whether namedTest.use",
+        "specs/imported-helper.spec.ts:3: cannot determine whether test.use",
         "specs/native-opaque.spec.ts:2: cannot determine whether test.use",
         "specs/parameter.spec.ts:4: cannot determine whether namedTest.use",
+        "specs/spread-first.spec.ts:3: cannot determine whether test.use",
+        "specs/spread-last.spec.ts:3: cannot determine whether test.use",
     ] {
         assert!(
             warnings
                 .iter()
                 .any(|w| w.as_str().unwrap().starts_with(prefix)),
             "{warnings:?}"
+        );
+    }
+
+    let plan = super::report_for(
+        "playwright-use-options",
+        &[
+            "tests",
+            "plan",
+            "playwright",
+            "--changed-file",
+            "app/cart/tools/page.tsx",
+            "--json",
+        ],
+    );
+    assert_eq!(plan["fallback_triggered"], false);
+    for file in [
+        "specs/spread-control.spec.ts",
+        "specs/spread-first.spec.ts",
+        "specs/spread-last.spec.ts",
+    ] {
+        assert!(
+            plan["selected_tests"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|test| test["test_file"] == file),
+            "{file} in {plan}"
         );
     }
 }

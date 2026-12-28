@@ -61,9 +61,15 @@ pub(super) fn object_options(
             continue;
         };
         if key == "baseURL" {
-            // A final explicit base wins over earlier spreads, including
-            // Playwright device presets. A later spread can still change it.
-            result = base(&prop.value);
+            // A final explicit base wins over another base, including
+            // Playwright device presets. It cannot prove that an unreadable
+            // earlier spread kept the project page.
+            let next = base(&prop.value);
+            let previous = std::mem::replace(&mut result, Inherit);
+            result = match previous {
+                Inherit | Base(_) | SuiteOptions::InitialBase(_) => next,
+                unreadable => super::combine(unreadable, next, false),
+            };
         } else if crate::playwright_urls::overrides_project_page(&key) {
             return Replace;
         }

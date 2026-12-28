@@ -33,6 +33,16 @@ pub(super) fn binding(mut call: &CallExpression<'_>, keys: &KeyStatus<'_>) -> Op
             Expression::Identifier(id) => {
                 return Some(Binding::Extended(id.name.to_string(), options))
             }
+            Expression::StaticMemberExpression(root) => {
+                let Expression::Identifier(namespace) = root.object.get_inner_expression() else {
+                    return None;
+                };
+                return Some(Binding::ExtendedMember(
+                    namespace.name.to_string(),
+                    root.property.name.to_string(),
+                    options,
+                ));
+            }
             Expression::CallExpression(inner) => call = inner,
             _ => return None,
         }

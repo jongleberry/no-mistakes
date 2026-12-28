@@ -21,7 +21,7 @@ pub enum SuiteOptions {
     Inherit,
     Replace,
     Unknown,
-    Unreadable(Option<String>),
+    Unreadable(Vec<String>),
     Ambiguous,
 }
 
@@ -153,7 +153,7 @@ impl Computed {
             {
                 Some(Inherit)
             }
-            Expression::ComputedMemberExpression(_) => Some(SuiteOptions::Unreadable(None)),
+            Expression::ComputedMemberExpression(_) => Some(SuiteOptions::Unreadable(Vec::new())),
             Expression::StaticMemberExpression(_) => Some(Unknown),
             Expression::LogicalExpression(expr) => {
                 let left = if expr.operator == oxc_ast::ast::LogicalOperator::And {

@@ -4,6 +4,9 @@ An observed job that reaches a fallback such as `default: return save(job.data)`
 has a matching worker. A fallback that only throws or returns does not handle
 other jobs. A function expression on the left of `||` or `??` always wins, so
 a producer handled only by the right side can trigger `unmatched-producer`.
+For an imported processor the check follows the selected export, including
+re-exports. It can report `unmatched-worker` if that processor filters on a
+name that no producer enqueues on the queue.
 
 Check queue producers, workers, and the enqueue calls those workers make.
 

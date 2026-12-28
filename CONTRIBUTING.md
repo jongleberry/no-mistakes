@@ -278,13 +278,20 @@ Clippy and all-feature validation retain the Mermaid fixture and snapshot tests.
 ### Checkout-built validation
 
 Use the checkout-built CLI to plan and check this repository. The root configuration uses `supersedes`, which requires parser
-support newer than the released v0.109.129 CLI. Cargo builds the current
-CLI as needed:
+support newer than the released v0.109.129 CLI. Start with a small fixture,
+then run root-wide probes one at a time. Raise your caller's deadline to
+cover the build, the machine-wide lock wait and the probe itself.
+
+Pass `--profile ci` after Cargo's `--` to disable the CLI's lock and execution
+timeouts. To wait indefinitely for the lock but keep the 30-second execution
+limit, use `--lock-timeout 0` instead.
 
 ```sh
 cargo run --locked -p no-mistakes --bin no-mistakes -- \
-  impacted-checks <changed-file> --root . --format json
-cargo run --locked -p no-mistakes --bin no-mistakes -- check --root . --format json
+  dependents barrel.mts --root fixtures/graph/symbol-import-selectors --format paths
+cargo run --locked -p no-mistakes --bin no-mistakes -- \
+  --profile ci impacted-checks CONTRIBUTING.md --root . --format json
+cargo run --locked -p no-mistakes --bin no-mistakes -- --profile ci check --root . --format json
 ```
 
 The Cargo test planner derives integration target names from source filenames.

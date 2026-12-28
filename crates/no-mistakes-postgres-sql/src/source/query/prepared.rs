@@ -91,7 +91,7 @@ impl<'a> ResolvedQueries<'a> {
                 );
                 collector.statement(statement, scope, &CteEnvironment::new());
             }
-        };
+        }
         let mut query = collector.finish(true);
         query.complete &= complete;
         self.facts.push(query);

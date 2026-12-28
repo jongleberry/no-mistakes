@@ -127,3 +127,17 @@ mod breadth_tests;
 mod home_tests;
 #[path = "registry_coverage_resolver_tests.rs"]
 mod resolver_tests;
+
+#[test]
+fn indexes_are_lazy_and_shared_only_within_an_application() {
+    let graph = graph(&[]);
+    let indexes = super::Indexes::new(&graph, &[]);
+    assert!(indexes.callers.get().is_none());
+    assert!(std::ptr::eq(indexes.callers(), indexes.callers()));
+    assert!(indexes.reach.get().is_none());
+    assert!(std::ptr::eq(indexes.reach(), indexes.reach()));
+
+    let other = super::Indexes::new(&graph, &[]);
+    assert!(other.callers.get().is_none());
+    assert!(other.reach.get().is_none());
+}

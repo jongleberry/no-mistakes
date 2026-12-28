@@ -18,17 +18,51 @@ use crate::perf_trace::trace;
 use std::cell::OnceCell;
 use std::path::PathBuf;
 
-pub(super) fn apply<'a>(
+// The canonical graph and enumerators are fixed for one rule application.
+// Runtime edges and reachable roots still belong to each setup group.
+pub(super) struct Indexes<'a> {
     graph: &'a DepGraph,
+    enumerators: &'a [Enumerator],
+    callers: OnceCell<alias::CallerIndex>,
+    reach: OnceCell<alias::Reach<'a>>,
+}
+
+impl<'a> Indexes<'a> {
+    pub(super) fn new(graph: &'a DepGraph, enumerators: &'a [Enumerator]) -> Self {
+        Self {
+            graph,
+            enumerators,
+            callers: OnceCell::new(),
+            reach: OnceCell::new(),
+        }
+    }
+
+    fn callers(&self) -> &alias::CallerIndex {
+        self.callers.get_or_init(|| {
+            trace("test-no-live-repository-scan.registry.caller-index", || {
+                alias::caller_nodes(self.graph)
+            })
+        })
+    }
+
+    fn reach(&self) -> &alias::Reach<'a> {
+        self.reach.get_or_init(|| {
+            trace("test-no-live-repository-scan.registry.scan-index", || {
+                alias::Reach::new(self.graph, self.enumerators)
+            })
+        })
+    }
+}
+
+pub(super) fn apply<'a>(
+    indexes: &Indexes<'a>,
     facts: &dyn TsFactLookup,
     scope: &mut super::reachable::Scope,
     filter: &RulePathFilter,
-    enumerators: &[Enumerator],
     resolution: &super::Resolution<'_>,
     graph_files: &[PathBuf],
 ) -> Vec<(&'a ResolvedCallSite, String)> {
-    let callers = OnceCell::new();
-    let reach = OnceCell::new();
+    let graph = indexes.graph;
     let files = OnceCell::new();
     let locate = OnceCell::new();
     let mut reached = Vec::new();
@@ -44,11 +78,7 @@ pub(super) fn apply<'a>(
         let Some((object, key, label)) = dispatch(facts, site) else {
             continue;
         };
-        let callers = callers.get_or_init(|| {
-            trace("test-no-live-repository-scan.registry.caller-index", || {
-                alias::caller_nodes(graph)
-            })
-        });
+        let callers = indexes.callers();
         let locate = locate.get_or_init(|| {
             let files = files.get_or_init(|| graph_files.iter().cloned().collect::<PathSet>());
             home::Locate {
@@ -67,11 +97,7 @@ pub(super) fn apply<'a>(
             continue;
         }
         if key.is_none() {
-            let reach = reach.get_or_init(|| {
-                trace("test-no-live-repository-scan.registry.scan-index", || {
-                    alias::Reach::new(graph, enumerators)
-                })
-            });
+            let reach = indexes.reach();
             if alias::registry_scans(locate, reach, site, &object, callers) {
                 unresolved.push((site, label));
             }

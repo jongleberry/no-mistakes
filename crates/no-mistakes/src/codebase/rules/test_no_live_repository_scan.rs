@@ -24,7 +24,6 @@ use enumerators::{scan_of, Scan};
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use provenance::Verdict;
 use std::path::{Path, PathBuf};
-
 pub const RULE_ID: &str = super::call_policy::TEST_NO_LIVE_REPOSITORY_SCAN_RULE_ID;
 pub(crate) use config::{graph_plan, uses_default_roots};
 pub use config::{has_native_application, has_rust_application, has_typescript_application, vitest_roots_configured};
@@ -62,6 +61,7 @@ pub(crate) fn check_with_graph(
         let policy = config.effective_rule_analysis(application)?.unanalyzable;
         let selected = owned::setups::ConfiguredSetups::new(&root, vitest, &root_files);
         let mut callers = findings::CallerFindings::default();
+        let indexes = registry::Indexes::new(graph, &options.enumerators);
         for (setups, roots, root_files) in selected.groups(graph, resolution, graph_files, roots, root_files) {
             let mut scope = trace("test-no-live-repository-scan.reachability", || {
                 reachable::sources(graph, &roots, &root_files, graph_files, &setups)
@@ -69,7 +69,7 @@ pub(crate) fn check_with_graph(
             setups.report_gaps(&scope.files, &mut diagnostics, policy);
             let filter = super::path_filter::RulePathFilter::new(&root, config, application)?;
             for (site, expr) in trace("test-no-live-repository-scan.registry", || {
-                registry::apply(graph, facts, &mut scope, &filter, &options.enumerators, resolution, graph_files)
+                registry::apply(&indexes, facts, &mut scope, &filter, resolution, graph_files)
             }) {
                 findings::unresolved_findings(&mut diagnostics, options.unresolved_root)
                     .push(findings::unresolved_dispatch(&root, application, site, &expr));

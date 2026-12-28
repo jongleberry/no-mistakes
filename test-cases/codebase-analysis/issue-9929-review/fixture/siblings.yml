@@ -1,0 +1,9 @@
+tests:
+  php: { framework: symfony, apps: [registrations, matrix] }
+testPlan:
+  php:
+    environments:
+      ci:
+        unaccountedChangedFilesFallback: true
+        groups:
+          - type: dependencies

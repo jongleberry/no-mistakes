@@ -1,16 +1,17 @@
 //! Go declarations. A new variable hides an outer one with the same name.
-use super::pool_target::PoolTarget;
 use super::state::{ParamKey, State};
 use super::summary_state::SummaryState;
+use super::{pool_target::PoolTarget, BindingKind};
 use std::collections::BTreeMap;
 
 pub(super) fn eval_hide(binding: &str, outer: Option<&str>, keeps_pools: bool, st: &mut State) {
     let inherits = outer.filter(|_| st.imports_driver);
     let mut pools = renamed(&st.pools, inherits, binding);
     // A connection is no pool either, so a call on the variable that hides it stays quiet.
-    let non_pools = st.non_pools.iter().chain(st.handles.keys());
+    let non_pools = st.non_pools.keys().chain(st.handles.keys());
     let non_pools: Vec<_> = non_pools
         .filter_map(|name| Some(format!("{binding}{}", part_of(name, outer?)?)))
+        .map(|name| (name, BindingKind::NonPool))
         .collect();
     if !keeps_pools {
         let unproven = |(name, pool): (String, PoolTarget)| (name, pool.unproven());
@@ -18,23 +19,21 @@ pub(super) fn eval_hide(binding: &str, outer: Option<&str>, keeps_pools: bool, s
     }
     st.clear_binding(binding);
     st.pools.retain(|name, _| !is_field(name, binding));
-    st.non_pools.retain(|name| !is_field(name, binding));
+    st.non_pools.retain(|name, _| !is_field(name, binding));
     st.pools.extend(pools);
     st.non_pools.extend(non_pools);
 }
 
 pub(super) fn eval_declare(binding: &str, source: &str, st: &mut State) {
     let pools = fields(&st.pools, source, binding);
-    let names = st.non_pools.iter().map(|name| (name.clone(), ()));
-    let non_pools = fields(&names.collect(), source, binding);
+    let non_pools = fields(&st.non_pools, source, binding);
     if pools.is_empty() && non_pools.is_empty() {
         return;
     }
     st.pools.retain(|name, _| !is_field(name, binding));
-    st.non_pools.retain(|name| !is_field(name, binding));
+    st.non_pools.retain(|name, _| !is_field(name, binding));
     st.pools.extend(pools);
-    st.non_pools
-        .extend(non_pools.into_iter().map(|(name, ())| name));
+    st.non_pools.extend(non_pools);
 }
 
 pub(super) fn summarize_hide(
@@ -90,4 +89,20 @@ fn is_field(name: &str, variable: &str) -> bool {
 fn part_of<'a>(name: &'a str, variable: &str) -> Option<&'a str> {
     let part = name.strip_prefix(variable)?;
     (part.is_empty() || part.starts_with('.')).then_some(part)
+}
+
+/// Retain a receiver across paths, but require agreement to trust its Begin result.
+pub(super) fn join_non_pools(
+    left: &mut BTreeMap<String, BindingKind>,
+    right: &BTreeMap<String, BindingKind>,
+) {
+    left.retain(|name, result| {
+        let Some(other) = right.get(name) else {
+            return false;
+        };
+        if result != other {
+            *result = BindingKind::Unknown;
+        }
+        true
+    });
 }

@@ -1,3 +1,4 @@
+use super::playwright::Handle;
 use super::state::MISSING;
 use super::values::{TestCall, PLAYWRIGHT};
 use super::{Evaluator, File, FileId, Memo, PathBuf, TextId, Value, Values};
@@ -110,7 +111,8 @@ impl Evaluator<'_> {
                 "test" | "default" => Value::Test(TestCall::Run, None),
                 "mergeTests" => Value::MergeTests,
                 "Page" | "Frame" => Value::PageType,
-                _ => Value::Unknown,
+                "expect" => Value::Playwright(Handle::Expect),
+                name => Handle::property(Value::Playwright(Handle::Namespace), name),
             });
         }
         self.memoized(Memo::Export(file, name), |evaluator| {

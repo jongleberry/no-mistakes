@@ -9,16 +9,23 @@ impl Evaluator<'_> {
             let options = evaluator.cell(Cell::Option(key.name));
             let mut values = evaluator.provide(&options, key);
             let Some(level) = key.level else {
-                if &*evaluator.texts[key.name as usize] == "page" {
-                    values.insert(Value::Page);
-                }
+                use super::playwright::Handle;
+                let fixture = match evaluator.texts[key.name as usize].as_str() {
+                    "page" => Value::Page,
+                    "browser" => Value::Playwright(Handle::Browser),
+                    "context" => Value::Playwright(Handle::Context),
+                    "request" => Value::Playwright(Handle::Client),
+                    "playwright" => Value::Playwright(Handle::Namespace),
+                    _ => return values,
+                };
+                values.insert(fixture);
                 return values;
             };
             let mut declared = Values::default();
             if &*evaluator.texts[key.name as usize] == "page"
                 && !evaluator.cell(Cell::PageOverride(level)).is_empty()
             {
-                values.insert(Value::Unknown);
+                values.insert(Value::UnknownBase);
             }
             if !key.overridden || options.is_known() {
                 for definition in evaluator.definitions(level).iter() {

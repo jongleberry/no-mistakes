@@ -408,7 +408,11 @@ connection handle stays quiet, while a second acquisition or query on the same
 pool, a same-file helper or alias that acquires from that pool, or a call to a
 configured external module while the client may still be held is reported.
 
-In Go, `db.Conn(ctx)` on a `*sql.DB` checks out a connection. Calling `Conn()`
+In Go, `db.Conn(ctx)` on a `*sql.DB` checks out a connection.
+That includes `db := factory.Begin()` when the local receiver type declares
+`Begin() *sql.DB`. Another type's `Begin` can return a transaction instead.
+
+Calling `Conn()`
 on a `pgx.Tx`, `*pgxpool.Tx` or `*pgxpool.Conn` returns the connection already
 in use. For example, `tx.Conn().PgConn().CopyFrom(...)` streams data on the
 transaction's connection. A nested `tx.Begin(ctx)` uses a savepoint.

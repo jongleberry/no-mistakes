@@ -1,5 +1,12 @@
 # Node/N-API Guide
 
+`infraOutputs()` includes `skipped_files` when the source policy excludes
+configured Terraform inputs. For `infraResourceRefs()` and `infraTestFor()`,
+pass `includeSkipped: true` to receive `{ rows, skipped_files }`. These two
+methods return arrays by default. If the resource address is unknown,
+`infraResourceRefs()` rejects with an error naming any skipped Terraform files
+that could contain its declaration.
+
 Async `check()` and the check report in `analyzeProject()` both report inherited
 Bun retry defaults at the setting in `bunfig.toml` for
 [`test-no-retries`](rules/test-no-retries.md).

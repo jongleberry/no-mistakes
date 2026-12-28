@@ -1,10 +1,10 @@
-//! A closed, data-only model of a helper function's body. Unsupported
-//! syntax lowers to `Opaque`, failing only when reached.
+//! Closed helper bodies defer unsupported syntax until execution reaches it.
 
 use crate::embedded::walk::resolve::functions::provenance::RecoveredSql;
 
 pub mod exec;
 pub mod lower;
+mod projection;
 mod scalar_record;
 mod silent;
 pub use silent::CallArg;

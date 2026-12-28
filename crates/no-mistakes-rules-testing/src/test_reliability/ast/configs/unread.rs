@@ -47,7 +47,7 @@ impl<'ast> Unread<'ast> {
 }
 
 impl<'ast> Configs<'ast> {
-    pub(super) fn unread(value: &'ast Expression<'ast>) -> Self {
+    pub(in super::super) fn unread(value: &'ast Expression<'ast>) -> Self {
         Self::unread_part(Unread::new(value.span(), Place::Value(value)))
     }
 

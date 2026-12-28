@@ -570,6 +570,45 @@ Resolved setup edges use `via: ["vitest-setup"]`; optional aligned
 "globalSetup" | "runner" | "environment" | "snapshotEnvironment" }`. `tests why` and `tests graph` expose the same structured
 `detail`.
 
+### Symfony services
+
+With `tests.php.framework: symfony`, run
+`no-mistakes tests plan php --root . --changed-file config/services.yaml --format json`.
+Check `warnings` before relying on an empty plan. Inspect registrations with
+`no-mistakes dependencies config/services.yaml --root . --format json`.
+
+Each `tests.php.apps` root contributes `config/services.yaml` and
+`config/services_test.yaml` (or `.yml`). The analyzer follows literal relative
+YAML imports within the configured inventory and includes `when@test`.
+Both `type: yaml` and `type: yml` work. For a missing optional file, use
+`ignore_errors: true` or `ignore_errors: not_found`. An existing file outside
+the inventory still produces a warning.
+It keeps both base and test definitions. Other environments and custom
+kernel loading logic are outside this scope.
+
+Use literal PHP class names in `class:` or as service IDs, including IDs with
+a list of constructor arguments. Empty sections and null options are ignored.
+A PSR-4 namespace ending in a backslash can register a relative directory
+with `resource:`.
+Use a relative path or a list of paths or globs for `exclude:`, relative
+to the declaring YAML file. A concrete child inherits the nearest explicit
+class through `parent:`, including templates in imported files. Inspect
+any file in the parent chain to see the effective child class. Unused
+templates, aliases and synthetic services supply no class edge themselves.
+A failed resolution marks the child and the parent files it reached.
+If only another app declares the class, check unreadable PHP in the
+registering app before relying on a narrow plan.
+
+Check warnings for missing, ambiguous or cyclic parents, parameterized or
+unresolved classes, unreadable PHP files, factories without an explicit class,
+stacks and nested `!service` definitions. Other resolvable entries still
+contribute edges. Enable `unaccountedChangedFilesFallback` in the PHP
+`ci` plan environment and pass `--environment ci` to add the remaining tests
+when a changed service file or any YAML it imports has an analysis gap.
+Check YAML syntax, the namespace and the configured app roots.
+Replace dynamic resources, resource globs or directory imports with explicit
+directories for PSR-4 and individual files for imports.
+
 ## `tests why`
 
 Explain the dependency path from a changed file to a selected test.

@@ -127,7 +127,7 @@ pub(super) fn link(
         match (receiver, options) {
             (_, Some(Value::Other)) => {}
             (Some(Value::Test), Some(Value::Override)) if usage.factory_receiver => {
-                factory_overrides.push(usage.suite_path.clone())
+                factory_overrides.push(usage.suite_path.clone());
             }
             (Some(Value::Test), Some(Value::Override)) => overrides.push(usage.suite_path.clone()),
             _ => unknown.push(usage.clone()),

@@ -63,8 +63,12 @@ pub(super) fn read_in_place<'e, 'a>(expr: &'e Expression<'a>) -> Option<&'e Expr
         })
 }
 
-/// A number, text or boolean literal.
-pub(super) fn is_plain_literal(init: &Expression<'_>) -> bool {
+/// Null, like a numeric, text or boolean initializer, cannot hold a SQL fragment.
+pub(super) fn plain_initializer(init: &Expression<'_>) -> bool {
+    is_plain_literal(init) || matches!(unwrap_ts_wrappers(init), Expression::NullLiteral(_))
+}
+
+fn is_plain_literal(init: &Expression<'_>) -> bool {
     matches!(
         unwrap_ts_wrappers(init),
         Expression::NumericLiteral(_)
@@ -176,18 +180,9 @@ impl super::SqlTagNames {
         for name in path.iter().rev() {
             key = self.fragments.receiver_field(&key, name)?;
         }
-        // A spread has its own literal. Only direct aliases name the same object.
-        for _ in 0..=self.fragments.aliases.len() {
-            match self.fragments.aliases.get(&key).map(Vec::as_slice) {
-                Some([source]) if !source.0 => key = source.clone(),
-                _ => {
-                    return match key.1 {
-                        Binding::Local(id) | Binding::Literal(id) => Some(id),
-                        _ => None,
-                    }
-                }
-            }
+        match self.fragments.receiver(key)?.1 {
+            Binding::Local(id) | Binding::Literal(id) => Some(id),
+            _ => None,
         }
-        None // An alias cycle has no unique receiver.
     }
 }

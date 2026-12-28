@@ -141,7 +141,7 @@ impl Collector<'_> {
                 fields.insert(0, Field::Spread(None));
                 continue;
             }
-            let plain = super::super::lexical::is_plain_literal(&property.value);
+            let plain = super::super::lexical::plain_initializer(&property.value);
             fields.push(Field::Named(name.to_string(), plain));
             let key = (key.0, key.1.clone().property(&name));
             let replaceable = replaceable || may_be_replaced(object, index);

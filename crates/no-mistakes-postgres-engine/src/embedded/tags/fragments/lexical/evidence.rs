@@ -71,6 +71,20 @@ fn propagate(
 }
 
 impl FragmentBindings {
+    // A spread owns its literal. Only a single direct alias preserves identity.
+    pub(super) fn receiver(&self, mut key: Key) -> Option<Key> {
+        for _ in 0..=self.aliases.len() {
+            match self.aliases.get(&key).map(Vec::as_slice) {
+                None => return Some(key),
+                Some([source]) if !source.0 && !self.objects.contains_key(&key) => {
+                    key = source.clone();
+                }
+                _ => return None,
+            }
+        }
+        None // Alias cycle.
+    }
+
     pub(super) fn note_write(&mut self, key: Key, field: String, source: Option<&Binding>) {
         // A conditional write can leave the initial field intact. The export
         // lookup only accepts receivers with a concrete object id.
@@ -114,6 +128,12 @@ impl FragmentBindings {
         // reads keep the receiver evidence when projection fails.
         if let Binding::Property(owner, field) = &key.1 {
             let parent = (key.0, owner.as_ref().clone());
+            if self.opaque.contains(&parent) {
+                return true;
+            }
+            let Some(parent) = self.receiver(parent) else {
+                return true;
+            };
             if !self.opaque.contains(&parent)
                 && self
                     .written

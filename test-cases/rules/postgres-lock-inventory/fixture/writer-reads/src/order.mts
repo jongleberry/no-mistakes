@@ -27,3 +27,15 @@ export async function captured() {
   options.lock = importedLock;
   await run();
 }
+
+export async function scalarReceivers() {
+  const nullable = { page: null };
+  nullable.page = importedNumber;
+  await query(helper(nullable.page)); // CLEAN
+  const options = { page: 1, lock: 1 };
+  const alias = options;
+  alias.page = importedNumber;
+  await query(helper(alias.page)); // CLEAN
+  alias.lock = importedLock;
+  await query(helper(alias.lock)); // GAP
+}

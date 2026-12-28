@@ -41,14 +41,20 @@ In the file named by `config`, use an ECMAScript module with a literal object
 as its default export, either directly or as the argument to `defineConfig` or
 `defineProject`. The wrapper must be a named value import from `vitest/config`.
 Renamed imports are supported. Inline entries in `test.projects` can use the
-same literal object and wrapper forms.
+same literal object and wrapper forms. A later spread after `projects` or
+the root `test` keeps the inline projects unless it replaces that property.
+A new `test` object replaces the whole previous object, including its projects.
+If the spread is unreadable, only projects whose known lists lack a required
+glob receive an `unanalyzable` result.
 
 In modules matched by `files`, the rule checks every `test`-shaped object
 literal (an object literal with a `test` property whose value is an object
 literal holding `exclude`), including objects returned by config factory
-functions or passed to wrappers. If a file is both named by `config` and
-matched by `files`, its `test`-shaped object literals are checked once without
-duplicate findings.
+functions or passed to wrappers. A factory can also return `{ ...project }`
+when a readable spread supplies `test`. A spread without `test` creates no
+project on its own. If a file is both named by `config` and
+matched by `files`, the rule checks local literals once and keeps inline
+projects supplied by relative imports in the default export.
 
 In both modes, the rule checks explicit `test.exclude` arrays. Leaving
 `exclude` unset preserves Vitest's defaults. A spread can use a literal string
@@ -56,7 +62,9 @@ array, a local `const` initialized to one, or a named import of an
 `export const` literal array from a relative module in the prepared file
 inventory. Renamed imports and `as const` array initializers work too. The
 rule follows lexical bindings and rejects arrays that are mutated or passed
-around in the declaring or importing module. The recognized
+around in the declaring or importing module. Spreading a string array into
+a call or constructor passes the strings and keeps the array readable.
+The recognized
 `configDefaults.exclude` spread satisfies all configured `requiredGlobs`,
 including custom entries; no additional strings are needed. Recognition is
 syntactic and required glob matching is exact-string: a handwritten string is
@@ -64,16 +72,34 @@ checked as written. For example, Vitest's combined default pattern
 `**/.{idea,git,cache,output,temp}/**` does not satisfy the separate required
 string `**/.git/**`.
 
+Object spreads follow JavaScript property order. For example, with
+`const budget = { testTimeout: 5000 }`, the rule still checks
+`{ test: { exclude: [], ...budget } }`. A spread that supplies `exclude`
+replaces the entire list. A project spread that supplies `test` replaces
+the entire test object. The rule reads inline objects, local `const` objects,
+and named imports of `export const` objects from relative modules. If a
+later spread could replace either property and cannot be read, the rule
+reports `unanalyzable` only when the known list lacks a required glob.
+A later explicit value takes precedence over that uncertainty.
+
+A shallow copy shares nested arrays with the original object. For example,
+after `const copy = { ...base }`, a call to `copy.exclude.push(...globs)`
+can change `base.exclude`. The rule treats `base` as unreadable in that case.
+It still follows shared settings spread into multiple test objects. Without
+a known list, an unreadable spread alone produces no finding.
+
 In `config` mode, the rule skips callback configs, CommonJS exports,
 re-exported or indirect root bindings, external project config files,
 `mergeConfig`, `defineConfig` imported from `vite`, and Vitest workspace files.
 In both modes, it skips coverage exclusions, unrelated properties named
-`exclude`, properties followed by a later spread or dynamic key, arrays with unknown
+`exclude`, properties followed by a dynamic key, arrays with unknown
 entries and no spread, and conditional or call-based `exclude` values. An
 array with a spread that cannot be resolved reports an `unanalyzable` finding
 on the `exclude` property when a required glob is still missing from the known entries. Rewrite the spread as a literal string array or
 reference a statically known const array. Package imports, re-exports, and
-runtime expressions in spreads are unanalyzable.
+runtime expressions in spreads are unanalyzable. The rule follows relative
+imports one module deep. A `var` spread inside an imported list remains
+unknown even if the importing config enforces `no-var`.
 
 ## Counterexample
 
@@ -100,9 +126,14 @@ export function createVitestConfig() {
 }
 ```
 
-Each finding names the missing exclusions and points to the `exclude` property.
+Missing-glob findings point to the winning `exclude` property or to the
+spread that imports it.
 
 ## Fix
+
+For an unreadable object spread, put the intended `exclude` or `test` after
+the spread, or use a literal `const` object that is only ever spread.
+Check the last object that supplies the property before changing the list.
 
 Add the missing strings explicitly or spread `configDefaults.exclude` imported
 from `vitest/config`. A renamed import works as well. The recognized spread

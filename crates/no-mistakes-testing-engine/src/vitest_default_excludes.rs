@@ -1,6 +1,9 @@
 mod arrays;
+mod copies;
 mod extract;
+mod objects;
 mod spreads;
+pub use objects::{Candidate, Export};
 mod validate;
 
 pub use crate::ids::VITEST_DEFAULT_EXCLUDES as RULE_ID;
@@ -32,9 +35,9 @@ fn default_globs() -> Vec<String> {
 
 #[derive(Default)]
 pub struct CollectedExcludes {
-    pub default_export: Vec<ExcludeArray>,
-    pub test_literals: Vec<ExcludeArray>,
-    pub exports: FxHashMap<String, FxHashSet<String>>,
+    pub default_export: Vec<Candidate>,
+    pub test_literals: Vec<Candidate>,
+    pub exports: FxHashMap<String, Export>,
 }
 
 #[derive(Clone, Debug, Eq, Hash, PartialEq, Ord, PartialOrd)]
@@ -43,9 +46,12 @@ pub struct SpreadImport {
     pub name: String,
 }
 
-pub type ResolvedSpreads = FxHashMap<PathBuf, FxHashMap<SpreadImport, FxHashSet<String>>>;
+pub type ResolvedSpreads = FxHashMap<PathBuf, Imports>;
 
+pub type Imports = FxHashMap<SpreadImport, Export>;
+#[derive(Clone)]
 pub struct ExcludeArray {
+    uncertain_override: bool,
     pub line: usize,
     pub globs: FxHashSet<String>,
     pub spreads_config_defaults: bool,
@@ -60,16 +66,13 @@ pub enum CheckMode {
     TestLiterals,
 }
 
-pub fn only_var_unknown(
-    array: &ExcludeArray,
-    imports: Option<&FxHashMap<SpreadImport, FxHashSet<String>>>,
-) -> bool {
+pub fn only_var_unknown(array: &ExcludeArray, imports: Option<&Imports>) -> bool {
     array.var_spread
         && !array.unknown
-        && array
-            .imports
-            .iter()
-            .all(|import| imports.is_some_and(|imports| imports.contains_key(import)))
+        && !array.uncertain_override
+        && array.imports.iter().all(|import| {
+            imports.is_some_and(|imports| matches!(imports.get(import), Some(Export::Array(_))))
+        })
 }
 
 pub fn finding_for(
@@ -77,12 +80,15 @@ pub fn finding_for(
     required_globs: &[String],
     custom_message: Option<&str>,
     file: &str,
-    imports: Option<&FxHashMap<SpreadImport, FxHashSet<String>>>,
+    imports: Option<&Imports>,
 ) -> Option<RuleFinding> {
     if array.spreads_config_defaults {
         return None;
     }
-    let lookup = |import: &SpreadImport| imports.and_then(|imports| imports.get(import));
+    let lookup = |import: &SpreadImport| match imports?.get(import)? {
+        Export::Array(items) => Some(items),
+        _ => None,
+    };
     let missing: Vec<_> = required_globs
         .iter()
         .filter(|glob| {
@@ -98,10 +104,13 @@ pub fn finding_for(
     if missing.is_empty() {
         return None;
     }
-    let unknown = array.unknown
+    let unknown = array.uncertain_override
+        || array.unknown
         || array.var_spread
         || array.imports.iter().any(|import| lookup(import).is_none());
-    let message = if unknown {
+    let message = if array.uncertain_override {
+        "A later spread may replace test.exclude. Use a literal object or a statically known const object for the spread.".into()
+    } else if unknown {
         "test.exclude contains an unanalyzable spread or entry. Use a literal string array or a statically known const array for each spread.".into()
     } else {
         format!(

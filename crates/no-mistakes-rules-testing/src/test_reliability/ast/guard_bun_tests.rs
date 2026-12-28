@@ -35,6 +35,15 @@ fn bun_inheritance_is_not_assumed_when_options_may_override_retry() {
             "const key = \"timeout\"; test(\"x\", () => {}, { [key]: 1 });",
             false,
         ),
+        ("test(\"x\", () => {}, { timeout() {} });", true),
+        (
+            "const key = \"timeout\"; test(\"x\", () => {}, { [key]() {} });",
+            false,
+        ),
+        (
+            "const parts = [{}]; test(\"x\", () => {}, ...parts);",
+            false,
+        ),
     ] {
         let source = format!("import {{ test }} from \"bun:test\";\n{body}\n");
         let locations = collect_standard(&source);

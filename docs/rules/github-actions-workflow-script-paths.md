@@ -60,7 +60,10 @@ configured `scriptDirs`:
   `run` relative to the step directory, including any literal `--cwd` override.
   For example, `bun --cwd app build --compile scripts/main.ts` checks
   `app/scripts/main.ts`. An unknown option before the input makes the invocation
-  unanalyzable because the option may consume the next word.
+  unanalyzable because the option may consume the next word. After a build
+  entry, an unknown final flag leaves the known entries intact. If more words
+  follow, the rule reports the uncertainty and checks only earlier entries.
+  A possible later `--cwd` makes even those paths uncertain.
 
 Each resolved script path is evaluated against every checked path-filtered
 event on that workflow using ordered gitignore-style glob matching (including

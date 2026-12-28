@@ -1,3 +1,6 @@
+mod options;
+use options::{boolean, takes_value};
+
 /// Offsets retain the shell word's line and expansion metadata in the rule.
 pub struct BunInput<'a> {
     pub index: usize,
@@ -6,6 +9,7 @@ pub struct BunInput<'a> {
     pub unsupported: Option<usize>,
     pub cwd: Option<(usize, &'a str)>,
     pub run: bool,
+    pub build: bool,
 }
 
 /// Parse arguments following bun. An error identifies the unsupported option.
@@ -49,7 +53,15 @@ pub fn bun_input<'a>(args: impl Iterator<Item = &'a str>) -> Result<Option<BunIn
             _ if boolean(command, flag) => continue,
             _ if arg.starts_with('-') && !entries.is_empty() => {
                 // Its next word might be an option value, not another entry.
-                unsupported = Some(index);
+                let mut rest = args.map(|(_, word)| word).peekable();
+                unsupported = rest.peek().map(|_| index);
+                // A later directory change could also rebase the earlier entries.
+                if rest
+                    .take_while(|word| *word != "--")
+                    .any(|word| word == "--cwd" || word.starts_with("--cwd="))
+                {
+                    return Err(index);
+                }
                 break;
             }
             _ if arg.starts_with('-') => return Err(index),
@@ -68,6 +80,7 @@ pub fn bun_input<'a>(args: impl Iterator<Item = &'a str>) -> Result<Option<BunIn
         return Ok(input.map(|index| BunInput {
             index,
             additional: Vec::new(),
+            build: false,
             unsupported: None,
             cwd,
             // Filtered scripts belong to selected workspaces, not the nearest package.
@@ -78,86 +91,9 @@ pub fn bun_input<'a>(args: impl Iterator<Item = &'a str>) -> Result<Option<BunIn
     Ok(inputs.next().map(|index| BunInput {
         index,
         additional: inputs.collect(),
+        build: true,
         unsupported,
         cwd,
         run: false,
     }))
-}
-
-fn takes_value(command: &str, flag: &str) -> bool {
-    matches!(
-        flag,
-        "--config" | "-c" | "--env-file" | "--preload" | "-r" | "--define" | "--loader"
-    ) || match command {
-        "test" => matches!(
-            flag,
-            "--timeout"
-                | "--retry"
-                | "--test-name-pattern"
-                | "-t"
-                | "--reporter"
-                | "--coverage-dir"
-                | "--coverage-reporter"
-                | "--rerun-each"
-        ),
-        "build" => matches!(
-            flag,
-            "--target"
-                | "--packages"
-                | "--outdir"
-                | "--outfile"
-                | "--format"
-                | "--external"
-                | "--root"
-                | "--public-path"
-                | "-e"
-                | "--entry-naming"
-                | "--asset-naming"
-                | "--chunk-naming"
-                | "--banner"
-                | "--footer"
-                | "--conditions"
-                | "--env"
-        ),
-        "" | "run" => matches!(flag, "--filter" | "--shell"),
-        _ => false,
-    }
-}
-
-fn boolean(command: &str, flag: &str) -> bool {
-    matches!(
-        flag,
-        "--smol" | "--watch" | "--hot" | "--silent" | "--bun" | "--no-env-file"
-    ) || match command {
-        "test" => matches!(
-            flag,
-            "--coverage"
-                | "--bail"
-                | "--only"
-                | "--todo"
-                | "--concurrent"
-                | "--randomize"
-                | "--update-snapshots"
-                | "-u"
-                | "--pass-with-no-tests"
-        ),
-        "build" => matches!(
-            flag,
-            "--compile"
-                | "--sourcemap"
-                | "--minify"
-                | "--minify-whitespace"
-                | "--minify-syntax"
-                | "--minify-identifiers"
-                | "--keep-names"
-                | "--metafile"
-                | "--splitting"
-                | "--production"
-                | "--no-bundle"
-        ),
-        "lint" => matches!(flag, "--fix" | "--quiet" | "--deny-warnings"),
-        "fmt" => matches!(flag, "--check" | "--write"),
-        "run" => matches!(flag, "--if-present" | "--parallel" | "--sequential"),
-        _ => false,
-    }
 }

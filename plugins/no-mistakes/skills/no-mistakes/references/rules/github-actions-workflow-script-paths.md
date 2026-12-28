@@ -76,11 +76,15 @@ configured `scriptDirs`:
   `tools/ci/unit.test.ts`, and `working-directory: tools` with
   `bun run --if-present --cwd=ci run.ts` checks `tools/ci/run.ts`.
   Informational flags (`--version`, `-v`, `--revision`, `--help`, `-h`) and
-  inline code (`-e`, `--eval`) before the script input stay silent. A dynamic
+  inline code (`-e`, `--eval`) before the script input stay silent. In build
+  mode `-e` takes an external dependency and `--bytecode` takes no value. A dynamic
   or glob `--cwd` (such as `"$APP"`), an empty `--cwd=`, a supported option
   missing its value (such as a trailing `--config`), or an unsupported option
   before the script input (including `--flag=value`) produces an `unanalyzable`
-  diagnostic because the input cannot be proven.
+  diagnostic because the input cannot be proven. After a build entry, an
+  unsupported final flag needs no diagnostic. If another word follows, the
+  rule reports the uncertainty and keeps earlier entries unless a possible
+  later `--cwd` makes their base directory uncertain.
 
 Each resolved script path is evaluated against every checked path-filtered
 event on that workflow using ordered gitignore-style glob matching (including
@@ -209,10 +213,12 @@ jobs:
 - Include the combined directory (`working-directory` plus literal `--cwd`) in
   every path-filtered event's `paths`. Replace a dynamic `--cwd` (such as
   `"$APP"`) with a literal `working-directory` or `--cwd`.
+- For an unsupported switch that takes no value, place it last if Bun allows
+  it. For an unsupported option with a value, prefer a supported configuration
+  file. A trailing value can still look like another build entry.
 - Rewrite unsupported options that appear before the script input:
   - Place trailing flags after the positional script input when Bun accepts
-    them (for example `bun test scripts/root.ts --max-concurrency 4` or
-    `bun build scripts/root.ts --asset-naming '[name].[ext]'`).
+    them (for example `bun test scripts/root.ts --max-concurrency 4`).
   - Move options into `bunfig.toml` and pass it with supported `--config` or
     `-c`.
   - Invoke the script directly (using `--` before the script path after
@@ -294,7 +300,8 @@ steps:
   `pnpm --dir`, a script that pnpm (`-F`, `--filter`, `--filter-prod`, `-r`,
   `--recursive`) or npm and npx (`-w`, `--workspace`, `-ws`, `--workspaces`)
   runs in workspace packages,
-  Bun invocations with an unsupported option before the script input (including `--flag=value`), a supported Bun option missing its value
+  Bun invocations with an unsupported option before the script input (including
+  `--flag=value`) or between a build entry and another word, a supported Bun option missing its value
   (such as `--cwd=` or a trailing `--config`), or a dynamic or glob Bun
   `--cwd`, unquoted shell filename patterns such as `scripts/*.sh`,
   a `cd` inside `if` / `while` / `for` / `case`, a `run` step whose `shell`

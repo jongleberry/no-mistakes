@@ -453,3 +453,45 @@ fn bun_workflow_inputs_use_command_local_directories() {
         );
     }
 }
+
+#[test]
+fn bun_build_edges_exclude_redirects_and_follow_background_commands() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
+            "../../test-cases/rules/github-actions-workflow-script-paths/fixture/bun-build-options",
+        ),
+    );
+    // Include committed output even when ordinary discovery skips dist/.
+    let files = GraphFiles::from_files(GraphFiles::discover(&root).resource_candidates().to_vec());
+    let graph = DepGraph::build_with_plan_and_files(
+        &root,
+        &TsConfig::default(),
+        GraphBuildPlan::all(),
+        &files,
+    )
+    .expect("Bun build graph");
+    for (path, expected) in [
+        ("dist/a.js", vec![21]),
+        (
+            "src/a.ts",
+            vec![0, 1, 2, 3, 4, 5, 6, 7, 13, 14, 15, 16, 19, 20],
+        ),
+        ("src/b.ts", vec![7, 13]),
+        ("out.js", vec![]),
+        ("scripts/a.ts", vec![8, 9, 10, 17]),
+        ("scripts/second.ts", vec![10]),
+        ("app/scripts/a.ts", vec![12]),
+    ] {
+        let actual: Vec<_> = (0..22)
+            .filter(|&step| {
+                graph_has_edge(
+                    &graph,
+                    workflow_step(&root, "build", step),
+                    NodeId::file(root.join(path)),
+                    EdgeKind::WorkflowRun,
+                )
+            })
+            .collect();
+        assert_eq!(actual, expected, "{path}");
+    }
+}

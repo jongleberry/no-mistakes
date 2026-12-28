@@ -129,3 +129,13 @@ fn bun_build_checks_each_entrypoint_against_the_push_filter() {
     );
     assert_eq!(targets("bun-build-partial"), ["scripts/second.ts"]);
 }
+
+#[test]
+fn bun_build_options_respect_workspace_and_directory_scope() {
+    let root = rules_path(RULE, "fixture", "bun-build-options");
+    let config = rules_path(RULE, "configs", "bun-build-options.yml");
+    assert_saved_fixture(
+        "github_actions_workflow_script_paths_bun_build_options",
+        &[("bun-build-options", root, config)],
+    );
+}

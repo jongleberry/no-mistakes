@@ -31,11 +31,7 @@ fn static_command_segments(input: &str) -> Vec<Vec<String>> {
         }
         let comment = quote.is_none()
             && character == '#'
-            && (current.is_empty()
-                || current
-                    .chars()
-                    .last()
-                    .is_some_and(char::is_whitespace));
+            && (current.is_empty() || current.chars().last().is_some_and(char::is_whitespace));
         if comment {
             if push_static_segment(&mut segments, &current) {
                 return segments;
@@ -77,16 +73,44 @@ fn push_static_segment(segments: &mut Vec<Vec<String>>, segment: &str) -> bool {
         return false;
     }
     if let Some(words) = shellish_literal_words(segment) {
-        if words
-            .iter()
-            .find(|word| !is_environment_assignment(word))
-            .is_some_and(|word| word == "cd")
-        {
-            return true;
+        // Only Bun builds consume every positional word. Preserve the existing
+        // literal interpretation of other runners and their arguments.
+        if segment.contains(['<', '>', '&']) && is_bun_build(&words) {
+            let parsed = no_mistakes_actions_engine::download_integrity::words::parse_ordered(
+                segment, true, false,
+            );
+            for command in parsed.commands {
+                let words = command.words.into_iter().map(|word| word.text).collect();
+                if push_workflow_words(segments, words) {
+                    return true;
+                }
+            }
+            return false;
         }
-        if !words.is_empty() {
-            segments.push(words);
-        }
+        return push_workflow_words(segments, words);
+    }
+    false
+}
+
+fn is_bun_build(words: &[String]) -> bool {
+    let mut command = words
+        .iter()
+        .map(String::as_str)
+        .skip_while(|word| is_environment_assignment(word));
+    command.next() == Some("bun")
+        && matches!(no_mistakes_actions_engine::bun::bun_input(command), Ok(Some(input)) if input.build)
+}
+
+fn push_workflow_words(segments: &mut Vec<Vec<String>>, words: Vec<String>) -> bool {
+    if words
+        .iter()
+        .find(|word| !is_environment_assignment(word))
+        .is_some_and(|word| word == "cd")
+    {
+        return true;
+    }
+    if !words.is_empty() {
+        segments.push(words);
     }
     false
 }

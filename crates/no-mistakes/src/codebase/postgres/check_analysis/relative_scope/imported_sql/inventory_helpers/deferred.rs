@@ -52,8 +52,18 @@ pub(super) fn apply(
             let embedded = std::sync::Arc::make_mut(embedded);
             let deferred = std::mem::take(&mut embedded.inventory_helpers.deferred_member_calls);
             let clean = clean_spans.get(&(path.clone(), profile));
+            // A caller with a known executor already reached this SQL. Keep the
+            // direct site because inventory suppresses its duplicate at the caller.
+            // Explicit writes downgrade the call before helper resolution.
+            let reached: FxHashSet<_> = embedded
+                .inventory_helper_calls
+                .iter()
+                .filter(|call| call.origin_file.as_ref() == Some(path))
+                .map(|call| call.sql_span)
+                .collect();
             let downgrade: FxHashSet<(u32, u32)> = deferred
                 .into_iter()
+                .filter(|item| !reached.contains(&item.call_span))
                 .filter(|item| {
                     !item
                         .escape_calls

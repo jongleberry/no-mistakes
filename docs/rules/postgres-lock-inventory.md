@@ -10,6 +10,12 @@ Use this rule to record the lock surface of selected code and review changes to
 that surface over time. The baseline makes new lock sites visible for review;
 it does not assert that an existing lock is safe or that a project has no locks.
 
+A local builder can return two queries in one object. When
+`const { query: q } = selectIds(n)` selects a query containing `FOR UPDATE`,
+`read(q)` contributes a lock site at the SQL source. A getter, computed key,
+possible spread override or intervening write prevents that proof and leaves
+the executor call unanalyzed.
+
 A TypeScript parameter such as `options: QueryOptions & { signedAt?: Date }`
 keeps the configured executor identity of `QueryOptions`. When both
 `options.query` and the imported `write` are proven executors, a call through

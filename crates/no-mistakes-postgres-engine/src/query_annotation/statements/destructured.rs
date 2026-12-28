@@ -2,8 +2,7 @@ use super::super::{expressions::expression, Expr, Step};
 use oxc_ast::ast::{BindingPattern, Expression, VariableDeclarator};
 use oxc_ast_visit::{walk, Visit};
 
-// Destructuring a call result runs the call; inert placeholders keep each
-// binding from being read as a builder. Ordinary lowering binds every call
+// Evaluate a destructured call once. Ordinary lowering binds every call
 // pattern as `const tmp = call()` would. A property default, a computed key,
 // or a rest target that is not an identifier does not change which call runs.
 // Those forms still run code the append proof cannot see, so that proof keeps
@@ -39,6 +38,13 @@ pub(super) fn bind(
     } else {
         Step::Bind(RESULT.to_string(), init)
     });
+    if !as_effect {
+        let mut bindings = Vec::new();
+        if project(&declaration.id, Expr::Name(RESULT.into()), &mut bindings).is_some() {
+            steps.extend(bindings);
+            return;
+        }
+    }
     steps.extend(
         declaration
             .id
@@ -142,4 +148,33 @@ fn call_initializer(init: Option<&Expression<'_>>) -> bool {
         };
         matches!(call, Expression::CallExpression(_))
     })
+}
+
+fn project(pattern: &BindingPattern<'_>, value: Expr, steps: &mut Vec<Step>) -> Option<()> {
+    match pattern {
+        BindingPattern::BindingIdentifier(id) => steps.push(Step::Bind(id.name.to_string(), value)),
+        BindingPattern::ObjectPattern(object) if object.rest.is_none() => {
+            for prop in &object.properties {
+                if prop.key.is_computed() {
+                    return None;
+                }
+                let name = no_mistakes_ts_facts::ast::property_key_name(&prop.key)?;
+                project(
+                    &prop.value,
+                    Expr::Member(Box::new(value.clone()), name.into_owned()),
+                    steps,
+                )?;
+            }
+        }
+        BindingPattern::AssignmentPattern(default)
+            if matches!(
+                default.right.get_inner_expression(),
+                Expression::Identifier(_)
+            ) =>
+        {
+            project(&default.left, value, steps)?;
+        }
+        _ => return None,
+    }
+    Some(())
 }

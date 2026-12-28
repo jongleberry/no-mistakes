@@ -45,7 +45,7 @@ pub(super) fn resolve(
     lookup: &mut impl FnMut(&oxc_ast::ast::CallExpression<'_>, &str, u8) -> Option<RecoveredSql>,
     is_shadowed: &mut impl FnMut(&str) -> bool,
     imported_sql_tags: &SqlTagNames,
-) -> Option<RecoveredSql> {
+) -> Option<super::Returned> {
     let context = BodySource {
         resolvable,
         source,
@@ -80,14 +80,16 @@ pub(super) fn resolve(
                 if statements.peek().is_some() {
                     return None;
                 }
-                return resolve_fragment(
-                    ret.argument.as_ref()?,
-                    &context,
-                    depth,
-                    lookup,
-                    is_shadowed,
-                    &locals,
-                );
+                let value = ret.argument.as_ref()?;
+                if let oxc_ast::ast::Expression::ObjectExpression(object) =
+                    value.get_inner_expression()
+                {
+                    return super::records::collect(object, &locals.names, &locals.values, |tag| {
+                        resolve_fragment(tag, &context, depth, lookup, is_shadowed, &locals)
+                    });
+                }
+                return resolve_fragment(value, &context, depth, lookup, is_shadowed, &locals)
+                    .map(super::Returned::Sql);
             }
             _ => return None,
         }

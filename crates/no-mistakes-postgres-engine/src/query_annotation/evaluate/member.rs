@@ -16,8 +16,23 @@ impl<F: Fn(&str, &Path) -> Option<PathBuf>> Evaluator<'_, F> {
         if let Some(value) = self.namespace_member(object, name, path, *env, depth, generic) {
             value
         } else {
-            let value = self.expr(object, path, env, depth, generic).exposed();
-            self.member(value, name, path)
+            let receiver = self.expr(object, path, env, depth, generic);
+            // A completed helper call followed by an own data read has no
+            // additional getter effect. Keep that proof for the next operand.
+            let evaluated = matches!(receiver, Value::Evaluated(_, true))
+                || matches!(object, Expr::Name(local) if local == crate::query_annotation::statements::destructured::RESULT);
+            let receiver = receiver.exposed();
+            let own = evaluated
+                && self.files[path].facts.precise_records
+                && matches!(&receiver, Value::Record(_, keys) if keys.iter().any(|key| key == name));
+            let value = self.member(receiver, name, path);
+            if own
+                && !matches!(&value, Value::Prefix(_, _, Some(id)) if self.invalidated_builders.contains(id))
+            {
+                Value::Evaluated(Box::new(value), true)
+            } else {
+                value
+            }
         }
     }
 

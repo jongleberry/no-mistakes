@@ -8,6 +8,13 @@ holes retain `sql_placeholder_N`. Generated bind provenance still distinguishes
 an unknown bound value from an opaque SQL fragment; it does not prevent exact
 rule evidence for a reconstructed statement.
 
+Both extraction modes preserve the annotation, SQL and access of a local
+builder's query through `const { query: q } = selectIds(n)` and
+`selectIds(n).query`. The builder must return a fresh object with a proven
+data property. Import resolution can also follow a supplied module's builder
+or an awaited result. A getter, computed key, possible spread override or
+intervening write leaves the query unknown.
+
 PostgreSQL rules invoked through `check()` or an `analyzeProject()` check query
 use the same explicit executor configuration as the CLI. Set `importSpecifier`,
 `executorNames`, or `extraExecutorNames` in the rule options to select embedded

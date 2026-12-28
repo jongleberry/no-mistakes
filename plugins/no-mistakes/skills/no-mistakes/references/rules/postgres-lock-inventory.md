@@ -4,6 +4,11 @@ The inventory covers SQL files selected by `sqlInclude` and lock sites in
 JavaScript and TypeScript. At maximum effort it also covers Rust calls
 through configured SQLx executors.
 
+Destructure the fresh result of a synchronous local builder directly, as in
+`const { query: q } = selectIds(n)`. Return plain data properties with distinct
+queries. Getters, computed keys, spreads and writes before the read can leave
+the executor unanalyzed.
+
 For paged reads, keep shared SQL fragments in module-local constants and use
 them only as arguments to `.append()`. Build each page on a fresh SQL tag.
 Keep optional predicates and lock suffixes explicit. Check `unanalyzed` for

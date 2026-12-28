@@ -1,3 +1,5 @@
+import type { SkippedRule } from "./check-selection-types";
+export * from "./check-selection-types";
 import type { CheckBaselineReport } from "./check-baseline-types";
 import type { PostgresRawSqlTag } from "./postgres-raw-sql-tag-types";
 import type { PostgresSqlIdentifierAssertion } from "./postgres-sql-identifier-assertion-types";
@@ -59,25 +61,6 @@ export interface UnprovenMemberQuerySite {
   receiver: string;
   /** Missing link in the declared receiver type, when available. */
   reason?: string;
-}
-
-/** Why a configured rule was skipped by check selectors. */
-export type SkippedRuleReason =
-  | "matched-skip"
-  | "excluded-by-only"
-  | "requires-full-check"
-  | "outside-file-selection";
-
-/** A configured rule skipped by rule or file selection. */
-export interface SkippedRule {
-  /** Canonical rule ID of the skipped rule. */
-  rule: string;
-  /** Reason for omitting this rule or application. */
-  reason: SkippedRuleReason;
-  /** Rule selector or explanation of the file restriction. */
-  selector: string;
-  /** One-based position among applications of this rule, when reported individually. */
-  applicationIndex?: number;
 }
 
 /** A bundled rules skill that covers some findings in a report. */

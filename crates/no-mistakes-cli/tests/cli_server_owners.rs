@@ -124,26 +124,35 @@ fn commonjs_warnings_follow_only_selected_targets() {
 #[test]
 fn commonjs_prefix_arrays_warn_for_each_affected_child() {
     let fixture = super::saved_fixture::materialize("server-routes", "express-prefix-array");
-    for (file, line) in [
-        ("alpha.js", 3),
-        ("beta.js", 4),
-        ("nested.js", 5),
-        ("named.js", 4),
+    for (file, lines) in [
+        ("alpha.js", &[3, 8, 11, 12, 13, 14][..]),
+        ("beta.js", &[4, 9, 16]),
+        ("nested.js", &[5, 10]),
+        ("named.js", &[4]),
+        ("guarded.js", &[]),
+        ("inline.js", &[]),
     ] {
         let report = analyze_project(fixture.path(), None, &[file.to_owned()]).unwrap();
         let warnings: Vec<_> = report
             .diagnostics
             .iter()
-            .map(|d| (d.line, d.message.as_str()))
+            .map(|d| {
+                assert_eq!(d.message, "Cannot resolve CommonJS mount prefix", "{file}");
+                d.line
+            })
             .collect();
-        assert_eq!(
-            warnings,
-            [(line, "Cannot resolve CommonJS mount prefix")],
-            "{file}"
-        );
+        assert_eq!(warnings, lines, "{file}");
     }
     let report = analyze_project(fixture.path(), None, &[]).unwrap();
-    assert_eq!(report.diagnostics.len(), 4);
+    // A spread can also hide a child router in the unfiltered report.
+    let other: Vec<_> = report
+        .diagnostics
+        .iter()
+        .filter(|d| d.message != "Cannot resolve CommonJS mount prefix")
+        .map(|d| (d.line, d.message.as_str()))
+        .collect();
+    assert_eq!(other, [(14, "Cannot resolve Express child router")]);
+    assert_eq!(report.diagnostics.len(), 13);
     assert!(report.routes.iter().any(|r| r.raw_path == "/guarded"));
     assert!(report.routes.iter().any(|r| r.raw_path == "/inline"));
 }

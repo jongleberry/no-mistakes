@@ -56,8 +56,10 @@ such as `pytest.mark.slow(pytest.mark.skip(test_a))` keeps the inner skip.
 `unittest.skip("offline")(MyTests)` skips the class, while assigning the
 same decorator to a second function name skips only the wrapper.
 `pytest.mark.skipif(False, reason="offline")(test_a)` adds no skip.
-Conditional assignments and unresolved decorators can change which test
-runs, so they produce an analysis gap.
+An unconditional assignment such as `test_a = decorate(test_a)` has
+the same effect on analysis as `@decorate`. Both forms keep the original
+body even when the decorator comes from project code. Runtime choices
+and calls that take several functions produce an analysis gap.
 
 Nested pytest classes inherit outer marks. A local base can contribute marks,
 test methods and hooks even if its name does not start with `Test`. Method

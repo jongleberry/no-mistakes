@@ -34,8 +34,10 @@ A Python assignment such as `test_a = pytest.mark.skip(test_a)` keeps
 the original body in the comparison. Assigning that mark to a second
 name does not create a second source body. Assigned parametrization,
 like `test_a = pytest.mark.parametrize("n", [1])(test_a)`, excludes it.
-Conditional assignments and unresolved decorators can change which test
-runs, so they produce an analysis gap. Apply the mark directly to the
+An unconditional assignment such as `test_a = decorate(test_a)` has
+the same effect on analysis as `@decorate`. Both forms keep the original
+body even when the decorator comes from project code. Runtime choices
+and calls that take several functions produce an analysis gap. Apply the mark directly to the
 definition or use one unconditional assignment. Use `unanalyzable` to
 control how the rule reports unresolved assignments.
 

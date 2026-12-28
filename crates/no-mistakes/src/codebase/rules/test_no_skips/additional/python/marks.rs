@@ -1,7 +1,7 @@
 use super::{AllowKind, BTreeMap, Expr, Reader};
 
 // These values cannot collide with an imported Python path.
-const UNKNOWN: &str = "<ambiguous mark>";
+pub(super) const UNKNOWN: &str = "<ambiguous mark>";
 const ENABLED: &str = "<enabled mark>";
 const CONDITIONAL_XFAIL: &str = "<conditional xfail>";
 

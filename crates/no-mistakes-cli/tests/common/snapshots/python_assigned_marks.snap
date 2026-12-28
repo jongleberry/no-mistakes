@@ -7,6 +7,86 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
+          "file": "test_decorators.py",
+          "line": 100,
+          "message": "Cannot resolve the assigned test body. Apply the decorator directly.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_second = deco(test_decorated)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_decorators.py",
+          "line": 100,
+          "message": "Cannot resolve the assigned test mark. Apply the decorator directly.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_second = deco(test_decorated)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_decorators.py",
+          "line": 78,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_branch = deco(test_branch)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_decorators.py",
+          "line": 78,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_branch = deco(test_branch)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_decorators.py",
+          "line": 85,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_expression = deco(test_expression) if os.getenv(\"OFFLINE\") else test_expression",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_decorators.py",
+          "line": 85,
+          "message": "Dynamic reassignment makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_expression = deco(test_expression) if os.getenv(\"OFFLINE\") else test_expression",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_decorators.py",
+          "line": 92,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_multiple = choose(test_multiple, test_decorated)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_decorators.py",
+          "line": 92,
+          "message": "Dynamic reassignment makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_multiple = choose(test_multiple, test_decorated)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_decorators.py",
+          "line": 99,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_chosen = (deco if os.getenv(\"OFFLINE\") else configured())(test_chosen)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_decorators.py",
+          "line": 99,
+          "message": "Dynamic reassignment makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_chosen = (deco if os.getenv(\"OFFLINE\") else configured())(test_chosen)",
+          "target": "unanalyzable"
+        },
+        {
           "file": "test_dynamic.py",
           "line": 11,
           "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
@@ -20,38 +100,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
           "rule": "test-no-duplicate-bodies",
           "sourceLine": "test_conditional = pytest.mark.skip(test_conditional)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "test_dynamic.py",
-          "line": 22,
-          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
-          "rule": "test-no-skips",
-          "sourceLine": "test_custom = decorate(test_custom)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "test_dynamic.py",
-          "line": 22,
-          "message": "Dynamic reassignment makes test selection uncertain. Check which definition is collected.",
-          "rule": "test-no-duplicate-bodies",
-          "sourceLine": "test_custom = decorate(test_custom)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "test_dynamic.py",
-          "line": 30,
-          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
-          "rule": "test-no-skips",
-          "sourceLine": "test_factory = factory()(test_factory)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "test_dynamic.py",
-          "line": 30,
-          "message": "Dynamic reassignment makes test selection uncertain. Check which definition is collected.",
-          "rule": "test-no-duplicate-bodies",
-          "sourceLine": "test_factory = factory()(test_factory)",
           "target": "unanalyzable"
         },
         {
@@ -115,6 +163,121 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "test-no-skips",
           "sourceLine": "test_a = pytest.mark.skip(test_a)",
           "target": "skip"
+        },
+        {
+          "file": "test_decorators.py",
+          "line": 10,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"inner\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_decorators.py",
+          "line": 14,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"inner\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_decorators.py",
+          "line": 21,
+          "message": "Identical test bodies: \"test_factory_decorated\" at test_decorators.py:21, \"test_factory_assigned\" at test_decorators.py:25. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_factory_decorated():"
+        },
+        {
+          "file": "test_decorators.py",
+          "line": 22,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"factory\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_decorators.py",
+          "line": 26,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"factory\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_decorators.py",
+          "line": 34,
+          "message": "Identical test bodies: \"test_decorated\" at test_decorators.py:34, \"test_assigned\" at test_decorators.py:37. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_decorated(self):"
+        },
+        {
+          "file": "test_decorators.py",
+          "line": 35,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"method\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_decorators.py",
+          "line": 38,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"method\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_decorators.py",
+          "line": 45,
+          "message": "Identical test bodies: \"test_inner\" at test_decorators.py:45, \"test_inner\" at test_decorators.py:50. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_inner(self):"
+        },
+        {
+          "file": "test_decorators.py",
+          "line": 46,
+          "message": "test disabled by `self.skipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "self.skipTest(\"class\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_decorators.py",
+          "line": 51,
+          "message": "test disabled by `self.skipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "self.skipTest(\"class\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_decorators.py",
+          "line": 62,
+          "message": "Identical test bodies: \"test_metadata_decorated\" at test_decorators.py:62, \"test_metadata_assigned\" at test_decorators.py:66. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_metadata_decorated():"
+        },
+        {
+          "file": "test_decorators.py",
+          "line": 63,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"metadata\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_decorators.py",
+          "line": 67,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"metadata\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_decorators.py",
+          "line": 9,
+          "message": "Identical test bodies: \"test_decorated\" at test_decorators.py:9, \"test_assigned\" at test_decorators.py:13. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_decorated():"
         },
         {
           "file": "test_marks.py",

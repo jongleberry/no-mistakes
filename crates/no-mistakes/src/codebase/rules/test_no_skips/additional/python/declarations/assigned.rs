@@ -122,7 +122,7 @@ impl<'a> Scope<'a, '_> {
             return None;
         }
         let mut decl = prior.clone();
-        let marks = resolve(reader, decorators);
+        let marks = resolve(reader, decorators, source == target);
         if marks.is_none() || guard.is_some() || decl.guard.is_some() || decl.ambiguous {
             if source != target
                 && decl.candidate == Candidate::Test
@@ -154,21 +154,25 @@ impl<'a> Scope<'a, '_> {
     }
 }
 
-// Resolve the whole stack before mutating a shared declaration. A wrapper
-// between two marks may replace the object that receives the outer mark.
-fn resolve(reader: &Reader, decorators: Vec<&Expr>) -> Option<Vec<Mark>> {
+// For f = deco(f), inspect the same body and known marks as @deco.
+// An opaque wrapper does not establish identity under a second name.
+fn resolve(reader: &Reader, decorators: Vec<&Expr>, same_name: bool) -> Option<Vec<Mark>> {
     let mut marks = Vec::new();
     for decorator in decorators.into_iter().rev() {
         let name = reader
             .alias(decorator)
             .unwrap_or_else(|| reader.name(decorator));
+        if decorator.is_if_expr() || name == super::super::marks::UNKNOWN {
+            return None;
+        }
         if name == "functools.wraps" {
             continue;
         }
-        if !super::super::marks::is_decorator(&name) {
+        if super::super::marks::is_decorator(&name) {
+            marks.push((reader.line(decorator), name));
+        } else if !same_name {
             return None;
         }
-        marks.push((reader.line(decorator), name));
     }
     Some(marks)
 }

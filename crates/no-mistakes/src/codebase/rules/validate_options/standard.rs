@@ -61,7 +61,11 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
     }),
     (
         rules::package_json_export_target_prefix::RULE_ID,
-        decode::<rules::package_json_export_target_prefix::Options>,
+        |rule, _| {
+            (rules::rule_set::quality()
+                .rust_manifest
+                .validate_package_json_export_target_prefix)(rule)
+        },
     ),
     (
         rules::package_json_nested_workspace_coverage::RULE_ID,
@@ -71,10 +75,11 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         let options: rules::package_json_registry_only::Options = rule.strict_rule_options()?;
         options.validate()
     }),
-    (
-        rules::package_json_required_fields::RULE_ID,
-        decode::<rules::package_json_required_fields::Options>,
-    ),
+    (rules::package_json_required_fields::RULE_ID, |rule, _| {
+        (rules::rule_set::quality()
+            .rust_manifest
+            .validate_package_json_required_fields)(rule)
+    }),
     (
         rules::package_json_workspace_coverage::RULE_ID,
         decode::<rules::package_json_workspace_coverage::Options>,
@@ -93,25 +98,29 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
             .path_layout
             .validate_require_test_per_subdir)(rule)
     }),
-    (
-        rules::RUST_MAX_LINES_PER_FILE,
-        decode::<rules::rust_max_lines_per_file::Options>,
-    ),
-    (
-        rules::RUST_NO_INLINE_ALLOWS,
-        decode::<rules::rust_max_lines_per_file::Options>,
-    ),
-    (
-        rules::RUST_NO_INLINE_TESTS,
-        decode::<rules::rust_max_lines_per_file::Options>,
-    ),
+    (rules::RUST_MAX_LINES_PER_FILE, |rule, _| {
+        (rules::rule_set::quality()
+            .rust_manifest
+            .validate_rust_source)(rule)
+    }),
+    (rules::RUST_NO_INLINE_ALLOWS, |rule, _| {
+        (rules::rule_set::quality()
+            .rust_manifest
+            .validate_rust_source)(rule)
+    }),
+    (rules::RUST_NO_INLINE_TESTS, |rule, _| {
+        (rules::rule_set::quality()
+            .rust_manifest
+            .validate_rust_source)(rule)
+    }),
     (rules::shellcheck_runner::RULE_ID, |rule, context| {
         rule.strict_rule_options::<rules::shellcheck_runner::Options>()?
             .validate_paths(rule, context.root)
     }),
     (rules::structured_config_policy::RULE_ID, |rule, _| {
-        let options: rules::structured_config_policy::Options = rule.strict_rule_options()?;
-        options.validate()
+        (rules::rule_set::quality()
+            .rust_manifest
+            .validate_structured_config_policy)(rule)
     }),
     (
         rules::tsconfig_alias_folder_mapping::RULE_ID,

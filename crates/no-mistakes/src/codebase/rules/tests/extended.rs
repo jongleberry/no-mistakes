@@ -41,15 +41,6 @@ fn run_filesystem_rules_execute_enabled_rules() {
             CSHARP_MAX_LINES_PER_FILE,
         ),
         (
-            "codebase-analysis/filesystem-rules/rust-max-lines-per-file",
-            RUST_MAX_LINES_PER_FILE,
-        ),
-        (
-            "codebase-analysis/filesystem-rules/rust-no-inline-tests",
-            RUST_NO_INLINE_TESTS,
-        ),
-        ("rules/rust-no-inline-allows/fail", RUST_NO_INLINE_ALLOWS),
-        (
             "rules/swift-max-lines-per-file/fail",
             SWIFT_MAX_LINES_PER_FILE,
         ),
@@ -58,20 +49,6 @@ fn run_filesystem_rules_execute_enabled_rules() {
         let findings = run_filesystem_rules(&root, Some(&root.join(".no-mistakes.yml"))).unwrap();
         assert!(findings.iter().any(|finding| finding.rule == rule));
     }
-}
-
-#[test]
-fn run_filesystem_rules_with_files_executes_all_enabled_rust_rules() {
-    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/check-runner/facts-and-filesystem/fixture");
-    let findings = run_filesystem_rules_with_files(
-        &root,
-        Some(&root.join(".no-mistakes.yml")),
-        &[root.join("src/lib.rs")],
-    )
-    .unwrap();
-    assert!(findings.iter().any(|f| f.rule == RUST_MAX_LINES_PER_FILE));
-    assert!(findings.iter().any(|f| f.rule == RUST_NO_INLINE_TESTS));
 }
 
 #[test]

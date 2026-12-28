@@ -65,15 +65,14 @@ pub(crate) use super::source_access::read_language_source;
 pub use super::source_access::source_store_for_files;
 #[doc(hidden)]
 pub use super::suppression::suppress_rule_findings_with_sources;
+pub(crate) use super::suppression::suppress_rule_findings_with_sources_except;
 #[doc(hidden)]
 pub use super::suppression::{
     suppress_domain_findings_with_source_files, suppress_domain_findings_with_source_locations,
     suppress_domain_findings_with_sources, SuppressedFinding, SuppressionTarget,
 };
-pub(crate) use super::suppression::{
-    suppress_rule_findings_for_path, suppress_rule_findings_with_source,
-    suppress_rule_findings_with_sources_except,
-};
+#[doc(hidden)]
+pub use super::suppression::{suppress_rule_findings_for_path, suppress_rule_findings_with_source};
 
 #[doc(hidden)]
 pub use super::finding::rule_enabled;

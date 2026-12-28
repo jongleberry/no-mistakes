@@ -1,5 +1,5 @@
-use super::{pkg_rel, Options};
-use crate::codebase::ts_source::SourceStore;
+use super::{pkg_rel, ExceptionAudit, Options};
+use no_mistakes_core::codebase::ts_source::SourceStore;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::source_access::RuleSources;
 use no_mistakes_rule_kernel::validate_options::ConfigPath;
@@ -12,7 +12,7 @@ pub(super) fn scan(
     manifests: &[PathBuf],
     all_files: &[PathBuf],
     sources: &SourceStore,
-    audit: Option<&super::ExceptionAudit>,
+    audit: Option<&ExceptionAudit>,
 ) -> Vec<RuleFinding> {
     let mut findings = Vec::new();
     if !opts.has_requirements() {
@@ -39,7 +39,6 @@ pub(super) fn scan(
         }
         let usage = audit.map(|a| &a.audit.usage);
         for mut finding in check_package(&rel, path, all_files, opts, &json, usage) {
-            // A missing field has no line of its own.
             finding.line = finding
                 .target
                 .as_deref()

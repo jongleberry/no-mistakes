@@ -1,44 +1,6 @@
 use super::*;
 
 #[test]
-fn aggregate_reads_rust_sources_once_without_global_suppression_rereads() {
-    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/rules/filesystem-dispatch/rust-combined/fixture");
-    let root = crate::codebase::ts_resolver::normalize_path(&root);
-    let config_path = root.join(".no-mistakes.yml");
-    let config = crate::config::v2::load_v2_config(&root, Some(&config_path)).unwrap();
-    let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::new(&root);
-    let files = snapshot.paths_for(&root);
-    let sources = snapshot.source_store_for(&root);
-    // Aggregate fact collection warms this request-owned store before the
-    // filesystem dispatcher. The Rust rules must reuse that source and avoid
-    // a second read for final suppression accounting.
-    sources.read_path(&root.join("src/lib.rs")).unwrap();
-    assert_eq!(sources.physical_read_count(), 1);
-
-    let findings = run_filesystem_rules_with_config_snapshot_catalog_and_sources(
-        &root,
-        &config,
-        &files,
-        PreparedFilesystemRuleInputs {
-            dependency_graph: None,
-            session: None,
-            snapshot: &snapshot,
-            next_config_resolver: None,
-            vitest_catalog: None,
-            sources: std::sync::Arc::clone(&sources),
-            workflow_documents: None,
-            tsconfig_gate_project_inputs: None,
-            config_path: None,
-        },
-    )
-    .unwrap();
-
-    assert_eq!(findings.len(), 3, "{findings:#?}");
-    assert_eq!(sources.physical_read_count(), 1);
-}
-
-#[test]
 fn legacy_prepared_dispatcher_prepares_finite_set_call_facts_once() {
     // Keep this root private: process-wide counting must include worker parses without
     // admitting unrelated finite-set tests that run concurrently on shared fixtures.

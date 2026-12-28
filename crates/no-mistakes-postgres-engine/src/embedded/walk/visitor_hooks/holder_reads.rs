@@ -19,7 +19,9 @@ impl ScopeVisitor<'_> {
         };
         let name = id.name.as_str();
         let value = self.literal_objects.holder(&self.scopes, name)??;
-        if !matches!(value, SiteArg::Object(_)) {
+        // Keep earlier imported calls in the chain so settlement must prove
+        // every reader before exposing the original fields.
+        if !matches!(value, SiteArg::Object(_) | SiteArg::AfterRead(_)) {
             return None;
         }
         let scope = self

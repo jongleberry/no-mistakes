@@ -1,5 +1,5 @@
-use super::super::options::applications;
 use crate::config::v2::schema::NoMistakesConfig;
+use crate::registration::quality::ts_graph::csp_allowed_origins::options::applications;
 use serde_yaml::Value;
 use std::path::PathBuf;
 
@@ -7,9 +7,7 @@ fn loaded() -> (PathBuf, NoMistakesConfig) {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/csp-allowed-origins/fixture/errors");
     let config =
-        crate::config::v2::load_v2_config_with_path(&root, Some(&root.join("broken-target.yml")))
-            .unwrap()
-            .0;
+        crate::config::v2::load_v2_config(&root, Some(&root.join("broken-target.yml"))).unwrap();
     (root, config)
 }
 

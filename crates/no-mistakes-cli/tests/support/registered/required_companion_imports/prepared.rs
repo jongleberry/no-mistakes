@@ -5,6 +5,7 @@ use crate::codebase::check_facts::{
 use crate::codebase::dependencies::extract::{is_tsx_file, ImportExtractor};
 use crate::codebase::dependencies::graph::TsFactLookup;
 use crate::codebase::ts_source::{FileInventory, SourceStore};
+use no_mistakes_core::diagnostics::InvocationObserver;
 use std::sync::Arc;
 
 fn files(root: &Path) -> Vec<PathBuf> {
@@ -30,7 +31,7 @@ fn prepared_companions_select_and_project_each_shared_input_once() {
     let root = fixture_root("prepared-shared");
     let files = files(&root);
     let config = crate::config::v2::load_v2_config(&root, None).unwrap();
-    let observer = crate::diagnostics::InvocationObserver::new(true);
+    let observer = InvocationObserver::new(true);
     let sources = Arc::new(SourceStore::new_observed(
         Arc::new(FileInventory::from_paths(&files)),
         Some(Arc::clone(&observer)),
@@ -123,7 +124,6 @@ fn prepared_companion_plans_survive_union_and_fact_views() {
     let files = files(&root);
     let first_config = crate::config::v2::load_v2_config(&root, None).unwrap();
     let mut second_config = first_config.clone();
-    // The applications themselves stay identical, but effective path scope differs.
     second_config.filesystem.skip_directories = vec!["stories".to_string()];
     assert_eq!(first_config.rules, second_config.rules);
     let sources = crate::codebase::rules::source_store_for_files(&files);
@@ -186,10 +186,8 @@ fn prepared_companions_reject_missing_selection_or_sparse_facts_without_reparsin
     );
     let mut plan = CheckFactPlan::default();
     configure_fact_plan(&root, &config, &files, &sources, &mut plan).unwrap();
-    let sparse = crate::codebase::check_facts::CheckFactMap {
-        companion_import_plans: plan.companion_import_plans,
-        ..Default::default()
-    };
+    let mut sparse = crate::codebase::check_facts::CheckFactMap::default();
+    sparse.companion_import_plans = plan.companion_import_plans;
     assert!(
         check_with_files_sources_and_facts(&root, &config, &files, &sources, Some(&sparse))
             .unwrap_err()
@@ -209,14 +207,13 @@ fn prepared_companions_reuse_existing_legacy_demand_across_rule_applications() {
     additional.options["companionGlobs"] =
         serde_yaml::from_str("['stories/*.stories.*', 'stories/*.stories.*']").unwrap();
     config.rules.push(additional);
-    let observer = crate::diagnostics::InvocationObserver::new(true);
+    let observer = InvocationObserver::new(true);
     let sources = Arc::new(SourceStore::new_observed(
         Arc::new(FileInventory::from_paths(&files)),
         Some(Arc::clone(&observer)),
     ));
     let session =
         crate::codebase::analysis_session::AnalysisSession::new(Some(Arc::clone(&observer)));
-    // Model pre-existing production/legacy demand for the same companion files.
     let mut plan = CheckFactPlan {
         production_import_paths: Arc::new(
             files
@@ -243,8 +240,6 @@ fn prepared_companions_reuse_existing_legacy_demand_across_rule_applications() {
     );
     let findings =
         check_with_files_sources_and_facts(&root, &config, &files, &sources, Some(&facts)).unwrap();
-    // Named applications still report the same rule ID, so identical findings
-    // retain the historical sort_findings deduplication.
     assert_eq!(
         findings
             .iter()
@@ -279,14 +274,14 @@ fn prepared_companion_demand_is_not_activated_by_ast_only_rules() {
     let saved = fixture_root("prepared-shared");
     let fixture = crate::test_support::materialize_saved_fixture(&saved);
     let root = fixture.path().canonicalize().unwrap();
-    crate::ast::begin_parse_count(&root);
+    no_mistakes_core::ast::begin_parse_count(&root);
     let findings = crate::codebase::rules::run_check(
         &root,
         Some(Path::new(".invalid-glob-no-mistakes.yml")),
         None,
     )
     .unwrap();
-    let counts = crate::ast::finish_parse_count(&root);
+    let counts = no_mistakes_core::ast::finish_parse_count(&root);
     assert!(findings.is_empty());
     assert!(
         counts.is_empty(),
@@ -301,15 +296,13 @@ fn prepared_companions_use_discovered_external_project_companions() {
     let root = fixture.path().join("root").canonicalize().unwrap();
     let external = fixture.path().join("outside").canonicalize().unwrap();
     let mut config = crate::config::v2::load_v2_config(&root, None).unwrap();
-    // Absolute external roots are supported; retain the saved relative root's
-    // existing lexical behavior rather than changing resolution semantics.
     config.projects.get_mut("outside").unwrap().root =
         Some(external.to_string_lossy().into_owned());
     let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::new(&root);
     let companion = external.join("stories/A.stories.mts");
     let mut unopened = config.clone();
     unopened.rules[0].include = vec!["src/*.tsx".to_string()];
-    let unopened_views = crate::check_discovery::discover_check_file_views_from_snapshot(
+    let unopened_views = no_mistakes_core::check_discovery::discover_check_file_views_from_snapshot(
         &root,
         &unopened,
         &[],
@@ -317,7 +310,7 @@ fn prepared_companions_use_discovered_external_project_companions() {
         &snapshot,
     );
     assert!(!unopened_views.filesystem.contains(&companion));
-    let views = crate::check_discovery::discover_check_file_views_from_snapshot(
+    let views = no_mistakes_core::check_discovery::discover_check_file_views_from_snapshot(
         &root,
         &config,
         &[],

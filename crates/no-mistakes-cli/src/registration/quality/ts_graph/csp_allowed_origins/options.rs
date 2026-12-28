@@ -1,8 +1,8 @@
 use super::{ParsedOrigin, RULE_ID};
-use crate::codebase::rules::path_filter::RulePathFilter;
-use crate::codebase::ts_resolver::normalize_path;
-use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_core::codebase::rules::path_filter::RulePathFilter;
+use no_mistakes_core::codebase::ts_resolver::normalize_path;
+use no_mistakes_core::config::v2::NoMistakesConfig;
 use no_mistakes_rules_quality::csp_allowed_origins::Application;
 use serde::Deserialize;
 use std::collections::BTreeSet;
@@ -10,14 +10,14 @@ use std::path::{Path, PathBuf};
 
 #[derive(Default, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(in crate::codebase::rules) struct Options {
+pub(crate) struct Options {
     #[serde(default)]
     csp_files: Vec<String>,
     #[serde(default)]
     self_origins: Vec<String>,
 }
 
-pub(in crate::codebase::rules) fn validate_options(options: &Options) -> Result<Vec<ParsedOrigin>> {
+pub(crate) fn validate_options(options: &Options) -> Result<Vec<ParsedOrigin>> {
     anyhow::ensure!(
         !options.csp_files.is_empty(),
         "{RULE_ID} requires non-empty options.cspFiles naming the file(s) that declare your Content-Security-Policy"
@@ -43,7 +43,7 @@ pub(in crate::codebase::rules) fn validate_options(options: &Options) -> Result<
     Ok(self_origins)
 }
 
-pub(super) fn applications<'a>(
+pub(crate) fn applications<'a>(
     root: &Path,
     config: &'a NoMistakesConfig,
     files: &[PathBuf],
@@ -68,7 +68,7 @@ pub(super) fn applications<'a>(
         let mut csp_files = Vec::with_capacity(options.csp_files.len());
         let mut csp_set = BTreeSet::new();
         for raw in options.csp_files {
-            let path = normalize_path(&crate::config::resolve(root, Path::new(&raw)));
+            let path = normalize_path(&no_mistakes_core::config::resolve(root, Path::new(&raw)));
             if csp_set.insert(path.clone()) {
                 csp_files.push(path);
             }
@@ -77,7 +77,7 @@ pub(super) fn applications<'a>(
         let target_files = normalized_files
             .iter()
             .filter(|path| {
-                crate::codebase::dependencies::extract::is_indexable(path)
+                no_mistakes_core::codebase::dependencies::extract::is_indexable(path)
                     && !csp_set.contains(*path)
                     && filter.is_match(path)
             })

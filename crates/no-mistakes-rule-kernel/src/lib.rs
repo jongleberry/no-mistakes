@@ -10,6 +10,7 @@ pub mod diagnostics;
 pub mod disable_comments;
 pub mod file_diagnostics;
 pub mod finding;
+pub mod md_links;
 pub mod path_filter;
 pub mod rule_context;
 pub mod rule_ids;

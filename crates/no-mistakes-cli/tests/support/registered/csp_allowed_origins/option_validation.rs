@@ -1,6 +1,6 @@
-use super::super::options::applications;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::config::v2::NoMistakesConfig;
+use crate::registration::quality::ts_graph::csp_allowed_origins::options::applications;
 use std::path::{Path, PathBuf};
 
 fn fixture(name: &str) -> PathBuf {

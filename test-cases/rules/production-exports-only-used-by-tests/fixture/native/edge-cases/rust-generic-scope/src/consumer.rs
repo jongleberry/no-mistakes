@@ -16,6 +16,12 @@ impl<crop: Clone> Garden<crop> {
     }
 }
 
+trait Harvest<crop: Season> {
+    fn collect() {
+        crop::harvest();
+    }
+}
+
 fn outside() {
     crop::outside();
 }
@@ -25,12 +31,14 @@ fn check() {
     crop::seasonal();
     crop::default();
     crop::clone();
+    crop::harvest();
     crop::outside();
     crop::inner();
 }
 
 trait Season {
     fn seasonal();
+    fn harvest();
 }
 
 fn season<#[cfg(feature = "local")] crop: Season>() {

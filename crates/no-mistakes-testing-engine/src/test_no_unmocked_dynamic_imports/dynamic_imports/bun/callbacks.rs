@@ -11,7 +11,8 @@ use std::ops::Range;
 pub(super) struct Hook {
     pub body: Range<u32>,
     pub each: bool,
-    pub order: u32,
+    pub order: Vec<u32>,
+    scope: Option<Range<u32>>,
     uncertain: bool,
 }
 
@@ -77,12 +78,15 @@ impl Bun {
                 let conditional =
                     ambiguous || locations.iter().all(|site| site.expanded || site.uncertain);
                 if hook {
-                    self.hooks.push(Hook {
-                        body,
-                        each: name == "beforeEach",
-                        order: outer.span.start,
-                        uncertain: conditional,
-                    });
+                    for site in locations.into_iter().filter(|site| !site.expanded) {
+                        self.hooks.push(Hook {
+                            body: body.clone(),
+                            each: name == "beforeEach",
+                            order: site.position,
+                            scope: site.scope,
+                            uncertain: ambiguous || site.uncertain,
+                        });
+                    }
                 } else {
                     if conditional {
                         self.uncertain_suites.push(body.clone());
@@ -112,17 +116,21 @@ impl Bun {
                     let suite = self
                         .suites
                         .iter()
-                        .filter(|s| s.contains(&hook.order))
+                        .filter(|s| s.contains(&hook.order[0]))
                         .max_by_key(|s| s.start)
                         .cloned()
                         .unwrap_or(0..u32::MAX);
                     let mut projected = registration.clone();
-                    projected.hook = Some((suite, hook.each, hook.order));
+                    projected.hook = Some((suite, hook.each, hook.order.clone()));
                     projected.uncertain |= hook.uncertain
+                        || hook
+                            .scope
+                            .as_ref()
+                            .is_some_and(|scope| !self.suites.contains(scope))
                         || self
                             .uncertain_suites
                             .iter()
-                            .any(|s| s.contains(&hook.order));
+                            .any(|s| s.contains(&hook.order[0]));
                     self.registrations.push(projected);
                     matched = true;
                 }

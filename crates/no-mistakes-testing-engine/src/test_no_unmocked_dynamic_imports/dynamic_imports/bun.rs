@@ -34,7 +34,7 @@ pub struct Registration {
     after: Vec<u32>,
     expanded: bool,
     scope: Option<Range<u32>>,
-    hook: Option<(Range<u32>, bool, u32)>,
+    hook: Option<(Range<u32>, bool, Vec<u32>)>,
 }
 
 #[derive(Clone)]

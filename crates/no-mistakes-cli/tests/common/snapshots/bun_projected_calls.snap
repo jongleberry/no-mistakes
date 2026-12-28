@@ -103,6 +103,45 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "phases": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "reused.test.ts",
+          "import": "./reused",
+          "line": 2,
+          "message": "dynamic import dependency `reused.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "function load() { return import(\"./reused\"); }",
+          "target": "reused.ts"
+        },
+        {
+          "file": "suite.test.ts",
+          "import": "./suite",
+          "line": 4,
+          "message": "dynamic import dependency `suite.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "test(\"outside\", () => import(\"./suite\"));",
+          "target": "suite.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "registrations": {
     "exitCode": 1,
     "report": {

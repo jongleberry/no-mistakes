@@ -92,7 +92,11 @@ pub(super) fn possible_preloads(
             .get(setup)
             .and_then(|f| f.dynamic_imports.as_ref())
         {
-            possible.extend(resolve(&facts.bun.active(&[u32::MAX], true), setup));
+            possible.extend(
+                facts
+                    .bun
+                    .covered(&[u32::MAX], true, |names| resolve(names, setup)),
+            );
         }
     }
     possible

@@ -115,8 +115,12 @@ fn conditional(kind: AstKind<'_>, offset: u32) -> bool {
         AstKind::AssignmentExpression(expr) => {
             expr.operator.is_logical() && offset >= expr.right.span().start
         }
-        AstKind::CallExpression(call) => call.optional,
-        AstKind::ChainExpression(_) => true,
+        // The receiver executes before the optional check. Only arguments
+        // and computed keys to its right can be skipped.
+        AstKind::CallExpression(call) => call.optional && offset > call.callee.span().end,
+        AstKind::ComputedMemberExpression(member) => {
+            member.optional && offset > member.object.span().end
+        }
         AstKind::LogicalExpression(expr) => offset >= expr.right.span().start,
         AstKind::FunctionBody(body) => exits(&body.statements, offset),
         AstKind::BlockStatement(block) => exits(&block.body, offset),

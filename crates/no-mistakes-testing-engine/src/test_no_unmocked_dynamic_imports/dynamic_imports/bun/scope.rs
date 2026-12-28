@@ -116,11 +116,32 @@ impl Bun {
         }
     }
 
-    pub fn active(&self, position: &[u32], possible: bool) -> Vec<String> {
+    // A shared callback can run in several phases. Resolve aliases before
+    // intersecting, since different specifiers can cover the same target.
+    pub fn covered<T: Eq + std::hash::Hash>(
+        &self,
+        position: &[u32],
+        possible: bool,
+        resolve: impl Fn(&[String]) -> std::collections::HashSet<T>,
+    ) -> std::collections::HashSet<T> {
+        let mut hooks = self.hooks.iter().filter(|h| h.body.contains(&position[0]));
+        let mut common = resolve(&self.active(position, possible, hooks.next()));
+        for hook in hooks {
+            let current = resolve(&self.active(position, possible, Some(hook)));
+            common.retain(|target| current.contains(target));
+        }
+        common
+    }
+
+    fn active(
+        &self,
+        position: &[u32],
+        possible: bool,
+        hook: Option<&super::callbacks::Hook>,
+    ) -> Vec<String> {
         let offset = position[0];
         let collection = self.suites.iter().any(|range| range.contains(&offset));
         let test = self.tests.iter().any(|range| range.contains(&offset));
-        let hook = self.hooks.iter().find(|hook| hook.body.contains(&offset));
         self.registrations
             .iter()
             .filter(|m| {
@@ -133,7 +154,7 @@ impl Bun {
 
     // Only collection-time registrations can precede an arbitrary later call.
     pub fn deferred(&self) -> Vec<String> {
-        self.active(&[u32::MAX], false)
+        self.active(&[u32::MAX], false, None)
     }
 }
 
@@ -152,7 +173,7 @@ impl Registration {
             return test || hook.is_some() || (collection && position >= self.after.as_slice());
         }
         if let Some((suite, each, order)) = &self.hook {
-            if suite.contains(&hook.map_or(offset, |h| h.order)) {
+            if suite.contains(&hook.map_or(offset, |h| h.order[0])) {
                 if test {
                     return true;
                 }
@@ -161,7 +182,7 @@ impl Registration {
                     // ancestors run first, then siblings in declaration order.
                     let nested = suites
                         .iter()
-                        .any(|s| s.start > suite.start && s.contains(&target.order));
+                        .any(|s| s.start > suite.start && s.contains(&target.order[0]));
                     if *each != target.each {
                         return target.each;
                     }

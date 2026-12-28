@@ -104,7 +104,6 @@ pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResu
     else {
         return Ok(PerTestResult::default());
     };
-    let loader_uses = collected.loader_uses;
     mocks.extend(collected.mocks);
     let edges = runtime.map_or_else(|| graph.test_runtime_overlay(), |r| r.0);
     let resolve =
@@ -114,7 +113,8 @@ pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResu
         if facts.bun.registrations.is_empty() && mocks == possible {
             return None;
         }
-        let active = |offset: &[u32], maybe| resolve(&facts.bun.active(offset, maybe), &file);
+        let targets = |names: &[String]| resolve(names, &file);
+        let active = |pos: &[u32], maybe| facts.bun.covered(pos, maybe, targets);
         super::super::checker::Coverage::for_uses(&mocks, &possible, offsets, active)
     };
     let mut direct_findings = Vec::new();
@@ -164,7 +164,7 @@ pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResu
         mocks: &mocks,
         possible: &possible,
         gaps: audit.1.clone(),
-        loader_uses: &loader_uses,
+        loader_uses: &collected.loader_uses,
         resolve: &resolve,
     });
     let reachable = reachable::collect_with_deferred_suppression(

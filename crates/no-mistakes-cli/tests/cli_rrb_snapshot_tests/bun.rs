@@ -135,7 +135,15 @@ fn bun_cross_module_initializers() {
 
 #[test]
 fn bun_projected_calls() {
-    let cases = ["conditional", "discard", "escape", "local", "registrations"].map(|label| {
+    let cases = [
+        "conditional",
+        "discard",
+        "escape",
+        "local",
+        "phases",
+        "registrations",
+    ]
+    .map(|label| {
         c(
             label,
             &format!("test-no-unmocked-dynamic-imports/fixture/bun-projection-{label}"),

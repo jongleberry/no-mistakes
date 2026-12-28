@@ -26,7 +26,9 @@ pub(super) fn prepare(request: Request<'_>) -> reachable::Delayed {
             return None;
         }
         let active = |offset: &[u32], maybe| {
-            (request.resolve)(&facts.bun.active(offset, maybe), request.file)
+            facts.bun.covered(offset, maybe, |names| {
+                (request.resolve)(names, request.file)
+            })
         };
         Coverage::for_uses(request.mocks, request.possible, offsets, active)
     };

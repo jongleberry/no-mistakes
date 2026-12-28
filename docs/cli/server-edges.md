@@ -11,7 +11,20 @@ routers inherit `/market`. A function declared in the file and passed first
 as middleware adds no prefix. A middleware module that only calls `next()`
 produces no warning. With `app.use(require("./goods"), require("./tools"))`
 both routers mount at the root. A local variable holding a required router
-can also supply the child, as in `app.use("/api", api)`.
+can also supply the child, as in `app.use("/api", api)`. Nested handler
+arrays retain that prefix for both inline and named requires.
+
+A required module in first position can supply a path. Only a verified
+router or middleware allows later children to mount without a prefix.
+With `app.use(require("./prefix"), require("./goods"))`, an unverified
+first export produces `Cannot resolve CommonJS mount prefix` even when
+filtering to `goods.js`. Use a literal path to establish that mount.
+
+First-position, named and array requires need an Express receiver.
+Plugin registration such as `passport.use(require("./strategy"))` stays
+quiet. On an Express app, `app.use(log)` can still warn about an unresolved
+router export when the required module exports a factory result such as
+`morgan("dev")`. Its return value could be middleware or a router.
 
 The inventory warns at the mount when a module exports a function and
 registers routes or mounts of its own. It also warns when the exported

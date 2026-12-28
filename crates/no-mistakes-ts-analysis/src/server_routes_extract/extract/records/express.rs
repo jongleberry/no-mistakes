@@ -1,4 +1,6 @@
-use super::{object_identifier, ServerRouteVisitor};
+mod children;
+use super::object_identifier;
+use super::ServerRouteVisitor;
 use crate::server_routes_extract::model::ExpressMount;
 use crate::text::line_number;
 use oxc_ast::ast::{Argument, CallExpression, Expression};
@@ -89,6 +91,9 @@ impl ServerRouteVisitor<'_> {
         };
         let literal = self.literal_arg(first);
         let imported_prefix = self.imported_identifier(first.as_expression());
+        let required = first
+            .as_expression()
+            .and_then(|expr| self.required_source(expr));
         // An imported first argument can itself be a router. Keep it as
         // a pathless child until the export is known, and defer the prefix
         // of the remaining children to the same resolver.
@@ -103,37 +108,7 @@ impl ServerRouteVisitor<'_> {
             } else {
                 literal.clone()
             };
-            let mut children = Vec::new();
-            if let Argument::ArrayExpression(array) = arg {
-                for item in &array.elements {
-                    if let Some(child) = item
-                        .as_expression()
-                        .and_then(|expr| self.express_child(expr))
-                    {
-                        if !child.1
-                            && position > 0
-                            && self.const_strings.is_unbound(&child.0)
-                            && !self.hono.value_imports.contains(&child.0)
-                            && !self.facts.bindings.contains_key(&child.0)
-                        {
-                            self.warn_route(call.span.start, "Cannot resolve Express child router");
-                        }
-                        children.push(child);
-                    } else if matches!(
-                        item.as_expression(),
-                        None | Some(
-                            Expression::ConditionalExpression(_) | Expression::LogicalExpression(_)
-                        )
-                    ) {
-                        self.warn_route(call.span.start, "Cannot resolve Express child router");
-                    }
-                }
-            } else if let Some(child) = arg
-                .as_expression()
-                .and_then(|expr| self.express_child(expr))
-            {
-                children.push(child);
-            }
+            let children = self.express_children(arg, position, call.span.start);
             for (child, factory) in children {
                 let index = self.facts.mounts.len();
                 self.facts.record_mount(parent, child, "", None);
@@ -149,6 +124,7 @@ impl ServerRouteVisitor<'_> {
                 self.facts.express_mounts.insert(
                     index,
                     ExpressMount {
+                        required_prefix: if position > 0 { required.clone() } else { None },
                         line: line_number(self.source, call.span.start),
                         factory,
                         imported_prefix: imported_prefix.clone(),
@@ -157,25 +133,6 @@ impl ServerRouteVisitor<'_> {
             }
         }
     }
-    fn express_child(&self, expr: &Expression<'_>) -> Option<(String, bool)> {
-        if let Expression::CallExpression(call) = expr.get_inner_expression() {
-            let Expression::Identifier(id) = &call.callee else {
-                return None;
-            };
-            return (id.name != "require")
-                .then(|| (self.const_strings.factory_key(id.name.as_str()), true));
-        }
-        let name = object_identifier(expr)?;
-        if self.const_strings.is_handler(&name) || self.const_strings.module_source(&name).is_some()
-        {
-            return None;
-        }
-        Some(match self.const_strings.saved_call(&name) {
-            Some(callee) => (callee.to_owned(), true),
-            None => (name, false),
-        })
-    }
-
     // Unknown expressions are legal middleware. Only withhold the root
     // mount if we have positive evidence for Express's path overload.
     fn path_evidence(&self, arg: &Argument<'_>) -> bool {

@@ -76,3 +76,17 @@ pub(super) fn emits_prefix(
             .iter()
             .any(|m| m.child_file == mount.parent_file && &m.child == parent)
 }
+
+// A require before another child may supply the path. Only a known router
+// or middleware proves that subsequent children can mount at the root.
+pub(super) fn pathless_require(
+    source: &str,
+    path: &Path,
+    facts: &HashMap<PathBuf, FileFacts>,
+    resolver: &dyn ImportResolution,
+) -> bool {
+    resolver
+        .resolve(source, path)
+        .and_then(|target| facts.get(&target))
+        .is_some_and(|module| module.commonjs_middleware || commonjs_export(module).is_some())
+}

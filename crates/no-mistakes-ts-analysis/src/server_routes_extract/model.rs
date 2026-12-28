@@ -52,6 +52,8 @@ pub struct ImportBinding {
 
 #[derive(Debug, Clone)]
 pub struct CommonJsMount {
+    pub candidate_prefix: bool,
+    pub required_prefix: Option<String>,
     pub parent: String,
     pub prefix: Option<String>,
     pub source: String,
@@ -99,6 +101,7 @@ pub struct ExpressFactory {
 
 #[derive(Debug, Clone)]
 pub struct ExpressMount {
+    pub required_prefix: Option<String>,
     pub line: usize,
     pub factory: bool,
     pub imported_prefix: Option<String>,

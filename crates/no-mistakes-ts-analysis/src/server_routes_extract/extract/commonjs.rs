@@ -89,7 +89,7 @@ pub fn is_client_http_module(source: &str) -> bool {
 }
 
 mod forwarding;
-mod mounts;
+pub(super) mod mounts;
 
 impl super::ServerRouteVisitor<'_> {
     pub(super) fn record_commonjs_export(

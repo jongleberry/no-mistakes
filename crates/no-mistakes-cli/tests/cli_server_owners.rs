@@ -120,3 +120,61 @@ fn commonjs_warnings_follow_only_selected_targets() {
         }
     }
 }
+
+#[test]
+fn commonjs_arrays_plugin_receivers_and_required_prefixes() {
+    let fixture = super::saved_fixture::materialize("server-routes", "express-required");
+    let root = fixture.path();
+    let report = analyze_project(root, None, &[]).unwrap();
+    let mut routes = report
+        .routes
+        .iter()
+        .map(|r| r.raw_path.as_str())
+        .collect::<Vec<_>>();
+    routes.sort_unstable();
+    assert_eq!(
+        routes,
+        [
+            "/alpha",
+            "/beta",
+            "/guarded",
+            "/inline/inline",
+            "/named/named",
+            "/nested/nested"
+        ]
+    );
+    let prefix = "Cannot resolve CommonJS mount prefix";
+    let warnings = report
+        .diagnostics
+        .iter()
+        .map(|d| (d.line, d.message.as_str()))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        warnings,
+        [
+            (8, "Cannot resolve Express child router"),
+            (14, "Cannot resolve CommonJS router export"),
+            (15, prefix),
+            (17, prefix),
+            (21, prefix)
+        ]
+    );
+    for (file, expected, line) in [
+        ("inline.js", "/inline/inline", None),
+        ("named.js", "/named/named", None),
+        ("nested.js", "/nested/nested", None),
+        ("alpha.js", "/alpha", Some(15)),
+        ("beta.js", "/beta", Some(17)),
+        ("guarded.js", "/guarded", None),
+    ] {
+        let selected = analyze_project(root, None, &[file.to_owned()]).unwrap();
+        assert_eq!(selected.routes.len(), 1, "{file}");
+        assert_eq!(selected.routes[0].raw_path, expected, "{file}");
+        let actual = selected
+            .diagnostics
+            .iter()
+            .map(|d| (d.line, d.message.as_str()))
+            .collect::<Vec<_>>();
+        assert_eq!(actual, line.map(|line| (line, prefix)).as_slice(), "{file}");
+    }
+}

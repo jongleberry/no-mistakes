@@ -138,6 +138,12 @@ pub(super) fn resolve_mount<'a>(
             }
         }
         Some(Child::Router(target, binding)) => {
+            if let Some(source) = &site.required_prefix {
+                if !super::child::pathless_require(source, path, facts, resolver) {
+                    record(target, binding, None);
+                    return Some("Cannot resolve CommonJS mount prefix");
+                }
+            }
             let prefix = mount.prefix.clone().or_else(|| {
                 let first = site.imported_prefix.as_ref()?;
                 imported_path(path, first, facts, imports, resolver).or_else(|| {

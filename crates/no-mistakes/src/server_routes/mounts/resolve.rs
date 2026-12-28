@@ -25,9 +25,21 @@ pub(in crate::server_routes) fn resolve_mounts_with_resolver<'a>(
                 continue;
             }
             let child = module.and_then(child::commonjs_export);
-            let (Some(child_file), Some(child), Some(prefix)) = (&target, child, &mount.prefix)
-            else {
-                let message = match mount.prefix {
+            // An unproven first argument may be a path. Attach the prefix
+            // warning to its affected children, even under a child filter.
+            if mount.candidate_prefix
+                && child.is_none()
+                && !module.is_some_and(|m| m.commonjs_forwards.is_some())
+            {
+                continue;
+            }
+            let prefix = if let Some(source) = &mount.required_prefix {
+                child::pathless_require(source, path, facts, resolver).then(String::new)
+            } else {
+                mount.prefix.clone()
+            };
+            let (Some(child_file), Some(child), Some(resolved)) = (&target, child, &prefix) else {
+                let message = match prefix {
                     None => "Cannot resolve CommonJS mount prefix",
                     Some(_) => "Cannot resolve CommonJS router export",
                 };
@@ -39,7 +51,7 @@ pub(in crate::server_routes) fn resolve_mounts_with_resolver<'a>(
                 parent: mount.parent.clone(),
                 child_file: child_file.clone(),
                 child,
-                prefix: Some(prefix.clone()),
+                prefix: Some(resolved.clone()),
                 hono: false,
             });
         }

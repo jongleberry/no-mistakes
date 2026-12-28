@@ -45,8 +45,8 @@ pub(super) fn collect(
                 Expression::ObjectExpression(child) => {
                     Some(visit(child, names, values, seen, inline)?)
                 }
-                tag @ Expression::TaggedTemplateExpression(_) => inline(tag).map(Returned::Sql),
                 other if references_builder(other, names) => return None,
+                tag @ Expression::TaggedTemplateExpression(_) => inline(tag).map(Returned::Sql),
                 _ => None,
             };
             if fields.insert(key, value).is_some() {
@@ -164,7 +164,11 @@ impl ScopeVisitor<'_> {
         for prop in &object.properties {
             let name = key(&prop.key)?;
             let Some(field) = fields.get(&name)? else {
-                continue;
+                // An opaque value can trigger a default or a nested getter.
+                if matches!(prop.value, BindingPattern::BindingIdentifier(_)) {
+                    continue;
+                }
+                return None;
             };
             if !seen.insert(name) {
                 return None;

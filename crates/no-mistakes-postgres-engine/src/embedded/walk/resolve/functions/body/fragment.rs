@@ -65,7 +65,12 @@ pub(super) fn resolve_fragment(
         _ => chain::resolve_expr(
             expr,
             depth,
-            lookup,
+            &mut |call, name, depth| {
+                if locals.opaque.contains_key(name) || locals.names.contains_key(name) {
+                    return None;
+                }
+                lookup(call, name, depth)
+            },
             is_shadowed,
             &mut |_| None,
             &mut |_| None,

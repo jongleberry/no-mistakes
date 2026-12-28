@@ -19,9 +19,12 @@ impl<F: Fn(&str, &Path) -> Option<PathBuf>> Evaluator<'_, F> {
             let receiver = self.expr(object, path, env, depth, generic);
             // A completed helper call followed by an own data read has no
             // additional getter effect. Keep that proof for the next operand.
-            let evaluated = matches!(receiver, Value::Evaluated(_, true))
-                || matches!(object, Expr::Name(local) if local == crate::query_annotation::statements::destructured::RESULT);
+            let projection = matches!(object, Expr::Name(local) if local == crate::query_annotation::statements::destructured::RESULT);
+            let evaluated = projection || matches!(receiver, Value::Evaluated(_, true));
             let receiver = receiver.exposed();
+            if projection && matches!(receiver, Value::Primitive) {
+                return Value::Evaluated(Box::new(Value::Unknown), true);
+            }
             let own = evaluated
                 && self.files[path].facts.precise_records
                 && matches!(&receiver, Value::Record(_, keys) if keys.iter().any(|key| key == name));

@@ -17,13 +17,13 @@ struct BodySource<'a, 's> {
 
 /// Local names point to SQL values so aliases observe later in-place appends.
 #[derive(Default)]
-struct LocalSql {
+struct LocalSql<'a> {
     names: FxHashMap<String, usize>,
     values: Vec<RecoveredSql>,
-    opaque: crate::fx::FxHashSet<String>,
+    opaque: FxHashMap<String, &'a oxc_ast::ast::Expression<'a>>,
 }
 
-impl LocalSql {
+impl LocalSql<'_> {
     fn get(&self, name: &str) -> Option<&RecoveredSql> {
         self.values.get(*self.names.get(name)?)
     }
@@ -85,6 +85,14 @@ pub(super) fn resolve(
                 if let oxc_ast::ast::Expression::ObjectExpression(object) =
                     value.get_inner_expression()
                 {
+                    // Closures may capture builders declared after the closure.
+                    if locals
+                        .opaque
+                        .values()
+                        .any(|init| super::records::references_builder(init, &locals.names))
+                    {
+                        return None;
+                    }
                     return super::records::collect(object, &locals.names, &locals.values, |tag| {
                         resolve_fragment(tag, &context, depth, lookup, is_shadowed, &locals)
                     });
@@ -101,13 +109,13 @@ pub(super) fn resolve(
     None
 }
 
-fn bind_declaration(
-    declaration: &VariableDeclaration<'_>,
+fn bind_declaration<'a>(
+    declaration: &'a VariableDeclaration<'a>,
     context: &BodySource<'_, '_>,
     depth: u8,
     lookup: &mut impl FnMut(&oxc_ast::ast::CallExpression<'_>, &str, u8) -> Option<RecoveredSql>,
     is_shadowed: &mut impl FnMut(&str) -> bool,
-    locals: &mut LocalSql,
+    locals: &mut LocalSql<'a>,
 ) -> Option<()> {
     if !matches!(
         declaration.kind,
@@ -121,13 +129,13 @@ fn bind_declaration(
     Some(())
 }
 
-fn bind_declarator(
-    declarator: &VariableDeclarator<'_>,
+fn bind_declarator<'a>(
+    declarator: &'a VariableDeclarator<'a>,
     context: &BodySource<'_, '_>,
     depth: u8,
     lookup: &mut impl FnMut(&oxc_ast::ast::CallExpression<'_>, &str, u8) -> Option<RecoveredSql>,
     is_shadowed: &mut impl FnMut(&str) -> bool,
-    locals: &mut LocalSql,
+    locals: &mut LocalSql<'a>,
 ) -> Option<()> {
     let BindingPattern::BindingIdentifier(ident) = &declarator.id else {
         return None;
@@ -135,7 +143,7 @@ fn bind_declarator(
     let name = ident.name.as_str();
     if shadows_param(context.resolvable, name)
         || locals.names.contains_key(name)
-        || locals.opaque.contains(name)
+        || locals.opaque.contains_key(name)
     {
         return None;
     }
@@ -149,12 +157,10 @@ fn bind_declarator(
         }
     }
     let Some(text) = resolve_fragment(init, context, depth, lookup, is_shadowed, locals) else {
-        if context.imported_sql_tags.contains(name)
-            || super::records::references_builder(init, &locals.names)
-        {
+        if context.imported_sql_tags.contains(name) {
             return None;
         }
-        locals.opaque.insert(name.to_string());
+        locals.opaque.insert(name.to_string(), init);
         return Some(());
     };
     let index = locals.values.len();

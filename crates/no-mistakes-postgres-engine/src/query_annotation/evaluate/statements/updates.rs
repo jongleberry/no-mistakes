@@ -48,6 +48,19 @@ impl<F: Fn(&str, &Path) -> Option<PathBuf>> Evaluator<'_, F> {
         }
         let handled = self.handled_deletion_effect(expr, &value, path, *env);
         let value = value.exposed();
+        // Configured executor results carry no builder fields. Keep their
+        // placeholder separate from an arbitrary helper's unknown object.
+        let call = match expr {
+            Expr::Await(inner) => inner.as_ref(),
+            other => other,
+        };
+        let value = if name == crate::query_annotation::statements::destructured::RESULT
+            && matches!(call, Expr::Call { start, end, .. } if self.files[path].executors.contains(&(*start, *end)))
+        {
+            Value::Primitive
+        } else {
+            value
+        };
         self.write_captured_binding_evaluated(*env, name, &value, depth);
         if let Some(live_before) = live_before {
             // Known function bodies have already projected their

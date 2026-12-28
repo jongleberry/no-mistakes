@@ -3,6 +3,7 @@
 use super::alias::{builders_in, may_hold_sql};
 use super::val::{Obj, Path, Val};
 use super::{Machine, Outcome, Ret};
+use crate::embedded::helpers::dag::{Container, Memo};
 use crate::embedded::walk::resolve::functions::provenance::RecoveredSql;
 
 /// The parameter that brought each builder a helper was given, and its slot.
@@ -12,7 +13,7 @@ impl Machine<'_> {
     /// The caller-visible result of a finished path.
     pub(super) fn outcome(&self, path: Path, given: &Given) -> Option<Outcome> {
         let ret = match &path.returned {
-            Some(value) if returns_lent(value, &path) => return None,
+            Some(value) if returns_lent(value, &path, &mut Memo::default()) => return None,
             Some(value) => self.ret(value, &path, given),
             None => Ret::Void,
         };
@@ -31,7 +32,7 @@ impl Machine<'_> {
             Val::Obj(object) => match text_of(object, path) {
                 Some(text) => {
                     let mut rest = object.clone();
-                    rest.props.retain(|(key, _)| key != "text");
+                    std::sync::Arc::make_mut(&mut rest.props).retain(|(key, _)| key != "text");
                     Ret::TextObj(text, self.held(&Val::Obj(rest), given))
                 }
                 None => holds(value),
@@ -74,18 +75,18 @@ fn text_of(object: &Obj, path: &Path) -> Option<RecoveredSql> {
 
 /// Whether the result is a builder that someone else may still append to, or one
 /// whose text is lost, itself or as the text of an object.
-fn returns_lent(value: &Val, path: &Path) -> bool {
-    match value {
+fn returns_lent(value: &Val, path: &Path, seen: &mut Memo<bool>) -> bool {
+    value.memo(seen, |seen| match value {
         Val::Sql(id) => {
             let heap = &path.heap[*id];
             heap.lent || heap.lost && heap.param.is_none()
         }
         Val::Obj(object) => {
             let mut props = object.props.iter();
-            props.any(|(key, value)| key == "text" && returns_lent(value, path))
+            props.any(|(key, value)| key == "text" && returns_lent(value, path, seen))
         }
         _ => false,
-    }
+    })
 }
 
 impl Path {

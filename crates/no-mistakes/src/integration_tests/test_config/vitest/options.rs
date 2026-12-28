@@ -1,6 +1,6 @@
 use super::merge::default_include;
 use crate::integration_tests::types::VitestSetupDependency;
-use no_mistakes_rules_testing::vitest_project_merge::RuntimeAliases;
+use no_mistakes_testing_engine::vitest_project_merge::RuntimeAliases;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 

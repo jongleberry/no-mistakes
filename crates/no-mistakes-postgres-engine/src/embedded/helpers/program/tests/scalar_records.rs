@@ -22,8 +22,8 @@ fn fresh_scalar_records_keep_member_bind_proofs() {
     for args in [
         vec![],
         vec![SiteArg::Builder],
-        vec![SiteArg::Object(vec![])],
-        vec![SiteArg::Array(vec![])],
+        vec![SiteArg::Object(vec![].into())],
+        vec![SiteArg::Array(vec![].into())],
     ] {
         assert!(!programs["arrow"].scalar_member("value", &args));
     }

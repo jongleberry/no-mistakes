@@ -24,7 +24,23 @@ After `"$DIR/setup.sh"`, a send-only curl stays exempt because the external
 program cannot redirect its parent’s stdout. After `"$setup"`, the command
 could be a shell function that redirects stdout. At either effort level the
 rule routes that send through `unanalyzable`, as it does when a redirect
-depends on an `if` branch. A download still needs verification in either case.
+depends on an `if` branch, an `elif` condition, a `case` arm, a loop body or
+the right side of `&&` or `||`. This also applies to a function defined on
+one of those paths. An `if` statement always evaluates its first condition,
+so `if exec >out; then :; fi` saves subsequent responses.
+
+Within a loop body or case arm, a later send after `exec >out` still writes
+to the file. In `cd d && exec >out && curl -d x URL`, reaching the curl also
+requires the redirect to have run. The destination becomes uncertain after
+the body or chain ends.
+
+An unquoted parameter in `exec $cmd >out` can disappear, leaving a redirect
+in the current shell. Adjacent parameters in `exec $a$b >out` and an empty
+command substitution in `exec $(printf '') >out` can do the same. The rule
+treats those destinations as uncertain. Unquoted `$*`, `$@` and `$!` can
+also disappear, including next to another expansion. Both `"$cmd"` and
+`$cmd""` keep an argument even when it is empty. A download still needs
+verification in either case.
 
 Unknown options can change
 where a response goes, so the rule keeps checking the request when it cannot

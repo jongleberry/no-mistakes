@@ -18,7 +18,7 @@ enum Resolution {
     Unreadable,
     Plain,
     Keyed {
-        props: Vec<(String, SiteArg)>,
+        props: std::sync::Arc<[(String, SiteArg)]>,
         open: bool,
         /// Each direct property's last position — a repeated property reads
         /// its last definition at runtime.

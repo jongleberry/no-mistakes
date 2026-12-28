@@ -1,0 +1,7 @@
+version: 2
+unanalyzable: report
+rules:
+  - rule: vitest-default-excludes
+    scope: repository
+    options:
+      config: config.mts

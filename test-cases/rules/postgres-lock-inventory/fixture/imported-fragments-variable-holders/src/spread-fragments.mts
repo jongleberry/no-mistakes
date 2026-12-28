@@ -14,6 +14,11 @@ export const PLAIN_TAIL = sql`active`;
 export let LATE_LOCKED: unknown;
 LATE_LOCKED = sql`late FOR UPDATE`;
 
+// The same exported mutable write through object destructuring must leave the
+// same fragment evidence for an importer as the direct assignment above.
+export let filter: unknown;
+({ filter } = { filter: sql`destructured FOR UPDATE` });
+
 // A nested binding shadowing the exported mutable one cannot reach the
 // module scope: the fragment assignment inside the function installs
 // nothing an importer may read, so the export stays an ordinary scalar.

@@ -153,6 +153,7 @@ fn collect_check_facts_inner(
         ts: ts.map_values(Arc::new),
         vitest_exclude_imports,
         graph_plan: collected_ts_plan,
+        bun_configs: Arc::default(),
         integration_runner_configs,
         playwright_source_files: Arc::new(Vec::new()),
         playwright_test_files_by_project: Arc::new(Vec::new()),

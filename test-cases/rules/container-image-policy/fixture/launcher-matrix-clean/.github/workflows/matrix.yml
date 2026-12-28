@@ -1,0 +1,33 @@
+name: Launcher matrix clean
+on: push
+env:
+  APPROVED_IMAGE: ghcr.io/acme/matrix-approved:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+  WORKDIR_PATH: /work
+jobs:
+  matrix:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Option values and image expansion
+        run: |
+          docker run --rm -v "$GITHUB_WORKSPACE:/work" ghcr.io/acme/matrix-approved:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+          docker run --rm -v $WORKDIR_PATH:/work ghcr.io/acme/matrix-approved:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+          docker run --rm --volume="$WORKDIR_PATH:/work" ghcr.io/acme/matrix-approved:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+          docker run --rm -e "TOKEN=$TOKEN" "$APPROVED_IMAGE" sh -c 'docker pull ghcr.io/acme/matrix-inner-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
+          docker run --rm -v $WORKDIR_PATH:/work "$APPROVED_IMAGE" sh -c 'docker pull ghcr.io/acme/matrix-inner-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
+          docker run --rm "$APPROVED_IMAGE" sh -c 'docker pull ghcr.io/acme/matrix-inner-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
+          docker run --rm $APPROVED_IMAGE sh -c 'docker pull ghcr.io/acme/matrix-inner-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
+          MATRIX_OUTER=ghcr.io/acme/matrix-approved:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+          docker run --rm "$MATRIX_OUTER" sh -c 'docker pull ghcr.io/acme/matrix-inner-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
+      - name: Launcher matrix
+        run: |
+          docker run --rm "$APPROVED_IMAGE" sh -c 'docker pull ghcr.io/acme/matrix-inner-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
+          docker exec -e "TOKEN=$TOKEN" node sh -c 'docker pull ghcr.io/acme/matrix-inner-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
+          docker compose exec node sh -c 'docker pull ghcr.io/acme/matrix-inner-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
+          docker compose exec -u node web sh -c 'docker pull ghcr.io/acme/matrix-inner-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
+          docker compose run --rm -v "$WORKDIR_PATH:/work" node sh -c 'docker pull ghcr.io/acme/matrix-inner-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
+          find . -name python -exec sh -c 'docker pull ghcr.io/acme/matrix-inner-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef' \;
+          xargs -r sh -c 'docker pull ghcr.io/acme/matrix-inner-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef' sh < input.txt
+          env SHELL=/bin/bash sh -c 'docker pull ghcr.io/acme/matrix-inner-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
+          retry env SHELL=/bin/bash sh -c 'docker pull ghcr.io/acme/matrix-inner-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
+          timeout 5 sh -c 'docker pull ghcr.io/acme/matrix-inner-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
+          sudo -u node sh -c 'docker pull ghcr.io/acme/matrix-inner-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'

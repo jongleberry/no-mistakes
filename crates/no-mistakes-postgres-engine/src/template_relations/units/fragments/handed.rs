@@ -8,6 +8,46 @@ use oxc_ast::ast;
 use std::collections::HashSet;
 
 impl<'a> Bindings<'_, 'a> {
+    // A handoff can mutate the builder even if another branch is a bind value.
+    fn may_be_builder(
+        &self,
+        expression: &'a ast::Expression<'a>,
+        depth: usize,
+        memo: &mut FragmentMemo,
+    ) -> bool {
+        if depth > MAX_DEPTH {
+            return false;
+        }
+        let expr = unwrap_ts_wrappers(expression);
+        let cache_key = key(expr, depth);
+        if let Some(&cached) = memo.possible_builder.get(&cache_key) {
+            return cached;
+        }
+        let result = match expr {
+            ast::Expression::ConditionalExpression(choice) => {
+                self.may_be_builder(&choice.consequent, depth + 1, memo)
+                    || self.may_be_builder(&choice.alternate, depth + 1, memo)
+            }
+            ast::Expression::LogicalExpression(logical) => {
+                self.may_be_builder(&logical.right, depth + 1, memo)
+                    || (logical.operator != ast::LogicalOperator::And
+                        && self.may_be_builder(&logical.left, depth + 1, memo))
+            }
+            ast::Expression::Identifier(name) => self
+                .symbol(name)
+                .and_then(|symbol| self.initializer(symbol))
+                .is_some_and(|init| self.may_be_builder(init, depth + 1, memo)),
+            ast::Expression::CallExpression(call) => receivers::appended_to(call)
+                .is_some_and(|receiver| self.may_be_builder(receiver, depth + 1, memo)),
+            ast::Expression::TaggedTemplateExpression(tagged) => {
+                self.tag(&tagged.tag) == Trust::Trusted
+            }
+            _ => false,
+        };
+        memo.possible_builder.insert(cache_key, result);
+        result
+    }
+
     pub(super) fn hole_reaches_handed_builder(
         &self,
         expression: &'a ast::Expression<'a>,
@@ -66,8 +106,7 @@ impl<'a> Bindings<'_, 'a> {
                 .symbol(name)
                 .and_then(|symbol| self.initializer(symbol).map(|init| (symbol, init)))
                 .is_some_and(|(symbol, init)| {
-                    (self.is_fragment_inner(init, None, depth + 1, memo)
-                        && !self.is_empty_literal(init, depth + 1, memo)
+                    (self.may_be_builder(init, depth + 1, memo)
                         && !self.not_handed_out(symbol, executor_call_starts))
                         || self.hole_reaches_handed_builder(
                             init,

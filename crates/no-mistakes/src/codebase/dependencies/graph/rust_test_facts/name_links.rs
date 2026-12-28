@@ -9,7 +9,8 @@ impl RustTestFacts {
     /// Whether only following a name to its declaration, or to an `impl` in
     /// another package, leads from `file` to `target`. No written module path or
     /// shared name does.
-    pub(crate) fn only_by_name(&self, file: &Path, target: &Path) -> bool {
+    #[doc(hidden)]
+    pub fn only_by_name(&self, file: &Path, target: &Path) -> bool {
         let links = self.name_links.get(file);
         links.is_some_and(|links| links.contains(target))
     }

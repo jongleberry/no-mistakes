@@ -4,36 +4,27 @@
 use super::Reads;
 use ruff_python_ast::visitor::{walk_stmt, Visitor};
 use ruff_python_ast::Stmt;
+#[path = "python_client_formats.rs"]
+mod formats;
 #[path = "python_client_urls.rs"]
 mod urls;
+include!("python_client_projection.rs");
 use ruff_python_ast::{Expr, ExprCall};
 use ruff_text_size::Ranged;
 use urls::{local_path, template};
 
 const FLASK: &str = "<flask app>";
 const CLIENT: &str = "<http client>";
-pub(super) const POSSIBLE_CLIENT: &str = "<possible http client>";
-
-pub(super) fn may_be_client(binding: &str) -> bool {
-    binding.starts_with(CLIENT) || matches!(binding, POSSIBLE_CLIENT | "requests" | "httpx")
-}
+include!("python_client_bases.rs");
 
 #[derive(Default)]
 pub(in super::super) struct Clients {
-    pub paths: Vec<String>,
-    gaps: Vec<usize>,
-    django: std::collections::BTreeSet<usize>,
-}
-
-impl Clients {
-    pub(in super::super) fn gap_lines<'a>(
-        &'a self,
-        source: &'a str,
-    ) -> impl Iterator<Item = usize> + 'a {
-        self.gaps
-            .iter()
-            .map(|&offset| memchr::memchr_iter(b'\n', &source.as_bytes()[..offset]).count() + 1)
-    }
+    calls: Vec<Call>,
+    groups: Vec<BTreeSet<String>>,
+    values: Vec<formats::Value>,
+    constants: BTreeMap<String, String>,
+    django: BTreeSet<usize>,
+    classes: BTreeMap<usize, String>,
 }
 
 impl Reads<'_, '_> {
@@ -53,6 +44,12 @@ impl Reads<'_, '_> {
     }
 
     pub(super) fn bind_django_client(&mut self, func: &ruff_python_ast::StmtFunctionDef) {
+        if let Some(class) = self.clients.classes.get(&func.start().to_usize()) {
+            if let Some(first) = func.parameters.iter().next() {
+                self.imports
+                    .insert(format!("<owner>{}", first.name()), class.clone());
+            }
+        }
         if self.clients.django.contains(&func.start().to_usize()) {
             if let Some(first) = func.parameters.iter().next() {
                 self.imports
@@ -116,6 +113,7 @@ impl Reads<'_, '_> {
         let key = binding(receiver);
         let bound = key.as_ref().and_then(|k| self.imports.get(k));
         let factory = self.factory(receiver);
+        let group = bound.and_then(|s| self.clients.group(s));
         let base = if module || (bound.is_none() && self.named(receiver, "<django test>.client")) {
             Some("")
         } else {
@@ -128,28 +126,41 @@ impl Reads<'_, '_> {
         let url = args
             .find_argument_value("url", 0)
             .or_else(|| args.find_keyword("path").map(|k| &k.value));
-        let raw = match url {
-            // Direct module literals already have ordinary (non-supplemental) edges.
-            Some(Expr::StringLiteral(s)) if !module && base.is_some() => {
-                s.value.to_str().to_owned()
-            }
-            Some(Expr::FString(f)) => template(&f.value),
-            _ => return,
+        let Some(expr) = url else { return };
+        // Direct module literals already have ordinary edges. An unverified
+        // receiver may be a mapping, so do not infer HTTP from a stored key.
+        if matches!(expr, Expr::StringLiteral(_)) && (module || (base.is_none() && group.is_none()))
+        {
+            return;
+        }
+        let value = if group.is_some() || base.is_some() || matches!(expr, Expr::FString(_)) {
+            self.operand(expr)
+        } else if let Some(value) = self.computed(expr) {
+            value
+        } else {
+            return;
         };
-        if base.is_none() {
-            // Avoid treating arbitrary mapping lookups as HTTP requests.
-            if bound.is_none() && matches!(receiver.as_ref(), Expr::Name(_)) {
-                return;
-            }
-            if !urls::looks_like_url(&raw) {
-                return;
-            }
+        if base.is_none() && bound.is_none() && matches!(receiver.as_ref(), Expr::Name(_)) {
+            return;
         }
-        match local_path(&raw, base) {
-            Ok(Some(path)) => self.clients.paths.push(path),
-            Ok(None) => {}
-            Err(()) => self.clients.gaps.push(call.start().to_usize()),
-        }
+        self.clients.calls.push(Call {
+            value,
+            bases: match group {
+                Some(receivers) => receivers
+                    .iter()
+                    // A helper may return a mapping. Only a URL expression
+                    // warrants an unresolved receiver, never an assumed local base.
+                    .filter_map(|s| match s.as_str() {
+                        HELPER if matches!(expr, Expr::StringLiteral(_)) => None,
+                        HELPER => Some(None),
+                        "requests" | "httpx" => Some(Some(String::new())),
+                        _ => Some(s.strip_prefix(CLIENT).map(str::to_owned)),
+                    })
+                    .collect(),
+                None => vec![base.map(str::to_owned)],
+            },
+            line: call.start().to_usize(),
+        });
     }
 }
 

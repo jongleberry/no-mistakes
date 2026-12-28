@@ -29,8 +29,8 @@ impl Reader<'_> {
             Expr::BoolOp(op) => {
                 for value in &op.values {
                     self.visit_expr(value);
-                    if let Expr::BooleanLiteral(literal) = value {
-                        if literal.value == matches!(op.op, BoolOp::Or) {
+                    if let Some(literal) = self.truth(value) {
+                        if literal == matches!(op.op, BoolOp::Or) {
                             break;
                         }
                     } else {
@@ -40,8 +40,8 @@ impl Reader<'_> {
             }
             Expr::If(branch) => {
                 self.visit_expr(&branch.test);
-                if let Expr::BooleanLiteral(literal) = branch.test.as_ref() {
-                    self.visit_expr(if literal.value {
+                if let Some(literal) = self.truth(&branch.test) {
+                    self.visit_expr(if literal {
                         &branch.body
                     } else {
                         &branch.orelse

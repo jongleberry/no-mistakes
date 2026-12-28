@@ -22,6 +22,7 @@ mod test_files;
 pub(crate) use ordinary::{borrowed_files, ordinary_links, resolve_names, target_files, LostNames};
 pub(crate) use ordinary::{Borrowed, BuildTargetGap, ExternalPaths, RustProjection, UnreadInclude};
 pub(crate) use ordinary_workspace::{ordinary_workspace, OrdinaryWorkspace};
+pub use test_files::InlineTest;
 mod target_roots;
 mod test_modules;
 pub use manifests::workspace_deps::{RustManifestTarget, RustPackageMeta, WorkspaceDepGraph};
@@ -46,7 +47,8 @@ pub struct RustTestFacts {
     pub(crate) excluded_dirs: Vec<PathBuf>,
     pub failed: PathSet,
     pub failed_manifests: PathSet,
-    pub(crate) parsed_manifest_dirs: PathSet,
+    #[doc(hidden)]
+    pub parsed_manifest_dirs: PathSet,
     pub workspace_deps: WorkspaceDepGraph,
     pub macro_def_files: PathSet,
     pub macro_export_files: PathSet,
@@ -63,12 +65,6 @@ pub struct RustTestFacts {
     /// The folders of the other packages that compile a file.
     borrowers: FxHashMap<PathBuf, Vec<PathBuf>>,
     unread_includes: Vec<UnreadInclude>,
-}
-
-pub(crate) struct InlineTest {
-    pub(crate) name: String,
-    pub(crate) line: usize,
-    pub(crate) uses_parent: bool,
 }
 
 impl RustTestFacts {

@@ -5,7 +5,8 @@ use std::path::{Path, PathBuf};
 use std::sync::{atomic::AtomicUsize, Arc, OnceLock};
 mod config_locations;
 mod disable_comments;
-pub(crate) use disable_comments::SourceDisableComments;
+#[doc(hidden)]
+pub use disable_comments::SourceDisableComments;
 mod dockerfile;
 mod file_reads;
 mod json;

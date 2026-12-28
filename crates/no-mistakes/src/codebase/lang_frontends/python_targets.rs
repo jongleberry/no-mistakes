@@ -20,6 +20,9 @@ impl Reader<'_> {
         for part in parts.into_iter().rev() {
             path.push('.');
             path.push_str(part);
+            if let Some(binding) = self.scopes.last()?.modules.get(&path) {
+                path = binding.clone()?;
+            }
         }
         Some(path)
     }
@@ -29,11 +32,15 @@ impl Reader<'_> {
             return;
         };
         let module = api == "importlib.import_module";
-        let dict = matches!(api.as_str(), "mock.patch.dict" | "unittest.mock.patch.dict");
-        let (monkey, origin) = Self::patch_origin(&api, module || dict);
+        let direct_dict = matches!(api.as_str(), "mock.patch.dict" | "unittest.mock.patch.dict");
+        let (monkey, origin) = Self::patch_origin(&api, module || direct_dict);
         let Some(origin) = origin else { return };
-        let fixture = api.starts_with("<monkeypatch>.");
-        let key = if module {
+        let dict = api.ends_with(".dict");
+        let mocker = matches!(origin, super::Origin::Mocker(_));
+        let object = mocker && (api.ends_with(".object") || api.ends_with(".spy"));
+        let key = if api.ends_with(".spy") {
+            "obj"
+        } else if module {
             "name"
         } else if dict {
             "in_dict"
@@ -47,24 +54,30 @@ impl Reader<'_> {
         if monkey && Self::object_overload(call, &api) {
             return;
         }
+        if object && self.qualified(arg).is_some() {
+            // An imported object already has a dependency from its import.
+            return;
+        }
         let literal = Self::target_name(arg, module, call).or_else(|| {
-            if !monkey || !arg.is_name_expr() {
+            if !(monkey || mocker) || !arg.is_name_expr() {
                 return None;
             }
             self.route_string(arg)
         });
         let owner = literal.as_deref().and_then(|target| {
-            if module || dict {
+            if module || dict || object || (mocker && api.ends_with(".multiple")) {
                 Some(target)
             } else {
                 target.rsplit_once('.').map(|(owner, _)| owner)
             }
         });
         if let Some(owner) = owner.filter(|name| Self::valid_module(name)) {
-            if matches!(origin, super::Origin::Direct | super::Origin::Monkey) {
+            let direct_monkey = matches!(&origin, super::Origin::Parameter(id)
+                if self.file.flow.fixtures.get(id).is_some_and(|(_, name)| name == "monkeypatch"));
+            if direct_monkey || matches!(origin, super::Origin::Direct | super::Origin::Monkey) {
                 self.file.absolute.insert(owner.to_owned());
             }
-            let target = self.string_dependency(&call.func, fixture, owner.to_owned(), origin);
+            let target = self.string_dependency(&call.func, owner.to_owned(), origin);
             self.file.targets.insert(target);
         } else if literal.is_none() && !(dict && self.mapping_argument(arg)) {
             let line = self
@@ -74,13 +87,19 @@ impl Reader<'_> {
                 + 1;
             let api = if monkey {
                 format!("monkeypatch.{}", api.rsplit('.').next().unwrap_or_default())
+            } else if let super::Origin::Mocker(id) = &origin {
+                format!("mocker{}", &api[id.len()..])
             } else if matches!(origin, super::Origin::Imported(_)) {
-                "unittest.mock.patch".into()
+                if dict {
+                    "unittest.mock.patch.dict".into()
+                } else {
+                    "unittest.mock.patch".into()
+                }
             } else {
                 api
             };
             let message = format!("Cannot resolve computed {api} target on line {line}. Use a literal dotted name or run the package tests.");
-            let gap = self.string_dependency(&call.func, fixture, message, origin);
+            let gap = self.string_dependency(&call.func, message, origin);
             self.file.gaps.insert(gap);
         }
     }
@@ -150,14 +169,11 @@ impl Reader<'_> {
                 return Some((targets, marker, vec![]));
             }
         }
-        if let Expr::Name(name) = value {
-            if let Some(marker) = self
-                .patch_binding(name.id.as_str())
-                .0
-                .filter(|m| Self::patch_marker(m))
-            {
-                return Some((targets, marker.clone(), self.star_guards(value)));
-            }
+        if let Some(marker) = self
+            .patch_qualified(value)
+            .filter(|m| Self::patch_marker(m))
+        {
+            return Some((targets, marker, self.star_guards(value)));
         }
         if value.is_dict_expr() {
             return Some((targets, "<mapping>".into(), vec![]));
@@ -166,6 +182,9 @@ impl Reader<'_> {
             let (identity, guards) = self.assignment_identity(value)?;
             return Some((targets, identity, guards));
         };
+        if self.patch_qualified(&call.func).as_deref() == Some("pytest.MonkeyPatch") {
+            return Some((targets, "<context>".into(), self.star_guards(&call.func)));
+        }
         self.route_receiver(call)
             .map(|tag| (targets, tag.into(), vec![]))
     }

@@ -23,9 +23,7 @@ impl<'a> Reader<'a> {
                     continue;
                 }
             }
-            let fixture = self.fixture_position(&body);
             self.scopes.push(Scope {
-                fixture,
                 deferred_body: matches!(body, Deferred::Function(_)) && self.has_globals,
                 ..Scope::default()
             });
@@ -35,7 +33,7 @@ impl<'a> Reader<'a> {
                 Deferred::Lambda(f) => f.parameters.as_deref(),
             };
             if let Some(params) = params {
-                self.patch_parameters(&body, fixture, params);
+                self.patch_parameters(&body, params);
             }
             match body {
                 Deferred::Generator(gen) => self.comprehension_body(&gen.generators, [&*gen.elt]),

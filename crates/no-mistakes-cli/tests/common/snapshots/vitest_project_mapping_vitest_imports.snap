@@ -1,0 +1,85 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "selected": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "e2e/totals.spec.ts",
+          "line": 1,
+          "message": "e2e/totals.spec.ts: Vitest test file does not map to any Vitest project",
+          "rule": "vitest-project-mapping",
+          "sourceLine": "import { expect, test } from \"vitest\";"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-project-mapping"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unread": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "vitest-project-mapping",
+          "file": "docs/expect-only.test.ts",
+          "message": "Cannot determine whether Playwright selects this file. Use static projects, testDir, testMatch and testIgnore settings."
+        },
+        {
+          "consumer": "vitest-project-mapping",
+          "file": "docs/globals.test.ts",
+          "message": "Cannot determine whether Playwright selects this file. Use static projects, testDir, testMatch and testIgnore settings."
+        },
+        {
+          "consumer": "vitest-project-mapping",
+          "file": "docs/typed.test.ts",
+          "message": "Cannot determine whether Playwright selects this file. Use static projects, testDir, testMatch and testIgnore settings."
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "docs/alias.test.ts",
+          "line": 1,
+          "message": "docs/alias.test.ts: Vitest test file does not map to any Vitest project",
+          "rule": "vitest-project-mapping",
+          "sourceLine": "import { describe as group } from \"vitest\";"
+        },
+        {
+          "file": "docs/orphan.test.ts",
+          "line": 1,
+          "message": "docs/orphan.test.ts: Vitest test file does not map to any Vitest project",
+          "rule": "vitest-project-mapping",
+          "sourceLine": "import { expect, it } from \"vitest\";"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-project-mapping"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -141,6 +141,7 @@ impl CheckFactMap {
             ts,
             graph_plan,
             call_site_paths,
+            bun_configs: Arc::clone(&self.bun_configs),
             integration_runner_configs: self.integration_runner_configs.clone(),
             playwright_source_files: Arc::clone(&self.playwright_source_files),
             playwright_test_files_by_project: Arc::clone(&self.playwright_test_files_by_project),

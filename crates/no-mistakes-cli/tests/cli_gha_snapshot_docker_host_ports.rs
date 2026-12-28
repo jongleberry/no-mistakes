@@ -38,6 +38,16 @@ fn github_actions_docker_host_ports_json_matches_snapshot() {
                 rules_path(RULE, "configs", "fail.yml"),
             ),
             (
+                "option-values",
+                rules_path(RULE, "fixture", "option-values"),
+                rules_path(RULE, "configs", "fail.yml"),
+            ),
+            (
+                "option-values-clean",
+                rules_path(RULE, "fixture", "option-values-clean"),
+                rules_path(RULE, "configs", "pass.yml"),
+            ),
+            (
                 "redirects-clean",
                 rules_path(RULE, "fixture", "redirects-clean"),
                 rules_path(RULE, "configs", "pass.yml"),

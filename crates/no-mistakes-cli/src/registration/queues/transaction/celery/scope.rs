@@ -80,7 +80,7 @@ impl ScopeBinding for Binding {
     fn to_uncertain(&self) -> Self {
         let mut u = CeleryUncertain::default();
         match self {
-            Self::Local => {}
+            Self::Local | Self::Reiterable => {}
             Self::Deferred(body) => {
                 body.clone().insert(&mut u.deferred);
             }

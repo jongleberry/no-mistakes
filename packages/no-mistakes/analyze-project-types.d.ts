@@ -30,6 +30,8 @@ import type {
   ReactAnalyzeOptions,
   ReactCheckOptions,
   ReactUsagesOptions,
+  ServerContractsOptions,
+  ServerRouteDiagnosticsOptions,
   ServerRouteEdgesOptions,
   ServerRouteListOptions,
   ServerRouteRelatedOptions,
@@ -70,7 +72,7 @@ export type BatchedDependencyTraverseOptions = (TraverseGraphOptions | TraverseP
 export type BatchedQueueCheckOptions = Omit<QueueCheckOptions, "root" | "tsconfig" | "config">;
 export type BatchedQueueRelatedOptions = BatchedRootTsConfigOptions<QueueRelatedOptions>;
 export type BatchedServerRouteRelatedOptions =
-  BatchedRootTsConfigOptions<ServerRouteRelatedOptions>;
+  BatchedRootTsConfigOptions<ServerRouteRelatedOptions> & ServerRouteDiagnosticsOptions;
 export type BatchedReactUsagesOptions = ReactUsagesOptions;
 export type BatchedCheckOptions = Pick<
   CheckOptions,
@@ -114,14 +116,14 @@ export type AnalyzeProjectReportRequest =
   | ({ type: "queueCheck"; id?: string } & BatchedQueueCheckOptions)
   | ({ type: "queueRelated"; id?: string } & BatchedQueueRelatedOptions)
   | ({ type: "serverRoutes"; id?: string } & BatchedProjectOptions)
-  | ({
-      type: "serverRouteList" | "serverContracts";
-      id?: string;
-    } & BatchedRootTsConfigOptions<ServerRouteListOptions>)
+  | ({ type: "serverContracts"; id?: string } & BatchedRootTsConfigOptions<ServerContractsOptions>)
+  | ({ type: "serverRouteList"; id?: string } & BatchedRootTsConfigOptions<ServerRouteListOptions> &
+      ServerRouteDiagnosticsOptions)
   | ({
       type: "serverRouteEdges";
       id?: string;
-    } & BatchedRootTsConfigOptions<ServerRouteEdgesOptions>)
+    } & BatchedRootTsConfigOptions<ServerRouteEdgesOptions> &
+      ServerRouteDiagnosticsOptions)
   | ({ type: "serverRouteRelated"; id?: string } & BatchedServerRouteRelatedOptions)
   | ({ type: "reactAnalyze"; id?: string } & BatchedRootTsConfigOptions<ReactAnalyzeOptions>)
   | ({ type: "reactCheck"; id?: string } & BatchedRootTsConfigOptions<ReactCheckOptions>)

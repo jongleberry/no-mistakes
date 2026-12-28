@@ -1,22 +1,18 @@
 use super::SqlTagNames;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    ArrayExpressionElement, CallExpression, Expression, ObjectPropertyKind, TemplateLiteral,
+    Argument, ArrayExpressionElement, CallExpression, Expression, ObjectPropertyKind,
+    TemplateLiteral,
 };
 mod collect;
 mod lexical;
 mod shared;
 pub(super) use collect::collect_fragment_bindings;
 pub(super) use lexical::FragmentBindings;
-pub(in crate::embedded) use lexical::Read;
 use lexical::{may_be_replaced, read_in_place};
+pub(in crate::embedded) use lexical::{Read, Source};
 
-/// Whether a trusted SQL tag's template interpolates another SQL fragment
-/// rather than a parameterized value. Such a template is spliced from
-/// several pieces at runtime, so its quasi text alone is not the statement
-/// that executes: the fragment's own SQL (or one of several branch
-/// fragments) replaces the `sql_placeholder_N` that would otherwise stand for
-/// a bind value.
+/// A spliced fragment replaces the bind placeholder in the outer template.
 pub(super) fn interpolates_sql_fragment(
     template: &TemplateLiteral<'_>,
     is_shadowed: &mut impl FnMut(&str) -> bool,
@@ -28,18 +24,38 @@ pub(super) fn interpolates_sql_fragment(
         .any(|expr| is_sql_fragment(expr, is_shadowed, tags))
 }
 
-/// Whether a call hands over an SQL fragment, itself or in an object or array.
-/// Where a tag may write it into the text, so does an imported name that a later
-/// spread may replace.
+/// An unknown spread can supply a fragment at any argument position.
 pub(in crate::embedded) fn given_to(
     call: &CallExpression<'_>,
     is_shadowed: &mut impl FnMut(&str) -> bool,
     tags: &SqlTagNames,
 ) -> bool {
     let mut arguments = call.arguments.iter();
-    arguments.any(|argument| {
-        let given = argument.as_expression();
-        given.is_some_and(|given| holds_fragment(given, false, is_shadowed, tags))
+    arguments.any(|argument| match argument {
+        Argument::SpreadElement(spread) => {
+            tags.writes_fragments() && spread_may_hold(&spread.argument, is_shadowed, tags)
+        }
+        other => other
+            .as_expression()
+            .is_some_and(|given| holds_fragment(given, false, is_shadowed, tags)),
+    })
+}
+
+fn spread_may_hold(
+    expr: &Expression<'_>,
+    is_shadowed: &mut impl FnMut(&str) -> bool,
+    tags: &SqlTagNames,
+) -> bool {
+    let Expression::ArrayExpression(array) = unwrap_ts_wrappers(expr) else {
+        return true;
+    };
+    array.elements.iter().any(|element| match element {
+        ArrayExpressionElement::SpreadElement(spread) => {
+            spread_may_hold(&spread.argument, is_shadowed, tags)
+        }
+        element => element
+            .as_expression()
+            .is_some_and(|value| holds_fragment(value, false, is_shadowed, tags)),
     })
 }
 
@@ -81,12 +97,7 @@ pub(in crate::embedded) fn holds_fragment(
     }
 }
 
-/// A trusted tagged template, a call on the trusted tag (`sql(...)`,
-/// `sql.raw(...)`, `sql.join(...)`), a member call on another fragment
-/// (`sql`…`.append(...)`), a binding known to hold one, a property that an
-/// object literal gave one, or a conditional, logical, sequence, or array
-/// expression that can evaluate to one. A later spread may replace the property,
-/// or keep it.
+/// A value that can yield SQL, including an opaque project tag.
 pub(in crate::embedded) fn is_sql_fragment(
     expr: &Expression<'_>,
     is_shadowed: &mut impl FnMut(&str) -> bool,
@@ -110,6 +121,7 @@ fn fragment_source(
             Expression::Identifier(id) => {
                 let name = id.name.as_str();
                 return (tags.contains(name)
+                    || (tagged && tags.possible_tags.contains(name))
                     || tags.member_roots.contains(name)
                     || export
                         .is_some_and(|key| tags.member_roots.contains(&format!("{name}.{key}"))))

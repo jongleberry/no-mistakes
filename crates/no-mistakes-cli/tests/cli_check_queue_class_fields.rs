@@ -64,8 +64,7 @@ fn queues(name: &str, command: &[&str]) -> String {
 
 #[test]
 fn queue_class_workers_clean_twin_has_no_findings() {
-    let mut prepare = |_: &mut serde_json::Value| {};
-    crate::check_json_snapshot::assert_saved_fixture_checked(
+    let reports = crate::check_json_snapshot::assert_saved_fixture_report(
         "queue_class_workers_clean",
         &[
             (
@@ -76,10 +75,17 @@ fn queue_class_workers_clean_twin_has_no_findings() {
             ("unnamed", fixture("class-workers-unnamed"), PathBuf::new()),
         ],
         &[],
-        true,
         &[],
-        &mut prepare,
     );
+    for name in ["declarations", "unnamed"] {
+        assert_eq!(reports[name]["exitCode"], 0);
+        assert_eq!(reports[name]["report"]["queues"], serde_json::json!([]));
+    }
+    let warnings = &reports["declarations"]["report"]["warnings"];
+    assert!(warnings[0]
+        .as_str()
+        .unwrap()
+        .contains("unmatched-producer was not judged"));
 }
 
 #[test]

@@ -1,0 +1,726 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "bun": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "bunfig.toml",
+          "line": 2,
+          "message": "Bun test.retry configures a retry count of 9. Keep retries at or below 2 and fix the underlying test failure. It applies when `bun test` starts in the repository root.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = 9",
+          "target": "Bun test.retry"
+        },
+        {
+          "file": "packages/above/bunfig.toml",
+          "line": 2,
+          "message": "Bun test.retry configures a retry count of 3. Keep retries at or below 2 and fix the underlying test failure. It applies when `bun test` starts in `packages/above`.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = 3",
+          "target": "Bun test.retry"
+        },
+        {
+          "file": "packages/ancestors/outer/bunfig.toml",
+          "line": 2,
+          "message": "Bun test.retry configures a retry count of 5. Keep retries at or below 2 and fix the underlying test failure. It applies when `bun test` starts in `packages/ancestors/outer`.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = 5",
+          "target": "Bun test.retry"
+        },
+        {
+          "file": "packages/ancestors/outer/over/bunfig.toml",
+          "line": 2,
+          "message": "Bun test.retry configures a retry count of 4. Keep retries at or below 2 and fix the underlying test failure. It applies when `bun test` starts in `packages/ancestors/outer/over`.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = 4",
+          "target": "Bun test.retry"
+        },
+        {
+          "file": "packages/ancestors/shadowed/bunfig.toml",
+          "line": 2,
+          "message": "Bun test.retry configures a retry count of 6. Keep retries at or below 2 and fix the underlying test failure. It applies when `bun test` starts in `packages/ancestors/shadowed`.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = 6",
+          "target": "Bun test.retry"
+        },
+        {
+          "file": "packages/broken/bunfig.toml",
+          "line": 2,
+          "message": "Cannot determine Bun test.retry because bunfig.toml is not a valid Bun configuration. Use a numeric retry count under [test] in valid TOML. It applies when `bun test` starts in `packages/broken`.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = [",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "packages/dynamic/x.test.ts",
+          "line": 11,
+          "message": "Cannot determine whether Bun test options override an inherited retry count: the options may set `retry`, and a `bunfig.toml` that could apply when `bun test` starts in its directory is unreadable or above the cap of 2. Pass the callback and options separately. Use an object literal or an unchanged same-file `const` for options. For a timeout, use a numeric literal or `{ timeout: value }`.",
+          "rule": "test-no-retries",
+          "sourceLine": "test(\"computed key\", () => {}, { [key]: 5000 });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "packages/dynamic/x.test.ts",
+          "line": 14,
+          "message": "Cannot determine whether Bun test options override an inherited retry count: the options may set `retry`, and a `bunfig.toml` that could apply when `bun test` starts in its directory is unreadable or above the cap of 2. Pass the callback and options separately. Use an object literal or an unchanged same-file `const` for options. For a timeout, use a numeric literal or `{ timeout: value }`.",
+          "rule": "test-no-retries",
+          "sourceLine": "test(\"spread argument\", () => {}, ...parts);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "packages/dynamic/x.test.ts",
+          "line": 16,
+          "message": "Cannot determine whether Bun test options override an inherited retry count: the options may set `retry`, and a `bunfig.toml` that could apply when `bun test` starts in its directory is unreadable or above the cap of 2. Pass the callback and options separately. Use an object literal or an unchanged same-file `const` for options. For a timeout, use a numeric literal or `{ timeout: value }`.",
+          "rule": "test-no-retries",
+          "sourceLine": "test(\"retry then unread spread\", () => {}, { retry: 0, ...makeOptions() });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "packages/dynamic/x.test.ts",
+          "line": 18,
+          "message": "Cannot determine whether Bun test options override an inherited retry count: the options may set `retry`, and a `bunfig.toml` that could apply when `bun test` starts in its directory is unreadable or above the cap of 2. Pass the callback and options separately. Use an object literal or an unchanged same-file `const` for options. For a timeout, use a numeric literal or `{ timeout: value }`.",
+          "rule": "test-no-retries",
+          "sourceLine": "test(\"opaque options first\", makeOptions(), () => {});",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "packages/dynamic/x.test.ts",
+          "line": 19,
+          "message": "Cannot determine whether Bun test options override an inherited retry count: the options may set `retry`, and a `bunfig.toml` that could apply when `bun test` starts in its directory is unreadable or above the cap of 2. Pass the callback and options separately. Use an object literal or an unchanged same-file `const` for options. For a timeout, use a numeric literal or `{ timeout: value }`.",
+          "rule": "test-no-retries",
+          "sourceLine": "test(\"opaque options and callback\", makeOptions(), callback);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "packages/dynamic/x.test.ts",
+          "line": 23,
+          "message": "Cannot determine whether Bun test options override an inherited retry count: the options may set `retry`, and a `bunfig.toml` that could apply when `bun test` starts in its directory is unreadable or above the cap of 2. Pass the callback and options separately. Use an object literal or an unchanged same-file `const` for options. For a timeout, use a numeric literal or `{ timeout: value }`.",
+          "rule": "test-no-retries",
+          "sourceLine": "test(\"mutable const\", () => {}, mutable);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "packages/dynamic/x.test.ts",
+          "line": 7,
+          "message": "Cannot determine whether Bun test options override an inherited retry count: the options may set `retry`, and a `bunfig.toml` that could apply when `bun test` starts in its directory is unreadable or above the cap of 2. Pass the callback and options separately. Use an object literal or an unchanged same-file `const` for options. For a timeout, use a numeric literal or `{ timeout: value }`.",
+          "rule": "test-no-retries",
+          "sourceLine": "test(\"built options\", () => {}, makeOptions());",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "packages/dynamic/x.test.ts",
+          "line": 8,
+          "message": "Cannot determine whether Bun test options override an inherited retry count: the options may set `retry`, and a `bunfig.toml` that could apply when `bun test` starts in its directory is unreadable or above the cap of 2. Pass the callback and options separately. Use an object literal or an unchanged same-file `const` for options. For a timeout, use a numeric literal or `{ timeout: value }`.",
+          "rule": "test-no-retries",
+          "sourceLine": "test(\"object spread built\", () => {}, { ...makeOptions() });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "packages/forms/bunfig.toml",
+          "line": 2,
+          "message": "Bun test.retry configures a retry count of 4. Keep retries at or below 2 and fix the underlying test failure. It applies when `bun test` starts in `packages/forms`.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = 4",
+          "target": "Bun test.retry"
+        },
+        {
+          "file": "packages/fractional/bunfig.toml",
+          "line": 2,
+          "message": "Bun test.retry configures a retry count of 3. Keep retries at or below 2 and fix the underlying test failure. It applies when `bun test` starts in `packages/fractional`.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = 3.5",
+          "target": "Bun test.retry"
+        },
+        {
+          "file": "packages/high/x.test.ts",
+          "line": 3,
+          "message": "Bun retry configures a retry count of 5. Keep retries at or below 2 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test(\"x\", () => {}, { retry: 5 });",
+          "target": "Bun retry"
+        },
+        {
+          "file": "packages/invalid/bunfig.toml",
+          "line": 2,
+          "message": "Cannot determine Bun test.retry because test.retry must be a number. Use a numeric retry count under [test] in valid TOML. It applies when `bun test` starts in `packages/invalid`.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = \"three\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "packages/mixed/bunfig.toml",
+          "line": 2,
+          "message": "Bun test.retry configures a retry count of 4. Keep retries at or below 2 and fix the underlying test failure. It applies when `bun test` starts in `packages/mixed`.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = 4",
+          "target": "Bun test.retry"
+        },
+        {
+          "file": "packages/readable/bunfig.toml",
+          "line": 2,
+          "message": "Bun test.retry configures a retry count of 5. Keep retries at or below 2 and fix the underlying test failure. It applies when `bun test` starts in `packages/readable`.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = 5",
+          "target": "Bun test.retry"
+        },
+        {
+          "file": "packages/unreadable/bunfig.toml",
+          "line": 1,
+          "message": "Cannot determine Bun test.retry because bunfig.toml could not be read (invalid utf-8 sequence of 1 bytes from index 19). Use a numeric retry count under [test] in valid TOML. It applies when `bun test` starts in `packages/unreadable`.",
+          "rule": "test-no-retries",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "packages/vitest/vitest.config.ts",
+          "line": 1,
+          "message": "Vitest test.retry configures a retry count of 6. Keep retries at or below 2 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default { test: { retry: 6 } };",
+          "target": "Vitest test.retry"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-retries"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "bun-advise": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "packages/broken/bunfig.toml",
+          "line": 2,
+          "message": "Cannot determine Bun test.retry because bunfig.toml is not a valid Bun configuration. Use a numeric retry count under [test] in valid TOML. It applies when `bun test` starts in `packages/broken`.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = [",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "packages/dynamic/x.test.ts",
+          "line": 11,
+          "message": "Cannot determine whether Bun test options override an inherited retry count: the options may set `retry`, and a `bunfig.toml` that could apply when `bun test` starts in its directory is unreadable or above the cap of 2. Pass the callback and options separately. Use an object literal or an unchanged same-file `const` for options. For a timeout, use a numeric literal or `{ timeout: value }`.",
+          "rule": "test-no-retries",
+          "sourceLine": "test(\"computed key\", () => {}, { [key]: 5000 });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "packages/dynamic/x.test.ts",
+          "line": 14,
+          "message": "Cannot determine whether Bun test options override an inherited retry count: the options may set `retry`, and a `bunfig.toml` that could apply when `bun test` starts in its directory is unreadable or above the cap of 2. Pass the callback and options separately. Use an object literal or an unchanged same-file `const` for options. For a timeout, use a numeric literal or `{ timeout: value }`.",
+          "rule": "test-no-retries",
+          "sourceLine": "test(\"spread argument\", () => {}, ...parts);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "packages/dynamic/x.test.ts",
+          "line": 16,
+          "message": "Cannot determine whether Bun test options override an inherited retry count: the options may set `retry`, and a `bunfig.toml` that could apply when `bun test` starts in its directory is unreadable or above the cap of 2. Pass the callback and options separately. Use an object literal or an unchanged same-file `const` for options. For a timeout, use a numeric literal or `{ timeout: value }`.",
+          "rule": "test-no-retries",
+          "sourceLine": "test(\"retry then unread spread\", () => {}, { retry: 0, ...makeOptions() });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "packages/dynamic/x.test.ts",
+          "line": 18,
+          "message": "Cannot determine whether Bun test options override an inherited retry count: the options may set `retry`, and a `bunfig.toml` that could apply when `bun test` starts in its directory is unreadable or above the cap of 2. Pass the callback and options separately. Use an object literal or an unchanged same-file `const` for options. For a timeout, use a numeric literal or `{ timeout: value }`.",
+          "rule": "test-no-retries",
+          "sourceLine": "test(\"opaque options first\", makeOptions(), () => {});",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "packages/dynamic/x.test.ts",
+          "line": 19,
+          "message": "Cannot determine whether Bun test options override an inherited retry count: the options may set `retry`, and a `bunfig.toml` that could apply when `bun test` starts in its directory is unreadable or above the cap of 2. Pass the callback and options separately. Use an object literal or an unchanged same-file `const` for options. For a timeout, use a numeric literal or `{ timeout: value }`.",
+          "rule": "test-no-retries",
+          "sourceLine": "test(\"opaque options and callback\", makeOptions(), callback);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "packages/dynamic/x.test.ts",
+          "line": 23,
+          "message": "Cannot determine whether Bun test options override an inherited retry count: the options may set `retry`, and a `bunfig.toml` that could apply when `bun test` starts in its directory is unreadable or above the cap of 2. Pass the callback and options separately. Use an object literal or an unchanged same-file `const` for options. For a timeout, use a numeric literal or `{ timeout: value }`.",
+          "rule": "test-no-retries",
+          "sourceLine": "test(\"mutable const\", () => {}, mutable);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "packages/dynamic/x.test.ts",
+          "line": 7,
+          "message": "Cannot determine whether Bun test options override an inherited retry count: the options may set `retry`, and a `bunfig.toml` that could apply when `bun test` starts in its directory is unreadable or above the cap of 2. Pass the callback and options separately. Use an object literal or an unchanged same-file `const` for options. For a timeout, use a numeric literal or `{ timeout: value }`.",
+          "rule": "test-no-retries",
+          "sourceLine": "test(\"built options\", () => {}, makeOptions());",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "packages/dynamic/x.test.ts",
+          "line": 8,
+          "message": "Cannot determine whether Bun test options override an inherited retry count: the options may set `retry`, and a `bunfig.toml` that could apply when `bun test` starts in its directory is unreadable or above the cap of 2. Pass the callback and options separately. Use an object literal or an unchanged same-file `const` for options. For a timeout, use a numeric literal or `{ timeout: value }`.",
+          "rule": "test-no-retries",
+          "sourceLine": "test(\"object spread built\", () => {}, { ...makeOptions() });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "packages/invalid/bunfig.toml",
+          "line": 2,
+          "message": "Cannot determine Bun test.retry because test.retry must be a number. Use a numeric retry count under [test] in valid TOML. It applies when `bun test` starts in `packages/invalid`.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = \"three\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "packages/unreadable/bunfig.toml",
+          "line": 1,
+          "message": "Cannot determine Bun test.retry because bunfig.toml could not be read (invalid utf-8 sequence of 1 bytes from index 19). Use a numeric retry count under [test] in valid TOML. It applies when `bun test` starts in `packages/unreadable`.",
+          "rule": "test-no-retries",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "bunfig.toml",
+          "line": 2,
+          "message": "Bun test.retry configures a retry count of 9. Keep retries at or below 2 and fix the underlying test failure. It applies when `bun test` starts in the repository root.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = 9",
+          "target": "Bun test.retry"
+        },
+        {
+          "file": "packages/above/bunfig.toml",
+          "line": 2,
+          "message": "Bun test.retry configures a retry count of 3. Keep retries at or below 2 and fix the underlying test failure. It applies when `bun test` starts in `packages/above`.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = 3",
+          "target": "Bun test.retry"
+        },
+        {
+          "file": "packages/ancestors/outer/bunfig.toml",
+          "line": 2,
+          "message": "Bun test.retry configures a retry count of 5. Keep retries at or below 2 and fix the underlying test failure. It applies when `bun test` starts in `packages/ancestors/outer`.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = 5",
+          "target": "Bun test.retry"
+        },
+        {
+          "file": "packages/ancestors/outer/over/bunfig.toml",
+          "line": 2,
+          "message": "Bun test.retry configures a retry count of 4. Keep retries at or below 2 and fix the underlying test failure. It applies when `bun test` starts in `packages/ancestors/outer/over`.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = 4",
+          "target": "Bun test.retry"
+        },
+        {
+          "file": "packages/ancestors/shadowed/bunfig.toml",
+          "line": 2,
+          "message": "Bun test.retry configures a retry count of 6. Keep retries at or below 2 and fix the underlying test failure. It applies when `bun test` starts in `packages/ancestors/shadowed`.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = 6",
+          "target": "Bun test.retry"
+        },
+        {
+          "file": "packages/forms/bunfig.toml",
+          "line": 2,
+          "message": "Bun test.retry configures a retry count of 4. Keep retries at or below 2 and fix the underlying test failure. It applies when `bun test` starts in `packages/forms`.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = 4",
+          "target": "Bun test.retry"
+        },
+        {
+          "file": "packages/fractional/bunfig.toml",
+          "line": 2,
+          "message": "Bun test.retry configures a retry count of 3. Keep retries at or below 2 and fix the underlying test failure. It applies when `bun test` starts in `packages/fractional`.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = 3.5",
+          "target": "Bun test.retry"
+        },
+        {
+          "file": "packages/high/x.test.ts",
+          "line": 3,
+          "message": "Bun retry configures a retry count of 5. Keep retries at or below 2 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test(\"x\", () => {}, { retry: 5 });",
+          "target": "Bun retry"
+        },
+        {
+          "file": "packages/mixed/bunfig.toml",
+          "line": 2,
+          "message": "Bun test.retry configures a retry count of 4. Keep retries at or below 2 and fix the underlying test failure. It applies when `bun test` starts in `packages/mixed`.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = 4",
+          "target": "Bun test.retry"
+        },
+        {
+          "file": "packages/readable/bunfig.toml",
+          "line": 2,
+          "message": "Bun test.retry configures a retry count of 5. Keep retries at or below 2 and fix the underlying test failure. It applies when `bun test` starts in `packages/readable`.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = 5",
+          "target": "Bun test.retry"
+        },
+        {
+          "file": "packages/vitest/vitest.config.ts",
+          "line": 1,
+          "message": "Vitest test.retry configures a retry count of 6. Keep retries at or below 2 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default { test: { retry: 6 } };",
+          "target": "Vitest test.retry"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-retries"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "bun-clean": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "bun-ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "bunfig.toml",
+          "line": 2,
+          "message": "Bun test.retry configures a retry count of 9. Keep retries at or below 2 and fix the underlying test failure. It applies when `bun test` starts in the repository root.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = 9",
+          "target": "Bun test.retry"
+        },
+        {
+          "file": "packages/above/bunfig.toml",
+          "line": 2,
+          "message": "Bun test.retry configures a retry count of 3. Keep retries at or below 2 and fix the underlying test failure. It applies when `bun test` starts in `packages/above`.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = 3",
+          "target": "Bun test.retry"
+        },
+        {
+          "file": "packages/ancestors/outer/bunfig.toml",
+          "line": 2,
+          "message": "Bun test.retry configures a retry count of 5. Keep retries at or below 2 and fix the underlying test failure. It applies when `bun test` starts in `packages/ancestors/outer`.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = 5",
+          "target": "Bun test.retry"
+        },
+        {
+          "file": "packages/ancestors/outer/over/bunfig.toml",
+          "line": 2,
+          "message": "Bun test.retry configures a retry count of 4. Keep retries at or below 2 and fix the underlying test failure. It applies when `bun test` starts in `packages/ancestors/outer/over`.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = 4",
+          "target": "Bun test.retry"
+        },
+        {
+          "file": "packages/ancestors/shadowed/bunfig.toml",
+          "line": 2,
+          "message": "Bun test.retry configures a retry count of 6. Keep retries at or below 2 and fix the underlying test failure. It applies when `bun test` starts in `packages/ancestors/shadowed`.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = 6",
+          "target": "Bun test.retry"
+        },
+        {
+          "file": "packages/forms/bunfig.toml",
+          "line": 2,
+          "message": "Bun test.retry configures a retry count of 4. Keep retries at or below 2 and fix the underlying test failure. It applies when `bun test` starts in `packages/forms`.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = 4",
+          "target": "Bun test.retry"
+        },
+        {
+          "file": "packages/fractional/bunfig.toml",
+          "line": 2,
+          "message": "Bun test.retry configures a retry count of 3. Keep retries at or below 2 and fix the underlying test failure. It applies when `bun test` starts in `packages/fractional`.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = 3.5",
+          "target": "Bun test.retry"
+        },
+        {
+          "file": "packages/high/x.test.ts",
+          "line": 3,
+          "message": "Bun retry configures a retry count of 5. Keep retries at or below 2 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test(\"x\", () => {}, { retry: 5 });",
+          "target": "Bun retry"
+        },
+        {
+          "file": "packages/mixed/bunfig.toml",
+          "line": 2,
+          "message": "Bun test.retry configures a retry count of 4. Keep retries at or below 2 and fix the underlying test failure. It applies when `bun test` starts in `packages/mixed`.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = 4",
+          "target": "Bun test.retry"
+        },
+        {
+          "file": "packages/readable/bunfig.toml",
+          "line": 2,
+          "message": "Bun test.retry configures a retry count of 5. Keep retries at or below 2 and fix the underlying test failure. It applies when `bun test` starts in `packages/readable`.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = 5",
+          "target": "Bun test.retry"
+        },
+        {
+          "file": "packages/vitest/vitest.config.ts",
+          "line": 1,
+          "message": "Vitest test.retry configures a retry count of 6. Keep retries at or below 2 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default { test: { retry: 6 } };",
+          "target": "Vitest test.retry"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-retries"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "bun-project": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "bunfig.toml",
+          "line": 2,
+          "message": "Bun test.retry configures a retry count of 9. Keep retries at or below 2 and fix the underlying test failure. It applies when `bun test` starts in the repository root.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = 9",
+          "target": "Bun test.retry"
+        },
+        {
+          "file": "packages/above/bunfig.toml",
+          "line": 2,
+          "message": "Bun test.retry configures a retry count of 3. Keep retries at or below 2 and fix the underlying test failure. It applies when `bun test` starts in `packages/above`.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = 3",
+          "target": "Bun test.retry"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-retries"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "bun-review": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "explicit/x.test.ts",
+          "line": 10,
+          "message": "Bun retry configures a retry count of 5. Keep retries at or below 2 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.todoIf(false)(\"todoIf\", fn, { retry: 5 });",
+          "target": "Bun retry"
+        },
+        {
+          "file": "explicit/x.test.ts",
+          "line": 11,
+          "message": "Bun retry configures a retry count of 5. Keep retries at or below 2 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.failing(\"failing\", fn, { retry: 5 });",
+          "target": "Bun retry"
+        },
+        {
+          "file": "explicit/x.test.ts",
+          "line": 12,
+          "message": "Bun retry configures a retry count of 5. Keep retries at or below 2 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.if(true).only(\"chain\", fn, { retry: 5 });",
+          "target": "Bun retry"
+        },
+        {
+          "file": "explicit/x.test.ts",
+          "line": 4,
+          "message": "Bun retry configures a retry count of 5. Keep retries at or below 2 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.skip(\"skip\", fn, { retry: 5 });",
+          "target": "Bun retry"
+        },
+        {
+          "file": "explicit/x.test.ts",
+          "line": 5,
+          "message": "Bun retry configures a retry count of 5. Keep retries at or below 2 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.serial(\"serial\", fn, { retry: 5 });",
+          "target": "Bun retry"
+        },
+        {
+          "file": "explicit/x.test.ts",
+          "line": 6,
+          "message": "Bun retry configures a retry count of 5. Keep retries at or below 2 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.concurrent(\"concurrent\", fn, { retry: 5 });",
+          "target": "Bun retry"
+        },
+        {
+          "file": "explicit/x.test.ts",
+          "line": 7,
+          "message": "Bun retry configures a retry count of 5. Keep retries at or below 2 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.each([1])(\"each\", fn, { retry: 5 });",
+          "target": "Bun retry"
+        },
+        {
+          "file": "explicit/x.test.ts",
+          "line": 8,
+          "message": "Bun retry configures a retry count of 5. Keep retries at or below 2 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.if(true)(\"if\", fn, { retry: 5 });",
+          "target": "Bun retry"
+        },
+        {
+          "file": "explicit/x.test.ts",
+          "line": 9,
+          "message": "Bun retry configures a retry count of 5. Keep retries at or below 2 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.skipIf(false)(\"skipIf\", fn, { retry: 5 });",
+          "target": "Bun retry"
+        },
+        {
+          "file": "first/x.test.ts",
+          "line": 4,
+          "message": "Cannot determine whether Bun test options override an inherited retry count: the options may set `retry`, and a `bunfig.toml` that could apply when `bun test` starts in its directory is unreadable or above the cap of 2. Pass the callback and options separately. Use an object literal or an unchanged same-file `const` for options. For a timeout, use a numeric literal or `{ timeout: value }`.",
+          "rule": "test-no-retries",
+          "sourceLine": "test(...args);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "overrides/x.test.ts",
+          "line": 3,
+          "message": "Bun retry configures a retry count of 5. Keep retries at or below 2 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "const opts = { retry: 5 };",
+          "target": "Bun retry"
+        },
+        {
+          "file": "overrides/x.test.ts",
+          "line": 5,
+          "message": "Bun retry configures a retry count of 6. Keep retries at or below 2 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "const more = { retry: 6 };",
+          "target": "Bun retry"
+        },
+        {
+          "file": "second/x.test.ts",
+          "line": 4,
+          "message": "Cannot determine whether Bun test options override an inherited retry count: the options may set `retry`, and a `bunfig.toml` that could apply when `bun test` starts in its directory is unreadable or above the cap of 2. Pass the callback and options separately. Use an object literal or an unchanged same-file `const` for options. For a timeout, use a numeric literal or `{ timeout: value }`.",
+          "rule": "test-no-retries",
+          "sourceLine": "test(\"second\", ...args);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "timeout/bunfig.toml",
+          "line": 2,
+          "message": "Bun test.retry configures a retry count of 3. Keep retries at or below 2 and fix the underlying test failure. It applies when `bun test` starts in `timeout`.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = 3",
+          "target": "Bun test.retry"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-retries"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "bun-uncertain": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/broken/x.test.ts",
+          "line": 4,
+          "message": "Cannot determine whether Bun test options override an inherited retry count: the options may set `retry`, and a `bunfig.toml` that could apply when `bun test` starts in its directory is unreadable or above the cap of 2. Pass the callback and options separately. Use an object literal or an unchanged same-file `const` for options. For a timeout, use a numeric literal or `{ timeout: value }`.",
+          "rule": "test-no-retries",
+          "sourceLine": "test(\"built options\", () => {}, makeOptions());",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "packages/over/x.test.ts",
+          "line": 4,
+          "message": "Cannot determine whether Bun test options override an inherited retry count: the options may set `retry`, and a `bunfig.toml` that could apply when `bun test` starts in its directory is unreadable or above the cap of 2. Pass the callback and options separately. Use an object literal or an unchanged same-file `const` for options. For a timeout, use a numeric literal or `{ timeout: value }`.",
+          "rule": "test-no-retries",
+          "sourceLine": "test(\"built options\", () => {}, makeOptions());",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-retries"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

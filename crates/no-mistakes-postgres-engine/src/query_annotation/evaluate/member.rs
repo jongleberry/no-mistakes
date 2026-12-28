@@ -35,7 +35,17 @@ impl<F: Fn(&str, &Path) -> Option<PathBuf>> Evaluator<'_, F> {
                 && self.files[path].facts.precise_records
                 && matches!(&receiver, Value::Record(_, keys) if keys.iter().any(|key| key == name));
             if projection && !own {
-                let value = self.destructured_length(receiver, name, path);
+                // The call already applied its effects. Only an exact intrinsic
+                // length can replace the inert placeholder for a non-record.
+                let value = match receiver {
+                    Value::Array(_) if name == "length" => {
+                        match self.member(receiver, name, path) {
+                            number @ Value::Number(_) => number,
+                            _ => Value::Unknown,
+                        }
+                    }
+                    _ => Value::Unknown,
+                };
                 return Value::Evaluated(Box::new(value), true);
             }
             let value = self.member(receiver, name, path);
@@ -46,26 +56,6 @@ impl<F: Fn(&str, &Path) -> Option<PathBuf>> Evaluator<'_, F> {
             } else {
                 value
             }
-        }
-    }
-
-    // The call already applied its effects. Keep unsupported reads inert,
-    // including holes from deletion, which ordinary length reads can ignore.
-    fn destructured_length(&self, receiver: Value, name: &str, path: &Path) -> Value {
-        let Value::Array(id) = receiver else {
-            return Value::Unknown;
-        };
-        if name != "length"
-            || self
-                .deleted_argument_slots
-                .iter()
-                .any(|(array, _)| *array == id)
-        {
-            return Value::Unknown;
-        }
-        match self.member(receiver, name, path) {
-            number @ Value::Number(_) => number,
-            _ => Value::Unknown,
         }
     }
 

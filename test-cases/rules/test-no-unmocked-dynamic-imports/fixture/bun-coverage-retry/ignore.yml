@@ -1,0 +1,4 @@
+rules:
+  - rule: test-no-retries
+    scope: repository
+    options: { maxRetries: 0, unanalyzable: ignore }

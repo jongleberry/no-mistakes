@@ -65,16 +65,14 @@ impl Bun {
                 let called = call_reference(semantic, reference.node_id());
                 let member = super::wrappers::called_member(semantic, reference.node_id());
                 let mut callers = Vec::new();
+                let mut positions = Vec::new();
                 let potential =
                     called || escape_reference(semantic, reference.node_id(), namespace);
                 let mut initializer = None;
                 let mut escaped_initializer = false;
                 for site in sites(semantic, reference.node_id(), start) {
                     if record_uses && potential && !site.expanded {
-                        self.uses
-                            .entry(specifier.clone())
-                            .or_default()
-                            .push(site.position);
+                        positions.push(site.position);
                     }
                     if let Some(function) = site.function {
                         callers.push(super::wrappers::caller(
@@ -105,6 +103,7 @@ impl Bun {
                                 name.clone()
                             },
                             member: if namespace { None } else { member },
+                            positions,
                             callers,
                             initializer: initializer.is_some() || escaped_initializer,
                             timing_uncertain: initializer.unwrap_or(escaped_initializer),
@@ -160,12 +159,22 @@ impl Bun {
     ) -> Vec<Option<String>> {
         let offset = position[0];
         let collection = self.suites.iter().any(|range| range.contains(&offset));
-        let test = self.tests.iter().any(|range| range.contains(&offset));
+        let tests = || {
+            self.tests
+                .iter()
+                .filter(|(range, _)| range.contains(&offset))
+                .map(|(_, at)| *at)
+        };
         self.registrations
             .iter()
             .filter(|m| {
                 (possible || !m.uncertain)
-                    && m.active(position, test, hook, collection, &self.suites)
+                    && if tests().next().is_none() {
+                        m.active(position, None, hook, collection, &self.suites)
+                    } else {
+                        tests()
+                            .all(|at| m.active(position, Some(at), hook, collection, &self.suites))
+                    }
             })
             .map(|m| m.name.clone())
             .collect()

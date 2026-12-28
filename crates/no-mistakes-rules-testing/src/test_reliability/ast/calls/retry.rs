@@ -59,7 +59,26 @@ impl<'ast> Collector<'_, 'ast> {
                 }
             },
         };
-        match self.bun_options_override(options, choices) {
+        let start = self.locations.len();
+        let state = self.bun_options_override(options, choices);
+        if options.as_expression().is_some_and(|expr| {
+            matches!(unwrap_ts_wrappers(expr), Expression::Identifier(_))
+                && !matches!(self.resolve_const(expr), Expression::Identifier(_))
+        }) {
+            let unread = Shape::UnreadRetry("Bun retry", crate::test_reliability::Position::Test);
+            for location in &mut self.locations[start..] {
+                if matches!(
+                    location.shape,
+                    Shape::Retry(_, None) | Shape::ReplaceableRetry(_, None)
+                ) {
+                    location.shape = unread;
+                }
+            }
+            if self.locations.len() == start && matches!(state, RetryOverride::Uncertain) {
+                self.record(unread, options.span(), None);
+            }
+        }
+        match state {
             RetryOverride::Absent => default(self, Shape::BunDefault, call.callee.span()),
             RetryOverride::Proven => {}
             RetryOverride::Uncertain => {

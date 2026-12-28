@@ -14,10 +14,13 @@ pub(super) fn collect(
     ctx: ReachableContext<'_>,
     test_file: &Path,
     mocks: &HashSet<PathBuf>,
-    delayed: super::Delayed,
+    mut delayed: super::Delayed,
     dependency_cache: &DashMap<PathBuf, Arc<Vec<PathBuf>>>,
     defer_suppression: bool,
 ) -> Result<ReachableResult> {
+    let mut traversal = mocks.clone();
+    delayed.retain_exclusive(&ctx, test_file);
+    traversal.extend(delayed.cuts.iter().cloned());
     reachable::collect(
         &Adapter {
             ctx,
@@ -30,7 +33,7 @@ pub(super) fn collect(
             covered: HashSet::new(),
         },
         test_file,
-        mocks,
+        &traversal,
         dependency_cache,
         defer_suppression,
     )
@@ -106,24 +109,25 @@ impl reachable::Host for Adapter<'_> {
     }
     fn evaluate(&self, file: &Path, import: ast::DynamicImport, result: &mut Self::Report) {
         let ctx = &self.ctx;
-        let unknown = import.deferred
-            && self.delayed.track_loaders
-            && self
-                .delayed
-                .by_loader
-                .get(file)
-                .is_none_or(|loader| !loader.invoked);
+        let loader = self
+            .delayed
+            .by_loader
+            .get(&(file.to_path_buf(), import.offset));
+        let unknown = import.deferred && self.delayed.track_loaders && loader.is_none();
         if unknown && super::unused::proven(ctx, file, import.offset) {
             return;
         }
         let mut local_findings = Vec::new();
         let coverage = if import.deferred && !unknown {
-            match self.delayed.by_loader.get(file) {
-                Some(loader) => loader.coverage.as_ref(),
+            match loader {
+                Some(loader) => loader.as_ref(),
                 None => self.delayed.common.as_ref(),
             }
         } else {
-            self.delayed.eager.as_ref()
+            self.delayed
+                .before
+                .get(file)
+                .or(self.delayed.eager.as_ref())
         };
         let mut check_context = DynamicCheckContext {
             root: ctx.root,
@@ -141,5 +145,36 @@ impl reachable::Host for Adapter<'_> {
             result,
             evaluate_timing(&mut check_context, import, coverage, &self.delayed.gaps),
         );
+    }
+}
+
+impl super::Delayed {
+    // An independent static or transitive path can still run the initializer.
+    fn retain_exclusive(&mut self, ctx: &ReachableContext<'_>, test: &Path) {
+        use no_mistakes_core::codebase::dependencies::graph::{EdgeKind, NodeId};
+        if self.cuts.is_empty() {
+            return;
+        }
+        let edges = ctx.graph.test_runtime_edges(ctx.runtime.map(|r| r.0));
+        let reachable = runtime_deps_excluding_mocks(
+            ctx.graph,
+            ctx.runtime,
+            test.to_owned(),
+            ctx.file_universe,
+            &self.cuts,
+        )
+        .into_iter()
+        .collect::<HashSet<_>>();
+        self.cuts.retain(|path| {
+            edges
+                .reverse_neighbors(&NodeId::file(path))
+                .is_some_and(|neighbors| {
+                    neighbors.iter().all(|(node, kind)| match node.as_file() {
+                        Some(file) if file == test => *kind == EdgeKind::DynamicImport,
+                        Some(file) => !reachable.contains(file),
+                        None => false,
+                    })
+                })
+        });
     }
 }

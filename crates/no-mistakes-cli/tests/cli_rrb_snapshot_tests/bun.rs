@@ -188,3 +188,28 @@ fn bun_labeled_break_and_star_sibling() {
         ],
     );
 }
+
+#[test]
+fn bun_coverage_by_execution() {
+    let cases = [
+        "helper",
+        "preload",
+        "setup-preload",
+        "outer",
+        "named",
+        "missing",
+        "unknown",
+        "retry",
+    ];
+    let mut inputs = Vec::new();
+    for name in cases {
+        let dir = format!("test-no-unmocked-dynamic-imports/fixture/bun-coverage-{name}");
+        inputs.push(c(name, &dir, ".no-mistakes.yml"));
+        match name {
+            "preload" => inputs.push(c("preload-ignore", &dir, "ignore.yml")),
+            "retry" => inputs.push(c("retry-ignore", &dir, "ignore.yml")),
+            _ => {}
+        }
+    }
+    assert_saved_fixture("bun_coverage_by_execution", &inputs);
+}

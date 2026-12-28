@@ -83,6 +83,7 @@ use(Promise.resolve(value));
 ## Suppression
 
 ```tsx
+import React from "react";
 // eslint-disable-next-line no-mistakes/react-no-use-promise-resolve -- framework compatibility probe
 const value = React.use(Promise.resolve(initialValue));
 ```

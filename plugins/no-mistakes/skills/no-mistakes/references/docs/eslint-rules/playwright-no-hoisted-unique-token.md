@@ -134,6 +134,8 @@ runner.beforeAll(() => createPost({ slug: suffix }));
 ## Suppression
 
 ```ts
+// e2e/posts.spec.ts
+const suffix = randomSuffix();
 test.beforeAll(async () => {
   // eslint-disable-next-line no-mistakes/playwright-no-hoisted-unique-token -- beforeAll only reads this token, a separate afterEach resets the fixture it names
   await createPost({ slug: `post-${suffix}` });

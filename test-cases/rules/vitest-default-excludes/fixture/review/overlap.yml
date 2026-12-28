@@ -1,0 +1,13 @@
+version: 2
+unanalyzable: report
+rules:
+  - rule: vitest-default-excludes
+    scope: repository
+    options:
+      config: overlap.mts
+      files: ["overlap.mts"]
+  - rule: vitest-default-excludes
+    scope: repository
+    options:
+      config: overlap-cleared.mts
+      files: ["overlap-cleared.mts"]

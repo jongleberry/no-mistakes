@@ -126,7 +126,12 @@ impl<'a> VitestImports<'_, 'a> {
         for member in &object.properties {
             match member {
                 ObjectPropertyKind::SpreadProperty(spread) => {
-                    match spreads::read(&spread.argument, self, literal_object) {
+                    match spreads::read(
+                        &spread.argument,
+                        self,
+                        literal_object,
+                        super::copies::safe_object,
+                    ) {
                         spreads::Spread::Literal(inner) if *remaining > 0 => {
                             *remaining -= 1;
                             writes.extend(self.writes(inner, key, source, remaining).0);

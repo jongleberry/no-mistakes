@@ -37,3 +37,11 @@ rules:
     scope: repository
     options:
       config: wrapped.mts
+  - rule: vitest-default-excludes
+    scope: repository
+    options:
+      config: arguments.mts
+  - rule: vitest-default-excludes
+    scope: repository
+    options:
+      config: assertion.ts

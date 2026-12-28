@@ -1,5 +1,5 @@
 use super::arrays::literal_glob;
-use super::copies::safe_references;
+use super::copies::{safe_array, safe_object};
 use super::{extract::VitestImports, Export, SpreadImport};
 use no_mistakes_ts_facts::ast::{js_literal, module_export_name};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
@@ -30,12 +30,14 @@ pub(super) fn exports<'a>(
     export_literals(program)
         .filter_map(|(name, init)| {
             let symbol = name.symbol_id.get()?;
-            if !safe_references(imports, symbol) {
-                return None;
-            }
             let value = match unwrap_ts_wrappers(init) {
-                Expression::ObjectExpression(object) => imports.object_export(object, source),
-                _ => Export::Array(literal_array(init)?),
+                Expression::ObjectExpression(object) if safe_object(imports, symbol) => {
+                    imports.object_export(object, source)
+                }
+                Expression::ArrayExpression(_) if safe_array(imports, symbol) => {
+                    Export::Array(literal_array(init)?)
+                }
+                _ => return None,
             };
             Some((name.name.to_string(), value))
         })
@@ -114,6 +116,7 @@ pub(super) fn read<'a, T>(
     expression: &'a Expression<'a>,
     imports: &VitestImports<'_, 'a>,
     literal: impl Fn(&'a Expression<'a>) -> Option<T>,
+    safe_references: impl Fn(&VitestImports<'_, 'a>, SymbolId) -> bool,
 ) -> Spread<T> {
     if let Some(items) = literal(expression) {
         return Spread::Literal(items);

@@ -42,7 +42,12 @@ impl<'a> VitestImports<'_, 'a> {
                     spreads_config_defaults = true;
                     continue;
                 }
-                match spreads::read(&spread.argument, self, spreads::literal_array) {
+                match spreads::read(
+                    &spread.argument,
+                    self,
+                    spreads::literal_array,
+                    super::copies::safe_array,
+                ) {
                     spreads::Spread::Literal(items) => globs.extend(items),
                     spreads::Spread::Imported(import) => imports.push(import),
                     spreads::Spread::Var => var_spread = true,

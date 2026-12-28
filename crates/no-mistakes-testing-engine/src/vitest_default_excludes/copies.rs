@@ -5,7 +5,7 @@ use rustc_hash::FxHashSet;
 
 // An object spread shares nested arrays with its source. Follow bindings
 // holding the copy too, so writes through any of them invalidate the source.
-pub(super) fn safe_references(imports: &VitestImports<'_, '_>, symbol: SymbolId) -> bool {
+pub(super) fn safe_object(imports: &VitestImports<'_, '_>, symbol: SymbolId) -> bool {
     let semantic = imports.semantic;
     let scope = semantic.scoping();
     let mut pending = vec![symbol];
@@ -63,6 +63,8 @@ fn track_copy<'a>(
             | AstKind::SpreadElement(_)
             | AstKind::ParenthesizedExpression(_)
             | AstKind::TSAsExpression(_)
+            | AstKind::TSTypeAssertion(_)
+            | AstKind::TSInstantiationExpression(_)
             | AstKind::TSSatisfiesExpression(_)
             | AstKind::TSNonNullExpression(_) => {}
             AstKind::CallExpression(call) if imports.wrapped_object(call).is_some() => {}
@@ -73,4 +75,19 @@ fn track_copy<'a>(
         }
     }
     false
+}
+
+// Spreading a literal string array passes values, never the array itself.
+pub(super) fn safe_array(imports: &VitestImports<'_, '_>, symbol: SymbolId) -> bool {
+    let semantic = imports.semantic;
+    let scope = semantic.scoping();
+    scope.symbol_redeclarations(symbol).is_empty()
+        && scope.get_resolved_references(symbol).all(|reference| {
+            reference.is_type()
+                || (!reference.is_write()
+                    && matches!(
+                        semantic.nodes().parent_kind(reference.node_id()),
+                        AstKind::SpreadElement(_)
+                    ))
+        })
 }

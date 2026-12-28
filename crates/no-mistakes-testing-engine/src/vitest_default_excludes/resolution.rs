@@ -2,10 +2,24 @@ use super::{Candidate, ExcludeArray, Export, Key, SpreadImport, Write};
 use crate::vitest_default_excludes::Imports;
 
 impl Candidate {
-    pub(in crate::vitest_default_excludes) fn imports_test(&self) -> bool {
-        self.0
-            .iter()
-            .any(|write| matches!(write, Write::Import { key: Key::Test, .. }))
+    // File mode visits local literals separately. Only imported writes after
+    // the last local replacement can contribute a new project here.
+    pub(in crate::vitest_default_excludes) fn imported_tail(&self) -> Option<Self> {
+        let tail = self
+            .0
+            .rsplit(|write| !matches!(write, Write::Import { .. } | Write::Unknown))
+            .next()?;
+        tail.iter()
+            .any(|write| {
+                matches!(
+                    write,
+                    Write::Import {
+                        key: Key::Test | Key::RootProjects | Key::Projects,
+                        ..
+                    }
+                )
+            })
+            .then(|| Self(tail.to_vec()))
     }
 
     pub fn imports(&self) -> impl Iterator<Item = &SpreadImport> {

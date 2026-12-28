@@ -23,13 +23,13 @@ pub fn collect_prepared<'a>(
             ..Default::default()
         };
     }
-    let default_export = collect_default_export(program, source, &imports);
     let mut visitor = TestLiteralVisitor {
         imports: &imports,
         source,
         arrays: Vec::new(),
     };
     visitor.visit_program(program);
+    let default_export = collect_default_export(program, source, &imports, &mut visitor.arrays);
     CollectedExcludes {
         default_export,
         test_literals: visitor.arrays,
@@ -41,6 +41,7 @@ fn collect_default_export<'ast>(
     program: &'ast Program<'ast>,
     source: &str,
     imports: &VitestImports<'_, 'ast>,
+    literals: &mut Vec<Candidate>,
 ) -> Vec<Candidate> {
     let Some(root) = program.body.iter().find_map(|statement| {
         let Statement::ExportDefaultDeclaration(export) = statement else {
@@ -50,10 +51,13 @@ fn collect_default_export<'ast>(
     }) else {
         return Vec::new();
     };
-    vec![
-        imports.project(root, source),
-        imports.inline_projects(root, source),
-    ]
+    let projects = imports.inline_projects(root, source);
+    // File mode already visits local project literals, but the imported
+    // project array can live outside the selected files.
+    if let Some(imported) = projects.imported_tail() {
+        literals.push(imported);
+    }
+    vec![imports.project(root, source), projects]
 }
 
 struct TestLiteralVisitor<'a, 'ast> {
@@ -79,8 +83,10 @@ impl<'a> Visit<'a> for TestLiteralVisitor<'_, 'a> {
         {
             let candidate = self.imports.project(object, self.source);
             // Local project literals are visited at their definition already.
-            if explicit || candidate.imports_test() {
+            if explicit {
                 self.arrays.push(candidate);
+            } else if let Some(imported) = candidate.imported_tail() {
+                self.arrays.push(imported);
             }
         }
     }

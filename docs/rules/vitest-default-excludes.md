@@ -25,8 +25,8 @@ literal holding `exclude`), including objects returned by config factory
 functions or passed to wrappers. A factory can also return `{ ...project }`
 when a readable spread supplies `test`. A spread without `test` creates no
 project on its own. If a file is both named by `config` and
-matched by `files`, its `test`-shaped object literals are checked once without
-duplicate findings.
+matched by `files`, the rule checks local literals once and keeps inline
+projects supplied by relative imports in the default export.
 
 In both modes, the rule checks explicit `test.exclude` arrays. Leaving
 `exclude` unset preserves Vitest's defaults. A spread can use a literal string
@@ -34,7 +34,9 @@ array, a local `const` initialized to one, or a named import of an
 `export const` literal array from a relative module in the prepared file
 inventory. Renamed imports and `as const` array initializers work too. The
 rule follows lexical bindings and rejects arrays that are mutated or passed
-around in the declaring or importing module. The recognized
+around in the declaring or importing module. Spreading a string array into
+a call or constructor passes the strings and keeps the array readable.
+The recognized
 `configDefaults.exclude` spread satisfies all configured `requiredGlobs`,
 including custom entries; no additional strings are needed. Recognition is
 syntactic and required glob matching is exact-string: a handwritten string is

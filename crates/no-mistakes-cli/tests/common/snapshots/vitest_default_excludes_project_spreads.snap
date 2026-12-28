@@ -2,6 +2,41 @@
 source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
 ---
 {
+  "config-only": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "overlap.mts",
+          "line": 4,
+          "message": "Add **/node_modules/** to test.exclude. Setting test.exclude replaces Vitest's default exclusions.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "exclude: ['**/.git/**'],"
+        },
+        {
+          "file": "overlap.mts",
+          "line": 5,
+          "message": "Add **/.git/** to test.exclude. Setting test.exclude replaces Vitest's default exclusions.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "...replacement,"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-default-excludes"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "imported-var": {
     "exitCode": 1,
     "report": {
@@ -18,6 +53,41 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "vitest-default-excludes",
           "sourceLine": "test: { ...settings },",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-default-excludes"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "overlap": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "overlap.mts",
+          "line": 4,
+          "message": "Add **/node_modules/** to test.exclude. Setting test.exclude replaces Vitest's default exclusions.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "exclude: ['**/.git/**'],"
+        },
+        {
+          "file": "overlap.mts",
+          "line": 5,
+          "message": "Add **/.git/** to test.exclude. Setting test.exclude replaces Vitest's default exclusions.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "...replacement,"
         }
       ],
       "skills": [
@@ -60,6 +130,21 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "Add **/node_modules/**, **/.git/** to test.exclude. Setting test.exclude replaces Vitest's default exclusions.",
           "rule": "vitest-default-excludes",
           "sourceLine": "test: { projects: [{ test: { exclude: [] } }] },"
+        },
+        {
+          "file": "arguments.mts",
+          "line": 9,
+          "message": "test.exclude contains an unanalyzable spread or entry. Use a literal string array or a statically known const array for each spread.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "projects: [{ test: { exclude: [...unsafeGlobs] } }],",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "assertion.ts",
+          "line": 1,
+          "message": "Add **/node_modules/**, **/.git/** to test.exclude. Setting test.exclude replaces Vitest's default exclusions.",
+          "rule": "vitest-default-excludes",
+          "sourceLine": "const settings = { exclude: [] };"
         },
         {
           "file": "copy.mts",

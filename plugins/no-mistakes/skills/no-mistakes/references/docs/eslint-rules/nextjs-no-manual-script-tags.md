@@ -105,6 +105,7 @@ literal JSON-LD tags remain allowed. This rule does not autofix either case.
 ## Suppression
 
 ```tsx
+// app/page.tsx
 // eslint-disable-next-line no-mistakes/nextjs-no-manual-script-tags -- required browser parser bootstrap
 const bootstrap = <script id="parser-bootstrap">window.ready = true;</script>;
 ```

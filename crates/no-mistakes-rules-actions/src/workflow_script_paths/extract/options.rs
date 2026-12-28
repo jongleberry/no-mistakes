@@ -28,13 +28,17 @@ pub(super) fn in_workspace_packages<'a>(
     flag: Option<&'a Word>,
     script: ScriptArg<'a>,
 ) -> ScriptArg<'a> {
-    match (flag, script) {
-        (Some(flag), ScriptArg::Path(word) | ScriptArg::BunPath(word, ..))
-            if word.text.contains(['/', '.']) =>
-        {
-            ScriptArg::DirectoryFlag(flag)
+    let path = |word: &Word| word.text.contains(['/', '.']);
+    let has_path = match &script {
+        ScriptArg::Path(word) => path(word),
+        ScriptArg::BunPath(first, _, additional, _) => {
+            path(first) || additional.iter().any(|word| path(word))
         }
-        (_, script) => script,
+        _ => false,
+    };
+    match flag {
+        Some(flag) if has_path => ScriptArg::DirectoryFlag(flag),
+        _ => script,
     }
 }
 

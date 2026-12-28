@@ -124,8 +124,9 @@ associated constants). Omitting names lists only indexed item-level and inherent
 `trait` with items, the index is treated as incomplete so querying a variant or
 trait item returns `uncertain: true` instead of exiting 2 or marking it dead.
 
-PHP references are `use` sites of the qualified name, so a short class name can
-be dead while `App.Greeter` is referenced. Exit 1 means at least one checked
+PHP counts `use` sites, same-namespace class references and fully qualified
+class references. A query for `Greeter` in its declaring file also matches
+references to `App.Greeter`. Exit 1 means at least one checked
 name is dead. The command does not guess references the extractor did not
 record. There is no `--config` flag; the command reads the `.no-mistakes.yml` at
 `--root`.

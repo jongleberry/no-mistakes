@@ -579,11 +579,13 @@ the directly spelled forms in Options retain their existing behavior.
 ## Suppression
 
 ```ts
+import { external } from "./cache";
 // eslint-disable-next-line no-mistakes/no-object-mutation -- third-party cache
 external.entries[key] = value;
 ```
 
 ```ts
+import { external } from "./cache";
 // no-mistakes-disable-next-line no-object-mutation -- third-party cache
 external.entries[key] = value;
 ```

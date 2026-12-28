@@ -41,6 +41,12 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "category": "for-update"
     },
     {
+      "key": "155b9b486bbee3c0adf533db6e105015#1",
+      "file": "replaced.mts",
+      "line": 10,
+      "category": "for-update"
+    },
+    {
       "key": "0961a7a41579222d380a64a37ea0bda2#1",
       "file": "structural.mts",
       "line": 13,
@@ -54,9 +60,15 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
     }
   ],
   "counts": {
-    "for-update": 8
+    "for-update": 9
   },
   "unanalyzed": [
+    {
+      "file": "other.mts",
+      "line": 4,
+      "reason": "executor SQL could not be resolved",
+      "key": "7ca23e398b78be44e2489c3d504624f1#1"
+    },
     {
       "file": "reassigned.mts",
       "line": 9,
@@ -71,10 +83,10 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
     }
   ],
   "unanalyzedByReason": {
-    "executor SQL could not be resolved": 2
+    "executor SQL could not be resolved": 3
   },
   "unanalyzedByDirectory": {
-    ".": 2
+    ".": 3
   },
   "baselineFile": ".no-mistakes/postgres-locks.json",
   "baselineUnanalyzed": true,
@@ -116,6 +128,12 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "category": "for-update"
     },
     {
+      "key": "155b9b486bbee3c0adf533db6e105015#1",
+      "file": "replaced.mts",
+      "line": 10,
+      "category": "for-update"
+    },
+    {
       "key": "0961a7a41579222d380a64a37ea0bda2#1",
       "file": "structural.mts",
       "line": 13,
@@ -130,6 +148,13 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
   ],
   "removed": [],
   "unanalyzedAdded": [
+    {
+      "file": "other.mts",
+      "key": "7ca23e398b78be44e2489c3d504624f1#1",
+      "reason": "executor SQL could not be resolved",
+      "baselineCount": 0,
+      "currentCount": 1
+    },
     {
       "file": "reassigned.mts",
       "key": "bb70b3ec9552ce95601db9e0110a9635#1",

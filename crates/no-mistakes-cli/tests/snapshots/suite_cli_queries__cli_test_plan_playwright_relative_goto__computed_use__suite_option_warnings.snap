@@ -1,5 +1,6 @@
 ---
 source: crates/no-mistakes-cli/tests/cli_test_plan_playwright_computed_use.rs
+assertion_line: 114
 expression: "serde_json::to_string_pretty(warnings).unwrap()"
 ---
 [

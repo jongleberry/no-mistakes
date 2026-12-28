@@ -1,5 +1,5 @@
 use crate::check_parallel::DomainResults;
-use anyhow::Result;
+use no_mistakes::codebase::dotnet;
 use no_mistakes::codebase::rules::{allow_audit, RuleFinding, SuppressedFinding};
 use no_mistakes::config::v2::DisableDirectivePolicy;
 pub(crate) mod advisories;
@@ -16,8 +16,7 @@ pub mod suppression;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod suppression_tests;
 mod warnings;
-use no_mistakes::codebase::dotnet::msbuild_failures;
-pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> {
+pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> anyhow::Result<CheckResults> {
     let FinalizeInput {
         root,
         facts,
@@ -125,8 +124,7 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
     } else {
         advisories.extend(directive_audit.findings);
     }
-    // Keep codebase then filesystem order in public `rules` while retaining
-    // distinct adapter identities in suppression accounting.
+    // Preserve adapter identities until suppression, then keep public domain order.
     rules.findings.extend(filesystem_rules.findings);
     advisories::demote(
         config,
@@ -156,8 +154,8 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
                 ratchet::append_advisory_failures(&mut warnings, &mut failures, advisory_failures);
                 (sites, failures)
             });
-    let suppressed = accounting.into_public(include_suppressed);
-    for failure in msbuild_failures(root, config, graph_plan, facts, sources) {
+    let (suppressed, origins) = accounting.into_public(include_suppressed);
+    for failure in dotnet::msbuild_failures(root, config, graph_plan, facts, sources) {
         session.record_check_failure(failure);
     }
     Ok(CheckResults {
@@ -191,6 +189,7 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
         sql_skipped_statements: facts.sql_skipped_statements(),
         include_sql_verdicts,
         suppressed,
+        origins,
         include_suppressed,
         unproven_member_query_sql,
         unproven_member_query_sites: facts.unproven_member_query_sites(root),

@@ -83,6 +83,8 @@ Another file's re-export is not visible here. `import { mock } from "./barrel.mj
 ## Suppression
 
 ```ts
+// test/payments.test.ts
+import { vi } from "vitest";
 // eslint-disable-next-line no-mistakes/module-mock-boundary -- migration test needs this legacy internal mock
 vi.mock("@app/payments", () => ({ charge: vi.fn() }));
 ```

@@ -133,6 +133,7 @@ pub fn parse<'a>(
             || {
                 let parser =
                     Parser::new(allocator, source, source_type).with_options(ParseOptions {
+                        build_module_record: true,
                         allow_return_outside_function: package_mode::allows_top_level_return(path),
                         ..ParseOptions::default()
                     });
@@ -177,10 +178,7 @@ pub fn with_program_observed<T>(
         .map_err(|error| anyhow::anyhow!(crate::syntax_error::located(path.display(), &error)))
 }
 
-/// Recovered parse that additionally reports whether the parser panicked.
-/// `on_parse` runs only for a physical parser invocation, not for a
-/// request-cache hit. General recovered consumers may use partial ASTs; fact
-/// collectors can preserve the panic distinction for sound consumers.
+/// Report parser panics separately from partial ASTs. Only physical parses call `on_parse`.
 pub fn with_recovered_program_status_observed<T>(
     path: &Path,
     source: Arc<str>,

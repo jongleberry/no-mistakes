@@ -110,27 +110,34 @@ impl ModuleValues {
     }
 }
 
+fn setup_specifier(field: VitestSetupField, name: String) -> Option<String> {
+    match (field, name.as_str()) {
+        (VitestSetupField::Runner, "vitest/runners")
+        | (VitestSetupField::Environment, "node" | "jsdom" | "happy-dom" | "edge-runtime") => None,
+        (VitestSetupField::Environment, value)
+            if !value.starts_with('.') && !Path::new(value).is_absolute() =>
+        {
+            Some(format!("vitest-environment-{value}"))
+        }
+        _ => Some(name),
+    }
+}
+
 pub(super) fn dependencies(modules: Modules) -> Vec<VitestSetupDependency> {
     modules
         .fields
         .into_values()
         .flat_map(ModuleValues::dependencies)
         .filter_map(|mut dependency| {
-            if let Some(name) = &mut dependency.specifier {
-                match (dependency.field, name.as_str()) {
-                    (VitestSetupField::Runner, "vitest/runners")
-                    | (
-                        VitestSetupField::Environment,
-                        "node" | "jsdom" | "happy-dom" | "edge-runtime",
-                    ) => return None,
-                    (VitestSetupField::Environment, value)
-                        if !value.starts_with('.') && !Path::new(value).is_absolute() =>
-                    {
-                        *name = format!("vitest-environment-{value}");
-                    }
-                    _ => {}
-                }
+            let field = dependency.field;
+            if let Some(name) = dependency.specifier.take() {
+                dependency.specifier = Some(setup_specifier(field, name)?);
             }
+            dependency.conservative_specifiers = dependency
+                .conservative_specifiers
+                .into_iter()
+                .filter_map(|name| setup_specifier(field, name))
+                .collect();
             Some(dependency)
         })
         .collect()

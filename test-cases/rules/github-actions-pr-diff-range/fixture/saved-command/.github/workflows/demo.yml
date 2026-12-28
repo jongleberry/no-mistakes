@@ -13,3 +13,18 @@ jobs:
           echo 'pnpm exec nx affected --target=test --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}' > example.txt
       - run: |
           echo 'pnpm exec nx affected --target=test --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}' 3>&1 >/dev/fd/3 | sh
+      - run: |
+          echo 'affected --base A --head B' > run.sh
+          cat run.sh | bash
+      - run: |
+          echo 'affected --base A --head B' > run.sh
+          cat -n run.sh | bash
+      - run: |
+          echo 'affected --base A --head B' > run.sh
+          cat -b run.sh | bash
+      - run: |
+          echo 'affected --base A --head B' > run.sh
+          cat --number run.sh | bash
+      - run: |
+          echo 'affected --base A --head B' > run.sh
+          cat --number-nonblank run.sh | bash

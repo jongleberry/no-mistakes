@@ -47,6 +47,15 @@ fn is_pg_pool_import(raw: &str) -> bool {
     raw == "database/sql" || raw.strip_suffix("/pgxpool").is_some_and(is_pgx)
 }
 
+// An embedded transaction promotes methods on an already checked-out
+// connection. Other embeddings might promote methods from a pool.
+pub(super) fn is_transaction(ty: &str, ctx: &GoCtx<'_>) -> bool {
+    ty.trim_start_matches('*')
+        .strip_suffix(".Tx")
+        .and_then(|pkg| ctx.imports.get(pkg))
+        .is_some_and(|path| path == "database/sql" || is_pgx(path))
+}
+
 fn is_pgx(path: &str) -> bool {
     path == "github.com/jackc/pgx"
         || path

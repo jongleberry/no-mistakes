@@ -188,19 +188,23 @@ window.scrollTo(0, document.body.scrollHeight);
 ## Suppression
 
 ```ts
+// e2e/feed.spec.ts
+const nextPage = page.waitForRequest(
+  (req) => req.url().includes("/api/v1/posts") && req.url().includes("after="),
+);
 // eslint-disable-next-line no-mistakes/playwright-no-raw-scroll-pagination -- this scroll never races the paginated request in this test
-// no-mistakes-disable-next-line playwright-no-raw-scroll-pagination -- this scroll never races the paginated request in this test
-// no-mistakes-disable-line playwright-no-raw-scroll-pagination -- this scroll never races the paginated request in this test
-// no-mistakes-disable-file playwright-no-raw-scroll-pagination -- this scroll never races the paginated request in this test
 await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+await nextPage;
 ```
 
 ```ts
+// e2e/feed.spec.ts
+const nextPage = page.waitForRequest(
+  (req) => req.url().includes("/api/v1/posts") && req.url().includes("after="),
+);
 // eslint-disable-next-line no-mistakes/playwright-no-raw-scroll-pagination -- this test inspects the sentinel itself
-// no-mistakes-disable-next-line playwright-no-raw-scroll-pagination -- this test inspects the sentinel itself
-// no-mistakes-disable-line playwright-no-raw-scroll-pagination -- this test inspects the sentinel itself
-// no-mistakes-disable-file playwright-no-raw-scroll-pagination -- this test inspects the sentinel itself
 await sentinel.scrollIntoViewIfNeeded();
+await nextPage;
 ```
 
 `no-mistakes-disable-line`, `no-mistakes-disable-next-line`, and

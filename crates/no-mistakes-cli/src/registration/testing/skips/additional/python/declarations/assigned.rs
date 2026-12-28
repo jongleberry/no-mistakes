@@ -1,4 +1,5 @@
 mod arguments;
+pub(super) use arguments::test_name;
 mod resolution;
 use super::{Candidate, Declaration, Expr, Reader, Scope, Stmt};
 use arguments::Targets;
@@ -68,10 +69,8 @@ impl<'a> Scope<'a, '_> {
                 self.install(reader, name, decl.clone(), flow);
             } else if self.write(name, stmt, reader, guard) {
                 // Delay uncertainty until collection so an overwrite or deletion clears it.
-                if targets.gap.is_some() && arguments::test_name(name) {
-                    if let Some(decl) = self.last.get_mut(name) {
-                        decl.assignment_gap = targets.gap;
-                    }
+                if let Some(decl) = self.last.get_mut(name) {
+                    decl.assignment_gap = targets.gap;
                 }
                 flow.write(name, stmt.start());
             }
@@ -160,7 +159,7 @@ impl<'a> Scope<'a, '_> {
         if !inner.is_name_expr() {
             return None;
         }
-        if decorators.is_empty() && prior.assignment_gap.is_some() {
+        if prior.assignment_gap.is_some() {
             targets.gap = prior.assignment_gap;
             return None;
         }

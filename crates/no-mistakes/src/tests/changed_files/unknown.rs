@@ -27,6 +27,7 @@ impl Warning {
                 | crate::tests::entrypoint_diagnostics::SYMBOL_WARNING
                 | crate::tests::entrypoint_diagnostics::UNSUPPORTED_SYMBOL
                 | "python-import-unresolved"
+                | "ruby-mixin-unresolved"
                 | "unconfigured-language"
                 | "unreadable-launch-folder"
                 | "unknown-types-version"

@@ -1,0 +1,8 @@
+on:
+  push:
+    paths: ["src/**"]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: bun build --outdir out scripts/first.ts scripts/second.ts

@@ -101,6 +101,15 @@ fn tied_registries_pick_deterministic_winner() {
     let report = report("tied-registries.ts");
     assert_eq!(report.pattern_kind, "register-call");
     assert_eq!(report.registrant.as_deref(), Some("alpha.register"));
+    assert!(report.notes.is_empty());
+}
+
+#[test]
+fn unequal_registries_report_only_the_larger_callee() {
+    let report = report("unequal-registries.ts");
+    assert_eq!(report.registrant.as_deref(), Some("beta.register"));
+    assert_eq!(report.entries.len(), 3);
+    assert!(report.notes.is_empty());
 }
 
 #[test]

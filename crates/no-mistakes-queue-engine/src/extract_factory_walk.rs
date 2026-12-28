@@ -25,10 +25,12 @@ pub(crate) fn visit_function<'a>(
     crate::number_scope::hide_params(visitor, &func.params);
     let worker = visitor.enter_worker(func.span);
     visitor.note_rate_limit_function(func);
-    let previous = enter_job(visitor, &func.params, func.span);
-    walk::walk_function(visitor, func, flags);
-    crate::extract_processor::finish_logging(visitor);
-    visitor.active_processor = previous;
+    crate::extract_processor::exports::capture(visitor, |visitor| {
+        let previous = enter_job(visitor, &func.params, func.span);
+        walk::walk_function(visitor, func, flags);
+        crate::extract_processor::finish_logging(visitor);
+        visitor.active_processor = previous;
+    });
     visitor.job_frames = frames;
     visitor.facts.const_numbers = numbers;
     if worker {
@@ -48,11 +50,13 @@ pub(crate) fn visit_arrow<'a>(visitor: &mut QueueVisitor<'a>, arrow: &ArrowFunct
     crate::number_scope::hide_params(visitor, &arrow.params);
     let worker = visitor.enter_worker(arrow.span);
     visitor.note_rate_limit_parameters(arrow.span, &arrow.params);
-    let previous = enter_job(visitor, &arrow.params, arrow.span);
-    crate::extract_processor::note_return(visitor, arrow.get_expression());
-    walk::walk_arrow_function_expression(visitor, arrow);
-    crate::extract_processor::finish_logging(visitor);
-    visitor.active_processor = previous;
+    crate::extract_processor::exports::capture(visitor, |visitor| {
+        let previous = enter_job(visitor, &arrow.params, arrow.span);
+        crate::extract_processor::note_return(visitor, arrow.get_expression());
+        walk::walk_arrow_function_expression(visitor, arrow);
+        crate::extract_processor::finish_logging(visitor);
+        visitor.active_processor = previous;
+    });
     visitor.job_frames = frames;
     visitor.facts.const_numbers = numbers;
     if worker {
@@ -67,14 +71,29 @@ fn enter_job(
     span: oxc_span::Span,
 ) -> Option<u32> {
     let previous = visitor.active_processor;
-    let processor = claim_processor(visitor, span)
-        || visitor.workers.work.default_pattern == Some(params.span.start);
+    let exported = visitor.processor_consts.callables.contains_key(&span.start);
+    // A registered processor owns its job. Its enclosing factory can have
+    // a candidate export frame of its own, restored by the caller on exit.
+    let registered = claim_processor(visitor, span);
+    if registered {
+        visitor.job_frames.clear();
+    }
+    let processor =
+        registered || exported || visitor.workers.work.default_pattern == Some(params.span.start);
     if processor {
         visitor.active_processor = Some(span.start);
         crate::extract_processor::check_input(visitor, params);
         crate::extract_processor::work::parameters(visitor, params);
     }
-    visitor.job_frames.extend(job_frame(params, processor));
+    let frame = if exported {
+        params
+            .items
+            .first()
+            .and_then(|param| frame_from_pattern(&param.pattern))
+    } else {
+        job_frame(params, processor)
+    };
+    visitor.job_frames.extend(frame);
     previous
 }
 

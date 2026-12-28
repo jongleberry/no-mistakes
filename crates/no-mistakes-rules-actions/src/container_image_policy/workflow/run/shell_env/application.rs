@@ -48,12 +48,17 @@ pub(super) fn set_export_mode(
     if program.text() != "set" {
         return;
     }
-    for arg in args {
+    let mut args = args.iter();
+    while let Some(arg) = args.next() {
         let option = arg.text();
         if !arg.literal || option == "--" || !option.starts_with(['-', '+']) {
             break;
         }
-        if option.contains('a') {
+        let named = option.ends_with('o')
+            && args
+                .next()
+                .is_some_and(|word| word.literal && word.text() == "allexport");
+        if named || option.contains('a') {
             if option.starts_with('-') {
                 shell.insert(super::AUTO_EXPORT.to_owned(), String::new());
             } else {

@@ -1,0 +1,106 @@
+on: push
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          set() { :; }
+          set -n
+          docker pull redis:shadow
+      - run: |
+          set() { :; }
+          command set -n
+          docker pull redis:builtin
+      - run: |
+          ssh build-host 'docker --context builder build -t redis:ssh .'
+          docker --context builder run redis:ssh
+      - run: |
+          source /dev/stdin <<< 'return 0; exit 0'
+          docker pull redis:source
+      - run: |
+          OUTER=ghcr.io/acme/runner:1
+          docker run --entrypoint sh "$OUTER" -c 'docker pull redis:nested'
+      - run: |
+          DOCKER_HOST=tcp://one:2375 docker --context default build -t redis:default .
+          DOCKER_HOST=tcp://two:2375 docker --context default run redis:default
+          DOCKER_HOST=tcp://one:2375 docker --context builder build -t redis:named .
+          DOCKER_HOST=tcp://two:2375 docker --context builder run redis:named
+      - run: |
+          docker run -i --entrypoint sh ghcr.io/acme/runner:1 <<'EOF'
+          docker pull redis:stdin
+          EOF
+          docker run --entrypoint sh ghcr.io/acme/runner:1 <<'EOF'
+          docker pull redis:closed
+          EOF
+      - run: |
+          docker compose exec web sh -c 'docker build -t redis:compose .'
+          docker run redis:compose
+          docker compose run web sh -c 'docker build -t redis:run .'
+          docker run redis:run
+          retry docker exec web sh -c 'docker build -t redis:retry .'
+          docker run redis:retry
+      - run: |
+          CMD=docker
+          "$CMD" pull redis:command
+      - run: |
+          IMAGE=' redis:7 '
+          docker build -t redis:7 .
+          docker run $IMAGE
+          docker run "$IMAGE"
+      - run: |
+          { set -n; docker pull redis:stage; } | cat
+          docker pull redis:after
+      - run: |
+          eval 'exit 0' &
+          docker pull redis:background
+      - run: |
+          eval '(exit 0); IMAGE=redis:eval'
+          docker pull "$IMAGE"
+      - run: |
+          set -o allexport
+          DOCKER_HOST=tcp://one:2375
+          docker build -t redis:auto .
+          DOCKER_HOST=tcp://two:2375
+          docker run redis:auto
+      - run: |
+          export DOCKER_HOST=tcp://one:2375
+          (unset DOCKER_HOST)
+          DOCKER_HOST=tcp://two:2375
+          docker build -t redis:subshell .
+          DOCKER_HOST=tcp://three:2375
+          docker run redis:subshell
+      - run: |
+          source /dev/stdin <<< 'if check; then return 0; fi; exit 0'
+          docker pull redis:conditional
+      - run: |
+          echo "$(set -n; docker pull redis:substitution)"
+          { set -n; docker pull redis:async; } &
+          docker pull redis:parent
+      - run: |
+          export DOCKER_HOST=tcp://one:2375
+          if check; then unset DOCKER_HOST; fi
+          DOCKER_HOST=tcp://two:2375
+          docker build -t redis:branch .
+          DOCKER_HOST=tcp://three:2375
+          docker run redis:branch
+      - run: |
+          export DOCKER_HOST=tcp://one:2375
+          if check; then export -n DOCKER_HOST; fi
+          DOCKER_HOST=tcp://two:2375
+          docker build -t redis:export .
+          DOCKER_HOST=tcp://three:2375
+          docker run redis:export
+      - run: |
+          export DOCKER_HOST=tcp://one:2375
+          if check; then declare +x DOCKER_HOST; fi
+          DOCKER_HOST=tcp://two:2375
+          docker build -t redis:declare .
+          DOCKER_HOST=tcp://three:2375
+          docker run redis:declare
+      - run: |
+          set -o allexport
+          set +o allexport
+          DOCKER_HOST=tcp://one:2375
+          docker build -t redis:local .
+          DOCKER_HOST=tcp://two:2375
+          docker run redis:local

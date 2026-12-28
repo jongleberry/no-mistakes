@@ -104,5 +104,12 @@ pub fn container_executable_position(command: &Command) -> Option<(usize, usize)
 
 /// Whether this command executes another command inside a container.
 pub fn container_command_boundary(command: &Command) -> bool {
-    container_environment_position(command).is_some()
+    let words = &command.words;
+    positions::executable_positions(words)
+        .into_iter()
+        .any(|index| {
+            matches!(words[index].base_name(), "docker" | "podman")
+                && (positions::container_nested(words, index).is_some()
+                    || positions::compose_command(words, index).is_some())
+        })
 }

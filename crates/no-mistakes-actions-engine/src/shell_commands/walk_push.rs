@@ -80,6 +80,9 @@ pub(super) fn push(
     let mut nested_subshell_scope = None;
     let mut current = node;
     while let Some(parent) = current.parent() {
+        if nested_subshell_scope.is_none() && execution::isolated(current, parent) {
+            nested_subshell_scope = Some(mapped_scope(ctx.source, current.byte_range()));
+        }
         match parent.kind() {
             "command_substitution" => command_substitution = true,
             "process_substitution" => process_substitution = true,

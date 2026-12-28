@@ -1,7 +1,7 @@
 //! Incremental shell environments for the commands in one run script.
 
 use super::binding_updates::{AssignedNames, BindingUpdate};
-use super::judge::{command_backgrounded, Reachability, TerminationStates};
+use super::judge::{command_backgrounded, TerminationStates};
 use super::target_env::{copy_binding, invalidate, AUTO_EXPORT};
 use crate::shell_commands::{Assignment, Command};
 use rustc_hash::FxHashMap;
@@ -97,8 +97,7 @@ impl<'a> Analyzer<'a> {
             .cloned()
             .unwrap_or_default();
         let mut assignment_index = 0;
-        let last_command_index = command_indexes.last().copied();
-        for command_index in command_indexes {
+        for &command_index in &command_indexes {
             let command = &self.commands[command_index];
             let before = before(command);
             while let Some(assignment) = assignments.get(assignment_index) {
@@ -144,7 +143,12 @@ impl<'a> Analyzer<'a> {
             let removals = super::unsets::read(command);
             for update in &removals {
                 if let BindingUpdate::Named(name) = update {
-                    super::target_env::mark_shell_local(&mut shell, name);
+                    if let Some((_, end)) = command.subshell_scope {
+                        locals.save(name, end, &shell, &child);
+                    }
+                    if command.definitely_runs {
+                        super::target_env::mark_shell_local(&mut shell, name);
+                    }
                 }
             }
             super::binding_updates::apply(removals, &mut shell, &mut child, &mut assigned);
@@ -169,9 +173,6 @@ impl<'a> Analyzer<'a> {
                 );
             }
         }
-        let end_reachability = last_command_index.map_or(Reachability::Reachable, |index| {
-            self.termination.reachability_after(self.commands, index)
-        });
         while let Some(assignment) = assignments.get(assignment_index) {
             locals.enter(assignment, &mut shell, &mut child);
             apply_assignment_reachability(
@@ -180,7 +181,8 @@ impl<'a> Analyzer<'a> {
                 &mut assigned,
                 assignment,
                 self.original,
-                end_reachability,
+                self.termination
+                    .trailing(self.commands, &command_indexes, assignment.offset),
             );
             assignment_index += 1;
         }

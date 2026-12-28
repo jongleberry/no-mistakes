@@ -250,3 +250,15 @@ fn express_partial_paths_keep_readable_routes_and_contract_diagnostics() {
         )));
     }
 }
+
+#[test]
+fn express_saved_path_and_fastify_autoload_keep_their_own_prefixes() {
+    let fixture = super::saved_fixture::materialize("server-routes", "express-fastify");
+    let root = fixture.path();
+    let report = analyze_project(root, None, &[]).unwrap();
+    let contracts = analyze_contracts(root, None, &report, &[]).unwrap();
+    assert!(contracts.diagnostics.is_empty());
+    let mut paths: Vec<_> = contracts.routes.iter().map(|r| r.route.as_str()).collect();
+    paths.sort_unstable();
+    assert_eq!(paths, ["/api/accounts/*", "/harbor/boats", "/hours"]);
+}

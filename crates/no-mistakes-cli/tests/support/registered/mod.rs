@@ -12,6 +12,7 @@ mod dynamic_imports_run_check;
 mod file_diagnostics;
 mod filesystem;
 mod gh_api_argument_safety;
+mod live_scan_graph_dispatch;
 mod partial;
 mod prepared;
 mod queues;

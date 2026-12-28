@@ -58,6 +58,7 @@ pub struct TestNoLiveRepositoryScanRule {
     pub scan_rust_parsed: LiveScanRustParsed,
     pub check_rust: LiveScanNativeCheck,
     pub check_native: LiveScanNativeCheck,
+    pub check_with_graph: LiveScanGraphCheck,
 }
 
 pub struct TestNoSkipsRule {

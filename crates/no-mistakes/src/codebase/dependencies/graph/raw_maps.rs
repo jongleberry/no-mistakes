@@ -17,8 +17,16 @@ pub fn from_raw_maps(
             })
             .collect()
     };
-    let forward = import_edges(forward);
-    let reverse = import_edges(reverse);
+    from_edge_maps(root, import_edges(forward), import_edges(reverse))
+}
+
+/// Construct a graph directly from typed edge maps for tests that need non-File nodes.
+#[doc(hidden)]
+pub fn from_typed_maps(root: PathBuf, forward: EdgeMap, reverse: EdgeMap) -> DepGraph {
+    from_edge_maps(root, forward, reverse)
+}
+
+fn from_edge_maps(root: PathBuf, forward: EdgeMap, reverse: EdgeMap) -> DepGraph {
     let mut canonical_forward = forward
         .keys()
         .cloned()

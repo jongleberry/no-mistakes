@@ -15,7 +15,8 @@ pub struct TestRuntimeEdges {
 
 impl DepGraph {
     // Group test roots by the same full-mock cuts used by the import walk.
-    pub(crate) fn mocked_runtime_entries(
+    #[doc(hidden)]
+    pub fn mocked_runtime_entries(
         &self,
         file: &Path,
         runtime: &TestRuntimeEdges,
@@ -39,7 +40,8 @@ impl DepGraph {
             .get_or_init(|| self.project_test_runtime(|_, _, _| Some(true)))
     }
 
-    pub(crate) fn project_test_runtime(
+    #[doc(hidden)]
+    pub fn project_test_runtime(
         &self,
         load: impl Fn(&str, &Path, EdgeKind) -> Option<bool>,
     ) -> TestRuntimeEdges {

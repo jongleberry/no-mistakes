@@ -77,6 +77,18 @@ pub type LiveScanRustParsed = fn(
 ) -> (Vec<RuleFinding>, Vec<RuleFinding>);
 pub type LiveScanNativeCheck =
     fn(&Path, &NoMistakesConfig, &[PathBuf], &SourceStore, bool) -> Result<AnalysisDiagnostics>;
+pub struct LiveScanGraphRequest<'a> {
+    pub root: &'a Path,
+    pub config: &'a NoMistakesConfig,
+    pub graph: &'a DepGraph,
+    pub vitest: Option<&'a crate::codebase::rules::PreparedVitestProjectCatalog>,
+    pub graph_files: &'a [PathBuf],
+    pub facts: &'a dyn crate::codebase::dependencies::graph::TsFactLookup,
+    pub tsconfig_catalog: Option<&'a crate::codebase::ts_resolver::TsConfigCatalog>,
+    pub prepared_graph: Option<&'a crate::codebase::dependencies::graph::PreparedGraphConfig>,
+    pub session: Option<&'a AnalysisSession>,
+}
+pub type LiveScanGraphCheck = fn(LiveScanGraphRequest<'_>) -> Result<AnalysisDiagnostics>;
 pub type TestNoSkipsCheck = fn(
     &Path,
     &NoMistakesConfig,

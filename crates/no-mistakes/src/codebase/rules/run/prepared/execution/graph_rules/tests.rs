@@ -291,11 +291,6 @@ fn ordinary_graph_dispatch_propagates_owned_configuration_errors() {
             "requires at least one options.roots selector",
         ),
         (
-            "test-no-live-repository-scan",
-            "fixtureDirs: ['a/b']",
-            "fixtureDirs must list path segments",
-        ),
-        (
             UNCONSTRUCTED_ERROR_CLASS,
             "{}",
             "include contains invalid glob",

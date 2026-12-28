@@ -1,7 +1,8 @@
 pub mod advisory_rules;
 pub mod allow_audit;
 mod byte_prefilter;
-pub(crate) mod call_policy;
+#[doc(hidden)]
+pub mod call_policy;
 pub(in crate::codebase) mod catalog_rule;
 pub(crate) mod config_diagnostic;
 pub(crate) mod configured_root;
@@ -15,7 +16,8 @@ mod file_matching;
 pub mod filesystem_dispatch;
 mod finding;
 mod github_actions_host;
-mod graph_source_prerequisites;
+#[doc(hidden)]
+pub mod graph_source_prerequisites;
 #[doc(hidden)]
 pub mod host;
 mod ids;
@@ -54,7 +56,8 @@ mod sql_glob_rules;
 mod standalone_migration;
 #[doc(hidden)]
 pub mod suppression;
-pub(crate) mod target_roots;
+#[doc(hidden)]
+pub mod target_roots;
 mod target_warnings;
 mod validate_options;
 mod variant_findings;

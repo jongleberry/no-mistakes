@@ -43,7 +43,8 @@ pub fn filter_rule_files(
         .collect())
 }
 
-pub(crate) struct RulePathFilter(kernel::RulePathFilter);
+#[doc(hidden)]
+pub struct RulePathFilter(kernel::RulePathFilter);
 
 enum FilterMode {
     Files,
@@ -52,7 +53,8 @@ enum FilterMode {
 }
 
 impl RulePathFilter {
-    pub(crate) fn new(root: &Path, config: &NoMistakesConfig, rule: &RuleDef) -> Result<Self> {
+    #[doc(hidden)]
+    pub fn new(root: &Path, config: &NoMistakesConfig, rule: &RuleDef) -> Result<Self> {
         let mut inferred_roots = crate::codebase::config::InferredRoots::default();
         Self::new_with_inferred(root, config, rule, &mut inferred_roots)
     }
@@ -171,7 +173,8 @@ impl RulePathFilter {
         }
     }
 
-    pub(crate) fn is_match(&self, path: &Path) -> bool {
+    #[doc(hidden)]
+    pub fn is_match(&self, path: &Path) -> bool {
         self.0.is_match(path)
     }
 

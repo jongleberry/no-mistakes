@@ -11,9 +11,10 @@ pub(crate) mod integration {
                 .any(|app| !app.route_coverage_sources.is_empty())
     }
 }
+#[doc(hidden)]
+pub use no_mistakes_playwright::facts::test_patterns;
 pub(crate) use no_mistakes_playwright::facts::{
-    occurrence, paths, selectors, static_exports, test_file_occurrences, test_files, test_patterns,
-    text,
+    occurrence, paths, selectors, static_exports, test_file_occurrences, test_files, text,
 };
 mod settings;
 

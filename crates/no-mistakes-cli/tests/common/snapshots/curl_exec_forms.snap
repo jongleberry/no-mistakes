@@ -117,6 +117,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "github-actions-download-integrity",
           "sourceLine": "curl -d x https://example.com/ticks",
           "target": "redirects"
+        },
+        {
+          "file": ".github/workflows/branches.yml",
+          "line": 64,
+          "message": ".github/workflows/branches.yml:64: job `redirects` step 14 may save the curl response from `https://example.com/star` because an earlier command may redirect stdout. Use a literal command name or make the response destination explicit so the integrity check can determine whether the bytes are saved.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://example.com/star",
+          "target": "redirects"
+        },
+        {
+          "file": ".github/workflows/branches.yml",
+          "line": 68,
+          "message": ".github/workflows/branches.yml:68: job `redirects` step 15 may save the curl response from `https://example.com/special` because an earlier command may redirect stdout. Use a literal command name or make the response destination explicit so the integrity check can determine whether the bytes are saved.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://example.com/special",
+          "target": "redirects"
         }
       ],
       "codebase": [],
@@ -796,6 +812,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/branches.yml:60: job `redirects` step 13 may save the curl response from `https://example.com/ticks` because an earlier command may redirect stdout. Use a literal command name or make the response destination explicit so the integrity check can determine whether the bytes are saved.",
           "rule": "github-actions-download-integrity",
           "sourceLine": "curl -d x https://example.com/ticks",
+          "target": "redirects"
+        },
+        {
+          "file": ".github/workflows/branches.yml",
+          "line": 64,
+          "message": ".github/workflows/branches.yml:64: job `redirects` step 14 may save the curl response from `https://example.com/star` because an earlier command may redirect stdout. Use a literal command name or make the response destination explicit so the integrity check can determine whether the bytes are saved.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://example.com/star",
+          "target": "redirects"
+        },
+        {
+          "file": ".github/workflows/branches.yml",
+          "line": 68,
+          "message": ".github/workflows/branches.yml:68: job `redirects` step 15 may save the curl response from `https://example.com/special` because an earlier command may redirect stdout. Use a literal command name or make the response destination explicit so the integrity check can determine whether the bytes are saved.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://example.com/special",
           "target": "redirects"
         },
         {

@@ -37,7 +37,8 @@ the body or chain ends.
 An unquoted parameter in `exec $cmd >out` can disappear, leaving a redirect
 in the current shell. Adjacent parameters in `exec $a$b >out` and an empty
 command substitution in `exec $(printf '') >out` can do the same. The rule
-treats those destinations as uncertain. Quoting
+treats those destinations as uncertain. Unquoted `$*`, `$@` and `$!` can
+also disappear, including next to another expansion. Quoting
 `"$cmd"` keeps the argument even when it is empty. A download still needs
 verification in either case.
 

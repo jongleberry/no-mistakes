@@ -80,6 +80,10 @@ impl Scan<'_> {
         if ch == '$' {
             if let Some(reference) = reference {
                 self.word_parameter_expansions.push(reference);
+            } else if self.quoting.is_none()
+                && matches!(self.chars.get(self.index + 1), Some('*' | '@' | '!'))
+            {
+                self.word_quotes.substitution_bytes += 2;
             }
         }
         if self.quoting.is_none() {

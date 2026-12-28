@@ -444,6 +444,6 @@ fn curl_exec_send_scope_depends_on_stdout_but_downloads_do_not() {
     lines.sort_unstable();
     assert_eq!(
         lines,
-        [8, 16, 20, 24, 27, 28, 32, 35, 36, 40, 48, 52, 56, 60]
+        [8, 16, 20, 24, 27, 28, 32, 35, 36, 40, 48, 52, 56, 60, 64, 68]
     );
 }

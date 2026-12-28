@@ -58,3 +58,11 @@ jobs:
         run: |
           exec `printf ''` >out
           curl -d x https://example.com/ticks
+      - shell: bash
+        run: |
+          exec $* >out
+          curl -d x https://example.com/star
+      - shell: bash
+        run: |
+          exec $a$@ $! >out
+          curl -d x https://example.com/special

@@ -129,6 +129,8 @@ fn decode_expansion(
     word.text.push_str(raw);
     if simple || braced || quoting == Some('"') {
         word.parameter_expansions.push((at, raw.len()));
+    } else if matches!(raw, "$*" | "$@" | "$!") {
+        word.quotes.substitution_bytes += raw.len();
     }
     word.quotes.expansion(quoting);
     if quoting.is_none() {

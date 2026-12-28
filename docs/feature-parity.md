@@ -946,7 +946,7 @@ Python plans follow literal module names in dynamic imports and mock targets.
 A change to a patched module can select tests that never import it directly.
 Python plans follow pytest-mock and `monkeypatch` through helper parameters,
 fixture returns and yields inside control flow, and attributes stored by
-autouse fixtures before teardown. Class fixtures and inherited fixtures
+fixtures that run automatically before teardown. Class fixtures and inherited fixtures
 take precedence over module and ancestor `conftest.py` fixtures. A saved patch method
 keeps its receiver until the alias is reassigned. Dictionary patches through
 a local re-export of `patch` also count. Computed targets produce a warning,

@@ -16,7 +16,7 @@ pub(in crate::codebase::lang_frontends::python) use mounts::mount;
 pub(crate) struct Urls {
     published: bool,
     pub(crate) routes: Vec<NativeRouteFact>,
-    includes: Vec<(String, String, usize)>,
+    includes: Vec<(Option<String>, String, usize)>,
     live: Vec<(String, usize, usize)>,
     gaps: Vec<(usize, String)>,
 }
@@ -121,16 +121,15 @@ impl Reader<'_> {
 
     fn path(&mut self, call: &ExprCall, prefix: &str) -> Option<()> {
         let args = &call.arguments.args;
-        let raw = literal(args.first()?)?;
+        let raw = literal(args.first()?);
         let segment = match name(&call.func)? {
             "path" => raw,
-            "re_path" => simple(raw.strip_prefix('^')?.strip_suffix('$')?)?,
+            "re_path" => raw.and_then(|s| simple(s.strip_prefix('^')?.strip_suffix('$')?)),
             _ => return None,
         };
-        if segment.split('/').any(lists::unsupported_segment) {
-            return None;
-        }
-        let path = format!("{prefix}{segment}");
+        let path = segment
+            .filter(|s| !s.split('/').any(lists::unsupported_segment))
+            .map(|s| format!("{prefix}{s}"));
         let handler = args.get(1)?;
         if let Expr::Call(include) = handler {
             if name(&include.func) == Some("include") {
@@ -146,13 +145,16 @@ impl Reader<'_> {
                     self.result
                         .includes
                         .push((path, module.into(), self.line(call)));
-                } else if !self.hold(target, &path) {
-                    self.patterns(target, &path);
+                } else {
+                    let path = path?;
+                    if !self.hold(target, &path) {
+                        self.patterns(target, &path);
+                    }
                 }
                 return Some(());
             }
         }
-        self.route(call, path, handler);
+        self.route(call, path?, handler);
         Some(())
     }
 

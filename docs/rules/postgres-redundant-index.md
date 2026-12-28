@@ -30,6 +30,14 @@ a backward scan can reverse the direction and NULL placement together.
 Two unique indexes are both retained because either may enforce a constraint
 or support a foreign key.
 
+Expression indexes can serve different searches even when the expressions
+look identical. For example, `LOWER(username) text_pattern_ops` supports
+prefix searches that the default operator class may miss. The rule leaves
+that pair alone. In both SQL and catalog mode, it checks the operator class,
+sort direction and NULL placement of every key, including any plain columns
+beside an expression. Two otherwise matching indexes on `LOWER(username)`
+still require review because the function bindings may differ.
+
 Table, schema, column and index names compare the way PostgreSQL reads them: a
 quoted name as written, an unquoted name in lower case. `ON "Kept"` and
 `ON Kept` are different tables; `ON Folded` and `ON folded` are one. The same

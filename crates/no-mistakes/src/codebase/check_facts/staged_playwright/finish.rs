@@ -81,6 +81,7 @@ pub(super) fn finish_map(input: FinishMapInput) -> CheckFactMap {
         } else {
             plan.collected_ts_plan()
         },
+        bun_configs: Arc::default(),
         integration_runner_configs,
         playwright_source_files,
         playwright_test_files_by_project,

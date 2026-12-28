@@ -304,8 +304,16 @@ fn dead_exports_keeps_python_assignments_uncertain() {
     assert_eq!(json(&constant)["results"][0]["uncertain"], true);
     assert_eq!(json(&constant)["anyDead"], false);
     let function = query("make_connection");
-    assert_eq!(function.status.code(), Some(1), "{function:?}");
-    assert_eq!(json(&function)["anyDead"], true);
+    // test_broken.py could contain a caller. Its parse failure is part of the answer.
+    assert_eq!(function.status.code(), Some(0), "{function:?}");
+    let report = json(&function);
+    assert_eq!(report["partial"], true);
+    assert_eq!(
+        report["incompleteFiles"][0]["file"],
+        "ink/other/test_broken.py"
+    );
+    assert_eq!(report["results"][0]["uncertain"], true);
+    assert_eq!(report["anyDead"], false);
 }
 
 #[test]

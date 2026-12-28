@@ -32,6 +32,14 @@ fn collect_query(
     if let Some(with) = &query.with {
         // A CTE can shadow a catalog table, so its name proves nothing about uniqueness.
         pinned::forget_shadowed(&mut inserts[first..], with);
+        if let SetExpr::Insert(Statement::Insert(insert)) = query.body.as_ref() {
+            let source = insert.source.as_deref().filter(|q| q.with.is_none());
+            if matches!(insert.on, Some(OnInsert::OnConflict(_))) {
+                if let (Some(source), Some(fact)) = (source, inserts[first..].last_mut()) {
+                    pinned::prove(source, with, binds, &mut fact.source);
+                }
+            }
+        }
     }
     Ok(())
 }
@@ -68,6 +76,12 @@ fn collect_insert(
     let raw = raw
         .next()
         .ok_or_else(|| anyhow::anyhow!("missing ON CONFLICT target"))?;
-    inserts.push(analyze_insert(insert, raw.target, binds)?);
+    let mut fact = analyze_insert(insert, raw.target, binds)?;
+    if let Some(source) = insert.source.as_deref() {
+        if let Some(with) = &source.with {
+            pinned::prove(source, with, binds, &mut fact.source);
+        }
+    }
+    inserts.push(fact);
     Ok(())
 }

@@ -22,15 +22,42 @@ can still resolve a static local or imported helper omitted by the filter.
 Configured route roots and mounts continue to define server-route definitions.
 Configured Python, Go, Rust, Rails, PHP, Java, Kotlin, Elixir, and .NET client
 root-relative literals and literal HTTP(S) URLs on loopback hosts appear as
-`client-call` edges to the matching route pattern. Computed URLs and URLs
-on other hosts produce no edge. Test files are excluded the same way as
-other client sources.
+`client-call` edges to the matching route pattern. URLs on other hosts produce no edge.
+Python f-strings and calls on recognized Python client objects also appear
+in test files. Direct module literals keep the normal test exclusions.
+Use a fixed path prefix such as `f"/users/{uid}"`. An opaque f-string such
+as `f"{base}/{path}"` produces a `python-http-unresolved` warning.
+On an unverified receiver only URL-like f-strings warn. A leading slash,
+a scheme with `://` or a leading interpolation followed by a slash qualifies.
+Plain string literals on these receivers stay quiet. Keep each interpolation
+in its own path segment to avoid an unresolved warning.
+For an imported client, helper result or fixture parameter, make the constructor
+visible in the caller to prove the receiver. Use a literal loopback HTTPX
+`base_url` to retain its path prefix. An absolute URL overrides the base.
+A port can vary, as in `f"http://localhost:{port}/users/{uid}"`.
 Client calls can omit a `:name?` segment in a route pattern. The edge
 points to the same normalized route node whether the parameter is supplied or
 omitted.
 
 Node API: `serverRouteEdges(options)`.
 
-For a top-level `app.use("/market", require("./goods"))`, check that the
-child assigns its router directly to `module.exports`. Inspect the warnings
-from `server routes` if the mount cannot be resolved.
+For a top-level `app.use("/market", auth, require("./goods"), require("./tools"))`,
+check that each router module assigns its router directly to `module.exports`.
+A separate middleware module can export a function that calls `next()`.
+For `Cannot resolve CommonJS router export`, check for a wrapper that passes
+the request and response to an imported or unknown handler. Follow factory
+calls, properties and conditional choices back to their imports or `require`
+calls. Trace local helpers too, including `(...args) => router(...args)`.
+Each identifiable child keeps the warning under `--filter`, including a
+router re-exported through a variable. When no child can be identified,
+filtered queries keep the warning too. Check methods on factory results,
+including awaited results, and trace renamed context fields and defaults
+that can carry the request or response.
+Mount the router module directly to make the prefix visible.
+For `Cannot resolve CommonJS mount source`, pass a literal local module
+path to `require`, including when it follows middleware.
+Both routers inherit the first argument. A local function passed first as
+middleware adds no prefix. Use `server routes --filter goods.js` to check
+one child, including same-file ancestors mounted by name. If the parent reports
+`Cannot resolve CommonJS mount prefix`, check the runtime prefix before
+using the local path. Use a literal or a constant string for a static path.

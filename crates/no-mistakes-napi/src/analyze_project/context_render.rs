@@ -20,29 +20,37 @@ fn render_server_report(
             let files = crate::options::project_roots(options);
             let files = report.resolve_roots(root, &files)?;
             let routes = report.routes_named(&files);
-            Ok(json_raw(&routes))
+            Ok(json_raw(&crate::project::RouteView::routes(
+                options, report, routes,
+            )))
         }
         "serverRouteEdges" => {
             let roots = crate::options::project_roots(options);
             let indexed = indexed.expect("typed server traversal is prepared");
             let depth = no_mistakes::cli::root_scoped_edge_depth(&roots, options.depth);
             let roots = indexed.resolve_roots(root, &roots)?;
-            Ok(json_raw(&indexed.edge_view(&roots, depth)))
+            let edges = indexed.edge_view(&roots, depth);
+            Ok(json_raw(&crate::project::RouteView::edges(
+                options, report, edges,
+            )))
         }
         "serverRouteRelated" => {
             let roots = crate::options::project_roots(options);
             if roots.is_empty() {
                 bail!("files or roots must contain at least one entry");
             }
-            let direction =
-                crate::options::parse_server_direction(options.direction.as_deref())?;
+            let direction = crate::options::parse_server_direction(options.direction.as_deref())?;
             let indexed = indexed.expect("typed server traversal is prepared");
             let roots = indexed.resolve_roots(root, &roots)?;
-            Ok(json_raw(&indexed.related(&roots, direction)))
+            let edges = indexed.related(&roots, direction);
+            Ok(json_raw(&crate::project::RouteView::edges(
+                options, report, edges,
+            )))
         }
         "serverContracts" => {
-            let contracts =
-                no_mistakes::server_routes::analyze_contracts_with_prepared(prepared, report, filters)?;
+            let contracts = no_mistakes::server_routes::analyze_contracts_with_prepared(
+                prepared, report, filters,
+            )?;
             Ok(json_raw(&contracts))
         }
         _ => bail!("unknown server report type: {report_type}"),

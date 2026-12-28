@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: crap
+    scope: repository
+    include: ["**/*.go"]
+    options:
+      scope: { kind: file, paths: ["nested/util.go", "nested/inner/score.go"] }
+      max: 3
+      unknownCoverage: complexity
+      lcovFiles: [profile.out]

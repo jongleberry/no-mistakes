@@ -60,7 +60,7 @@ impl Exits<'_> {
             } else {
                 modules
             };
-            if let Some(Some(module)) = bindings.get(&read.local) {
+            if let Some(module) = provider(bindings.get(&read.local).and_then(Option::as_ref)) {
                 file.record(
                     (module.clone() + &read.suffix, read.name.clone()),
                     read.offset,

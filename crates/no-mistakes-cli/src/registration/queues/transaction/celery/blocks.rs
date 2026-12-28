@@ -36,7 +36,7 @@ impl Walker<'_, '_> {
     pub(super) fn visit_binding_stmt(&mut self, stmt: &Stmt, scope: &mut Scope, in_tx: TxState) {
         match stmt {
             Stmt::Assign(node) => {
-                let bound = b::resolve_expr(&node.value, scope);
+                let bound = assignment_value(&node.value, scope);
                 if node
                     .targets
                     .iter()
@@ -53,7 +53,7 @@ impl Walker<'_, '_> {
             }
             Stmt::AnnAssign(node) => {
                 let bound = node.value.as_ref().and_then(|val| {
-                    let b = b::resolve_expr(val, scope);
+                    let b = assignment_value(val, scope);
                     self.eval_expr(val, scope, in_tx, false);
                     b
                 });
@@ -155,5 +155,19 @@ impl Flow<b::Binding, TxState> for Walker<'_, '_> {
     }
     fn collecting(&mut self) -> &mut bool {
         &mut self.collect_only
+    }
+}
+
+// Keep positive proof only for values whose iteration creates a fresh
+// cursor. A shadowed range can return an arbitrary iterator.
+fn assignment_value(value: &Expr, scope: &Scope) -> Option<b::Binding> {
+    match value {
+        Expr::List(_) | Expr::Tuple(_) | Expr::Set(_) | Expr::Dict(_) | Expr::StringLiteral(_) => {
+            Some(b::Binding::Reiterable)
+        }
+        Expr::Call(c) if matches!(c.func.as_ref(), Expr::Name(n) if n.id.as_str() == "range" && !scope.contains_key("range")) => {
+            Some(b::Binding::Reiterable)
+        }
+        _ => b::resolve_expr(value, scope),
     }
 }

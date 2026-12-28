@@ -2,6 +2,11 @@
 
 <!-- cspell:ignore dbmate backout -->
 
+When replay proves a column already exists, `ADD COLUMN IF NOT EXISTS`
+adds no foreign key, index, check or default. Existing foreign keys and
+separate `ADD CONSTRAINT` clauses in the same statement still need coverage.
+If column presence is unknown, the rule still checks the declared foreign key.
+
 Migration replay skips rollback SQL until the next Up marker or the end of
 the file. It recognizes Goose (`-- +goose Down`), dbmate (`-- migrate:down`),
 sql-migrate (`-- +migrate Down`) and node-pg-migrate (`-- down migration`).

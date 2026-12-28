@@ -181,7 +181,7 @@ fn explicit_inputs(
             );
         }
     } else if rule.rule == vitest_default_excludes::RULE_ID {
-        let options: no_mistakes_rules_testing::vitest_default_excludes::Options =
+        let options: no_mistakes_testing_engine::vitest_default_excludes::Options =
             rule.try_rule_options()?;
         if let Some(path) = options
             .config

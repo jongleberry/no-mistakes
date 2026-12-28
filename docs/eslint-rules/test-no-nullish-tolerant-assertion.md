@@ -13,6 +13,9 @@ when ready.
 
 This rule is opt-in and disabled by default in both presets.
 
+The rule also checks `expect` from `bun:test`. For example, `expect(x === undefined ||
+typeof x === "object").toBe(true)` can pass when the result is missing.
+
 ## Disallowed
 
 ```ts

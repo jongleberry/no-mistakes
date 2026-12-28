@@ -149,11 +149,11 @@ impl ScopeVisitor<'_> {
         if let Some(receiver) = executor_receiver(init, &self.executor_options.executor_names)
             .filter(|receiver| self.detached_query_receiver(receiver))
         {
-            self.note_query_capture_with_certainty(
-                name,
-                receiver,
-                constant && self.detached_receiver_proven(receiver),
-            );
+            let trusted = constant && self.detached_receiver_proven(receiver);
+            let immutable = trusted
+                && self.executor_options.preserve_sql_receiver_identity
+                && self.proven_parameter(receiver);
+            self.capture_executor(name, self.receiver_origins(receiver), trusted, immutable);
             return;
         }
         let Expression::CallExpression(call) = unwrap_ts_wrappers(init) else {

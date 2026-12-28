@@ -1,0 +1,19 @@
+[
+  {
+    "ruleId": "no-mistakes/test-no-unfailable-assertion",
+    "severity": 2,
+    "message": "[advisory] Testing Library 'getByText' already throws when nothing matches. Assert on visible content, attributes, or state instead.",
+    "line": 4,
+    "column": 1,
+    "messageId": "throwing-query",
+    "endLine": 4,
+    "endColumn": 47,
+    "fix": {
+      "range": [
+        85,
+        131
+      ],
+      "text": "screen.getByText(\"Save\")"
+    }
+  }
+]

@@ -75,10 +75,10 @@ impl<'ast> Collector<'_, 'ast> {
                     }
             }
             AstKind::ObjectExpression(obj) => {
-                let safety = self.read_constants.fn_cache.object_expr_safety(obj);
-                safety.safe_wrapper
-                    && (!matches!(grandparent, Some(AstKind::SpreadElement(_)))
-                        || safety.plain_literal)
+                self.read_constants
+                    .fn_cache
+                    .object_expr_safety(obj)
+                    .safe_wrapper
             }
             AstKind::ArrayExpression(_) => true,
             _ => false,

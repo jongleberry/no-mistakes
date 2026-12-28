@@ -149,7 +149,7 @@ pub(super) fn materialize_project(
         any_folder: Default::default(),
         matcher_warnings: compiler.warnings,
         runtime_aliases: if options.mapper_unread || mapper_count != module_name_mapper.len() {
-            no_mistakes_rules_testing::vitest_project_merge::RuntimeAliases::Unknown
+            no_mistakes_testing_engine::vitest_project_merge::RuntimeAliases::Unknown
         } else {
             Default::default()
         },

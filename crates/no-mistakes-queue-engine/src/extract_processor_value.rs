@@ -56,11 +56,11 @@ fn local_job(
     let mut symbol = referenced_symbol(visitor, id)?;
     // Only const aliases can extend the chain. A terminal let or var may
     // supply an existing finding, but a new guard must have a stable value.
-    for _ in 0..=visitor.processor_consts.len() {
+    for _ in 0..=visitor.processor_consts.values.len() {
         if guard && visitor.scoping?.symbol_is_mutated(symbol) {
             return None;
         }
-        match visitor.processor_consts.get(&symbol) {
+        match visitor.processor_consts.values.get(&symbol) {
             Some(Expression::Identifier(next)) => {
                 symbol = referenced_symbol(visitor, next)?;
             }

@@ -461,3 +461,12 @@ fn assertion_assignment_still_visits_the_computed_target() {
     assert_eq!(locks, [(15, "for-share")]);
     assert!(report.unanalyzed.is_empty());
 }
+
+#[test]
+fn escaped_options_keep_declared_executors_until_reassigned() {
+    let report = run(&options(&fixture("escaped-options"), ".no-mistakes.yml")).unwrap();
+    insta::assert_snapshot!(
+        "escaped_options",
+        serde_json::to_string_pretty(&report).unwrap()
+    );
+}

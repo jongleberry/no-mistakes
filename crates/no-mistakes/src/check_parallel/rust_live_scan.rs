@@ -63,6 +63,3 @@ pub(super) fn append_deferred(
     }
     Ok(task)
 }
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod tests;

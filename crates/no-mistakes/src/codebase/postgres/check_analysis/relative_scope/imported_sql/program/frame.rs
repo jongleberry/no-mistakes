@@ -44,11 +44,8 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Callees for Frame<'_, '_, '_, R> 
             return Callee::Failed;
         }
         let resolved;
-        let args = if args.iter().any(has_imported) {
-            resolved = args
-                .iter()
-                .map(|arg| self.resolve_imported(arg))
-                .collect::<Vec<_>>();
+        let args = if args.iter().any(SiteArg::has_imported) {
+            resolved = SiteArg::resolve_imports(args, |name| self.settle_import(name));
             &resolved
         } else {
             args
@@ -172,15 +169,3 @@ pub(super) fn embedded<'a, R>(
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 #[path = "frame_tests.rs"]
 mod tests;
-
-/// Whether the argument names an import whose export the completion must read.
-pub(super) fn has_imported(arg: &SiteArg) -> bool {
-    match arg {
-        SiteArg::Imported(_) => true,
-        SiteArg::Object(props) | SiteArg::OpenObject(props) => {
-            props.iter().any(|(_, value)| has_imported(value))
-        }
-        SiteArg::Array(items) => items.iter().any(has_imported),
-        _ => false,
-    }
-}

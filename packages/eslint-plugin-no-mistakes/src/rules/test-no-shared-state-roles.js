@@ -12,7 +12,7 @@ function createRoles({ context, isSuite, named, namespaces, testAliases, testCal
     if (kind && kind !== "per-test") return "hook";
     if (kind) return /\bafter/.test(context.sourceCode.getText(call.callee)) ? "after" : "before";
     if (isSuite(call)) return "suite";
-    return isTestCall(call, testCalleeNames, namespaces) ? "test" : null;
+    return isTestCall(call, testCalleeNames, namespaces, context) ? "test" : null;
   }
 
   function registrations(fn) {

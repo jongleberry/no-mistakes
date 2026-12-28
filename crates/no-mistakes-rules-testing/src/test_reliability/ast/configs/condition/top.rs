@@ -154,7 +154,7 @@ impl<'ast> Collector<'_, 'ast> {
         }
     }
 
-    pub(super) fn is_immutable_symbol(&self, symbol: SymbolId) -> bool {
+    pub(in super::super) fn is_immutable_symbol(&self, symbol: SymbolId) -> bool {
         self.read_constants.cached_immutable(symbol, || {
             let scope = self.bindings.semantic.scoping();
             let decl = self

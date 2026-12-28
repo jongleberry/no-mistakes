@@ -45,6 +45,9 @@ pub(super) fn decide<'a>(
     for &facts in files {
         let file = relative_slash_path(root, &facts.path);
         for fk in &facts.foreign_keys {
+            if history.skipped_addition(&file, fk) {
+                continue;
+            }
             let Some(column) = fk.column_names.first() else {
                 continue;
             };
@@ -94,10 +97,9 @@ fn live<'a>(
                 .all(|(a, b)| same_name(a, b))
     };
     let siblings = || {
-        facts
-            .foreign_keys
-            .iter()
-            .filter(|other| other.replay_line == fk.replay_line)
+        facts.foreign_keys.iter().filter(|other| {
+            other.replay_line == fk.replay_line && !history.skipped_addition(file, other)
+        })
     };
     history.fate(
         &Statement::of_keys(file, fk.replay_line, siblings().count()),

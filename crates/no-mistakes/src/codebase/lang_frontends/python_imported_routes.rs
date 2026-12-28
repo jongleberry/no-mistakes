@@ -1,7 +1,24 @@
+const FACTORY: &str = "<factory-result>";
+
+enum Receiver {
+    Verified,
+    Factory,
+}
+
+impl Names {
+    fn route_alias(&self, name: &str) -> Option<&str> {
+        if self.factories.contains(name) {
+            Some(FACTORY)
+        } else {
+            self.aliases.get(name).map(String::as_str)
+        }
+    }
+}
+
 struct Router {
     receiver: String,
     guards: StarGuard,
-    literal_path: bool,
+    warn_unverified: bool,
 }
 
 fn local_router(receiver: &str) -> bool {
@@ -19,7 +36,7 @@ fn imported_router<'a>(
     modules: &'a Modules,
     mut source: &'a Path,
     router: &'a Router,
-) -> Option<()> {
+) -> Option<Receiver> {
     let mut receiver = router.receiver.as_str();
     let mut guards = router.guards.as_slice();
     let mut seen = BTreeSet::new();
@@ -30,7 +47,7 @@ fn imported_router<'a>(
                     return None;
                 }
                 source = provider;
-                receiver = scope.aliases.get(local)?;
+                receiver = scope.route_alias(local)?;
                 guards = scope
                     .alias_guards
                     .get(local)
@@ -40,19 +57,18 @@ fn imported_router<'a>(
             }
         }
         if local_router(receiver) {
-            return Some(());
+            return Some(Receiver::Verified);
+        }
+        if receiver == FACTORY {
+            return Some(Receiver::Factory);
         }
         let (module, object) = receiver.rsplit_once('.')?;
         let provider = imported_file(facts, modules, names, source, module)?;
         if !seen.insert((provider, object)) {
             return None;
         }
-        let scope = names.get(provider)?;
-        let start = scope.bound.get(object).copied().unwrap_or_default();
-        let (owner, visible) =
-            star_alias(modules, names, provider, object, scope.stars.get(start..)?)?
-                .unwrap_or((provider, scope));
-        receiver = visible.aliases.get(object)?;
+        let (owner, visible) = visible_provider(modules, names, provider, object)?;
+        receiver = visible.route_alias(object)?;
         guards = visible
             .alias_guards
             .get(object)
@@ -71,7 +87,7 @@ fn link_routes(
     gaps: &mut Vec<(PathBuf, String)>,
 ) {
     for (router, line, handler) in &scope.unreadable_paths {
-        if imported_router(facts, names, modules, source, router).is_some() {
+        if let Some(Receiver::Verified) = imported_router(facts, names, modules, source, router) {
             gaps.push((source.to_owned(), format!(
                 "Cannot resolve the HTTP decorator path for {handler} on line {line}. HTTP callers may be missing. Use a same-file string constant or run package tests."
             )));
@@ -83,9 +99,10 @@ fn link_routes(
     let mut routes = Vec::new();
     let mut unresolved = BTreeMap::new();
     for (receiver, route) in &scope.imported_routes {
-        if imported_router(facts, names, modules, source, receiver).is_some() {
+        let resolved = imported_router(facts, names, modules, source, receiver);
+        if matches!(resolved, Some(Receiver::Verified)) {
             routes.push(route.clone());
-        } else if receiver.literal_path {
+        } else if receiver.warn_unverified || matches!(resolved, Some(Receiver::Factory)) {
             unresolved.insert(route.line, &route.handler);
         }
     }

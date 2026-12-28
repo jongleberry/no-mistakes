@@ -73,6 +73,9 @@ pub struct SchemaState {
     type_lookup_step: Option<usize>,
     /// Slash-normalized migration paths in the exact `sort_sql_files` order replayed.
     pub migration_order: Vec<String>,
+    /// Proven no-ops keyed by file, statement and ADD COLUMN ordinal.
+    #[serde(skip)]
+    pub skipped_additions: BTreeMap<String, BTreeSet<(usize, usize)>>,
     /// Final search path after replay.
     pub search_path: Vec<String>,
     #[serde(skip)]

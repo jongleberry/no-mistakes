@@ -38,7 +38,7 @@ one row because tied rows can all be returned. The rule accepts only these shape
   A `WHERE` clause never changes this. A set-returning function such as
   `unnest` or `generate_series` can expand it, so it is not single-row;
 - a `SELECT` from one plain table, or several plain tables combined only with `JOIN` /
-  `INNER JOIN ... ON`, `CROSS JOIN`, or comma joins (no outer join, `USING`, CTE shadowing,
+  `INNER JOIN ... ON`, `CROSS JOIN`, or comma joins (no outer join, `USING`,
   column-list alias, `GROUPING SETS`/`CUBE`/`ROLLUP`, or table function), where top-level
   `AND` equalities in `WHERE` or inner-join `ON` pin every column of one catalog unique key
   (valid, ready, live, immediate, non-partial) on every table — either directly to a literal or
@@ -49,6 +49,21 @@ one row because tied rows can all be returned. The rule accepts only these shape
   `FROM ONLY`; declaratively partitioned parents (`PARTITION BY`) keep their key proofs, and
   catalogs that omit descendant metadata (`hasDescendants` absent, as in `--coverage ordering`)
   stay silent under the existing `Ordering` contract;
+- a nonrecursive CTE or chain of CTEs, including materialized reads and inner or cross
+  joins of bounded inputs. Each read needs its own proof. A CTE cannot borrow a key
+  from a table of the same name. A singleton `IN` fixes a key only when its item
+  is a literal or a parameter written in SQL, such as `IN ('a')` or `IN ($1)`.
+  A recovered interpolation like `IN (${ids})` can expand to multiple items.
+  A cast on a bound value can fix a key. `= ANY($1)`, a cast on the key, and `IS NOT DISTINCT FROM` on a
+  nullable unique column do not establish the bound;
+- `INSERT ... RETURNING` fed by one `VALUES` row or a bounded query, and
+  `UPDATE` or `DELETE ... RETURNING` with a complete target key fixed in `WHERE`.
+  Qualify target columns when using `FROM` or `USING`. A key equated to a varying
+  input column can identify many targets;
+- a narrow `UNION ALL` of two bounded reads when the first requires a non-null
+  column of a materialized one-row CTE and the second reads an update that
+  requires an inserted row from `SELECT ... WHERE EXISTS` testing that same
+  column for null in the same CTE. Two one-row branches alone can emit two rows;
 - a literal `LIMIT 0`/`LIMIT 1`, `FETCH FIRST [1] ROW ONLY`, or
   `FETCH FIRST 0 ROWS WITH TIES` (which returns no rows).
 

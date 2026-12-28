@@ -139,15 +139,28 @@ impl TestRuntimeCalls {
         &'a self,
         graph: &'a DepGraph,
     ) -> impl Iterator<Item = &'a ResolvedCallSite> + Clone {
+        self.effective_sites_with_base(graph).map(|(_, site)| site)
+    }
+
+    /// Only unchanged occurrences have a usable base index. Runtime callbacks
+    /// can replace one site with zero or more sites with different callers.
+    #[doc(hidden)]
+    pub fn effective_sites_with_base<'a>(
+        &'a self,
+        graph: &'a DepGraph,
+    ) -> impl Iterator<Item = (Option<usize>, &'a ResolvedCallSite)> + Clone {
         graph
             .resolved_call_sites
             .iter()
             .enumerate()
             .flat_map(move |(i, site)| {
-                self.sites
-                    .get(&i)
+                let replacement = self.sites.get(&i);
+                let base = replacement.is_none().then_some(i);
+                replacement
                     .map(Vec::as_slice)
                     .unwrap_or_else(|| std::slice::from_ref(site))
+                    .iter()
+                    .map(move |effective| (base, effective))
             })
     }
 

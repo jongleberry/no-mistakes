@@ -11,9 +11,11 @@ mod reachable;
 mod registry;
 mod requires;
 mod rust;
+mod sources;
 mod subprocess;
 
 use anyhow::Result;
+use no_mistakes_core::codebase::dependencies::extract::InvocationKind;
 use no_mistakes_core::codebase::rules::call_policy::{expand_roots, site_source_node, SharedRoots};
 use no_mistakes_core::codebase::rules::rule_set::{
     LiveScanGraphRequest, TestNoLiveRepositoryScanRule,
@@ -71,6 +73,7 @@ fn check_with_graph(request: LiveScanGraphRequest<'_>) -> Result<AnalysisDiagnos
         let policy = config.effective_rule_analysis(application)?.unanalyzable;
         let selected = owned::setups::ConfiguredSetups::new(&root, vitest, &root_files);
         let mut callers = findings::CallerFindings::default();
+        let source_index = std::cell::OnceCell::new();
         for (setups, roots, root_files) in
             selected.groups(graph, &resolution, graph_files, roots, root_files)
         {
@@ -79,12 +82,21 @@ fn check_with_graph(request: LiveScanGraphRequest<'_>) -> Result<AnalysisDiagnos
             })?;
             setups.report_gaps(&scope.files, &mut diagnostics, policy);
             let filter = path_filter::RulePathFilter::new(&root, config, application)?;
+            let mut active = source_index
+                .get_or_init(|| {
+                    trace("test-no-live-repository-scan.source-index", || {
+                        sources::Index::new(graph.resolved_call_sites(), |file| {
+                            filter.is_match(file)
+                        })
+                    })
+                })
+                .active(&scope.sources);
             for (site, expr) in trace("test-no-live-repository-scan.registry", || {
                 registry::apply(
                     graph,
                     facts,
                     &mut scope,
-                    &filter,
+                    &mut active,
                     &options.enumerators,
                     &resolution,
                     graph_files,
@@ -94,19 +106,27 @@ fn check_with_graph(request: LiveScanGraphRequest<'_>) -> Result<AnalysisDiagnos
                     findings::unresolved_dispatch(&root, application, site, &expr),
                 );
             }
-            scope.links = std::sync::Arc::new(links::Links::collect(graph, &scope, facts));
+            scope.links = std::sync::Arc::new(links::Links::collect(graph, &active, facts));
             let reachable = &scope.sources;
             let fixture_dirs = options.fixture_dirs();
             let analyzers =
                 subprocess::Gate::new(&root, application, facts, &options, &fixture_dirs);
             let mut sites = requires::Sites::default();
             let owners = std::cell::OnceCell::new();
-            let selected = scope.calls.effective_sites(graph).filter(|site| {
-                site.invocation
-                    == no_mistakes_core::codebase::dependencies::extract::InvocationKind::Call
-                    && reachable.contains(&site_source_node(site))
-                    && filter.is_match(&site.file)
-            });
+            let selected =
+                scope
+                    .calls
+                    .effective_sites_with_base(graph)
+                    .filter_map(|(base, site)| {
+                        let include = match base {
+                            Some(index) => active.selected(index),
+                            None => {
+                                reachable.contains(&site_source_node(site))
+                                    && filter.is_match(&site.file)
+                            }
+                        };
+                        (include && site.invocation == InvocationKind::Call).then_some(site)
+                    });
             if !options.runtime_assets.is_empty() {
                 asset_paths.prepare(selected.clone(), facts, &options);
             }
@@ -117,6 +137,7 @@ fn check_with_graph(request: LiveScanGraphRequest<'_>) -> Result<AnalysisDiagnos
                 options: &options,
                 graph,
                 scope: &scope,
+                active: &active,
                 facts,
                 graph_files,
                 resolution: &resolution,

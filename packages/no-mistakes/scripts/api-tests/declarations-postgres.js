@@ -205,12 +205,3 @@ test("parsePostgresSql exposes named pure-source contracts and async batch overl
     /export type PostgresSqlProceduralOccurrenceKind =\n {2}\| "utility"\n {2}\| "controlFlow"\n {2}\| "dml"\n {2}\| "dynamicExecute"\n {2}\| "unknown";/,
   );
 });
-
-test("indexed predicates require a nonempty table list", () => {
-  const types = readFileSync(join(packageRoot, "postgres-indexed-predicates-types.d.ts"), "utf8");
-  const exports = readFileSync(join(packageRoot, "types.d.ts"), "utf8");
-  assert.match(types, /export interface PostgresIndexedPredicatesOptions/);
-  assert.match(types, /tables: \[string, \.\.\.string\[\]\];/);
-  assert.match(types, /schemaCatalogPath\?: string;/);
-  assert.match(exports, /export type \* from "\.\/postgres-indexed-predicates-types"/);
-});

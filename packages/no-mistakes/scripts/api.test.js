@@ -1,3 +1,4 @@
+require("./api-tests/declarations-indexed-predicates");
 require("./api-tests/declarations-enqueue-patterns");
 require("./api-tests/declarations-download-integrity");
 require("./api-tests/declarations-pnpm-release-age");

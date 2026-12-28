@@ -561,7 +561,12 @@ computed path, and a base other than a direct `import.meta.url` give no edge.
 const worker = new Worker(new URL("./resize.worker.ts", import.meta.url));
 ```
 
-A path that does not start with `./` or `../` names a file beside the module first.
+A literal `import.meta.resolve("./cli.mts")` also creates a `resource` edge.
+Changing the CLI selects a test that resolves its path, even through an imported
+helper. Only `./` and `../` specifiers name local files here. Bare package names
+and computed arguments give no local file edge.
+
+For `new URL`, a path that does not start with `./` or `../` names a file beside the module first.
 When there is none, the edge leads to the file behind a tsconfig alias, a `baseUrl`
 path or a workspace package, because bundlers also resolve such a path as a module.
 Unlike for an import, no extension and no index file is added. A path that none of

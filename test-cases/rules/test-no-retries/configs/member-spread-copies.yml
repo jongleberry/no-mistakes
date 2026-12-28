@@ -1,0 +1,13 @@
+tests:
+  vitest:
+    configs:
+      - write.config.mts
+      - inline.config.mts
+      - primitive.config.mts
+      - escape.config.mts
+      - imported.config.mts
+      - unknown.config.mts
+      - strings.config.mts
+rules:
+  - rule: test-no-retries
+    scope: repository

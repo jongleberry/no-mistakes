@@ -475,6 +475,25 @@ function selectDynamicScanTargets(repoRoot, byCrate, graph, candidateFiles) {
   return { targets: dirs, segments };
 }
 
+const TEST_FILE_PATH_RE = /(?:^|\/)(?:tests\.rs|.*_tests\.rs|tests\/)/;
+
+function isTestRustFile(repoRoot, filePath, cache) {
+  if (TEST_FILE_PATH_RE.test(filePath)) return true;
+  if (cache.has(filePath)) return cache.get(filePath);
+  let isTest = false;
+  try {
+    const content = fs.readFileSync(path.join(repoRoot, filePath), "utf8");
+    isTest =
+      /#\[\s*(?:cfg\s*\(\s*test\s*\)|(?:tokio::)?test\b)/.test(content) ||
+      /(?:test-cases|fixtures)\//.test(content) ||
+      /"(?:test-cases|fixtures)"/.test(content);
+  } catch {
+    isTest = true;
+  }
+  cache.set(filePath, isTest);
+  return isTest;
+}
+
 function attributeDynamicContainerChildren(index) {
   const { repoRoot, dynamicBases, exactOwners, prefixOwners, graph, expandReverseDeps } = index;
   const byCrate = collectDynamicCandidates(
@@ -508,8 +527,11 @@ function attributeDynamicContainerChildren(index) {
     },
   );
   const matches = stdout.trim() ? JSON.parse(stdout) : [];
+  const testFileCache = new Map();
   for (const match of matches) {
-    const member = memberForFile(match.file.replace(/\\/g, "/"), graph.members);
+    const filePath = match.file.replace(/\\/g, "/");
+    if (!isTestRustFile(repoRoot, filePath, testFileCache)) continue;
+    const member = memberForFile(filePath, graph.members);
     const segMap = member && byCrate.get(member.name);
     if (!segMap) continue;
     const val = unquoteRustString(match.text);

@@ -2,19 +2,30 @@ use super::super::Value;
 use crate::fx::FxHashSet;
 use crate::query_annotation::evaluate::ArgumentObjects;
 
-fn alternatives(value: Value, values: &mut Vec<Value>) {
+fn alternatives(before: &Value, after: &Value) -> Value {
+    let mut values = Vec::new();
+    let mut seen = FxHashSet::default();
+    collect(before, &mut values, &mut seen);
+    collect(after, &mut values, &mut seen);
+    Value::Possible(values.into())
+}
+
+fn collect(value: &Value, values: &mut Vec<Value>, seen: &mut FxHashSet<*const ()>) {
     match value {
         // Flatten both wrappers so a nested branch join stays a flat candidate
         // list. Possible carries the implicit unknown that prefix projection
         // already treats as an unsafe-or-unproven outcome.
         Value::Aggregate(children) | Value::Joined(children) | Value::Possible(children) => {
+            if !seen.insert(children.identity()) {
+                return;
+            }
             for child in children {
-                alternatives(child, values);
+                collect(child, values, seen);
             }
         }
         other => {
-            if !values.contains(&other) {
-                values.push(other);
+            if !values.contains(other) {
+                values.push(other.clone());
             }
         }
     }
@@ -62,16 +73,13 @@ fn join_objects<const OBSERVED: bool>(
                 }
                 for (before, after) in entry.get_mut().iter_mut().zip(after) {
                     if &*before != after {
-                        let mut values = Vec::new();
-                        alternatives(before.clone(), &mut values);
-                        alternatives(after.clone(), &mut values);
                         if OBSERVED {
                             copied_slots += 1;
                         }
                         // Differing dense slots are candidates, not an opaque
                         // aggregate. prefix() inspects Possible, so an
                         // unannotated arm stays a violation under ignore mode.
-                        *before = Value::Possible(values.into());
+                        *before = alternatives(before, after);
                     }
                 }
             }
@@ -110,11 +118,8 @@ pub(super) fn value(before: Value, after: Value) -> Value {
     if before == after {
         return before;
     }
-    let mut values = Vec::new();
-    alternatives(before, &mut values);
-    alternatives(after, &mut values);
     // Sparse slots use the same candidate join as dense argument vectors.
-    Value::Possible(values.into())
+    alternatives(&before, &after)
 }
 
 pub(super) fn shared_ids(

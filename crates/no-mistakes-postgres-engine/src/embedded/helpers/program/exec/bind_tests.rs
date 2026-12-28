@@ -55,7 +55,7 @@ fn only_an_object_can_be_destructured() {
         SiteArg::Null,
         lit("x"),
         fragment("x"),
-        SiteArg::Array(vec![]),
+        SiteArg::Array(vec![].into()),
     ] {
         fails(&p, "defaulted", &[value]);
     }

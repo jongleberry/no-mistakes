@@ -6,8 +6,12 @@ use std::cell::OnceCell;
 use std::collections::HashMap;
 use tree_sitter::Node;
 
+mod numbered;
+
+use numbered::LastRead;
+
 #[derive(Default)]
-pub(in crate::shell_commands) struct Reads(OnceCell<HashMap<String, usize>>);
+pub(in crate::shell_commands) struct Reads(OnceCell<HashMap<String, LastRead>>);
 
 fn path(word: &Word) -> &str {
     word.text().strip_prefix("./").unwrap_or(word.text())
@@ -19,6 +23,8 @@ impl Reads {
         source: &Text,
         root: Node<'_>,
         node: Node<'_>,
+        printer: &super::Printer,
+        args: &[Word],
     ) -> bool {
         let reused = |dest: &Word| {
             let name = path(dest);
@@ -31,7 +37,7 @@ impl Reads {
                     .0
                     .get_or_init(|| last_reads(source, root))
                     .get(name)
-                    .is_some_and(|offset| *offset > dest.offset)
+                    .is_some_and(|read| read.may_run(dest.offset, printer, args))
         };
         let mut current = node;
         // Follow the descriptor inherited from each enclosing scope. For
@@ -96,11 +102,13 @@ fn owns_redirect(scope: Node<'_>, command: Node<'_>) -> bool {
         .is_none_or(|last| command.start_byte() >= last.start_byte())
 }
 
-fn last_reads(source: &Text, root: Node<'_>) -> HashMap<String, usize> {
+fn last_reads(source: &Text, root: Node<'_>) -> HashMap<String, LastRead> {
     let mut reads = HashMap::new();
-    let mut record = |word: &Word| {
-        let offset = reads.entry(path(word).to_owned()).or_insert(0);
-        *offset = (*offset).max(word.offset);
+    let mut record = |word: &Word, numbered: bool| {
+        reads
+            .entry(path(word).to_owned())
+            .or_insert_with(LastRead::default)
+            .record(word.offset, numbered);
     };
     let mut pending = vec![root];
     while let Some(node) = pending.pop() {
@@ -112,9 +120,10 @@ fn last_reads(source: &Text, root: Node<'_>) -> HashMap<String, usize> {
                 let script = match head.base_name() {
                     name if super::is_shell(name) => super::super::nested::shell_file_operand(args)
                         .and_then(|index| args.get(index)),
-                    "cat" if pipes_to_shell(source, node) && !numbers_lines(args) => {
+                    "cat" if pipes_to_shell(source, node) => {
+                        let numbered = numbered::numbers_lines(args);
                         for arg in args.iter().filter(|arg| !arg.text().starts_with('-')) {
-                            record(arg);
+                            record(arg, numbered);
                         }
                         None
                     }
@@ -122,7 +131,7 @@ fn last_reads(source: &Text, root: Node<'_>) -> HashMap<String, usize> {
                     _ => Some(head),
                 };
                 if let Some(script) = script {
-                    record(script);
+                    record(script, false);
                 }
             }
         } else if node.kind() == "file_redirect"
@@ -138,24 +147,12 @@ fn last_reads(source: &Text, root: Node<'_>) -> HashMap<String, usize> {
                 .any(|child| child.kind() == "<")
         {
             if let Some(dest) = node.child_by_field_name("destination") {
-                record(&word::decode(source, dest));
+                record(&word::decode(source, dest), false);
             }
         }
         pending.extend(node.named_children(&mut node.walk()));
     }
     reads
-}
-
-// Numbered lines start with a line number instead of the saved command.
-fn numbers_lines(args: &[Word]) -> bool {
-    args.iter().take_while(|arg| arg.text() != "--").any(|arg| {
-        let flag = arg.text();
-        arg.literal
-            && (matches!(flag, "--number" | "--number-nonblank")
-                || flag
-                    .strip_prefix('-')
-                    .is_some_and(|s| !s.starts_with('-') && s.contains(['n', 'b'])))
-    })
 }
 
 // Only the next stage receives cat's output. A later shell or a shell

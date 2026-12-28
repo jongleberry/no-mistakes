@@ -10,7 +10,7 @@
 
 use super::super::expansion::take_expansion;
 use super::super::shell_syntax::unescape_quoted;
-use super::super::{command_at, next_substitution, parse, Dialect};
+use super::super::{command_at, next_substitution, parse, Dialect, Redirect};
 use super::Scan;
 
 impl Scan<'_> {
@@ -90,18 +90,12 @@ impl Scan<'_> {
         }
     }
 
-    /// Take a whole backtick substitution. A lone `echo` or `printf` is left to
-    /// the ordinary reading, which sees the URL it prints as an argument.
+    /// Leave a lone echo or printf visible as ordinary arguments so a URL
+    /// it prints is still read. Keep an unquoted substitution whole while
+    /// exec could still be a redirect with no command, even on an unknown runner.
     pub(super) fn whole_backticks(&mut self) -> bool {
-        // An unquoted exec operand can disappear on Bash even when the
-        // runner is unknown. Keep its bytes together without treating the
-        // body as an executed command on a possible PowerShell runner.
-        let exec_arg = self.quoting.is_none()
-            && self
-                .current
-                .words
-                .first()
-                .is_some_and(|word| word.text == "exec");
+        let exec_arg =
+            self.quoting.is_none() && Redirect::exec(&self.current.words) != Redirect::None;
         let possible_bash = exec_arg && self.dialect == Dialect::AnyRunner;
         if self.in_backticks || (self.dialect != Dialect::Bourne && !possible_bash) {
             return false;

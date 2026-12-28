@@ -12,8 +12,10 @@ above the cap and settings whose count it cannot determine.
 
 For Bun, select both the test files and their nearest `bunfig.toml`. A
 `test` or `it` imported from `bun:test` inherits the `[test]` table’s `retry`
-unless the call specifies its own count, including zero. A missing setting
-defaults to zero. Malformed TOML and nonnumeric counts follow
+unless the call specifies its own count, including zero. An unreadable options
+value, spread, or computed key is a possible override, so the file default is
+not reported for that registration. A missing setting defaults to zero.
+Malformed TOML and nonnumeric counts follow
 `options.unanalyzable`. The check models file settings, so it cannot see a
 `bun test --retry` command-line override.
 

@@ -9,7 +9,9 @@ timing or shared-state bugs persist.
 With a cap of one, a package that sets `retry = 2` under `[test]` in
 `bunfig.toml` gets one finding at the setting when a Bun test inherits it.
 If every Bun test specifies `{ retry: 0 }`, the default has no effect.
-A Vitest test in the same package cannot activate the Bun default.
+When an options value cannot be read, or a spread or computed key may add
+`retry`, the rule treats it as a possible override instead of reporting the
+file default. A Vitest test in the same package cannot activate the Bun default.
 
 ## Why and when
 

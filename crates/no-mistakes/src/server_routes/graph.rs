@@ -79,7 +79,7 @@ fn analyze_project_with_prepared_inner<T>(
     filters: &[String],
     builder: impl FnOnce(
         &PreparedServerAnalysis,
-        &HashMap<PathBuf, FileFacts>,
+        &mut HashMap<PathBuf, FileFacts>,
         &HashMap<PathBuf, Vec<crate::codebase::lang_frontends::NativeHttpCallFact>>,
         &[PathBuf],
     ) -> T,
@@ -121,7 +121,11 @@ fn analyze_project_with_prepared_inner<T>(
             } else if let Some(routes) = &source.server_routes {
                 if matches_cli {
                     facts.insert(path.clone(), routes.clone());
-                } else if !routes.hono_exports.is_empty()
+                } else if autoload::is_index(path)
+                    || !routes.hono_exports.is_empty()
+                    || !routes.autoloads.is_empty()
+                    || !routes.plugin_mounts.is_empty()
+                    || !routes.plugin_stars.is_empty()
                     || !routes.reexports.is_empty()
                     || !routes.exports.is_empty()
                     || !routes.hono_mount_lines.is_empty()
@@ -145,9 +149,20 @@ fn analyze_project_with_prepared_inner<T>(
         filter.as_ref(),
     );
     crate::server_routes::remix::merge_remix_route_facts(prepared, &mut facts, filter.as_ref());
-    Ok(builder(prepared, &facts, &native_calls, &client_paths))
+    Ok(builder(prepared, &mut facts, &native_calls, &client_paths))
 }
 
+pub fn public_node(root: &Path, node: &RelationshipNode) -> String {
+    match node {
+        RelationshipNode::File(file) => relative_string(root, file),
+        RelationshipNode::Route(route) => route.clone(),
+    }
+}
+
+mod callbacks;
+mod plugin_exports;
+mod plugins;
+mod propagation;
 include!("graph_route_defs.rs");
 
 include!("graph_report.rs");
@@ -173,20 +188,12 @@ fn configure_route_filter(
     }
 }
 
-pub(super) fn build_filter(filters: &[String]) -> anyhow::Result<Option<GlobSet>> {
-    if filters.is_empty() {
-        return Ok(None);
-    }
-    let mut builder = GlobSetBuilder::new();
-    for filter in filters {
-        builder.add(GlobBuilder::new(filter).literal_separator(false).build()?);
-    }
-    Ok(Some(builder.build()?))
-}
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "graph_tests.rs"]
 mod graph_tests;
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod fastify_tests;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod inline_commonjs_tests;

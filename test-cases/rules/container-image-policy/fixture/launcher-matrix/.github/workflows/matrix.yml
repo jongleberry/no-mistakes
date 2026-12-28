@@ -1,0 +1,33 @@
+name: Launcher matrix
+on: push
+env:
+  APPROVED_IMAGE: ghcr.io/acme/matrix-approved:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+  WORKDIR_PATH: /work
+jobs:
+  matrix:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Option values and image expansion
+        run: |
+          docker run --rm -v "$GITHUB_WORKSPACE:/work" registry.example.test/matrix-outer-option:1
+          docker run --rm -v $WORKDIR_PATH:/work registry.example.test/matrix-outer-option:1
+          docker run --rm --volume="$WORKDIR_PATH:/work" registry.example.test/matrix-outer-option:1
+          docker run --rm -e "TOKEN=$TOKEN" "$APPROVED_IMAGE" sh -c 'docker pull registry.example.test/matrix-inner-quoted-option:1'
+          docker run --rm -v $WORKDIR_PATH:/work "$APPROVED_IMAGE" sh -c 'docker pull registry.example.test/matrix-inner-unquoted-option:1'
+          docker run --rm "$APPROVED_IMAGE" sh -c 'docker pull registry.example.test/matrix-inner-quoted-image:1'
+          docker run --rm $APPROVED_IMAGE sh -c 'docker pull registry.example.test/matrix-inner-unquoted-image:1'
+          MATRIX_OUTER=registry.example.test/matrix-outer-assigned:1
+          docker run --rm "$MATRIX_OUTER" sh -c 'docker pull registry.example.test/matrix-inner-assigned-image:1'
+      - name: Launcher matrix
+        run: |
+          docker run --rm "$APPROVED_IMAGE" sh -c 'docker pull registry.example.test/matrix-inner-docker-run:1'
+          docker exec -e "TOKEN=$TOKEN" node sh -c 'docker pull registry.example.test/matrix-inner-docker-exec:1'
+          docker compose exec node sh -c 'docker pull registry.example.test/matrix-inner-compose-exec:1'
+          docker compose exec -u node web sh -c 'docker pull registry.example.test/matrix-inner-compose-exec-user:1'
+          docker compose run --rm -v "$WORKDIR_PATH:/work" node sh -c 'docker pull registry.example.test/matrix-inner-compose-run:1'
+          find . -name python -exec sh -c 'docker pull registry.example.test/matrix-inner-find-exec:1' \;
+          xargs -r sh -c 'docker pull registry.example.test/matrix-inner-xargs:1' sh < input.txt
+          env SHELL=/bin/bash sh -c 'docker pull registry.example.test/matrix-inner-env:1'
+          retry env SHELL=/bin/bash sh -c 'docker pull registry.example.test/matrix-inner-retry:1'
+          timeout 5 sh -c 'docker pull registry.example.test/matrix-inner-timeout:1'
+          sudo -u node sh -c 'docker pull registry.example.test/matrix-inner-sudo:1'

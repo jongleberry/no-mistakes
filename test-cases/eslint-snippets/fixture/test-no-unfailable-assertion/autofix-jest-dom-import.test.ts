@@ -2,7 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { expect } from "vitest";
 import { screen } from "@testing-library/react";
 
-export async function asyncWithJestDom() {
+async function asyncWithJestDom() {
   expect(screen.getByText("Save")).toBeDefined();
   expect(screen.getByText("Save")).not.toBeNull();
   expect(screen.getByText("Save")).not.toBeUndefined();

@@ -45,6 +45,13 @@ controller path. The handler keeps its query keys on every path. Fastify
 route objects in inline plugins inherit the registration prefix, so callers
 can match the public endpoint without adding an unmounted alias.
 
+Fastify's `@fastify/autoload` adds the folders below the registered directory
+to each plugin's public path. For example, loading `routes` exposes a local
+`/boats` in `routes/harbor/index.ts` at `/harbor/boats`. A plugin directly
+under `routes` gains no folder prefix. When a callback or hook makes the
+prefix unknown, the graph warns and omits the affected endpoints. Other
+registrations remain visible.
+
 Hono chains follow registration order on both constructors and named apps.
 For example, `app.get("/fern", show).basePath("/pine").get("/seed", show).post(save)`
 registers GET `/fern` and both GET and POST `/pine/seed`. Each `basePath`

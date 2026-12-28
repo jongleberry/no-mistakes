@@ -1,7 +1,7 @@
 //! SQL fragments handed to a helper of another module. Each fixture line that
 //! writes a lock ends in `// LOCK`, and each unresolved call in `// GAP`.
 
-use super::super::check_json_snapshot::rules_path;
+use super::super::check_json_snapshot::{assert_saved_fixture, rules_path};
 use no_mistakes::postgres_lock_inventory::{
     run, LockInventoryReport, PostgresLockInventoryOptions,
 };
@@ -208,6 +208,49 @@ fn a_fragment_held_in_a_variable_reaches_an_imported_helper() {
 }
 
 #[test]
+fn same_file_conditional_and_spread_arguments_are_read_or_unresolved() {
+    let root = fixture("same-file-fragment-args");
+    assert_marked(&root, ".no-mistakes.yml", &["src/uses.mts"]);
+    let inventory = report(&root, ".no-mistakes.yml");
+    let conditional = inventory
+        .sites
+        .iter()
+        .filter(|site| site.file == "src/uses.mts" && site.line == 26)
+        .collect::<Vec<_>>();
+    assert_eq!(conditional.len(), 2, "{conditional:?}");
+    assert!(
+        conditional.iter().all(|site| site.category == "for-update"),
+        "{conditional:?}"
+    );
+}
+
+#[test]
+fn same_file_fragment_args_check_output_is_reviewed() {
+    let root = fixture("same-file-fragment-args");
+    assert_saved_fixture(
+        "same_file_fragment_args",
+        &[(
+            "same-file-fragment-args",
+            root.clone(),
+            root.join(".no-mistakes.yml"),
+        )],
+    );
+}
+
+#[test]
+fn helper_argument_matrix_check_output_is_reviewed() {
+    let root = fixture("helper-argument-matrix");
+    assert_saved_fixture(
+        "helper_argument_matrix",
+        &[(
+            "helper-argument-matrix",
+            root.clone(),
+            root.join(".no-mistakes.yml"),
+        )],
+    );
+}
+
+#[test]
 fn an_imported_constant_in_a_template_hole_is_read_or_unresolved() {
     let root = fixture("imported-constant-holes");
     assert_marked(
@@ -242,5 +285,58 @@ fn multiline_workspace_fragments_keep_locks_and_open_arguments_stay_unanalyzed()
         &fixture("workspace-template"),
         ".no-mistakes.yml",
         &["packages/app/direct.mts"],
+    );
+}
+
+#[test]
+fn delegated_returns_and_fixed_helpers_preserve_fragment_arguments() {
+    let root = fixture("delegated-returns");
+    assert_marked(&root, ".no-mistakes.yml", &["src/uses.mts"]);
+    assert_saved_fixture(
+        "delegated_returns",
+        &[(
+            "delegated-returns",
+            root.clone(),
+            root.join(".no-mistakes.yml"),
+        )],
+    );
+}
+
+#[test]
+fn fixed_helpers_keep_ordinary_binds_beside_imported_scalars() {
+    assert_marked(
+        &fixture("ordinary-binds"),
+        ".no-mistakes.yml",
+        &["src/uses.mts"],
+    );
+}
+
+#[test]
+fn local_writes_keep_unknown_fields_unresolved_and_plain_binds_quiet() {
+    for name in ["writer-loop", "writer-sources"] {
+        assert_marked(&fixture(name), ".no-mistakes.yml", &["src/use.mts"]);
+    }
+    assert_marked(
+        &fixture("writer-binds"),
+        ".no-mistakes.yml",
+        &["src/uses.mts"],
+    );
+}
+
+#[test]
+fn shared_choice_arguments_keep_the_control_lock() {
+    assert_marked(
+        &fixture("shared-choices"),
+        ".no-mistakes.yml",
+        &["src/use.mts"],
+    );
+}
+
+#[test]
+fn shared_writer_arguments_keep_the_control_lock() {
+    assert_marked(
+        &fixture("shared-writers"),
+        ".no-mistakes.yml",
+        &["src/use.mts"],
     );
 }

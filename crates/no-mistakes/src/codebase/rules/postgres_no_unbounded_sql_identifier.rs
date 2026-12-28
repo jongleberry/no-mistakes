@@ -140,6 +140,13 @@ fn scan(
                     findings.push(message(root, call, name, Some(name.clone())));
                     continue;
                 }
+                if facts.get_ts_facts(&call.file).is_some_and(|ts| {
+                    ts.value_flow.identifiers.mutated_each_parameters.get(scope)
+                        .is_some_and(|names| names.contains(name))
+                }) {
+                    analysis.unresolved_mutated_row(root, opts, call, &mut findings);
+                    continue;
+                }
             }
             if let Provenance::Reference {
                 name,

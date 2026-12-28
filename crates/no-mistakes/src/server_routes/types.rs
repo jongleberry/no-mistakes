@@ -138,6 +138,13 @@ pub struct Diagnostic {
     pub file: String,
     pub line: usize,
     pub message: String,
+    /// Retain the loader location when selecting an affected plugin file.
+    #[serde(skip)]
+    pub affected_files: std::collections::BTreeSet<String>,
+}
+
+impl Diagnostic {
+    pub(crate) const UNKNOWN_AUTOLOAD: &'static str = "Cannot resolve Fastify autoload prefix. Use a static directory and literal prefix options.";
 }
 
 #[derive(Debug, Clone, Default, Eq, PartialEq, Ord, PartialOrd, Serialize)]

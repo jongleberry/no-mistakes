@@ -40,6 +40,8 @@ pub mod rule_selectors;
 pub mod rule_set;
 pub mod rule_skills;
 mod run;
+#[cfg(feature = "test-support")]
+pub(crate) use run::graph_rule_findings_with_session;
 mod runner_project_catalog;
 mod selected_files;
 mod simple_schema_rule;

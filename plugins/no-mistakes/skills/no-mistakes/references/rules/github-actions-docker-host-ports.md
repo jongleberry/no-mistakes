@@ -70,9 +70,11 @@ with `-c`, `-lc`, or `-O`, and `eval`, are read again as a script when the
 operand is a literal word. Client globals
 before the subcommand (`--context`, `-c`, `--tls`, `--tlsverify`, `--host`,
 `-H`, `--config`, `--log-level`, `-l`, and the `--tls*` file flags) are
-skipped. Flags before the image are parsed when this rule knows them. An
-unknown `--name=value` flag is skipped. Any other unknown flag stops the
-scan, and publish flags already seen stay findings. A command
+skipped. Flags before the image are parsed when this rule knows them;
+value-taking `--volume-driver` and `--detach-keys` are known, so a publish
+flag after either is still judged. An unknown `--name=value` flag is
+skipped. Any other unknown flag stops the scan, and publish flags
+already seen stay findings. A command
 substitution or backtick is judged when the publish word itself is literal;
 a substitution used as the publish value is not a finding. A heredoc body is
 not scanned, including when a space precedes the delimiter. A `docker run`

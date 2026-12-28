@@ -17,7 +17,7 @@ mod reachability;
 use rayon::prelude::*;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{atomic::Ordering, Arc};
 
 /// Follows each spec through the page objects, fixtures and helpers it uses.
 pub(super) struct Navigations<'a> {
@@ -30,6 +30,9 @@ pub(super) struct Navigations<'a> {
 }
 
 impl NavigationModules for Navigations<'_> {
+    fn navigation_helpers(&self) -> &[String] {
+        self.context.navigation_helpers
+    }
     fn unresolved_mount(&self) -> bool {
         matches!(
             self.context.route_index.next_mount,
@@ -68,8 +71,7 @@ impl NavigationModules for Navigations<'_> {
                             if err.is_some() || panicked {
                                 return None;
                             }
-                            self.lowered_files
-                                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                            self.lowered_files.fetch_add(1, Ordering::Relaxed);
                             Some(no_mistakes_playwright::navigation::collect(program, parsed))
                         },
                     )
@@ -102,9 +104,7 @@ impl Navigations<'_> {
         let evaluated = crate::diagnostics::with_observer(observer.clone(), || {
             reachability::evaluate_active_specs(self, &spec_paths)
         });
-        let lowered = self
-            .lowered_files
-            .load(std::sync::atomic::Ordering::Relaxed);
+        let lowered = self.lowered_files.load(Ordering::Relaxed);
         if lowered > 0 {
             no_mistakes_ts_facts::hooks::record_work("playwright.navigation_files", lowered);
         }

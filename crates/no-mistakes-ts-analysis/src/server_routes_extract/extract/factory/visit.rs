@@ -1,6 +1,31 @@
 use super::{Expression, ServerRouteVisitor};
 
 impl<'a> ServerRouteVisitor<'a> {
+    fn record_default_export(
+        &mut self,
+        export: &oxc_ast::ast::ExportDefaultDeclaration<'_>,
+    ) -> String {
+        use oxc_ast::ast::ExportDefaultDeclarationKind as DefaultExport;
+        let params = match &export.declaration {
+            DefaultExport::FunctionDeclaration(f) => Some(f.params.as_ref()),
+            DefaultExport::ArrowFunctionExpression(f) => Some(f.params.as_ref()),
+            _ => None,
+        };
+        self.facts.plugin_name = match &export.declaration {
+            DefaultExport::FunctionDeclaration(f) => f.id.as_ref().map(|id| id.name.to_string()),
+            _ => super::super::helpers::default_export_name(&export.declaration),
+        };
+        self.facts.plugin_receiver = params.and_then(super::super::fastify::receiver);
+        self.hono_default(&export.declaration);
+        let local = super::super::helpers::default_export_name(&export.declaration)
+            .unwrap_or_else(|| "default".to_string());
+        if let Some(expr) = export.declaration.as_expression() {
+            self.plugin_wrapper(expr);
+            self.bind_hono_chain(&local, expr);
+        }
+        local
+    }
+
     pub(in crate::server_routes_extract::extract) fn exported_factory(
         &self,
         function: &oxc_ast::ast::Function<'_>,
@@ -20,12 +45,7 @@ impl<'a> ServerRouteVisitor<'a> {
             oxc_ast_visit::walk::walk_export_default_declaration(self, export);
             return;
         }
-        self.hono_default(&export.declaration);
-        let mut local = super::super::helpers::default_export_name(&export.declaration)
-            .unwrap_or_else(|| "default".to_string());
-        if let Some(expr) = export.declaration.as_expression() {
-            self.bind_hono_chain(&local, expr);
-        }
+        let mut local = self.record_default_export(export);
         let start = self.factory_start();
         oxc_ast_visit::walk::walk_export_default_declaration(self, export);
         if let Some(expr) = export.declaration.as_expression() {

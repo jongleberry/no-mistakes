@@ -1,33 +1,33 @@
 use super::{projects::coverage_units_with_catalog, Options, RULE_ID};
 use crate::codebase::ci_workflows::ParsedWorkflowSet;
 use crate::codebase::rules::config_diagnostic::ConfigAnchor;
+use crate::codebase::rules::rule_set::CiPathCoverageRequest;
 use crate::config::v2::schema::{NoMistakesConfig, RuleDef};
 use anyhow::Result;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use no_mistakes_rules_testing::vitest_ci_path_coverage::{
-    ci_filters_from_parsed_with_sources, evaluate_units,
-};
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
 #[derive(Default)]
-pub(super) struct ScanReport {
-    pub(super) findings: Vec<RuleFinding>,
-    pub(super) unanalyzable: Vec<RuleFinding>,
+#[doc(hidden)]
+pub struct ScanReport {
+    pub findings: Vec<RuleFinding>,
+    pub unanalyzable: Vec<RuleFinding>,
 }
 
-pub(super) struct ScanInputs<'a> {
-    pub(super) root: &'a Path,
-    pub(super) config: &'a NoMistakesConfig,
-    pub(super) rule: &'a RuleDef,
-    pub(super) opts: &'a Options,
-    pub(super) files: &'a [PathBuf],
-    pub(super) all_files: &'a [PathBuf],
-    pub(super) snapshot: &'a crate::codebase::ts_source::VisiblePathSnapshot,
-    pub(super) catalog: Option<&'a super::super::PreparedVitestProjectCatalog>,
-    pub(super) sources: &'a crate::codebase::ts_source::SourceStore,
-    pub(super) workflows: Option<&'a ParsedWorkflowSet>,
+#[doc(hidden)]
+pub struct ScanInputs<'a> {
+    pub root: &'a Path,
+    pub config: &'a NoMistakesConfig,
+    pub rule: &'a RuleDef,
+    pub opts: &'a Options,
+    pub files: &'a [PathBuf],
+    pub all_files: &'a [PathBuf],
+    pub snapshot: &'a crate::codebase::ts_source::VisiblePathSnapshot,
+    pub catalog: Option<&'a super::super::PreparedVitestProjectCatalog>,
+    pub sources: &'a crate::codebase::ts_source::SourceStore,
+    pub workflows: Option<&'a ParsedWorkflowSet>,
 }
 
 #[doc(hidden)]
@@ -66,7 +66,8 @@ pub(crate) fn check_with_files_from_snapshot_catalog_and_sources(
     )
 }
 
-pub(crate) fn check_with_files_from_snapshot_catalog_sources_and_workflows(
+#[doc(hidden)]
+pub fn check_with_files_from_snapshot_catalog_sources_and_workflows(
     root: &Path,
     config: &NoMistakesConfig,
     all_files: &[PathBuf],
@@ -145,7 +146,8 @@ pub fn diagnostics_with_files_from_snapshot_catalog_sources_and_workflows(
     Ok(diagnostics)
 }
 
-pub(super) fn scan(inputs: ScanInputs<'_>) -> Result<ScanReport> {
+#[doc(hidden)]
+pub fn scan(inputs: ScanInputs<'_>) -> Result<ScanReport> {
     let ScanInputs {
         root,
         config,
@@ -171,20 +173,26 @@ pub(super) fn scan(inputs: ScanInputs<'_>) -> Result<ScanReport> {
             &loaded
         }
     };
-    let (filters, mut findings) =
-        ci_filters_from_parsed_with_sources(root, &opts.workflows, workflows, sources);
     let units = coverage_units_with_catalog(root, config, opts, catalog)?;
     // Reads the config source, so only when there is no workflow to report on.
-    let anchor = if filters.is_empty() {
-        ConfigAnchor::resolve(root, config, Some(sources), rule)
-    } else {
-        ConfigAnchor::fallback()
+    let resolve_unfiltered = || {
+        let anchor = ConfigAnchor::resolve(root, config, Some(sources), rule);
+        (anchor.file().to_string(), anchor.option_line("projectFilters"))
     };
-    let unfiltered = (anchor.file(), anchor.option_line("projectFilters"));
-    let unit_diag = evaluate_units(root, opts, files, all_files, &filters, unfiltered, &units)?;
-    findings.extend(unit_diag.findings);
+    let outcome = (super::super::rule_set::testing()
+        .vitest_ci_path_coverage
+        .evaluate)(CiPathCoverageRequest {
+        root,
+        opts,
+        files,
+        all_files,
+        workflows,
+        sources,
+        units: &units,
+        unfiltered: &resolve_unfiltered,
+    })?;
     Ok(ScanReport {
-        findings,
-        unanalyzable: unit_diag.unanalyzable,
+        findings: outcome.findings,
+        unanalyzable: outcome.unanalyzable,
     })
 }

@@ -1,6 +1,6 @@
 impl Reader<'_> {
     fn patch_parameter(marker: &str) -> bool {
-        marker.starts_with("<parameter:") && marker.ends_with('>')
+        marker.starts_with("<parameter:") && marker.contains('>')
     }
 
     fn patch_origin(api: &str, known: bool) -> (bool, Option<super::Origin>) {
@@ -9,13 +9,28 @@ impl Reader<'_> {
             return (false, Some(Origin::Direct));
         }
         if let Some((receiver, "setattr" | "delattr")) = api.rsplit_once('.') {
-            if matches!(receiver, "<context>" | "<monkeypatch>") {
+            if receiver == "<context>" {
                 return (true, Some(Origin::Monkey));
             }
             if Self::patch_parameter(receiver) {
                 return (true, Some(Origin::Parameter(receiver.into())));
             }
         }
+        for method in [
+            ".patch.dict",
+            ".patch.multiple",
+            ".patch.object",
+            ".patch",
+            ".spy",
+        ] {
+            if let Some(receiver) = api
+                .strip_suffix(method)
+                .filter(|r| Self::patch_parameter(r))
+            {
+                return (false, Some(Origin::Mocker(receiver.into())));
+            }
+        }
+        let api = api.strip_suffix(".dict").unwrap_or(api);
         let imported = !api.starts_with('<') && api.contains('.');
         (false, imported.then(|| Origin::Imported(api.into())))
     }

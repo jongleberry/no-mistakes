@@ -14,7 +14,9 @@ use oxc_ast::ast::{
 };
 pub(in crate::embedded::walk) mod args;
 mod builder_recovery;
+mod imported_arg;
 pub(in crate::embedded::walk) use builder_recovery::{recover_call, run_call};
+pub(in crate::embedded::walk) use imported_arg::{has_imported_arg, passes_import};
 pub(super) mod clause;
 #[cfg(test)]
 #[macro_use]

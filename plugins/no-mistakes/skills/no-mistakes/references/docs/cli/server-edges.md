@@ -23,11 +23,17 @@ Configured route roots and mounts continue to define server-route definitions.
 Configured Python, Go, Rust, Rails, PHP, Java, Kotlin, Elixir, and .NET client
 root-relative literals and literal HTTP(S) URLs on loopback hosts appear as
 `client-call` edges to the matching route pattern. URLs on other hosts produce no edge.
-Python f-strings and calls on recognized Python client objects also appear
+Python f-strings, `.format()`, `.format_map()`, percent formatting,
+concatenation and calls on recognized Python client objects also appear
 in test files. Direct module literals keep the normal test exclusions.
 Use a fixed path prefix such as `f"/users/{uid}"`. An opaque f-string such
 as `f"{base}/{path}"` produces a `python-http-unresolved` warning.
-On an unverified receiver only URL-like f-strings warn. A leading slash,
+Use a local variable, module constant or a literal template imported with
+`from .constants import EDIT`. The planner follows straight-line `+=` and
+retains paths from both sides of an `if`. Check `python-http-unresolved`
+for loop updates, opaque helpers, fixture parameters and attributes set
+in another method. An unknown prefix may override an external base.
+On an unverified receiver only URL-like templates warn. A leading slash,
 a scheme with `://` or a leading interpolation followed by a slash qualifies.
 Plain string literals on these receivers stay quiet. Keep each interpolation
 in its own path segment to avoid an unresolved warning.

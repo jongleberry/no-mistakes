@@ -40,6 +40,7 @@ pub(in crate::server_routes) fn routes<'a>(
             routes.push(site);
         } else {
             diagnostics.push(Diagnostic {
+                affected_files: Default::default(),
                 severity: Severity::Warning,
                 file: relative_string(root, path),
                 line: site.line,
@@ -126,7 +127,7 @@ pub(super) fn resolve_mount<'a>(
             child_file: target.to_path_buf(),
             child: binding.to_owned(),
             prefix,
-            hono: false,
+            requires_parent: false,
         });
     };
     match child(path, &mount.child, site.factory, facts, imports, resolver) {

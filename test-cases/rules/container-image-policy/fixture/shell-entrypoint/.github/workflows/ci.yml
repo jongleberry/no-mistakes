@@ -1,0 +1,15 @@
+name: Shell entrypoint execution
+on: push
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Entrypoint consumes standard input
+        run: |
+          docker run --rm -i --entrypoint sh ghcr.io/acme/runner:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef <<'EOF'
+          docker pull registry.example.test/entrypoint-stdin:1
+          EOF
+      - name: Entrypoint noexec flags
+        run: |
+          docker run --rm --entrypoint sh ghcr.io/acme/runner:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef -nc 'docker pull registry.example.test/noexec-entrypoint:1'
+          docker run --rm --entrypoint sh ghcr.io/acme/runner:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef -c 'docker pull registry.example.test/exec-entrypoint:1'

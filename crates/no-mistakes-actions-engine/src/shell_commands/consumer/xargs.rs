@@ -40,8 +40,19 @@ pub(in crate::shell_commands) fn push_xargs(
     text::push_split_words(&text, &mut target);
     let command = Command {
         words: target,
+        array_literal: false,
+        environment: Vec::new(),
+        definitely_runs: true,
+        failure_may_be_tolerated: false,
+        backgrounded: false,
+        and_dependencies: Vec::new(),
         range: None,
         parent: place.parent,
+        in_command_substitution: place.command_substitution,
+        in_process_substitution: place.process_substitution,
+        in_subshell: place.subshell,
+        subshell_scope: place.subshell_scope,
+        pipeline: place.pipeline,
         prints_only: false,
         saved_output: false,
     };
@@ -54,7 +65,13 @@ pub(in crate::shell_commands) fn push_xargs(
         ..place
     };
     for nested_source in inner {
-        read(nested_source, inner_place, script);
+        if nested_source.expanded_in_caller {
+            script.unread_shell.push(Unread {
+                value: nested_source.text.clone(),
+                parent: Some(index),
+            });
+        }
+        read(nested_source.text, inner_place, script);
     }
 }
 

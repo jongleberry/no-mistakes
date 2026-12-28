@@ -19,6 +19,8 @@ mod factories;
 #[cfg(test)]
 mod escape_tests;
 #[cfg(test)]
+mod guard_bun_tests;
+#[cfg(test)]
 mod guard_extra2_tests;
 #[cfg(test)]
 mod guard_extra3_tests;

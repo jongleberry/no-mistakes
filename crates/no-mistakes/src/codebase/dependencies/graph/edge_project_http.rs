@@ -3,6 +3,7 @@ fn collect_project_http_edges(
     files: &[PathBuf],
     facts: Option<&dyn TsFactLookup>,
     routes: &[crate::server_routes::ServerRoute],
+    projection: &RouteProjection,
     interner: &PathInterner,
     symbol_owners: bool,
 ) -> Vec<Edge> {
@@ -34,7 +35,7 @@ fn collect_project_http_edges(
             }
         }
     }
-    if by_method.is_empty() {
+    if by_method.is_empty() && !projection.incomplete() {
         return Vec::new();
     }
 
@@ -63,6 +64,9 @@ fn collect_project_http_edges(
                         || NodeId::file_in(interner, caller),
                         |owner| NodeId::symbol_in(interner, caller, owner),
                     );
+                if projection.incomplete() {
+                    projection.record_client(from.clone(), EdgeKind::HttpCall);
+                }
                 let path = path.split(['?', '#']).next().unwrap_or(path);
                 let path = if path == "/" {
                     path

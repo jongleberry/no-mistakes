@@ -22,13 +22,13 @@ export async function namespaceMembers() {
 }
 
 // The same-module forms of #9064's comment. The inline conditional object
-// and the spread argument stay silent with a same-file helper: its hole is
-// filled in the walk, which never refuses them. The spread-object query does
-// not resolve.
+// reads its lock when every arm settles, the plain twin stays quiet, and the
+// forms the walk cannot settle are unanalyzable rather than silent.
 export async function sameFileForms(...args: { filter: SQLStatement }[]) {
-  await query(here(on ? { filter: ACTIVE_LOCKED } : { filter: SECOND_LOCKED }));
+  await query(here(on ? { filter: ACTIVE_LOCKED } : { filter: SECOND_LOCKED })); // LOCK
   await query(here(on ? { filter: PLAIN_TAIL } : { filter: PLAIN_TAIL }));
-  await query(here(...args));
+  await query(here(on ? { filter: ACTIVE_LOCKED } : { filter: args[0].filter })); // GAP
+  await query(here(...args)); // GAP
   const options = { filter: PLAIN_TAIL };
   await query(here({ filter: ACTIVE_LOCKED, ...options })); // GAP
 }
@@ -36,12 +36,10 @@ export async function sameFileForms(...args: { filter: SQLStatement }[]) {
 
 // The #9064 forms against the imported helper: a conditional object or a
 // spread argument at the call, and a fragment key beside a spread.
-export async function importedHelperForms(...args: { tail: SQLStatement }[]) {
-  await query(filtered(on ? { tail: ACTIVE_LOCKED } : { tail: SECOND_LOCKED })); // GAP
-  // The plain twin over-reports: the settle of a merged conditional object
-  // does not reach the imported fragment yet. Unresolved is the safe side.
-  await query(filtered(on ? { tail: PLAIN_TAIL } : { tail: PLAIN_TAIL })); // GAP
+export async function importedHelperForms(...args: { filter: SQLStatement }[]) {
+  await query(filtered(on ? { filter: ACTIVE_LOCKED } : { filter: SECOND_LOCKED })); // GAP
+  await query(filtered(on ? { filter: PLAIN_TAIL } : { filter: PLAIN_TAIL }));
   await query(filtered(...args)); // GAP
-  const options = { tail: PLAIN_TAIL };
-  await query(filtered({ tail: ACTIVE_LOCKED, ...options })); // GAP
+  const options = { filter: PLAIN_TAIL };
+  await query(filtered({ filter: ACTIVE_LOCKED, ...options })); // GAP
 }

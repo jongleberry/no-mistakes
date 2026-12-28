@@ -170,6 +170,7 @@ pub(crate) fn findings_with_inferred(
     )
 }
 
-pub(crate) fn is_literal_file(file: &str) -> bool {
+#[doc(hidden)]
+pub fn is_literal_file(file: &str) -> bool {
     !file.is_empty() && !file.contains(['*', '?', '[', ']', '{', '}', '\\'])
 }

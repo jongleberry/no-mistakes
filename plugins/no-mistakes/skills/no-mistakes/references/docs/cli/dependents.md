@@ -1,5 +1,9 @@
 # `no-mistakes dependents`
 
+When a Fastify prefix is unknown, `omitted-server-route` identifies the
+registration that prevented matching callers to a handler. An empty result
+then cannot rule out clients of that handler.
+
 For a Rust `unplaced-rust-name` diagnostic, inspect the reported caller
 and candidate declaration together. Check for an alias cycle with no
 concrete type or a computed `include!` that could compile either file
@@ -103,7 +107,7 @@ matching route. The configured language clients match root-relative paths
 and literal HTTP(S) URLs on loopback hosts. Clients can match routes in
 another configured language. Brace parameters match one path segment.
 Python f-strings such as `requests.get(f"/users/{uid}")` also link when the
-client and local path are known. Other computed URLs and URLs on external
+client and local path are known. Calls using `.format()`, `%` or `+` retain possible local routes. URLs on external
 hosts produce no edge.
 
 Use `--relationship trpc` for reverse impact through static tRPC procedure

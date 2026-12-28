@@ -121,6 +121,7 @@ impl<'a> ServerRouteVisitor<'a> {
     ) {
         let is_decl = matches!(func.r#type, FunctionType::FunctionDeclaration);
         if is_decl {
+            self.index_nested(&func.params);
             if let Some(id) = &func.id {
                 self.bun.note_lexical_binding(id.name.as_str());
                 self.const_strings.bind_function(id.name.as_str(), func);
@@ -135,7 +136,10 @@ impl<'a> ServerRouteVisitor<'a> {
             }
         }
         self.bun.note_params(&func.params);
-        self.const_strings.clear_params(&func.params);
+        self.const_strings.clear_params(
+            &func.params,
+            self.plugin_params.get(&func.params.span.start),
+        );
         walk::walk_function(self, func, flags);
         self.const_strings.pop_scope();
         self.bun.pop_scope();
@@ -145,7 +149,10 @@ impl<'a> ServerRouteVisitor<'a> {
         self.bun.push_scope(true);
         self.const_strings.push_scope();
         self.bun.note_params(&arrow.params);
-        self.const_strings.clear_params(&arrow.params);
+        self.const_strings.clear_params(
+            &arrow.params,
+            self.plugin_params.get(&arrow.params.span.start),
+        );
         walk::walk_arrow_function_expression(self, arrow);
         self.const_strings.pop_scope();
         self.bun.pop_scope();

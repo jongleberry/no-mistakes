@@ -25,7 +25,10 @@ pub(in crate::embedded::walk) fn run_call(
     if call.optional || super::super::closed_values::closed_call(visitor, call) {
         return None;
     }
-    let (args, builder) = classify(visitor, call)?;
+    let (args, builder) = classify(visitor, call).or_else(|| {
+        visitor.functions.has_static_helper(name).then_some(())?;
+        Some((super::args::fixed::binds(visitor, call)?, None))
+    })?;
     builders_accepted(visitor, name, &args)?;
     let hole = site_hole(visitor, call, name, args, true);
     let Some(argument) = builder else {

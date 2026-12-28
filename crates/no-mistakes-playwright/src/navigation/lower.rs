@@ -25,6 +25,7 @@ type ScopeId = u32;
 
 struct Lowerer<'s> {
     source: &'s str,
+    newlines: std::cell::OnceCell<Vec<u32>>,
     file: FileNavigation,
     /// Each text by its hash, or by the next free number after it.
     texts: FxHashMap<u64, Text>,
@@ -62,6 +63,7 @@ impl<'s> Lowerer<'s> {
     fn new(source: &'s str) -> Self {
         let mut lowerer = Self {
             source,
+            newlines: std::cell::OnceCell::new(),
             file: FileNavigation::default(),
             texts: fx_map(),
             items: Vec::new(),

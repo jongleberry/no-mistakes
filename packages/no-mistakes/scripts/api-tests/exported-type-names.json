@@ -416,6 +416,7 @@
   "PostgresIdempotentInsertReport",
   "PostgresIdempotentInsertSqlInput",
   "PostgresIdempotentInsertUnanalyzableSql",
+  "PostgresIndexedPredicatesOptions",
   "PostgresJsonRelationIdsAllowEntry",
   "PostgresJsonRelationIdsOptions",
   "PostgresLegacyUnanalyzableSql",

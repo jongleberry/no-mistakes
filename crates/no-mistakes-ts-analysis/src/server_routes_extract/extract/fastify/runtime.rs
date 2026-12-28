@@ -7,7 +7,8 @@ use std::collections::HashMap;
 pub(in crate::server_routes_extract::extract) struct Runtime {
     factories: HashMap<String, String>,
     aliases: HashMap<String, String>,
-    pub(super) replaced: bool,
+    replaced: bool,
+    pub(super) exports_detached: bool,
     pub(super) multiple_exports: bool,
 }
 
@@ -64,6 +65,18 @@ impl ServerRouteVisitor<'_> {
             return;
         }
         let name = id.name.as_str();
+        // Assignments are visited inside out, so the inner replacement
+        // already ran for `exports = module.exports = plugin`.
+        if name == "exports" {
+            let value = expr.right.get_inner_expression();
+            self.runtime.exports_detached = !expr.operator.is_assign()
+                || !(value.is_specific_member_access("module", "exports")
+                    || matches!(value, Expression::AssignmentExpression(inner)
+                        if inner.operator.is_assign() && inner.left.as_member_expression()
+                            .is_some_and(|m| m.is_specific_member_access("module", "exports")))
+                    || matches!(value, Expression::Identifier(id)
+                        if self.facts.plugin_name.as_deref() == Some(id.name.as_str())));
+        }
         // Snapshot the owner at assignment time. Later writes to the
         // intermediate variable must not redirect an existing alias.
         if let Expression::Identifier(target) = &expr.right {
@@ -119,7 +132,7 @@ impl ServerRouteVisitor<'_> {
     ) {
         let owner = match object {
             Expression::Identifier(id) if id.name == "exports" => {
-                if self.runtime.replaced {
+                if self.runtime.exports_detached {
                     return;
                 }
                 None
@@ -138,7 +151,7 @@ impl ServerRouteVisitor<'_> {
         };
         let owner = owner.map(str::to_owned);
         if let Some(key) = key {
-            if expr.operator.is_assign() {
+            if expr.operator.is_assign() && self.direct_statements.contains(&expr.span) {
                 self.plugin_option(owner.as_deref(), key, &expr.right);
                 return;
             }

@@ -147,10 +147,10 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
     }
 
     fn visit_assignment_expression(&mut self, expr: &AssignmentExpression<'a>) {
-        self.plugin_assignment(expr);
         self.record_commonjs_export(expr);
         self.const_strings.clear_assignment_target(&expr.left);
         walk::walk_assignment_expression(self, expr);
+        self.plugin_assignment(expr);
     }
 
     fn visit_function(&mut self, func: &Function<'a>, flags: oxc_semantic::ScopeFlags) {

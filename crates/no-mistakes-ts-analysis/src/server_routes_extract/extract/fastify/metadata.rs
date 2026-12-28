@@ -52,18 +52,28 @@ impl ServerRouteVisitor<'_> {
         };
         if key == "exports" && matches!(object, Expression::Identifier(id) if id.name == "module") {
             self.replace_plugin();
-            if let Expression::Identifier(id) = &expr.right {
+            let value = expr.right.get_inner_expression();
+            let rebound = matches!(value, Expression::AssignmentExpression(inner)
+                if inner.operator.is_assign() && inner.left.get_identifier_name() == Some("exports"));
+            self.runtime.exports_detached = !rebound && !value.is_specific_id("exports");
+            let value = match value {
+                Expression::AssignmentExpression(inner) if rebound => {
+                    inner.right.get_inner_expression()
+                }
+                _ => value,
+            };
+            if let Expression::Identifier(id) = value {
                 self.facts.plugin_name = Some(id.name.to_string());
             }
-            let params = match &expr.right {
+            let params = match value {
                 Expression::FunctionExpression(f) => Some(f.params.as_ref()),
                 Expression::ArrowFunctionExpression(f) => Some(f.params.as_ref()),
                 _ => None,
             };
             self.facts.plugin_receiver = params.and_then(super::receiver);
-            self.plugin_wrapper(&expr.right);
+            self.plugin_wrapper(value);
         }
-        if (!self.runtime.replaced
+        if (!self.runtime.exports_detached
             && matches!(object, Expression::Identifier(id) if id.name == "exports"))
             || object.is_specific_member_access("module", "exports")
         {

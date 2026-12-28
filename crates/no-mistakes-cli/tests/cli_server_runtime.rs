@@ -63,6 +63,8 @@ fn fastify_runtime_write_order_keeps_only_current_plugin_metadata() {
     assert!(result.status.success(), "{warnings}");
     let json = stdout(&result);
     for file in [
+        "routes/branch-key/index.js",
+        "routes/branch-prefix/index.js",
         "routes/compound-enabled/index.js",
         "routes/opaque-key/index.js",
         "routes/second-export/index.js",
@@ -78,10 +80,13 @@ fn fastify_runtime_write_order_keeps_only_current_plugin_metadata() {
         "/made/list",
         "/known/stable",
         "/attached-prefix/item",
+        "/again/item",
+        "/later/item",
         "/detached/current",
         "/detached-after/item",
     ] {
         assert!(json.contains(route), "{route}: {json}");
     }
+    assert!(!json.contains("routes/rebound-disabled/"), "{json}");
     assert!(!json.contains("/old/current"), "{json}");
 }

@@ -143,6 +143,7 @@ fn a_fragment_held_in_a_variable_reaches_an_imported_helper() {
             "src/same-file.mts",
             "src/spread-uses.mts",
             "src/silent-forms.mts",
+            "src/reuse.mts",
             "src/forms/object-inline.mts",
             "src/forms/object-variable.mts",
             "src/forms/copied.mts",

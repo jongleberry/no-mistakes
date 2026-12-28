@@ -122,7 +122,8 @@ pub fn run_check_with_facts_and_playwright(
     })
 }
 
-pub(crate) fn prepared_tsconfig_catalog(
+#[doc(hidden)]
+pub fn prepared_tsconfig_catalog(
     root: &Path,
     tsconfig_path: Option<&Path>,
     tsconfig: &crate::codebase::ts_resolver::TsConfig,

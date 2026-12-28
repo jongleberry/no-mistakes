@@ -7,6 +7,7 @@ fn collect_resource_edges_for_plan(
     edge_inputs: &GraphEdgeBuildInputs<'_>,
     facts: Option<&dyn TsFactLookup>,
     resolver: &dyn ImportResolution,
+    session: &crate::codebase::analysis_session::AnalysisSession,
 ) -> Result<Option<ResourceEdgeBatch>> {
     if !edge_inputs.plan.resources {
         return Ok(None);
@@ -26,7 +27,10 @@ fn collect_resource_edges_for_plan(
         edge_inputs.graph_files.resource_candidates(),
         &edge_inputs.interner,
         edge_inputs.plan.vitest_barrel_runtime,
-        &module_urls,
+        ResourceResolvers {
+            module_urls: &module_urls,
+            session,
+        },
     );
     let ((edges, _, _), _) = &mut batch;
     edges.extend(snapshot_owner_edges(edge_inputs));

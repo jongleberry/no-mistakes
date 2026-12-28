@@ -1,9 +1,8 @@
 use super::super::{bindings::Runner, Collector};
-use no_mistakes_ts_facts::ast::{js_literal, module_export_name, property_key_name};
+use no_mistakes_ts_facts::ast::{js_literal, module_export_name};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{Argument, BindingPattern, CallExpression, Expression, IdentifierReference};
+use oxc_ast::ast::{Argument, CallExpression, Expression, IdentifierReference};
 use oxc_ast::AstKind;
-use oxc_semantic::SymbolId;
 
 /// The module that a value comes from.
 pub(super) struct Origin {
@@ -134,22 +133,7 @@ impl Origin {
 }
 
 /// The key that a binding reads: none for `const name = ...`.
-pub(in super::super) fn bound_name(
-    pattern: &BindingPattern<'_>,
-    symbol: SymbolId,
-) -> Option<Option<String>> {
-    match pattern {
-        BindingPattern::BindingIdentifier(_) => Some(None),
-        BindingPattern::ObjectPattern(object) => {
-            let property = object.properties.iter().find(|property| {
-                let bound = property.value.get_binding_identifier();
-                bound.is_some_and(|bound| bound.symbol_id.get() == Some(symbol))
-            })?;
-            Some(Some(property_key_name(&property.key)?.into_owned()))
-        }
-        _ => None,
-    }
-}
+pub(in super::super) use no_mistakes_testing_engine::test_reliability::playwright_provenance_ast::bindings::bound_name;
 
 fn playwright(module: &str) -> bool {
     matches!(module, "@playwright/test" | "playwright/test")

@@ -4,12 +4,10 @@ use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind, Program};
 use oxc_semantic::Semantic;
 use oxc_span::{GetSpan, Span};
 
-mod bindings;
+pub use no_mistakes_testing_engine::test_reliability::playwright_provenance_ast::{
+    bindings, fixture_initializers, playwright_bindings, playwright_wrappers,
+};
 mod calls;
-mod playwright_bindings;
-mod playwright_fixture_initializers;
-mod playwright_wrappers;
-pub use playwright_fixture_initializers::fixture_initializers;
 mod configs;
 pub use configs::{collect_exported_project_lists, has_local_project_list_exports};
 mod dedup;
@@ -50,7 +48,10 @@ pub fn collect<'a>(
             program,
             semantic,
             demand.vitest_globals,
-            demand.playwright_tests || demand.vitest_config || demand.playwright_config,
+            demand.playwright_tests
+                || demand.vitest_config
+                || demand.playwright_config
+                || demand.playwright_factory,
         ),
         demand,
         line_starts: std::iter::once(0)

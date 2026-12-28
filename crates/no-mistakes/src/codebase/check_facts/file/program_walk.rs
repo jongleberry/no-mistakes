@@ -47,6 +47,7 @@ pub(super) fn collect_fused_check_program(
         };
     }
     let mut visitor = CheckProgramVisitor {
+        function_depth: 0,
         dynamic: plan
             .dynamic_imports
             .then(|| Collector::new(source, program, semantic)),
@@ -80,6 +81,7 @@ pub(super) fn collect_fused_check_program(
 }
 
 struct CheckProgramVisitor<'a> {
+    function_depth: usize,
     dynamic: Option<Collector<'a>>,
     nextjs: Option<NextjsCachingVisitor<'a>>,
     nextjs_low: Option<crate::codebase::rules::nextjs_no_caching::low::Collector<'a>>,

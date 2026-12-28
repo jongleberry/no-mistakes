@@ -16,7 +16,7 @@ impl Drop for SourceScope {
     }
 }
 
-pub(crate) fn with_request_sources<T>(
+pub fn with_request_sources<T>(
     sources: Arc<crate::codebase::ts_source::SourceStore>,
     collect: impl FnOnce() -> T,
 ) -> T {

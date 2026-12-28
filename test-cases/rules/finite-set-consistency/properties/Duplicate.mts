@@ -1,1 +1,4 @@
-export type Duplicate = { state: 'new'; state: 'ready' }
+export type Duplicate = {
+  state: 'new'
+  state: 'ready'
+}

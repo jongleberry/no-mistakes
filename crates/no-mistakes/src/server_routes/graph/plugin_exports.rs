@@ -162,7 +162,8 @@ pub(super) fn unresolved(
     plugin: &PluginMount,
 ) -> Diagnostic {
     let spec = plugin.source.as_str();
-    let local = spec.starts_with(['.', '/', '#'])
+    let local = spec.is_empty()
+        || spec.starts_with(['.', '/', '#'])
         || resolver.matches_paths_alias(spec, source)
         || modules.is_some_and(|m| {
             m.session

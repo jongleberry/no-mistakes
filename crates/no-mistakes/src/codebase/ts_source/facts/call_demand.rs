@@ -35,6 +35,7 @@ pub(crate) struct ImportReachability {
     pub(crate) evaluation: HashSet<CallableId>,
     pub(crate) exported: HashSet<CallableId>,
     pub(crate) resource: HashSet<CallableId>,
+    pub(crate) dynamic_import_reachers: HashSet<CallableId>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -55,7 +56,7 @@ impl TsFileFacts {
         self.symbol_references.as_slice("symbol_references")
     }
 
-    pub(crate) fn has_function_calls(&self) -> bool {
+    pub fn has_function_calls(&self) -> bool {
         self.function_calls.is_present()
     }
 
@@ -63,7 +64,7 @@ impl TsFileFacts {
         self.symbol_references.is_present()
     }
 
-    pub(crate) fn raw_function_calls(&self) -> &[FunctionCall] {
+    pub fn raw_function_calls(&self) -> &[FunctionCall] {
         self.function_calls.raw_slice()
     }
 

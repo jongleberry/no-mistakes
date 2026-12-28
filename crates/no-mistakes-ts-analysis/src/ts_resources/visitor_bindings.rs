@@ -27,7 +27,17 @@ impl ResourceVisitor<'_> {
                     no_mistakes_ts_facts::ast::module_export_name(&s.imported),
                 ),
             };
-            self.declare_binding(local, import_binding(&module, &imported));
+            if imported == "default"
+                && module.ends_with(".html")
+                && module.starts_with('.')
+                && import.import_kind.is_value()
+                && import.with_clause.is_none()
+            {
+                self.html.insert(local.to_owned(), module.to_string());
+                self.declare_binding(local, Some(Binding::HtmlBundle));
+            } else {
+                self.declare_binding(local, import_binding(&module, &imported));
+            }
         }
     }
 

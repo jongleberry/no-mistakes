@@ -1,0 +1,67 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "bun-build-options": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": ".github/workflows/main.yml",
+          "line": 19,
+          "message": ".github/workflows/main.yml:19: job `build` step 12 runs `pnpm` with `-F`, which changes the working directory, so the script path cannot be proven against workflow path filters. Invoke the script from the repository root or a literal working-directory.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: pnpm -F app exec bun build src scripts/second.ts",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/main.yml",
+          "line": 25,
+          "message": ".github/workflows/main.yml:25: job `build` step 18 uses unsupported Bun option `--future`, so later build inputs cannot be identified. Put the entrypoints before this option.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: bun build scripts/a.ts --future scripts/second.ts",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/main.yml",
+          "line": 26,
+          "message": ".github/workflows/main.yml:26: job `build` step 19 uses unsupported Bun option `--future`, so the script input cannot be identified. Use a supported option or invoke the script directly.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: bun build scripts/a.ts --future --cwd app",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/main.yml",
+          "line": 18,
+          "message": ".github/workflows/main.yml:18: job `build` step 11 runs repository script `scripts/second.ts`, which is not covered by on.push.paths. Add `scripts/second.ts` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: bun build scripts/a.ts --bytecode scripts/second.ts",
+          "target": "scripts/second.ts"
+        },
+        {
+          "file": ".github/workflows/main.yml",
+          "line": 20,
+          "message": ".github/workflows/main.yml:20: job `build` step 13 runs repository script `app/scripts/a.ts`, which is not covered by on.push.paths. Add `app/scripts/a.ts` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: bun build scripts/a.ts --no-clear-screen --cwd app --outdir dist",
+          "target": "app/scripts/a.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-workflow-script-paths"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

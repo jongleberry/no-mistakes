@@ -23,10 +23,8 @@ impl AnalysisSession {
         self.visible_scopes.get_or_init(Default::default)
     }
 
-    pub(crate) fn normalized_visible(
-        &self,
-        visible: &dyn VisiblePathLookup,
-    ) -> Arc<PreparedVisible> {
+    #[doc(hidden)]
+    pub fn normalized_visible(&self, visible: &dyn VisiblePathLookup) -> Arc<PreparedVisible> {
         let scope = self.prepared_visible(visible);
         let registry = self.visible_scopes();
         let normalized = scope.normalized_cell().get_or_init(|| {

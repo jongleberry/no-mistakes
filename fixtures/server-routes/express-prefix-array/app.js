@@ -1,0 +1,16 @@
+const express = require("express");
+const app = express();
+app.use([process.env.PREFIX], require("./alpha"));
+app.use([["/api"]], require("./beta"));
+app.use([require("./prefix")], require("./nested"));
+app.use([cors(), [function guard(req, res, next) { next(); }]], require("./guarded"));
+app.use([cors()], require("./inline"));
+app.use([process.env.PREFIX.trim()], require("./alpha"));
+app.use([cors(), [[String(process.env.PREFIX)]]], require("./beta"));
+app.use([[cors(), process.env.PREFIX.toLowerCase()]], require("./nested"));
+app.use(["/" + process.env.PREFIX], require("./alpha"));
+app.use([`/${process.env.PREFIX}`], require("./alpha"));
+app.use([config.get("prefix")], require("./alpha"));
+app.use([...prefixes], require("./alpha"));
+const buildPath = () => "/api";
+app.use([[buildPath()], cors()], require("./beta"));

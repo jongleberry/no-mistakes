@@ -79,6 +79,9 @@ pub enum SiteArg {
     /// [`Self::Fragment`], a fragment without it [`Self::Hidden`], and an export
     /// with no record [`Self::Scalar`]. A program never runs on it unresolved.
     Imported(String),
+    /// The object remains readable only if completion proves the earlier
+    /// imported call merely projected fields into a trusted SQL template.
+    AfterRead(std::sync::Arc<(String, SiteArg)>),
     /// Possible field replacements. Only explicit scalar exports can discharge them.
     WrittenImports(std::sync::Arc<[String]>),
     /// A call of an imported function. The completion reads the export's

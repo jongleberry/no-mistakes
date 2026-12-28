@@ -1,0 +1,16 @@
+reportUnusedAllowEntries: report
+tests:
+  vitest:
+    configs: [fog.config.ts, tide.config.ts, calm.config.ts, reef.config.ts, dune.config.ts]
+rules:
+  - rule: test-no-retries
+    scope: repository
+    options:
+      files: ["config/*"]
+      allowlist:
+        - path: fog.config.ts
+          reason: The harbor team reviews the generated config
+        - path: tide.config.ts
+          reason: Temporary retry exception for tide
+        - path: calm.config.ts
+          reason: Former retry exception for calm

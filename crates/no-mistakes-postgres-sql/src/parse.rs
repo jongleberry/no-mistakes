@@ -65,9 +65,10 @@ pub(super) use sql_text::{normalize_copy_data, normalize_copy_data_for_tokens};
 pub(super) mod unicode;
 mod unicode_decode;
 
-/// Match the built-in language using PostgreSQL identifier casing.
 pub(super) fn is_plpgsql_language(token: &sqlparser::tokenizer::Token) -> bool {
-    matches!(token, sqlparser::tokenizer::Token::Word(language)
+    use sqlparser::tokenizer::Token;
+    matches!(token, Token::SingleQuotedString(name) if name == "plpgsql")
+        || matches!(token, Token::Word(language)
         if language.value == "plpgsql"
             || language.quote_style.is_none() && language.value.eq_ignore_ascii_case("plpgsql"))
 }
@@ -82,7 +83,6 @@ pub fn parse_postgres_sql(sql: &str) -> Result<Vec<Statement>, PostgresParseErro
     PreparedSql::new(sql).parse()
 }
 
-/// Parse a standalone PostgreSQL expression via `SELECT <expression>`.
 pub fn parse_postgres_expression(expression: &str) -> Option<sqlparser::ast::Expr> {
     let mut statements = parse_postgres_sql(&format!("SELECT {expression}")).ok()?;
     let Statement::Query(query) = statements.pop()? else {

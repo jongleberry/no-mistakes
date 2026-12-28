@@ -49,7 +49,7 @@ A YAML `<<` key whose source location cannot be determined produces
   declarations, and direct secret references in addition to their existing
   identity, condition, action, and artifact metadata.
 - **Edges** are one of four kinds: `needs` (job control flow), `calls`
-  (reusable-workflow calls — `to` is present only for local `./` targets;
+  (reusable-workflow calls — `to` is present only for local `./` and `$/` targets;
   remote calls are opaque), `workflow-run` (resolved `workflow_run`
   subscriptions, matched case-insensitively by workflow `name`), and
   `artifact` (a same-run `upload-artifact` step feeding a `download-artifact`
@@ -69,7 +69,7 @@ A step using `actions/upload-artifact@*` / `actions/download-artifact@*` is
 parsed into a `WorkflowStep.artifact` declaration; `download-artifact` steps
 with a `current-run` source (the default — no `github-token`/`repository`/
 `run-id` override) are resolved against every upload reachable within the
-same root workflow's run, following local (`./`) reusable-workflow calls
+same root workflow's run, following local (`./` or `$/`) reusable-workflow calls
 into the caller's run rather than treating them as separate roots. Each
 resolution reports one of four match certainties:
 

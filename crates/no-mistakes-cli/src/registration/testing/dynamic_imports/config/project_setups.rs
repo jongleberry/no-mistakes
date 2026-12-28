@@ -1,0 +1,77 @@
+use super::{build_globset, ConfigSetupData, TestFilter};
+use anyhow::Result;
+pub use no_mistakes_core::codebase::rules::test_no_unmocked_dynamic_imports::config::project_setups::{
+    all_runner_projects, rule_selects_all_runners, SelectedRunners,
+};
+use no_mistakes_core::config::v2::NoMistakesConfig;
+use std::path::Path;
+
+pub(in super::super) fn explicit_project_setup_data(
+    root: &Path,
+    config: &NoMistakesConfig,
+    visible_files: &no_mistakes_core::fx::PathSet,
+) -> Result<Vec<ConfigSetupData>> {
+    let mut data = Vec::new();
+    let rules = config.rule_applications(super::super::RULE_ID);
+    let all_projects = all_runner_projects(config);
+    let selected = rules
+        .iter()
+        .flat_map(|rule| rule.tests.vitest.iter().map(String::as_str))
+        .collect::<std::collections::HashSet<_>>();
+    for (name, project) in &config.tests.vitest.projects {
+        if !all_projects && !selected.contains(name.as_str()) {
+            continue;
+        }
+        if project.include.is_empty() && project.setup_files.is_empty() {
+            continue;
+        }
+        project.validate_vitest_setup_files(name)?;
+        let filter = TestFilter {
+            alternatives: Vec::new(),
+            include: build_globset(&project.include)?,
+            include_regex: Vec::new(),
+            exclude: build_globset(&project.exclude)?,
+            required: None,
+        };
+        let mut setup_files = Vec::new();
+        for setup in &project.setup_files {
+            let relative = Path::new(setup);
+            let path = no_mistakes_core::codebase::ts_resolver::normalize_path(
+                &no_mistakes_core::config::resolve(root, relative),
+            );
+            anyhow::ensure!(
+                visible_files.contains(&path),
+                "tests.vitest.projects.{name}.setup_files path {setup:?} is missing from the analysis file inventory"
+            );
+            setup_files.push(path);
+        }
+        let mut seen = std::collections::HashSet::new();
+        setup_files.retain(|path| seen.insert(path.clone()));
+        data.push(ConfigSetupData {
+            aliases: None,
+            workspace: false,
+            filter,
+            setup_files,
+            explicit_project: true,
+            runner: super::discovery::Runner::Vitest,
+            project_name: Some(name.clone()),
+            unproven: false,
+        });
+    }
+    Ok(data)
+}
+
+/// Analyze each matching named Vitest project and Jest config separately.
+/// Only setup files from the executing runner can cover its dynamic imports.
+pub(in super::super) fn executions(
+    rel_path: &str,
+    config_data: &[ConfigSetupData],
+    selected: SelectedRunners,
+) -> Vec<no_mistakes_rules_testing::test_no_unmocked_dynamic_imports::setups::Execution> {
+    no_mistakes_rules_testing::test_no_unmocked_dynamic_imports::setups::setup_contexts_for_test_precomputed(
+        rel_path,
+        config_data,
+        selected.vitest,
+        selected.jest,
+    )
+}

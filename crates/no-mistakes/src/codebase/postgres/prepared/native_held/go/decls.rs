@@ -3,8 +3,8 @@ use super::super::model::{push_binding_fallback, BindingKind, StmtIr};
 use super::exprs::{extract_assign, literal_type};
 use super::names::{hide, resolve};
 use super::paths::{named_children, selector_path};
+use super::receivers::base_type;
 use super::scopes::is_package_level;
-use super::types::without_type_args;
 use super::GoCtx;
 use tree_sitter::Node;
 
@@ -124,17 +124,27 @@ pub(super) fn clear_fields(var_name: &str, ty: &str, ctx: &GoCtx<'_>, out: &mut 
     }
 }
 
-fn struct_fields<'a>(ty: &str, ctx: &'a GoCtx<'_>) -> &'a [(String, BindingKind)] {
-    let base = without_type_args(ty.trim().trim_start_matches('*'));
+fn struct_fields<'a>(ty: &str, ctx: &'a GoCtx<'_>) -> &'a [(String, super::package::Field)] {
+    let base = base_type(ty);
     let own = ctx.structs.get(base);
     let fields = own.or_else(|| ctx.package_structs.get(base));
     fields.map_or(&[], Vec::as_slice)
 }
 
 pub(super) fn push_fields(var_name: &str, ty: &str, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
-    for (field, kind) in struct_fields(ty, ctx) {
+    if let Some(&result) = ctx.begin_results.get(base_type(ty)) {
+        out.push(StmtIr::GoBeginReceiver {
+            binding: var_name.to_owned(),
+            result,
+        });
+    }
+    for (field, info) in struct_fields(ty, ctx) {
         let binding = format!("{var_name}.{field}");
-        match kind {
+        if let Some(result) = info.begin {
+            out.push(StmtIr::GoBeginReceiver { binding, result });
+            continue;
+        }
+        match info.kind {
             BindingKind::Pool => out.push(StmtIr::OpaquePool { binding }),
             BindingKind::NonPool => out.push(StmtIr::NonPool { binding }),
             BindingKind::Unknown => {}

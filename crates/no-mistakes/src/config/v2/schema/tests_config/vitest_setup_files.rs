@@ -3,7 +3,8 @@ use anyhow::Result;
 use std::path::{Component, Path};
 
 impl TestProjectPolicy {
-    pub(crate) fn validate_vitest_setup_files(&self, name: &str) -> Result<()> {
+    #[doc(hidden)]
+    pub fn validate_vitest_setup_files(&self, name: &str) -> Result<()> {
         anyhow::ensure!(
             self.setup_files.is_empty() || !self.include.is_empty(),
             "tests.vitest.projects.{name}.setup_files requires a nonempty include matcher"

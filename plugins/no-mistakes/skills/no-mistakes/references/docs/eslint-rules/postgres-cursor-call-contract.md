@@ -71,6 +71,8 @@ template, supported SQL tag, or one immutable local binding.
 ## Suppression
 
 ```ts
+import { runCursor } from "@app/db/cursors";
+
 // no-mistakes-disable-next-line postgres-cursor-call-contract -- compatibility adapter passes a validated query object
 runCursor(query);
 ```

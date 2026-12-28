@@ -105,6 +105,24 @@ impl<'a> Calls<'a> {
     fn assign_target(&mut self, target: &'a AssignmentTarget<'a>, origin: Origin<'a>) {
         if let AssignmentTarget::AssignmentTargetIdentifier(id) = target {
             self.write(id.name.as_str(), origin);
+        } else if let AssignmentTarget::ArrayAssignmentTarget(array) = target {
+            for (index, item) in array.elements.iter().enumerate() {
+                if let Some(target) = item.as_assignment_target_maybe_default() {
+                    self.assign_element(target, origin.field(Some(&index.to_string())));
+                }
+            }
+            if let Some(rest) = &array.rest {
+                self.assign_target(&rest.target, origin.rest());
+            }
+        } else if let AssignmentTarget::StaticMemberExpression(member) = target {
+            let Expression::Identifier(id) = &member.object else {
+                return;
+            };
+            if let Some(Origin::Fields(fields, total)) = self.binding_mut(id.name.as_str()) {
+                let field = fields.entry(member.property.name.to_string()).or_default();
+                *field = field.combine(origin.flow());
+                *total = total.combine(origin.flow());
+            }
         } else if let AssignmentTarget::ObjectAssignmentTarget(object) = target {
             for prop in &object.properties {
                 match prop {
@@ -116,16 +134,7 @@ impl<'a> Calls<'a> {
                     AssignmentTargetProperty::AssignmentTargetPropertyProperty(prop) => {
                         let key = property_key_name(&prop.name);
                         let value = origin.field(key.as_deref());
-                        if let AssignmentTargetMaybeDefault::AssignmentTargetWithDefault(default) =
-                            &prop.binding
-                        {
-                            self.assign_target(
-                                &default.binding,
-                                self.with_default(value, Some(&default.init)),
-                            );
-                        } else if let Some(target) = prop.binding.as_assignment_target() {
-                            self.assign_target(target, value);
-                        }
+                        self.assign_element(&prop.binding, value);
                     }
                 }
             }
@@ -139,15 +148,26 @@ impl<'a> Calls<'a> {
         }
     }
 
+    fn assign_element(&mut self, item: &'a AssignmentTargetMaybeDefault<'a>, value: Origin<'a>) {
+        if let AssignmentTargetMaybeDefault::AssignmentTargetWithDefault(default) = item {
+            self.assign_target(
+                &default.binding,
+                self.with_default(value, Some(&default.init)),
+            );
+        } else if let Some(target) = item.as_assignment_target() {
+            self.assign_target(target, value);
+        }
+    }
+
+    fn binding_mut(&mut self, name: &str) -> Option<&mut Origin<'a>> {
+        let index = std::iter::successors(Some(self.current), |index| self.scopes[*index].parent)
+            .find(|index| self.scopes[*index].bindings.contains_key(name))?;
+        self.scopes[index].bindings.get_mut(name)
+    }
+
     fn write(&mut self, name: &str, origin: Origin<'a>) {
-        let mut scope = Some(self.current);
-        while let Some(index) = scope {
-            let bindings = &mut self.scopes[index];
-            if let Some(previous) = bindings.bindings.get_mut(name) {
-                *previous = previous.clone().either(origin);
-                break;
-            }
-            scope = bindings.parent;
+        if let Some(previous) = self.binding_mut(name) {
+            *previous = previous.clone().either(origin);
         }
     }
 

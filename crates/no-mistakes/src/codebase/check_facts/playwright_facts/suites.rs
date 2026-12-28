@@ -3,73 +3,32 @@
 use super::super::{CheckFileFacts, PlaywrightModuleResolution};
 use crate::codebase::ts_source::FileIdMap;
 use std::path::Path;
+mod base;
+pub(super) use base::Base;
 mod bindings;
-use bindings::Binding;
+pub(in crate::codebase::check_facts) use bindings::has_options;
 pub(super) use bindings::{bindings, Bindings};
+use no_mistakes_playwright::playwright_urls::{computed::SuiteOptions, SuiteUse};
+use no_mistakes_playwright::test_calls::{TestPolicy, TestStatus};
 
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, PartialEq)]
 enum Value {
     Test,
+    Function(SuiteOptions),
     Override,
+    Object(SuiteOptions),
     Other,
 }
 
-fn resolve(
-    files: &FileIdMap<CheckFileFacts>,
-    resolver: &PlaywrightModuleResolution,
-    spec: &Path,
-    local: &str,
-) -> Option<Value> {
-    let mut path = spec.to_path_buf();
-    let mut name = local.to_owned();
-    let mut exported = false;
-    let mut seen = std::collections::HashSet::new();
-    while seen.insert((path.clone(), name.clone(), exported)) {
-        let file = files.get(&path).filter(|f| f.parse_error.is_none())?;
-        let ts = &file.ts;
-        let import = |id: &str| {
-            ts.imported_bindings
-                .iter()
-                .find(|i| !i.is_type_only && i.local == id)
-        };
-        let (module, next) = if exported {
-            let binding = ts.exported_bindings.iter().find(|b| b.exported == name)?;
-            let Some(module) = &binding.specifier else {
-                name.clone_from(&binding.local);
-                exported = false;
-                continue;
-            };
-            (module, &binding.local)
-        } else if let Some(i) = import(&name) {
-            (&i.specifier, &i.imported)
-        } else {
-            match file.visits.as_ref()?.bindings.get(&name)? {
-                Binding::Object(overrides) => {
-                    return Some(if *overrides {
-                        Value::Override
-                    } else {
-                        Value::Other
-                    })
-                }
-                Binding::Factory(factory) => {
-                    let i = import(factory)?;
-                    return (i.specifier == "msw/node" && i.imported == "setupServer")
-                        .then_some(Value::Other);
-                }
-                Binding::Local(alias) => {
-                    name.clone_from(alias);
-                    continue;
-                }
-            }
-        };
-        if matches!(module.as_str(), "@playwright/test" | "playwright/test") {
-            return (next == "test").then_some(Value::Test);
-        }
-        path = resolver.support_path(module, &path)?;
-        name.clone_from(next);
-        exported = true;
-    }
-    None
+mod options;
+use options::linked;
+mod resolve;
+use resolve::resolve;
+
+fn unknown_usage(usage: &SuiteUse, statuses: &[TestStatus]) -> SuiteUse {
+    let mut usage = usage.clone();
+    usage.affected_statuses = statuses.to_vec();
+    usage
 }
 
 pub(super) fn link(
@@ -84,35 +43,94 @@ pub(super) fn link(
         return;
     }
     let mut overrides = Vec::new();
+    let mut bases = Vec::new();
     let mut unknown = Vec::new();
     for usage in &test.suite_uses {
-        if !test.variants.values().any(|v| {
-            v.urls.iter().any(|url| {
+        let mut affected_statuses: Vec<_> = test
+            .variants
+            .values()
+            .flat_map(|variant| variant.urls.iter())
+            .filter(|url| {
                 url.suite_path.starts_with(&usage.suite_path)
                     && no_mistakes_playwright::url::relative_goto(&url.value)
             })
-        }) {
+            .map(|url| url.status)
+            .collect();
+        affected_statuses.sort_unstable();
+        affected_statuses.dedup();
+        if affected_statuses.is_empty() {
             continue;
         }
-        let receiver = resolve(files, resolver, spec, &usage.receiver);
-        if matches!(receiver, Some(Value::Other | Value::Override)) {
+        let receiver = if usage.native {
+            Some(Value::Test)
+        } else {
+            resolve(files, resolver, spec, &usage.receiver)
+        };
+        if matches!(
+            receiver,
+            Some(Value::Other | Value::Override | Value::Object(_) | Value::Function(_))
+        ) {
             continue;
         }
-        let options = resolve(files, resolver, spec, &usage.argument);
+        let options = linked(&usage.argument, &|name| {
+            resolve(files, resolver, spec, name)
+        });
+        let retain_project = !matches!(options, SuiteOptions::InitialBase(_));
+        let mut warn = || {
+            // An opaque native test.use cannot establish the project page.
+            if usage.withheld {
+                overrides.push(usage.suite_path.clone());
+            }
+            unknown.push(unknown_usage(usage, &affected_statuses));
+        };
         match (receiver, options) {
-            (_, Some(Value::Other)) => {}
-            (Some(Value::Test), Some(Value::Override)) => overrides.push(usage.suite_path.clone()),
-            _ => unknown.push(usage.clone()),
+            // An opaque call alone is no evidence that middleware sets page options.
+            (_, SuiteOptions::Inherit | SuiteOptions::Nullish | SuiteOptions::False) => {}
+            (None, SuiteOptions::Unknown | SuiteOptions::Unreadable(_)) if !usage.bare_import => {}
+            (Some(Value::Test), SuiteOptions::Unreadable(possible)) => {
+                // Keep existing planner selections without claiming coverage.
+                let mut base = Base::new(
+                    usage,
+                    possible.and_then(|text| url::Url::parse(&text).ok()),
+                    true,
+                );
+                base.uncertain = true;
+                bases.push(base);
+                unknown.push(unknown_usage(usage, &affected_statuses));
+            }
+            (Some(Value::Test), SuiteOptions::Replace) => {
+                if matches!(usage.argument, SuiteOptions::Imported(_)) {
+                    overrides.push(usage.suite_path.clone());
+                } else {
+                    bases.push(Base::new(usage, None, true));
+                }
+            }
+            (Some(Value::Test), SuiteOptions::InitialBase(base) | SuiteOptions::Base(base)) => {
+                match url::Url::parse(&base) {
+                    Ok(url) if matches!(url.scheme(), "https" | "http") => {
+                        bases.push(Base::new(usage, Some(url), retain_project));
+                    }
+                    _ => warn(),
+                }
+            }
+            _ => warn(),
         }
     }
     let test = files
         .get_mut(spec)
         .and_then(|f| f.playwright.as_mut())
         .expect("selected test");
+    test.suite_bases = bases;
     test.suite_uses = unknown;
     test.uncertain_visits.extend(
         test.suite_uses
             .iter()
+            .filter(|usage| {
+                usage.affects(TestPolicy {
+                    assert_conditional_tests: false,
+                    allow_skipped_tests: false,
+                })
+            })
             .map(|u| (u.line, format!("{}.use", u.receiver))),
     );
     for variant in test.variants.values_mut() {

@@ -80,7 +80,18 @@ impl<T> FileIdMap<T> {
         self.overflow.get_mut(path)
     }
 
+    #[cfg(any(test, feature = "test-support"))]
+    #[doc(hidden)]
+    pub fn insert(&mut self, path: PathBuf, value: T) -> Option<T> {
+        self.insert_inner(path, value)
+    }
+
+    #[cfg(not(any(test, feature = "test-support")))]
     pub(crate) fn insert(&mut self, path: PathBuf, value: T) -> Option<T> {
+        self.insert_inner(path, value)
+    }
+
+    fn insert_inner(&mut self, path: PathBuf, value: T) -> Option<T> {
         if let Some(index) = self.slot_index(&path) {
             let previous = self.slots.get_mut(index).and_then(Option::take);
             self.slots[index] = Some(value);
@@ -89,7 +100,18 @@ impl<T> FileIdMap<T> {
         self.overflow.insert(path, value)
     }
 
+    #[cfg(any(test, feature = "test-support"))]
+    #[doc(hidden)]
+    pub fn remove(&mut self, path: &Path) -> Option<T> {
+        self.remove_inner(path)
+    }
+
+    #[cfg(not(any(test, feature = "test-support")))]
     pub(crate) fn remove(&mut self, path: &Path) -> Option<T> {
+        self.remove_inner(path)
+    }
+
+    fn remove_inner(&mut self, path: &Path) -> Option<T> {
         if let Some(index) = self.slot_index(path) {
             let previous = self.slots.get_mut(index).and_then(Option::take);
             return previous.or_else(|| self.overflow.remove(path));

@@ -68,6 +68,13 @@ Pytest collects a marked helper or eligible class under a test name. In
 after `del test_a`. Runtime choices, calls taking several functions and
 unknown wrappers assigned to another test name produce an analysis gap.
 This includes tests passed by keyword or in a conditional expression.
+
+A helper keeps its marks when it becomes a test. For example, after
+`helper = pytest.mark.skip(helper)`, assigning `test_case = pytest.mark.slow(helper)`
+reports the skip at the first assignment. An uncollected helper stays quiet.
+A call such as `test_case = choose(first, second)` with local functions or
+a mark applied to an imported function leaves the test body uncertain.
+The rule reports a gap if that binding survives collection.
 Apply the mark directly to the
 definition or use one unconditional assignment. Use `unanalyzable` to
 control how the rule reports unresolved assignments.

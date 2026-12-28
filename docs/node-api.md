@@ -1,5 +1,12 @@
 # Node/N-API Guide
 
+`infraOutputs()` includes `skipped_files` when the source policy excludes
+configured Terraform inputs. For `infraResourceRefs()` and `infraTestFor()`,
+pass `includeSkipped: true` to receive `{ rows, skipped_files }`. These two
+methods return arrays by default. If the resource address is unknown,
+`infraResourceRefs()` rejects with an error naming any skipped Terraform files
+that could contain its declaration.
+
 Async `check()` and the check report in `analyzeProject()` both report inherited
 Bun retry defaults at the setting in `bunfig.toml` for
 [`test-no-retries`](rules/test-no-retries.md).
@@ -162,6 +169,8 @@ DynamoDB budget reports include per-scenario access patterns grouped by operatio
 
 For Bun and Node, `testsPlan()` accepts `framework: "bun"` or `framework: "node"`
 and returns the same selected files and execution targets as the CLI.
+A Bun resource reason identifies a literal `Bun.file` read as `read-file` and
+a module script bundled through an HTML route as `html-module-script`.
 
 For Swift and .NET, `testsPlan()` returns class filters in each selected
 file's target arguments. A selected file with `fullSuite: true` keeps the
@@ -215,6 +224,13 @@ means a check depends on the project and `writeCheckBaseline()` cannot write.
 Consumer `dotnet-test-filter` is a warning from test discovery only. It leaves
 baseline writes and stale and new site detection intact. Check the consumer
 before treating an incomplete entry as a failure.
+
+Queue queries report syntax errors in selected TypeScript and JavaScript files
+without dropping results from readable files. Both standalone calls and
+`analyzeProject()` return these warnings in `queues().diagnostics` and in
+`queueCheck({ includeDiagnostics: true }).diagnostics`. Array results keep
+their shape and send warnings to stderr. A batched `check` retains its own
+input scope and completeness report.
 
 The asynchronous `queueCheck` API reports the same `single-flight-ordering`
 findings as `queues check`. Each `QueueCheckFinding` identifies one enqueue

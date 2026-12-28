@@ -67,7 +67,9 @@ impl<'a> WorkflowRunResolver<'a> {
                 if input.run {
                     self.resolve_package_script(script, &base, script_stack, targets);
                 }
-                self.insert_local_path(script, &base, targets);
+                for index in std::iter::once(input.index).chain(input.additional) {
+                    self.insert_local_path(&args[index], &base, targets);
+                }
                 continue;
             }
             self.resolve_cargo_targets(&words, targets);

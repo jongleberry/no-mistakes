@@ -6,10 +6,10 @@ use no_mistakes_ts_facts::unread::Unread;
 use std::path::{Path, PathBuf};
 
 pub(in crate::queue) struct UnreadFile {
-    pub(super) path: PathBuf,
+    pub(in crate::queue) path: PathBuf,
     /// The parser rejected the text when this is a syntax failure, so the text
     /// can still be searched.
-    pub(super) failure: Unread,
+    pub(in crate::queue) failure: Unread,
 }
 
 /// The inputs that have no queue facts, in path order.

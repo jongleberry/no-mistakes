@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: test-no-skips
+    scope: repository
+    include: ["**/*"]
+    options: {unanalyzable: report}
+  - rule: test-no-duplicate-bodies
+    scope: repository
+    include: ["**/*"]
+    options: {unanalyzable: report}

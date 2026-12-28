@@ -28,6 +28,7 @@ import type {
   ImpactedChecksOptions,
   ImpactedChecksReport,
   InfraOutputsOptions,
+  InfraRows,
   InfraResourceRefsOptions,
   InfraTestForOptions,
   LockfileDiffEntry,
@@ -90,15 +91,17 @@ export function rscCallers(
 export function registryExtension(
   options: WithInvocationOptions<RegistryExtensionOptions>,
 ): Promise<WithInvocationResult<RegistryExtensionReport>>;
-export function infraResourceRefs(
-  options: WithInvocationOptions<InfraResourceRefsOptions>,
-): Promise<ResourceRefRow[]>;
+export function infraResourceRefs<Include extends boolean = false>(
+  options: WithInvocationOptions<InfraResourceRefsOptions<Include>>,
+): Promise<
+  Include extends true ? WithInvocationResult<InfraRows<ResourceRefRow>> : ResourceRefRow[]
+>;
 export function infraOutputs(
   options: WithInvocationOptions<InfraOutputsOptions>,
 ): Promise<WithInvocationResult<ModuleOutputsResult>>;
-export function infraTestFor(
-  options: WithInvocationOptions<InfraTestForOptions>,
-): Promise<TestForRow[]>;
+export function infraTestFor<Include extends boolean = false>(
+  options: WithInvocationOptions<InfraTestForOptions<Include>>,
+): Promise<Include extends true ? WithInvocationResult<InfraRows<TestForRow>> : TestForRow[]>;
 export function swiftImporters(
   options: WithInvocationOptions<SwiftOptions & { file: string }>,
 ): Promise<WithInvocationResult<SwiftImportersReport>>;

@@ -1,6 +1,5 @@
 use super::{
-    forbidden_calls, rule_enabled, GraphRuleRequest, Resolution, Result, RuleFinding,
-    FORBIDDEN_CALLS,
+    forbidden_calls, rule_enabled, GraphRuleRequest, Result, RuleFinding, FORBIDDEN_CALLS,
 };
 
 pub(super) fn collect(
@@ -91,15 +90,19 @@ pub(super) fn collect(
                 let diagnostics =
                     crate::perf_trace::rule("analysis.rules.test-no-live-repository-scan", || {
                         crate::codebase::rules::test_no_live_repository_scan::check_with_graph(
-                            root,
-                            config,
-                            dependency_graph
-                                .expect("test-no-live-repository-scan requires canonical graph"),
-                            prepared_vitest_projects,
-                            shared.graph_file_universe(),
-                            shared,
-                            &Resolution::new(tsconfig_catalog, prepared_graph)
-                                .with_session(session),
+                            crate::codebase::rules::rule_set::LiveScanGraphRequest {
+                                root,
+                                config,
+                                graph: dependency_graph.expect(
+                                    "test-no-live-repository-scan requires canonical graph",
+                                ),
+                                vitest: prepared_vitest_projects,
+                                graph_files: shared.graph_file_universe(),
+                                facts: shared,
+                                tsconfig_catalog,
+                                prepared_graph,
+                                session,
+                            },
                         )
                     })?;
                 findings.extend(diagnostics.findings);

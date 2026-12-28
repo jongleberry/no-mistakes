@@ -24,8 +24,10 @@ mod written;
 use specs::add_framework_specs;
 
 pub use roots::{configured_runner_config_dirs, configured_runner_config_dirs_from_visible};
+#[doc(hidden)]
+pub use setup::prepare_dynamic_configs;
 pub use setup::prepare_runner_configs_with_deadline_evidence;
-pub(crate) use setup::{prepare, prepare_dynamic_configs, prepare_with_catalog_and_sources};
+pub(crate) use setup::{prepare, prepare_with_catalog_and_sources};
 
 /// Prepare configured runner files with the request's importer-scoped
 /// TypeScript catalog and source store.
@@ -141,7 +143,8 @@ impl PreparedIntegrationRunnerConfigs {
         }
     }
 
-    pub(crate) fn parse_all(&self) -> Result<ParsedRunnerConfigs> {
+    #[doc(hidden)]
+    pub fn parse_all(&self) -> Result<ParsedRunnerConfigs> {
         self.with_request_cache(None, || self.parse_all_inner()).0
     }
 

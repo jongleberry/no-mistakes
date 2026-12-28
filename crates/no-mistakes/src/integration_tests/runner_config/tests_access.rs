@@ -1,7 +1,8 @@
-use super::*;
+use super::{BTreeMap, ParsedRunnerConfigs, PathBuf, RunnerConfigFileFacts};
 
 impl ParsedRunnerConfigs {
-    pub(crate) fn file_facts(&self) -> &BTreeMap<PathBuf, RunnerConfigFileFacts> {
+    #[doc(hidden)]
+    pub fn file_facts(&self) -> &BTreeMap<PathBuf, RunnerConfigFileFacts> {
         &self.files
     }
 }

@@ -20,7 +20,10 @@ pub(super) fn analyze_project(
         snapshot,
         build_report,
     )
-    .map(|(report, _)| report)
+    .map(|(mut report, _, diagnostics)| {
+        super::warnings::append(&mut report, diagnostics);
+        report
+    })
 }
 
 #[doc(hidden)]
@@ -40,7 +43,10 @@ pub fn analyze_project_indexed_with_config(
         snapshot,
         build_prepared_report,
     )
-    .map(|(report, config)| report.with_topic_clusters(&config))
+    .map(|(mut report, config, diagnostics)| {
+        super::warnings::append(&mut report.report, diagnostics);
+        report.with_topic_clusters(&config)
+    })
 }
 
 fn analyze_project_inner<T>(
@@ -56,7 +62,11 @@ fn analyze_project_inner<T>(
         &HashMap<PathBuf, FileFacts>,
         &ConfiguredTestScope,
     ) -> T,
-) -> anyhow::Result<(T, std::sync::Arc<super::NoMistakesConfig>)> {
+) -> anyhow::Result<(
+    T,
+    std::sync::Arc<super::NoMistakesConfig>,
+    Vec<crate::queue::Diagnostic>,
+)> {
     let session =
         crate::codebase::analysis_session::AnalysisSession::new(crate::diagnostics::current());
     session.insert_visible_paths(root, std::sync::Arc::new(snapshot));
@@ -121,6 +131,16 @@ fn analyze_project_inner<T>(
             &sources,
         );
     crate::invocation::check_timeout()?;
+    let diagnostics = ts_facts
+        .iter()
+        .filter_map(|(path, file)| {
+            if file.operational_error.is_some() {
+                return None;
+            }
+            let error = file.parse_error.as_deref()?;
+            Some(super::warnings::warning(root, path, error))
+        })
+        .collect();
     let mut facts = queue_project_facts_from_ts(ts_facts, filter.as_ref(), root);
     crate::queue::globs::record_unmatched_globs(root, &config, &session, &mut facts);
     crate::queue::job_options::stamp(&mut facts, &config.queues);
@@ -150,5 +170,5 @@ fn analyze_project_inner<T>(
             builder(root, producers, workers, facts, &test_scope)
         },
     );
-    Ok((report, config))
+    Ok((report, config, diagnostics))
 }

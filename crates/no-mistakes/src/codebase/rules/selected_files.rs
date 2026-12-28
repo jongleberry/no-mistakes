@@ -13,8 +13,8 @@ mod scope;
 pub(crate) use scope::*;
 #[doc(hidden)]
 pub use scope::{
-    coverage_scope, selected_rule_files, selected_rule_files_matching_with_sources,
-    selected_rule_files_with_sources,
+    coverage_scope, rule_scope_files_with_roots, select_with_scope, selected_rule_files,
+    selected_rule_files_matching_with_sources, selected_rule_files_with_sources,
 };
 
 /// Standalone rule entry points discover each configured target before filtering.

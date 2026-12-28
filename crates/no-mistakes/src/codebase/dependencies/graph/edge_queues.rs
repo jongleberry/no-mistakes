@@ -8,6 +8,7 @@ fn collect_dashboard_queue_relationships(
     facts: Option<&dyn TsFactLookup>,
     config_options: Option<&GraphConfigOptions>,
     interner: &PathInterner,
+    sources: &SourceStore,
 ) -> Vec<DashboardQueueRelationship> {
     use crate::queue::file_scope::QueueSide;
     use globset::GlobBuilder;
@@ -108,7 +109,8 @@ fn collect_dashboard_queue_relationships(
                 let job_names = processor_job_names
                     .entry(processors_file.clone())
                     .or_insert_with(|| {
-                        extract_processor_job_names(&processors_file, facts).unwrap_or_default()
+                        extract_processor_job_names(&processors_file, facts, sources)
+                            .unwrap_or_default()
                     });
                 if job_names.is_empty() {
                     continue;
@@ -139,6 +141,7 @@ fn collect_queue_edges(
     facts: Option<&dyn TsFactLookup>,
     config_options: Option<&GraphConfigOptions>,
     interner: &PathInterner,
+    sources: &SourceStore,
 ) -> Vec<Edge> {
     collect_dashboard_queue_relationships(
         root,
@@ -147,6 +150,7 @@ fn collect_queue_edges(
         facts,
         config_options,
         interner,
+        sources,
     )
     .into_iter()
     .map(DashboardQueueRelationship::into_edge)

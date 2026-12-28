@@ -155,16 +155,16 @@ pub fn matrix_from_job(job: &Value) -> Option<value_primitives::OrderedJson> {
 }
 
 /// Builds a `uses:` reusable-workflow call edge. `to` is populated only for
-/// local (`./`) calls and is appended after `bindings` at the real
+/// local (`./` or `$/`) calls and is appended after `bindings` at the real
 /// construction site — see the field-order note on
 /// [`model::WorkflowCallEdge`].
 pub fn call_edge(job_id: &str, target: &str, job: &Value) -> model::WorkflowCallEdge {
-    let local = target.starts_with("./");
+    let to = crate::local_target(target).map(normalize_local_call_target);
     let secrets_inherit = job.get("secrets").and_then(Value::as_str) == Some("inherit");
     model::WorkflowCallEdge {
         from: job_id.to_string(),
         target: target.to_string(),
-        local,
+        local: to.is_some(),
         bindings: model::WorkflowCallBindings {
             inputs: value_primitives::scalar_record(job.get("with")).unwrap_or_default(),
             secrets: if secrets_inherit {
@@ -175,18 +175,12 @@ pub fn call_edge(job_id: &str, target: &str, job: &Value) -> model::WorkflowCall
                 }
             },
         },
-        to: local.then_some(normalize_local_call_target(target)),
+        to,
     }
 }
 
-/// `target.replaceAll("\\","/").replace(/^\.\//u, "")` then
-/// `posix.normalize`, exactly matching `callEdge`'s local-target
-/// normalization. Only the FIRST leading `./` is stripped by that regex
-/// (not repeated, unlike the `--workflow` filter normalizer) — remaining
-/// `./`/`..` segments anywhere else are resolved by `normalize`.
 fn normalize_local_call_target(target: &str) -> String {
     let slashed =
         no_mistakes_invocation::RepoPath::slash_portable_display(std::path::Path::new(target));
-    let stripped = slashed.strip_prefix("./").unwrap_or(&slashed);
-    super::posix_path::normalize(stripped)
+    super::posix_path::normalize(&slashed)
 }

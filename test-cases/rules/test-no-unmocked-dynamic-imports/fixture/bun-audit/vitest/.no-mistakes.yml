@@ -1,0 +1,11 @@
+version: 2
+rules:
+  - rule: test-no-retries
+    scope: repository
+  - rule: integration-test-no-mocks
+    scope: repository
+  - rule: test-no-live-repository-scan
+    scope: repository
+  - rule: test-no-duplicate-bodies
+    scope: repository
+    include: ["**/*.test.ts"]

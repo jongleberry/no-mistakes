@@ -1,7 +1,6 @@
 use super::*;
 use crate::config::v2::schema::{RuleDef, RuleScope};
 mod extended;
-mod gitignore_tsconfig;
 fn fixture(path: &str) -> std::path::PathBuf {
     let mut parts = path.splitn(3, '/');
     let category = parts.next().unwrap_or(path);
@@ -76,15 +75,6 @@ fn run_check_returns_empty_when_rule_is_not_enabled() {
 }
 
 #[test]
-fn run_check_executes_enabled_rule() {
-    let root = fixture("codebase-analysis/test-no-unmocked-dynamic-imports");
-    let findings = run_check(&root, None, None).unwrap();
-    assert!(findings
-        .iter()
-        .any(|finding| finding.target.as_deref() == Some("src/unmocked-child.mts")));
-}
-
-#[test]
 fn run_check_executes_storybook_rule() {
     let root = fixture("rules/require-storybook-stories/covered");
     let findings = run_check(&root, None, None).unwrap();
@@ -142,44 +132,6 @@ fn run_check_with_facts_executes_storybook_rule() {
 }
 
 #[test]
-fn run_check_with_facts_uses_package_tsconfig_aliases() {
-    let source = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/check/monorepo-tsconfig-catalog");
-    let fixture = crate::test_support::materialize_saved_fixture(&source);
-    let root = fixture.path().to_path_buf();
-    let config = crate::config::v2::load_v2_config(&root, None).unwrap();
-    let graph_plan = try_canonical_graph_plan(&config).unwrap().unwrap();
-    let (graph, graph_context) =
-        crate::codebase::dependencies::graph::ts_fact_plan_and_context_for_plan_with_config(
-            &root, graph_plan, None,
-        );
-    let files = crate::codebase::ts_source::discover_files(&root, &[]);
-    let facts = crate::codebase::check_facts::collect_check_facts(
-        &root,
-        files,
-        crate::codebase::check_facts::CheckFactPlan {
-            imports: true,
-            dynamic_imports: true,
-            source: true,
-            graph,
-            graph_context,
-            ..Default::default()
-        },
-    );
-
-    let findings = run_check_with_facts(&root, None, None, &facts).unwrap();
-    assert!(findings.iter().any(|finding| {
-        finding.rule == FORBIDDEN_DEPENDENCIES
-            && finding.file == "packages/app/src/api.ts"
-            && finding.target.as_deref() == Some("sharp")
-    }));
-    assert!(findings.iter().any(|finding| {
-        finding.rule == TEST_NO_UNMOCKED_DYNAMIC_IMPORTS
-            && finding.target.as_deref() == Some("packages/lib/src/lazy.ts")
-    }));
-}
-
-#[test]
 fn run_check_with_facts_uses_the_caller_tsconfig_universe() {
     let source = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/check/prepared-facts-tsconfig-universe");
@@ -217,95 +169,6 @@ fn run_check_with_facts_uses_the_caller_tsconfig_universe() {
             && finding.file == "packages/app/src/api.ts"
             && finding.target.as_deref() == Some("sharp")
     }));
-}
-
-#[test]
-fn dynamic_import_facts_do_not_discover_ignored_generated_tsconfigs() {
-    let source = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/check/prepared-dynamic-tsconfig-universe");
-    let fixture = crate::test_support::materialize_saved_fixture(&source);
-    let root = fixture.path().to_path_buf();
-    let generated_tsconfig = root.join("packages/app/tsconfig.json");
-    let mut caller_files = crate::codebase::ts_source::discover_files(&root, &[]);
-
-    // The config is normally visible, but this caller deliberately omitted it
-    // from the frozen fact universe. The direct public API must not rediscover
-    // it through a live snapshot.
-    assert!(caller_files.contains(&generated_tsconfig));
-    caller_files.retain(|path| path != &generated_tsconfig);
-    let config = crate::config::v2::load_v2_config(&root, None).unwrap();
-    let facts = crate::codebase::check_facts::collect_check_facts(
-        &root,
-        caller_files,
-        crate::codebase::check_facts::CheckFactPlan {
-            imports: true,
-            dynamic_imports: true,
-            source: true,
-            ..Default::default()
-        },
-    );
-
-    let findings =
-        test_no_unmocked_dynamic_imports::check_with_facts(&root, &config, None, &facts).unwrap();
-    assert!(findings.iter().any(|finding| {
-        finding.file == "packages/app/tests/lazy.test.ts"
-            && finding.import.as_deref() == Some("@app/lazy")
-            && finding.target.is_none()
-    }));
-}
-
-#[test]
-fn dynamic_import_facts_use_package_scoped_aliases_for_manual_mocks() {
-    let source = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/check/monorepo-tsconfig-catalog");
-    let fixture = crate::test_support::materialize_saved_fixture(&source);
-    let root = fixture.path().to_path_buf();
-    let config = crate::config::v2::load_v2_config(&root, None).unwrap();
-    let facts = crate::codebase::check_facts::collect_check_facts(
-        &root,
-        crate::codebase::ts_source::discover_files(&root, &[]),
-        crate::codebase::check_facts::CheckFactPlan {
-            imports: true,
-            dynamic_imports: true,
-            source: true,
-            ..Default::default()
-        },
-    );
-
-    let findings =
-        test_no_unmocked_dynamic_imports::check_with_facts(&root, &config, None, &facts).unwrap();
-    assert!(findings
-        .iter()
-        .all(|finding| { finding.file != "packages/app/tests/manual-mock.test.ts" }));
-}
-
-#[test]
-fn dynamic_import_facts_remap_symlinked_alias_manual_mocks_to_graph_paths() {
-    let root = crate::codebase::ts_resolver::normalize_path(
-        &std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../fixtures/tsconfig/symlink-workspace/link"),
-    );
-    let facts = crate::codebase::check_facts::collect_check_facts(
-        &root,
-        crate::codebase::ts_source::discover_files(&root, &[]),
-        crate::codebase::check_facts::CheckFactPlan {
-            imports: true,
-            dynamic_imports: true,
-            source: true,
-            ..Default::default()
-        },
-    );
-
-    let findings = test_no_unmocked_dynamic_imports::check_with_facts(
-        &root,
-        &crate::config::v2::NoMistakesConfig::default(),
-        None,
-        &facts,
-    )
-    .unwrap();
-    assert!(findings
-        .iter()
-        .all(|finding| { finding.file != "tests/dynamic-manual-mock.test.ts" }));
 }
 
 #[test]

@@ -4,6 +4,7 @@ use std::collections::HashMap;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Binding {
+    HtmlBundle,
     FsNamespace,
     FsPromisesNamespace,
     FsMethod(ResourceCallKind),

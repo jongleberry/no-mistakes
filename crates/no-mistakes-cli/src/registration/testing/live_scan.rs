@@ -1,0 +1,157 @@
+//! Reject directory enumeration of the live repository reachable from test roots.
+mod assets;
+mod enumerators;
+mod evaluate;
+mod findings;
+mod links;
+mod node_loaders;
+mod owned;
+mod provenance;
+mod reachable;
+mod registry;
+mod requires;
+mod rust;
+mod subprocess;
+
+use anyhow::Result;
+use no_mistakes_core::codebase::rules::call_policy::{expand_roots, site_source_node, SharedRoots};
+use no_mistakes_core::codebase::rules::rule_set::{
+    LiveScanGraphRequest, TestNoLiveRepositoryScanRule,
+};
+use no_mistakes_core::codebase::rules::test_no_live_repository_scan::{config, RULE_ID};
+use no_mistakes_core::codebase::rules::{path_filter, target_roots};
+use no_mistakes_core::perf_trace::trace;
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+use no_mistakes_rule_kernel::finding::sort_findings;
+use owned::Resolution;
+use provenance::Verdict;
+
+use config::Options;
+
+pub(crate) static RULE: TestNoLiveRepositoryScanRule = TestNoLiveRepositoryScanRule {
+    scan_rust_parsed: rust::scan_parsed,
+    check_rust: rust::check_rust,
+    check_native: rust::check_native,
+    check_with_graph,
+};
+
+fn check_with_graph(request: LiveScanGraphRequest<'_>) -> Result<AnalysisDiagnostics> {
+    let LiveScanGraphRequest {
+        root,
+        config,
+        graph,
+        vitest,
+        graph_files,
+        facts,
+        tsconfig_catalog,
+        prepared_graph,
+        session,
+    } = request;
+    let resolution = Resolution::new(tsconfig_catalog, prepared_graph).with_session(session);
+    let root = no_mistakes_core::codebase::ts_resolver::normalize_path(root);
+    let mut diagnostics = AnalysisDiagnostics::default();
+    let mut asset_paths = assets::AssetPaths::new(&root);
+    for application in config.rule_applications(RULE_ID) {
+        let options: Options = application.try_rule_options()?;
+        options.validate()?;
+        if options.language != config::Language::Typescript {
+            continue;
+        }
+        let target_roots = target_roots(&root, config, application);
+        let (roots, root_files) = expand_roots(SharedRoots {
+            rule: RULE_ID,
+            root: &root,
+            roots: options.roots.as_ref(),
+            exclude_roots: options.exclude_roots.as_ref(),
+            graph,
+            vitest,
+            graph_files,
+            target_roots: &target_roots,
+        })?;
+        let policy = config.effective_rule_analysis(application)?.unanalyzable;
+        let selected = owned::setups::ConfiguredSetups::new(&root, vitest, &root_files);
+        let mut callers = findings::CallerFindings::default();
+        for (setups, roots, root_files) in
+            selected.groups(graph, &resolution, graph_files, roots, root_files)
+        {
+            let mut scope = trace("test-no-live-repository-scan.reachability", || {
+                reachable::sources(graph, &roots, &root_files, graph_files, &setups)
+            })?;
+            setups.report_gaps(&scope.files, &mut diagnostics, policy);
+            let filter = path_filter::RulePathFilter::new(&root, config, application)?;
+            for (site, expr) in trace("test-no-live-repository-scan.registry", || {
+                registry::apply(
+                    graph,
+                    facts,
+                    &mut scope,
+                    &filter,
+                    &options.enumerators,
+                    &resolution,
+                    graph_files,
+                )
+            }) {
+                findings::unresolved_findings(&mut diagnostics, options.unresolved_root).push(
+                    findings::unresolved_dispatch(&root, application, site, &expr),
+                );
+            }
+            scope.links = std::sync::Arc::new(links::Links::collect(graph, &scope, facts));
+            let reachable = &scope.sources;
+            let fixture_dirs = options.fixture_dirs();
+            let analyzers =
+                subprocess::Gate::new(&root, application, facts, &options, &fixture_dirs);
+            let mut sites = requires::Sites::default();
+            let owners = std::cell::OnceCell::new();
+            let selected = scope.calls.effective_sites(graph).filter(|site| {
+                site.invocation
+                    == no_mistakes_core::codebase::dependencies::extract::InvocationKind::Call
+                    && reachable.contains(&site_source_node(site))
+                    && filter.is_match(&site.file)
+            });
+            if !options.runtime_assets.is_empty() {
+                asset_paths.prepare(selected.clone(), facts, &options);
+            }
+            let ctx = evaluate::Evaluation {
+                root: &root,
+                config,
+                application,
+                options: &options,
+                graph,
+                scope: &scope,
+                facts,
+                graph_files,
+                resolution: &resolution,
+                setups: &setups,
+                fixture_dirs: &fixture_dirs,
+                policy,
+            };
+            let mut state = evaluate::EvalState {
+                analyzers: &analyzers,
+                asset_paths: &mut asset_paths,
+                sites: &mut sites,
+                owners: &owners,
+                callers: &mut callers,
+                diagnostics: &mut diagnostics,
+            };
+            evaluate::evaluate_sites(&ctx, selected, &mut state);
+            for finding in
+                sites.unresolved_requires(&root, application, facts, &options.enumerators)
+            {
+                findings::unresolved_findings(&mut diagnostics, options.unresolved_root)
+                    .push(finding);
+            }
+            if let Some(owners) = owners.get() {
+                owners.report_scan_stats();
+            }
+        }
+        findings::unresolved_findings(&mut diagnostics, options.unresolved_root)
+            .extend(callers.into_findings());
+    }
+    for list in [&mut diagnostics.findings, &mut diagnostics.advisories] {
+        sort_findings(list);
+        list.dedup();
+    }
+    Ok(diagnostics)
+}
+
+#[cfg(test)]
+mod tests;

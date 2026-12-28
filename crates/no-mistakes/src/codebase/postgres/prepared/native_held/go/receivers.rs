@@ -3,10 +3,16 @@ use super::super::model::{BindingKind, StmtIr};
 use super::exprs::extract_expr_effects;
 use super::paths::selector_call;
 use super::{types, GoCtx};
+use std::collections::BTreeMap;
 use tree_sitter::Node;
 
-/// Records what each function and method in the file returns. Methods are keyed as `.name`.
-pub(super) fn collect_results(root: Node<'_>, ctx: &mut GoCtx<'_>) {
+/// Begin can also be a transaction savepoint. Resolve local overrides by receiver
+/// in the declaring file, where the result's import aliases are known.
+pub(super) fn collect_results(
+    root: Node<'_>,
+    ctx: &mut GoCtx<'_>,
+    begin: &mut BTreeMap<String, BindingKind>,
+) {
     let mut cursor = root.walk();
     for func in root.named_children(&mut cursor) {
         let key = match (func.kind(), func.child_by_field_name("name")) {
@@ -22,8 +28,30 @@ pub(super) fn collect_results(root: Node<'_>, ctx: &mut GoCtx<'_>) {
             }
         });
         let kind = result.map_or(BindingKind::Unknown, |ty| ctx.classify_type(ctx.text(ty)));
-        ctx.results.entry(key).or_default().push(kind);
+        if key == ".Begin" {
+            if let Some(ty) = func
+                .child_by_field_name("receiver")
+                .and_then(|params| params.named_child(0))
+                .and_then(|param| param.child_by_field_name("type"))
+            {
+                let receiver = base_type(ctx.text(ty));
+                begin
+                    .entry(receiver.to_owned())
+                    .and_modify(|other| {
+                        if *other != kind {
+                            *other = BindingKind::Unknown;
+                        }
+                    })
+                    .or_insert(kind);
+            }
+        } else {
+            ctx.results.entry(key).or_default().push(kind);
+        }
     }
+}
+
+pub(super) fn base_type(ty: &str) -> &str {
+    types::without_type_args(ty.trim().trim_start_matches('*').trim())
 }
 
 /// Lowers side effects of a computed receiver (`start()` in `start().Run()`).

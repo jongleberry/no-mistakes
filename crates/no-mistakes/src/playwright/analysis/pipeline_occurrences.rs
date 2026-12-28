@@ -49,55 +49,56 @@ pub(crate) fn prepare_test_files(
         .par_iter()
         .map(|test_file| {
             crate::ast::with_request_parse_cache(|| {
-                let occurrences =
-                    match facts.and_then(|facts| facts.get_playwright_facts(&test_file.path)) {
-                        Some(playwright) => match selection {
-                            CachedOccurrenceSelection::Exact => {
-                                let attributes = test_file.test_id_attributes();
-                                let key = PlaywrightOccurrenceKey::new(
-                                    &settings.navigation_helpers,
-                                    &settings.selector_wrappers,
-                                    &settings.selector_attributes,
-                                    &settings.component_selector_attributes,
-                                    settings.html_ids,
-                                    &attributes,
-                                );
-                                vec![playwright.select(&key).ok_or_else(|| {
-                                    anyhow::anyhow!(
-                                        "cached Playwright facts lack the requested variant for {}",
-                                        test_file.path.display()
-                                    )
-                                })?]
-                            }
-                        },
-                        None => {
-                            if let Some(error) = facts
-                                .and_then(|facts| facts.get_playwright_parse_error(&test_file.path))
-                            {
-                                if skip_test_file_errors {
-                                    return Ok(None);
-                                }
-                                return Err(anyhow::anyhow!(
-                                    no_mistakes_ts_facts::syntax_error::located(
-                                        test_file.path.display(),
-                                        error
-                                    )
-                                ));
-                            }
-                            match extract_test_file_occurrences(
-                                test_file,
+                let occurrences = match facts
+                    .and_then(|facts| facts.get_playwright_facts(&test_file.path))
+                {
+                    Some(playwright) => match selection {
+                        CachedOccurrenceSelection::Exact => {
+                            let attributes = test_file.test_id_attributes();
+                            let key = PlaywrightOccurrenceKey::new(
                                 &settings.navigation_helpers,
-                                selector_regexes,
                                 &settings.selector_wrappers,
-                                module_resolution,
-                                sources,
-                            ) {
-                                Ok(occurrences) => vec![occurrences],
-                                Err(_) if skip_test_file_errors => return Ok(None),
-                                Err(error) => return Err(error),
-                            }
+                                &settings.selector_attributes,
+                                &settings.component_selector_attributes,
+                                settings.html_ids,
+                                &attributes,
+                            );
+                            vec![playwright.suite_occurrences(&key, false).ok_or_else(|| {
+                                anyhow::anyhow!(
+                                    "cached Playwright facts lack the requested variant for {}",
+                                    test_file.path.display()
+                                )
+                            })?]
                         }
-                    };
+                    },
+                    None => {
+                        if let Some(error) = facts
+                            .and_then(|facts| facts.get_playwright_parse_error(&test_file.path))
+                        {
+                            if skip_test_file_errors {
+                                return Ok(None);
+                            }
+                            return Err(anyhow::anyhow!(
+                                no_mistakes_ts_facts::syntax_error::located(
+                                    test_file.path.display(),
+                                    error
+                                )
+                            ));
+                        }
+                        match extract_test_file_occurrences(
+                            test_file,
+                            &settings.navigation_helpers,
+                            selector_regexes,
+                            &settings.selector_wrappers,
+                            module_resolution,
+                            sources,
+                        ) {
+                            Ok(occurrences) => vec![occurrences],
+                            Err(_) if skip_test_file_errors => return Ok(None),
+                            Err(error) => return Err(error),
+                        }
+                    }
+                };
                 Ok(Some(
                     occurrences
                         .into_iter()

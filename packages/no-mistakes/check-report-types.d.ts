@@ -62,15 +62,19 @@ export interface UnprovenMemberQuerySite {
 }
 
 /** Why a configured rule was skipped by check selectors. */
-export type SkippedRuleReason = "matched-skip" | "excluded-by-only";
+export type SkippedRuleReason =
+  | "matched-skip"
+  | "excluded-by-only"
+  | "requires-full-check"
+  | "outside-file-selection";
 
-/** A configured rule skipped by `--only`/`--skip` (or `only`/`skip`) selectors. */
+/** A configured rule skipped by rule or file selection. */
 export interface SkippedRule {
   /** Canonical rule ID of the skipped rule. */
   rule: string;
-  /** Whether the rule matched a `skip` selector or was excluded by `only`. */
+  /** Reason for omitting this rule or application. */
   reason: SkippedRuleReason;
-  /** Matching `skip` selector, or the `only` selector(s) the rule did not match. */
+  /** Rule selector or explanation of the file restriction. */
   selector: string;
   /** One-based position among applications of this rule, when reported individually. */
   applicationIndex?: number;
@@ -85,6 +89,8 @@ export interface SkillPointer {
 }
 
 export interface CheckReport {
+  /** Present and true only for a named-file check, even when no rules ran. */
+  partial?: true;
   /** Present for both JSON v1 and JSON Lines v2 when baselineRatchet is configured. */
   baselineRatchet?: CheckBaselineReport;
   /** Present only when timings are requested. */
@@ -147,7 +153,7 @@ export interface CheckReport {
    * for one statement. Omitted when empty. Not a failure.
    */
   acceptedBounds?: AcceptedStatementBound[];
-  /** Configured rules skipped by `only`/`skip` selectors; omitted when empty. */
+  /** Skipped rules. Always present for partial checks. */
   skippedRules?: SkippedRule[];
   /**
    * Rules skills covering this report's `rules` and `advisories` findings, sorted by name.

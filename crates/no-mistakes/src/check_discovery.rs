@@ -16,13 +16,23 @@ pub fn discover_for_check(
     unique_exports: bool,
 ) -> anyhow::Result<views::CheckFileViews> {
     let config = &prepared.config;
-    let views = discover_check_file_views_from_snapshot(
+    let mut views = discover_check_file_views_from_snapshot(
         root,
         config,
         &config.filesystem.skip_directories,
         unique_exports,
         &prepared.visible_paths,
     );
+    // A projected snapshot shares the full source inventory. Restrict both
+    // discovery views before warnings, directive audits or fact collection.
+    if !config.partial_files.is_empty() {
+        views
+            .filesystem
+            .retain(|path| config.partial_files.binary_search(path).is_ok());
+        views
+            .graph
+            .retain(|path| config.partial_files.binary_search(path).is_ok());
+    }
     let warnings = crate::codebase::rules::analysis_policy::source_warnings(
         root,
         config,

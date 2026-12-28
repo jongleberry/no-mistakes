@@ -211,3 +211,6 @@ fn analyze_project_skips_graph_prerequisites_for_excluded_rules() {
     let batched = check_report(&root, json!({ "type": "check", "skip": skip }));
     assert_eq!(batched, standalone);
 }
+
+#[path = "check_files_tests.rs"]
+mod check_files_tests;

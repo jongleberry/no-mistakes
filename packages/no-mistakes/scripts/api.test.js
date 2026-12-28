@@ -1393,7 +1393,12 @@ test("check rule selectors and skippedRules report types are publicly exported",
     /export interface CheckOptions extends ProjectScopeOptions \{[\s\S]*?base\?: string;[\s\S]*?only\?: CheckRuleSelector\[\];[\s\S]*?skip\?: CheckRuleSelector\[\];/,
   );
   const report = readFileSync(join(packageRoot, "check-report-types.d.ts"), "utf8");
-  assert.match(report, /export type SkippedRuleReason = "matched-skip" \| "excluded-by-only";/);
+  assert.match(traversal, /export interface CheckOptions [^{]+\{[^}]*?files\?: string\[\];/);
+  assert.match(report, /export interface CheckReport \{[^}]*?partial\?: true;/);
+  assert.match(
+    report,
+    /export type SkippedRuleReason =[\s\S]*?"matched-skip"[\s\S]*?"excluded-by-only"[\s\S]*?"requires-full-check"[\s\S]*?"outside-file-selection";/,
+  );
   assert.match(
     report,
     /export interface SkippedRule \{[\s\S]*?rule: string;[\s\S]*?reason: SkippedRuleReason;[\s\S]*?selector: string;[\s\S]*?applicationIndex\?: number;/,

@@ -9,6 +9,13 @@ to preserve existing allowances. The check report format stays the same.
 
 Run configured repository checks from `.no-mistakes.yml`.
 
+For a partial check, repeat `--files PATH` once per named file. For example,
+`no-mistakes check --root . --files src/a.ts --files src/b.ts --format json`.
+Use existing files under the root. Run the full check for config edits and CI.
+A partial result always includes `partial: true` and `skippedRules`. A rule
+may require a full check or inputs outside the selection. Normal `--only`
+and `--skip` selectors further restrict the run. Baseline writes are unavailable.
+
 Human output groups unreadable PostgreSQL migration statements by file,
 line and statement head. Statements on one line with the same first eight
 tokens can share a group. Without a schema diagnostic, statement rules

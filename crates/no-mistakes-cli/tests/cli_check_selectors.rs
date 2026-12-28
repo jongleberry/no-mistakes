@@ -288,3 +288,157 @@ fn check_selectors_audit_files_reopened_only_by_a_skipped_application() {
         &["--skip", "no-empty-or-comments-only-files"],
     );
 }
+
+fn partial_report(extra: &[&str]) -> serde_json::Value {
+    let output = run_cli(&fixture_root("partial"), extra);
+    serde_json::from_slice(&output.stdout)
+        .unwrap_or_else(|_| panic!("check failed: {}", String::from_utf8_lossy(&output.stderr)))
+}
+
+#[test]
+fn check_files_matches_full_findings_and_suppression_for_named_files() {
+    let full = partial_report(&["--json", "--include-suppressed"]);
+    assert!(full.get("partial").is_none());
+    assert!(full.get("skippedRules").is_none());
+    assert!(full.get("incomplete").is_none(), "{full}");
+    let partial = partial_report(&[
+        "--json",
+        "--include-suppressed",
+        "--files",
+        "changed.test.ts",
+        "--files",
+        "clean.test.ts",
+        "--files",
+        "./changed.test.ts",
+    ]);
+    assert_eq!(partial["partial"], true);
+    assert!(partial.get("incomplete").is_none(), "{partial}");
+    for key in ["rules", "suppressed"] {
+        let rows = full[key].as_array().unwrap();
+        let expected: Vec<_> = rows
+            .iter()
+            .filter(|r| r["file"] == "changed.test.ts")
+            .collect();
+        assert_eq!(expected.len(), 1, "{full}");
+        assert_eq!(expected[0]["rule"], "test-fixture-size-cap");
+        assert_eq!(partial[key], serde_json::json!(expected));
+    }
+    assert!(full["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|r| r["rule"] == "unused-disable-directive"));
+    assert_eq!(
+        partial["skippedRules"],
+        serde_json::json!([
+            {"rule":"postgres-object-naming","reason":"requires-full-check","selector":"requires a full check"},
+            {"rule":"unique-exports","reason":"requires-full-check","selector":"requires a full check"}
+        ])
+    );
+}
+
+#[test]
+fn check_files_skips_missing_workflow_and_labels_clean_results() {
+    let clean = partial_report(&[
+        "--json",
+        "--files",
+        "clean.test.ts",
+        "--config",
+        "required.yml",
+    ]);
+    assert_eq!(clean["partial"], true);
+    assert_eq!(clean["rules"], serde_json::json!([]));
+    assert!(clean.get("incomplete").is_none(), "{clean}");
+    assert_eq!(
+        clean["skippedRules"][0]["rule"],
+        "github-actions-no-required-pr-path-filters"
+    );
+    assert_eq!(clean["skippedRules"][0]["reason"], "outside-file-selection");
+    let output = run_cli(
+        &fixture_root("partial"),
+        &["--files", "clean.test.ts", "--format", "human"],
+    );
+    assert!(output.status.success(), "{output:?}");
+    let human = String::from_utf8(output.stdout).unwrap();
+    assert!(human.contains("Partial check"), "{human}");
+    assert!(
+        human.contains("unique-exports (requires a full check)"),
+        "{human}"
+    );
+}
+
+#[test]
+fn check_files_rejects_invalid_paths_before_analysis() {
+    for (file, message) in [
+        ("missing.ts", "cannot check file"),
+        ("../mixed/schema.json", "outside the project root"),
+        (".", "regular file"),
+        (".no-mistakes.yml", "requires a full check"),
+    ] {
+        let output = run_cli(&fixture_root("partial"), &["--files", file]);
+        assert!(!output.status.success());
+        assert!(
+            String::from_utf8_lossy(&output.stderr).contains(message),
+            "{output:?}"
+        );
+    }
+}
+
+#[test]
+fn check_files_lists_every_skipped_mode_even_when_nothing_runs() {
+    let report = partial_report(&[
+        "--json",
+        "--config",
+        "modes.yml",
+        "--files",
+        "clean.test.ts",
+    ]);
+    assert_eq!(report["partial"], true);
+    assert!(report.get("incomplete").is_none(), "{report}");
+    let skipped = report["skippedRules"].as_array().unwrap();
+    let ids: Vec<_> = skipped
+        .iter()
+        .map(|row| row["rule"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        ids,
+        [
+            "github-actions-runner-policy",
+            "github-actions-step-timeouts",
+            "integration",
+            "markdown-structure-budget",
+            "package-json-registry-only",
+            "pnpm-overrides-ban",
+            "queues-check",
+            "shellcheck-runner",
+            "test-fixture-size-cap",
+        ]
+    );
+    assert!(skipped[..8]
+        .iter()
+        .all(|r| r["reason"] == "requires-full-check"));
+    assert_eq!(skipped[8]["reason"], "outside-file-selection");
+}
+
+#[test]
+fn check_files_preserves_explicit_selector_reasons_and_rejects_custom_config() {
+    let report = partial_report(&[
+        "--json",
+        "--files",
+        "clean.test.ts",
+        "--only",
+        "unique-exports",
+        "--skip",
+        "unique-exports",
+    ]);
+    assert_eq!(report["partial"], true);
+    let skips = report["skippedRules"].as_array().unwrap();
+    assert_eq!(skips[0]["reason"], "excluded-by-only");
+    assert_eq!(skips[2]["reason"], "matched-skip");
+    let output = run_cli(
+        &fixture_root("partial"),
+        &["--config", "required.yml", "--files", "required.yml"],
+    );
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("requires a full check"));
+}

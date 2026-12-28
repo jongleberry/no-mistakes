@@ -1,5 +1,12 @@
 # `no-mistakes check`
 
+A named-file check gives quick local feedback on findings that can be decided
+from one file. It marks the result as partial even when clean and lists skipped
+rules with reasons. A change in a helper can break an unchanged caller, so CI
+still needs the full check. Repository discovery still runs. The named files
+limit rule inputs and suppression audits, and a change to the check configuration
+requires a full check.
+
 For [`test-no-retries`](../rules/test-no-retries.md), a Bun default above the
 cap produces one finding in `bunfig.toml` even if several tests inherit it.
 An explicit override above the cap points to the test call.

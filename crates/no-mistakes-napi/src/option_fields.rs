@@ -162,7 +162,7 @@ fn function_spec(function: SharedOptionsFunction, impact: bool) -> (&'static str
             "config files include root target targets tsconfig",
         ),
         F::ResolveConfig => ("`resolveConfig`", "config root tsconfig view"),
-        F::Check => ("`check`", CHECK),
+        F::Check => ("`check`", "allowGrowth base catalogConflictTreatment catalogConflicts config connectionEnv effort files includeRunnerConfigDeadlines includeSqlVerdicts includeSuppressed only root skip timings tsconfig"),
         F::WriteCheckBaseline => ("`writeCheckBaseline`", CHECK),
         F::CheckReport => (
             "`check`",

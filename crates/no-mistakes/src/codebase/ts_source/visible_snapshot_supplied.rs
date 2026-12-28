@@ -1,4 +1,16 @@
 impl VisiblePathSnapshot {
+    /// Unlike a supplied graph universe, a partial check must distinguish
+    /// tracked files from untracked files in the named subset.
+    pub(crate) fn for_check_files(&self, root: &Path, selected: &[PathBuf]) -> Self {
+        let mut subset = self.with_request_paths(root, selected);
+        subset.authoritative_tracked_paths = true;
+        let view = Arc::get_mut(&mut subset.request_view).expect("new snapshot is exclusive");
+        view.tracked_paths = Arc::new(self.tracked_paths_from(&view.visible_paths()));
+        view.git_index_paths = Arc::clone(&view.tracked_paths);
+        view.git_index_available = self.git_index_available_for(root);
+        subset
+    }
+
     pub(crate) fn policy_projection(&self) -> Self {
         let view = &self.request_view;
         Self {

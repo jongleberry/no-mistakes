@@ -1,5 +1,5 @@
-use crate::check_parallel::DomainResults;
 use anyhow::Result;
+use no_mistakes::codebase::dotnet::msbuild_failures;
 use no_mistakes::codebase::rules::{allow_audit, RuleFinding, SuppressedFinding};
 use no_mistakes::config::v2::DisableDirectivePolicy;
 pub(crate) mod advisories;
@@ -16,7 +16,6 @@ pub mod suppression;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod suppression_tests;
 mod warnings;
-use no_mistakes::codebase::dotnet::msbuild_failures;
 pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> {
     let FinalizeInput {
         root,
@@ -53,7 +52,7 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
         mut filesystem_rules,
     } = completed;
     warnings::record_inferred_root_failures(root, sources, session);
-    if session.check_failures().is_empty() {
+    if config.partial_files.is_empty() && session.check_failures().is_empty() {
         rules.findings.extend(allow_audit::unused_exclusions(
             root, config, sources, session,
         )?);
@@ -125,8 +124,7 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
     } else {
         advisories.extend(directive_audit.findings);
     }
-    // Keep codebase then filesystem order in public `rules` while retaining
-    // distinct adapter identities in suppression accounting.
+    // Preserve domain order and separate suppression identities.
     rules.findings.extend(filesystem_rules.findings);
     advisories::demote(
         config,
@@ -161,6 +159,7 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
         session.record_check_failure(failure);
     }
     Ok(CheckResults {
+        partial: !config.partial_files.is_empty(),
         baseline_ratchet: None,
         baseline_sites,
         incomplete_unused_directive_paths: directive_audit.incomplete_unused_paths,

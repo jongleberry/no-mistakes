@@ -1,0 +1,71 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "go": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "store.go",
+          "import": "db.Conn",
+          "line": 64,
+          "message": "Could not prove which pgxpool pool `db.Conn` acquires from, so its checkout is not tracked",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "conn, err := db.Conn(ctx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "store.go",
+          "import": "f.Begin",
+          "line": 63,
+          "message": "Could not prove which pgxpool pool `f.Begin` acquires from, so its checkout is not tracked",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "db := f.Begin()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "store.go",
+          "import": "http.Get",
+          "line": 25,
+          "message": "Release the pgxpool connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "http.Get(\"https://example.org\")",
+          "target": "external-call"
+        },
+        {
+          "file": "store.go",
+          "import": "http.Get",
+          "line": 39,
+          "message": "Release the pgxpool connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "http.Get(\"https://example.org\")",
+          "target": "external-call"
+        },
+        {
+          "file": "store.go",
+          "import": "http.Get",
+          "line": 59,
+          "message": "Release the pgxpool connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "http.Get(\"https://example.org\")",
+          "target": "external-call"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-held-client-imported-calls"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

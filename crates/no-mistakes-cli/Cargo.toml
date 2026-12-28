@@ -33,6 +33,7 @@ serde = { version = "1", features = ["derive", "rc"] }
 serde_yaml = "0.9"
 git2 = "0.21"
 ruff_python_ast = "0.0.25"
+ruff_python_parser = "0.0.25"
 ruff_text_size = "0.0.25"
 tree-sitter = "=0.27.3"
 no-mistakes-dynamodb-engine.workspace = true

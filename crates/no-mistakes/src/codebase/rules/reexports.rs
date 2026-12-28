@@ -57,7 +57,7 @@ pub use super::vitest_project_catalog::{
 pub(crate) use super::file_matching::matching_files;
 #[doc(hidden)]
 pub use super::selected_files::{
-    coverage_scope, selected_rule_files, selected_rule_files_with_sources,
+    coverage_scope, select_with_scope, selected_rule_files, selected_rule_files_with_sources,
 };
 pub(crate) use super::source_access::read_language_source;
 #[doc(hidden)]

@@ -1,6 +1,7 @@
 mod checkout_credentials;
 mod container_image_policy;
 mod correspondence_baseline;
+#[cfg(unix)]
 mod coverage_patch;
 mod coverage_patch_scope;
 mod docker_build_secrets;
@@ -13,6 +14,7 @@ mod prepared;
 mod queues;
 mod ratchet;
 mod repository_config;
+mod rule_input_warnings;
 #[cfg(unix)]
 mod runner_audit;
 mod rust_live_scan;
@@ -21,6 +23,8 @@ mod sourced;
 mod test_email_domain_policy;
 mod test_fixture_size_cap;
 mod test_no_dependency_pins;
+mod test_no_duplicate_bodies;
+mod test_no_skips;
 mod test_reliability;
 mod testing_parse_cache;
 mod topology;

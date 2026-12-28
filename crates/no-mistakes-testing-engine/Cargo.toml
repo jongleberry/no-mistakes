@@ -26,6 +26,7 @@ crate-type = ["rlib"]
 
 [dependencies]
 anyhow = "1"
+dashmap = "6.2.1"
 globset = "0.4"
 no-mistakes-coverage.workspace = true
 no-mistakes-invocation.workspace = true

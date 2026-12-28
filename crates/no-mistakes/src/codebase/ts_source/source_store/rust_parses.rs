@@ -60,7 +60,8 @@ impl SourceStore {
         self.rust_scans.get().is_some_and(|plan| !plan.is_empty())
     }
 
-    pub(crate) fn rust_test_skip_facts(
+    #[doc(hidden)]
+    pub fn rust_test_skip_facts(
         &self,
         path: &Path,
     ) -> Result<Arc<RustFileFacts>, RustModuleLoadError> {
@@ -81,7 +82,8 @@ impl SourceStore {
         .clone()
     }
 
-    pub(crate) fn optional_rust_test_skip_facts(
+    #[doc(hidden)]
+    pub fn optional_rust_test_skip_facts(
         &self,
         path: &Path,
     ) -> Option<Result<Arc<RustFileFacts>, RustModuleLoadError>> {

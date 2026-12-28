@@ -1,10 +1,11 @@
-use super::super::test_no_skips::additional;
+use super::super::skips::additional;
 use super::{baseline, project_paths, swift, RULE_ID};
-use crate::codebase::analysis_session::AnalysisSession;
-use crate::codebase::check_outcome::{CheckFailure, CheckInputFailure};
-use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use anyhow::Result;
+use no_mistakes_core::codebase::analysis_session::AnalysisSession;
+use no_mistakes_core::codebase::check_outcome::{CheckFailure, CheckInputFailure};
+use no_mistakes_core::codebase::ts_source::{relative_slash_path, SourceStore};
 use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rule_kernel::suppression::SuppressionIndex;
 use no_mistakes_rules_testing::test_no_duplicate_bodies::{native, TestBody};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

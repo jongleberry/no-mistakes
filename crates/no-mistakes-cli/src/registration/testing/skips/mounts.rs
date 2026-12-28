@@ -116,6 +116,6 @@ pub(super) fn manifest_gap(
     let (manifest, err) = targets?.manifest_error(path)?;
     Some(format!(
         "failed to read Cargo manifest `{}`: {err}",
-        crate::codebase::ts_source::relative_slash_path(root, manifest)
+        no_mistakes_core::codebase::ts_source::relative_slash_path(root, manifest)
     ))
 }

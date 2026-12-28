@@ -1,4 +1,12 @@
-use super::*;
+use no_mistakes_core::check_runner;
+
+fn has_failures(results: &check_runner::CheckResults) -> bool {
+    results.has_blocking_incomplete()
+        || !results.react.is_empty()
+        || !results.queues.is_empty()
+        || !results.rules.is_empty()
+        || !results.integration.is_empty()
+}
 
 fn check(config: &str, only: &[&str]) -> check_runner::CheckResults {
     let root = no_mistakes_invocation::RepoPath::resolve_os_path(

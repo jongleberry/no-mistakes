@@ -290,3 +290,24 @@ fn deferred_rust_live_scan_failure_keeps_filesystem_findings() {
         .source_store_for(&root)
         .has_prepared_rust_scans());
 }
+
+#[test]
+fn duplicate_body_standalone_filesystem_rules_share_comment_and_body_parse() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/test-no-duplicate-bodies/review/comments")
+        .canonicalize()
+        .unwrap();
+    no_mistakes::ast::begin_parse_count(&root);
+    let findings =
+        no_mistakes::codebase::rules::filesystem_dispatch::run_filesystem_rules(&root, None)
+            .unwrap();
+    let counts = no_mistakes::ast::finish_parse_count(&root);
+    assert!(findings
+        .iter()
+        .any(|finding| finding.rule == "test-no-duplicate-bodies"));
+    assert_eq!(
+        counts.get(&root.join("comments.test.js")),
+        Some(&1),
+        "{counts:?}"
+    );
+}

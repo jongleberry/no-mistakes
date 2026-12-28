@@ -1639,6 +1639,7 @@ dependencies = [
  "rayon",
  "regex",
  "ruff_python_ast",
+ "ruff_python_parser",
  "ruff_text_size",
  "rustc-hash",
  "serde",
@@ -2223,6 +2224,7 @@ name = "no-mistakes-testing-engine"
 version = "0.119.1"
 dependencies = [
  "anyhow",
+ "dashmap",
  "globset",
  "no-mistakes-coverage",
  "no-mistakes-invocation",

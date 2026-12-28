@@ -1,5 +1,5 @@
 //! Project skips and comparable bodies from the same prepared syntax.
-use crate::codebase::ts_source::SourceStore;
+use no_mistakes_core::codebase::ts_source::SourceStore;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rules_testing::test_no_duplicate_bodies::{native, TestBody};
 use no_mistakes_rules_testing::test_no_skips::{make_finding, AllowKind, Options};
@@ -12,7 +12,7 @@ mod php;
 mod python;
 mod trees;
 
-pub(in crate::codebase::rules) fn supports(path: &Path) -> bool {
+pub(in crate::registration::testing) fn supports(path: &Path) -> bool {
     matches!(
         path.extension().and_then(|ext| ext.to_str()),
         Some("py" | "php" | "rb" | "java" | "kt" | "kts")
@@ -20,8 +20,8 @@ pub(in crate::codebase::rules) fn supports(path: &Path) -> bool {
 }
 
 #[derive(Default)]
-pub(in crate::codebase::rules) struct Cases {
-    pub(in crate::codebase::rules) bodies: Vec<TestBody>,
+pub(in crate::registration::testing) struct Cases {
+    pub(in crate::registration::testing) bodies: Vec<TestBody>,
     body_gaps: BTreeMap<usize, &'static str>,
     skip_gaps: BTreeMap<usize, &'static str>,
     gaps: Vec<(usize, AllowKind)>,
@@ -57,7 +57,7 @@ impl Cases {
 }
 
 #[derive(Default)]
-pub(in crate::codebase::rules) struct Bases {
+pub(in crate::registration::testing) struct Bases {
     used_traits: BTreeSet<String>,
     parents: BTreeMap<String, Option<String>>,
     files: BTreeMap<PathBuf, PhpFile>,
@@ -70,7 +70,7 @@ struct PhpFile {
 }
 
 impl Bases {
-    pub(in crate::codebase::rules) fn new(files: &[PathBuf], sources: &SourceStore) -> Self {
+    pub(in crate::registration::testing) fn new(files: &[PathBuf], sources: &SourceStore) -> Self {
         let mut bases = Self::default();
         let mut uses = Vec::new();
         for path in files
@@ -78,7 +78,9 @@ impl Bases {
             .filter(|p| p.extension().is_some_and(|e| e == "php"))
         {
             let Ok(source) =
-                crate::codebase::lang_frontends::source_text::read_frontend_source(path, sources)
+                no_mistakes_core::codebase::lang_frontends::source_text::read_frontend_source(
+                    path, sources,
+                )
             else {
                 continue;
             };
@@ -88,8 +90,10 @@ impl Bases {
             if tree.root_node().has_error() {
                 continue;
             }
-            let classes =
-                crate::codebase::lang_frontends::phpunit_classes(tree.root_node(), &source);
+            let classes = no_mistakes_core::codebase::lang_frontends::phpunit_classes(
+                tree.root_node(),
+                &source,
+            );
             uses.extend(classes.uses);
             bases.parents.extend(classes.bases);
             bases.files.insert(
@@ -124,13 +128,15 @@ impl Bases {
     }
 }
 
-pub(in crate::codebase::rules) fn collect(
+pub(in crate::registration::testing) fn collect(
     bases: &Bases,
     path: &Path,
     sources: &SourceStore,
 ) -> Result<Cases, String> {
-    let source = crate::codebase::lang_frontends::source_text::read_frontend_source(path, sources)
-        .map_err(|e| e.to_string())?;
+    let source = no_mistakes_core::codebase::lang_frontends::source_text::read_frontend_source(
+        path, sources,
+    )
+    .map_err(|e| e.to_string())?;
     if path.extension().is_some_and(|e| e == "py") {
         let module = sources.python_module(path, &source)?;
         return Ok(python::collect(&module, &source));

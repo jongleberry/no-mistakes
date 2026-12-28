@@ -31,9 +31,10 @@ impl Reader<'_> {
         let offset = call.start().to_usize();
         let line = self.file.newlines.partition_point(|end| *end < offset) + 1;
         // Only stars after the last explicit binding can replace it.
-        let start = self.file.bound.get(local).copied().unwrap_or_default();
-        let stars = (attr.value.is_name_expr() && owner == 0 && start < self.file.stars.len())
-            .then(|| (local.to_owned(), self.file.stars[start..].to_vec()));
+        let first_provider = self.file.bound.get(local).copied().unwrap_or_default();
+        let stars =
+            (attr.value.is_name_expr() && owner == 0 && first_provider < self.file.stars.len())
+                .then(|| (local.to_owned(), self.file.stars[first_provider..].to_vec()));
         let site = super::Enqueue {
             job,
             line,

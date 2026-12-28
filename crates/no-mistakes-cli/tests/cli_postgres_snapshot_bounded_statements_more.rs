@@ -454,3 +454,12 @@ fn postgres_bounded_statements_issue_6181_snapshot() {
         &[("issue_6181", root.clone(), root.join(".no-mistakes.yml"))],
     );
 }
+
+#[test]
+fn postgres_bounded_statements_scalar_page_check_json_snapshot() {
+    let root = rules_path("postgres-bounded-statements", "fixture", "scalar-page");
+    assert_saved_fixture(
+        "postgres_bounded_statements_scalar_page",
+        &[("page", root.clone(), root.join("config.yml"))],
+    );
+}

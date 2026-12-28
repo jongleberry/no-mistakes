@@ -28,6 +28,7 @@ impl<'a> Reads<'_, 'a> {
             _ => unreachable!(),
         };
         let factory = self.factory(value).or_else(|| match value {
+            Expr::StringLiteral(s) => Some(format!("{}{}", formats::TEXT, s.value.to_str())),
             Expr::Call(_) => Some("<helper>".into()),
             Expr::Name(_) | Expr::Attribute(_) => binding(value)
                 .and_then(|key| self.imports.get(&key).cloned())
@@ -43,7 +44,7 @@ impl<'a> Reads<'_, 'a> {
             if let Some(kind) = &factory {
                 self.imports.insert(key, kind.clone());
             } else if key.starts_with("self.") {
-                self.imports.remove(&key);
+                self.imports.insert(key, "<instance override>".into());
             }
         }
     }

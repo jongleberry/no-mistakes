@@ -46,7 +46,6 @@ pub(crate) fn collect_python_facts(
     let files = files_under(all_files, &roots, "py");
     let layout = PythonLayout::new(root, sources);
     let clients = dashmap::DashMap::new();
-    let client_gaps = dashmap::DashSet::new();
     let urls = dashmap::DashMap::new();
     let fixtures = dashmap::DashMap::new();
     let language = SourceLanguage::Python;
@@ -83,12 +82,7 @@ pub(crate) fn collect_python_facts(
             let calls;
             (file.runtime_files, file.runtime_links, calls) =
                 reads::extract(path, tree, sources.inventory());
-            for line in calls.gap_lines(source) {
-                client_gaps.insert((path.to_owned(), line));
-            }
-            if !calls.paths.is_empty() {
-                clients.insert(path.to_owned(), calls.paths);
-            }
+            clients.insert(path.to_owned(), calls.with_lines(source));
         }
         if let Some(scope) = scope {
             bindings.insert(path.to_owned(), scope);
@@ -98,8 +92,7 @@ pub(crate) fn collect_python_facts(
         }
         file
     });
-    facts.python_clients = clients.into_iter().collect();
-    sources.record_python_client_gaps(root, client_gaps.into_iter().collect());
+
     for (path, error) in sources.unread_sources(|_, unread| unread == language) {
         sources.record_python_error(&path, error);
     }
@@ -132,6 +125,8 @@ pub(crate) fn collect_python_facts(
         &mut facts,
         &sources.inventory().paths(),
     );
+    let gaps_http = reads::project(&mut facts, &modules, clients.into_iter().collect());
+    sources.record_python_client_gaps(root, gaps_http);
     http::mount(&mut facts, urls.into_iter().collect(), &packages);
     sources.record_unknown_fixture_users(unknown_users);
     names::link(&mut facts, &bindings, &modules, &active, &mut gaps);

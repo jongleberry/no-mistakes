@@ -92,3 +92,43 @@ pub(super) fn local_path(raw: &str, base: Option<&str>) -> Result<Option<String>
         .map(Some)
         .ok_or(())
 }
+
+// A formatted value can contain slashes and can match fixed route segments.
+// The shared matcher accepts ** on the caller side. Keep the surrounding
+// segments and never turn a completely unknown destination into a route.
+pub(super) fn candidates(raw: &str, base: Option<&str>) -> Result<Option<String>, ()> {
+    let raw = raw.split(['?', '#']).next().unwrap_or_default();
+    let (origin, path) = if is_absolute(raw) {
+        let start = raw.find("://").map_or(2, |i| i + 3);
+        raw.split_at(raw[start..].find('/').map_or(raw.len(), |i| start + i))
+    } else {
+        ("", raw)
+    };
+    let uncertain = unknown_origin(origin);
+    // An absolute request overrides the client base even when its host is unknown.
+    let base = if uncertain { base.map(|_| "") } else { base };
+    let origin = if uncertain { "" } else { origin };
+    let mut known = false;
+    let widened = path
+        .split('/')
+        .map(|part| {
+            if part.contains('\0') {
+                "**"
+            } else {
+                known |= !part.is_empty();
+                part
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("/");
+    let result = local_path(&format!("{origin}{widened}"), base)?;
+    if result.is_some() && !known && (uncertain || path.contains('\0')) {
+        return Err(());
+    }
+    Ok(result)
+}
+
+pub(super) fn unknown_origin(raw: &str) -> bool {
+    let raw = raw.split(['?', '#']).next().unwrap_or_default();
+    raw.starts_with('\0') || (is_absolute(raw) && absolute(raw).is_err())
+}

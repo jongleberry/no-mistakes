@@ -7,19 +7,31 @@ use std::{collections::BTreeSet, path::Path, sync::Arc};
 pub struct LiteralSet {
     pub line: usize,
     pub values: BTreeSet<String>,
+    pub property_error: Option<&'static str>,
     pub unsupported: BTreeSet<usize>,
 }
 
 #[derive(Debug, Clone, Ord, PartialOrd, Eq, PartialEq)]
 pub enum Target {
     Alias(String),
-    TypeProperty { name: String, property: String },
+    TypeProperty {
+        name: String,
+        property: String,
+        ignore_null: bool,
+        variant: Option<super::Variant>,
+    },
     Object(String),
     StringUnion(String),
     Array(String),
-    ArrayProperty { name: String, property: String },
+    ArrayProperty {
+        name: String,
+        property: String,
+    },
     ObjectKeys(String),
-    ObjectProperty { name: String, property: String },
+    ObjectProperty {
+        name: String,
+        property: String,
+    },
 }
 
 impl Target {
@@ -81,6 +93,8 @@ impl SetSpec {
             "ts-literal-union" if !self.property.is_empty() => Target::TypeProperty {
                 name,
                 property: property(),
+                ignore_null: self.ignore_null,
+                variant: self.variant.clone(),
             },
             "ts-literal-union" => Target::Alias(name),
             "ts-const-object-values" => Target::Object(name),

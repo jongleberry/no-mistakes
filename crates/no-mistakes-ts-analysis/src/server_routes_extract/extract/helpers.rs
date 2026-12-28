@@ -70,6 +70,7 @@ impl<'a> ServerRouteVisitor<'a> {
             express_names: HashSet::new(),
             commonjs_plugins: HashMap::new(),
             plugin_params: HashMap::new(),
+            runtime: Default::default(),
             fastify_names: HashSet::new(),
             hono: Default::default(),
             hono_names: HashSet::new(),

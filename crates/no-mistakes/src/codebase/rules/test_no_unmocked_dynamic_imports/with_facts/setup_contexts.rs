@@ -29,6 +29,7 @@ pub(super) struct Request<'a> {
     pub(super) projections: &'a super::projections::Projections,
     pub(super) audit: &'a super::receivers::ReceiverAudit,
     pub(super) root: &'a Path,
+    pub(super) bun: &'a [super::bun::Project],
     pub(super) test_files: Vec<PathBuf>,
     pub(super) setup_data: &'a [config::ConfigSetupData],
     pub(super) selected: config::SelectedRunners,
@@ -48,8 +49,12 @@ pub(super) fn prepare(request: Request<'_>) -> Result<Prepared> {
         .into_iter()
         .map(|file| {
             let rel_path = crate::codebase::ts_source::relative_slash_path(request.root, &file);
+            let mut contexts = config::executions(&rel_path, request.setup_data, request.selected);
+            if super::bun::imports_runner(request.shared, &file) {
+                super::bun::preloads(request.bun, &rel_path, &mut contexts);
+            }
             PreparedTest {
-                contexts: config::executions(&rel_path, request.setup_data, request.selected),
+                contexts,
                 setup_needed: needs_setup_mocks(request.shared, &file, request.defer_suppression),
                 file,
             }

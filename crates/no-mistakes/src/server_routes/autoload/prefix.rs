@@ -92,3 +92,16 @@ pub(super) fn directory_prefix(
     }
     Some(join_paths_for_matching(&opts.outer, &prefix))
 }
+
+// The default script pattern excludes JSX and TSX. Custom discovery options
+// stay uncertain so their omitted routes retain a diagnostic.
+pub(super) fn unsupported_extension(
+    path: &Path,
+    load: &no_mistakes_ts_analysis::server_routes_extract::model::Autoload,
+) -> bool {
+    load.options.is_some()
+        && matches!(
+            path.extension().and_then(|e| e.to_str()),
+            Some("jsx" | "tsx")
+        )
+}

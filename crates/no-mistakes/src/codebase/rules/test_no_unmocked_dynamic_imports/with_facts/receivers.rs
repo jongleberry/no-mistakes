@@ -9,7 +9,10 @@ use std::path::{Path, PathBuf};
 /// Tentative registrations prevent a definitive "unmocked" finding. Audit
 /// only the files actually executed by the selected test and setup closures.
 #[derive(Default)]
-pub(super) struct ReceiverAudit(DashSet<PathBuf>);
+pub(super) struct ReceiverAudit(
+    pub(super) DashSet<PathBuf>,
+    pub(super) super::super::checker::TimingGaps,
+);
 
 impl ReceiverAudit {
     pub(super) fn record(&self, shared: &CheckFactMap, file: &Path) {
@@ -17,7 +20,7 @@ impl ReceiverAudit {
             .ts
             .get(file)
             .and_then(|f| f.dynamic_imports.as_ref())
-            .is_some_and(|facts| !facts.receiver_imports.is_empty())
+            .is_some_and(|facts| !facts.receiver_imports.is_empty() || !facts.bun.unread.is_empty())
         {
             self.0.insert(file.to_path_buf());
         }
@@ -30,12 +33,38 @@ impl ReceiverAudit {
         shared: &CheckFactMap,
     ) -> Vec<RuleFinding> {
         let mut findings = Vec::new();
+        for (path, line) in self.1.iter().map(|entry| entry.clone()) {
+            let file = relative_slash_path(root, &path);
+            findings.push(RuleFinding {
+                causes: Vec::new(),
+                uncovered_lines: Vec::new(),
+                rule: super::super::RULE_ID.to_owned(),
+                line,
+                message: format!("{file}:{line}: cannot prove Bun mock.module runs before this import. Register unconditionally before loading."),
+                file,
+                import: None,
+                target: Some("unanalyzable".to_owned()),
+            });
+        }
         for path in self.0 {
             let facts = shared
                 .ts
                 .get(&path)
                 .and_then(|f| f.dynamic_imports.as_ref())
                 .expect("only files with receiver imports were recorded");
+            for &line in &facts.bun.unread {
+                let file = relative_slash_path(root, &path);
+                findings.push(RuleFinding {
+                    causes: Vec::new(),
+                    uncovered_lines: Vec::new(),
+                    rule: super::super::RULE_ID.to_owned(),
+                    line,
+                    message: format!("{file}:{line}: cannot read Bun mock.module registration. Use a literal module name and a factory."),
+                    file,
+                    import: None,
+                    target: Some("unanalyzable".to_owned()),
+                });
+            }
             for (line, origin) in &facts.receiver_imports {
                 if !origin
                     .module

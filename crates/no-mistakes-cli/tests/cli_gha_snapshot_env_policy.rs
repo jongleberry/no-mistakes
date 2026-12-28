@@ -153,3 +153,22 @@ fn github_actions_env_policy_nested_forms_match_snapshot() {
         ],
     );
 }
+
+#[test]
+fn github_actions_env_policy_root_actions_match_snapshot() {
+    let fixtures = [
+        "root-node",
+        "root-composite",
+        "root-docker",
+        "root-unused",
+        "root-nested",
+        "root-missing",
+        "root-broken",
+    ]
+    .map(|name| (name, tracked_fixture(name)));
+    let config = rules_path(RULE, "configs", "unused.yml");
+    let cases = fixtures
+        .each_ref()
+        .map(|(name, fixture)| (*name, fixture.path().to_path_buf(), config.clone()));
+    assert_saved_fixture("github_actions_env_policy_root_actions", &cases);
+}

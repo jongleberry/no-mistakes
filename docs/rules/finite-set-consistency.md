@@ -19,7 +19,17 @@ For `type Ticket = { state: 'new' | 'ready'; urgency: 'high' | 'low' }`,
 selecting `state` compares only `new` and `ready`. Adding `done` to that field
 without updating the registry produces a finding. Changing `urgency` has no
 effect. The same comparison works for a required field on an interface.
-An optional field or a field that includes `string` is unanalyzable.
+A registry of strings can also check `state: 'new' | 'ready' | null` when
+`ignoreNull` is enabled. By default that field is unanalyzable. Optional
+fields, broad strings and unresolved members remain unanalyzable either way.
+
+For `Metadata & { state: 'new' | 'ready' }`, only one member may declare
+`state`. Two definitions could narrow the set, even if one looks complete.
+For a union of issues and notes, `variant: {property: kind, value: issue}`
+selects just the issue branch. A missing or ambiguous tag stops the comparison.
+For `{ tickets: { state: 'new' | 'ready' }[] }`, `tickets.[].state` selects
+the element field. Each selection detects an extra `done` in the selected
+field without collecting values from other branches.
 
 ## Valid example
 

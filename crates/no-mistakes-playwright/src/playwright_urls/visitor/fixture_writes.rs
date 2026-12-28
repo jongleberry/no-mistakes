@@ -19,6 +19,7 @@ struct Visitor<'s> {
     scope: &'s Scoping,
     options: bool,
     keys: no_mistakes_ts_facts::fx::FxHashMap<SymbolId, bool>,
+    mergers: HashSet<SymbolId>,
     helpers: helpers::Helpers,
     aliases: HashMap<SymbolId, Vec<SymbolId>>,
     written: Writes,

@@ -27,9 +27,9 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         rules::complexity::validate_options(rule.strict_rule_options()?).map(drop)
     }),
     (rules::config_path_references::RULE_ID, |rule, _| {
-        rule.strict_rule_options::<rules::config_path_references::Options>()?
-            .validate()
-            .map(drop)
+        (rules::rule_set::quality()
+            .package_config
+            .validate_config_path_references)(rule)
     }),
     (
         rules::coverage_producer_assertion_owner::RULE_ID,

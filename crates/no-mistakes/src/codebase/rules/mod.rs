@@ -29,7 +29,8 @@ pub mod lexical_mask;
 pub mod runtime_aliases;
 pub(crate) use lexical_mask::{csharp_code_mask, swift_code_mask, swift_declaration_mask};
 pub mod entry_messages;
-mod manifest_analysis;
+#[doc(hidden)]
+pub mod manifest_analysis;
 #[doc(hidden)]
 pub mod masked_source;
 mod native_sql_advice;
@@ -54,7 +55,8 @@ mod runner_project_catalog;
 #[doc(hidden)]
 pub mod selected_files;
 mod simple_schema_rule;
-mod sort_findings;
+#[doc(hidden)]
+pub mod sort_findings;
 #[doc(hidden)]
 pub mod source_access;
 mod sql_glob_rules;

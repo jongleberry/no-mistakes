@@ -35,6 +35,7 @@ no-mistakes-invocation.workspace = true
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = "1"
 serde_yaml = "0.9"
+toml = { version = "1.1", default-features = false, features = ["std", "parse", "serde"] }
 git2 = "0.22"
 ruff_python_ast = "0.0.25"
 ruff_python_parser = "0.0.25"
@@ -42,6 +43,7 @@ ruff_text_size = "0.0.25"
 syn = { version = "3", default-features = false, features = ["parsing", "printing", "full", "visit"] }
 tree-sitter = "=0.27.3"
 no-mistakes-dynamodb-engine.workspace = true
+no-mistakes-lockfile.workspace = true
 no-mistakes-rules-queues.workspace = true
 no-mistakes-core.workspace = true
 no-mistakes-rule-kernel = { workspace = true, features = ["clap"] }
@@ -80,7 +82,6 @@ url = "2.5"
 pulldown-cmark = { version = "0.13", default-features = false }
 sqlparser = { version = "0.64", features = ["visitor", "serde"] }
 syn = { version = "3", default-features = false, features = ["parsing", "printing", "full", "visit"] }
-toml = { version = "1.1", default-features = false, features = ["std", "parse", "serde"] }
 tempfile = "3"
 criterion = { package = "codspeed-criterion-compat", version = "=5.0.1", default-features = false, features = ["cargo_bench_support", "rayon"] }
 insta = "1.49.0"

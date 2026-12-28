@@ -159,4 +159,7 @@ macro_rules! diagnostic_source_rule_entrypoints {
 pub(crate) use diagnostic_source_rule_entrypoints;
 
 mod diagnostic;
-pub(crate) use diagnostic::prepared_source_rule_entrypoints;
+pub(crate) use diagnostic::{
+    prepared_source_rule_entrypoints, registered_borrowed_source_rule_entrypoints,
+    registered_prepared_check_entrypoints,
+};

@@ -2236,6 +2236,18 @@ summary so planner selections, fallback triggers, timings, and any planner error
 can be compared against the full CI run before switching JavaScript shard
 selection onto the planner ([#5819](https://github.com/jongleberry/no-mistakes/issues/5819)).
 
+## Checkout transfers
+
+A checkout normally fetches its 45 MB in under 20 seconds, but a transfer can
+also crawl. One merge queue fetch averaged about 150 KB/s and used the whole
+five-minute step, which failed the shard and removed the pull request from the
+queue. Workflows that run on `main` therefore set `GIT_HTTP_LOW_SPEED_LIMIT` and
+`GIT_HTTP_LOW_SPEED_TIME`, so Git gives up on a fetch that stays below 300 KB/s
+for 20 seconds and `actions/checkout` starts it again on a new connection. At
+that rate the fetch would need more than two minutes, so a retry costs less than
+waiting. A network that stays slower than this on all three attempts still
+fails, and does so sooner than the step limit.
+
 ## Rust test bundle transfers
 
 A stalled merge queue download can consume the entire job deadline. The

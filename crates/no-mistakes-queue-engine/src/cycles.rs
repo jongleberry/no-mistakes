@@ -2,7 +2,9 @@ use crate::graph_model::{CheckFinding, InternalProducer, InternalWorker};
 use crate::source::relative_string;
 use crate::types::{Diagnostic, DiagnosticKind, Severity};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
-use std::path::{Path, PathBuf};
+use std::path::Path;
+
+type Outgoing<'a> = BTreeMap<String, BTreeMap<String, (&'a Path, usize)>>;
 
 pub(super) fn queue_cycles(
     root: &Path,
@@ -11,8 +13,7 @@ pub(super) fn queue_cycles(
     test_scope: &dyn crate::TestScopeMatcher,
 ) -> Vec<CheckFinding> {
     let workers_by_index = workers_by_file_index(workers);
-    let mut outgoing: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-    let mut origin: HashMap<String, (PathBuf, usize)> = HashMap::new();
+    let mut outgoing = Outgoing::new();
     for producer in producers {
         if test_scope.is_match(root, &producer.site.file) {
             continue;
@@ -37,33 +38,28 @@ pub(super) fn queue_cycles(
         if source.queue_name == target.queue_name {
             continue;
         }
-        outgoing
+        // Only workers producing this edge can anchor a cycle that starts with it.
+        let site = (worker.site.file.as_path(), worker.site.line);
+        let origin = outgoing
             .entry(source.queue_name.clone())
             .or_default()
-            .insert(target.queue_name.clone());
-        origin
-            .entry(source.queue_name.clone())
-            .or_insert_with(|| (worker.site.file.clone(), worker.site.line));
+            .entry(target.queue_name.clone())
+            .or_insert(site);
+        *origin = (*origin).min(site);
     }
-    let mut seen = BTreeSet::new();
-    let mut findings = Vec::new();
+    let mut cycles = BTreeSet::new();
     for start in outgoing.keys() {
-        let mut path = Vec::new();
-        walk(start, &outgoing, &mut path, &mut seen, &mut findings);
+        walk(start, &outgoing, &mut Vec::new(), &mut cycles);
     }
-    findings.sort();
-    findings.dedup();
-    findings
+    cycles
         .into_iter()
         .map(|cycle| {
-            let name = cycle.split(" -> ").next().unwrap_or("");
-            let (file, line) = origin
-                .get(name)
-                .cloned()
-                .unwrap_or_else(|| (root.to_path_buf(), 1));
+            let name = &cycle[0];
+            let (file, line) = outgoing[name][&cycle[1]];
+            let cycle = cycle.join(" -> ");
             CheckFinding {
                 kind: "queue-cycle".to_string(),
-                file: relative_string(root, &file),
+                file: relative_string(root, file),
                 line,
                 queue_file: None,
                 queue_name: Some(name.to_string()),
@@ -141,39 +137,27 @@ fn workers_by_file_index(workers: &[InternalWorker]) -> HashMap<(&Path, usize), 
 
 fn walk(
     node: &str,
-    outgoing: &BTreeMap<String, BTreeSet<String>>,
+    outgoing: &Outgoing<'_>,
     path: &mut Vec<String>,
-    seen: &mut BTreeSet<String>,
-    findings: &mut Vec<String>,
+    cycles: &mut BTreeSet<Vec<String>>,
 ) {
     if let Some(index) = path.iter().position(|name| name == node) {
         let mut cycle = path[index..].to_vec();
-        cycle.push(node.to_string());
-        let key = canonical(&cycle);
-        if seen.insert(key.clone()) {
-            findings.push(key);
+        // Keep the names separate until rendering, even when a name contains " -> ".
+        if let Some((offset, _)) = cycle.iter().enumerate().min_by_key(|(_, name)| *name) {
+            cycle.rotate_left(offset);
+            cycle.push(cycle[0].clone());
+            cycles.insert(cycle);
         }
         return;
     }
     path.push(node.to_string());
     if let Some(nexts) = outgoing.get(node) {
-        for next in nexts {
-            walk(next, outgoing, path, seen, findings);
+        for next in nexts.keys() {
+            walk(next, outgoing, path, cycles);
         }
     }
     path.pop();
-}
-
-fn canonical(cycle: &[String]) -> String {
-    let body = &cycle[..cycle.len().saturating_sub(1)];
-    let Some(start) = body.iter().min() else {
-        return cycle.join(" -> ");
-    };
-    let offset = body.iter().position(|name| name == start).unwrap_or(0);
-    let mut rotated = body[offset..].to_vec();
-    rotated.extend(body[..offset].iter().cloned());
-    rotated.push(start.clone());
-    rotated.join(" -> ")
 }
 
 #[cfg(test)]

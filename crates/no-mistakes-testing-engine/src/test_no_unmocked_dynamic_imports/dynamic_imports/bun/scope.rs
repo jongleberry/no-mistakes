@@ -122,11 +122,19 @@ impl Bun {
         possible: bool,
         resolve: impl Fn(&[String]) -> std::collections::HashSet<T>,
     ) -> std::collections::HashSet<T> {
-        let mut hooks = self.hooks.iter().filter(|h| h.body.contains(&position[0]));
+        let placements = self.hooks.iter().filter(|h| h.body.contains(&position[0]));
+        // Optional placements can be skipped on the optimistic path. If
+        // all are optional, at least one must actually admit the mock.
+        let required = placements.clone().any(|h| !h.uncertain);
+        let mut hooks = placements.filter(|h| !possible || !required || !h.uncertain);
         let mut common = resolve(&self.active(position, possible, hooks.next()));
         for hook in hooks {
             let current = resolve(&self.active(position, possible, Some(hook)));
-            common.retain(|target| current.contains(target));
+            if possible && !required {
+                common.extend(current);
+            } else {
+                common.retain(|target| current.contains(target));
+            }
         }
         common
     }
@@ -137,11 +145,6 @@ impl Bun {
         possible: bool,
         hook: Option<&super::callbacks::Hook>,
     ) -> Vec<String> {
-        // On the optimistic path a guarded invocation can be absent. It
-        // cannot constrain a definite invocation of the same callback.
-        if possible && hook.is_some_and(|h| h.uncertain) {
-            return self.registrations.iter().map(|m| m.name.clone()).collect();
-        }
         let offset = position[0];
         let collection = self.suites.iter().any(|range| range.contains(&offset));
         let test = self.tests.iter().any(|range| range.contains(&offset));

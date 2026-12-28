@@ -113,6 +113,15 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "diamond.test.ts",
+          "import": "./diamond",
+          "line": 2,
+          "message": "dynamic import dependency `diamond.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "function run0(x: number) { return import(\"./diamond\"); }",
+          "target": "diamond.ts"
+        },
+        {
           "file": "guarded.test.ts",
           "line": 2,
           "message": "guarded.test.ts:2: cannot prove Bun mock.module runs before this import. Register unconditionally before loading.",
@@ -127,6 +136,15 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "test(\"x\", () => import(\"./key\"));",
           "target": "unanalyzable"
+        },
+        {
+          "file": "later.test.ts",
+          "import": "./later",
+          "line": 2,
+          "message": "dynamic import dependency `later.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "function load() { return import(\"./later\"); }",
+          "target": "later.ts"
         },
         {
           "file": "reused.test.ts",

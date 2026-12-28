@@ -81,3 +81,24 @@ pub(super) fn isolated_export(semantic: &Semantic<'_>, id: NodeId) -> Option<Str
         .get_resolved_references(binding.symbol_id.get()?);
     readers.next().is_none().then(|| binding.name.to_string())
 }
+
+// Only follow the receiver spine. A parenthesized expression ends the chain.
+pub(super) fn optional_receiver(mut expr: &oxc_ast::ast::Expression<'_>) -> bool {
+    use oxc_ast::ast::Expression;
+    loop {
+        match expr {
+            Expression::CallExpression(call) if call.optional => return true,
+            Expression::CallExpression(call) => expr = &call.callee,
+            Expression::TSNonNullExpression(non_null) => expr = &non_null.expression,
+            _ => {
+                let Some(member) = expr.as_member_expression() else {
+                    return false;
+                };
+                if member.optional() {
+                    return true;
+                }
+                expr = member.object();
+            }
+        }
+    }
+}

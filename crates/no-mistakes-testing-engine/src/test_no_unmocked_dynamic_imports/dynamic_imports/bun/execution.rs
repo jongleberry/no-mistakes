@@ -16,9 +16,13 @@ pub(super) struct Site {
 // the runner stays in its own scope. An uncalled declaration never runs.
 pub(super) fn sites(semantic: &Semantic<'_>, id: NodeId, offset: u32) -> Vec<Site> {
     let nodes = semantic.nodes();
-    let mut pending = vec![(id, vec![offset], false)];
+    // At a shared call the earliest load is the strictest obligation,
+    // and the earliest registration provides the broadest coverage.
+    // Finish each depth before visiting its callers, keeping one path
+    // per call and certainty at that depth instead of all combinations.
+    let mut pending = std::collections::BTreeMap::from([((1, id, false), vec![offset])]);
     let mut result = Vec::new();
-    while let Some((id, position, mut uncertain)) = pending.pop() {
+    while let Some(((_, id, mut uncertain), position)) = pending.pop_first() {
         let mut scope = None;
         let mut function = None;
         let mut expanded = false;
@@ -59,7 +63,11 @@ pub(super) fn sites(semantic: &Semantic<'_>, id: NodeId, offset: u32) -> Vec<Sit
                 // ordering key, even when two helpers share an outer call.
                 let mut path = vec![entry];
                 path.extend_from_slice(&position);
-                pending.push((call_id, path, uncertain || detached || call.optional));
+                let key = (path.len(), call_id, uncertain || detached || call.optional);
+                let prior = pending.entry(key).or_insert_with(|| path.clone());
+                if path < *prior {
+                    *prior = path;
+                }
             };
             let symbol = match outer.next().map(|n| n.kind()) {
                 Some(AstKind::CallExpression(call)) if call.callee.span().end >= span.end => {
@@ -120,11 +128,12 @@ fn conditional(kind: AstKind<'_>, offset: u32) -> bool {
         // The receiver executes before the optional check. Only arguments
         // and computed keys to its right can be skipped.
         AstKind::CallExpression(call) => {
-            offset > call.callee.span().end && (call.optional || optional_receiver(&call.callee))
+            offset > call.callee.span().end
+                && (call.optional || super::references::optional_receiver(&call.callee))
         }
         AstKind::ComputedMemberExpression(member) => {
             offset > member.object.span().end
-                && (member.optional || optional_receiver(&member.object))
+                && (member.optional || super::references::optional_receiver(&member.object))
         }
         AstKind::LogicalExpression(expr) => offset >= expr.right.span().start,
         AstKind::FunctionBody(body) => exits(&body.statements, offset),
@@ -170,26 +179,5 @@ fn can_exit(statement: &oxc_ast::ast::Statement<'_>) -> bool {
                     .is_some_and(|f| f.body.iter().any(can_exit))
         }
         _ => false,
-    }
-}
-
-// Only follow the receiver spine. A parenthesized expression ends the chain.
-fn optional_receiver(mut expr: &oxc_ast::ast::Expression<'_>) -> bool {
-    use oxc_ast::ast::Expression;
-    loop {
-        match expr {
-            Expression::CallExpression(call) if call.optional => return true,
-            Expression::CallExpression(call) => expr = &call.callee,
-            Expression::TSNonNullExpression(non_null) => expr = &non_null.expression,
-            _ => {
-                let Some(member) = expr.as_member_expression() else {
-                    return false;
-                };
-                if member.optional() {
-                    return true;
-                }
-                expr = member.object();
-            }
-        }
     }
 }

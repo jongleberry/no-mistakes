@@ -41,7 +41,7 @@ pub(in crate::embedded::tags) fn collect_fragment_bindings(
     collector.bindings.module_constants(program, tags);
     collector.visit_program(program);
     collector.bindings.finish_captures();
-    collector.note_iteration_writes();
+    collector.note_field_writes();
     // Build alias edges once, then propagate to closure. A pass cutoff
     // silently reads longer fragment alias chains as bind values.
     let mut pending: Vec<_> = collector.bindings.keys.iter().cloned().collect();

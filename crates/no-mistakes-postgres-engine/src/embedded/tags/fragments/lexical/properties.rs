@@ -24,10 +24,10 @@ impl FragmentBindings {
             if !seen.insert((key.clone(), name.clone(), value.clone())) {
                 continue;
             }
-            // A named loop import is settled per field at the call site.
+            // An imported value is settled per field at the call site.
             // A coarse link here would mark every written sibling as SQL.
             if let Some(source) = &value {
-                if let (Some(import), Some(field)) = (self.loop_imports.get(source), &name) {
+                if let (Some(import), Some(field)) = (self.field_imports.get(source), &name) {
                     self.imported_fields
                         .entry(key.1.clone())
                         .or_default()

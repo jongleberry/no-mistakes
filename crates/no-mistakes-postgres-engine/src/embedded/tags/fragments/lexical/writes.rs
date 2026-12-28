@@ -27,7 +27,7 @@ impl SqlTagNames {
             .map_or(&[], Vec::as_slice)
     }
 
-    pub(in crate::embedded) fn loop_imports(&self, object: u32, field: &str) -> Vec<String> {
+    pub(in crate::embedded) fn field_imports(&self, object: u32, field: &str) -> Vec<String> {
         [Binding::Local(object), Binding::Literal(object)]
             .iter()
             .filter_map(|key| self.fragments.imported_fields.get(key))

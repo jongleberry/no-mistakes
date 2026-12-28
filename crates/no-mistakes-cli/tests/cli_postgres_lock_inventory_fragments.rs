@@ -313,7 +313,7 @@ fn fixed_helpers_keep_ordinary_binds_beside_imported_scalars() {
 
 #[test]
 fn local_writes_keep_unknown_fields_unresolved_and_plain_binds_quiet() {
-    for name in ["writer-loop", "writer-sources"] {
+    for name in ["writer-loop", "writer-sources", "writer-untagged"] {
         assert_marked(&fixture(name), ".no-mistakes.yml", &["src/use.mts"]);
     }
     assert_marked(
@@ -339,4 +339,18 @@ fn shared_writer_arguments_keep_the_control_lock() {
         ".no-mistakes.yml",
         &["src/use.mts"],
     );
+}
+
+#[test]
+fn writer_reports_preserve_lock_categories_and_gap_reasons() {
+    for name in [
+        "writer-loop",
+        "writer-sources",
+        "writer-binds",
+        "writer-untagged",
+        "shared-writers",
+    ] {
+        let inventory = report(&fixture(name), ".no-mistakes.yml");
+        insta::assert_snapshot!(name, serde_json::to_string_pretty(&inventory).unwrap());
+    }
 }

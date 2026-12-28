@@ -89,7 +89,7 @@ pub(in crate::embedded::tags) struct FragmentBindings {
     pub(super) scalar_helpers: FxHashSet<u32>,
     pub(super) arrays: FxHashSet<u32>,
     pub(super) defaults: FxHashMap<Binding, Source>,
-    pub(super) loop_imports: FxHashMap<Binding, String>,
+    pub(super) field_imports: FxHashMap<Binding, String>,
     pub(super) imported_fields: FxHashMap<Binding, Vec<(String, String)>>,
     pub(super) plain: FxHashSet<Binding>,
     /// A parameter in a returned expression needs the caller's actual argument.

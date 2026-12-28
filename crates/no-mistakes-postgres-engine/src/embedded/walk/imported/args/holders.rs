@@ -109,20 +109,21 @@ pub(super) fn member(
 ) -> Option<SiteArg> {
     // A call can replace even a known scalar, through any alias of the root.
     let read = crate::embedded::tags::fragments::Read::of(expression);
-    if visitor.functions.imported_sql_tags().writes_fragments() {
-        if let Some(read) = &read {
-            let root = read.root.name.as_str();
-            let write = visitor.fragment_written(read);
-            if visitor.call_may_write(root, read.root.span.start) || write.is_some() {
-                if super::capture_guard::has_fragment_holder(visitor, root) {
-                    return None;
-                }
-                if let Some(write) = write {
-                    return match write {
-                        SiteArg::WrittenImports(_) => scalar(visitor, expression).map(|_| write),
-                        _ => None,
-                    };
-                }
+    if let Some(read) = &read {
+        let root = read.root.name.as_str();
+        let write = visitor.fragment_written(read);
+        if write.is_some()
+            || (visitor.functions.imported_sql_tags().writes_fragments()
+                && visitor.call_may_write(root, read.root.span.start))
+        {
+            if super::capture_guard::has_fragment_holder(visitor, root) {
+                return None;
+            }
+            if let Some(write) = write {
+                return match write {
+                    SiteArg::WrittenImports(_) => scalar(visitor, expression).map(|_| write),
+                    _ => None,
+                };
             }
         }
     }

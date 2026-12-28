@@ -21,23 +21,7 @@ pub(in crate::embedded::walk) use names::{for_each_assigned_name, for_each_loop_
 /// with `var`), or through a same-named re-declaration with an initializer.
 /// A `let`/`const` loop target is lexically scoped to the loop and is
 /// deliberately excluded — see the `visit_for_statement_left` doc comment
-/// below. A function
-/// declaration's binding is mutable, so a call to it can no longer be
-/// trusted to run the originally-collected body once any assignment or
-/// initialized re-declaration of that name exists anywhere —
-/// `LocalFunctions::collect` drops such names outright rather than
-/// resolving through a body that may not be the one that runs.
-///
-/// Hooking the generic `visit_assignment_target` — rather than
-/// `visit_assignment_expression` specifically — is what catches the
-/// non-declaration loop case too: a `for (build of providers)` target
-/// reaches the same `AssignmentTarget` node through `ForStatementLeft`, with
-/// no separate `AssignmentExpression` in between. The declaration form,
-/// `for (const build of providers) {}`, takes a different path entirely —
-/// its `VariableDeclarator` has no initializer (the iterable lives on the
-/// `ForOfStatement`/`ForInStatement`, not the declarator), so it needs its
-/// own `visit_for_statement_left` hook rather than falling out of either the
-/// assignment-target or declarator-with-initializer checks below.
+/// below. Drop reassigned functions so calls never resolve through stale bodies.
 ///
 /// A declarator's own initializer is exempted from counting as a
 /// reassignment when it is itself a same-file callable-helper shape
@@ -46,6 +30,8 @@ pub(in crate::embedded::walk) use names::{for_each_assigned_name, for_each_loop_
 /// exemption is narrowed to that one declaration kind.
 #[derive(Default)]
 pub(crate) struct ReassignedNames<'a> {
+    pub(super) member_write: bool,
+    pub(super) member_argument: bool,
     names: HashSet<&'a str>,
     shadowed_conversions: HashSet<&'a str>,
     param_stack: Vec<HashSet<&'a str>>,
@@ -111,7 +97,25 @@ impl<'a> Visit<'a> for ReassignedNames<'a> {
         self.param_stack.pop();
     }
 
+    fn visit_call_expression(&mut self, call: &super::CallExpression<'a>) {
+        if !self.member_argument {
+            self.member_argument = call
+                .arguments
+                .iter()
+                .filter_map(|arg| arg.as_expression())
+                .any(|expr| {
+                    matches!(
+                        super::unwrap_ts_wrappers(expr),
+                        super::Expression::StaticMemberExpression(_)
+                            | super::Expression::ChainExpression(_)
+                    )
+                });
+        }
+        walk::walk_call_expression(self, call);
+    }
+
     fn visit_assignment_target(&mut self, target: &AssignmentTarget<'a>) {
+        self.member_write |= target.as_member_expression().is_some();
         let mut assigned = Vec::new();
         for_each_assigned_name(target, &mut |name| assigned.push(name));
         for name in assigned {

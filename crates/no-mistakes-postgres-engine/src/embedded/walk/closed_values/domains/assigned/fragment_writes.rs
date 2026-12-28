@@ -92,7 +92,7 @@ impl ScopeVisitor<'_> {
         let mut imports = self
             .functions
             .imported_sql_tags()
-            .loop_imports(object, field);
+            .field_imports(object, field);
         let writes = assigned
             .fragments
             .fields

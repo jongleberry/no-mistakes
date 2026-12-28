@@ -1,0 +1,35 @@
+---
+source: crates/no-mistakes-cli/tests/cli_postgres_lock_inventory_fragments.rs
+expression: "serde_json::to_string_pretty(&inventory).unwrap()"
+---
+{
+  "sites": [],
+  "counts": {},
+  "unanalyzed": [
+    {
+      "file": "src/use.mts",
+      "line": 7,
+      "reason": "executor SQL could not be resolved",
+      "key": "28a5710f503b9a7317198535e2b44868#1"
+    },
+    {
+      "file": "src/use.mts",
+      "line": 22,
+      "reason": "executor SQL could not be resolved",
+      "key": "28a5710f503b9a7317198535e2b44868#2"
+    }
+  ],
+  "unanalyzedByReason": {
+    "executor SQL could not be resolved": 2
+  },
+  "unanalyzedByDirectory": {
+    "src": 2
+  },
+  "baselineFile": ".no-mistakes/postgres-locks.json",
+  "baselineUnanalyzed": false,
+  "added": [],
+  "removed": [],
+  "unanalyzedAdded": [],
+  "unanalyzedRemoved": [],
+  "baselineUpdated": false
+}

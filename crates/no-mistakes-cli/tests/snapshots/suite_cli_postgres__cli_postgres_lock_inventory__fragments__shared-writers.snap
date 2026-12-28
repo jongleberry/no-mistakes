@@ -1,0 +1,45 @@
+---
+source: crates/no-mistakes-cli/tests/cli_postgres_lock_inventory_fragments.rs
+expression: "serde_json::to_string_pretty(&inventory).unwrap()"
+---
+{
+  "sites": [
+    {
+      "key": "e3e33443396d2f5c032eee140a203df1#1",
+      "file": "src/use.mts",
+      "line": 43,
+      "category": "for-share"
+    }
+  ],
+  "counts": {
+    "for-share": 1
+  },
+  "unanalyzed": [
+    {
+      "file": "src/use.mts",
+      "line": 42,
+      "reason": "executor SQL could not be resolved",
+      "key": "acd9d99344e848f2aac6831ef904375a#1"
+    }
+  ],
+  "unanalyzedByReason": {
+    "executor SQL could not be resolved": 1
+  },
+  "unanalyzedByDirectory": {
+    "src": 1
+  },
+  "baselineFile": ".no-mistakes/postgres-locks.json",
+  "baselineUnanalyzed": false,
+  "added": [
+    {
+      "key": "e3e33443396d2f5c032eee140a203df1#1",
+      "file": "src/use.mts",
+      "line": 43,
+      "category": "for-share"
+    }
+  ],
+  "removed": [],
+  "unanalyzedAdded": [],
+  "unanalyzedRemoved": [],
+  "baselineUpdated": false
+}

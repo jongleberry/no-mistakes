@@ -41,6 +41,10 @@ pub fn finding_details(
                 unread_advice(position, location.project.is_some())
             ),
         )),
+        Shape::UnreadSerial("Playwright workers") if id == PLAYWRIGHT_NO_SERIAL => Some((
+            "unanalyzable",
+            "cannot determine Playwright workers: the count could limit tests to one worker. Use a numeric literal or a local constant.".to_owned(),
+        )),
         Shape::UnreadSerial(target) if id == PLAYWRIGHT_NO_SERIAL => Some((
             "unanalyzable",
             format!(

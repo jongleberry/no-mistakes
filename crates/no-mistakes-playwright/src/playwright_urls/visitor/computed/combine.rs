@@ -21,9 +21,9 @@ pub(super) fn combine(
             other => vec![other],
         };
         for value in values {
-            if !parts.contains(&value) {
-                parts.push(value);
-            }
+            // Only the last occurrence determines spread precedence.
+            parts.retain(|part| part != &value);
+            parts.push(value);
         }
     }
     Combined { parts, conditional }

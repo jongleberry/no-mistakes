@@ -57,6 +57,21 @@ fn imported_options_follow_module_writes_and_warn_on_indirect_changes() {
             assert_eq!(count, usize::from(expected.is_none()), "{file}");
         }
     }
+    let file = "specs/native-opaque-inner.spec.ts";
+    assert!(
+        !routes.iter().any(|r| r["tests"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|s| s == file)),
+        "{file} coverage"
+    );
+    assert!(
+        warnings
+            .iter()
+            .any(|w| w.as_str().unwrap().starts_with(&format!("{file}:"))),
+        "{file} warning"
+    );
 }
 
 #[test]
@@ -95,4 +110,40 @@ fn possible_bases_keep_their_plan_edges_and_warn_without_claiming_coverage() {
             );
         }
     }
+    let file = "specs/native-opaque-inner.spec.ts";
+    assert!(
+        plan["selected_tests"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|t| t["test_file"] == file),
+        "{file} in {plan}"
+    );
+    assert!(
+        plan["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|w| w["file"] == file),
+        "{file} in {plan}"
+    );
+    let photo_plan = super::super::report_for(
+        "playwright-option-writes",
+        &[
+            "tests",
+            "plan",
+            "playwright",
+            "--changed-file",
+            "app/photo/tools/page.tsx",
+            "--json",
+        ],
+    );
+    assert!(
+        photo_plan["selected_tests"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|t| t["test_file"] == file),
+        "{file} in {photo_plan}"
+    );
 }

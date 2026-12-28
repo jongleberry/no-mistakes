@@ -31,7 +31,8 @@ reach through `import` statements. Rendering `<Card />` with
 `const Card = lazy(() => import("./Card"))` also follows the fixed module.
 This includes `React.lazy` and named exports selected by
 `.then(m => ({ default: m.Card }))`. An imported JSX tag follows the named
-or default lazy export, including renamed imports and re-exports. The
+or default lazy export, including renamed imports, re-exports and direct
+namespace members such as `<Components.Chart />`. The
 loader's path resolves from its declaration file, and a `"use client"`
 boundary there applies to the component. An unused lazy binding or a computed
 import does not add the module. A route lists each call site once for each

@@ -64,6 +64,7 @@ export default defineConfig({
       { test: { name: "enclosing", ...(process.env.CI ? (isSlow() ? { retry: 2 } : {}) : {}) } },
       { test: { name: "conversionOr", retry: Number({ valueOf: () => 1 }) || 2 } },
       { test: { name: "conversionAnd", retry: +{ valueOf: () => 0 } && 2 } },
+      { test: { name: "unreadAndNested", retry: process.env.CI ? process.env.RETRY : (isSlow() ? 2 : 0) } },
     ],
   },
 });

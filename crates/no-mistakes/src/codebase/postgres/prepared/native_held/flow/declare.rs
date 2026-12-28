@@ -11,6 +11,7 @@ pub(super) fn eval_hide(binding: &str, outer: Option<&str>, keeps_pools: bool, s
     let non_pools = st.non_pools.keys().chain(st.handles.keys());
     let non_pools: Vec<_> = non_pools
         .filter_map(|name| Some(format!("{binding}{}", part_of(name, outer?)?)))
+        .map(|name| (name, BindingKind::NonPool))
         .collect();
     if !keeps_pools {
         let unproven = |(name, pool): (String, PoolTarget)| (name, pool.unproven());
@@ -20,11 +21,7 @@ pub(super) fn eval_hide(binding: &str, outer: Option<&str>, keeps_pools: bool, s
     st.pools.retain(|name, _| !is_field(name, binding));
     st.non_pools.retain(|name, _| !is_field(name, binding));
     st.pools.extend(pools);
-    st.non_pools.extend(
-        non_pools
-            .into_iter()
-            .map(|name| (name, BindingKind::NonPool)),
-    );
+    st.non_pools.extend(non_pools);
 }
 
 pub(super) fn eval_declare(binding: &str, source: &str, st: &mut State) {

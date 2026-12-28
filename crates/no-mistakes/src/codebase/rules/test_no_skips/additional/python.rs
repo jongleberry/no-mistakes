@@ -59,7 +59,7 @@ pub(super) fn collect(module: &ModModule, source: &str) -> Cases {
         }
         match decl.stmt {
             Stmt::FunctionDef(f) if decl.candidate == declarations::Candidate::Hook => {
-                reader.visit_calls(f, &globals)
+                reader.visit_calls(f, &globals);
             }
             Stmt::FunctionDef(f) if decl.candidate == declarations::Candidate::Test => {
                 let params = parametrized | decl.assigned.apply(&mut reader);

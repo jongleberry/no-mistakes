@@ -398,6 +398,10 @@ fn dispatch_matrix_preserves_literal_edges_and_reachable_fallbacks() {
 fn processor_scope_and_declaration_order_preserve_dispatch_coverage() {
     let report = analyze_project(&fixture("processor-recall"), None, &[]).unwrap();
     assert_eq!(report.workers.len(), 151);
+    // These callbacks all run before common processing. Only the reassigned
+    // name guard is uncertain, with one warning and one abstention.
+    let locations: Vec<_> = report.diagnostics.iter().map(|note| note.line).collect();
+    assert_eq!(locations, [15, 15]);
     let mut expected = vec!["data".to_owned(), "template".to_owned()];
     for source in ["cast", "satisfies", "assertion", "late"] {
         for form in ["equal", "guard", "cases", "throws"] {

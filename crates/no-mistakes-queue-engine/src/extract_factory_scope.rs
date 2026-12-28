@@ -42,12 +42,14 @@ pub(crate) fn visit_body<'a>(visitor: &mut QueueVisitor<'a>, body: &FunctionBody
     visitor.entry_guard = crate::extract_processor::entry_guard(visitor, body);
     let delegated = crate::extract_processor::nested::delegated(visitor, body);
     let previous_delegate = visitor.processor_consts.delegated;
-    if delegated.is_some() {
-        visitor.processor_consts.delegated = delegated;
+    if let Some((start, _)) = delegated {
+        visitor.processor_consts.delegated = Some(start);
     }
     walk::walk_function_body(visitor, body);
     visitor.processor_consts.delegated = previous_delegate;
-    if delegated.is_none() && crate::extract_processor::has_fallback(visitor, body) {
+    if !matches!(delegated, Some((_, true)))
+        && crate::extract_processor::has_fallback(visitor, body)
+    {
         visitor.workers.note_fallback();
         visitor.facts.processes_other_names = true;
     }

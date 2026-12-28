@@ -1,0 +1,18 @@
+name: Redirect conditions
+on: push
+jobs:
+  redirects:
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - run: |
+          exec `echo` >out
+          curl -d x https://example.com/echo
+      - run: |
+          exec `printf ''` >out
+          curl -d x https://example.com/printf
+      - run: |
+          exec "`echo`" >out
+          curl -d x https://example.com/quoted-echo
+      - run: |
+          exec $(echo) >out
+          curl -d x https://example.com/dollar

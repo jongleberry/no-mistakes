@@ -265,6 +265,93 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "redirect": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": ".github/workflows/smoke.yml",
+          "line": 12,
+          "message": ".github/workflows/smoke.yml:12: job `smoke` step 3 invokes `eval`, which cannot be statically checked against configured command policies. Replace `eval` with a direct command invocation.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: eval docker run -p 8080:80 nginx",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/smoke.yml",
+          "line": 13,
+          "message": ".github/workflows/smoke.yml:13: job `smoke` step 4 invokes `eval`, which cannot be statically checked against configured command policies. Replace `eval` with a direct command invocation.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: eval 'docker run -p 8081:80 nginx'",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/smoke.yml",
+          "line": 10,
+          "message": ".github/workflows/smoke.yml:10: job `smoke` step 1 pins host port `7777` in `7777:80`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: ${{ matrix.command }} > out.log; docker run -p 7777:80 nginx",
+          "target": "smoke"
+        },
+        {
+          "file": ".github/workflows/smoke.yml",
+          "line": 10,
+          "message": ".github/workflows/smoke.yml:10: job `smoke` step 1 runs `docker run` without any of `--rm`. Remove the container after the smoke test.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: ${{ matrix.command }} > out.log; docker run -p 7777:80 nginx",
+          "target": "docker run"
+        },
+        {
+          "file": ".github/workflows/smoke.yml",
+          "line": 11,
+          "message": ".github/workflows/smoke.yml:11: job `smoke` step 2 pins host port `7778` in `7778:80`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: ${{ matrix.command }}; docker run -p 7778:80 nginx",
+          "target": "smoke"
+        },
+        {
+          "file": ".github/workflows/smoke.yml",
+          "line": 11,
+          "message": ".github/workflows/smoke.yml:11: job `smoke` step 2 runs `docker run` without any of `--rm`. Remove the container after the smoke test.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: ${{ matrix.command }}; docker run -p 7778:80 nginx",
+          "target": "docker run"
+        },
+        {
+          "file": ".github/workflows/smoke.yml",
+          "line": 12,
+          "message": ".github/workflows/smoke.yml:12: job `smoke` step 3 pins host port `8080` in `8080:80`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: eval docker run -p 8080:80 nginx",
+          "target": "smoke"
+        },
+        {
+          "file": ".github/workflows/smoke.yml",
+          "line": 13,
+          "message": ".github/workflows/smoke.yml:13: job `smoke` step 4 pins host port `8081` in `8081:80`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: eval 'docker run -p 8081:80 nginx'",
+          "target": "smoke"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-docker-host-ports",
+            "github-actions-run-command-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "workspace": {
     "exitCode": 1,
     "report": {

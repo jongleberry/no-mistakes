@@ -93,7 +93,17 @@ impl Scan<'_> {
     /// Take a whole backtick substitution. A lone `echo` or `printf` is left to
     /// the ordinary reading, which sees the URL it prints as an argument.
     pub(super) fn whole_backticks(&mut self) -> bool {
-        if self.dialect != Dialect::Bourne || self.in_backticks {
+        // An unquoted exec operand can disappear on Bash even when the
+        // runner is unknown. Keep its bytes together without treating the
+        // body as an executed command on a possible PowerShell runner.
+        let exec_arg = self.quoting.is_none()
+            && self
+                .current
+                .words
+                .first()
+                .is_some_and(|word| word.text == "exec");
+        let possible_bash = exec_arg && self.dialect == Dialect::AnyRunner;
+        if self.in_backticks || (self.dialect != Dialect::Bourne && !possible_bash) {
             return false;
         }
         let Some(found) = next_substitution(self.chars, self.index).filter(|found| found.closed)
@@ -101,8 +111,9 @@ impl Scan<'_> {
             return false;
         };
         if let [command] = parse(&found.body).commands.as_slice() {
-            if command_at(&command.words)
-                .is_some_and(|(name, _)| matches!(name.as_str(), "echo" | "printf"))
+            if !exec_arg
+                && command_at(&command.words)
+                    .is_some_and(|(name, _)| matches!(name.as_str(), "echo" | "printf"))
             {
                 return false;
             }
@@ -125,7 +136,9 @@ impl Scan<'_> {
         } else {
             found.body
         };
-        self.substitutions.push((line, found.start, body));
+        if self.dialect.reads_backticks() {
+            self.substitutions.push((line, found.start, body));
+        }
         self.index = found.next;
         true
     }

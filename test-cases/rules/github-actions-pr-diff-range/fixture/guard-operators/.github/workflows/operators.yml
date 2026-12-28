@@ -61,3 +61,8 @@ jobs:
         run: |
           git fetch origin && if [ -z "$BASE" ]; then exit 0; fi
           echo "$BASE"
+      - env:
+          BASE: ${{ github.event.pull_request.base.ref }}
+        run: |
+          if [ -z "$BASE" ]; then exit 0; fi&
+          echo "$BASE"

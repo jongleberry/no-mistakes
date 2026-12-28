@@ -112,7 +112,7 @@ fn last_reads(source: &Text, root: Node<'_>) -> HashMap<String, usize> {
                 let script = match head.base_name() {
                     name if super::is_shell(name) => super::super::nested::shell_file_operand(args)
                         .and_then(|index| args.get(index)),
-                    "cat" if pipes_to_shell(source, node) => {
+                    "cat" if pipes_to_shell(source, node) && !numbers_lines(args) => {
                         for arg in args.iter().filter(|arg| !arg.text().starts_with('-')) {
                             record(arg);
                         }
@@ -144,6 +144,18 @@ fn last_reads(source: &Text, root: Node<'_>) -> HashMap<String, usize> {
         pending.extend(node.named_children(&mut node.walk()));
     }
     reads
+}
+
+// Numbered lines start with a line number instead of the saved command.
+fn numbers_lines(args: &[Word]) -> bool {
+    args.iter().take_while(|arg| arg.text() != "--").any(|arg| {
+        let flag = arg.text();
+        arg.literal
+            && (matches!(flag, "--number" | "--number-nonblank")
+                || flag
+                    .strip_prefix('-')
+                    .is_some_and(|s| !s.starts_with('-') && s.contains(['n', 'b'])))
+    })
 }
 
 // Only the next stage receives cat's output. A later shell or a shell

@@ -28,15 +28,7 @@ impl ServerRouteVisitor<'_> {
             ("autoConfig", _) => None,
             _ => return,
         };
-        let target = match owner {
-            Some(name) => self
-                .facts
-                .plugin_assignments
-                .entry(name.to_owned())
-                .or_default(),
-            None => &mut self.facts.plugin_prefixes,
-        };
-        target.insert(name.to_owned(), prefix);
+        self.set_plugin_prefix(owner, name, prefix);
     }
 
     pub(in crate::server_routes_extract::extract) fn plugin_assignment(
@@ -71,7 +63,8 @@ impl ServerRouteVisitor<'_> {
             self.facts.plugin_receiver = params.and_then(super::receiver);
             self.plugin_wrapper(&expr.right);
         }
-        if matches!(object, Expression::Identifier(id) if id.name == "exports")
+        if (!self.runtime.replaced
+            && matches!(object, Expression::Identifier(id) if id.name == "exports"))
             || object.is_specific_member_access("module", "exports")
         {
             self.commonjs_function(&key, &expr.right);
@@ -122,6 +115,9 @@ impl ServerRouteVisitor<'_> {
                     }
                 }
             }
+        }
+        if self.runtime.multiple_exports {
+            self.facts.plugin_enabled.insert(None, None);
         }
         if self.facts.exports.contains_key("autoload") {
             self.facts.plugin_enabled.entry(None).or_insert(None);

@@ -29,3 +29,10 @@ fn shared_execution_values_and_call_shapes_compare_by_content() {
     assert!(first.eq(&shape(CallArg::Builder)));
     assert!(first.ne(&shape(CallArg::NoBuilder)));
 }
+
+#[test]
+fn property_order_matters_even_when_values_are_equal() {
+    let left = [("x".into(), Val::Null), ("y".into(), Val::Null)];
+    let right = [("y".into(), Val::Null), ("x".into(), Val::Null)];
+    assert!(!super::properties(&left, &right, Val::eq));
+}

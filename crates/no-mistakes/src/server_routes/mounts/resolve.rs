@@ -38,7 +38,8 @@ pub(in crate::server_routes) fn resolve_mounts_with_resolver<'a>(
             } else {
                 mount.prefix.clone()
             };
-            let (Some(child_file), Some(child), Some(resolved)) = (&target, child, &prefix) else {
+            let (Some(child_file), Some(child), Some(mount_path)) = (&target, child, &prefix)
+            else {
                 let message = match prefix {
                     None => "Cannot resolve CommonJS mount prefix",
                     Some(_) => "Cannot resolve CommonJS router export",
@@ -51,7 +52,7 @@ pub(in crate::server_routes) fn resolve_mounts_with_resolver<'a>(
                 parent: mount.parent.clone(),
                 child_file: child_file.clone(),
                 child,
-                prefix: Some(resolved.clone()),
+                prefix: Some(mount_path.clone()),
                 hono: false,
             });
         }

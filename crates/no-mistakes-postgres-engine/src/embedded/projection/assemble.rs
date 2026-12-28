@@ -63,6 +63,7 @@ pub(super) fn assemble(
         exported_helpers: collected.exported_helpers,
         exported_programs: collected.exported_programs,
         silent_functions: collected.silent_functions,
+        function_return_fragments: collected.function_return_fragments,
         exported_constants: collected.exported_constants,
         exported_const_records: collected.exported_const_records,
         imported_record_escapes: collected.imported_record_escapes,

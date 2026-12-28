@@ -68,7 +68,15 @@ function isKnownTestCallee(callee, testCallees = TEST_CALLEES, namespaces = new 
     return true;
   }
   if (context && BUN_CONDITIONS.has(prop)) {
-    const binding = resolveModuleBinding(object, context);
+    let runner = object;
+    while (
+      runner?.type === "MemberExpression" &&
+      !(runner.computed && runner.property?.type === "Identifier") &&
+      TEST_MODIFIER_NAMES.has(propertyName(runner.property))
+    ) {
+      runner = unwrapExpression(runner.object);
+    }
+    const binding = resolveModuleBinding(runner, context);
     return binding?.source === BUN && TEST_CALLEES.has(binding.exported);
   }
   return (

@@ -1,6 +1,6 @@
 use super::{NodeId, Outcome, FxHashMap, VisitKey, VecDeque, Visit, Budget, Options};
 use std::collections::BTreeMap;
-use no_mistakes_rules_testing::coverage_producer_assertion_owner as proofs;
+use no_mistakes_testing_engine::coverage_producer_assertion_owner as proofs;
 pub(super) use proofs::ObligationKind;
 use proofs::MemberProofs;
 

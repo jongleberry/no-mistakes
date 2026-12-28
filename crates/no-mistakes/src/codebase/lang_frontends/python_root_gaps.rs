@@ -4,18 +4,13 @@ use super::{is_module, locate, LangFactMap, Package};
 use crate::codebase::ts_source::relative_slash_path;
 use crate::fx::{FxHashMap, FxHashSet};
 use ruff_python_stdlib::sys::is_known_standard_library;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 /// Any supported version: only a few old modules differ.
 const PYTHON_MINOR: u8 = 13;
 
-pub(super) fn note(
-    diags: &mut BTreeMap<String, (PathBuf, bool)>,
-    message: String,
-    file: &Path,
-    candidate: bool,
-) {
+pub(super) fn note(diags: &mut super::Diagnostics, message: String, file: &Path, candidate: bool) {
     diags
         .entry(message)
         .and_modify(|(_, keep)| *keep |= candidate)

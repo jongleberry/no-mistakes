@@ -47,13 +47,16 @@ pub(in crate::codebase::rules) fn fallback_files(
             CheckMode::TestLiterals => &fact.vitest_default_excludes.test_literals,
         };
         let imports = facts.vitest_exclude_imports.get(&app.path);
-        for array in arrays {
-            let Some(finding) = finding_for(array, &app.required_globs, app.message, "", imports)
+        for array in arrays
+            .iter()
+            .flat_map(|candidate| candidate.resolve(imports))
+        {
+            let Some(finding) = finding_for(&array, &app.required_globs, app.message, "", imports)
             else {
                 continue;
             };
             if finding.target.as_deref() == Some("unanalyzable") {
-                let only_var = only_var_unknown(array, imports);
+                let only_var = only_var_unknown(&array, imports);
                 paths
                     .entry(app.path.clone())
                     .or_insert_with(BTreeMap::new)

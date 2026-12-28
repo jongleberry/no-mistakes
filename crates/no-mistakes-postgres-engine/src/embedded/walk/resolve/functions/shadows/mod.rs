@@ -34,6 +34,7 @@ use std::collections::HashSet;
 #[derive(Default)]
 pub(super) struct TagShadows {
     names: HashSet<String>,
+    pub(super) bindings: HashSet<String>,
     imported: SqlTagNames,
 }
 

@@ -21,6 +21,7 @@ pub(in crate::template_relations) struct FragmentMemo {
     fragment: HashMap<Key, bool>,
     contained: HashMap<Key, bool>,
     handed: HashMap<Key, bool>,
+    possible_builder: HashMap<Key, bool>,
     handed_hole: HashMap<Key, bool>,
     empty_literal: HashMap<Key, bool>,
 }

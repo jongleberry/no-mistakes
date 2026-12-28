@@ -4,3 +4,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: printf "$FORMAT" check --base ${{ github.event.pull_request.base.sha }} --head ${{ github.event.pull_request.head.sha }} | sh
+      - run: printf 'check --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}\n' | sort | sh

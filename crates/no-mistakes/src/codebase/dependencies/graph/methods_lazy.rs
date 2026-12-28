@@ -40,7 +40,8 @@ impl DepGraph {
         crate::edge_index::TraversalEdges::new(&self.edges, overlay)
     }
 
-    pub(crate) fn parse_error(&self, path: &Path) -> Option<&str> {
+    #[doc(hidden)]
+    pub fn parse_error(&self, path: &Path) -> Option<&str> {
         self.parse_errors.get(path).map(String::as_str)
     }
 

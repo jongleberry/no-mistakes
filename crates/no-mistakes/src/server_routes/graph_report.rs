@@ -1,47 +1,41 @@
+#[path = "autoload.rs"]
+mod autoload;
+
 fn build_report_with_session(
     prepared: &PreparedServerAnalysis,
-    facts: &HashMap<PathBuf, FileFacts>,
+    facts: &mut HashMap<PathBuf, FileFacts>,
     native_calls: &HashMap<PathBuf, Vec<crate::codebase::lang_frontends::NativeHttpCallFact>>,
     client_paths: &[PathBuf],
 ) -> ProjectReport {
     let visible = facts.keys().cloned().collect::<crate::fx::PathSet>();
     let resolver = ImportResolver::new_in_session(&prepared.tsconfig, Some(&visible), &prepared.session);
-    build_report_with_resolver_and_calls(
+    build_report_and_relationships(
         &prepared.root,
         facts,
         native_calls,
+        Some(autoload::Modules { session: &prepared.session, paths: &prepared.source_files, lookup: &prepared.facts }),
         Some(ClientRelationshipInputs {
             source_paths: client_paths,
             facts: &prepared.facts,
             prepared: &prepared.client_relationships,
         }),
         &resolver,
-    )
+    ).0
 }
 
 pub(super) fn build_report_with_resolver(
     root: &Path,
-    facts: &HashMap<PathBuf, FileFacts>,
-    client_inputs: Option<ClientRelationshipInputs<'_>>,
+    facts: &mut HashMap<PathBuf, FileFacts>,
+    modules: Option<autoload::Modules<'_>>,
     resolver: &dyn ImportResolution,
 ) -> ProjectReport {
     let empty = HashMap::new();
-    build_report_with_resolver_and_calls(root, facts, &empty, client_inputs, resolver)
-}
-
-fn build_report_with_resolver_and_calls(
-    root: &Path,
-    facts: &HashMap<PathBuf, FileFacts>,
-    native_calls: &HashMap<PathBuf, Vec<crate::codebase::lang_frontends::NativeHttpCallFact>>,
-    client_inputs: Option<ClientRelationshipInputs<'_>>,
-    resolver: &dyn ImportResolution,
-) -> ProjectReport {
-    build_report_and_relationships(root, facts, native_calls, client_inputs, resolver).0
+    build_report_and_relationships(root, facts, &empty, modules, None, resolver).0
 }
 
 pub(super) fn build_prepared_report(
     prepared: &PreparedServerAnalysis,
-    facts: &HashMap<PathBuf, FileFacts>,
+    facts: &mut HashMap<PathBuf, FileFacts>,
     native_calls: &HashMap<PathBuf, Vec<crate::codebase::lang_frontends::NativeHttpCallFact>>,
     client_paths: &[PathBuf],
 ) -> PreparedProjectReport {
@@ -51,6 +45,7 @@ pub(super) fn build_prepared_report(
         &prepared.root,
         facts,
         native_calls,
+        Some(autoload::Modules { session: &prepared.session, paths: &prepared.source_files, lookup: &prepared.facts }),
         Some(ClientRelationshipInputs {
             source_paths: client_paths,
             facts: &prepared.facts,
@@ -71,30 +66,41 @@ pub(super) fn build_prepared_report(
 
 fn build_report_and_relationships(
     root: &Path,
-    facts: &HashMap<PathBuf, FileFacts>,
+    facts: &mut HashMap<PathBuf, FileFacts>,
     native_calls: &HashMap<PathBuf, Vec<crate::codebase::lang_frontends::NativeHttpCallFact>>,
+    modules: Option<autoload::Modules<'_>>,
     client_inputs: Option<ClientRelationshipInputs<'_>>,
     resolver: &dyn ImportResolution,
 ) -> (ProjectReport, Vec<RelationshipEdge>) {
     let mut routes = Vec::new();
     let mut relationships = Vec::new();
     let mut diagnostics = Vec::new();
+    let plugins = callbacks::resolve(facts, resolver, |source, plugin| {
+        diagnostics.push(plugin_exports::unresolved(root, modules.as_ref(), resolver, source, plugin));
+    });
     let mut imports = super::hono_imports::ImportIndex::default();
-    let mounts = resolve_mounts_with_resolver(facts, &mut imports, resolver, |path, line, message| {
+    let mut mounts = resolve_mounts_with_resolver(facts, &mut imports, resolver, |path, line, message| {
         diagnostics.push(Diagnostic {
             severity: Severity::Warning,
+            affected_files: Default::default(),
             file: relative_string(root, path),
             line,
             message: message.into(),
         });
     });
-    for (path, file_facts) in facts {
+    let start = mounts.len();
+    let first = diagnostics.len();
+    let mut seeds = autoload::resolve(root, facts, modules, resolver, &mut mounts, &mut diagnostics);
+    seeds.extend(plugins::mount(root, facts, plugins, &mut mounts, &mut diagnostics));
+    propagation::apply(root, &mounts[start..], &mut diagnostics[first..], seeds);
+    for (path, file_facts) in facts.iter() {
         diagnostics.extend(
             file_facts
                 .diagnostics
                 .iter()
                 .map(|(line, message)| Diagnostic {
                     severity: Severity::Warning,
+                    affected_files: callbacks::affected_files(root, path, message),
                     file: relative_string(root, path),
                     line: *line,
                     message: message.clone(),
@@ -158,13 +164,6 @@ fn build_report_and_relationships(
 }
 
 include!("graph_client_calls.rs");
-
-pub fn public_node(root: &Path, node: &RelationshipNode) -> String {
-    match node {
-        RelationshipNode::File(file) => relative_string(root, file),
-        RelationshipNode::Route(route) => route.clone(),
-    }
-}
 
 fn expand_site(
     root: &Path,

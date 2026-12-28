@@ -1064,13 +1064,32 @@ Use a literal dotted target with `unittest.mock.patch`, `mock.patch`,
 `patch.dict`, the pytest `monkeypatch` fixture's `setattr` or `delattr`, or
 `importlib.import_module`. For relative names, pass a literal package as in
 `import_module(".pricing", "shop")`. The longest matching project module supplies the
-dependency. The `monkeypatch` receiver stays recognized through helper arguments
+dependency. For pytest-mock, pass `mocker`, `class_mocker`, `module_mocker`,
+`package_mocker` or `session_mocker` to a test or fixture. Helpers can forward
+these receivers. Use `patch("shop.pricing.price")`, `patch.dict("shop.pricing.CACHE")`
+or `patch.multiple("shop.pricing", price=5)` on them.
+For either `mocker` or `monkeypatch`, return or yield the parameter directly,
+including inside `with`, `try` or `if`. Lookup starts on the test class and its
+bases, then checks the module and each enclosing `conftest.py` from nearest
+to farthest. This order also applies inside fixtures. A parameter with the
+fixture's own name requests the next definition out. Use an imported base
+such as `base.PriceBase` directly. For a fresh receiver, yield
+`pytest.MonkeyPatch()` or yield `mp` inside
+`with pytest.MonkeyPatch.context() as mp:`. If a factory hides the base,
+declare the class directly or run the package tests. An autouse fixture can store the receiver on `self` or `cls`
+and clear it after `yield`. If a wrapper obscures the receiver, return the
+parameter directly or run the package tests. Use bound aliases such as `p = mocker.patch` or
+`remove = monkeypatch.delattr`. Reassignment replaces the binding. For
+`mocker.patch.object` and `mocker.spy`, import the target object explicitly.
+If its origin is unclear, check `python-import-unresolved` warnings and run
+the package tests.
+The `monkeypatch` receiver stays recognized through helper arguments
 and nested `context()` receivers, and a local re-export of `patch` keeps patch
-semantics. A project fixture named `monkeypatch` can supply a different object,
+semantics. A project fixture with the same name can supply a different object,
 so import its dependencies explicitly. Direct dictionary literals, names bound
 to them and `os.environ` are mapping arguments to `patch.dict`. Other computed
 arguments may be strings and can produce a warning. A missing child of a proven
-local package warns for `monkeypatch` receivers and re-exported `patch` calls,
+local package warns once per file for pytest patch receivers and re-exported `patch` calls,
 not for direct `patch`, `patch.dict` or `import_module` calls. For
 `patch.object`, import the object explicitly. Its attribute
 name is not a module. For a computed target, run the package tests or replace

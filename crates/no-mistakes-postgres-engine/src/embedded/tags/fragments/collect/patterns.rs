@@ -18,6 +18,9 @@ impl Collector<'_> {
             return None;
         }
         let source = Binding::Literal(assignment.left.span().start);
+        self.bindings
+            .sources
+            .insert(source.clone(), super::super::Source::of(&assignment.right));
         self.record((false, source.clone()), &assignment.right);
         Some(source)
     }

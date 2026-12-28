@@ -42,6 +42,11 @@ export interface QueueCheckOptions extends ProjectOptions {
   includeDiagnostics?: boolean;
 }
 
+/** Include the server analysis warnings alongside the selected rows. */
+export interface ServerRouteDiagnosticsOptions {
+  includeDiagnostics?: boolean;
+}
+
 /** Options for `serverRouteList()`. */
 export type ServerRouteListOptions = ProjectFilesOptions;
 

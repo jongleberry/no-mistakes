@@ -21,22 +21,32 @@ impl FragmentBindings {
     ) {
         let mut seen = crate::fx::FxHashSet::default();
         while let Some((key, name, value)) = pending.pop() {
-            if let Some(source) = &value {
-                links.push((source.clone(), key.1.clone()));
-            }
             if !seen.insert((key.clone(), name.clone(), value.clone())) {
                 continue;
             }
-            // Parameter writes need positive fragment evidence. A plain or
-            // unknown argument escaping to a call is insufficient on its own.
+            // A named loop import is settled per field at the call site.
+            // A coarse link here would mark every written sibling as SQL.
+            if let Some(source) = &value {
+                if let (Some(import), Some(field)) = (self.loop_imports.get(source), &name) {
+                    self.imported_fields
+                        .entry(key.1.clone())
+                        .or_default()
+                        .push((field.clone(), import.clone()));
+                } else {
+                    links.push((source.clone(), key.1.clone()));
+                }
+            }
             if !key.0 && self.parameters.contains(&key.1) {
-                if let (Some(field), Some(source)) = (&name, &value) {
-                    if self.keys.contains(&(false, source.clone())) {
-                        self.parameter_writes
-                            .entry(key.1.clone())
-                            .or_default()
-                            .insert(field.clone());
-                    }
+                if let Some(field) = &name {
+                    let source = value
+                        .as_ref()
+                        .and_then(|v| self.sources.get(v))
+                        .cloned()
+                        .unwrap_or(super::Source::Unknown);
+                    self.parameter_writes
+                        .entry(key.1.clone())
+                        .or_default()
+                        .push((field.clone(), source));
                 }
             }
             if let Some(aliases) = self.aliases.get(&key) {

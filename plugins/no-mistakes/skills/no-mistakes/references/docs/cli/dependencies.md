@@ -1,5 +1,9 @@
 # `no-mistakes dependencies`
 
+An unresolved Fastify prefix can hide the handler for a client request.
+The `omitted-server-route` diagnostic identifies the registration and the
+candidate files. The graph only shows links to known public paths.
+
 When a computed module path could change the answer, the traversal is partial.
 The `computed-import` diagnostic names the caller. The file list includes only
 known edges, so an empty list with this warning cannot rule out a dependency.

@@ -45,6 +45,94 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "github-actions-download-integrity",
           "sourceLine": "curl -d x https://api.example.com/args-send",
           "target": "composite"
+        },
+        {
+          "file": ".github/workflows/branches.yml",
+          "line": 16,
+          "message": ".github/workflows/branches.yml:16: job `redirects` step 2 may save the curl response from `https://example.com/case` because an earlier command may redirect stdout. Use a literal command name or make the response destination explicit so the integrity check can determine whether the bytes are saved.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://example.com/case",
+          "target": "redirects"
+        },
+        {
+          "file": ".github/workflows/branches.yml",
+          "line": 24,
+          "message": ".github/workflows/branches.yml:24: job `redirects` step 4 may save the curl response from `https://example.com/elif` because an earlier command may redirect stdout. Use a literal command name or make the response destination explicit so the integrity check can determine whether the bytes are saved.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://example.com/elif",
+          "target": "redirects"
+        },
+        {
+          "file": ".github/workflows/branches.yml",
+          "line": 28,
+          "message": ".github/workflows/branches.yml:28: job `redirects` step 5 may save the curl response from `https://example.com/and` because an earlier command may redirect stdout. Use a literal command name or make the response destination explicit so the integrity check can determine whether the bytes are saved.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://example.com/and",
+          "target": "redirects"
+        },
+        {
+          "file": ".github/workflows/branches.yml",
+          "line": 32,
+          "message": ".github/workflows/branches.yml:32: job `redirects` step 6 may save the curl response from `https://example.com/or` because an earlier command may redirect stdout. Use a literal command name or make the response destination explicit so the integrity check can determine whether the bytes are saved.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://example.com/or",
+          "target": "redirects"
+        },
+        {
+          "file": ".github/workflows/branches.yml",
+          "line": 36,
+          "message": ".github/workflows/branches.yml:36: job `redirects` step 7 may save the curl response from `https://example.com/loop` because an earlier command may redirect stdout. Use a literal command name or make the response destination explicit so the integrity check can determine whether the bytes are saved.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://example.com/loop",
+          "target": "redirects"
+        },
+        {
+          "file": ".github/workflows/branches.yml",
+          "line": 40,
+          "message": ".github/workflows/branches.yml:40: job `redirects` step 8 may save the curl response from `https://example.com/empty` because an earlier command may redirect stdout. Use a literal command name or make the response destination explicit so the integrity check can determine whether the bytes are saved.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://example.com/empty",
+          "target": "redirects"
+        },
+        {
+          "file": ".github/workflows/branches.yml",
+          "line": 52,
+          "message": ".github/workflows/branches.yml:52: job `redirects` step 11 may save the curl response from `https://example.com/substitution` because an earlier command may redirect stdout. Use a literal command name or make the response destination explicit so the integrity check can determine whether the bytes are saved.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://example.com/substitution",
+          "target": "redirects"
+        },
+        {
+          "file": ".github/workflows/branches.yml",
+          "line": 56,
+          "message": ".github/workflows/branches.yml:56: job `redirects` step 12 may save the curl response from `https://example.com/adjacent` because an earlier command may redirect stdout. Use a literal command name or make the response destination explicit so the integrity check can determine whether the bytes are saved.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://example.com/adjacent",
+          "target": "redirects"
+        },
+        {
+          "file": ".github/workflows/branches.yml",
+          "line": 60,
+          "message": ".github/workflows/branches.yml:60: job `redirects` step 13 may save the curl response from `https://example.com/ticks` because an earlier command may redirect stdout. Use a literal command name or make the response destination explicit so the integrity check can determine whether the bytes are saved.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://example.com/ticks",
+          "target": "redirects"
+        },
+        {
+          "file": ".github/workflows/branches.yml",
+          "line": 64,
+          "message": ".github/workflows/branches.yml:64: job `redirects` step 14 may save the curl response from `https://example.com/star` because an earlier command may redirect stdout. Use a literal command name or make the response destination explicit so the integrity check can determine whether the bytes are saved.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://example.com/star",
+          "target": "redirects"
+        },
+        {
+          "file": ".github/workflows/branches.yml",
+          "line": 68,
+          "message": ".github/workflows/branches.yml:68: job `redirects` step 15 may save the curl response from `https://example.com/special` because an earlier command may redirect stdout. Use a literal command name or make the response destination explicit so the integrity check can determine whether the bytes are saved.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://example.com/special",
+          "target": "redirects"
         }
       ],
       "codebase": [],
@@ -187,6 +275,568 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "github-actions-download-integrity",
           "sourceLine": "curl https://api.example.com/top-get",
           "target": "composite"
+        },
+        {
+          "file": ".github/workflows/branches.yml",
+          "line": 20,
+          "message": ".github/workflows/branches.yml:20: job `redirects` step 3 downloads `https://example.com/condition` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://example.com/condition",
+          "target": "redirects"
+        },
+        {
+          "file": ".github/workflows/branches.yml",
+          "line": 27,
+          "message": ".github/workflows/branches.yml:27: job `redirects` step 5 downloads `https://example.com/in-chain` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "test -n \"$flag\" && exec >out && curl -d x https://example.com/in-chain",
+          "target": "redirects"
+        },
+        {
+          "file": ".github/workflows/branches.yml",
+          "line": 35,
+          "message": ".github/workflows/branches.yml:35: job `redirects` step 7 downloads `https://example.com/in-loop` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "for item in \"$@\"; do exec >out; curl -d x https://example.com/in-loop; done",
+          "target": "redirects"
+        },
+        {
+          "file": ".github/workflows/branches.yml",
+          "line": 48,
+          "message": ".github/workflows/branches.yml:48: job `redirects` step 10 downloads `https://example.com/left` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://example.com/left",
+          "target": "redirects"
+        },
+        {
+          "file": ".github/workflows/branches.yml",
+          "line": 8,
+          "message": ".github/workflows/branches.yml:8: job `redirects` step 1 downloads `https://example.com/in` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "(exec >out; curl -d x https://example.com/in); curl -d x https://example.com/out",
+          "target": "redirects"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-download-integrity"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/actions/forms/action.yml",
+          "line": 14,
+          "message": ".github/actions/forms/action.yml:14: job `composite` step 2 downloads `https://api.example.com/child-get` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl https://api.example.com/child-get",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/forms/action.yml",
+          "line": 18,
+          "message": ".github/actions/forms/action.yml:18: job `composite` step 3 downloads `https://api.example.com/group-send` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://api.example.com/group-send",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/forms/action.yml",
+          "line": 19,
+          "message": ".github/actions/forms/action.yml:19: job `composite` step 3 downloads `https://api.example.com/group-get` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl https://api.example.com/group-get",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/forms/action.yml",
+          "line": 23,
+          "message": ".github/actions/forms/action.yml:23: job `composite` step 4 downloads `https://api.example.com/function-send` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://api.example.com/function-send",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/forms/action.yml",
+          "line": 24,
+          "message": ".github/actions/forms/action.yml:24: job `composite` step 4 downloads `https://api.example.com/function-get` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl https://api.example.com/function-get",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/forms/action.yml",
+          "line": 28,
+          "message": ".github/actions/forms/action.yml:28: job `composite` step 5 downloads `https://api.example.com/nested-send` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://api.example.com/nested-send",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/forms/action.yml",
+          "line": 29,
+          "message": ".github/actions/forms/action.yml:29: job `composite` step 5 downloads `https://api.example.com/nested-get` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl https://api.example.com/nested-get",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/forms/action.yml",
+          "line": 34,
+          "message": ".github/actions/forms/action.yml:34: job `composite` step 6 downloads `https://api.example.com/branch-get` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl https://api.example.com/branch-get",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/forms/action.yml",
+          "line": 39,
+          "message": ".github/actions/forms/action.yml:39: job `composite` step 7 downloads `https://api.example.com/redefine-get` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl https://api.example.com/redefine-get",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/forms/action.yml",
+          "line": 44,
+          "message": ".github/actions/forms/action.yml:44: job `composite` step 8 downloads `https://api.example.com/path-get` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl https://api.example.com/path-get",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/forms/action.yml",
+          "line": 49,
+          "message": ".github/actions/forms/action.yml:49: job `composite` step 9 downloads `https://api.example.com/unknown-get` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl https://api.example.com/unknown-get",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/forms/action.yml",
+          "line": 54,
+          "message": ".github/actions/forms/action.yml:54: job `composite` step 10 downloads `https://api.example.com/wrapper-get` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl https://api.example.com/wrapper-get",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/forms/action.yml",
+          "line": 59,
+          "message": ".github/actions/forms/action.yml:59: job `composite` step 11 downloads `https://api.example.com/call-get` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl https://api.example.com/call-get",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/forms/action.yml",
+          "line": 64,
+          "message": ".github/actions/forms/action.yml:64: job `composite` step 12 downloads `https://api.example.com/local-get` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl https://api.example.com/local-get",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/forms/action.yml",
+          "line": 69,
+          "message": ".github/actions/forms/action.yml:69: job `composite` step 13 downloads `https://api.example.com/args-get` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl https://api.example.com/args-get",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/forms/action.yml",
+          "line": 8,
+          "message": ".github/actions/forms/action.yml:8: job `composite` step 1 downloads `https://api.example.com/top-send` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://api.example.com/top-send",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/forms/action.yml",
+          "line": 9,
+          "message": ".github/actions/forms/action.yml:9: job `composite` step 1 downloads `https://api.example.com/top-get` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl https://api.example.com/top-get",
+          "target": "composite"
+        },
+        {
+          "file": ".github/workflows/branches.yml",
+          "line": 20,
+          "message": ".github/workflows/branches.yml:20: job `redirects` step 3 downloads `https://example.com/condition` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://example.com/condition",
+          "target": "redirects"
+        },
+        {
+          "file": ".github/workflows/branches.yml",
+          "line": 27,
+          "message": ".github/workflows/branches.yml:27: job `redirects` step 5 downloads `https://example.com/in-chain` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "test -n \"$flag\" && exec >out && curl -d x https://example.com/in-chain",
+          "target": "redirects"
+        },
+        {
+          "file": ".github/workflows/branches.yml",
+          "line": 35,
+          "message": ".github/workflows/branches.yml:35: job `redirects` step 7 downloads `https://example.com/in-loop` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "for item in \"$@\"; do exec >out; curl -d x https://example.com/in-loop; done",
+          "target": "redirects"
+        },
+        {
+          "file": ".github/workflows/branches.yml",
+          "line": 48,
+          "message": ".github/workflows/branches.yml:48: job `redirects` step 10 downloads `https://example.com/left` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://example.com/left",
+          "target": "redirects"
+        },
+        {
+          "file": ".github/workflows/branches.yml",
+          "line": 8,
+          "message": ".github/workflows/branches.yml:8: job `redirects` step 1 downloads `https://example.com/in` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "(exec >out; curl -d x https://example.com/in); curl -d x https://example.com/out",
+          "target": "redirects"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-download-integrity"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/actions/forms/action.yml",
+          "line": 14,
+          "message": ".github/actions/forms/action.yml:14: job `composite` step 2 downloads `https://api.example.com/child-get` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl https://api.example.com/child-get",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/forms/action.yml",
+          "line": 18,
+          "message": ".github/actions/forms/action.yml:18: job `composite` step 3 downloads `https://api.example.com/group-send` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://api.example.com/group-send",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/forms/action.yml",
+          "line": 19,
+          "message": ".github/actions/forms/action.yml:19: job `composite` step 3 downloads `https://api.example.com/group-get` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl https://api.example.com/group-get",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/forms/action.yml",
+          "line": 23,
+          "message": ".github/actions/forms/action.yml:23: job `composite` step 4 downloads `https://api.example.com/function-send` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://api.example.com/function-send",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/forms/action.yml",
+          "line": 24,
+          "message": ".github/actions/forms/action.yml:24: job `composite` step 4 downloads `https://api.example.com/function-get` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl https://api.example.com/function-get",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/forms/action.yml",
+          "line": 28,
+          "message": ".github/actions/forms/action.yml:28: job `composite` step 5 downloads `https://api.example.com/nested-send` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://api.example.com/nested-send",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/forms/action.yml",
+          "line": 29,
+          "message": ".github/actions/forms/action.yml:29: job `composite` step 5 downloads `https://api.example.com/nested-get` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl https://api.example.com/nested-get",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/forms/action.yml",
+          "line": 33,
+          "message": ".github/actions/forms/action.yml:33: job `composite` step 6 may save the curl response from `https://api.example.com/branch-send` because an earlier command may redirect stdout. Use a literal command name or make the response destination explicit so the integrity check can determine whether the bytes are saved.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://api.example.com/branch-send",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/forms/action.yml",
+          "line": 34,
+          "message": ".github/actions/forms/action.yml:34: job `composite` step 6 downloads `https://api.example.com/branch-get` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl https://api.example.com/branch-get",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/forms/action.yml",
+          "line": 38,
+          "message": ".github/actions/forms/action.yml:38: job `composite` step 7 may save the curl response from `https://api.example.com/redefine-send` because an earlier command may redirect stdout. Use a literal command name or make the response destination explicit so the integrity check can determine whether the bytes are saved.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://api.example.com/redefine-send",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/forms/action.yml",
+          "line": 39,
+          "message": ".github/actions/forms/action.yml:39: job `composite` step 7 downloads `https://api.example.com/redefine-get` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl https://api.example.com/redefine-get",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/forms/action.yml",
+          "line": 44,
+          "message": ".github/actions/forms/action.yml:44: job `composite` step 8 downloads `https://api.example.com/path-get` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl https://api.example.com/path-get",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/forms/action.yml",
+          "line": 48,
+          "message": ".github/actions/forms/action.yml:48: job `composite` step 9 may save the curl response from `https://api.example.com/unknown-send` because an earlier command may redirect stdout. Use a literal command name or make the response destination explicit so the integrity check can determine whether the bytes are saved.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://api.example.com/unknown-send",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/forms/action.yml",
+          "line": 49,
+          "message": ".github/actions/forms/action.yml:49: job `composite` step 9 downloads `https://api.example.com/unknown-get` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl https://api.example.com/unknown-get",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/forms/action.yml",
+          "line": 53,
+          "message": ".github/actions/forms/action.yml:53: job `composite` step 10 may save the curl response from `https://api.example.com/wrapper-send` because an earlier command may redirect stdout. Use a literal command name or make the response destination explicit so the integrity check can determine whether the bytes are saved.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://api.example.com/wrapper-send",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/forms/action.yml",
+          "line": 54,
+          "message": ".github/actions/forms/action.yml:54: job `composite` step 10 downloads `https://api.example.com/wrapper-get` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl https://api.example.com/wrapper-get",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/forms/action.yml",
+          "line": 59,
+          "message": ".github/actions/forms/action.yml:59: job `composite` step 11 downloads `https://api.example.com/call-get` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl https://api.example.com/call-get",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/forms/action.yml",
+          "line": 64,
+          "message": ".github/actions/forms/action.yml:64: job `composite` step 12 downloads `https://api.example.com/local-get` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl https://api.example.com/local-get",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/forms/action.yml",
+          "line": 68,
+          "message": ".github/actions/forms/action.yml:68: job `composite` step 13 may save the curl response from `https://api.example.com/args-send` because an earlier command may redirect stdout. Use a literal command name or make the response destination explicit so the integrity check can determine whether the bytes are saved.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://api.example.com/args-send",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/forms/action.yml",
+          "line": 69,
+          "message": ".github/actions/forms/action.yml:69: job `composite` step 13 downloads `https://api.example.com/args-get` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl https://api.example.com/args-get",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/forms/action.yml",
+          "line": 8,
+          "message": ".github/actions/forms/action.yml:8: job `composite` step 1 downloads `https://api.example.com/top-send` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://api.example.com/top-send",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/forms/action.yml",
+          "line": 9,
+          "message": ".github/actions/forms/action.yml:9: job `composite` step 1 downloads `https://api.example.com/top-get` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl https://api.example.com/top-get",
+          "target": "composite"
+        },
+        {
+          "file": ".github/workflows/branches.yml",
+          "line": 16,
+          "message": ".github/workflows/branches.yml:16: job `redirects` step 2 may save the curl response from `https://example.com/case` because an earlier command may redirect stdout. Use a literal command name or make the response destination explicit so the integrity check can determine whether the bytes are saved.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://example.com/case",
+          "target": "redirects"
+        },
+        {
+          "file": ".github/workflows/branches.yml",
+          "line": 20,
+          "message": ".github/workflows/branches.yml:20: job `redirects` step 3 downloads `https://example.com/condition` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://example.com/condition",
+          "target": "redirects"
+        },
+        {
+          "file": ".github/workflows/branches.yml",
+          "line": 24,
+          "message": ".github/workflows/branches.yml:24: job `redirects` step 4 may save the curl response from `https://example.com/elif` because an earlier command may redirect stdout. Use a literal command name or make the response destination explicit so the integrity check can determine whether the bytes are saved.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://example.com/elif",
+          "target": "redirects"
+        },
+        {
+          "file": ".github/workflows/branches.yml",
+          "line": 27,
+          "message": ".github/workflows/branches.yml:27: job `redirects` step 5 downloads `https://example.com/in-chain` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "test -n \"$flag\" && exec >out && curl -d x https://example.com/in-chain",
+          "target": "redirects"
+        },
+        {
+          "file": ".github/workflows/branches.yml",
+          "line": 28,
+          "message": ".github/workflows/branches.yml:28: job `redirects` step 5 may save the curl response from `https://example.com/and` because an earlier command may redirect stdout. Use a literal command name or make the response destination explicit so the integrity check can determine whether the bytes are saved.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://example.com/and",
+          "target": "redirects"
+        },
+        {
+          "file": ".github/workflows/branches.yml",
+          "line": 32,
+          "message": ".github/workflows/branches.yml:32: job `redirects` step 6 may save the curl response from `https://example.com/or` because an earlier command may redirect stdout. Use a literal command name or make the response destination explicit so the integrity check can determine whether the bytes are saved.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://example.com/or",
+          "target": "redirects"
+        },
+        {
+          "file": ".github/workflows/branches.yml",
+          "line": 35,
+          "message": ".github/workflows/branches.yml:35: job `redirects` step 7 downloads `https://example.com/in-loop` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "for item in \"$@\"; do exec >out; curl -d x https://example.com/in-loop; done",
+          "target": "redirects"
+        },
+        {
+          "file": ".github/workflows/branches.yml",
+          "line": 36,
+          "message": ".github/workflows/branches.yml:36: job `redirects` step 7 may save the curl response from `https://example.com/loop` because an earlier command may redirect stdout. Use a literal command name or make the response destination explicit so the integrity check can determine whether the bytes are saved.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://example.com/loop",
+          "target": "redirects"
+        },
+        {
+          "file": ".github/workflows/branches.yml",
+          "line": 40,
+          "message": ".github/workflows/branches.yml:40: job `redirects` step 8 may save the curl response from `https://example.com/empty` because an earlier command may redirect stdout. Use a literal command name or make the response destination explicit so the integrity check can determine whether the bytes are saved.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://example.com/empty",
+          "target": "redirects"
+        },
+        {
+          "file": ".github/workflows/branches.yml",
+          "line": 48,
+          "message": ".github/workflows/branches.yml:48: job `redirects` step 10 downloads `https://example.com/left` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://example.com/left",
+          "target": "redirects"
+        },
+        {
+          "file": ".github/workflows/branches.yml",
+          "line": 52,
+          "message": ".github/workflows/branches.yml:52: job `redirects` step 11 may save the curl response from `https://example.com/substitution` because an earlier command may redirect stdout. Use a literal command name or make the response destination explicit so the integrity check can determine whether the bytes are saved.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://example.com/substitution",
+          "target": "redirects"
+        },
+        {
+          "file": ".github/workflows/branches.yml",
+          "line": 56,
+          "message": ".github/workflows/branches.yml:56: job `redirects` step 12 may save the curl response from `https://example.com/adjacent` because an earlier command may redirect stdout. Use a literal command name or make the response destination explicit so the integrity check can determine whether the bytes are saved.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://example.com/adjacent",
+          "target": "redirects"
+        },
+        {
+          "file": ".github/workflows/branches.yml",
+          "line": 60,
+          "message": ".github/workflows/branches.yml:60: job `redirects` step 13 may save the curl response from `https://example.com/ticks` because an earlier command may redirect stdout. Use a literal command name or make the response destination explicit so the integrity check can determine whether the bytes are saved.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://example.com/ticks",
+          "target": "redirects"
+        },
+        {
+          "file": ".github/workflows/branches.yml",
+          "line": 64,
+          "message": ".github/workflows/branches.yml:64: job `redirects` step 14 may save the curl response from `https://example.com/star` because an earlier command may redirect stdout. Use a literal command name or make the response destination explicit so the integrity check can determine whether the bytes are saved.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://example.com/star",
+          "target": "redirects"
+        },
+        {
+          "file": ".github/workflows/branches.yml",
+          "line": 68,
+          "message": ".github/workflows/branches.yml:68: job `redirects` step 15 may save the curl response from `https://example.com/special` because an earlier command may redirect stdout. Use a literal command name or make the response destination explicit so the integrity check can determine whether the bytes are saved.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://example.com/special",
+          "target": "redirects"
+        },
+        {
+          "file": ".github/workflows/branches.yml",
+          "line": 8,
+          "message": ".github/workflows/branches.yml:8: job `redirects` step 1 downloads `https://example.com/in` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "(exec >out; curl -d x https://example.com/in); curl -d x https://example.com/out",
+          "target": "redirects"
         }
       ],
       "skills": [

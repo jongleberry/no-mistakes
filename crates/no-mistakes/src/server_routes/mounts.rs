@@ -16,7 +16,7 @@ pub struct ResolvedMount {
     pub child_file: PathBuf,
     pub child: String,
     pub prefix: Option<String>,
-    pub hono: bool,
+    pub requires_parent: bool,
 }
 pub(super) fn resolve_mounts_with_resolver<'a>(
     facts: &'a HashMap<PathBuf, FileFacts>,
@@ -57,7 +57,7 @@ pub(super) fn resolve_mounts_with_resolver<'a>(
                 child_file: child_file.clone(),
                 child,
                 prefix: Some(prefix.clone()),
-                hono: false,
+                requires_parent: false,
             });
         }
 
@@ -81,7 +81,7 @@ pub(super) fn resolve_mounts_with_resolver<'a>(
                     child_file,
                     child,
                     prefix: mount.prefix.clone(),
-                    hono: false,
+                    requires_parent: false,
                 });
             }
         }
@@ -175,7 +175,7 @@ impl MountPrefixWalk<'_> {
                 Some(path) => prefix.prepend(path),
                 None => prefix,
             };
-            let nested = mount.hono
+            let nested = mount.requires_parent
                 || koa.is_some()
                 || parent.is_some_and(|p| p.framework == super::Framework::Hono);
             if child::emits_prefix(owner, mount, self.mounts, nested) {

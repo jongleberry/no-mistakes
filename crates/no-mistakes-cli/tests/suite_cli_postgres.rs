@@ -485,3 +485,6 @@ fn postgres_poisoned_member_parse_boundary_snapshot() {
     let cases = [("poisoned_member_parse_boundary", root, config)];
     check_json_snapshot::assert_saved_fixture("postgres_poisoned_member_parse_boundary", &cases);
 }
+
+#[path = "cli_postgres_conditional_execute.rs"]
+mod conditional_execute;

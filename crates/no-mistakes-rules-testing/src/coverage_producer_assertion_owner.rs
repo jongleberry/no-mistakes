@@ -1,3 +1,4 @@
 //! Required-member assertion proofs over opaque graph identities.
-mod proofs;
-pub use proofs::{MemberProofs, ObligationKind, Observation};
+pub use no_mistakes_testing_engine::coverage_producer_assertion_owner::{
+    MemberProofs, ObligationKind, Observation,
+};

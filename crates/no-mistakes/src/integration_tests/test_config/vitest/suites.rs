@@ -1,5 +1,5 @@
 use super::prefix_globs;
-use no_mistakes_rules_testing::vitest_project_merge::SuitePatterns;
+use no_mistakes_testing_engine::vitest_project_merge::SuitePatterns;
 use std::path::Path;
 
 #[derive(Clone, Default)]

@@ -122,13 +122,11 @@ fn traversal_names_an_uncovered_file_with_no_imports() {
     }
 }
 
-#[test]
-fn batched_graph_reports_name_the_tsconfig_problems_of_their_separate_calls() {
+fn compare_graph_reports(projects: &[&str]) -> std::collections::BTreeSet<String> {
     let mut problems = std::collections::BTreeSet::new();
     let mut mismatches = Vec::new();
-    for entry in std::fs::read_dir(nested_discovery("")).unwrap() {
-        let name = entry.unwrap().file_name().into_string().unwrap();
-        let root = nested_discovery(&name);
+    for &name in projects {
+        let root = nested_discovery(name);
         let mut reports = graph_reports(&root);
         let mut expected = reports
             .iter()
@@ -160,10 +158,11 @@ fn batched_graph_reports_name_the_tsconfig_problems_of_their_separate_calls() {
         }
     }
     assert!(mismatches.is_empty(), "{mismatches:#?}");
-    // The fixtures must exercise both kinds that depend on the files a report read.
-    assert!(problems.contains("ambiguous-ownership"), "{problems:?}");
-    assert!(problems.contains("invalid-config"), "{problems:?}");
+    problems
 }
+
+#[path = "graph_parity_groups.rs"]
+mod graph_parity_tests;
 
 #[test]
 fn a_dependents_report_names_a_test_in_an_undecided_folder_after_another_report() {

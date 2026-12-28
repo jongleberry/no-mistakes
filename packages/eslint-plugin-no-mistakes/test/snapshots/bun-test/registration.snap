@@ -65,6 +65,39 @@
       "messageId": "modifier",
       "ruleId": "no-mistakes/test-no-skips",
       "severity": 2
+    },
+    {
+      "column": 18,
+      "endColumn": 20,
+      "endLine": 19,
+      "file": "suite.test.ts",
+      "line": 19,
+      "message": "Test modifier 'if' can remove CI coverage. Run the complete test and provide its required environment, or explicitly allow this modifier.",
+      "messageId": "modifier",
+      "ruleId": "no-mistakes/test-no-skips",
+      "severity": 2
+    },
+    {
+      "column": 12,
+      "endColumn": 16,
+      "endLine": 20,
+      "file": "suite.test.ts",
+      "line": 20,
+      "message": "Test modifier 'only' can remove CI coverage. Run the complete test and provide its required environment, or explicitly allow this modifier.",
+      "messageId": "modifier",
+      "ruleId": "no-mistakes/test-no-skips",
+      "severity": 2
+    },
+    {
+      "column": 17,
+      "endColumn": 23,
+      "endLine": 20,
+      "file": "suite.test.ts",
+      "line": 20,
+      "message": "Test modifier 'todoIf' can remove CI coverage. Run the complete test and provide its required environment, or explicitly allow this modifier.",
+      "messageId": "modifier",
+      "ruleId": "no-mistakes/test-no-skips",
+      "severity": 2
     }
   ],
   "no-vitest-sequential": [],
@@ -174,6 +207,28 @@
       "endLine": 15,
       "file": "suite.test.ts",
       "line": 15,
+      "message": "Shared mutable module-scope state between tests: use local variables inside each test instead.",
+      "messageId": "shared",
+      "ruleId": "no-mistakes/test-no-shared-state",
+      "severity": 2
+    },
+    {
+      "column": 42,
+      "endColumn": 49,
+      "endLine": 19,
+      "file": "suite.test.ts",
+      "line": 19,
+      "message": "Shared mutable module-scope state between tests: use local variables inside each test instead.",
+      "messageId": "shared",
+      "ruleId": "no-mistakes/test-no-shared-state",
+      "severity": 2
+    },
+    {
+      "column": 50,
+      "endColumn": 57,
+      "endLine": 20,
+      "file": "suite.test.ts",
+      "line": 20,
       "message": "Shared mutable module-scope state between tests: use local variables inside each test instead.",
       "messageId": "shared",
       "ruleId": "no-mistakes/test-no-shared-state",

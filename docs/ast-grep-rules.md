@@ -1,7 +1,7 @@
 # ast-grep Regression Rules
 
 This repo uses [`ast-grep`](https://ast-grep.github.io) for pure structural
-(AST-shape) checks over this crate's own Rust source, in addition to
+(AST-shape) checks over this repository's Rust and JavaScript source, in addition to
 `no-mistakes check` (which answers graph-aware and config-aware questions
 about the _codebases `no-mistakes` analyzes_, not about `no-mistakes`'s own
 source).
@@ -15,7 +15,7 @@ source).
 > question — matching an AST shape regardless of the import graph — reach for
 > `ast-grep` directly.
 
-The rules below are exactly that: "does this Rust function/call have shape
+The rules below are exactly that: "does this expression have shape
 X?", with no dependency-graph or project-config awareness required. That
 places them on the `ast-grep` side of the tool boundary, run at pre-push/CI
 time, rather than as a new native Rust-source `no-mistakes` rule.
@@ -71,6 +71,14 @@ helper the rule text already names. An ignored file hides every later match in
 that file, so review its diff for the regression the rule exists to catch.
 
 ## Rules
+
+### `no-duplicate-test-runner-sources`
+
+ESLint rules should select the matching set from `test-modules.js` when
+several test runners share an API. The guard checks arrays of runner source
+strings and paired equality or inequality tests on the same expression.
+It allows framework-specific checks such as Vitest configuration APIs and
+the handling of fulfilled Error values.
 
 ### `no-unscoped-repository-markdown-read`
 

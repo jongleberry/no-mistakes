@@ -139,7 +139,13 @@ fn resolve_named(
         let text = resolve_named(callee, source, depth, callables, resolving, tag_shadows)?;
         let mut shadowed = |tag: &str| shadows_param(resolvable, tag) || tag_shadows.contains(tag);
         let hidden = call::hides_fragment(&text, call, &mut shadowed, tag_shadows.imported_tags());
-        (!hidden).then_some(text)
+        let imported = text
+            .sql
+            .contains(crate::embedded::placeholders::INTERNAL_PLACEHOLDER)
+            && super::super::imported::passes_import(call, &|name| {
+                tag_shadows.bindings.contains(name) && !shadows_param(resolvable, name)
+            });
+        (!hidden && !imported).then_some(text)
     };
     let mut is_shadowed = |tag: &str| shadows_param(resolvable, tag) || tag_shadows.contains(tag);
     let text = body::resolve(

@@ -1,7 +1,6 @@
 use super::Lowerer;
 use crate::navigation::ir::{Expr, ExprId, List, UNKNOWN};
 use no_mistakes_ts_facts::ast::{js_literal, template_quasi_text};
-use no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line;
 use oxc_ast::ast::{
     Argument, BinaryExpression, CallExpression, ChainElement, Expression, LogicalExpression,
     MemberExpression, TemplateLiteral,
@@ -133,12 +132,23 @@ impl<'a> Lowerer<'_> {
             }
         }
         let id = self.effect(Expr::Call(callee, arguments));
-        // Counting lines costs a scan, so only a possible navigation pays it.
-        if let Expr::Member(_, name) = self.file.expressions[callee as usize] {
-            if self.file.text(name) == "goto" {
-                let line = byte_offset_to_line(self.source, call.span.start as usize);
-                self.file.lines.push((id, line));
-            }
+        let goto = matches!(self.file.expressions[callee as usize],
+            Expr::Member(_, name) if self.file.text(name) == "goto");
+        self.file.has_goto |= goto;
+        let path = crate::playwright_urls::callee::helper_path(&call.callee);
+        if goto || path.is_some() {
+            let newlines = self.newlines.get_or_init(|| {
+                self.source
+                    .match_indices('\n')
+                    .map(|(i, _)| i as u32)
+                    .collect()
+            });
+            let line = newlines.partition_point(|&offset| offset < call.span.start);
+            self.file.lines.push((id, line as u32 + 1));
+        }
+        if let Some(path) = path {
+            let name = self.text(&path);
+            self.file.callees.push((id, name));
         }
         id
     }

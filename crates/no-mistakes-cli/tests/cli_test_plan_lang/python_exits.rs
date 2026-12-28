@@ -111,6 +111,7 @@ fn python_repeated_url_reads_keep_first_paths_and_warn_for_later_iterations() {
     assert_eq!(
         selected(&report),
         [
+            "app/test_break_else.py",
             "app/test_direct.py",
             "app/test_empty.py",
             "app/test_first.py",

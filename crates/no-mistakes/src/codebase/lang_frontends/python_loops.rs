@@ -173,8 +173,8 @@ pub(in super::super) fn may_repeat(iter: &Expr) -> bool {
         Expr::Tuple(tuple) => &tuple.elts,
         Expr::Set(set) => &set.elts,
         Expr::Dict(dict) => {
-            let unpack = dict.items.first().is_some_and(|item| item.key.is_none());
-            return dict.items.len() > 1 || unpack;
+            return dict.items.len() > 1
+                || dict.items.first().is_some_and(|item| item.key.is_none());
         }
         Expr::StringLiteral(text) => return text.value.to_str().chars().nth(1).is_some(),
         _ => return true,

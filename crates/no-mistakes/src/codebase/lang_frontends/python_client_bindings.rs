@@ -119,13 +119,16 @@ impl<'a> Reads<'_, 'a> {
         // A later test or body read can see a write from any earlier
         // iteration, including one ending in continue. Keep the first value
         // alongside uncertainty so derived URLs carry both through exits.
+        let mut carried = Vec::new();
         if repeats && runs != Some(false) {
             let mut writes = Writes::default();
             writes.visit_body(body);
             for key in writes.0 {
                 if let Some(value) = self.imports.get_mut(&key).filter(|s| formats::is_value(s)) {
                     let arms = BTreeSet::from([Some(value.clone()), None]);
-                    *value = self.clients.store(formats::Value::Choices(arms));
+                    let widened = self.clients.store(formats::Value::Choices(arms));
+                    let original = std::mem::replace(value, widened.clone());
+                    carried.push((key, widened, original));
                 }
             }
         }
@@ -137,13 +140,27 @@ impl<'a> Reads<'_, 'a> {
             return;
         }
         let outer = std::mem::take(&mut self.loops);
-        self.loops.normal = runs.is_none().then(|| self.imports.clone());
+        let mut skipped = runs.is_none().then(|| self.imports.clone());
         if let Some(target) = target {
             self.visit_expr(target);
         }
         self.visit_body(body);
         let mut paths = std::mem::replace(&mut self.loops, outer);
         self.branch_exit(body, &mut paths.normal);
+        // The skipped path never sees body writes. If every continuing
+        // path also kept the exact entry binding, only a break could have
+        // changed it, so remove this loop's uncertainty before else.
+        for (key, widened, original) in carried {
+            for state in skipped.iter_mut().chain(&mut paths.normal) {
+                if let Some(value) = state.get_mut(&key).filter(|v| **v == widened) {
+                    value.clone_from(&original);
+                }
+            }
+        }
+        if let Some(entry) = skipped {
+            self.imports = entry;
+            self.collect_exit(&mut paths.normal);
+        }
         // A break bypasses else but can still supply a client after the loop.
         if let Some(normal) = paths.normal.filter(|_| target.is_some() || runs.is_none()) {
             self.imports = normal;

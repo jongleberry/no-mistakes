@@ -226,3 +226,59 @@ fn python_request_values_follow_reaching_assignments() {
         .collect();
     assert_eq!(routes, ["/health", "/users/<str:id>/edit"]);
 }
+
+#[test]
+fn python_request_flow_keeps_clients_and_reaching_urls() {
+    let root = fixture("python-request-flow");
+    let expected = [
+        "app/test_async_for.py",
+        "app/test_class.py",
+        "app/test_comprehension.py",
+        "app/test_delete.py",
+        "app/test_else.py",
+        "app/test_factory.py",
+        "app/test_finally.py",
+        "app/test_for.py",
+        "app/test_handler.py",
+        "app/test_inline.py",
+        "app/test_match.py",
+        "app/test_match_partial.py",
+        "app/test_module.py",
+        "app/test_nested.py",
+        "app/test_reconnect.py",
+        "app/test_star.py",
+        "app/test_suppressed.py",
+        "app/test_try.py",
+        "app/test_tuple.py",
+        "app/test_while.py",
+        "app/test_with.py",
+    ];
+    for route in ["app/control.py", "app/routes.py"] {
+        let report = plan(&root, DEFAULT, route, &[]);
+        assert_eq!(report["fallback_triggered"], false);
+        assert_eq!(selected(&report), expected, "{route}");
+        assert!(
+            report["warnings"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|warning| warning["type"] != "python-http-unresolved"),
+            "{report}"
+        );
+    }
+    let other = plan(&root, DEFAULT, "app/other.py", &[]);
+    assert_eq!(
+        selected(&other),
+        [
+            "app/test_else.py",
+            "app/test_finally.py",
+            "app/test_handler.py",
+            "app/test_inline.py",
+            "app/test_match.py",
+            "app/test_match_partial.py",
+            "app/test_star.py",
+            "app/test_suppressed.py",
+            "app/test_try.py",
+        ]
+    );
+}

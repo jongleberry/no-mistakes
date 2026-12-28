@@ -43,6 +43,10 @@ impl<'a> Reads<'_, 'a> {
                             || kind == "httpx"
                             || formats::is_value(kind)
                             || kind.contains('.')
+                    })
+                    .or_else(|| match value {
+                        Expr::Attribute(_) => Some(self.clients.store(self.operand(value))),
+                        _ => None,
                     }),
                 _ => None,
             }
@@ -100,7 +104,10 @@ impl<'a> Reads<'_, 'a> {
         // final assignment may never have executed.
         let invalidate = |this: &mut Self| {
             for key in &writes.0 {
-                this.imports.insert(key.clone(), "<loop value>".into());
+                // Keep receiver and factory evidence for literal calls.
+                if let Some(value) = this.imports.get_mut(key).filter(|s| formats::is_value(s)) {
+                    *value = "<loop value>".into();
+                }
             }
         };
         invalidate(self);

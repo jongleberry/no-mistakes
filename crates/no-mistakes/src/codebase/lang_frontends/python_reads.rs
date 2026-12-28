@@ -78,6 +78,9 @@ impl<'a> Visitor<'a> for Reads<'_, 'a> {
         match stmt {
             Stmt::Assign(_) | Stmt::AnnAssign(_) => self.assignment(stmt),
             Stmt::If(branch) => self.conditional(branch),
+            Stmt::With(branch) => self.with_branches(branch),
+            Stmt::Try(branch) => self.try_branches(branch),
+            Stmt::Match(branch) => self.match_branches(branch),
             Stmt::Import(import) => {
                 for alias in &import.names {
                     let name = alias.name.as_str();
@@ -130,20 +133,6 @@ impl<'a> Visitor<'a> for Reads<'_, 'a> {
         walk_pattern(self, pattern);
         if let Some(name) = pattern.capture_name() {
             self.hide(name.as_str());
-        }
-    }
-
-    fn visit_except_handler(&mut self, handler: &'a ExceptHandler) {
-        let ExceptHandler::ExceptHandler(handler) = handler;
-        if let Some(expr) = &handler.type_ {
-            self.visit_expr(expr);
-        }
-        if let Some(name) = &handler.name {
-            self.hide(name.as_str());
-        }
-        self.visit_body(&handler.body);
-        if let Some(name) = &handler.name {
-            self.delete(name.as_str());
         }
     }
 

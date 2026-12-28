@@ -95,7 +95,12 @@ pub(super) fn resolve_use(
         return Vec::new();
     };
     let mut seen = HashSet::new();
-    exported_loader(graph, shared, loader, &call.name, &mut seen)
+    let mut resolved = exported_loader(graph, shared, loader, &call.name, &mut seen);
+    // A star re-export can miss the name while another branch supplies it.
+    if resolved.is_empty() {
+        resolved.push(unresolved(loader));
+    }
+    resolved
         .into_iter()
         .filter(|loader| visible_files.contains(&loader.file) && !mocks.contains(&loader.file))
         .collect()
@@ -109,7 +114,7 @@ fn exported_loader(
     seen: &mut HashSet<(PathBuf, String)>,
 ) -> Vec<ResolvedLoader> {
     if !seen.insert((file.to_path_buf(), name.to_string())) {
-        return vec![unresolved(file)];
+        return Vec::new();
     }
     let Some(facts) = shared.ts.get(file) else {
         return vec![unresolved(file)];
@@ -156,9 +161,6 @@ fn exported_loader(
                 resolved.extend(exported_loader(graph, shared, target, name, seen));
             }
         }
-    }
-    if resolved.is_empty() {
-        resolved.push(unresolved(file));
     }
     resolved.sort_by(|a, b| (&a.file, &a.local).cmp(&(&b.file, &b.local)));
     resolved.dedup();

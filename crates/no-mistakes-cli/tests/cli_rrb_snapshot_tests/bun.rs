@@ -169,3 +169,22 @@ fn bun_registration_timing_and_retry_defaults() {
         ],
     );
 }
+
+#[test]
+fn bun_labeled_break_and_star_sibling() {
+    assert_saved_fixture(
+        "bun_labeled_break_and_star_sibling",
+        &[
+            c(
+                "break_scope",
+                "test-no-unmocked-dynamic-imports/fixture/bun-labeled-break",
+                ".no-mistakes.yml",
+            ),
+            c(
+                "star_sibling",
+                "test-no-unmocked-dynamic-imports/fixture/bun-star-sibling",
+                ".no-mistakes.yml",
+            ),
+        ],
+    );
+}

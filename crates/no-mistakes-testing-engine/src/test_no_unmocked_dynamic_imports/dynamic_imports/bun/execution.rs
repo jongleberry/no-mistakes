@@ -146,37 +146,44 @@ fn exits(statements: &[oxc_ast::ast::Statement<'_>], offset: u32) -> bool {
     statements
         .iter()
         .take_while(|s| s.span().end <= offset)
-        .any(can_exit)
+        .any(|statement| can_exit(statement, &|_| true))
 }
 
 // Walk statement bodies only. Returns in nested functions cannot skip this mock.
-fn can_exit(statement: &oxc_ast::ast::Statement<'_>) -> bool {
+fn can_exit(statement: &oxc_ast::ast::Statement<'_>, escapes: &dyn Fn(&str) -> bool) -> bool {
     use oxc_ast::ast::Statement;
+    let visit = |child| can_exit(child, escapes);
     match statement {
+        Statement::BreakStatement(s) => s
+            .label
+            .as_ref()
+            .is_some_and(|label| escapes(label.name.as_str())),
         Statement::ReturnStatement(_) | Statement::ThrowStatement(_) => true,
         Statement::IfStatement(s) => {
-            can_exit(&s.consequent) || s.alternate.as_ref().is_some_and(can_exit)
+            visit(&s.consequent) || s.alternate.as_ref().is_some_and(visit)
         }
-        Statement::BlockStatement(s) => s.body.iter().any(can_exit),
-        Statement::SwitchStatement(s) => s
-            .cases
-            .iter()
-            .any(|case| case.consequent.iter().any(can_exit)),
-        Statement::ForStatement(s) => can_exit(&s.body),
-        Statement::ForInStatement(s) => can_exit(&s.body),
-        Statement::ForOfStatement(s) => can_exit(&s.body),
-        Statement::WhileStatement(s) => can_exit(&s.body),
-        Statement::DoWhileStatement(s) => can_exit(&s.body),
-        Statement::LabeledStatement(s) => can_exit(&s.body),
-        Statement::WithStatement(s) => can_exit(&s.body),
+        Statement::BlockStatement(s) => s.body.iter().any(visit),
+        Statement::SwitchStatement(s) => {
+            s.cases.iter().any(|case| case.consequent.iter().any(visit))
+        }
+        Statement::ForStatement(s) => visit(&s.body),
+        Statement::ForInStatement(s) => visit(&s.body),
+        Statement::ForOfStatement(s) => visit(&s.body),
+        Statement::WhileStatement(s) => visit(&s.body),
+        Statement::DoWhileStatement(s) => visit(&s.body),
+        // A break caught inside this preceding statement rejoins before the mock.
+        Statement::LabeledStatement(s) => can_exit(&s.body, &|label| {
+            label != s.label.name.as_str() && escapes(label)
+        }),
+        Statement::WithStatement(s) => visit(&s.body),
         Statement::TryStatement(s) => {
-            s.block.body.iter().any(can_exit)
+            s.block.body.iter().any(visit)
                 || s.handler
                     .as_ref()
-                    .is_some_and(|h| h.body.body.iter().any(can_exit))
+                    .is_some_and(|h| h.body.body.iter().any(visit))
                 || s.finalizer
                     .as_ref()
-                    .is_some_and(|f| f.body.iter().any(can_exit))
+                    .is_some_and(|f| f.body.iter().any(visit))
         }
         _ => false,
     }

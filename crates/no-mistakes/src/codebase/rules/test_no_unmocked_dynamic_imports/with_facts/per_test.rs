@@ -96,6 +96,7 @@ pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResu
             shared,
             excluded: &mocks,
         },
+        facts.bun.imported || !facts.bun.registrations.is_empty() || !setup_files.is_empty(),
         runtime,
     )?
     else {

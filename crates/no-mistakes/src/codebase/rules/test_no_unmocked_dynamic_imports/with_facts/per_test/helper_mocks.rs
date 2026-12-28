@@ -24,6 +24,7 @@ pub(in super::super) struct Request<'a> {
 
 pub(in super::super) fn collect(
     request: Request<'_>,
+    collect_loaders: bool,
     projection: super::super::super::runtime::Runtime<'_>,
 ) -> anyhow::Result<Option<Collected>> {
     let runtime = projection.map_or_else(|| request.graph.test_runtime_overlay(), |r| r.0);
@@ -55,6 +56,9 @@ pub(in super::super) fn collect(
         |file| {
             request.audit.record(request.shared, file);
             reached.push(file.to_path_buf());
+            if !collect_loaders {
+                return;
+            }
             if let Some(facts) = request
                 .shared
                 .ts

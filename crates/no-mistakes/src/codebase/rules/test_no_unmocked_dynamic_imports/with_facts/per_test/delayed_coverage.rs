@@ -39,6 +39,9 @@ pub(super) fn prepare(request: Request<'_>) -> reachable::Delayed {
         track_loaders: facts.bun.imported,
         ..Default::default()
     };
+    if !delayed.track_loaders && delayed.common.is_none() {
+        return delayed;
+    }
     let uses = loader_uses::collect(
         request.graph,
         request.runtime,

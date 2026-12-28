@@ -90,13 +90,13 @@ impl Items {
         for item in items {
             match item {
                 Item::Struct(i) if public(&i.vis) => {
-                    self.define(&i.ident, None, false, false, "struct")
+                    self.define(&i.ident, None, false, false, "struct");
                 }
                 Item::Enum(i) if public(&i.vis) => {
-                    self.define(&i.ident, None, false, false, "enum")
+                    self.define(&i.ident, None, false, false, "enum");
                 }
                 Item::Static(i) if public(&i.vis) => {
-                    self.define(&i.ident, None, false, false, "var")
+                    self.define(&i.ident, None, false, false, "var");
                 }
                 Item::Mod(m) => {
                     if public(&m.vis) {
@@ -111,13 +111,13 @@ impl Items {
                     }
                 }
                 Item::Fn(f) if public(&f.vis) => {
-                    self.define(&f.sig.ident, None, false, false, "function")
+                    self.define(&f.sig.ident, None, false, false, "function");
                 }
                 Item::Const(c) if public(&c.vis) => {
-                    self.define(&c.ident, None, false, false, "const")
+                    self.define(&c.ident, None, false, false, "const");
                 }
                 Item::Type(t) if public(&t.vis) => {
-                    self.define(&t.ident, None, false, false, "type")
+                    self.define(&t.ident, None, false, false, "type");
                 }
                 Item::Trait(t) if public(&t.vis) => {
                     self.define(&t.ident, None, false, false, "interface");
@@ -132,10 +132,10 @@ impl Items {
                                 "function",
                             ),
                             TraitItem::Const(c) => {
-                                self.define(&c.ident, Some(&owner), false, true, "const")
+                                self.define(&c.ident, Some(&owner), false, true, "const");
                             }
                             TraitItem::Type(t) => {
-                                self.define(&t.ident, Some(&owner), false, true, "type")
+                                self.define(&t.ident, Some(&owner), false, true, "type");
                             }
                             _ => {}
                         }
@@ -155,10 +155,10 @@ impl Items {
                                 "function",
                             ),
                             ImplItem::Const(c) if public(&c.vis) => {
-                                self.define(&c.ident, Some(&owner), false, false, "const")
+                                self.define(&c.ident, Some(&owner), false, false, "const");
                             }
                             ImplItem::Type(t) if public(&t.vis) => {
-                                self.define(&t.ident, Some(&owner), false, false, "type")
+                                self.define(&t.ident, Some(&owner), false, false, "type");
                             }
                             _ => {}
                         }

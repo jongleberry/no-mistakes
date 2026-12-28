@@ -76,7 +76,7 @@ fn warning(file: String, line: Option<u32>, specs: &BTreeSet<String>) -> Warning
         r#type: "playwright-navigation-unresolved".into(),
         message: match line {
             Some(_) => format!(
-                "Cannot read the whole URL passed to this `goto`, so the plan may be missing {names}. Pass a root-relative path as a string literal or a constant that static code defines."
+                "Cannot read the whole URL passed to this navigation call, so the plan may be missing {names}. Pass a root-relative path as a string literal or a constant that static code defines."
             ),
             None => format!(
                 "This file does not parse, so the pages it opens are not known and the plan may be missing {names}. Fix the syntax error."

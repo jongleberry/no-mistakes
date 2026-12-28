@@ -1,8 +1,10 @@
 pub(crate) mod markdown;
+pub(crate) mod path_layout;
 
 use no_mistakes_core::codebase::rules::rule_set::QualityRules;
 
 pub(crate) static RULES: QualityRules = QualityRules {
+    path_layout: &path_layout::RULES,
     validate_agents_md_max_size: markdown::validate_agents_md_max_size,
     validate_markdown_child_links: markdown::validate_markdown_child_links,
     validate_markdown_eval_tests: markdown::validate_markdown_eval_tests,

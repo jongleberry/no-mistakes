@@ -47,11 +47,12 @@ pub fn run_parallel_rule_applications(
     Ok(findings)
 }
 
-pub(crate) struct AuditedRuleContext<'a> {
-    pub(crate) rule: &'a RuleDef,
-    pub(crate) files: Vec<PathBuf>,
-    pub(crate) audit: super::allow_audit::AllowAudit,
-    pub(crate) scope: super::allow_audit::CheckedScope,
+#[doc(hidden)]
+pub struct AuditedRuleContext<'a> {
+    pub rule: &'a RuleDef,
+    pub files: Vec<PathBuf>,
+    pub audit: super::allow_audit::AllowAudit,
+    pub scope: super::allow_audit::CheckedScope,
 }
 
 pub(crate) fn check_complete_standalone(
@@ -69,7 +70,8 @@ pub(crate) fn check_complete_standalone(
     check(root, config, &files, &sources)
 }
 
-pub(crate) fn run_audited_rule_applications<O: DeserializeOwned + Default>(
+#[doc(hidden)]
+pub fn run_audited_rule_applications<O: DeserializeOwned + Default>(
     root: &Path,
     config: &NoMistakesConfig,
     all_files: &[PathBuf],
@@ -104,7 +106,8 @@ pub(crate) fn run_audited_rule_applications<O: DeserializeOwned + Default>(
 }
 
 /// Run a filesystem-only rule over either standalone discovery or a prepared inventory.
-pub(crate) fn run_filesystem_rule<O: DeserializeOwned + Default + Send>(
+#[doc(hidden)]
+pub fn run_filesystem_rule<O: DeserializeOwned + Default + Send>(
     root: &Path,
     config: &NoMistakesConfig,
     all_files: Option<&[PathBuf]>,
@@ -196,6 +199,3 @@ impl RuleGlobFilter {
             && (self.exclude.is_empty() || !self.exclude.is_match(rel))
     }
 }
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod entrypoint_parity_tests;

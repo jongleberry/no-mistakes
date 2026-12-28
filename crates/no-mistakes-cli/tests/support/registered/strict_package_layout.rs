@@ -1,5 +1,7 @@
-use super::*;
-use crate::config::v2::{
+use crate::registration::quality::path_layout::strict_package_layout::{check, check_with_files};
+use crate::{codebase, config};
+use codebase::rules::strict_package_layout::RULE_ID;
+use config::v2::{
     schema::{RuleDef, RuleScope},
     NoMistakesConfig,
 };
@@ -18,7 +20,7 @@ fn fixture(path: &str) -> PathBuf {
     if !rest.is_empty() {
         p = p.join(rest);
     }
-    crate::codebase::ts_resolver::normalize_path(&p)
+    codebase::ts_resolver::normalize_path(&p)
 }
 
 fn config_with_yaml(yaml: &str) -> NoMistakesConfig {
@@ -32,14 +34,12 @@ fn config_with_yaml(yaml: &str) -> NoMistakesConfig {
     config
 }
 
-// Output cases moved to cli_rra_snapshot_strict_package_layout.
-
 #[test]
 fn check_with_files_returns_same_as_check() {
     let root = fixture("rules/strict-package-layout/fail");
     let config_path = root.join(".no-mistakes.yml");
-    let config = crate::config::v2::load_v2_config(&root, Some(&config_path)).unwrap();
-    let files = crate::codebase::ts_source::discover_files(&root, &[]);
+    let config = config::v2::load_v2_config(&root, Some(&config_path)).unwrap();
+    let files = codebase::ts_source::discover_files(&root, &[]);
     let a = check(&root, &config).unwrap();
     let b = check_with_files(&root, &config, &files).unwrap();
     assert_eq!(a, b);
@@ -57,7 +57,7 @@ fn check_with_files_no_config_returns_empty() {
 fn findings_are_sorted() {
     let root = fixture("rules/strict-package-layout/fail");
     let config_path = root.join(".no-mistakes.yml");
-    let config = crate::config::v2::load_v2_config(&root, Some(&config_path)).unwrap();
+    let config = config::v2::load_v2_config(&root, Some(&config_path)).unwrap();
     let findings = check(&root, &config).unwrap();
     for i in 1..findings.len() {
         assert!(findings[i - 1] <= findings[i]);

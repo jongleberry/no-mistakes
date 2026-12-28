@@ -1,8 +1,14 @@
-use super::*;
-use crate::config::v2::{
+use crate::registration::quality::path_layout::require_test_per_subdir::{
+    check, check_with_files, scan, Options,
+};
+use crate::{codebase, config};
+use codebase::rules::require_test_per_subdir::RULE_ID;
+use codebase::rules::{source_store_for_files, suppress_rule_findings_with_sources};
+use config::v2::{
     schema::{RuleDef, RuleScope},
     NoMistakesConfig,
 };
+use std::path::{Path, PathBuf};
 
 fn config_with_rule(yaml: &str) -> NoMistakesConfig {
     let mut config = NoMistakesConfig::default();
@@ -16,19 +22,17 @@ fn config_with_rule(yaml: &str) -> NoMistakesConfig {
 }
 
 fn fixture(path: &str) -> PathBuf {
-    crate::codebase::ts_resolver::normalize_path(
-        &std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+    codebase::ts_resolver::normalize_path(
+        &Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/rules/require-test-per-subdir/fixture")
             .join(path),
     )
 }
 
-// Output cases moved to cli_rra_snapshot_require_test_per_subdir.
-
 #[test]
 fn project_scoped_fixture_ignores_files_outside_target_roots() {
     let root = fixture("project-scoped-pass");
-    let config = crate::config::v2::load_v2_config(&root, None).unwrap();
+    let config = config::v2::load_v2_config(&root, None).unwrap();
     let findings = check(&root, &config).unwrap();
     assert!(
         findings.is_empty(),
@@ -60,8 +64,6 @@ fn default_test_glob_matches_any_extension() {
 
 #[test]
 fn check_standalone_with_non_empty_roots_discovers_files() {
-    // Exercises check(): non-empty roots → target_roots + discover_files.
-    // In a non-git temp directory, discover_files returns empty, so no findings.
     let tmp = tempfile::tempdir().unwrap();
     let config = config_with_rule("roots: [agents]\ntestGlob: \"*.test.mts\"");
     let findings = check(tmp.path(), &config).unwrap();
@@ -70,7 +72,6 @@ fn check_standalone_with_non_empty_roots_discovers_files() {
 
 #[test]
 fn absolute_root_path_is_used_directly() {
-    // Exercises rule_root.is_absolute() branch (line 62) in scan().
     let root = fixture("email-with-test");
     let abs_agents = root.join("agents");
     let src = abs_agents.join("email/index.mts");
@@ -91,13 +92,13 @@ fn absolute_root_path_is_used_directly() {
 #[test]
 fn escaping_root_is_one_finding_and_skips_outside_files() {
     let root = fixture("escape");
-    let config = crate::config::v2::load_v2_config(&root, None).unwrap();
+    let config = config::v2::load_v2_config(&root, None).unwrap();
     let inside = root.join("agents/email/index.mts");
     let outside = fixture("fail").join("agents/email/index.mts");
     let opts: Options = config.rule_applications(RULE_ID)[0]
         .try_rule_options()
         .unwrap();
-    let findings = super::scan(
+    let findings = scan(
         &root,
         &opts,
         &[inside.clone(), outside.clone()],
@@ -129,7 +130,7 @@ fn escaping_root_is_one_finding_and_skips_outside_files() {
 #[test]
 fn escaping_root_ignores_a_shorter_markdown_name() {
     let root = fixture("escape-markdown");
-    let config = crate::config::v2::load_v2_config(&root, None).unwrap();
+    let config = config::v2::load_v2_config(&root, None).unwrap();
     let files = vec![
         root.join(".no-mistakes.md"),
         root.join(".no-mistakes.yml"),
@@ -144,7 +145,7 @@ fn escaping_root_ignores_a_shorter_markdown_name() {
 fn escaping_root_stays_on_a_custom_config_excluded_from_the_scan() {
     let root = fixture("escape-custom");
     let config_path = root.join("tools/check.yml");
-    let config = crate::config::v2::load_v2_config(&root, Some(&config_path)).unwrap();
+    let config = config::v2::load_v2_config(&root, Some(&config_path)).unwrap();
     let files = vec![
         config_path,
         root.join(".no-mistakes.md"),
@@ -153,22 +154,22 @@ fn escaping_root_stays_on_a_custom_config_excluded_from_the_scan() {
     let mut findings = check_with_files(&root, &config, &files).unwrap();
     assert_eq!(findings.len(), 1, "{findings:?}");
     assert_eq!(findings[0].file, "tools/check.yml");
-    let sources = super::super::source_store_for_files(&files);
-    super::super::suppress_rule_findings_with_sources(&root, &mut findings, &sources);
+    let sources = source_store_for_files(&files);
+    suppress_rule_findings_with_sources(&root, &mut findings, &sources);
     assert!(findings.is_empty(), "{findings:?}");
 }
 
 #[test]
 fn escaping_root_is_suppressed_from_the_config_file() {
     let root = fixture("escape-disabled");
-    let config = crate::config::v2::load_v2_config(&root, None).unwrap();
+    let config = config::v2::load_v2_config(&root, None).unwrap();
     let files = vec![
         root.join(".no-mistakes.yml"),
         root.join("agents/email/index.mts"),
     ];
     let mut findings = check_with_files(&root, &config, &files).unwrap();
     assert_eq!(findings.len(), 1, "{findings:?}");
-    let sources = super::super::source_store_for_files(&files);
-    super::super::suppress_rule_findings_with_sources(&root, &mut findings, &sources);
+    let sources = source_store_for_files(&files);
+    suppress_rule_findings_with_sources(&root, &mut findings, &sources);
     assert!(findings.is_empty(), "{findings:?}");
 }

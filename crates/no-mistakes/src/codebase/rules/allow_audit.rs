@@ -26,7 +26,8 @@ pub use missing::{findings as missing_file_findings, is_literal_file};
 pub(crate) use missing::{
     findings_with_inferred as missing_file_findings_with_inferred, MissingFiles,
 };
-pub(crate) use scope::CheckedScope;
+#[doc(hidden)]
+pub use scope::CheckedScope;
 
 pub(crate) use no_mistakes_rule_kernel::rule_ids::UNUSED_ALLOW_ENTRY as RULE_ID;
 
@@ -148,7 +149,8 @@ impl AllowAudit {
             .is_some_and(|scope| scope.is_deleted(file, git_index))
     }
 
-    pub(crate) fn finish_files(
+    #[doc(hidden)]
+    pub fn finish_files(
         &self,
         eligible: impl Fn(usize) -> bool,
         file: impl Fn(usize) -> String,

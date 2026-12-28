@@ -2,7 +2,7 @@ use crate::check_parallel::DomainResults;
 use no_mistakes::codebase::dotnet;
 use no_mistakes::codebase::rules::{allow_audit, RuleFinding, SuppressedFinding};
 use no_mistakes::config::v2::DisableDirectivePolicy;
-pub(crate) mod advisories;
+pub mod advisories;
 mod partial;
 pub use partial::retain_domain_checks;
 mod empty;

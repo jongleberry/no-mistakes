@@ -39,3 +39,13 @@ export async function scalarReceivers() {
   alias.lock = importedLock;
   await query(helper(alias.lock)); // GAP
 }
+
+function setLock(target) {
+  target.lock = importedLock;
+}
+
+export async function conditionalReceiver(flag) {
+  const options = flag ? { lock: 1 } : { lock: 2 };
+  setLock(options);
+  await query(helper(options.lock)); // GAP
+}

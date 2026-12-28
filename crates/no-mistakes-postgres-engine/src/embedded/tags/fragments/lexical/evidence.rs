@@ -75,11 +75,12 @@ impl FragmentBindings {
     pub(super) fn receiver(&self, mut key: Key) -> Option<Key> {
         for _ in 0..=self.aliases.len() {
             match self.aliases.get(&key).map(Vec::as_slice) {
-                None => return Some(key),
                 Some([source]) if !source.0 && !self.objects.contains_key(&key) => {
                     key = source.clone();
                 }
-                _ => return None,
+                // Setter effects still belong to the binding when its value
+                // can be one of several objects.
+                _ => return Some(key),
             }
         }
         None // Alias cycle.
@@ -134,7 +135,9 @@ impl FragmentBindings {
             let Some(parent) = self.receiver(parent) else {
                 return true;
             };
-            if !self.opaque.contains(&parent)
+            // A binding alone cannot prove a scalar initializer.
+            if !self.aliases.contains_key(&parent)
+                && !self.opaque.contains(&parent)
                 && self
                     .written
                     .get(&parent)

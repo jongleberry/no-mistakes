@@ -37,6 +37,12 @@ expression: "serde_json::to_string_pretty(&inventory).unwrap()"
       "key": "feee6a82b0a0e88e02f1c60a3cbeb2e5#1"
     },
     {
+      "file": "src/order.mts",
+      "line": 50,
+      "reason": "executor SQL could not be resolved",
+      "key": "f6b7473cb3d531fc03d32487d9356b69#4"
+    },
+    {
       "file": "src/receivers.mts",
       "line": 7,
       "reason": "executor SQL could not be resolved",
@@ -158,10 +164,10 @@ expression: "serde_json::to_string_pretty(&inventory).unwrap()"
     }
   ],
   "unanalyzedByReason": {
-    "executor SQL could not be resolved": 25
+    "executor SQL could not be resolved": 26
   },
   "unanalyzedByDirectory": {
-    "src": 25
+    "src": 26
   },
   "baselineFile": ".no-mistakes/postgres-locks.json",
   "baselineUnanalyzed": false,

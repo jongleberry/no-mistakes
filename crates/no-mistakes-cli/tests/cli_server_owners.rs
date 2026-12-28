@@ -178,3 +178,75 @@ fn commonjs_arrays_plugin_receivers_and_required_prefixes() {
         assert_eq!(actual, line.map(|line| (line, prefix)).as_slice(), "{file}");
     }
 }
+
+#[test]
+fn express_partial_paths_keep_readable_routes_and_contract_diagnostics() {
+    let fixture = super::saved_fixture::materialize("server-routes", "express-partial");
+    let root = fixture.path();
+    let report = analyze_project(root, None, &[]).unwrap();
+    let mut paths: Vec<_> = report
+        .routes
+        .iter()
+        .map(|r| (r.method.as_str(), r.raw_path.as_str()))
+        .collect();
+    paths.sort_unstable();
+    assert_eq!(
+        paths,
+        [
+            ("get", "/accounts"),
+            ("get", "/cats"),
+            ("get", "/chain"),
+            ("get", "/direct"),
+            ("get", "/dogs"),
+            ("get", "/known/child"),
+            ("get", "/known/imported"),
+            ("get", "/known/local"),
+            ("get", "/other"),
+            ("get", "/single"),
+            ("get", "/users"),
+            ("post", "/first"),
+            ("post", "/last"),
+            ("put", "/end"),
+            ("put", "/start"),
+        ]
+    );
+    let warnings: Vec<_> = report
+        .diagnostics
+        .iter()
+        .map(|d| (d.line, d.message.as_str()))
+        .collect();
+    assert_eq!(
+        warnings,
+        [
+            (7, "Cannot resolve CommonJS mount prefix"),
+            (7, "Cannot resolve CommonJS mount source"),
+            (7, "Cannot resolve Express mount prefix"),
+            (17, "Cannot resolve Express route path"),
+            (18, "Cannot resolve Express route path"),
+        ]
+    );
+    let run = |format: &str| {
+        std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args(["server", "contracts", "--root"])
+            .arg(root)
+            .args(["--format", format])
+            .output()
+            .unwrap()
+    };
+    let json = run("json");
+    assert!(json.status.success());
+    let contracts: serde_json::Value = serde_json::from_slice(&json.stdout).unwrap();
+    assert_eq!(
+        contracts["diagnostics"],
+        serde_json::json!(report.diagnostics)
+    );
+    let human = run("human");
+    assert!(human.status.success());
+    let stderr = String::from_utf8(human.stderr).unwrap();
+    for warning in report.diagnostics {
+        assert!(stderr.contains(&format!(
+            "warning: {}:{}: {}",
+            warning.file, warning.line, warning.message
+        )));
+    }
+}

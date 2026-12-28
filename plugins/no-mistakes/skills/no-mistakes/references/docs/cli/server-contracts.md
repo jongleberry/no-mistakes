@@ -14,6 +14,10 @@ mismatches where a client sends query params the matched handler does not read.
 Matching accepts an omitted `:name?` route segment and reports the same
 normalized route as a request that supplies it.
 
+Inspect `diagnostics` in JSON or YAML for route warnings before concluding
+a handler is missing. Human, Markdown and paths output send these warnings
+to stderr. Warnings do not change the exit status.
+
 This check is intentionally conservative. It only reports statically visible
 route refs and statically visible query param reads such as `req.query.foo`,
 destructuring from `req.query`, Hono `c.req.query("foo")`, and direct

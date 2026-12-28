@@ -6,6 +6,13 @@ mod patterns;
 use oxc_ast::ast::{BindingPattern, Expression};
 use std::collections::HashMap;
 
+#[derive(Clone)]
+pub(super) enum ExpressPath {
+    Literal(String),
+    Imported(String),
+    Unknown,
+}
+
 enum LocalValue {
     Text(String),
     SearchParams,
@@ -13,7 +20,7 @@ enum LocalValue {
     Router,
     SavedCall(String),
     Factory(String),
-    Endpoint(String, Option<String>),
+    Endpoint(String, Vec<ExpressPath>),
     Required(String),
     Hono(usize),
     Function(Callable),

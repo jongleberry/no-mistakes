@@ -364,6 +364,9 @@ it.
 | `symbols` in list mode | `SymbolsListOptions` | `root`, `tsconfig`, `files`, `mode`, `kinds`, `include`; `config` (no effect) |
 | `symbols` in signature-impact mode | `SymbolsSignatureImpactOptions` | `root`, `tsconfig`, `config`, `files`, `mode`, `symbol` |
 
+Check `(await serverContracts(options)).diagnostics` for route warnings.
+Each `ServerRouteDiagnostic` has `severity`, `file`, `line` and `message`.
+
 - `files` and `roots` name the same input of the queue and server functions, and
   `targets` and `files` the same input of the React functions. With both set, a
   function reads both lists.

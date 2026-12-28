@@ -1,8 +1,16 @@
 export interface ServerContractsReport {
   routes: ServerRouteContract[];
+  diagnostics: ServerRouteDiagnostic[];
   clientRefs: ServerContractClientRef[];
   mismatches: ServerContractMismatch[];
   unjudged?: ServerContractUnjudged[];
+}
+
+export interface ServerRouteDiagnostic {
+  severity: "warning";
+  file: string;
+  line: number;
+  message: string;
 }
 
 export interface ServerRouteContract {

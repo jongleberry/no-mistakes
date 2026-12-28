@@ -113,6 +113,9 @@ pub(crate) fn run(args: ServerArgs) -> Result<ExitCode> {
                 &args.common.filters,
             );
             let contracts = contracts?;
+            if !matches!(format, Format::Json | Format::Yml) {
+                print_route_diagnostics(&report, &[]);
+            }
             print_contracts(&contracts, format)?;
         }
     }

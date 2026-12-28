@@ -232,3 +232,7 @@ entries for SQL that cannot be parsed.
 `serverRoutes()`, `serverRouteList()` and `serverRouteEdges()` follow mounted
 Hono constructor chains. `serverContracts()` includes query keys read by named
 local Hono middleware alongside the final handler's keys.
+
+The `diagnostics` array on `ServerContractsReport` carries route warnings
+from the same analysis. Each `ServerRouteDiagnostic` identifies the file,
+line, severity and message. An empty array means no route warnings.

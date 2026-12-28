@@ -50,6 +50,22 @@ const {
   assertFixturesCompile,
 } = require("./api-tests/context");
 
+test("server contracts expose route diagnostics", () => {
+  const types = readFileSync(join(packageRoot, "server-contract-types.d.ts"), "utf8");
+  assert.match(
+    types,
+    /export interface ServerContractsReport \{[^}]*diagnostics: ServerRouteDiagnostic\[\];/,
+  );
+  assert.match(
+    types,
+    /export interface ServerRouteDiagnostic \{\s*severity: "warning";\s*file: string;\s*line: number;\s*message: string;/,
+  );
+  assert.match(
+    readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
+    /export \* from "\.\/server-contract-types";/,
+  );
+});
+
 test("declared filesystem settings expose source selection", () => {
   const types = readFileSync(join(packageRoot, "resolve-config-types.d.ts"), "utf8");
   assert.match(types, /skipFiles\?: string\[\];/);

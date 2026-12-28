@@ -1,4 +1,4 @@
-<!-- cspell:ignore psycopg pgxpool Npgsql npgsql asyncpg executemany postgresnio xcstrings stringsdict resx xcodeproj xcworkspace xctestplan noqa nolint -->
+<!-- cspell:ignore psycopg pgxpool Npgsql npgsql asyncpg executemany postgresnio xcstrings stringsdict resx xcodeproj xcworkspace xctestplan noqa nolint monkeypatch -->
 
 # Feature Parity
 
@@ -944,7 +944,7 @@ are configured domain extractors on top of it.
 
 Python plans follow literal module names in dynamic imports and mock targets.
 A change to a patched module can select tests that never import it directly.
-Python plans follow pytest-mock and monkeypatch through helper parameters,
+Python plans follow pytest-mock and `monkeypatch` through helper parameters,
 fixtures that return or yield the receiver, and attributes assigned in a
 fixture or setup method, including on a base class. A saved patch method
 keeps its receiver until the alias is reassigned. Dictionary patches through

@@ -476,7 +476,7 @@ fn postgres_rust_sqlx_mappers_and_local_literals() {
     };
     assert_eq!(count("read.rs", "postgres-require-query-annotation"), 4);
     assert_eq!(count("read.rs", "postgres-no-offset"), 4);
-    assert_eq!(count("controls.rs", "postgres-no-offset"), 8);
+    assert_eq!(count("controls.rs", "postgres-no-offset"), 10);
     for row in rows {
         assert_ne!(row["file"], "001.sql");
         if row["rule"] == "postgres-no-offset" {

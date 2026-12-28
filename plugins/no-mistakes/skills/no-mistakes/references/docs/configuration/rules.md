@@ -1259,8 +1259,10 @@ A confirmed call whose SQL argument cannot be recovered follows the rule's
 `unanalyzableSql` policy. Use an ordinary or raw Rust string literal. Inline
 SQLx macros also accept strings joined with `+`. A SQLx function can also
 read a unique immutable local initialized with one string literal in the same
-scope. Mutable bindings, branch assignments, shadowed names and locals
-passed to opaque macros remain uncertain. Findings point to the
+scope, as in `let sql = "SELECT 1"; sqlx::query(sql)`. Mutable bindings,
+branch assignments, shadowed names and locals passed to opaque macros
+remain uncertain. A glob import can also hide a local name, even when the
+executor path is absolute (`::sqlx::query`). Findings point to the
 source line of the contributing literal.
 Findings on raw multiline literals point to the Rust line with the SQL token.
 Cooked multiline literals with escapes report at the opening literal line. Rust

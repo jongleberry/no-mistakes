@@ -44,9 +44,13 @@ no offset, transformed UUID predicates, statement and shape policies, required p
 statement facts used for SQL files and TypeScript and JavaScript executors.
 `postgres-lock-written-rows-only` and `postgres-require-query-annotation` also
 prove awaited Rust SQLx execution on a pool, a connection, or a borrowed
-transaction. SQLx functions accept a unique immutable local initialized with
-one literal. Execution can also pass through a same-file helper whose caller awaits execution through
-`persistent`, `map` or `try_map`, or directly polls a `fetch` stream with `next` or `try_next`. A builder that is never awaited, a pool call inside a transaction scope, dynamic
+transaction. This includes a same-file helper whose caller awaits execution
+or directly polls a `fetch` stream with `next` or `try_next`. Calls to
+`persistent`, `map` and `try_map` preserve the query and its binds.
+SQLx functions can read a unique immutable local initialized with one string
+literal in the same function or closure. Out-of-scope, shadowed, branch-assigned
+or potentially macro-bound names stay unresolved.
+A builder that is never awaited, a pool call inside a transaction scope, dynamic
 SQL, a shadowed executor, a missing leading comment, another driver, and
 catalog replay stay unproven. So do a transaction binding that differs across
 `if` branches, a write after a path that can return early, a write inside an

@@ -42,3 +42,19 @@ async fn hidden(pool: &sqlx::PgPool) {
     rebind!(opaque);
     sqlx::query(opaque).fetch_all(pool).await.unwrap();
 }
+
+async fn reverse(pool: &sqlx::PgPool) {
+    let sql = "SELECT 1 OFFSET 2";
+    tokio::join!(async {
+        let sql = "SELECT 1";
+        sqlx::query(sql).fetch_all(pool).await
+    });
+}
+
+async fn wildcard(pool: &sqlx::PgPool) {
+    let sql = "SELECT 1";
+    {
+        use crate::queries::*;
+        ::sqlx::query(sql).fetch_all(pool).await;
+    }
+}

@@ -26,7 +26,8 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
     assert_eq!(
         coverage["warnings"],
         serde_json::json!([
-            "specs/linden-key.spec.ts:4: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
+            "specs/linden-key.spec.ts:4: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options.",
+            "specs/unknown.spec.ts:3: cannot determine whether test.use changes the project page. Use a statically bound test and literal options."
         ]),
         "{coverage}"
     );

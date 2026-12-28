@@ -6,6 +6,8 @@ use oxc_semantic::{Scoping, SymbolId};
 #[derive(Clone, PartialEq, Eq)]
 pub enum SuiteOptions {
     Imported(String),
+    Promise(Box<SuiteOptions>),
+    Awaited(Box<SuiteOptions>),
     Combined {
         parts: Vec<SuiteOptions>,
         conditional: bool,
@@ -110,6 +112,10 @@ impl Computed {
 
     pub(super) fn options(&self, value: &Expression<'_>, scope: &Scoping) -> Option<SuiteOptions> {
         match value.get_inner_expression() {
+            Expression::AwaitExpression(expr) => {
+                let result = self.branch(&expr.argument, scope);
+                Some(SuiteOptions::Awaited(Box::new(result)))
+            }
             Expression::CallExpression(call) => {
                 let Some(id) = stable_symbol(&call.callee, scope) else {
                     return Some(Unknown);

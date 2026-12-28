@@ -13,6 +13,7 @@ pub(in super::super) type Bindings = std::collections::HashMap<String, Binding>;
 pub(in super::super) enum Binding {
     Local(String),
     Object(bool),
+    Written(SuiteOptions),
     Factory(String),
     Function(SuiteOptions),
 }
@@ -94,8 +95,11 @@ pub(in super::super) fn bindings(program: &Program<'_>) -> Bindings {
             }
         }
     }
+    writes::apply(program, &mut result);
     result
 }
+
+mod writes;
 
 fn binding(expr: &Expression<'_>, keys: &KeyStatus<'_>) -> Option<Binding> {
     match expr {

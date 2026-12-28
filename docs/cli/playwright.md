@@ -47,8 +47,11 @@ The mount applies at a segment boundary. Paths outside it, such as `/guide`
 and `/docs2/guide`, do not cover the mounted app. Projects with an origin-only
 base URL keep their existing route matching.
 
-An imported Playwright test can set suite options with a local or imported
-function that returns an object literal. If `cartTest.use(getOptions())`
+Playwright’s own test and an extended test can set suite options with a local
+or imported function that returns an object literal. An awaited call can also
+supply the result of an async factory. A direct assignment of a literal
+`baseURL` to an imported plain options object in its defining module counts
+when the module finishes loading. If `cartTest.use(getOptions())`
 sets the base to `https://example.org/cart/`, a relative visit to `tools`
 can cover `/cart/tools` in that suite and its descendants. Sibling suites
 keep their own base. A page replacement still applies when the same suite
@@ -66,8 +69,11 @@ parameter shadows a same-named module constant. A factory returning null or
 false takes the fallback of `||`, while only null or undefined takes the
 fallback of `??`.
 
-For a receiver traced to a Playwright test, an unreadable call result keeps
-the visit and warns at `.use()`. This includes computed initializers held
+When the check cannot read the options, it warns at `.use()` and preserves
+the previous route credit. For example, a parameter or destructured value
+passed to an extended test keeps the project visit. An opaque call passed
+to Playwright’s own test still withholds that visit. Other uncertain cases
+include a dynamic base written in the exporting module, computed initializers held
 in `let` bindings, even after reassignment, a held object written through a
 property assignment through any of its aliases, opaque imported option
 spreads, `config.options` and choices that could change the page or base. A computed key that cannot be read,

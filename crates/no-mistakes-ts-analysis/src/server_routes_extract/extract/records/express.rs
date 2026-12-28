@@ -85,7 +85,7 @@ impl ServerRouteVisitor<'_> {
                     self.facts.express_paths.push((local, site));
                 }
                 ExpressPath::Unknown => {
-                    self.warn_route(call.span.start, "Cannot resolve Express route path")
+                    self.warn_route(call.span.start, "Cannot resolve Express route path");
                 }
             }
         }

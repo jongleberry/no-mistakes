@@ -666,6 +666,7 @@
   "ServerContractsReport",
   "ServerRoute",
   "ServerRouteContract",
+  "ServerRouteDiagnostic",
   "ServerRouteEdgesOptions",
   "ServerRouteFramework",
   "ServerRouteListOptions",

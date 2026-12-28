@@ -1,4 +1,6 @@
 import { readFileSync, realpathSync } from "node:fs";
+import { isDeepStrictEqual } from "node:util";
+import { sqlOrigin } from "./consumer-sql-origin.mts";
 import { sep } from "node:path";
 
 const json = (path: string) => JSON.parse(readFileSync(path, "utf8"));
@@ -15,7 +17,7 @@ function statement(key: string) {
   return { file, line: Number(line) };
 }
 
-type Verdict = { file: string; span: [number, number]; rule: string; subcheck: string; status: string; advisory: boolean; residualReasons: string[] };
+type Verdict = { profile?: object; evidence?: string; file: string; span: [number, number]; rule: string; subcheck: string; status: string; advisory: boolean; residualReasons: string[] };
 
 // A growth message joins the objects known to be added (new files and files
 // matched by hash) with one segment for each other file that rose. The
@@ -38,7 +40,7 @@ function listed(text: string) {
 
 // Both binaries inspect the same checkout. Verdict spans are byte offsets
 // covering the executor call, whose SQL may start several lines later.
-function unresolved(report: { sqlVerdicts?: Verdict[] }, file: string, line: number) {
+function unresolved(report: { sqlVerdicts?: Verdict[] }, file: string, line: number, trace: boolean) {
   const path = realpathSync(file);
   if (!path.startsWith(realpathSync(".") + sep)) throw new Error(`Outside consumer: ${file}`);
   const source = readFileSync(path);
@@ -49,7 +51,16 @@ function unresolved(report: { sqlVerdicts?: Verdict[] }, file: string, line: num
     if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) ||
         start < 0 || start >= end || end > source.length) throw new Error(`Invalid SQL span in ${file}`);
     const lineAt = (offset: number) => source.toString("utf8", 0, offset).split("\n").length;
-    return lineAt(start) <= line && line <= lineAt(end - 1);
+    if (lineAt(start) <= line && line <= lineAt(end - 1)) return true;
+    if (!trace || !v.profile || sqlOrigin(source, v.span) !== line) return false;
+    if (report === main) return true;
+    const sameCall = (main.sqlVerdicts ?? []).filter((other: Verdict) =>
+      other.file === file && isDeepStrictEqual(other.span, v.span));
+    if (sameCall.some((other: Verdict) => other.rule === rule) ||
+        !sameCall.some((other: Verdict) => !other.advisory && other.status === "proven-clear" &&
+          other.evidence === "exhaustive-union" && isDeepStrictEqual(other.profile, v.profile)))
+      throw new Error(`Missing resolution evidence at ${file}:${line}`);
+    return true;
   });
 }
 
@@ -77,7 +88,9 @@ for (const finding of main.rules) {
   const recovered = new Set<string>();
   for (const key of additions) {
     const { file, line } = statement(key);
-    const matches = unresolved(pinned, file, line);
+    // Trace only hashed additions in files with no prior objects for this shape.
+    const trace = !available.has(file) && /@[0-9a-f]+$/.test(key);
+    const matches = unresolved(pinned, file, line, trace);
     const budget = available.get(file) ?? 0;
     if (!matches.length && budget > 0) {
       available.set(file, budget - 1);
@@ -85,7 +98,7 @@ for (const finding of main.rules) {
     }
     if (matches.length !== 1 ||
         !matches[0].residualReasons.some(reason => reason.includes("executed SQL is not statically recoverable")) ||
-        unresolved(main, file, line).length)
+        unresolved(main, file, line, trace).length)
       throw new Error(`Cannot prove newly resolved SQL at ${file}:${line}`);
     const identity = JSON.stringify([file, ...matches[0].span]);
     if (recovered.has(identity)) throw new Error(`Ambiguous SQL span at ${file}:${line}`);

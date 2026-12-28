@@ -151,21 +151,16 @@ impl<'a> Reads<'_, 'a> {
         }
         common.retain(|key, value| {
             let other = self.imports.get(key);
-            if other == Some(value) || clients::may_be_client(value) {
+            if other == Some(value) || clients::possible_receiver(value) {
                 return true;
             }
             value.clear();
             matches!(key.as_str(), "open" | "__file__")
         });
         for (key, value) in &self.imports {
-            if clients::may_be_client(value) {
-                let joined = match common.get(key) {
-                    Some(old) if old != value && clients::may_be_client(old) => {
-                        self.clients.join_receiver(old, value)
-                    }
-                    _ => value.clone(),
-                };
-                common.insert(key.clone(), joined);
+            if clients::possible_receiver(value) {
+                self.clients
+                    .merge_receiver(common, key.clone(), value.clone());
             }
         }
         common.extend(alternatives);

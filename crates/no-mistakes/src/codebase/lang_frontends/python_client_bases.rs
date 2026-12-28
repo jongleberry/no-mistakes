@@ -1,8 +1,15 @@
 // A joined receiver can have several origins or path prefixes. Keep the
 // original bindings so an alias or another join can reuse the same evidence.
+const HELPER: &str = "<helper>";
 const GROUP: &str = "<client bases>";
 
-pub(super) fn may_be_client(binding: &str) -> bool {
+pub(super) fn possible_receiver(binding: &str) -> bool {
+    binding == HELPER || may_be_client(binding)
+}
+
+// An opaque helper can also produce a URL. Only a known receiver
+// takes precedence over URL alternatives in the same binding.
+fn may_be_client(binding: &str) -> bool {
     binding.starts_with(CLIENT)
         || binding.starts_with(GROUP)
         || matches!(binding, "requests" | "httpx")
@@ -14,7 +21,20 @@ impl Clients {
         self.groups.get(index)
     }
 
-    pub(super) fn join_receiver(&mut self, left: &str, right: &str) -> String {
+    pub(super) fn merge_receiver(
+        &mut self,
+        bindings: &mut BTreeMap<String, String>,
+        key: String,
+        value: String,
+    ) {
+        let joined = match bindings.get(&key) {
+            Some(old) if old != &value && possible_receiver(old) => self.join_receiver(old, &value),
+            _ => value,
+        };
+        bindings.insert(key, joined);
+    }
+
+    fn join_receiver(&mut self, left: &str, right: &str) -> String {
         let mut receivers = BTreeSet::new();
         for arm in [left, right] {
             if let Some(group) = self.group(arm) {
@@ -35,5 +55,5 @@ impl Clients {
 }
 
 pub(super) fn request_binding(value: &str) -> bool {
-    may_be_client(value) || formats::is_value(value)
+    possible_receiver(value) || formats::is_value(value)
 }

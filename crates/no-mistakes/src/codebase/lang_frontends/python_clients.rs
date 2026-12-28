@@ -148,7 +148,14 @@ impl Reads<'_, '_> {
             bases: match group {
                 Some(receivers) => receivers
                     .iter()
-                    .map(|s| Some(s.strip_prefix(CLIENT).unwrap_or("").to_owned()))
+                    // A helper may return a mapping. Only a URL expression
+                    // warrants an unresolved receiver, never an assumed local base.
+                    .filter_map(|s| match s.as_str() {
+                        HELPER if matches!(expr, Expr::StringLiteral(_)) => None,
+                        HELPER => Some(None),
+                        "requests" | "httpx" => Some(Some(String::new())),
+                        _ => Some(s.strip_prefix(CLIENT).map(str::to_owned)),
+                    })
                     .collect(),
                 None => vec![base.map(str::to_owned)],
             },

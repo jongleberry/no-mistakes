@@ -355,3 +355,37 @@ fn python_branch_joins_keep_only_reaching_requests() {
         ]
     );
 }
+
+#[test]
+fn python_rebound_clients_keep_unknown_and_zero_iteration_paths() {
+    let root = fixture("python-rebound-clients");
+    let report = plan(&root, DEFAULT, "app/routes.py", &[]);
+    assert_eq!(report["fallback_triggered"], false, "{report}");
+    assert_eq!(
+        selected(&report),
+        [
+            "app/test_control.py",
+            "app/test_for.py",
+            "app/test_module.py",
+            "app/test_url.py",
+            "app/test_while.py",
+        ]
+    );
+    let gaps: Vec<_> = report["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|warning| warning["type"] == "python-http-unresolved")
+        .map(|warning| warning["file"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        gaps,
+        [
+            "app/test_else.py",
+            "app/test_if.py",
+            "app/test_module.py",
+            "app/test_url.py",
+            "app/test_with.py",
+        ]
+    );
+}

@@ -89,7 +89,6 @@ pub(in crate::embedded::walk) fn const_holder(
     }
 }
 
-/// Only a closed holder establishes which value the property selects.
 pub(super) fn selected(object: SiteArg, name: &str) -> Option<SiteArg> {
     let SiteArg::Object(fields) = object else {
         return None;
@@ -124,8 +123,8 @@ pub(super) fn member(
                 };
             }
         }
-        if tags.query_data(read, &visitor.query_results) {
-            return Some(SiteArg::Scalar);
+        if let Some(plain) = tags.query_data(read, &visitor.query_results) {
+            return plain.then_some(SiteArg::Scalar);
         }
     }
     match super::value(visitor, &member.object, false) {

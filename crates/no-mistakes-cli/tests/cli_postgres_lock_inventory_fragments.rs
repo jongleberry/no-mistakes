@@ -391,6 +391,7 @@ fn query_row_writes_only_expose_fragments_in_the_selected_field() {
             "src/nested-tagged.mts",
             "src/aliases.mts",
             "src/aliases-tagged.mts",
+            "src/calls.mts",
         ],
     );
 }

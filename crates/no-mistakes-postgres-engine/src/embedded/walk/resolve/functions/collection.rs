@@ -38,7 +38,10 @@ pub(super) fn collect(
         trusted_sql_tags,
         raw_sql_tags,
         &sql_statement_types,
-        reassigned.member_write && reassigned.read_argument,
+        // A setter and a later read can both project an awaited result
+        // without any explicit property assignment in the caller.
+        (reassigned.member_write && reassigned.read_argument)
+            || (reassigned.awaited && reassigned.projections >= 2),
     );
     let templates = template_helpers(program, source, &reassigned);
     let (mut programs, silent) = programs::lower_all(

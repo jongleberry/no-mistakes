@@ -85,6 +85,7 @@ impl<'a> Visit<'a> for Collector<'_> {
     }
 
     fn visit_call_expression(&mut self, call: &oxc_ast::ast::CallExpression<'a>) {
+        self.bindings.note_arguments(call);
         self.bindings.append_operand(call, self.tags);
         walk::walk_call_expression(self, call);
     }

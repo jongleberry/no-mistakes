@@ -32,6 +32,8 @@ pub(in crate::embedded::walk) use names::{for_each_assigned_name, for_each_loop_
 pub(crate) struct ReassignedNames<'a> {
     pub(super) member_write: bool,
     pub(super) read_argument: bool,
+    pub(super) awaited: bool,
+    pub(super) projections: u8,
     names: HashSet<&'a str>,
     shadowed_conversions: HashSet<&'a str>,
     param_stack: Vec<HashSet<&'a str>>,
@@ -97,13 +99,20 @@ impl<'a> Visit<'a> for ReassignedNames<'a> {
         self.param_stack.pop();
     }
 
+    fn visit_await_expression(&mut self, expr: &oxc_ast::ast::AwaitExpression<'a>) {
+        self.awaited = true;
+        walk::walk_await_expression(self, expr);
+    }
+
     fn visit_call_expression(&mut self, call: &super::CallExpression<'a>) {
-        if !self.read_argument {
-            self.read_argument = call
-                .arguments
-                .iter()
-                .filter_map(|arg| arg.as_expression())
-                .any(|expr| !super::unwrap_ts_wrappers(expr).is_literal());
+        for expr in call.arguments.iter().filter_map(|arg| arg.as_expression()) {
+            if self.projections >= 2 || (self.member_write && self.read_argument) {
+                break;
+            }
+            let expr = super::unwrap_ts_wrappers(expr);
+            self.read_argument |= !expr.is_literal();
+            let projected = expr.is_identifier_reference() || expr.is_member_expression();
+            self.projections += u8::from(projected);
         }
         walk::walk_call_expression(self, call);
     }
@@ -176,10 +185,9 @@ impl<'a> Visit<'a> for ReassignedNames<'a> {
     /// `build++`/`build--` writes through `UpdateExpression.argument`, a
     /// `SimpleAssignmentTarget` — a separate node type from the
     /// `AssignmentTarget` `visit_assignment_target` above already catches,
-    /// reached through its own visitor method rather than as a case of it.
+    /// reached through its own visitor method.
     /// Only the identifier form is a same-file-helper-name rebinding; a
-    /// member-expression operand (`obj.build++`) writes through a property,
-    /// not a name `LocalFunctions` tracks, so it's left alone.
+    /// member update changes a property, leaving the binding intact.
     fn visit_update_expression(&mut self, it: &UpdateExpression<'a>) {
         if let SimpleAssignmentTarget::AssignmentTargetIdentifier(ident) = &it.argument {
             if self.records_name(ident.name.as_str()) {

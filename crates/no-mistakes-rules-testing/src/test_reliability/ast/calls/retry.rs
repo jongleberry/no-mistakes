@@ -55,7 +55,7 @@ impl<'ast> Collector<'_, 'ast> {
             RetryOverride::Absent => self.record(Shape::BunDefault, call.callee.span(), None),
             RetryOverride::Proven => {}
             RetryOverride::Uncertain => {
-                self.record(Shape::BunDefaultUncertain, options.span(), None)
+                self.record(Shape::BunDefaultUncertain, options.span(), None);
             }
         }
     }

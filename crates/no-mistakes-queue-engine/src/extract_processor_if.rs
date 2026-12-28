@@ -1,6 +1,7 @@
 use crate::extract_helpers::static_string;
 use crate::extract_visitor::QueueVisitor;
 use oxc_ast::ast::{Expression, FunctionBody, Statement};
+use oxc_span::GetSpan;
 use oxc_syntax::operator::BinaryOperator;
 
 /// Only the processor's entry statement dominates all its work. An imported
@@ -10,21 +11,32 @@ pub(crate) fn entry_guard(visitor: &QueueVisitor<'_>, body: &FunctionBody<'_>) -
         return None;
     }
     let (first, rest) = body.statements.split_first()?;
-    let (start, mismatch) = inequality(first)?;
+    let (start, mismatch) = inequality(visitor, first)?;
     // Consecutive filters do not describe a union of handled names.
-    if rest.first().and_then(inequality).is_some() || !exits_without_work(visitor, mismatch) {
+    if rest
+        .first()
+        .and_then(|stmt| inequality(visitor, stmt))
+        .is_some()
+        || !exits_without_work(visitor, mismatch)
+    {
         return None;
     }
     Some(start)
 }
 
-fn inequality<'a, 'ast>(stmt: &'a Statement<'ast>) -> Option<(u32, &'a Statement<'ast>)> {
+fn inequality<'a, 'ast>(
+    visitor: &QueueVisitor<'_>,
+    stmt: &'a Statement<'ast>,
+) -> Option<(u32, &'a Statement<'ast>)> {
     let Statement::IfStatement(branch) = stmt else {
         return None;
     };
     let Expression::BinaryExpression(test) = branch.test.get_inner_expression() else {
         return None;
     };
+    if !visitor.tracks_job_name(&test.left) && !visitor.tracks_job_name(&test.right) {
+        return None;
+    }
     matches!(
         test.operator,
         BinaryOperator::Inequality | BinaryOperator::StrictInequality
@@ -41,7 +53,7 @@ fn exits_without_work(visitor: &QueueVisitor<'_>, stmt: &Statement<'_>) -> bool 
                     && new
                         .arguments
                         .iter()
-                        .all(|arg| arg.as_expression().and_then(static_string).is_some())
+                        .all(|arg| arg.as_expression().is_some_and(|arg| message(visitor, arg)))
             }
             other => static_string(other).is_some(),
         },
@@ -68,35 +80,48 @@ fn processor_body(visitor: &QueueVisitor<'_>) -> bool {
         || visitor.active_processor == visitor.function_stack.last().copied()
 }
 
-// A nested callable cannot establish coverage for its enclosing processor.
-// Only the processor body can rule out work for names outside the dispatch.
-pub(crate) fn has_fallback(visitor: &QueueVisitor<'_>, body: &FunctionBody<'_>) -> bool {
-    if !processor_body(visitor) {
-        return true;
-    }
-    body.statements.iter().any(|stmt| match stmt {
-        Statement::VariableDeclaration(vars) => {
-            vars.kind != oxc_ast::ast::VariableDeclarationKind::Const
-                || vars.declarations.iter().any(|decl| {
-                    !matches!(&decl.id, oxc_ast::ast::BindingPattern::BindingIdentifier(_))
-                        || !matches!(&decl.init, Some(Expression::StaticMemberExpression(member))
-                            if member.property.name == "data" && visitor.tracks_job_object(&member.object))
-                })
+fn message(visitor: &QueueVisitor<'_>, expr: &Expression<'_>) -> bool {
+    let expr = expr.get_inner_expression();
+    static_string(expr).is_some()
+        || visitor.tracks_job_name(expr)
+        || match expr {
+            Expression::BinaryExpression(sum) if sum.operator == BinaryOperator::Addition => {
+                message(visitor, &sum.left) && message(visitor, &sum.right)
+            }
+            Expression::TemplateLiteral(template) => template
+                .expressions
+                .iter()
+                .all(|part| message(visitor, part)),
+            _ => false,
         }
-        Statement::IfStatement(branch) => {
-            !matches!(branch.test.get_inner_expression(), Expression::BinaryExpression(test)
-                if matches!(test.operator, BinaryOperator::Equality | BinaryOperator::StrictEquality)
-                    && (visitor.tracks_job_name(&test.left) || visitor.tracks_job_name(&test.right)))
-                || branch.alternate.as_ref().is_some_and(|alt| !exits_without_work(visitor, alt))
-        }
-        Statement::SwitchStatement(switch) => {
-            !visitor.tracks_job_name(&switch.discriminant)
-                || switch.cases.iter().any(|case| {
-                    case.test.is_none()
-                        && !matches!(case.consequent.as_slice(), [only]
-                            if exits_without_work(visitor, only) || matches!(only, Statement::BreakStatement(_)))
-                })
-        }
-        _ => !exits_without_work(visitor, stmt),
-    })
 }
+
+pub(crate) fn note_throw(visitor: &mut QueueVisitor<'_>, expr: &Expression<'_>) {
+    if let Expression::NewExpression(new) = expr.get_inner_expression() {
+        if global_error(visitor, &new.callee) {
+            for arg in new.arguments.iter().filter_map(|arg| arg.as_expression()) {
+                if message(visitor, arg) {
+                    observe_message(visitor, arg);
+                }
+            }
+        }
+    }
+}
+
+fn observe_message(visitor: &mut QueueVisitor<'_>, expr: &Expression<'_>) {
+    let expr = expr.get_inner_expression();
+    if visitor.tracks_job_name(expr) {
+        visitor.workers.observations.insert(expr.span().start);
+    } else if let Expression::BinaryExpression(sum) = expr {
+        observe_message(visitor, &sum.left);
+        observe_message(visitor, &sum.right);
+    } else if let Expression::TemplateLiteral(template) = expr {
+        for part in &template.expressions {
+            observe_message(visitor, part);
+        }
+    }
+}
+
+#[path = "extract_processor_flow.rs"]
+mod flow;
+pub(crate) use flow::has_fallback;

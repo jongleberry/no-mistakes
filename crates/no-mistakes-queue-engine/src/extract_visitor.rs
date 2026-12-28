@@ -64,7 +64,6 @@ pub(super) struct QueueVisitor<'a> {
     pub wait_aliases: FxHashMap<SymbolId, u32>,
     pub current_case: Option<String>,
     pub entry_guard: Option<u32>,
-    pub dispatch_fallback: bool,
     pub sweep_labels: Vec<String>,
     pub single_flight: super::single_flight::State,
     pub namespace_imports: HashMap<String, String>,
@@ -92,6 +91,7 @@ impl<'a> Visit<'a> for QueueVisitor<'a> {
 
     fn visit_variable_declarator(&mut self, decl: &VariableDeclarator<'a>) {
         self.note_wait_variable(decl);
+        crate::extract_processor::work::declaration(self, decl);
         super::extract_processor::note_string(self, decl);
         super::extract_job_id::note_const(self, decl);
         super::single_flight::note_variable(self, decl);
@@ -100,6 +100,7 @@ impl<'a> Visit<'a> for QueueVisitor<'a> {
     }
     fn visit_throw_statement(&mut self, stmt: &ThrowStatement<'a>) {
         self.note_rate_limit_throw(stmt);
+        crate::extract_processor::note_throw(self, &stmt.argument);
         walk::walk_throw_statement(self, stmt);
     }
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {

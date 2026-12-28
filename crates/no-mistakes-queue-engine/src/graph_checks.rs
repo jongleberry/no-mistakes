@@ -59,7 +59,7 @@ fn accepts_every_job(
     worker: &InternalWorker,
     facts: &HashMap<std::path::PathBuf, crate::extract::FileFacts>,
 ) -> bool {
-    if !worker.site.jobs.is_empty() || worker.site.dispatch_uncertain {
+    if worker.site.dispatch_uncertain {
         return false;
     }
     if worker.site.processor_specifier.is_some() {
@@ -68,7 +68,7 @@ fn accepts_every_job(
         };
         return worker.site.accepts_all_jobs(&facts[file]);
     }
-    worker.site.dispatch_read
+    worker.site.dispatch_read && worker.site.jobs.is_empty()
 }
 
 pub(super) fn queue_key(job: &JobKey) -> QueueKey {

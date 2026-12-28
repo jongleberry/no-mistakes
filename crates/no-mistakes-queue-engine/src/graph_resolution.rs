@@ -50,6 +50,9 @@ pub(super) fn resolve_workers<R: ImportResolverFacade>(
                     queue_name: name.clone(),
                 })
             });
+            // Imported case labels have now resolved. An unknown label can
+            // still divert jobs away from an otherwise reachable fallback.
+            let fallback = site.dynamic_dispatch && !site.dispatch_uncertain;
             let mut site = site.clone();
             let mut alternative_targets = processor::resolve(
                 &mut site,
@@ -58,7 +61,7 @@ pub(super) fn resolve_workers<R: ImportResolverFacade>(
                 resolver,
                 remapper,
             );
-            if file.local_all_jobs.contains(&index) {
+            if fallback || file.local_all_jobs.contains(&index) {
                 alternative_targets.all.push(path.clone());
             }
             resolve_sweep_modules(root, path, &mut site, facts, resolver, remapper);

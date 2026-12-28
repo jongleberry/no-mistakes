@@ -3,7 +3,7 @@
 Queue edges connect enqueue sites and workers through job identities. They
 explain relationships that source imports alone cannot show. A worker connects
 to every statically known producer job on its resolved queue only when its
-processor was read and is known not to filter on `job.name`. An inline or
+processor was read and either has no name filter or processes the other names. An inline or
 same-file processor can prove that directly. When the processor or its dispatch
 cannot be read, the CLI warns and adds no queue-wide worker edges; literal
 dispatch branches still keep their own edges without duplication.
@@ -27,11 +27,30 @@ when a processor starts with a guard such as
 `if (job.name !== EMAIL) return` and `EMAIL` resolves to an imported
 string. Resolving that name leaves any other processor’s fallback intact.
 
-A literal filter limits the graph to the names it matches. The analyzer
-does not infer that a `default` branch processes other jobs or that code
-after an `if` runs for every name. A fallback that saves the job and one
-that immediately returns can therefore produce the same edges. Other
-names can appear unmatched even when the fallback processes them.
+An `else if` that compares another name adds a match. For other names the
+analyzer follows the final `else`, switch `default` (including fallthrough)
+and reachable common statements. A call that does work before the filter
+also handles all names. For example, `const saved = await save(job.data)`
+runs for every job. A plain binding such as `const data = job.data`
+only prepares the payload. Returning that data or calling `save(data)`
+in a fallback handles the remaining names. This also applies to
+`({ name, data })`, `const { data } = job` and `const { id } = job.data`.
+
+A reachable non-logging call such as `refreshCache()` handles jobs even
+without a payload. A switch `break` can still reach common processing.
+An empty branch, bare return or throw alone adds no handlers. Logging,
+including the name in an error message, or testing `job.data.dryRun`
+alone does not handle a job. If work depends on another condition, as in
+`const result = enabled && save(data)`, the graph keeps the proven names
+and warns about the rest.
+
+A level method on `log`, `logger` or `console` adds no worker link, even
+through a member path or child logger. For example, `this.logger.warn(job.name)`
+and `ctx.log.child({}).info("skipped")` only report what happened.
+The tracked job’s own `log`, `updateProgress` and status queries also leave
+the graph unchanged. In `logger.warn(save(job.data))`, the save still runs.
+A bare `log(job.data)` or a level call on an unidentified receiver with
+the job or its payload keeps the proven links and warns about the rest.
 
 Other uses of the name make dispatch uncertain. Examples include a lookup
 like `handlers[job.name]`, a computed key that could read the name, or

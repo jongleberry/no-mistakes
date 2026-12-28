@@ -1,4 +1,5 @@
 "use strict";
+const { BUN_CONDITIONS, BUN, VI_MODULES } = require("./test-modules");
 const {
   resolveVariable,
   isReassigned,
@@ -9,16 +10,12 @@ const { importSpecifierName } = require("./test-no-shared-state-callees");
 const { unwrapExpression, isFunction } = require("./async-ast");
 const { requireResolution } = require("./async-target-sources");
 const { createCallbackBindings } = require("./timeout-callback-bindings");
-const HOOKS = new Set([
-  "beforeAll",
-  "beforeEach",
-  "afterAll",
-  "afterEach",
-  "aroundAll",
-  "aroundEach",
-  "onTestFinished",
-  "onTestFailed",
-]);
+const HOOKS = new Set(
+  "beforeAll beforeEach afterAll afterEach aroundAll aroundEach onTestFinished onTestFailed".split(
+    " ",
+  ),
+);
+const MODULES = new Set([...VI_MODULES, "vitest/config", "vite"]);
 const CONFIG = new Set(["defineConfig", "defineProject", "mergeConfig"]);
 const TESTS = new Set(["it", "test", "describe", "suite"]);
 const CHAIN = new Set("skip only todo concurrent sequential fails shuffle".split(" "));
@@ -30,9 +27,11 @@ function createBindingResolver(context) {
   function imported(name, source, root) {
     if ((source === "vitest/config" || source === "vite") && CONFIG.has(name))
       return { kind: "config", name, root };
-    if (source !== "vitest") return null;
+    if (!VI_MODULES.has(source)) return null;
+    if (source === BUN && ["describe", "suite", "onTestFailed", "vi", "vitest"].includes(name))
+      return null;
     if (HOOKS.has(name)) return { kind: "hook", name, root };
-    if (TESTS.has(name)) return { kind: "test", name, root };
+    if (TESTS.has(name)) return { kind: "test", name, root, source };
     if (name === "vi" || name === "vitest") return { kind: "runtime", root };
     return null;
   }
@@ -57,9 +56,11 @@ function createBindingResolver(context) {
       return { kind: "hook", name, root: owner.root };
     if (owner.kind !== "test") return null;
     if (HOOKS.has(name)) return { kind: "hook", name, root: owner.root };
-    if (CHAIN.has(name)) return { ...owner };
+    if (CHAIN.has(name) || (owner.source === BUN && name === "serial")) return { ...owner };
     if (name === "describe" || name === "suite") return { ...owner, name };
-    return BUILDERS.has(name) ? { kind: "builder", name, owner, root: owner.root } : null;
+    return BUILDERS.has(name) || (owner.source === BUN && BUN_CONDITIONS.has(name))
+      ? { kind: "builder", name, owner, root: owner.root }
+      : null;
   }
   function resolve(node) {
     node = unwrapExpression(node);
@@ -75,7 +76,7 @@ function createBindingResolver(context) {
       const required = requireResolution(node, context);
       if (required) {
         if (required.source === null) return { kind: "unknown", root: node, required: true };
-        if (["vitest", "vitest/config", "vite"].includes(required.source)) {
+        if (MODULES.has(required.source)) {
           return { kind: "namespace", source: required.source, root: required.source };
         }
         return null;
@@ -114,7 +115,7 @@ function createBindingResolver(context) {
         const source = staticImportSource(def);
         if (
           ["ImportNamespaceSpecifier", "TSImportEqualsDeclaration"].includes(def.node.type) &&
-          ["vitest", "vitest/config", "vite"].includes(source)
+          MODULES.has(source)
         )
           return { kind: "namespace", source, root: variable };
         return imported(importSpecifierName(def.node), source, variable);

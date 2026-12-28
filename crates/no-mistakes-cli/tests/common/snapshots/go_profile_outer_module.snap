@@ -1,0 +1,47 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "collision": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "nested/score.go",
+          "line": 3,
+          "message": "function `Score` has no usable LCOV line coverage in its source span",
+          "rule": "crap",
+          "sourceLine": "func Score(x int) int {",
+          "target": "Score"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "workspace": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "nested/util.go",
+          "line": 3,
+          "message": "function `Score` has CRAP score 12.00 (complexity 3, 0.0% line coverage), above limit 3; add tests or simplify branching",
+          "rule": "crap",
+          "sourceLine": "func Score(x int) int {",
+          "target": "Score"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

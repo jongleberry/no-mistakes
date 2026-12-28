@@ -1,0 +1,14 @@
+tests:
+  vitest:
+    configs: [member.mts, spread.mts, values.mts, projects.config.mts]
+  playwright:
+    configs: [browser.mts, serial.mts]
+rules:
+  - rule: test-no-retries
+    scope: repository
+    options:
+      unanalyzable: ignore
+  - rule: playwright-no-serial
+    scope: repository
+    options:
+      unanalyzable: ignore

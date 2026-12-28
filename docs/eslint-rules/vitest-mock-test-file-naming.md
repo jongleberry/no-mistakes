@@ -5,6 +5,9 @@
 Module-mocking tests have a different isolation profile. Naming them
 `*.mock.test.*` makes that boundary visible during review and test selection.
 
+For `bun:test`, both `mock.module` and module replacements through `vi` require the mock
+filename. Plain `mock(fn)` and `vi.fn()` leave the filename alone.
+
 ## Disallowed
 
 ```ts

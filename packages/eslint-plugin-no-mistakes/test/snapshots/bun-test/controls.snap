@@ -1,0 +1,21 @@
+{
+  "test-no-skips": [],
+  "no-vitest-sequential": [],
+  "test-no-config-mirror-assertion": [],
+  "test-no-style-class-assertion": [],
+  "vitest-mock-test-file-naming": [],
+  "test-no-async-to-throw": [],
+  "test-no-wall-time-assertions": [],
+  "test-no-unfailable-assertion": [],
+  "test-no-delayed-rejects": [],
+  "vitest-timeout-cap": [],
+  "module-mock-preserve-exports": [],
+  "module-mock-boundary": [],
+  "test-no-shared-state": [],
+  "test-no-error-message-matching": [],
+  "test-no-fixed-temp-paths": [],
+  "test-no-nullish-tolerant-assertion": [],
+  "test-no-typed-enqueue-fake": [],
+  "async-call-disposition": [],
+  "no-import-only-test-files": []
+}

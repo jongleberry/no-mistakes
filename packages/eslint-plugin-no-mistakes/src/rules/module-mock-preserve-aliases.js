@@ -3,14 +3,11 @@
 const { collectPatternNames } = require("./ast-pattern-names");
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
 const {
-  frameworkBindingModule,
-  expressionName,
-  isFrameworkBinding,
+  frameworkMock,
+  PRESERVE_METHODS,
   memberPropertyName,
   propertyName,
 } = require("./module-mock-helpers");
-
-const PRESERVE_METHODS = new Set(["mock", "doMock", "unstable_mockModule"]);
 
 function resolveVariable(node, context) {
   let scope = context.sourceCode.getScope(node);
@@ -30,11 +27,6 @@ function resolveVariableByName(name, node, context) {
     scope = scope.upper;
   }
   return null;
-}
-
-function frameworkMock(object, method, context) {
-  const framework = frameworkBindingModule(object, context);
-  return { framework, method, namespace: expressionName(object) };
 }
 
 function bindingOrigin(id) {
@@ -76,7 +68,7 @@ function createMockAliases(context, methods) {
 
   return {
     declareImport(local, source, imported) {
-      if (!methods.has(imported)) return;
+      if (!methods.has(imported) || imported === "module") return;
       record(
         local.name,
         resolveVariable(local, context),
@@ -92,19 +84,21 @@ function createMockAliases(context, methods) {
       if (!id || !init) return;
       init = unwrapExpression(init);
       const origin = bindingOrigin(id);
-      if (id.type === "ObjectPattern" && isFrameworkBinding(init, context)) {
+      if (id.type === "ObjectPattern") {
         for (const property of id.properties) {
           if (property.type !== "Property") continue;
           if (property.computed && property.key?.type === "Identifier") continue;
           const method = propertyName(property.key);
           if (!methods.has(method)) continue;
-          recordPattern(property.value, frameworkMock(init, method, context), origin);
+          const mock = frameworkMock(init, method, context);
+          if (mock) recordPattern(property.value, mock, origin);
         }
       }
-      if (init.type === "MemberExpression" && isFrameworkBinding(init.object, context)) {
+      if (init.type === "MemberExpression") {
         const method = memberPropertyName(init);
         if (!methods.has(method)) return;
-        recordPattern(id, frameworkMock(init.object, method, context), origin);
+        const mock = frameworkMock(init.object, method, context);
+        if (mock) recordPattern(id, mock, origin);
       }
     },
     get(node) {

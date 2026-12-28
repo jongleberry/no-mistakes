@@ -77,6 +77,10 @@ Use a literal or an imported string constant for a mount prefix. An opaque
 property or call such as `config.apiPrefix` or `getPrefix()` can also be
 middleware. Without path evidence, `use()` keeps the child at `/` silently.
 
+If a wildcard import supplies `urlpatterns`, inspect the imported module for
+routes missing from the copy. Use a local list with explicit `include()`
+entries to make those mounts traceable.
+
 For a Django child with an unresolved mount, inspect the parent named in
 the warning. Use a literal prefix in `path()` so callers can be traced.
 Check `impacted-checks` warnings by file and line. Two entries in the same

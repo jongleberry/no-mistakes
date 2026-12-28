@@ -8,7 +8,7 @@ const {
   staticImportSource,
 } = require("./async-target-bindings");
 const { importSpecifierName, requireSource } = require("./async-target-sources");
-const { literalString } = require("./module-mock-helpers");
+const { literalString } = require("./logical-call");
 
 const PLAYWRIGHT_TEST = "@playwright/test";
 

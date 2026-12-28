@@ -310,3 +310,12 @@ fn fixed_helpers_keep_ordinary_binds_beside_imported_scalars() {
         &["src/uses.mts"],
     );
 }
+
+#[test]
+fn shared_choice_arguments_keep_the_control_lock() {
+    assert_marked(
+        &fixture("shared-choices"),
+        ".no-mistakes.yml",
+        &["src/use.mts"],
+    );
+}

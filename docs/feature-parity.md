@@ -803,8 +803,19 @@ external hosts are rejected) and a compatible HTTP verb matching a route
 (`HEAD` matches `GET` on frameworks that auto-serve it such as Vapor; wrong
 verbs and external URLs produce no `client-call` or `http` edge)
 (Swift `Endpoint` and Dart `Uri.parse` / `http.*` literals are not merged into
-`server edges`; query them with `dependents --relationship http`). Computed,
-concatenated, and interpolated URLs stay non-edges.
+`server edges`; query them with `dependents --relationship http`). Python clients also match f-strings with a recognizable local path.
+For example, `requests.get(f"/users/{uid}/edit")` reaches a Django
+`users/<str:id>/edit` route. An opaque URL such as `f"{base}/{path}"` gives a
+`python-http-unresolved` warning. A fixed external host stays outside the graph.
+For HTTPX clients a loopback `base_url` contributes its path prefix, and an
+absolute request URL overrides that base. An interpolated port preserves
+a known host. For f-strings, an interpolated host, an unknown base on a relative request,
+or a partial segment such as `f"/v{version}/users"` produces a warning.
+An unverified receiver, such as a fixture parameter or a name with conflicting
+client bindings, warns only for URL-like f-strings. A literal on that receiver
+and a mapping key such as `f"{name}_URL"` stay quiet.
+Python plans retain package fallback when only these additional calls reach
+tests. Explicit concatenation, percent formatting and `.format()` stay non-edges.
 
 **Lockfiles.** `lockfile diff` parses npm-family lockfiles and `poetry.lock`,
 `uv.lock`, `Pipfile.lock`, `go.mod`, `Cargo.lock`, `Gemfile.lock`,
@@ -938,14 +949,17 @@ are configured domain extractors on top of it.
 | Symbols          | exports and importers     | module-level `def` / `class` and qualified references                     |
 | Tests            | `tests plan vitest`       | `tests plan python` over pytest / unittest files                          |
 | HTTP routes      | Express / Hono / Koa      | Django URLconf → view, plus configured Flask / FastAPI decorator paths |
-| HTTP clients     | `fetch` `http` edge       | `requests` / `httpx` static literals; computed URLs are non-edges         |
+| HTTP clients     | `fetch` `http` edge       | `requests` / `httpx`, sessions, Django and Flask test clients with literal or f-string paths         |
 | Queues           | BullMQ / glide-mq         | Celery `@shared_task` / `@app.task`, `.delay(` / `.apply_async(`          |
 | Lockfile         | pnpm / npm / yarn / bun   | `poetry.lock`, `uv.lock`, and `Pipfile.lock` (`lockfile diff`)            |
 
 Python plans follow literal module names in dynamic imports and mock targets.
 A change to a patched module can select tests that never import it directly.
-Computed targets produce a warning. Known mappings passed to `patch.dict`
-and calls on a custom replacement for the pytest patching fixture do not imply module lookups.
+Computed targets produce a warning. A missing child of a proven local package
+also warns for pytest patching fixture receivers and locally re-exported
+`patch` calls; direct `patch`, `patch.dict` and `import_module` calls do not
+add that missing-child warning. Known mappings passed to `patch.dict` and
+calls on a custom replacement for the pytest patching fixture do not imply module lookups.
 Django routes follow registrations through router aliases. The `path`
 converter consumes one or more segments, and a pattern such as
 `item/<int:pk>.json` requires the literal suffix. A helper that receives

@@ -23,10 +23,13 @@ fn bind(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>) -> Option<SiteArg> {
     let expr = unwrap_ts_wrappers(expr);
     match expr {
         // Either operand can be the runtime value, including a fragment.
-        Expression::LogicalExpression(logical) => Some(SiteArg::Choice(vec![
-            bind(visitor, &logical.left)?,
-            bind(visitor, &logical.right)?,
-        ])),
+        Expression::LogicalExpression(logical) => Some(SiteArg::Choice(
+            vec![
+                bind(visitor, &logical.left)?,
+                bind(visitor, &logical.right)?,
+            ]
+            .into(),
+        )),
         Expression::AwaitExpression(wait) => bind(visitor, &wait.argument),
         Expression::TemplateLiteral(_)
         | Expression::BinaryExpression(_)
@@ -46,10 +49,7 @@ fn bind(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>) -> Option<SiteArg> {
             match unwrap_ts_wrappers(&call.callee) {
                 Expression::Identifier(id) if !tags.contains(id.name.as_str()) => {
                     let (args, _) = super::classify(visitor, call)?;
-                    Some(SiteArg::ImportedCall {
-                        local: id.name.to_string(),
-                        args,
-                    })
+                    Some(SiteArg::ImportedCall((id.name.to_string(), args).into()))
                 }
                 // Keep the same fragment test as fixed helper recovery.
                 // Reject imported receivers and arguments that could forward SQL.

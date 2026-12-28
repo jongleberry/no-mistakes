@@ -15,6 +15,7 @@ mod choice;
 mod columns;
 mod expr;
 mod forms;
+mod graph;
 mod loops;
 pub(crate) mod ops;
 mod outcome;

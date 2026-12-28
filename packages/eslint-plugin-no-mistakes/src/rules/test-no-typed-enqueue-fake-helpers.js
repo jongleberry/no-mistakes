@@ -1,4 +1,5 @@
 "use strict";
+const { MOCK_APIS, mockApi, EXPECT_MODULES } = require("./test-modules");
 
 const { unwrapExpression } = require("./async-ast");
 const { isReassigned, staticImportSource } = require("./async-target-bindings");
@@ -6,12 +7,8 @@ const { requireSource } = require("./async-target-sources");
 const { literalString, memberPropertyName } = require("./logical-call");
 const { importSpecifierName } = require("./module-mock-helpers");
 
-const frameworkModules = new Map([
-  ["vi", "vitest"],
-  ["jest", "@jest/globals"],
-]);
 const mockTypeNames = new Set(["Mock", "MockedFunction"]);
-const mockTypeModules = new Set(["vitest", "@jest/globals", "jest-mock"]);
+const mockTypeModules = new Set([...EXPECT_MODULES, "jest-mock"]);
 
 function referenceBinding(identifier, sourceCode) {
   const scope = sourceCode.getScope(identifier);
@@ -92,7 +89,7 @@ function frameworkMember(member, sourceCode) {
   const source =
     requireSource(object, scopeContext(sourceCode)) ||
     (object?.type === "Identifier" ? namespaceModule(object, sourceCode) : null);
-  return frameworkModules.get(memberPropertyName(member)) === source;
+  return mockApi(source, memberPropertyName(member));
 }
 
 function memberFramework(variable, sourceCode) {
@@ -104,12 +101,9 @@ function isFrameworkReceiver(receiver, sourceCode) {
   receiver = unwrapExpression(receiver);
   if (receiver?.type === "Identifier") {
     const binding = referenceBinding(receiver, sourceCode);
-    if (!binding?.defs.length) return frameworkModules.has(receiver.name);
+    if (!binding?.defs.length) return MOCK_APIS.has(receiver.name);
     const def = importDefinition(binding);
-    if (
-      runtimeImport(def) &&
-      frameworkModules.get(importSpecifierName(def.node)) === staticImportSource(def)
-    ) {
+    if (runtimeImport(def) && mockApi(staticImportSource(def), importSpecifierName(def.node))) {
       return true;
     }
     const variable = binding?.defs.length === 1 ? binding.defs[0] : null;
@@ -121,7 +115,7 @@ function isFrameworkReceiver(receiver, sourceCode) {
     const source =
       requireSource(variable.node.init, scopeContext(sourceCode)) ||
       (init?.type === "Identifier" ? namespaceModule(init, sourceCode) : null);
-    return frameworkModules.get(patternExportName(variable.node.id, receiver.name)) === source;
+    return mockApi(source, patternExportName(variable.node.id, receiver.name));
   }
   if (receiver?.type !== "MemberExpression") return false;
   return frameworkMember(receiver, sourceCode);
@@ -148,7 +142,7 @@ function isFrameworkMockType(typeName, sourceCode) {
     return false;
   }
   const binding = referenceBinding(typeName.left, sourceCode);
-  if (!binding?.defs.length) return frameworkModules.has(typeName.left.name);
+  if (!binding?.defs.length) return MOCK_APIS.has(typeName.left.name);
   return mockTypeModules.has(namespaceModule(typeName.left, sourceCode, true));
 }
 
@@ -204,7 +198,7 @@ function resolveImportTarget(node, sourceCode) {
 }
 
 module.exports = {
-  frameworkModules,
+  frameworkModules: MOCK_APIS,
   isFrameworkMockType,
   isFrameworkReceiver,
   namespaceModule,

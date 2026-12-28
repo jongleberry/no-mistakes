@@ -1,0 +1,57 @@
+{
+  "test-no-skips": [],
+  "no-vitest-sequential": [],
+  "test-no-config-mirror-assertion": [],
+  "test-no-style-class-assertion": [],
+  "vitest-mock-test-file-naming": [
+    {
+      "column": 1,
+      "endColumn": 1,
+      "endLine": 4,
+      "file": "suite.test.ts",
+      "line": 1,
+      "message": "Tests that mock modules (vi.mock/vi.doMock) must use a .mock.test.<ext> filename. vi.fn()/vi.spyOn stubs do not count.",
+      "messageId": "needsMock",
+      "ruleId": "no-mistakes/vitest-mock-test-file-naming",
+      "severity": 2
+    }
+  ],
+  "test-no-async-to-throw": [],
+  "test-no-wall-time-assertions": [],
+  "test-no-unfailable-assertion": [],
+  "test-no-delayed-rejects": [],
+  "vitest-timeout-cap": [],
+  "module-mock-preserve-exports": [
+    {
+      "column": 1,
+      "endColumn": 39,
+      "endLine": 3,
+      "file": "suite.test.ts",
+      "line": 3,
+      "message": "Module mock factory must spread the real module to preserve exports.",
+      "messageId": "preserve",
+      "ruleId": "no-mistakes/module-mock-preserve-exports",
+      "severity": 2
+    }
+  ],
+  "module-mock-boundary": [
+    {
+      "column": 1,
+      "endColumn": 39,
+      "endLine": 3,
+      "file": "suite.test.ts",
+      "line": 3,
+      "message": "Module mock boundary does not allow mocking internal module \"./dep\".",
+      "messageId": "boundary",
+      "ruleId": "no-mistakes/module-mock-boundary",
+      "severity": 2
+    }
+  ],
+  "test-no-shared-state": [],
+  "test-no-error-message-matching": [],
+  "test-no-fixed-temp-paths": [],
+  "test-no-nullish-tolerant-assertion": [],
+  "test-no-typed-enqueue-fake": [],
+  "async-call-disposition": [],
+  "no-import-only-test-files": []
+}

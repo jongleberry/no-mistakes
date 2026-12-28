@@ -8,7 +8,11 @@ const {
   resolveVariable,
   stableConstInitializer,
 } = require("./async-target-bindings");
-const { bindingResolver, isFilesystemMock } = require("./test-no-fixed-temp-paths-bindings");
+const {
+  bindingResolver,
+  isFilesystemMock,
+  NATIVE_MOCK,
+} = require("./test-no-fixed-temp-paths-bindings");
 const { createPathResolver, normalizeFixtureDirs } = require("./test-no-config-mirror-paths");
 const {
   changesWorkingDirectory,
@@ -87,7 +91,7 @@ module.exports = rule(
       fixtureDirs,
     );
 
-    let mocksFilesystem = false;
+    let filesystemMock = null;
     let cwdMayChange = false;
     const promisifiedVars = new Set();
     const helperCandidates = [];
@@ -157,19 +161,19 @@ module.exports = rule(
         if (node.id) helperCandidates.push({ id: node.id, fn: node });
       },
       CallExpression(node) {
-        if (mocksFilesystem) return;
+        if (filesystemMock && filesystemMock !== NATIVE_MOCK) return;
         const binding = resolve(node.callee);
         if (isFilesystemMock(node, binding, MOCK_EXTRA_MODULES)) {
-          mocksFilesystem = true;
+          filesystemMock = binding;
           return;
         }
-        calls.push(node);
+        if (!filesystemMock) calls.push(node);
         if (!cwdMayChange) cwdMayChange = changesWorkingDirectory(node, binding, context);
         const classified = classifyExpectCall(node, context);
         if (classified) expectMap.set(classified.expectCall, classified);
       },
       "Program:exit"() {
-        if (mocksFilesystem) return;
+        if (filesystemMock && filesystemMock !== NATIVE_MOCK) return;
         collectExemptions();
         const sources = collectSources({
           calls,

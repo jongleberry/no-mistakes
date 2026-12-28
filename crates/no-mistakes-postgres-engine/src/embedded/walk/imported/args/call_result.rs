@@ -33,8 +33,5 @@ pub(super) fn value(visitor: &ScopeVisitor<'_>, call: &CallExpression<'_>) -> Op
         }
         _ => vec![SiteArg::Hidden; call.arguments.len()],
     };
-    Some(SiteArg::ImportedCall {
-        local: local.to_string(),
-        args,
-    })
+    Some(SiteArg::ImportedCall((local.to_string(), args).into()))
 }

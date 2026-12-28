@@ -17,10 +17,10 @@ fn object(open: bool, entries: &[(&str, SiteArg)]) -> SiteArg {
 
 #[test]
 fn present_finds_a_choice_nested_in_containers() {
-    let choice = SiteArg::Choice(vec![SiteArg::Bool(true), SiteArg::Bool(false)]);
+    let choice = SiteArg::Choice(vec![SiteArg::Bool(true), SiteArg::Bool(false)].into());
     assert!(!present(&[SiteArg::Scalar]));
     assert!(present(std::slice::from_ref(&choice)));
-    assert!(present(&[SiteArg::Array(vec![choice.clone()])]));
+    assert!(present(&[SiteArg::Array(vec![choice.clone()].into())]));
     assert!(present(&[object(false, &[("value", choice.clone())])]));
     assert!(present(&[object(true, &[("value", choice)])]));
 }
@@ -29,12 +29,15 @@ fn present_finds_a_choice_nested_in_containers() {
 fn expansion_flattens_and_deduplicates_nested_choices() {
     let yes = SiteArg::Bool(true);
     let no = SiteArg::Bool(false);
-    let arg = SiteArg::Choice(vec![
-        yes.clone(),
-        yes.clone(),
-        SiteArg::Choice(vec![no.clone(), yes.clone()]),
-    ]);
-    assert_eq!(width(&arg), 4);
+    let arg = SiteArg::Choice(
+        vec![
+            yes.clone(),
+            yes.clone(),
+            SiteArg::Choice(vec![no.clone(), yes.clone()].into()),
+        ]
+        .into(),
+    );
+    assert_eq!(width(&arg, &mut Default::default()), 4);
     assert_eq!(expand_args(&[arg]), Some(vec![vec![yes], vec![no]]));
 }
 
@@ -47,14 +50,17 @@ fn object_and_array_choices_expand_to_their_combinations() {
     let arg = object(
         false,
         &[
-            ("flag", SiteArg::Choice(vec![yes.clone(), no.clone()])),
+            (
+                "flag",
+                SiteArg::Choice(vec![yes.clone(), no.clone()].into()),
+            ),
             (
                 "items",
-                SiteArg::Array(vec![SiteArg::Choice(vec![one.clone(), two.clone()])]),
+                SiteArg::Array(vec![SiteArg::Choice(vec![one.clone(), two.clone()].into())].into()),
             ),
         ],
     );
-    assert_eq!(width(&arg), 4);
+    assert_eq!(width(&arg, &mut Default::default()), 4);
     let expanded = expand_args(&[arg]).unwrap();
     assert_eq!(expanded.len(), 4, "{expanded:?}");
     for flag in [yes, no] {
@@ -63,7 +69,7 @@ fn object_and_array_choices_expand_to_their_combinations() {
                 false,
                 &[
                     ("flag", flag.clone()),
-                    ("items", SiteArg::Array(vec![item])),
+                    ("items", SiteArg::Array(vec![item].into())),
                 ],
             );
             assert!(expanded.contains(&vec![expected]), "{expanded:?}");
@@ -77,7 +83,10 @@ fn open_objects_expand_their_known_properties() {
     let no = SiteArg::Bool(false);
     let arg = object(
         true,
-        &[("flag", SiteArg::Choice(vec![yes.clone(), no.clone()]))],
+        &[(
+            "flag",
+            SiteArg::Choice(vec![yes.clone(), no.clone()].into()),
+        )],
     );
     assert_eq!(
         expand_args(&[arg]),
@@ -90,7 +99,7 @@ fn open_objects_expand_their_known_properties() {
 
 #[test]
 fn expansion_stops_before_multiplying_past_the_forms_limit() {
-    let choice = SiteArg::Choice(vec![SiteArg::Bool(true), SiteArg::Bool(false)]);
+    let choice = SiteArg::Choice(vec![SiteArg::Bool(true), SiteArg::Bool(false)].into());
     let args = vec![choice; 5];
     assert_eq!(expand_args(&args), None);
 }

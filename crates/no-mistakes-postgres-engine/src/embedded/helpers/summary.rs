@@ -52,20 +52,22 @@ impl From<String> for LiteralArg {
 }
 
 /// One argument of an imported-helper call, as far as the walk can tell.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+/// Share immutable children so copying a holder costs one reference per
+/// edge, even when many paths lead to the same fragment.
+#[derive(Debug, Clone, Eq)]
 pub enum SiteArg {
     Literal(LiteralArg),
     Bool(bool),
     Null,
     Undefined,
     /// An object literal whose properties are all values the walk can classify.
-    Object(Vec<(String, SiteArg)>),
+    Object(std::sync::Arc<[(String, SiteArg)]>),
     /// An object that holds a fragment or a [`Self::Hidden`], and has other
     /// properties that are not known. Any other object with unknown properties is
     /// a [`Self::Scalar`].
-    OpenObject(Vec<(String, SiteArg)>),
+    OpenObject(std::sync::Arc<[(String, SiteArg)]>),
     /// An array literal whose elements are all classifiable values.
-    Array(Vec<SiteArg>),
+    Array(std::sync::Arc<[SiteArg]>),
     /// An identifier or number. It never contributes SQL text.
     Scalar,
     /// Scalar data that can cross the helper boundary, including literal
@@ -79,14 +81,11 @@ pub enum SiteArg {
     Imported(String),
     /// A call of an imported function. The completion reads the export's
     /// return before trusting the result as a scalar or a fragment.
-    ImportedCall {
-        local: String,
-        args: Vec<SiteArg>,
-    },
+    ImportedCall(std::sync::Arc<(String, Vec<SiteArg>)>),
     /// Call-site value proven not to be or hold a builder.
     Plain,
     /// One of these values, each the result of a conditional arm the walk read.
-    Choice(Vec<SiteArg>),
+    Choice(std::sync::Arc<[SiteArg]>),
     /// A value that is not known and may be a builder of the helper that makes
     /// the call, or hold one. The callee may carry it around, but has no text.
     Hidden,

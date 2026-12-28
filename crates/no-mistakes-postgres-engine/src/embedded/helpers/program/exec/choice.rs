@@ -1,6 +1,7 @@
 //! Bounded expansion of conditional call-site values.
 
 use super::{run_with_lists, Callees, Outcome, MAX_EMBEDDED_SQL_VARIANTS};
+use crate::embedded::helpers::dag::{Container, Memo};
 use crate::embedded::helpers::program::{Lists, Program};
 use crate::embedded::helpers::SiteArg;
 use std::path::Path as FsPath;
@@ -34,15 +35,17 @@ pub(super) fn run<'a>(
 }
 
 fn expand_args(args: &[SiteArg]) -> Option<Vec<Vec<SiteArg>>> {
-    let count = args
-        .iter()
-        .fold(1usize, |count, arg| count.saturating_mul(width(arg)));
+    let mut widths = Memo::default();
+    let count = args.iter().fold(1usize, |count, arg| {
+        count.saturating_mul(width(arg, &mut widths))
+    });
     if crate::embedded::forms_limit::over(count, MAX_EMBEDDED_SQL_VARIANTS) {
         return None;
     }
+    let mut seen = Memo::default();
     let mut out = vec![Vec::new()];
     for arg in args {
-        let choices = expand_arg(arg);
+        let choices = expand_arg(arg, &mut seen);
         let mut next = Vec::new();
         for prefix in &out {
             for choice in &choices {
@@ -58,29 +61,29 @@ fn expand_args(args: &[SiteArg]) -> Option<Vec<Vec<SiteArg>>> {
     Some(out)
 }
 
-fn width(arg: &SiteArg) -> usize {
-    match arg {
-        SiteArg::Choice(options) => options
-            .iter()
-            .fold(0usize, |count, option| count.saturating_add(width(option))),
-        SiteArg::Array(items) => items
-            .iter()
-            .fold(1usize, |count, item| count.saturating_mul(width(item))),
+fn width(arg: &SiteArg, seen: &mut Memo<usize>) -> usize {
+    arg.memo(seen, |seen| match arg {
+        SiteArg::Choice(options) => options.iter().fold(0usize, |count, option| {
+            count.saturating_add(width(option, seen))
+        }),
+        SiteArg::Array(items) => items.iter().fold(1usize, |count, item| {
+            count.saturating_mul(width(item, seen))
+        }),
         SiteArg::Object(props) | SiteArg::OpenObject(props) => {
             props.iter().fold(1usize, |count, (_, value)| {
-                count.saturating_mul(width(value))
+                count.saturating_mul(width(value, seen))
             })
         }
         _ => 1,
-    }
+    })
 }
 
-fn expand_arg(arg: &SiteArg) -> Vec<SiteArg> {
-    match arg {
+fn expand_arg(arg: &SiteArg, seen: &mut Memo<Vec<SiteArg>>) -> Vec<SiteArg> {
+    arg.memo(seen, |seen| match arg {
         SiteArg::Choice(options) => {
             let mut out = Vec::new();
-            for option in options {
-                for expanded in expand_arg(option) {
+            for option in options.iter() {
+                for expanded in expand_arg(option, seen) {
                     if !out.contains(&expanded) {
                         out.push(expanded);
                     }
@@ -88,26 +91,29 @@ fn expand_arg(arg: &SiteArg) -> Vec<SiteArg> {
             }
             out
         }
-        SiteArg::Object(props) => expand_props(props)
+        SiteArg::Object(props) => expand_props(props, seen)
             .into_iter()
-            .map(SiteArg::Object)
+            .map(|items| SiteArg::Object(items.into()))
             .collect(),
-        SiteArg::OpenObject(props) => expand_props(props)
+        SiteArg::OpenObject(props) => expand_props(props, seen)
             .into_iter()
-            .map(SiteArg::OpenObject)
+            .map(|items| SiteArg::OpenObject(items.into()))
             .collect(),
-        SiteArg::Array(items) => expand_items(items)
+        SiteArg::Array(items) => expand_items(items, seen)
             .into_iter()
-            .map(SiteArg::Array)
+            .map(|items| SiteArg::Array(items.into()))
             .collect(),
         _ => vec![arg.clone()],
-    }
+    })
 }
 
-fn expand_props(props: &[(String, SiteArg)]) -> Vec<Vec<(String, SiteArg)>> {
+fn expand_props(
+    props: &[(String, SiteArg)],
+    seen: &mut Memo<Vec<SiteArg>>,
+) -> Vec<Vec<(String, SiteArg)>> {
     let choices = props
         .iter()
-        .map(|(key, value)| (key.clone(), expand_arg(value)))
+        .map(|(key, value)| (key.clone(), expand_arg(value, seen)))
         .collect::<Vec<_>>();
     let mut out = vec![Vec::new()];
     for (key, values) in choices {
@@ -124,8 +130,11 @@ fn expand_props(props: &[(String, SiteArg)]) -> Vec<Vec<(String, SiteArg)>> {
     out
 }
 
-fn expand_items(items: &[SiteArg]) -> Vec<Vec<SiteArg>> {
-    let choices = items.iter().map(expand_arg).collect::<Vec<_>>();
+fn expand_items(items: &[SiteArg], seen: &mut Memo<Vec<SiteArg>>) -> Vec<Vec<SiteArg>> {
+    let choices = items
+        .iter()
+        .map(|item| expand_arg(item, seen))
+        .collect::<Vec<_>>();
     let mut out = vec![Vec::new()];
     for values in choices {
         let mut next = Vec::new();

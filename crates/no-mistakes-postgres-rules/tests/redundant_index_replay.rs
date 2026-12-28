@@ -295,3 +295,34 @@ fn pair_decisions_agree_with_replayed_catalog_in_both_orders() {
         }
     }
 }
+
+#[test]
+fn expression_ordering_agrees_with_replayed_catalog() {
+    use no_mistakes_postgres_engine::SchemaCatalog;
+    use no_mistakes_postgres_sql::SchemaState;
+    use redundant_index::catalog;
+    let (root, facts) = load_scenario_dir("expression-ordering");
+    let refs: Vec<_> = facts.iter().collect();
+    let opts = Options::default();
+    let sql = redundant_index::evaluate(&root, &refs, &FsSources, &opts, false);
+    let state = SchemaState::from_migration_files(&refs);
+    let schema = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
+    let diagnostics = catalog::scan(&schema, true).unwrap();
+    let snapshot = catalog::findings("schema.json", &diagnostics, &opts);
+    for found in [sql, snapshot] {
+        assert_eq!(found.len(), 3, "{found:#?}");
+        for name in [
+            "matching.matching_a",
+            "matching.matching_z",
+            "backward.backward_z",
+        ] {
+            assert!(
+                found
+                    .iter()
+                    .any(|finding| finding.target.as_deref() == Some("unanalyzable")
+                        && finding.message.starts_with(name)),
+                "{found:#?}"
+            );
+        }
+    }
+}

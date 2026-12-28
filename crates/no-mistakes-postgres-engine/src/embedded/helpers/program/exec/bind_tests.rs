@@ -44,7 +44,7 @@ fn a_choice_runs_each_arm_and_fails_when_one_cannot() {
     let outcomes = exec_as(
         &p,
         "appended",
-        &[SiteArg::Choice(vec![share.clone(), limit])],
+        &[SiteArg::Choice(vec![share.clone(), limit].into())],
         true,
     );
     assert_eq!(
@@ -55,7 +55,7 @@ fn a_choice_runs_each_arm_and_fails_when_one_cannot() {
         ])
     );
     let unknown = object(&[("id", SiteArg::Scalar), ("tail", SiteArg::Scalar)]);
-    let mixed = [SiteArg::Choice(vec![share, unknown])];
+    let mixed = [SiteArg::Choice(vec![share, unknown].into())];
     assert_eq!(exec_as(&p, "appended", &mixed, true), None);
     fails(&p, "appended", &mixed);
 }
@@ -79,7 +79,7 @@ fn only_an_object_can_be_destructured() {
         SiteArg::Null,
         lit("x"),
         fragment("x"),
-        SiteArg::Array(vec![]),
+        SiteArg::Array(vec![].into()),
     ] {
         fails(&p, "defaulted", &[value]);
     }

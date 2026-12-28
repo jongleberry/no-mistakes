@@ -27,7 +27,7 @@ pub(super) fn value(
         return Some(then);
     }
     if carries_sql(&then) || carries_sql(&otherwise) {
-        return Some(SiteArg::Choice(vec![then, otherwise]));
+        return Some(SiteArg::Choice(vec![then, otherwise].into()));
     }
     Some(super::holder_arms::merge_arms(then, otherwise))
 }

@@ -2,6 +2,8 @@
 
 ## Why
 
+For Bun assertions, a neighboring Vitest or Jest setup file cannot establish that a DOM matcher is available. The query fix relies on the current file or an explicit setting.
+
 An assertion that passes for every possible input gives false confidence: it
 cannot detect a defect in the code under test. Common shapes include checking
 `toBeDefined()` on a value whose TypeScript type excludes `undefined` (such as
@@ -12,6 +14,10 @@ Playwright `Locator` without asserting on it, or guarding a `!.` / `?.`
 dereference with an extra `toBeDefined()`.
 
 This rule is opt-in and disabled by default in both presets.
+
+An assertion such as `expect(screen.getByText("ready")).toBeDefined()` is equally
+redundant with `expect` from `bun:test`. The query already throws when the element is
+absent.
 
 ## Codes and severity
 

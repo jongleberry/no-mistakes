@@ -4,6 +4,7 @@ use super::super::{silent, Expr, Field, Program};
 use super::ops::member;
 use super::val::{empty_sql, Obj, Path, Text, Val};
 use super::Machine;
+use crate::embedded::helpers::dag::{Container, Memo};
 use crate::embedded::helpers::SiteArg;
 
 /// Every name the parameters bind.
@@ -42,7 +43,7 @@ impl Machine<'_> {
                 }
                 Some(arg) => {
                     let first = path.heap.len();
-                    let value = arg_value(arg, &mut path);
+                    let value = arg_value(arg, &mut path, &mut Memo::default());
                     builders.extend((first..path.heap.len()).map(|slot| (index, slot)));
                     self.skip_default(param.default.as_ref(), &value)?;
                     value
@@ -117,54 +118,59 @@ fn proven_data(value: Val, scalar: bool, array: bool) -> Val {
 /// in one, as in an object with unknown properties, is then lost unless the
 /// helper is silent.
 pub(super) fn primitive(arg: &SiteArg) -> bool {
-    match arg {
-        SiteArg::Literal(_)
-        | SiteArg::Bool(_)
-        | SiteArg::Null
-        | SiteArg::Undefined
-        | SiteArg::Scalar
-        | SiteArg::ProvenScalar
-        | SiteArg::Imported(_)
-        | SiteArg::Plain
-        | SiteArg::Hidden
-        | SiteArg::OpenObject(_) => true,
-        // An array or choice of primitives hides no builder either.
-        SiteArg::Array(items) | SiteArg::Choice(items) => items.iter().all(primitive),
-        _ => false,
+    fn check(arg: &SiteArg, seen: &mut Memo<bool>) -> bool {
+        arg.memo(seen, |seen| match arg {
+            SiteArg::Choice(items) | SiteArg::Array(items) => {
+                items.iter().all(|item| check(item, seen))
+            }
+            SiteArg::Spread
+            | SiteArg::ImportedCall(_)
+            | SiteArg::Object(_)
+            | SiteArg::Builder
+            | SiteArg::Fragment(_) => false,
+            _ => true,
+        })
     }
+    check(arg, &mut Memo::default())
 }
 
-fn arg_value(arg: &SiteArg, path: &mut Path) -> Val {
-    let mut object = |props: &[(String, SiteArg)], open| {
-        Val::Obj(Obj {
-            props: props
-                .iter()
-                .map(|(key, value)| (key.clone(), arg_value(value, path)))
-                .collect(),
-            open,
-        })
-    };
-    match arg {
-        SiteArg::Literal(literal) => Val::Str(Text {
-            value: literal.text.clone(),
-            prov: None,
-        }),
-        SiteArg::Bool(value) => Val::Bool(*value),
-        SiteArg::Null => Val::Null,
-        SiteArg::Undefined => Val::Undef,
-        SiteArg::Object(props) => object(props, false),
-        SiteArg::OpenObject(props) => object(props, true),
-        SiteArg::Array(items) => Val::Arr(items.iter().map(|item| arg_value(item, path)).collect()),
-        SiteArg::Fragment(fragment) => path.lend((*fragment.0).clone()),
-        // Choices expand before binding; one that reaches here has no single
-        // value, so it stays hidden rather than picking an arm.
-        SiteArg::Choice(_) | SiteArg::Hidden | SiteArg::Spread | SiteArg::ImportedCall { .. } => {
-            Val::Hidden(vec![path.hidden_slot()])
+fn arg_value(arg: &SiteArg, path: &mut Path, seen: &mut Memo<Val>) -> Val {
+    arg.memo(seen, |seen| {
+        let mut object = |props: &[(String, SiteArg)], open| {
+            Val::Obj(Obj {
+                props: props
+                    .iter()
+                    .map(|(key, value)| (key.clone(), arg_value(value, path, seen)))
+                    .collect::<Vec<_>>()
+                    .into(),
+                open,
+            })
+        };
+        match arg {
+            SiteArg::Literal(literal) => Val::Str(Text {
+                value: literal.text.clone(),
+                prov: None,
+            }),
+            SiteArg::Bool(value) => Val::Bool(*value),
+            SiteArg::Null => Val::Null,
+            SiteArg::Undefined => Val::Undef,
+            SiteArg::Object(props) => object(props, false),
+            SiteArg::OpenObject(props) => object(props, true),
+            SiteArg::Array(items) => Val::Arr(
+                items
+                    .iter()
+                    .map(|item| arg_value(item, path, seen))
+                    .collect(),
+            ),
+            SiteArg::Fragment(fragment) => path.lend((*fragment.0).clone()),
+            SiteArg::Choice(_) | SiteArg::Spread | SiteArg::ImportedCall(_) | SiteArg::Hidden => {
+                Val::Hidden(vec![path.hidden_slot()])
+            }
+            SiteArg::ProvenScalar => Val::Scalar,
+            SiteArg::Plain => Val::Plain,
+            SiteArg::Scalar | SiteArg::Imported(_) | SiteArg::Builder => Val::Unknown,
         }
-        SiteArg::Plain => Val::Plain,
-        SiteArg::ProvenScalar => Val::Scalar,
-        SiteArg::Scalar | SiteArg::Imported(_) | SiteArg::Builder => Val::Unknown,
-    }
+    })
 }
 
 #[cfg(test)]

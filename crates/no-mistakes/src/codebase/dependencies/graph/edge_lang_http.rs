@@ -4,6 +4,7 @@ fn collect_lang_http_client_edges(
     inputs: &GraphEdgeBuildInputs<'_>,
     ts_facts: Option<&dyn TsFactLookup>,
     session: &crate::codebase::analysis_session::AnalysisSession,
+    supplemental: &mut Vec<Edge>,
 ) -> Vec<Edge> {
     let Some(options) = inputs.config_options else {
         return Vec::new();
@@ -52,57 +53,21 @@ fn collect_lang_http_client_edges(
         options.project_route_globset.is_some(),
         &mut files,
     );
-    let mut edges = http_edges_for_client_files(&files, &inputs.interner, |path| {
+    let extra = facts.iter().flat_map(|facts| &facts.python.python_clients);
+    let mut edges = match_http_clients(&files, &inputs.interner, |path| {
         route_file_allowed(inputs.root, path, options)
-    });
+    }, extra, supplemental);
     edges.extend(collect_cross_language_http_edges(
         inputs, ts_facts, &files, options, session,
     ));
     edges.sort();
     edges.dedup();
+    // If a literal already reached this route, the edge still proves impact.
+    supplemental.retain(|edge| edges.binary_search(edge).is_err());
     edges
 }
 
-fn extend_dotnet_http_client_files<'a>(
-    facts: Option<&'a crate::codebase::dotnet::DotnetFactMap>,
-    files: &mut Vec<HttpClientFile<'a>>,
-) {
-    files.extend(
-        facts
-            .into_iter()
-            .flat_map(|facts| facts.files.values())
-            .map(|file| HttpClientFile {
-                path: file.path.as_path(),
-                calls: &file.http_calls,
-                call_facts: &file.http_call_facts,
-                routes: &file.route_handlers,
-                route_facts: &file.routes,
-            }),
-    );
-}
-
-fn extend_swift_http_client_files<'a>(
-    facts: Option<&'a crate::codebase::swift::SwiftFactMap>,
-    allow_swift_routes: bool,
-    files: &mut Vec<HttpClientFile<'a>>,
-) {
-    files.extend(
-        facts
-            .into_iter()
-            .flat_map(|facts| facts.files.values())
-            .map(|file| HttpClientFile {
-                path: file.path.as_path(),
-                calls: &[],
-                call_facts: &file.http_call_facts,
-                routes: &[],
-                route_facts: if allow_swift_routes {
-                    &file.routes
-                } else {
-                    &[]
-                },
-            }),
-    );
-}
+include!("edge_lang_http_files.rs");
 
 struct HttpClientFile<'a> {
     path: &'a Path,
@@ -112,10 +77,12 @@ struct HttpClientFile<'a> {
     route_facts: &'a [crate::codebase::lang_frontends::NativeRouteFact],
 }
 
-fn http_edges_for_client_files(
+fn match_http_clients<'a>(
     files: &[HttpClientFile<'_>],
     interner: &PathInterner,
     route_allowed: impl Fn(&Path) -> bool,
+    extra: impl Iterator<Item = (&'a PathBuf, &'a Vec<String>)>,
+    supplemental: &mut Vec<Edge>,
 ) -> Vec<Edge> {
     use crate::codebase::lang_frontends::{methods_compatible, normalize_route_pattern};
     use crate::codebase::ts_routes::matcher;
@@ -124,7 +91,8 @@ fn http_edges_for_client_files(
         .iter()
         .filter(|file| !file.calls.is_empty() || !file.call_facts.is_empty())
         .peekable();
-    if callers.peek().is_none() {
+    let mut extra = extra.peekable();
+    if callers.peek().is_none() && extra.peek().is_none() {
         return Vec::new();
     }
     let routes: Vec<(&Path, &str, String, bool)> = files
@@ -153,6 +121,20 @@ fn http_edges_for_client_files(
         return Vec::new();
     }
     let mut edges = Vec::new();
+    let untyped = |path: &Path, calls: &[String], output: &mut Vec<Edge>| {
+        for call in calls {
+            for (route_file, _, pattern, _) in &routes {
+                if *route_file != path && matcher::matches(call, pattern) {
+                    output.push((NodeId::file_in(interner, path), NodeId::file_in(interner, route_file), EdgeKind::HttpCall));
+                }
+            }
+        }
+    };
+    for (path, calls) in extra {
+        untyped(path, calls, supplemental);
+    }
+    supplemental.sort();
+    supplemental.dedup();
     for caller in callers {
         if !caller.call_facts.is_empty() {
             for call in caller.call_facts {
@@ -170,17 +152,7 @@ fn http_edges_for_client_files(
                 }
             }
         } else {
-            for call in caller.calls {
-                for (route_file, _route_method, pattern, _) in &routes {
-                    if *route_file != caller.path && matcher::matches(call, pattern) {
-                        edges.push((
-                            NodeId::file_in(interner, caller.path),
-                            NodeId::file_in(interner, route_file),
-                            EdgeKind::HttpCall,
-                        ));
-                    }
-                }
-            }
+            untyped(caller.path, caller.calls, &mut edges);
         }
     }
     edges.sort();

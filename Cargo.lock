@@ -2231,6 +2231,7 @@ dependencies = [
  "oxc_ast",
  "oxc_ast_visit",
  "oxc_semantic",
+ "oxc_span",
  "proc-macro2",
  "regex",
  "rustc-hash",

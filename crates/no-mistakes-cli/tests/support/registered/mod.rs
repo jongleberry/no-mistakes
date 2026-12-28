@@ -22,6 +22,7 @@ mod topology;
 mod tsconfig_gate_coverage;
 mod unknown_key_tests;
 mod validation;
+mod vitest_ci_path_coverage;
 mod vitest_project_mapping;
 mod vitest_project_policy;
 mod workflow_topology_policy;

@@ -1,6 +1,17 @@
+mod arrays;
+mod extract;
+mod spreads;
+mod validate;
+
+pub use crate::ids::VITEST_DEFAULT_EXCLUDES as RULE_ID;
+pub use extract::collect_prepared;
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use rustc_hash::{FxHashMap, FxHashSet};
 use serde::Deserialize;
+pub use spreads::has_candidate_exports;
 use std::path::PathBuf;
+pub use validate::{collect_option_errors, invalid};
 
 const DEFAULT_GLOBS: [&str; 2] = ["**/node_modules/**", "**/.git/**"];
 
@@ -41,4 +52,71 @@ pub struct ExcludeArray {
     pub imports: Vec<SpreadImport>,
     pub unknown: bool,
     pub var_spread: bool,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum CheckMode {
+    DefaultExport,
+    TestLiterals,
+}
+
+pub fn only_var_unknown(
+    array: &ExcludeArray,
+    imports: Option<&FxHashMap<SpreadImport, FxHashSet<String>>>,
+) -> bool {
+    array.var_spread
+        && !array.unknown
+        && array
+            .imports
+            .iter()
+            .all(|import| imports.is_some_and(|imports| imports.contains_key(import)))
+}
+
+pub fn finding_for(
+    array: &ExcludeArray,
+    required_globs: &[String],
+    custom_message: Option<&str>,
+    file: &str,
+    imports: Option<&FxHashMap<SpreadImport, FxHashSet<String>>>,
+) -> Option<RuleFinding> {
+    if array.spreads_config_defaults {
+        return None;
+    }
+    let lookup = |import: &SpreadImport| imports.and_then(|imports| imports.get(import));
+    let missing: Vec<_> = required_globs
+        .iter()
+        .filter(|glob| {
+            !array.globs.contains(glob.as_str())
+                && !array
+                    .imports
+                    .iter()
+                    .filter_map(lookup)
+                    .any(|globs| globs.contains(glob.as_str()))
+        })
+        .map(String::as_str)
+        .collect();
+    if missing.is_empty() {
+        return None;
+    }
+    let unknown = array.unknown
+        || array.var_spread
+        || array.imports.iter().any(|import| lookup(import).is_none());
+    let message = if unknown {
+        "test.exclude contains an unanalyzable spread or entry. Use a literal string array or a statically known const array for each spread.".into()
+    } else {
+        format!(
+            "Add {} to test.exclude. Setting test.exclude replaces Vitest's default exclusions.",
+            missing.join(", ")
+        )
+    };
+    Some(RuleFinding {
+        causes: Vec::new(),
+        uncovered_lines: Vec::new(),
+        rule: RULE_ID.into(),
+        file: file.to_owned(),
+        line: array.line,
+        message: with_message(custom_message, message),
+        import: None,
+        target: unknown.then(|| "unanalyzable".into()),
+    })
 }

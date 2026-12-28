@@ -1,8 +1,8 @@
-use super::scan::{
+use super::*;
+use super::{
     check_with_files_from_snapshot_and_catalog,
     check_with_files_from_snapshot_catalog_sources_and_workflows, scan as scan_inputs, ScanInputs,
 };
-use super::*;
 use crate::config::v2::schema::NoMistakesConfig;
 use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -15,7 +15,7 @@ fn scan_with_catalog(
     config: &NoMistakesConfig,
     inputs: (&Options, &[PathBuf], &[PathBuf]),
     snapshot: &crate::codebase::ts_source::VisiblePathSnapshot,
-    catalog: Option<&super::super::PreparedVitestProjectCatalog>,
+    catalog: Option<&crate::codebase::rules::PreparedVitestProjectCatalog>,
 ) -> Result<Vec<RuleFinding>> {
     let sources = snapshot.source_store_for(root);
     scan_inputs(ScanInputs {
@@ -43,8 +43,8 @@ fn scan(
 ) -> Result<Vec<RuleFinding>> {
     scan_with_catalog(root, config, (opts, files, all_files), snapshot, None)
 }
-use no_mistakes_rules_testing::vitest_ci_path_coverage::CoverageSource;
 use crate::config::v2::load_v2_config;
+use no_mistakes_rules_testing::vitest_ci_path_coverage::CoverageSource;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -113,8 +113,12 @@ fn prepared_vitest_catalog_matches_standalone_coverage_loading() {
         crate::codebase::ts_resolver::resolve_tsconfig_from_visible(None, &root, &visible).unwrap();
     let tsconfig_catalog =
         crate::codebase::ts_resolver::TsConfigCatalog::forced(&root, tsconfig, None);
-    let catalog =
-        super::super::prepare_vitest_project_catalog(&root, &config, &snapshot, &tsconfig_catalog);
+    let catalog = crate::codebase::rules::prepare_vitest_project_catalog(
+        &root,
+        &config,
+        &snapshot,
+        &tsconfig_catalog,
+    );
 
     let standalone = check_with_files(&root, &config, &files).unwrap();
     let prepared = check_with_files_from_snapshot_and_catalog(

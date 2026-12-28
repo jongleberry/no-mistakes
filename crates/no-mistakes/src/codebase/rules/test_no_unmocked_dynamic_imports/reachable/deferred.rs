@@ -106,18 +106,18 @@ impl reachable::Host for Adapter<'_> {
     }
     fn evaluate(&self, file: &Path, import: ast::DynamicImport, result: &mut Self::Report) {
         let ctx = &self.ctx;
-        if import.deferred
+        let unknown = import.deferred
             && self.delayed.track_loaders
             && self
                 .delayed
                 .by_loader
                 .get(file)
-                .is_none_or(|loader| !loader.invoked)
-        {
+                .is_none_or(|loader| !loader.invoked);
+        if unknown && super::unused::proven(ctx, file, import.offset) {
             return;
         }
         let mut local_findings = Vec::new();
-        let coverage = if import.deferred {
+        let coverage = if import.deferred && !unknown {
             match self.delayed.by_loader.get(file) {
                 Some(loader) => loader.coverage.as_ref(),
                 None => self.delayed.common.as_ref(),

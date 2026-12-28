@@ -128,7 +128,7 @@ fn exported_loader(
     name: &str,
     seen: &mut HashSet<(PathBuf, String)>,
 ) -> Vec<ResolvedLoader> {
-    if name == "*" || !seen.insert((file.to_path_buf(), name.to_string())) {
+    if !seen.insert((file.to_path_buf(), name.to_string())) {
         return vec![unresolved(file)];
     }
     let Some(facts) = shared.ts.get(file) else {
@@ -140,7 +140,7 @@ fn exported_loader(
     for export in facts
         .exported_bindings
         .iter()
-        .filter(|export| export.exported == name)
+        .filter(|export| name == "*" || export.exported == name)
     {
         exact = true;
         if let Some(specifier) = &export.specifier {
@@ -164,7 +164,7 @@ fn exported_loader(
             local: Some(export.local.clone()),
         });
     }
-    if !exact {
+    if !exact || name == "*" {
         for specifier in &facts.star_reexport_specifiers {
             if let Some(target) = graph.resolved_import_file(file, specifier) {
                 resolved.extend(exported_loader(graph, shared, target, name, seen));

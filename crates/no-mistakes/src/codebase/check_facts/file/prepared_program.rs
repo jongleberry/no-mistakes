@@ -193,7 +193,7 @@ pub(super) fn collect<'a>(
 }
 
 fn needs_import_semantics(source: &str) -> bool {
-    (source.contains("import") && source.contains('('))
+    source.contains("import")
         || ["bun:test", "mock", "Mock", "\\u"]
             .iter()
             .any(|name| source.contains(name))

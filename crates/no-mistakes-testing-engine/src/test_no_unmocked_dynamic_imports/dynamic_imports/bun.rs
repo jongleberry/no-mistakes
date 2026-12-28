@@ -10,6 +10,8 @@ use std::ops::Range;
 #[derive(Clone, Default)]
 pub struct Bun {
     pub imported: bool,
+    pub isolated_exports: std::collections::BTreeMap<u32, String>,
+    pub discarded: std::collections::HashSet<String>,
     pub unread: Vec<usize>,
     pub registrations: Vec<Registration>,
     pub uses: std::collections::BTreeMap<String, Vec<(u32, u32)>>,

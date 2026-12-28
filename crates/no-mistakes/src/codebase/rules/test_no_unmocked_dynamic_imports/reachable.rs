@@ -13,6 +13,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 mod deferred;
+mod unused;
 mod named_roots;
 pub(super) use named_roots::named_roots;
 #[cfg(test)]

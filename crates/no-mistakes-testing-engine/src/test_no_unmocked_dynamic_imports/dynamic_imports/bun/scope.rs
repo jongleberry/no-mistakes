@@ -28,8 +28,13 @@ impl Bun {
                 ));
             }
         }
-        for node in semantic.nodes().iter() {
+        let nodes = semantic.nodes();
+        let scopes = semantic.scoping();
+        for node in nodes.iter() {
             if let AstKind::ImportExpression(import) = node.kind() {
+                if let Some(name) = super::references::isolated_export(semantic, node.id()) {
+                    self.isolated_exports.insert(import.span.start, name);
+                }
                 let starts = sites(semantic, node.id(), import.span.start);
                 if starts.iter().any(|s| s.scope.is_none()) {
                     self.eager.insert(import.span.start);
@@ -48,8 +53,6 @@ impl Bun {
         let record_uses = self.imported;
         // A sibling test that never references this loader cannot exercise it.
         // Preserve every use, including uses via different named bindings.
-        let nodes = semantic.nodes();
-        let scopes = semantic.scoping();
         for id in scopes.symbol_ids() {
             let decl = scopes.symbol_declaration(id);
             let AstKind::ImportDeclaration(import) = nodes.parent_kind(decl) else {
@@ -70,6 +73,11 @@ impl Bun {
                 _ => continue,
             };
             let specifier = no_mistakes_ts_facts::ast::js_literal(&import.source).into_owned();
+            if scopes.get_resolved_references(id).all(|r| {
+                matches!(nodes.parent_kind(r.node_id()), AstKind::UnaryExpression(u) if u.operator.is_void())
+            }) {
+                self.discarded.insert(scopes.symbol_name(id).to_string());
+            }
             for reference in scopes.get_resolved_references(id) {
                 let start = nodes.get_node(reference.node_id()).span().start;
                 let called = call_reference(semantic, reference.node_id(), namespace);

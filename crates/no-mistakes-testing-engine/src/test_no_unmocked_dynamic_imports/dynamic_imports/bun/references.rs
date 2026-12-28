@@ -55,3 +55,28 @@ pub(super) fn escape_reference(semantic: &Semantic<'_>, id: NodeId, namespace: b
     }
     false
 }
+
+// A direct export with no local readers can only be invoked by importers.
+pub(super) fn isolated_export(semantic: &Semantic<'_>, id: NodeId) -> Option<String> {
+    let mut parents = semantic.nodes().ancestors(id);
+    let arrow = parents.find(|p| {
+        matches!(
+            p.kind(),
+            AstKind::ArrowFunctionExpression(_) | AstKind::Function(_)
+        )
+    })?;
+    let AstKind::VariableDeclarator(v) = parents.next()?.kind() else {
+        return None;
+    };
+    if !matches!(arrow.kind(), AstKind::ArrowFunctionExpression(_))
+        || v.init.as_ref()?.span() != arrow.span()
+        || !matches!(parents.nth(1)?.kind(), AstKind::ExportDeclaration(_))
+    {
+        return None;
+    }
+    let binding = v.id.get_binding_identifier()?;
+    let mut readers = semantic
+        .scoping()
+        .get_resolved_references(binding.symbol_id.get()?);
+    readers.next().is_none().then(|| binding.name.to_string())
+}

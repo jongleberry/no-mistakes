@@ -7,7 +7,7 @@ pub(crate) fn dynamic_import_reachers(
     let mut seeds: HashSet<_> = facts
         .imports
         .iter()
-        .filter(|import| import.kind == ImportKind::Dynamic && !import.computed)
+        .filter(|import| import.kind == ImportKind::Dynamic)
         .filter_map(|import| import.function_scope_id)
         .collect();
     if seeds.is_empty() {

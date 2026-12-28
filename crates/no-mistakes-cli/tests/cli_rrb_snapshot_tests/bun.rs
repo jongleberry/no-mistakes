@@ -97,3 +97,15 @@ fn bun_mock_order() {
         ],
     );
 }
+
+#[test]
+fn bun_loader_references() {
+    assert_saved_fixture(
+        "bun_loader_references",
+        &[c(
+            "references",
+            "test-no-unmocked-dynamic-imports/fixture/bun-references",
+            ".no-mistakes.yml",
+        )],
+    );
+}

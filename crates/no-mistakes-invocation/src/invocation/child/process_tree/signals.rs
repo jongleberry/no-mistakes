@@ -23,13 +23,16 @@ impl SignalRegistry {
         }
     }
 
-    pub(crate) fn snapshot(&self) -> Vec<i32> {
-        self.groups
+    // Unregistering must wait for in-flight sends before the caller reaps
+    // the leader. A snapshot would let a group number escape that lifetime.
+    pub(crate) fn for_each_group(&self, mut send: impl FnMut(i32)) {
+        let groups = self
+            .groups
             .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .iter()
-            .copied()
-            .collect()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        for &group in groups.iter() {
+            send(group);
+        }
     }
 }
 
@@ -93,14 +96,15 @@ impl ParentSignalForwardingGuard {
     }
 }
 
-pub(crate) fn registered_groups() -> Vec<i32> {
-    active_registry()
+pub(super) fn terminate_registered_groups() {
+    let registry = active_registry()
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
         .as_ref()
-        .and_then(Weak::upgrade)
-        .map(|registry| registry.snapshot())
-        .unwrap_or_default()
+        .and_then(Weak::upgrade);
+    if let Some(registry) = registry {
+        registry.for_each_group(|group| forward_signal(group, nix::libc::SIGKILL));
+    }
 }
 
 pub(crate) fn register_process_group(process_group: i32) -> Option<GroupRegistration> {
@@ -113,15 +117,12 @@ pub(crate) fn register_process_group(process_group: i32) -> Option<GroupRegistra
 }
 
 pub(crate) fn forward_signal(process_group: i32, signal: i32) {
+    if !super::super::wait::owns_leader(process_group) {
+        return;
+    }
     // SAFETY: kill takes only integer process-group and signal values and borrows no Rust memory.
     unsafe {
         nix::libc::kill(-process_group, signal);
-    }
-}
-
-pub(crate) fn forward_signal_to_groups(process_groups: &[i32], signal: i32) {
-    for process_group in process_groups {
-        forward_signal(*process_group, signal);
     }
 }
 
@@ -132,7 +133,7 @@ pub(crate) fn spawn_signal_listener<R>(
 ) -> std::thread::JoinHandle<()> {
     std::thread::spawn(move || {
         if let Some(signal) = signals.forever().next() {
-            forward_signal_to_groups(&registry.snapshot(), signal);
+            registry.for_each_group(|group| forward_signal(group, signal));
             let _ = terminate_parent(signal);
         }
     })

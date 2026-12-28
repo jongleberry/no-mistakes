@@ -82,33 +82,28 @@ pub fn stream_command_lines(
     let stderr_reader = spawn_bounded_stderr_reader(stderr);
 
     if let Err(error) = drain_lines(&chunk_rx, max_line_bytes, on_line) {
-        let cleanup_error = process_tree.terminate(&mut child).err();
-        let _ = super::wait::wait_for(&mut child, CLEANUP_TIMEOUT);
+        let error = terminate_and_reap(process_tree, &mut child, error);
         // Wake any sender still blocked on the now-abandoned channel so its
         // thread can observe disconnection and exit rather than hang.
         drop(chunk_rx);
         let _ = receive_reader(&stderr_reader);
-        return Err(fold_cleanup_error(error, cleanup_error));
+        return Err(error);
     }
 
-    let status = match wait_for_exit(&mut child, &process_tree) {
-        Ok(status) => status,
-        Err(error) => {
-            let _ = receive_reader(&stderr_reader);
-            return Err(error);
-        }
-    };
+    if let Err(error) = super::wait::wait_until_deadline(&mut child) {
+        let error = terminate_and_reap(process_tree, &mut child, error);
+        let _ = receive_reader(&stderr_reader);
+        return Err(error);
+    }
     // Deadline-bounded, matching `command_output`'s stderr handling: a
     // descendant that inherited the pipe and keeps it open past the direct
     // child's own exit must not hang this call past the invocation deadline.
     let stderr = match receive_reader(&stderr_reader) {
         Ok(stderr) => stderr,
-        Err(error) => {
-            let cleanup_error = process_tree.terminate(&mut child).err();
-            let _ = super::wait::wait_for(&mut child, CLEANUP_TIMEOUT);
-            return Err(fold_cleanup_error(error, cleanup_error));
-        }
+        Err(error) => return Err(terminate_and_reap(process_tree, &mut child, error)),
     };
+    drop(process_tree);
+    let status = child.wait()?;
     Ok(StreamOutcome { status, stderr })
 }
 
@@ -126,27 +121,13 @@ fn spawn_bounded_stderr_reader(mut pipe: impl Read + Send + 'static) -> PipeRead
     receiver
 }
 
-/// Wait for the child to exit within the remaining invocation deadline (or
-/// indefinitely if there is none), terminating and reaping its process tree
-/// on *any* failure — a deadline timeout, an OS-level `wait` error, or a
-/// `remaining_timeout` error from the deadline elapsing while this call
-/// itself was waiting. Every one of those must route through the same
-/// cleanup as a normal timeout (matching `command_output`'s
-/// `cleanup_wait_error`), or the child tree is left unmanaged.
-fn wait_for_exit(
-    child: &mut std::process::Child,
-    process_tree: &ProcessTree,
-) -> std::io::Result<ExitStatus> {
-    super::wait::wait_until_deadline(child)
-        .map_err(|error| terminate_and_reap(process_tree, child, error))
-}
-
 fn terminate_and_reap(
-    process_tree: &ProcessTree,
+    process_tree: ProcessTree,
     child: &mut std::process::Child,
     error: std::io::Error,
 ) -> std::io::Error {
     let cleanup_error = process_tree.terminate(child).err();
+    drop(process_tree);
     let _ = super::wait::wait_for(child, CLEANUP_TIMEOUT);
     fold_cleanup_error(error, cleanup_error)
 }

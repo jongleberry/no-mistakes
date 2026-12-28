@@ -118,3 +118,27 @@ fn wait_duration_pads_sub_millisecond_remainders_without_overflow() {
     );
     assert_eq!(wait_duration(Duration::MAX), Duration::MAX);
 }
+
+#[cfg(unix)]
+#[test]
+fn leader_remains_waitable_until_group_cleanup() {
+    assert_leader_waitable();
+    let _deadline = crate::invocation::install_test_deadline(Duration::from_secs(5)).unwrap();
+    assert_leader_waitable();
+}
+
+#[cfg(unix)]
+fn assert_leader_waitable() {
+    let fixture = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/invocation/child-output/exit.sh");
+    let mut command = std::process::Command::new("sh");
+    command.arg(fixture);
+    super::super::configure_process_group(&mut command);
+    let mut child = command.spawn().unwrap();
+    super::wait_until_deadline(&mut child).unwrap();
+    let group = child.id() as i32;
+    let observed = super::owns_leader(group);
+    assert!(child.wait().unwrap().success());
+    assert!(observed, "cleanup must still own the group number");
+    assert!(!super::owns_leader(group));
+}

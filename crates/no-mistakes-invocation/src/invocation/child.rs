@@ -57,15 +57,18 @@ pub fn command_output(command: &mut Command) -> std::io::Result<Output> {
 }
 
 fn collect_output(
-    status: std::process::ExitStatus,
     [stdout_reader, stderr_reader]: [&PipeReader; 2],
     child: &mut std::process::Child,
-    process_tree: &ProcessTree,
+    process_tree: ProcessTree,
 ) -> std::io::Result<Output> {
-    let stdout = receive_or_terminate(stdout_reader, child, process_tree)?;
-    let stderr = receive_or_terminate(stderr_reader, child, process_tree)?;
+    let output = receive_or_terminate(stdout_reader, child, &process_tree).and_then(|stdout| {
+        receive_or_terminate(stderr_reader, child, &process_tree).map(|stderr| (stdout, stderr))
+    });
+    drop(process_tree);
+    let status = child.wait();
+    let (stdout, stderr) = output?;
     Ok(Output {
-        status,
+        status: status?,
         stdout,
         stderr,
     })
@@ -73,12 +76,13 @@ fn collect_output(
 
 pub(super) fn cleanup_wait_error(
     mut child: std::process::Child,
-    process_tree: &ProcessTree,
+    process_tree: ProcessTree,
     stdout_reader: PipeReader,
     stderr_reader: PipeReader,
     error: std::io::Error,
 ) -> std::io::Result<Output> {
     let cleanup_error = process_tree.terminate(&mut child).err();
+    drop(process_tree);
     let _ = wait::wait_for(&mut child, CLEANUP_TIMEOUT);
     let _ = stdout_reader.recv_timeout(CLEANUP_TIMEOUT);
     let _ = stderr_reader.recv_timeout(CLEANUP_TIMEOUT);

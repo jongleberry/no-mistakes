@@ -111,7 +111,11 @@ impl ProcessTree {
             use nix::sys::signal::{killpg, Signal};
             use nix::unistd::Pid;
 
-            classify_killpg_result(killpg(Pid::from_raw(child.id() as i32), Signal::SIGKILL))
+            let group = child.id() as i32;
+            if !super::wait::owns_leader(group) {
+                return Ok(());
+            }
+            classify_killpg_result(killpg(Pid::from_raw(group), Signal::SIGKILL))
         }
         #[cfg(windows)]
         {
@@ -134,11 +138,7 @@ impl ProcessTree {
 /// Stop every child process group owned by this invocation.
 pub(crate) fn terminate_registered_groups() {
     #[cfg(unix)]
-    {
-        for group in signals::registered_groups() {
-            signals::forward_signal(group, nix::libc::SIGKILL);
-        }
-    }
+    signals::terminate_registered_groups();
 }
 
 /// Maps a `killpg` outcome to the `terminate()` contract: success and "the

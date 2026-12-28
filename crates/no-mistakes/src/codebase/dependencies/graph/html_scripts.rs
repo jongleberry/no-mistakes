@@ -13,12 +13,12 @@ pub(super) fn targets(
     page: &Path,
     candidates: &[PathBuf],
     session: &AnalysisSession,
-) -> Vec<PathBuf> {
+) -> Option<Vec<PathBuf>> {
     let source = match session.source_store_for_path(page).read_source_path(page) {
         Ok(source) => source,
         Err(error) => {
             session.record_check_source_failure(page, &error.to_string());
-            return Vec::new();
+            return None;
         }
     };
     let input = BufferQueue::default();
@@ -37,7 +37,7 @@ pub(super) fn targets(
         .collect::<Vec<_>>();
     paths.sort();
     paths.dedup();
-    paths
+    Some(paths)
 }
 
 #[derive(Default)]
@@ -64,7 +64,8 @@ impl TokenSink for Scripts {
             "script" => {
                 if attribute(&tag, "type").is_some_and(|kind| kind.eq_ignore_ascii_case("module")) {
                     if let Some(src) = attribute(&tag, "src") {
-                        if !src.starts_with(['/', '\\']) && !src.contains([':', '?', '#']) {
+                        let src = src.split_once(['?', '#']).map_or(src, |(path, _)| path);
+                        if !src.is_empty() && !src.starts_with(['/', '\\']) && !src.contains(':') {
                             self.0.borrow_mut().push(src.to_owned());
                         }
                     }
@@ -75,5 +76,29 @@ impl TokenSink for Scripts {
             "title" | "textarea" => TokenSinkResult::RawData(RawKind::Rcdata),
             _ => TokenSinkResult::Continue,
         }
+    }
+}
+
+impl super::DepGraph {
+    pub(crate) fn unreadable_bundles(
+        &self,
+        answered: &[&Path],
+        forward: bool,
+    ) -> Vec<crate::codebase::ts_resolver::TsConfigDiagnostic> {
+        use crate::codebase::ts_resolver::{TsConfigDiagnostic, TsConfigDiagnosticKind};
+        use crate::codebase::ts_resources::ResourceDiagnosticKind;
+        // Missing script edges can affect reverse queries even when their
+        // consumers are unreachable through the remaining edges.
+        self.resource_diagnostics().iter()
+            .filter(|gap| gap.kind == ResourceDiagnosticKind::UnreadableHtmlBundle
+                && (!forward || answered.contains(&gap.consumer.as_path())))
+            .map(|gap| TsConfigDiagnostic {
+                kind: TsConfigDiagnosticKind::UnreadableSource,
+                file: Some(gap.consumer.clone()),
+                line: Some(u32::try_from(gap.line).unwrap_or(u32::MAX)),
+                detail: "Cannot read the bundled HTML page at this route. Its module scripts are unknown. Check the import path and file permissions.".into(),
+                config: None,
+                candidates: Vec::new(),
+            }).collect()
     }
 }

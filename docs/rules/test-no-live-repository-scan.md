@@ -31,7 +31,9 @@ at the top level, the rule still reports that call. If only its exported
 `scan` function reads the directory, a replacement such as
 `mock.module("./scan", () => ({ scan: () => [] }))` prevents a later
 `test("scan", () => scan())` from reaching the original body. A Bun preload
-can register the replacement before even the module initializer runs.
+can register the replacement before the test imports the module. Calls made
+by the preload before registration still reach the original function, including
+calls made while the preload’s static imports initialize.
 The same timing applies when an imported helper calls `scan()`. If the test
 calls that helper both before and after registration, the first call still
 reaches the original body. When registration order is uncertain, the rule

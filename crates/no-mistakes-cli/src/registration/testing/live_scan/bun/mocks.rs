@@ -11,6 +11,7 @@ pub(in super::super) struct Cuts {
     pub blocked: Vec<PathBuf>,
     pub sites: Vec<u32>,
     pub gap: bool,
+    pub(super) windows: std::sync::Arc<super::BTreeMap<PathBuf, super::preload::Window>>,
     pub(super) replacements: super::helpers::Replacements,
 }
 
@@ -18,8 +19,6 @@ type Resolve<'a> = dyn Fn(&[String], &Path) -> HashSet<PathBuf> + 'a;
 
 impl Cuts {
     pub(super) fn prepare(
-        file: &Path,
-        test: &TestFacts,
         project: &ConfigProject,
         graph: &DepGraph,
         facts: &CheckFactMap,
@@ -47,10 +46,34 @@ impl Cuts {
                         })
                     })
             });
+            let windows = super::preload::Window::for_targets(
+                graph,
+                &cuts.preloads,
+                path,
+                setup,
+                &possible,
+                &|names| resolve(names, path),
+            );
+            for (target, window) in windows {
+                std::sync::Arc::make_mut(&mut cuts.windows)
+                    .entry(target)
+                    .or_insert(window);
+            }
             cuts.blocked.extend(possible);
         }
         cuts.blocked.sort();
         cuts.blocked.dedup();
+        cuts
+    }
+
+    pub(super) fn for_test(
+        &self,
+        file: &Path,
+        test: &TestFacts,
+        graph: &DepGraph,
+        resolve: &Resolve<'_>,
+    ) -> Self {
+        let mut cuts = self.clone();
         if test.bun.factories.is_empty() && cuts.blocked.is_empty() {
             return cuts;
         }
@@ -131,24 +154,9 @@ impl Cuts {
                 self.sites.push(site.offset);
                 continue;
             }
-            // Imported references in immediate helpers carry their actual call
-            // positions, which may straddle the registration.
-            let mut positions = test
-                .bun
-                .uses
-                .get(specifier)
-                .into_iter()
-                .flatten()
-                .filter(|pos| pos.last() == Some(&site.offset))
-                .map(Vec::as_slice)
-                .peekable();
-            let fallback = positions
-                .peek()
-                .is_none()
-                .then_some(std::slice::from_ref(&site.offset));
             let mut uncertain = false;
             let mut covered = true;
-            for pos in positions.chain(fallback) {
+            for pos in super::preload::positions(test, specifier, &site.offset) {
                 let active = |maybe| test.bun.covered(pos, maybe, targets);
                 let certain = active(false);
                 let possible = active(true);

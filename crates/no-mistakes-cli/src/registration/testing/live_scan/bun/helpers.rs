@@ -1,5 +1,6 @@
 //! A helper inherits registration order from its entry calls, never from
 //! comparing byte offsets across files.
+use super::preload::Order;
 use super::{BTreeMap, Cuts, DepGraph, NodeId, PathBuf};
 use no_mistakes_core::codebase::{
     dependencies::graph::{ResolvedCallTarget, TestRuntimeCalls},
@@ -45,6 +46,7 @@ impl Cuts {
         let reached = calls.sources(graph, roots);
         let files: FxHashSet<_> = reached.iter().filter_map(NodeId::as_file).collect();
         let mut sites = BTreeMap::<_, Vec<_>>::new();
+        let mut windows = BTreeMap::new();
         let mut timing = BTreeMap::new();
         for file in files {
             if tests.iter().any(|test| test == file) {
@@ -59,17 +61,24 @@ impl Cuts {
                 else {
                     continue;
                 };
-                if self.blocked.binary_search(path).is_ok() {
-                    sites.entry(file).or_default().push(site.offset);
+                let caller = site_source_node(site);
+                if !reached.contains(&caller) {
+                    continue;
+                }
+                if let Some(window) = self.windows.get(path) {
+                    let projection = windows
+                        .entry(path)
+                        .or_insert_with(|| window.project(graph, calls));
+                    match projection.order(site, &caller) {
+                        Order::Before => continue,
+                        Order::Unknown => return true,
+                        Order::After => sites.entry(file).or_default().push(site.offset),
+                    }
                     continue;
                 }
                 let Some(mock) = self.replacements.get(path) else {
                     continue;
                 };
-                let caller = site_source_node(site);
-                if !reached.contains(&caller) {
-                    continue;
-                }
                 let (before, after, uncertain) = timing.entry(path).or_insert_with(|| {
                     let mut before = mock.before.clone();
                     before.extend_from_slice(initializers);
@@ -92,9 +101,12 @@ impl Cuts {
                 sites.entry(file).or_default().push(site.offset);
             }
         }
-        for (file, offsets) in sites {
-            calls.suppress_sites(graph, file, &offsets);
-        }
+        calls.suppress_sites(
+            graph,
+            sites
+                .iter()
+                .map(|(&file, offsets)| (file, offsets.as_slice())),
+        );
         false
     }
 }

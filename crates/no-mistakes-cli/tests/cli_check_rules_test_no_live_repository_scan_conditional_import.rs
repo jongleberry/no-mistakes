@@ -85,3 +85,30 @@ fn bun_live_scan_execution_order() {
     );
     assert_eq!(report["mocked"]["exitCode"], 0);
 }
+
+#[test]
+fn bun_live_scan_preload_order() {
+    let root =
+        crate::check_json_snapshot::rules_path("test-no-live-repository-scan", "bun-preload", "");
+    let unknown = root.with_file_name("bun-preload-unknown");
+    let report = crate::check_json_snapshot::assert_saved_fixture_report(
+        "bun_live_scan_preload_order",
+        &[
+            ("ordered", root.clone(), root.join(".no-mistakes.yml")),
+            ("unknown", unknown.clone(), unknown.join(".no-mistakes.yml")),
+        ],
+        &[],
+        &[],
+    );
+    let scans: Vec<_> = report["ordered"]["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| row["file"].as_str().unwrap())
+        .collect();
+    assert_eq!(scans, ["initialized.ts", "scan.ts"]);
+    assert_eq!(
+        report["unknown"]["report"]["rules"][0]["target"],
+        "unanalyzable"
+    );
+}

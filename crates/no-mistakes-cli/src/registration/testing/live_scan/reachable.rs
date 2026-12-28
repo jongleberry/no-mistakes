@@ -87,8 +87,10 @@ pub(super) fn sources(
     let mut calls = runtime
         .unwrap_or_else(|| graph.test_runtime_overlay())
         .calls(graph, &test_closure, &all);
-    if let [file] = root_files {
-        calls.suppress_sites(graph, file, &cuts.sites);
+    // Direct cuts determine which helpers are reachable. Groups with
+    // test-local cuts always contain just the registering test.
+    if !cuts.sites.is_empty() {
+        calls.suppress_sites(graph, [(root_files[0].as_path(), cuts.sites.as_slice())]);
     }
     let gap = cuts.suppress_helpers(graph, &mut calls, &all, &initializers, root_files);
     // Keep called functions available for the vi.mock parameter-provenance advisory.
@@ -134,7 +136,7 @@ pub(super) struct Scope {
     /// Test execution sources before config evidence widens the env-write scope.
     pub(super) proof_files: FxHashSet<PathBuf>,
     pub(super) config_files: Option<FxHashSet<PathBuf>>,
-    /// Test files, `setupFiles`, `globalSetup`, and their import closure.
+    /// Tests, setupFiles, globalSetup and their imports. Bun preload mocks cut only the test side.
     pub(super) test_closure: FxHashSet<PathBuf>,
     /// Those roots before `test_closure` follows their imports.
     pub(super) gate_roots: Vec<PathBuf>,

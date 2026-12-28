@@ -1,6 +1,7 @@
 //! Keep each Bun execution separate from Vitest setup and mock state.
 mod helpers;
 mod mocks;
+mod preload;
 use super::{owned::setups::ConfiguredSetups, Resolution};
 pub(super) use mocks::Cuts;
 use no_mistakes_core::codebase::{
@@ -93,10 +94,16 @@ impl Catalog {
                 graph.test_runtime_overlay(),
             )
         };
+        // Preload timing depends on the project, not the individual test.
+        let prepared: Vec<_> = projects
+            .iter()
+            .map(|_| std::cell::OnceCell::new())
+            .collect();
         for (file, test) in candidates {
             let relative = relative_slash_path(root, file);
             let matches = projects
                 .iter()
+                .zip(&prepared)
                 .zip(&filters)
                 .filter(|(_, filter)| filter.is_match(&relative))
                 .map(|(project, _)| project);
@@ -105,13 +112,14 @@ impl Catalog {
                     .as_deref()
                     .map_or(0, |scope| Path::new(scope).components().count())
             };
-            let Some(deepest) = matches.clone().map(depth).max() else {
+            let Some(deepest) = matches.clone().map(|(p, _)| depth(p)).max() else {
                 continue;
             };
             result.files.push(file.clone());
             let Some(test) = test else { continue };
-            for project in matches.filter(|p| depth(p) == deepest) {
-                let cuts = Cuts::prepare(file, test, project, graph, facts, &resolve);
+            for (project, cache) in matches.filter(|(p, _)| depth(p) == deepest) {
+                let preloads = cache.get_or_init(|| Cuts::prepare(project, graph, facts, &resolve));
+                let cuts = preloads.for_test(file, test, graph, &resolve);
                 result
                     .executions
                     .entry(file.clone())

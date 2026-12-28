@@ -116,10 +116,21 @@ fn push_workflow_words(segments: &mut Vec<Vec<String>>, words: Vec<String>) -> b
 }
 
 fn shellish_literal_words(input: &str) -> Option<Vec<String>> {
-    crate::codebase::command_lex::words::split_quoted_words(
+    let words = crate::codebase::command_lex::words::split_quoted_words(
         input,
         crate::codebase::command_lex::words::Whitespace::Unicode,
-    )
+    )?;
+    // Bun build accepts multiple positional entries. Keep shell syntax out of
+    // those arguments while quotes and attached redirects are still available.
+    if input.contains(['<', '>', '&'])
+        && words.iter().find(|word| !is_environment_assignment(word)).is_some_and(|word| word == "bun")
+    {
+        let commands = no_mistakes_actions_engine::shell_words::commands(input);
+        return commands.commands.into_iter().next().map(|command| {
+            command.into_iter().map(|word| word.text).collect()
+        });
+    }
+    Some(words)
 }
 
 fn is_static_path_token(token: &str) -> bool {

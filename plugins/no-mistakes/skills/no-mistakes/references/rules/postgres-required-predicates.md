@@ -23,6 +23,37 @@ key. Table names come from configuration and the schema catalog, not from
 hardcoded conventions. With `requireMatches` omitted, `relations` empty and `partitionKeys` left at
 `off`, the rule reports nothing.
 
+The rule reads prepared statement facts (`CheckFactPlan.postgres_dml`):
+matching `.sql` files plus statically recoverable embedded executor SQL. It
+does not re-parse SQL. Embedded calls with
+complete SQL alternatives
+are checked version by version, up to 16 versions per call. A predicate present
+only on one branch cannot satisfy another branch: choosing a tenant-filtered
+query or an unfiltered query reports the unfiltered path. Findings retain the
+physical branch-fragment lines for suppressions. Versions sharing a physical
+SQL token and finding target merge into one diagnostic. Its message preserves
+every distinct missing requirement, including requirements missing on
+different versions. Opaque, over-cap, or unparseable SQL fails closed unless
+`unanalyzableSql` is `ignore` or `advise`.
+
+```yaml
+rules:
+  - rule: postgres-required-predicates
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: ["**/*.sql"]
+      schemaCatalogPath: db/schema.json
+      partitionKeys: require
+      relations:
+        - table: topics
+          require:
+            - parent_id IS NOT NULL
+        - table: orders
+          requireColumns: [account_id]
+      unanalyzableSql: fail
+```
+
 ## Require a key match for each read
 
 ```yaml
@@ -57,37 +88,6 @@ FROM, USING and INSERT inputs. Pure write targets are excluded.
 Incomplete query facts or uncertain key ownership follow `unanalyzableSql`.
 Qualify both columns to resolve ambiguous ownership. Use the same suppression
 directives as for other predicate findings at the reported read.
-
-The rule reads prepared statement facts (`CheckFactPlan.postgres_dml`):
-matching `.sql` files plus statically recoverable embedded executor SQL. It
-does not re-parse SQL. Embedded calls with
-complete SQL alternatives
-are checked version by version, up to 16 versions per call. A predicate present
-only on one branch cannot satisfy another branch: choosing a tenant-filtered
-query or an unfiltered query reports the unfiltered path. Findings retain the
-physical branch-fragment lines for suppressions. Versions sharing a physical
-SQL token and finding target merge into one diagnostic. Its message preserves
-every distinct missing requirement, including requirements missing on
-different versions. Opaque, over-cap, or unparseable SQL fails closed unless
-`unanalyzableSql` is `ignore` or `advise`.
-
-```yaml
-rules:
-  - rule: postgres-required-predicates
-    scope: repository
-    options:
-      executorNames: []
-      sqlInclude: ["**/*.sql"]
-      schemaCatalogPath: db/schema.json
-      partitionKeys: require
-      relations:
-        - table: topics
-          require:
-            - parent_id IS NOT NULL
-        - table: orders
-          requireColumns: [account_id]
-      unanalyzableSql: fail
-```
 
 ## Correlated subqueries on physical tables
 

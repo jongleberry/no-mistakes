@@ -120,49 +120,57 @@ impl Items {
                     self.define(&t.ident, None, false, false, "type");
                 }
                 Item::Trait(t) if public(&t.vis) => {
-                    self.define(&t.ident, None, false, false, "interface");
-                    let owner = name(&t.ident);
-                    for member in &t.items {
-                        match member {
-                            TraitItem::Fn(f) => self.define(
-                                &f.sig.ident,
-                                Some(&owner),
-                                f.sig.receiver().is_some(),
-                                true,
-                                "function",
-                            ),
-                            TraitItem::Const(c) => {
-                                self.define(&c.ident, Some(&owner), false, true, "const");
-                            }
-                            TraitItem::Type(t) => {
-                                self.define(&t.ident, Some(&owner), false, true, "type");
-                            }
-                            _ => {}
-                        }
-                    }
+                    self.trait_members(t);
                 }
                 Item::Impl(i) if i.trait_.is_none() => {
-                    let Some(owner) = type_name(&i.self_ty) else {
-                        continue;
-                    };
-                    for member in &i.items {
-                        match member {
-                            ImplItem::Fn(f) if public(&f.vis) => self.define(
-                                &f.sig.ident,
-                                Some(&owner),
-                                f.sig.receiver().is_some(),
-                                false,
-                                "function",
-                            ),
-                            ImplItem::Const(c) if public(&c.vis) => {
-                                self.define(&c.ident, Some(&owner), false, false, "const");
-                            }
-                            ImplItem::Type(t) if public(&t.vis) => {
-                                self.define(&t.ident, Some(&owner), false, false, "type");
-                            }
-                            _ => {}
-                        }
-                    }
+                    self.inherent_members(i);
+                }
+                _ => {}
+            }
+        }
+    }
+
+    fn trait_members(&mut self, t: &syn::ItemTrait) {
+        self.define(&t.ident, None, false, false, "interface");
+        let owner = name(&t.ident);
+        for member in &t.items {
+            match member {
+                TraitItem::Fn(f) => self.define(
+                    &f.sig.ident,
+                    Some(&owner),
+                    f.sig.receiver().is_some(),
+                    true,
+                    "function",
+                ),
+                TraitItem::Const(c) => {
+                    self.define(&c.ident, Some(&owner), false, true, "const");
+                }
+                TraitItem::Type(t) => {
+                    self.define(&t.ident, Some(&owner), false, true, "type");
+                }
+                _ => {}
+            }
+        }
+    }
+
+    fn inherent_members(&mut self, i: &syn::ItemImpl) {
+        let Some(owner) = type_name(&i.self_ty) else {
+            return;
+        };
+        for member in &i.items {
+            match member {
+                ImplItem::Fn(f) if public(&f.vis) => self.define(
+                    &f.sig.ident,
+                    Some(&owner),
+                    f.sig.receiver().is_some(),
+                    false,
+                    "function",
+                ),
+                ImplItem::Const(c) if public(&c.vis) => {
+                    self.define(&c.ident, Some(&owner), false, false, "const");
+                }
+                ImplItem::Type(t) if public(&t.vis) => {
+                    self.define(&t.ident, Some(&owner), false, false, "type");
                 }
                 _ => {}
             }

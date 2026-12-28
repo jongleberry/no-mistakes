@@ -1,11 +1,5 @@
 # Node/N-API Guide
 
-Async [`symbols()`](cli/symbols.md) in signature-impact mode and
-[`callSites()`](cli/call-sites.md) accept Rust member names such as
-`Parser::parse`. When a bare name is ambiguous, both return `ambiguous: true`
-and `candidates` with per-declaration references. The existing `definition`
-is a compatibility summary and cannot identify every match.
-
 `infraOutputs()` includes `skipped_files` when the source policy excludes
 configured Terraform inputs. For `infraResourceRefs()` and `infraTestFor()`,
 pass `includeSkipped: true` to receive `{ rows, skipped_files }`. These two
@@ -20,6 +14,12 @@ Bun retry defaults at the setting in `bunfig.toml` for
 The async [`fetches()`](cli/fetches.md) report includes calls behind rendered
 React lazy components with fixed imports. For a proven string constant, the
 call keeps the argument in `rawPath` and the resolved URL in `path`.
+
+Async [`symbols()`](cli/symbols.md) in signature-impact mode and
+[`callSites()`](cli/call-sites.md) accept Rust member names such as
+`Parser::parse`. When a bare name is ambiguous, both return `ambiguous: true`
+and `candidates` with per-declaration references. The existing `definition`
+is a compatibility summary and cannot identify every match.
 
 The async `importers()` result counts literal loads and TypeScript import type
 expressions in `directImporters`. Computed paths can leave `partial` true.

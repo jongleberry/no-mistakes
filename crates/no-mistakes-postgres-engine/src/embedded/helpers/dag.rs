@@ -4,7 +4,7 @@
 use super::SiteArg;
 use crate::fx::FxHashMap;
 
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(super) enum Node {
     Object(*const (), bool),
     Array(*const ()),
@@ -22,8 +22,7 @@ pub(super) trait Container {
         if let Some(answer) = seen.get(&node) {
             return answer.clone();
         }
-        #[cfg(test)]
-        tests::visit();
+        counter::visit();
         let answer = compute(seen);
         seen.insert(node, answer.clone());
         answer
@@ -95,5 +94,12 @@ impl SiteArg {
     }
 }
 
+#[cfg(not(test))]
+mod counter {
+    pub(super) fn visit() {}
+}
+
+#[cfg(test)]
+mod counter;
 #[cfg(test)]
 mod tests;

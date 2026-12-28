@@ -139,7 +139,7 @@ impl Machine<'_> {
             for (entry, value) in entries.iter().zip(values) {
                 match (entry, value) {
                     (Entry::Prop(key, _), value) => {
-                        std::sync::Arc::make_mut(&mut object.props).push((key.clone(), value))
+                        std::sync::Arc::make_mut(&mut object.props).push((key.clone(), value));
                     }
                     (Entry::Spread(_), Val::Obj(inner)) => {
                         if inner.open {

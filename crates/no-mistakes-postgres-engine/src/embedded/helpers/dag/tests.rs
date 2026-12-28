@@ -1,22 +1,10 @@
+use super::counter::VISITS;
 use super::SiteArg;
 use crate::embedded::helpers::program::exec::{run, Callee, Callees};
 use crate::embedded::helpers::program::CallArg;
 use crate::embedded::{extract_embedded_sql_from_source, EmbeddedSqlFileFacts, EmbeddedSqlOptions};
-use std::cell::Cell;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::PathBuf;
-
-thread_local! {
-    static VISITS: Cell<Option<usize>> = const { Cell::new(None) };
-}
-
-pub(super) fn visit() {
-    if let Some(n) = VISITS.get() {
-        // Allow 32 full passes over 31 containers, including two helper frames.
-        assert!(n < 32 * 31, "expanded shared arguments by path");
-        VISITS.set(Some(n + 1));
-    }
-}
 
 fn extract(case: &str, file: &str) -> EmbeddedSqlFileFacts {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -63,7 +51,17 @@ fn shared_arguments_bound_work_through_helper_calls() {
         assert!(!arg.holds_hidden());
         let resolved = SiteArg::resolve_imports(&site.args, |_| SiteArg::Scalar);
         let rebuilt = SiteArg::resolve_imports(&resolved, |_| unreachable!());
-        assert!(resolved == rebuilt);
+        // Formatting the whole DAG on failure would expand every path.
+        assert!(
+            resolved.eq(&rebuilt),
+            "{case} changed during a second resolution"
+        );
+        let SiteArg::Object(props) = &resolved[0] else {
+            panic!("{case}")
+        };
+        let left = super::Container::node(&props[0].1).expect("first shared child");
+        let right = super::Container::node(&props[1].1).expect("second shared child");
+        assert_eq!(left, right, "{case} lost sharing during resolution");
         let hash = |args: &[SiteArg]| {
             let mut h = DefaultHasher::new();
             args.hash(&mut h);

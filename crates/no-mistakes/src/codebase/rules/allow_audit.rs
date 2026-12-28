@@ -45,7 +45,7 @@ pub struct AllowAudit {
 }
 
 impl AllowAudit {
-    pub(crate) fn new(
+    pub fn new(
         root: &Path,
         config: &NoMistakesConfig,
         rule: &RuleDef,
@@ -161,7 +161,7 @@ impl AllowAudit {
         )
     }
 
-    pub(crate) fn finish(
+    pub fn finish(
         &self,
         eligible: impl Fn(usize) -> bool,
         selector: impl Fn(usize) -> String,

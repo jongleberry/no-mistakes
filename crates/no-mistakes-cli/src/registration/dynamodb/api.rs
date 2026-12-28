@@ -1,19 +1,18 @@
 //! Library entrypoint for `dynamodb` static analysis, runtime metrics budgets, and N-API parity bindings.
 
-use crate::codebase::analysis_session::AnalysisSession;
-use crate::codebase::check_facts::{
+mod budgets;
+pub use budgets::{budgets, DynamodbBudgetsApiOptions};
+
+use super::safety::{self as ddb, factories};
+use anyhow::Result;
+use no_mistakes_core::codebase::analysis_session::AnalysisSession;
+use no_mistakes_core::codebase::check_facts::{
     collect_check_facts_with_graph_files_playwright_sources_and_session, CheckFactPlan,
 };
-use crate::codebase::rules::dynamodb_access_safety::{self as ddb, factories};
-use crate::codebase::rules::path_filter::retain_scoped;
-use crate::codebase::ts_resolver::normalize_path;
-use crate::codebase::ts_source::{discover_files_from_visible, relative_slash_path, SourceStore};
-use anyhow::{bail, Result};
-use no_mistakes_dynamodb_engine::budgets::model::{
-    DynamoMetricsInput, DynamoScenarioBudget, DynamodbAccessBudgetsOptions, DynamodbBudgetsReport,
-};
-use no_mistakes_dynamodb_engine::budgets::{
-    evaluate_metrics_report, sanitize::parse_sanitized_metrics,
+use no_mistakes_core::codebase::rules::path_filter::retain_scoped;
+use no_mistakes_core::codebase::ts_resolver::normalize_path;
+use no_mistakes_core::codebase::ts_source::{
+    discover_files_from_visible, relative_slash_path, SourceStore,
 };
 use no_mistakes_dynamodb_engine::facts::{DynamoFileFacts, DynamoLanguage};
 use no_mistakes_dynamodb_engine::ts::has_ts_dynamodb_hint;
@@ -39,26 +38,15 @@ pub struct DynamodbAnalyzeReport {
     pub operations_count: usize,
 }
 
-#[derive(Debug, Default, Deserialize)]
-#[serde(default, deny_unknown_fields, rename_all = "camelCase")]
-pub struct DynamodbBudgetsApiOptions {
-    pub root: Option<PathBuf>,
-    pub metrics_paths: Vec<PathBuf>,
-    pub metrics: Option<DynamoMetricsInput>,
-    pub budget_config: Option<PathBuf>,
-    pub budgets: Vec<DynamoScenarioBudget>,
-    pub default_budget: Option<DynamoScenarioBudget>,
-}
+pub(super) type OpenedRoot = (PathBuf, Arc<AnalysisSession>, Arc<SourceStore>);
 
-type OpenedRoot = (PathBuf, Arc<AnalysisSession>, Arc<SourceStore>);
-
-fn open_root(raw: Option<&Path>) -> Result<OpenedRoot> {
+pub(super) fn open_root(raw: Option<&Path>) -> Result<OpenedRoot> {
     let cwd = std::env::current_dir()?;
-    let root = normalize_path(&crate::cli::resolve_root(
+    let root = normalize_path(&no_mistakes_core::cli::resolve_root(
         raw.unwrap_or(Path::new(".")),
         &cwd,
     ));
-    let session = AnalysisSession::new(crate::diagnostics::current());
+    let session = AnalysisSession::new(no_mistakes_core::diagnostics::current());
     session.prepare_source_config(&root, None)?;
     let sources = session
         .existing_sources_for(&root)
@@ -68,7 +56,7 @@ fn open_root(raw: Option<&Path>) -> Result<OpenedRoot> {
 
 /// Discover and extract normalized DynamoDB SDK operations once via prepared `CheckFactMap` and `AnalysisSession`.
 pub fn analyze(options: &DynamodbAnalyzeOptions) -> Result<DynamodbAnalyzeReport> {
-    crate::invocation::check_timeout()?;
+    no_mistakes_core::invocation::check_timeout()?;
     let (root, session, sources) = open_root(options.root.as_deref())?;
     let root_visible = session.visible_paths(&root).paths_for(&root);
     let mut files = discover_files_from_visible(&root, &[], &root_visible);
@@ -94,14 +82,29 @@ pub fn analyze(options: &DynamodbAnalyzeOptions) -> Result<DynamodbAnalyzeReport
             }
         };
         match language {
-            lang if lang.is_native_sdk() => extracted.extend(
-                Some(sources.native_dynamo(lang, &path, &rel, &source))
-                    .filter(DynamoFileFacts::has_evidence),
-            ),
-            DynamoLanguage::Python => extracted.extend(
-                Some(sources.python_dynamo(&path, &rel, &source))
-                    .filter(DynamoFileFacts::has_evidence),
-            ),
+            DynamoLanguage::Go => {
+                let tree = sources.go_tree(&path, &source);
+                let facts = no_mistakes_dynamodb_engine::go::extract(
+                    &rel,
+                    &source,
+                    tree.as_ref().map(tree_sitter::Tree::root_node),
+                );
+                extracted.extend(Some(facts).filter(DynamoFileFacts::has_evidence));
+            }
+            lang if lang.is_native_sdk() => {
+                let facts = sources.cached_native_dynamo(&path, || {
+                    no_mistakes_dynamodb_engine::native::extract(lang, &rel, &source)
+                });
+                if facts.has_evidence() {
+                    extracted.push((*facts).clone());
+                }
+            }
+            DynamoLanguage::Python => {
+                let module = sources.python_module(&path, &source).ok();
+                let facts =
+                    no_mistakes_dynamodb_engine::python::extract(&rel, &source, module.as_deref());
+                extracted.extend(Some(facts).filter(DynamoFileFacts::has_evidence));
+            }
             DynamoLanguage::Rust => rust_files.push((rel, source)),
             DynamoLanguage::TypeScript if has_ts_dynamodb_hint(&source, &wrappers) => {
                 ts_scans.insert(path, vec![wrappers.clone()]);
@@ -147,7 +150,7 @@ pub fn analyze(options: &DynamodbAnalyzeOptions) -> Result<DynamodbAnalyzeReport
     }
     extracted.sort_by(|a, b| a.file.cmp(&b.file));
     let operations_count = extracted.iter().map(|f| f.operations.len()).sum();
-    crate::invocation::check_timeout()?;
+    no_mistakes_core::invocation::check_timeout()?;
     Ok(DynamodbAnalyzeReport {
         files: extracted,
         operations_count,
@@ -162,39 +165,4 @@ fn error_facts(file: String, language: DynamoLanguage, error: String) -> DynamoF
         unresolved_send_lines: Vec::new(),
         parse_error: Some(error),
     }
-}
-
-/// Evaluate sanitized runtime/synthetic DynamoDB metrics against configured cost and contention budgets.
-pub fn budgets(options: &DynamodbBudgetsApiOptions) -> Result<DynamodbBudgetsReport> {
-    crate::invocation::check_timeout()?;
-    let (root, _session, sources) = open_root(options.root.as_deref())?;
-    let mut eval_opts = match &options.budget_config {
-        Some(cfg) => {
-            serde_yaml::from_str(&sources.read_source_path(&crate::config::resolve(&root, cfg))?)?
-        }
-        None => DynamodbAccessBudgetsOptions::default(),
-    };
-    if !options.budgets.is_empty() {
-        eval_opts.budgets = options.budgets.clone();
-    }
-    eval_opts.default_budget = options.default_budget.clone().or(eval_opts.default_budget);
-    eval_opts.metrics = options.metrics.clone().or(eval_opts.metrics);
-    let metric_paths = if options.metrics_paths.is_empty() {
-        eval_opts.metrics_paths.iter().map(PathBuf::from).collect()
-    } else {
-        options.metrics_paths.clone()
-    };
-    if metric_paths.is_empty() && eval_opts.metrics.is_none() {
-        bail!("dynamodb budgets requires --metrics / metricsPaths or inline metrics");
-    }
-    let mut inputs = Vec::with_capacity(metric_paths.len());
-    for p in metric_paths {
-        let resolved = crate::config::resolve(&root, &p);
-        let raw = sources.read_source_path(&resolved)?;
-        inputs.push((
-            relative_slash_path(&root, &resolved),
-            parse_sanitized_metrics(&resolved, &raw)?,
-        ));
-    }
-    evaluate_metrics_report(&inputs, &eval_opts)
 }

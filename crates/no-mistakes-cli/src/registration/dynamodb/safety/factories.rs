@@ -1,8 +1,9 @@
-use crate::codebase::analysis_session::AnalysisSession;
-use crate::codebase::check_facts::CheckFactMap;
-use crate::codebase::ts_resolver::{ImportResolver, TsConfig};
-use crate::fx::PathSet;
+use no_mistakes_core::codebase::analysis_session::AnalysisSession;
+use no_mistakes_core::codebase::check_facts::CheckFactMap;
+use no_mistakes_core::codebase::ts_resolver::{ImportResolver, TsConfig};
+use no_mistakes_core::fx::PathSet;
 use no_mistakes_dynamodb_engine::facts::DynamoFileFacts;
+use no_mistakes_dynamodb_engine::ts::{PreparedDynamoFile, ProviderLookup};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -18,8 +19,6 @@ pub(crate) fn resolver(
     }
 }
 
-use no_mistakes_dynamodb_engine::ts::ProviderLookup;
-
 pub(crate) fn project(
     root: &Path,
     map: &CheckFactMap,
@@ -28,9 +27,11 @@ pub(crate) fn project(
     resolver: &ImportResolver<'_>,
 ) -> Option<DynamoFileFacts> {
     let prepared = |path: &Path| {
-        map.ts
-            .get(path)?
-            .dynamodb_access_safety
+        let boxed = map.ts.get(path)?.dynamodb_access_safety.as_ref()?;
+        let scans = boxed
+            .downcast_ref::<Vec<(Vec<String>, PreparedDynamoFile)>>()
+            .expect("dynamodb_access_safety slot type mismatch");
+        scans
             .iter()
             .find(|(w, _)| w == wrappers)
             .map(|(_, scan)| scan)
@@ -42,7 +43,7 @@ pub(crate) fn project(
         }
         let op_err = map.ts.get(&target)?.ts.operational_error.as_deref()?;
         let detail = op_err.split_once(": ").map_or(op_err, |(_, tail)| tail);
-        let rel = crate::codebase::ts_source::relative_slash_path(root, &target);
+        let rel = no_mistakes_core::codebase::ts_source::relative_slash_path(root, &target);
         Some(ProviderLookup::Unreadable(format!(
             "could not read imported provider `{rel}`: {detail}"
         )))
@@ -54,7 +55,7 @@ pub(crate) fn project(
 // exports in the same fact pass, never evaluate support files as rule targets.
 pub(crate) fn include_providers(
     files: &[PathBuf],
-    sources: &crate::codebase::ts_source::SourceStore,
+    sources: &no_mistakes_core::codebase::ts_source::SourceStore,
     wrappers: &[String],
     scans: &mut std::collections::BTreeMap<PathBuf, Vec<Vec<String>>>,
 ) {

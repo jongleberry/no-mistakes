@@ -19,12 +19,10 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         decode::<rules::declared_payload_compatibility::DeclaredPayloadCompatibilityOptions>,
     ),
     (rules::dynamodb_access_budgets::RULE_ID, |rule, _| {
-        let options: rules::dynamodb_access_budgets::Options = rule.strict_rule_options()?;
-        options.validate()
+        (rules::rule_set::dynamodb().validate_budgets_options)(rule)
     }),
     (rules::dynamodb_access_safety::RULE_ID, |rule, _| {
-        let options: rules::dynamodb_access_safety::Options = rule.strict_rule_options()?;
-        options.validate()
+        (rules::rule_set::dynamodb().validate_safety_options)(rule)
     }),
     (
         rules::file_extension_policy::RULE_ID,

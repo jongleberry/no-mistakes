@@ -104,7 +104,7 @@ pub(crate) fn load_v2_config_with_path_from_visible(
 }
 
 #[doc(hidden)]
-pub(crate) fn load_v2_config_from_source_store(
+pub fn load_v2_config_from_source_store(
     root: &Path,
     cli_config: Option<&Path>,
     visible_paths: &[PathBuf],

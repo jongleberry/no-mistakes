@@ -2,9 +2,11 @@ use super::{
     factories, is_dynamodb_source, scans, AnalysisSession, CheckFactMap, NoMistakesConfig, Options,
     RuleDef, SourceStore, RULE_ID,
 };
-use crate::codebase::check_outcome::{CheckFailure, CheckInputFailure};
-use crate::codebase::ts_source::relative_slash_path;
 use anyhow::Result;
+use no_mistakes_core::codebase::check_outcome::{CheckFailure, CheckInputFailure};
+use no_mistakes_core::codebase::rules::path_filter::retain_scoped;
+use no_mistakes_core::codebase::rules::selected_rule_files_matching_with_sources;
+use no_mistakes_core::codebase::ts_source::relative_slash_path;
 use no_mistakes_dynamodb_engine::{
     facts::{DynamoFileFacts, DynamoLanguage},
     rust::RustSource,
@@ -52,7 +54,7 @@ pub(super) fn applications<'a>(
         let options: Options = rule.try_rule_options()?;
         options.validate()?;
         let wrappers = scans::normalized_wrappers(&options.custom_wrappers);
-        let mut selected = super::super::selected_rule_files_matching_with_sources(
+        let mut selected = selected_rule_files_matching_with_sources(
             root,
             config,
             rule,
@@ -60,7 +62,7 @@ pub(super) fn applications<'a>(
             sources,
             |file| is_dynamodb_source(file) && options.allows_language(language(file)),
         )?;
-        super::super::path_filter::retain_scoped(
+        retain_scoped(
             root,
             RULE_ID,
             &options.include,
@@ -93,10 +95,28 @@ pub(super) fn applications<'a>(
         let mut projections = Vec::new();
         for (wrappers, consumers) in groups {
             let projection = match language(&file) {
-                lang @ (DynamoLanguage::Go | DynamoLanguage::CSharp | DynamoLanguage::Swift) => {
-                    Ok(sources.native_dynamo(lang, &file, &rel, &source))
+                DynamoLanguage::Go => {
+                    let tree = sources.go_tree(&file, &source);
+                    Ok(no_mistakes_dynamodb_engine::go::extract(
+                        &rel,
+                        &source,
+                        tree.as_ref().map(tree_sitter::Tree::root_node),
+                    ))
                 }
-                DynamoLanguage::Python => Ok(sources.python_dynamo(&file, &rel, &source)),
+                lang @ (DynamoLanguage::CSharp | DynamoLanguage::Swift) => {
+                    Ok((*sources.cached_native_dynamo(&file, || {
+                        no_mistakes_dynamodb_engine::native::extract(lang, &rel, &source)
+                    }))
+                    .clone())
+                }
+                DynamoLanguage::Python => {
+                    let module = sources.python_module(&file, &source).ok();
+                    Ok(no_mistakes_dynamodb_engine::python::extract(
+                        &rel,
+                        &source,
+                        module.as_deref(),
+                    ))
+                }
                 DynamoLanguage::Rust => Ok(rust.facts(&wrappers, || {
                     if let Some(session) = session {
                         session.record_work("dynamodb.rust.parses", 1);

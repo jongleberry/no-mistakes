@@ -39,8 +39,8 @@ mod config_cmd;
 mod data_pw;
 pub mod data_pw_query;
 pub mod diagnostics;
-mod dynamodb;
-pub mod dynamodb_api;
+#[doc(hidden)]
+pub mod dynamodb;
 pub(crate) mod edge_index;
 mod effect_provenance;
 mod effects;

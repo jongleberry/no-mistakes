@@ -16,3 +16,29 @@ async fn controls(pool: &sqlx::PgPool, choose: bool) -> Result<(), sqlx::Error> 
     sqlx::query(branch).fetch_all(pool).await?;
     Ok(())
 }
+
+async fn hidden(pool: &sqlx::PgPool) {
+    let outer = "SELECT 1";
+    tokio::join!(async {
+        let outer = "SELECT 1 OFFSET 2";
+        sqlx::query(outer).fetch_all(pool).await
+    });
+    let c = "SELECT 1 OFFSET 2";
+    {
+        const c: &str = "SELECT 1";
+        sqlx::query(c).fetch_all(pool).await.unwrap();
+    }
+    let s = "SELECT 1";
+    {
+        static s: &str = "SELECT 1 OFFSET 2";
+        sqlx::query(s).fetch_all(pool).await.unwrap();
+    }
+    let imported = "SELECT 1";
+    {
+        use crate::queries::SQL as imported;
+        sqlx::query(imported).fetch_all(pool).await.unwrap();
+    }
+    let opaque = "SELECT 1";
+    rebind!(opaque);
+    sqlx::query(opaque).fetch_all(pool).await.unwrap();
+}

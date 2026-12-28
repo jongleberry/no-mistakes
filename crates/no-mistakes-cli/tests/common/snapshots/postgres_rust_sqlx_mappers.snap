@@ -29,6 +29,78 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "controls.rs",
+          "line": 24,
+          "message": "controls.rs:24: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "sqlx::query(outer).fetch_all(pool).await",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.rs",
+          "line": 29,
+          "message": "controls.rs:29: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "sqlx::query(c).fetch_all(pool).await.unwrap();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.rs",
+          "line": 29,
+          "message": "controls.rs:29: query annotation cannot be verified because the leading SQL is unanalyzable; make the prefix static or add a leading /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "sqlx::query(c).fetch_all(pool).await.unwrap();",
+          "target": "annotation"
+        },
+        {
+          "file": "controls.rs",
+          "line": 34,
+          "message": "controls.rs:34: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "sqlx::query(s).fetch_all(pool).await.unwrap();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.rs",
+          "line": 34,
+          "message": "controls.rs:34: query annotation cannot be verified because the leading SQL is unanalyzable; make the prefix static or add a leading /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "sqlx::query(s).fetch_all(pool).await.unwrap();",
+          "target": "annotation"
+        },
+        {
+          "file": "controls.rs",
+          "line": 39,
+          "message": "controls.rs:39: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "sqlx::query(imported).fetch_all(pool).await.unwrap();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.rs",
+          "line": 39,
+          "message": "controls.rs:39: query annotation cannot be verified because the leading SQL is unanalyzable; make the prefix static or add a leading /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "sqlx::query(imported).fetch_all(pool).await.unwrap();",
+          "target": "annotation"
+        },
+        {
+          "file": "controls.rs",
+          "line": 43,
+          "message": "controls.rs:43: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "sqlx::query(opaque).fetch_all(pool).await.unwrap();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.rs",
+          "line": 43,
+          "message": "controls.rs:43: query annotation cannot be verified because the leading SQL is unanalyzable; make the prefix static or add a leading /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "sqlx::query(opaque).fetch_all(pool).await.unwrap();",
+          "target": "annotation"
+        },
+        {
+          "file": "controls.rs",
           "line": 6,
           "message": "controls.rs:6: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-no-offset",

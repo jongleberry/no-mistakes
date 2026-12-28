@@ -133,12 +133,14 @@ impl Bindings {
 impl<'ast> Visit<'ast> for Bindings {
     fn visit_item_use(&mut self, item: &'ast ItemUse) {
         self.glob |= walk(&item.tree, &mut Vec::new(), &mut |_, local| {
+            self.sql.values.remove(local);
             *self.names.entry(local.to_string()).or_default() += 1;
         });
     }
 
     fn visit_item(&mut self, item: &'ast Item) {
         if let Some(ident) = value_item_name(item).or_else(|| type_item_name(item)) {
+            self.sql.values.remove(&ident.unraw().to_string());
             self.blocked.insert(ident.unraw().to_string());
         }
         if let Item::Macro(item) = item {
@@ -159,6 +161,10 @@ impl<'ast> Visit<'ast> for Bindings {
 
     fn visit_item_mod(&mut self, module: &'ast ItemMod) {
         self.blocked.insert(module.ident.unraw().to_string());
+    }
+
+    fn visit_macro(&mut self, invocation: &'ast syn::Macro) {
+        self.sql.discard_macro_inputs(invocation.tokens.clone());
     }
 
     fn visit_block(&mut self, block: &'ast Block) {

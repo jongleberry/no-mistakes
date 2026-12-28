@@ -35,11 +35,34 @@ impl Bindings {
     }
 
     pub(in crate::prepared::rust_sql) fn local_sql(&self, expr: &Expr) -> Option<LiteralSql> {
+        if self.glob {
+            return None;
+        }
         let Expr::Path(path) = expr else { return None };
         let name = path.path.get_ident()?.unraw().to_string();
         let (range, sql) = self.sql.values.get(&name)?;
         range
             .contains(&path.span().byte_range().start)
             .then(|| sql.clone())
+    }
+}
+
+impl Locals {
+    // An opaque macro can introduce a binding at the call site. Its nested
+    // expressions may also be visited separately by the query collector.
+    pub(super) fn discard_macro_inputs(&mut self, tokens: proc_macro2::TokenStream) {
+        use proc_macro2::TokenTree;
+        for token in tokens {
+            if self.values.is_empty() {
+                break;
+            }
+            match token {
+                TokenTree::Group(group) => self.discard_macro_inputs(group.stream()),
+                TokenTree::Ident(name) => {
+                    self.values.remove(&name.unraw().to_string());
+                }
+                _ => {}
+            }
+        }
     }
 }

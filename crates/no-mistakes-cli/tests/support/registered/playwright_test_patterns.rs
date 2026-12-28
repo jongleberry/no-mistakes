@@ -1,7 +1,7 @@
+use no_mistakes_core::codebase::ts_source::VisiblePathSnapshot;
 use no_mistakes_core::integration_tests::project_config::load_projects;
 use no_mistakes_core::integration_tests::types::Framework;
 use no_mistakes_core::playwright::analysis::discover::discover_test_files_from_visible;
-use no_mistakes_core::codebase::ts_source::VisiblePathSnapshot;
 use no_mistakes_core::playwright::playwright_config::load_many;
 use std::path::{Path, PathBuf};
 
@@ -55,12 +55,14 @@ fn selected(name: &str) -> (Vec<String>, Vec<String>, Vec<String>) {
     let projects = catalog
         .iter()
         .flat_map(|project| {
-            let include =
-                no_mistakes_core::integration_tests::project_config::build_globset(&project.include)
-                    .unwrap();
-            let exclude =
-                no_mistakes_core::integration_tests::project_config::build_globset(&project.exclude)
-                    .unwrap();
+            let include = no_mistakes_core::integration_tests::project_config::build_globset(
+                &project.include,
+            )
+            .unwrap();
+            let exclude = no_mistakes_core::integration_tests::project_config::build_globset(
+                &project.exclude,
+            )
+            .unwrap();
             snapshot
                 .paths_for(&root)
                 .iter()

@@ -14,6 +14,7 @@ use oxc_syntax::{scope::ScopeFlags, symbol::SymbolId};
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 mod bindings;
+mod branches;
 mod enqueue_calls;
 pub(super) mod forwarding;
 mod helpers;
@@ -21,6 +22,7 @@ mod import_reference;
 mod owners;
 mod processor;
 pub(super) use owners::WorkerOwners;
+pub(crate) use processor::{arms, ProcessorBindings};
 mod queue_bindings;
 mod rate_limit;
 pub(super) use rate_limit::State as RateLimitState;
@@ -32,7 +34,7 @@ pub(super) struct QueueVisitor<'a> {
     pub path: &'a Path,
     pub source: &'a str,
     pub facts: FileData,
-    pub processor_consts: FxHashMap<SymbolId, &'a oxc_ast::ast::Expression<'a>>,
+    pub processor_consts: ProcessorBindings<'a>,
     pub const_strings: HashMap<String, String>,
     pub dispatch_strings: FxHashMap<SymbolId, String>,
     pub job_id_consts: FxHashMap<SymbolId, String>,
@@ -104,12 +106,10 @@ impl<'a> Visit<'a> for QueueVisitor<'a> {
         self.note_call(call);
         walk::walk_call_expression(self, call);
     }
-
     fn visit_new_expression(&mut self, new_expr: &NewExpression<'a>) {
         self.note_new_expression(new_expr);
         walk::walk_new_expression(self, new_expr);
     }
-
     fn visit_assignment_expression(&mut self, expr: &AssignmentExpression<'a>) {
         super::extract_worker_rate_limit::note_assignment(self, expr);
         walk::walk_assignment_expression(self, expr);
@@ -126,51 +126,46 @@ impl<'a> Visit<'a> for QueueVisitor<'a> {
         super::extract_factory::note_export_all(self, decl);
         walk::walk_export_all_declaration(self, decl);
     }
-
     fn visit_export_declaration(&mut self, decl: &ExportDeclaration<'a>) {
         super::extract_factory::note_exported_declaration(self, decl);
         walk::walk_export_declaration(self, decl);
     }
-
     fn visit_export_default_declaration(&mut self, decl: &ExportDefaultDeclaration<'a>) {
         super::extract_factory::note_export_default(self, decl);
         super::extract_worker_rate_limit::note_export_default(self, decl);
         walk::walk_export_default_declaration(self, decl);
     }
-
     fn visit_function(&mut self, func: &Function<'a>, flags: ScopeFlags) {
         self.note_wait_function(func);
         super::extract_factory::visit_function(self, func, flags);
     }
-
     fn visit_arrow_function_expression(&mut self, arrow: &ArrowFunctionExpression<'a>) {
         super::extract_factory::visit_arrow(self, arrow);
     }
-
     fn visit_switch_statement(&mut self, stmt: &SwitchStatement<'a>) {
-        super::extract_factory::visit_switch(self, stmt);
+        branches::visit_switch(self, stmt);
     }
-
+    fn visit_statements(&mut self, statements: &oxc_allocator::Vec<'a, Statement<'a>>) {
+        branches::statements(self, statements);
+    }
+    fn visit_if_statement(&mut self, branch: &oxc_ast::ast::IfStatement<'a>) {
+        branches::visit_branch(self, branch);
+    }
     fn visit_variable_declaration(&mut self, decl: &VariableDeclaration<'a>) {
         self.note_const_declaration(decl);
     }
-
     fn visit_block_statement(&mut self, block: &BlockStatement<'a>) {
         super::extract_factory::visit_block(self, block);
     }
-
     fn visit_binary_expression(&mut self, expr: &BinaryExpression<'a>) {
         super::extract_processor::visit_binary(self, expr);
     }
-
     fn visit_static_member_expression(&mut self, member: &StaticMemberExpression<'a>) {
         super::extract_processor::visit_member(self, member);
     }
-
     fn visit_computed_member_expression(&mut self, member: &ComputedMemberExpression<'a>) {
         super::extract_processor::visit_computed_member(self, member);
     }
-
     fn visit_identifier_reference(&mut self, id: &IdentifierReference<'a>) {
         self.note_factory_reference(id.name.as_str());
         super::extract_processor::visit_identifier(self, id);
@@ -188,6 +183,9 @@ impl<'a> Visit<'a> for QueueVisitor<'a> {
         super::extract_factory::visit_static_block(self, block);
     }
     fn visit_statement(&mut self, stmt: &Statement<'a>) {
+        if let Statement::ReturnStatement(ret) = stmt {
+            super::extract_processor::note_return(self, ret.argument.as_ref());
+        }
         match stmt {
             Statement::ForStatement(it) => super::extract_factory::visit_for(self, it),
             Statement::ForInStatement(it) => super::extract_factory::visit_for_in(self, it),

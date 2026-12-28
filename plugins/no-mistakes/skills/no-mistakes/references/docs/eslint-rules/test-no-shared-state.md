@@ -5,6 +5,12 @@
 Mutable module-scope state leaks between tests and turns order or parallelism
 into hidden input.
 
+The rule recognizes renamed and namespace imports of `test`, `it` and `describe` from
+`bun:test`. Bun conditions can follow a modifier, as in
+`test.concurrent.if(true)` and `suite.test.only.todoIf(false)`.
+The hoisted factory check covers Bun’s `vi.mock`. Native `mock.module` runs
+in place.
+
 ## Disallowed
 
 ```ts

@@ -7,6 +7,9 @@ restyles and still pass when a component is visually or functionally broken.
 Utility-class CSS frameworks make this failure mode common because every visual
 detail is expressed as a class name.
 
+Assertions through `expect` from `bun:test`, including
+`expect(element.className).toBe("active")`, couple the test to styling in the same way.
+
 ## What it catches
 
 In JavaScript and TypeScript test files named `*.test.*` or `*.spec.*`, the

@@ -1,0 +1,13 @@
+CREATE SCHEMA first_path;
+CREATE SCHEMA second_path;
+CREATE FUNCTION first_path.eligible(integer) RETURNS boolean LANGUAGE SQL IMMUTABLE AS 'SELECT $1 > 0';
+CREATE FUNCTION second_path.eligible(integer) RETURNS boolean LANGUAGE SQL IMMUTABLE AS 'SELECT $1 < 0';
+CREATE TABLE public.items (k integer);
+SET search_path = first_path, public;
+CREATE INDEX custom_a ON public.items (k) WHERE eligible(k);
+CREATE INDEX builtin_a ON public.items (k) WHERE abs(k) > 2 AND pg_catalog.abs(k) < 10;
+CREATE INDEX plain_a ON public.items (k) WHERE k > 1;
+SET search_path = second_path, public;
+CREATE INDEX custom_z ON public.items (k) WHERE eligible(k);
+CREATE INDEX builtin_z ON public.items (k) WHERE abs(k) > 2 AND pg_catalog.abs(k) < 10;
+CREATE INDEX plain_z ON public.items (k) WHERE k > 1;

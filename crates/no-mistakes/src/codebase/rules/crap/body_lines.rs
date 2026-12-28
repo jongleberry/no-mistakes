@@ -7,7 +7,10 @@ pub(super) fn register(
     sources: &SourceStore,
 ) {
     for path in paths {
-        if !matches!(path.extension().and_then(|e| e.to_str()), Some("py" | "rb")) {
+        if !matches!(
+            path.extension().and_then(|e| e.to_str()),
+            Some("py" | "rb" | "php")
+        ) {
             continue;
         }
         let file = relative_slash_path(root, path);

@@ -8,6 +8,8 @@ use std::path::Path;
 mod php;
 #[path = "python_calls.rs"]
 mod calls;
+#[path = "python_clients.rs"]
+mod python_clients;
 #[path = "python_scope.rs"]
 mod scope;
 #[path = "python_templates.rs"]
@@ -18,6 +20,8 @@ mod initializers;
 mod language_scope;
 #[path = "django.rs"]
 mod django;
+#[path = "django_star.rs"]
+mod django_star;
 
 /// Graph queries take no `--config`, so another package list is tried on a copy
 /// of the saved layout that has it as its own configuration.

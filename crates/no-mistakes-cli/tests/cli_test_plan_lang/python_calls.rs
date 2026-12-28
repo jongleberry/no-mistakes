@@ -61,3 +61,166 @@ fn python_mock_target_runs_parent_initializer() {
         ["shop/__init__.py", "shop/pricing.py"]
     );
 }
+
+#[test]
+fn python_patch_provenance_selects_only_verified_consumers() {
+    let root = fixture("python-10073");
+    let report = plan(&root, DEFAULT, "shop/pricing.py", &[]);
+    assert_eq!(report["fallback_triggered"], false);
+    assert_eq!(selected(&report), [
+        "tests/test_alias.py",
+        "tests/test_anchor.py",
+        "tests/test_context.py",
+        "tests/test_export.py",
+        "tests/test_forward.py",
+        "tests/test_forward_context.py",
+        "tests/test_helper.py",
+        "tests/test_helper_context.py",
+        "tests/test_keyword.py",
+        "tests/test_named.py",
+        "tests/test_nested.py",
+        "tests/test_nested_context.py",
+        "tests/test_nested_keyword.py",
+        "tests/test_nested_set.py",
+        "tests/test_qualified.py",
+        "tests/test_triple_context.py",
+    ]);
+    let warnings = report["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 18, "{warnings:?}");
+    assert!(warnings.iter().all(|w| w["type"] == "python-import-unresolved"));
+    for (case, method) in [
+        ("helper_context", "setattr"),
+        ("forward_context", "setattr"),
+        ("nested_set", "setattr"),
+        ("nested_keyword", "setattr"),
+        ("nested_context", "delattr"),
+        ("triple_context", "setattr"),
+    ] {
+        let file = format!("tests/test_{case}.py");
+        for detail in [format!("module shop.missing_{case}."), format!("computed monkeypatch.{method}")] {
+            assert!(warnings.iter().any(|w| w["file"] == file
+                && w["message"].as_str().unwrap().contains(&detail)), "{file}: {warnings:?}");
+        }
+    }
+    for detail in ["monkeypatch.setattr target on line 3", "monkeypatch.setattr target on line 7",
+        "module shop.missing.", "module regular.missing.", "unittest.mock.patch", "monkeypatch.delattr target on line 32"] {
+        assert!(warnings.iter().any(|w| w["file"] == "tests/test_dynamic.py" && w["message"].as_str().unwrap().contains(detail)), "{warnings:?}");
+    }
+}
+
+#[test]
+fn conditional_python_strings_keep_the_level_consumer_without_import_warnings() {
+    let root = fixture("python-10073");
+    let report = plan(&root, DEFAULT, "settings.py", &[]);
+    assert_eq!(report["fallback_triggered"], false);
+    assert_eq!(selected(&report), ["tests/test_settings.py"]);
+    let warnings = report["warnings"].as_array().unwrap();
+    assert!(!warnings.iter().any(|warning| warning["file"] == "settings.py"), "{warnings:?}");
+}
+
+#[test]
+fn python_external_patch_targets_are_quiet() {
+    let root = fixture("python-10073");
+    let report = plan(&root, DEFAULT, "tests/test_external.py", &[]);
+    let warnings = report["warnings"].as_array().unwrap();
+    assert!(!warnings.iter().any(|warning| warning["file"] == "tests/test_external.py"), "{warnings:?}");
+}
+
+#[test]
+fn python_patch_transfers_follow_visible_helpers_and_contexts() {
+    let root = fixture("python-10073").with_file_name("guards");
+    let report = plan(&root, DEFAULT, "shop/pricing.py", &[]);
+    assert_eq!(report["fallback_triggered"], false);
+    assert_eq!(selected(&report), [
+        "tests/test_anchor.py",
+        "tests/test_facade.py",
+        "tests/test_retained.py",
+        "tests/test_same.py",
+    ]);
+    let warnings = report["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 1, "{warnings:?}");
+    assert_eq!(warnings[0]["file"], "helpers.py");
+    assert!(warnings[0]["message"].as_str().unwrap().contains("computed monkeypatch.delattr"));
+}
+
+#[test]
+fn python_patch_warnings_require_local_roots_and_distinguish_literals() {
+    let root = fixture("python-10073").with_file_name("locations");
+    let report = plan(&root, DEFAULT, "shop/pricing.py", &[]);
+    assert_eq!(report["fallback_triggered"], false);
+    assert_eq!(selected(&report), ["tests/test_anchor.py"]);
+    let warnings = report["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 1, "{warnings:?}");
+    assert_eq!(warnings[0]["type"], "python-import-unresolved");
+    assert_eq!(warnings[0]["file"], "tests/test_targets.py");
+    assert!(warnings[0]["message"].as_str().unwrap().contains("module shop.missing."));
+}
+
+#[test]
+fn python_patch_ignores_modules_under_tests_and_in_another_service() {
+    let root = fixture("python-10073").with_file_name("services");
+    let report = plan(&root, DEFAULT, "app/shop/pricing.py", &[]);
+    assert_eq!(report["fallback_triggered"], false);
+    assert_eq!(selected(&report), ["app/tests/test_anchor.py"]);
+    assert!(report["warnings"].as_array().unwrap().is_empty(), "{report:?}");
+}
+
+fn patch_target_cases(prefix: &str) -> [(&'static str, String); 7] {
+    [
+        ("test_monkeypatch.py", format!("{prefix}_monkeypatch")),
+        ("conftest.py", format!("{prefix}_fixture")),
+        ("test_context.py", format!("{prefix}_context")),
+        ("test_class_context.py", format!("{prefix}_class_context")),
+        ("test_helper.py", format!("{prefix}_helper")),
+        ("test_export.py", format!("{prefix}_reexport")),
+        ("test_direct.py", format!("{prefix}_direct")),
+    ]
+}
+
+#[test]
+fn python_patch_warnings_keep_real_unconfigured_candidates() {
+    let root = fixture("python-10073").with_file_name("unconfigured");
+    let report = plan(&root, DEFAULT, "support.py", &[]);
+    assert_eq!(report["fallback_triggered"], false);
+    let warnings = report["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 14, "{warnings:?}");
+    for (test, shop) in patch_target_cases("shop") {
+        let file = format!("backend/tests/{test}");
+        let lib = shop.replace("shop_", "lib_");
+        for (module, folder) in [(shop, "backend"), (lib, "libs")] {
+            let detail = format!("`{module}` is in `{folder}`");
+            assert!(warnings.iter().any(|warning| warning["file"] == file
+                && warning["message"].as_str().unwrap().contains(&detail)), "{file} {detail}: {warnings:?}");
+        }
+    }
+}
+
+#[test]
+fn python_patch_warnings_keep_bare_module_candidates() {
+    let root = fixture("python-10073").with_file_name("bare");
+    let report = plan(&root, DEFAULT, "app/support.py", &[]);
+    assert_eq!(report["fallback_triggered"], false);
+    let warnings = report["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 7, "{warnings:?}");
+    for (test, redis) in patch_target_cases("redis") {
+        let file = format!("app/tests/{test}");
+        let detail = format!("`{redis}` can be `app/{redis}.py` or a library");
+        assert!(warnings.iter().any(|warning| warning["file"] == file
+            && warning["message"].as_str().unwrap().contains(&detail)), "{file} {detail}: {warnings:?}");
+    }
+}
+
+#[test]
+fn python_patch_warnings_keep_ambiguous_candidates() {
+    let root = fixture("python-10073").with_file_name("ambiguous");
+    let report = plan(&root, DEFAULT, "app/support.py", &[]);
+    assert_eq!(report["fallback_triggered"], false);
+    let warnings = report["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 7, "{warnings:?}");
+    for (test, shop) in patch_target_cases("shop") {
+        let file = format!("app/tests/{test}");
+        let detail = format!("`{shop}.pricing` matches `one/{shop}/pricing.py` and `two/{shop}/pricing.py`");
+        assert!(warnings.iter().any(|warning| warning["file"] == file
+            && warning["message"].as_str().unwrap().contains(&detail)), "{file} {detail}: {warnings:?}");
+    }
+}

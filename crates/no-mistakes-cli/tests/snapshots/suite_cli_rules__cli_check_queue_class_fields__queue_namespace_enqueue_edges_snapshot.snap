@@ -1,5 +1,6 @@
 ---
 source: crates/no-mistakes-cli/tests/cli_check_queue_class_fields.rs
+assertion_line: 136
 expression: "queues(\"namespace-enqueue\", &[\"edges\"])"
 ---
 [
@@ -77,5 +78,80 @@ expression: "queues(\"namespace-enqueue\", &[\"edges\"])"
     "from": "src/shipping.ts",
     "to": "src/warehouse.ts#optional",
     "kind": "queue-enqueue"
+  },
+  {
+    "from": "src/warehouse.ts#again",
+    "to": "src/workers.ts",
+    "kind": "queue-worker"
+  },
+  {
+    "from": "src/warehouse.ts#asserted",
+    "to": "src/workers.ts",
+    "kind": "queue-worker"
+  },
+  {
+    "from": "src/warehouse.ts#barrel",
+    "to": "src/workers.ts",
+    "kind": "queue-worker"
+  },
+  {
+    "from": "src/warehouse.ts#bulk",
+    "to": "src/workers.ts",
+    "kind": "queue-worker"
+  },
+  {
+    "from": "src/warehouse.ts#computed",
+    "to": "src/workers.ts",
+    "kind": "queue-worker"
+  },
+  {
+    "from": "src/warehouse.ts#defaulted",
+    "to": "src/workers.ts",
+    "kind": "queue-worker"
+  },
+  {
+    "from": "src/warehouse.ts#direct",
+    "to": "src/workers.ts",
+    "kind": "queue-worker"
+  },
+  {
+    "from": "src/warehouse.ts#optional",
+    "to": "src/workers.ts",
+    "kind": "queue-worker"
+  },
+  {
+    "from": "src/warehouse.ts#sent-asserted",
+    "to": "src/workers.ts",
+    "kind": "queue-worker"
+  },
+  {
+    "from": "src/warehouse.ts#sent-barrel",
+    "to": "src/workers.ts",
+    "kind": "queue-worker"
+  },
+  {
+    "from": "src/warehouse.ts#sent-computed",
+    "to": "src/workers.ts",
+    "kind": "queue-worker"
+  },
+  {
+    "from": "src/warehouse.ts#sent-defaulted",
+    "to": "src/workers.ts",
+    "kind": "queue-worker"
+  },
+  {
+    "from": "src/warehouse.ts#sent-direct",
+    "to": "src/workers.ts",
+    "kind": "queue-worker"
+  },
+  {
+    "from": "src/warehouse.ts#sent-templated",
+    "to": "src/workers.ts",
+    "kind": "queue-worker"
+  },
+  {
+    "from": "src/warehouse.ts#sent-wrapped",
+    "to": "src/workers.ts",
+    "kind": "queue-worker"
   }
 ]

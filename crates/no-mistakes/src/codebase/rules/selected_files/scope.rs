@@ -39,7 +39,8 @@ pub(crate) fn rule_scope_files_with_roots(
     (files, target_roots)
 }
 
-pub(crate) fn selected_rule_files_with_sources(
+#[doc(hidden)]
+pub fn selected_rule_files_with_sources(
     root: &Path,
     config: &NoMistakesConfig,
     rule: &RuleDef,
@@ -135,7 +136,8 @@ fn inferred_roots(
     }
 }
 
-pub(crate) fn coverage_scope<'a>(
+#[doc(hidden)]
+pub fn coverage_scope<'a>(
     root: &'a Path,
     config: &'a NoMistakesConfig,
     rule: &RuleDef,

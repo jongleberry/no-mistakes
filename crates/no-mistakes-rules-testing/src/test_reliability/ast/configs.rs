@@ -26,7 +26,7 @@ mod unread;
 
 pub(super) use alternatives::{RetryEval, SerialMatch};
 pub(super) use choices::Choices;
-pub(super) use combinations::Configs;
+pub(super) use combinations::{Configs, RetryOverride};
 pub(super) use condition::ChoicesFeasibility;
 pub(super) use constants::ReadConstants;
 pub use exported_lists::{collect_exported_project_lists, has_local_project_list_exports};
@@ -83,7 +83,8 @@ impl<'ast> Collector<'_, 'ast> {
     fn vitest_retry(&mut self, test: &Config<'ast>) {
         let project = test.project_name(self);
         for retry in self.config_settings(test, "retry") {
-            self.setting_retry(Runner::Vitest, retry, project.as_deref());
+            let shape = self.vitest_value(retry.property.value, &retry.choices, retry.certain);
+            self.record(shape, retry.property.key_span, project.as_deref());
         }
         self.record_unread("Vitest test.retry", test, "retry", project.as_deref());
     }
@@ -134,29 +135,27 @@ impl<'ast> Collector<'_, 'ast> {
                 "mode",
                 "Playwright describe serial mode",
                 None,
-                |value| {
-                    matches!(value, Expression::StringLiteral(text) if js_literal(text).as_ref() == "serial")
-                },
+                |value| literal_name(value).as_deref() == Some("serial"),
             );
         }
     }
 
     fn playwright_retry_options(&mut self, config: &Config<'ast>, project: Option<&str>) {
         for retries in self.config_settings(config, "retries") {
-            self.setting_retry(Runner::Playwright, retries, project);
+            self.setting_retry("Playwright retries", retries, project);
         }
         self.record_unread("Playwright retries", config, "retries", project);
     }
 
     /// Records a count, as unverified when another value may replace it.
-    fn setting_retry(&mut self, runner: Runner, setting: Setting<'ast>, project: Option<&str>) {
-        let target = match runner {
-            Runner::Vitest => "Vitest test.retry",
-            _ => "Playwright retries",
-        };
-        let value = setting.property.value;
-        let eval = value.map_or(RetryEval::Unverified, |v| {
-            self.retry_count_under(v, &setting.choices)
+    fn setting_retry(
+        &mut self,
+        target: &'static str,
+        setting: Setting<'ast>,
+        project: Option<&str>,
+    ) {
+        let eval = setting.property.value.map_or(RetryEval::Unverified, |v| {
+            self.config_retry_count(v, &setting.choices)
         });
         let shape = match eval {
             RetryEval::Known(count) if setting.certain => Shape::Retry(target, Some(count)),

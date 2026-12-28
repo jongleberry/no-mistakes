@@ -1,0 +1,198 @@
+mod dispatch;
+mod flow;
+mod helper;
+mod members;
+mod origin;
+mod patterns;
+
+use super::super::helpers::binding_names;
+use crate::server_routes_extract::model::FileFacts;
+use flow::Flow;
+use helper::{Helper, Step};
+use origin::Origin;
+use oxc_ast::ast::{
+    ArrowFunctionExpression, AssignmentExpression, CallExpression, Expression, ForOfStatement,
+    Function, Program, Statement, TaggedTemplateExpression, VariableDeclaration,
+};
+use oxc_ast_visit::{walk, Visit};
+use oxc_syntax::scope::{ScopeFlags, ScopeId};
+use std::cell::Cell;
+use std::collections::{BTreeSet, HashMap};
+
+// Plain require bindings are not ESM imports. Look only at module-level
+// declarations so a shadowing local cannot supply a child for the export.
+pub(super) fn reexport(
+    program: &Program<'_>,
+    name: &str,
+    facts: &FileFacts,
+) -> Option<Vec<String>> {
+    if let Some(import) = facts.imports.iter().find(|import| import.local == name) {
+        return Some(vec![import.source.clone()]);
+    }
+    program.body.iter().find_map(|statement| {
+        let Statement::VariableDeclaration(vars) = statement else {
+            return None;
+        };
+        vars.declarations.iter().find_map(|var| {
+            let oxc_ast::ast::BindingPattern::BindingIdentifier(id) = &var.id else {
+                return None;
+            };
+            if id.name != name {
+                return None;
+            }
+            let source = super::server_module_from_require(var.init.as_ref()?)?;
+            Some(vec![source.into_owned()])
+        })
+    })
+}
+
+pub(super) fn sources<'a>(
+    program: &'a Program<'a>,
+    export: oxc_span::Span,
+    facts: &FileFacts,
+) -> Option<Vec<String>> {
+    let mut calls = Calls {
+        scopes: vec![Scope::default()],
+        ..Calls::default()
+    };
+    for import in &facts.imports {
+        calls.bind(import.local.clone(), Origin::module(import.source.clone()));
+    }
+    calls.visit_statements(&program.body);
+    calls.in_handler = true;
+    let value = program.body.iter().find_map(|statement| {
+        let Statement::ExpressionStatement(stmt) = statement else {
+            return None;
+        };
+        let Expression::AssignmentExpression(assign) = stmt.expression.get_inner_expression()
+        else {
+            return None;
+        };
+        (assign.span == export).then_some(&assign.right)
+    });
+    calls.follow(
+        value.map(|expr| calls.origin(expr)).unwrap_or_default(),
+        None,
+    );
+    calls.run();
+    // A dynamic target still warrants a warning, even without a known child.
+    calls.forwarded.then(|| calls.sources.into_iter().collect())
+}
+
+#[derive(Default)]
+struct Scope<'a> {
+    parent: Option<usize>,
+    bindings: HashMap<String, Origin<'a>>,
+}
+
+#[derive(Default)]
+struct Calls<'a> {
+    scopes: Vec<Scope<'a>>,
+    current: usize,
+    pending: Vec<Step<'a>>,
+    in_handler: bool,
+    forwarded: bool,
+    sources: BTreeSet<String>,
+}
+
+impl<'a> Calls<'a> {
+    fn push_scope(&mut self) {
+        let parent = Some(self.current);
+        self.current = self.scopes.len();
+        self.scopes.push(Scope {
+            parent,
+            ..Scope::default()
+        });
+    }
+
+    fn bind(&mut self, name: String, origin: Origin<'a>) {
+        self.scopes[self.current].bindings.insert(name, origin);
+    }
+
+    fn hoist(&mut self, statements: &'a [Statement<'a>]) {
+        for statement in statements {
+            if let Statement::FunctionDeclaration(func) = statement {
+                if let Some(id) = &func.id {
+                    self.bind(
+                        id.name.to_string(),
+                        Origin::local(Helper::Function(func, self.current)),
+                    );
+                }
+            }
+        }
+    }
+}
+
+impl<'a> Visit<'a> for Calls<'a> {
+    fn enter_scope(&mut self, _: ScopeFlags, _: &Cell<Option<ScopeId>>) {
+        self.push_scope();
+    }
+
+    fn leave_scope(&mut self) {
+        self.current = self.scopes[self.current].parent.unwrap_or_default();
+    }
+
+    fn visit_statements(&mut self, statements: &oxc_allocator::ArenaVec<'a, Statement<'a>>) {
+        self.hoist(self.alloc(statements).as_slice());
+        walk::walk_statements(self, statements);
+    }
+
+    fn visit_assignment_expression(&mut self, assign: &AssignmentExpression<'a>) {
+        self.assign(self.alloc(assign));
+        walk::walk_assignment_expression(self, assign);
+    }
+
+    // OXC walks every expression and class element. Queue every nested body
+    // in its lexical scope, regardless of how the closure escapes. Only the
+    // module inventory pass may skip bodies unrelated to the export.
+    fn visit_function(&mut self, func: &Function<'a>, _: ScopeFlags) {
+        if self.in_handler {
+            self.pending.push(Step::Enter(
+                Helper::Function(self.alloc(func), self.current),
+                Vec::new(),
+            ));
+        }
+    }
+
+    fn visit_arrow_function_expression(&mut self, arrow: &ArrowFunctionExpression<'a>) {
+        if self.in_handler {
+            self.pending.push(Step::Enter(
+                Helper::Arrow(self.alloc(arrow), self.current),
+                Vec::new(),
+            ));
+        }
+    }
+
+    fn visit_tagged_template_expression(&mut self, expr: &TaggedTemplateExpression<'a>) {
+        if self.in_handler {
+            let tag = self.alloc(expr);
+            self.tagged(tag);
+        }
+        walk::walk_tagged_template_expression(self, expr);
+    }
+
+    fn visit_new_expression(&mut self, expr: &oxc_ast::ast::NewExpression<'a>) {
+        if self.in_handler {
+            let expr = self.alloc(expr);
+            self.invoke(&expr.callee, &expr.arguments);
+        }
+        walk::walk_new_expression(self, expr);
+    }
+
+    fn visit_for_of_statement(&mut self, stmt: &ForOfStatement<'a>) {
+        self.for_of(self.alloc(stmt));
+    }
+
+    fn visit_variable_declaration(&mut self, vars: &VariableDeclaration<'a>) {
+        self.variables(self.alloc(vars));
+        walk::walk_variable_declaration(self, vars);
+    }
+
+    fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
+        if self.in_handler {
+            let call = self.alloc(call);
+            self.invoke(&call.callee, &call.arguments);
+        }
+        walk::walk_call_expression(self, call);
+    }
+}

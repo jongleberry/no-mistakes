@@ -7,44 +7,47 @@ use super::bind::primitive;
 use super::call_arg::call_args;
 use super::val::{Obj, Path, Val};
 use super::{Callee, Machine};
+use crate::embedded::helpers::dag::{Container, Memo};
 use crate::embedded::helpers::{FragmentArg, LiteralArg, SiteArg};
 
 /// What a callee is told about an argument (`None` for a [`Val::Free`]).
-fn site_arg(value: &Val, path: &Path, strict: bool) -> Option<SiteArg> {
-    Some(match value {
-        Val::Str(text) => SiteArg::Literal(LiteralArg::bare(text.value.clone())),
-        Val::Bool(value) => SiteArg::Bool(*value),
-        Val::Null => SiteArg::Null,
-        Val::Undef => SiteArg::Undefined,
-        Val::Unknown | Val::Scalar | Val::Num(_) | Val::ScalarArray => SiteArg::Scalar,
-        Val::Plain => SiteArg::Plain,
-        Val::Hidden(_) => SiteArg::Hidden,
-        Val::Free => return None,
-        Val::Sql(id) if path.heap[*id].lent => fragment(*id, path)?,
-        Val::Sql(_) => SiteArg::Builder,
-        Val::Arr(items) => SiteArg::Array(
-            items
-                .iter()
-                .map(|item| nested_arg(item, path, strict))
-                .collect::<Option<_>>()?,
-        ),
-        Val::Obj(Obj { props, open: true }) => open_object(props, path, strict),
-        Val::Obj(Obj { props, .. }) => SiteArg::Object(
-            props
-                .iter()
-                .map(|(key, value)| Some((key.clone(), nested_arg(value, path, strict)?)))
-                .collect::<Option<_>>()?,
-        ),
+fn site_arg(value: &Val, path: &Path, seen: &mut Memo<Option<SiteArg>>) -> Option<SiteArg> {
+    value.memo(seen, |seen| {
+        Some(match value {
+            Val::Str(text) => SiteArg::Literal(LiteralArg::bare(text.value.clone())),
+            Val::Bool(value) => SiteArg::Bool(*value),
+            Val::Null => SiteArg::Null,
+            Val::Undef => SiteArg::Undefined,
+            Val::Unknown | Val::Scalar | Val::Num(_) | Val::ScalarArray => SiteArg::Scalar,
+            Val::Plain => SiteArg::Plain,
+            Val::Hidden(_) => SiteArg::Hidden,
+            Val::Free => return None,
+            Val::Sql(id) if path.heap[*id].lent => fragment(*id, path)?,
+            Val::Sql(_) => SiteArg::Builder,
+            Val::Arr(items) => SiteArg::Array(
+                items
+                    .iter()
+                    .map(|item| nested_arg(item, path, seen))
+                    .collect::<Option<_>>()?,
+            ),
+            Val::Obj(Obj { props, open: true }) => open_object(props, path, seen),
+            Val::Obj(Obj { props, .. }) => SiteArg::Object(
+                props
+                    .iter()
+                    .map(|(key, value)| Some((key.clone(), nested_arg(value, path, seen)?)))
+                    .collect::<Option<_>>()?,
+            ),
+        })
     })
 }
 
 /// An object with unknown properties; keeps known ones only when one is a
 /// fragment or may be SQL.
-fn open_object(props: &[(String, Val)], path: &Path, strict: bool) -> SiteArg {
+fn open_object(props: &[(String, Val)], path: &Path, seen: &mut Memo<Option<SiteArg>>) -> SiteArg {
     let known = props
         .iter()
         .map(|(key, value)| {
-            let arg = nested_arg(value, path, strict).unwrap_or(SiteArg::Hidden);
+            let arg = nested_arg(value, path, seen).unwrap_or(SiteArg::Hidden);
             (key.clone(), arg)
         })
         .collect();
@@ -62,10 +65,10 @@ fn open_object(props: &[(String, Val)], path: &Path, strict: bool) -> SiteArg {
 
 /// A value inside an object or array. The callee may only read a builder in
 /// there: the caller would not see what it appends.
-fn nested_arg(value: &Val, path: &Path, strict: bool) -> Option<SiteArg> {
+fn nested_arg(value: &Val, path: &Path, seen: &mut Memo<Option<SiteArg>>) -> Option<SiteArg> {
     match value {
         Val::Sql(id) => fragment(*id, path),
-        other => site_arg(other, path, strict),
+        other => site_arg(other, path, seen),
     }
 }
 
@@ -78,10 +81,11 @@ fn fragment(id: usize, path: &Path) -> Option<SiteArg> {
 }
 
 /// The same arguments with every builder lent instead of handed over.
-fn lent(values: &[Val], path: &Path, strict: bool) -> Option<Vec<SiteArg>> {
+fn lent(values: &[Val], path: &Path) -> Option<Vec<SiteArg>> {
+    let mut seen = Memo::default();
     values
         .iter()
-        .map(|value| nested_arg(value, path, strict))
+        .map(|value| nested_arg(value, path, &mut seen))
         .collect()
 }
 
@@ -133,15 +137,16 @@ impl Machine<'_> {
         if repeats_builder(values, path) {
             return None;
         }
+        let mut seen = Memo::default();
         let site = values
             .iter()
-            .map(|value| site_arg(value, path, self.strict))
+            .map(|value| site_arg(value, path, &mut seen))
             .collect::<Option<Vec<_>>>()?;
         let mut callee = self.callees.call(name, &site, self.strict);
         // A helper that reads a builder's text cannot run on one it was
         // handed to append to.
         if !matches!(callee, Callee::Done(_)) && site.contains(&SiteArg::Builder) {
-            if let Some(site) = lent(values, path, self.strict) {
+            if let Some(site) = lent(values, path) {
                 if let Callee::Done(outcomes) = self.callees.call(name, &site, self.strict) {
                     callee = Callee::Done(outcomes);
                 }

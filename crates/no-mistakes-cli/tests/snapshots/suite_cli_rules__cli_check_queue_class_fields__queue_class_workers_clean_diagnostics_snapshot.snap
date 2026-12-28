@@ -1,8 +1,16 @@
 ---
 source: crates/no-mistakes-cli/tests/cli_check_queue_class_fields.rs
+assertion_line: 92
 expression: "queues_check(\"class-workers-clean\")"
 ---
 {
   "findings": [],
-  "diagnostics": []
+  "diagnostics": [
+    {
+      "severity": "warning",
+      "file": "src/processors.ts",
+      "line": 31,
+      "message": "cannot determine job dispatch in queue worker processor"
+    }
+  ]
 }

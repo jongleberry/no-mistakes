@@ -135,12 +135,7 @@ fn apply_event<'a>(
         }
         return;
     }
-    if scope::scope_conditional_attachment(state, &event.kind, &provenance) {
-        return;
-    }
-    if (!state.possible_tables.is_empty() || !state.possibly_removed_tables.is_empty())
-        && possible_tables::invalidate_shadowed_target(state, &event.kind, &provenance)
-    {
+    if skip_target(state, event, &provenance) {
         return;
     }
     type_inventory::record_type_creation(state, &event.kind);
@@ -186,4 +181,15 @@ fn apply_event<'a>(
         }
         _ => dispatch::apply_object_event(state, event, ctx, tx, &provenance),
     }
+}
+
+fn skip_target(
+    state: &mut SchemaState,
+    event: &SqlSchemaEvent,
+    provenance: &SchemaProvenance,
+) -> bool {
+    scope::scope_conditional_attachment(state, &event.kind, provenance)
+        || ((!state.possible_tables.is_empty() || !state.possibly_removed_tables.is_empty())
+            && possible_tables::invalidate_shadowed_target(state, &event.kind, provenance))
+        || scope::skip_existing_column(state, event, &provenance.file)
 }

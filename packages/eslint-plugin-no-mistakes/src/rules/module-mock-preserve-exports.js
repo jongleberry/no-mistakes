@@ -1,4 +1,5 @@
 "use strict";
+const { MOCK_NAMESPACES } = require("./test-modules");
 
 const { rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
@@ -7,6 +8,7 @@ const { reportUnanalyzable } = require("./rule-unanalyzable");
 const { baselineKey, baselineSet } = require("./module-mock-baseline");
 const { matchDirectMockCallApply } = require("./module-mock-call-apply");
 const {
+  PRESERVE_METHODS,
   isInternalSpecifier,
   isPreserveMockCall,
   importSpecifierName,
@@ -58,7 +60,7 @@ module.exports = rule(
         mockAliases.declare(node.id, node.init);
       },
       ImportDeclaration(node) {
-        if (node.source.value !== "vitest" && node.source.value !== "@jest/globals") return;
+        if (!MOCK_NAMESPACES.has(node.source.value)) return;
         for (const specifier of node.specifiers) {
           if (specifier.type !== "ImportSpecifier") continue;
           mockAliases.declareImport(
@@ -81,11 +83,7 @@ module.exports = rule(
           reportMockCall(node, direct);
           return;
         }
-        const forwarded = matchDirectMockCallApply(
-          node,
-          context,
-          new Set(["mock", "doMock", "unstable_mockModule"]),
-        );
+        const forwarded = matchDirectMockCallApply(node, context, PRESERVE_METHODS);
         if (forwarded?.mock.unanalyzable) {
           if (!suppressed(node)) reportUnanalyzable(context, node, "this call");
           return;

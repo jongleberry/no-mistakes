@@ -1,0 +1,12 @@
+version: 2
+queues:
+  factories:
+    worker:
+      - { callee: makeWorker, name: 0, processor: 1 }
+projects:
+  jobs:
+    type: server
+    root: .
+    queues:
+      enqueues: ["*.ts"]
+      workers: ["*.ts"]

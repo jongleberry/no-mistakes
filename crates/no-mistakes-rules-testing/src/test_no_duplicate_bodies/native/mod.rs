@@ -6,12 +6,11 @@ use std::path::{Path, PathBuf};
 use tree_sitter::Node;
 
 mod csharp;
-mod csharp_usings;
 pub(crate) mod go;
 mod rust;
 pub(crate) mod swift;
 
-pub use csharp_usings::CsharpUsings;
+pub use no_mistakes_testing_engine::csharp_usings::CsharpUsings;
 pub use swift::{parse as parse_swift, JudgedBodies, SwiftBodies};
 
 pub fn is_native_test_source(path: &Path) -> bool {

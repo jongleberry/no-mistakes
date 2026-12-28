@@ -1,5 +1,6 @@
 use super::*;
-use crate::codebase::dependencies::graph::test_support::from_typed_maps;
+use crate::codebase::dependencies::graph::{test_support::from_typed_maps, NodeId};
+use crate::fx::FxHashMap;
 
 const LANGUAGES: [Language; 12] = [
     Language::Rust,

@@ -1,5 +1,6 @@
 "use strict";
 
+const { EXPECT_MODULES } = require("./test-modules");
 const { isPromiseMethodCall } = require("./async-disposition-bindings");
 const { selectedExpression, unwrapTransparentParent, unwrapExpression } = require("./async-ast");
 const { resolveImportedValue } = require("./configured-runtime-import");
@@ -10,12 +11,12 @@ const { propertiesWritten } = require("./async-disposition-mocks");
 
 const CONSOLE_METHODS = new Set(["debug", "error", "info", "log", "trace", "warn"]);
 
-function isVitestExpect(resolved) {
+function isRunnerExpect(resolved) {
   return (
     resolved &&
     !resolved.unresolved &&
     resolved.imported === "expect" &&
-    ["vitest", "@jest/globals"].includes(resolved.source)
+    EXPECT_MODULES.has(resolved.source)
   );
 }
 
@@ -23,13 +24,13 @@ function expectCallee(callee, context) {
   const node = unwrapExpression(callee);
   if (node?.type === "MemberExpression") {
     return (
-      memberPropertyName(node) === "expect" && isVitestExpect(resolveImportedValue(node, context))
+      memberPropertyName(node) === "expect" && isRunnerExpect(resolveImportedValue(node, context))
     );
   }
   if (node?.type !== "Identifier" || node.name !== "expect") return false;
   if (isReassigned(node, context) || propertiesWritten(node, context)) return false;
   const resolved = resolveImportedValue(node, context);
-  if (resolved) return isVitestExpect(resolved);
+  if (resolved) return isRunnerExpect(resolved);
   return !resolveVariable(node, context)?.defs.length && !globalObserverMutated("expect", context);
 }
 

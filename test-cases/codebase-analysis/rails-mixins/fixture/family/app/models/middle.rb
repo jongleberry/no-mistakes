@@ -1,0 +1,1 @@
+class Middle < Parent; end

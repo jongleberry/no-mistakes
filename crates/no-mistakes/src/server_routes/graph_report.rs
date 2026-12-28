@@ -175,7 +175,12 @@ fn expand_site(
     prefixes_for(site, facts, mounts)
         .into_iter()
         .map(|prefix| {
-            let paths = prefix.append(&site.raw_path);
+            let mut paths = prefix.append(&site.raw_path);
+            if site.framework == crate::server_routes::types::Framework::Heuristic
+                && site.path.contains("<uuid-ci:")
+            {
+                paths.matching = Some(prefix.append(&site.path).reported);
+            }
             ServerRoute {
                 file: relative_string(root, &site.file),
                 line: site.line,

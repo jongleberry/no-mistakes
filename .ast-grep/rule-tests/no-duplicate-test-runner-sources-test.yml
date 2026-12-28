@@ -1,0 +1,13 @@
+id: no-duplicate-test-runner-sources
+invalid:
+  - 'const runners = new Set(["vitest", "@jest/globals"]);'
+  - 'const test = ["bun:test", other, "vitest"].includes(source);'
+  - "source === '@jest/globals' || source === 'vitest'"
+  - 'binding.source !== "vitest" && binding.source !== "@jest/globals"'
+valid:
+  - "TEST_MODULES.has(binding.source)"
+  - 'source === "vitest/config" || source === "jest/config"'
+  - 'if (source !== "vitest") checkFulfilledError();'
+  - 'source === "vitest" || name === "@jest/globals"'
+  - 'source === "vitest" || source === "other"'
+  - '["describe", "vitest", "vi"].includes(name)'

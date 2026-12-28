@@ -1,14 +1,23 @@
 use super::super::redundancy::{coverage, Coverage};
 use super::Diagnostic;
 use no_mistakes_postgres_engine::CatalogIndexInfo;
-use no_mistakes_postgres_sql::{
-    order_by_ascending, parse_postgres_sql, SqlCreateIndexMetadata, SqlIndexParam,
-};
-use sqlparser::ast::{Expr, Statement};
+use no_mistakes_postgres_sql::SqlCreateIndexMetadata;
+mod project;
+use project::{needs_review, project};
 
 struct Index<'a> {
     catalog: &'a CatalogIndexInfo,
     metadata: SqlCreateIndexMetadata,
+    gap: Option<&'static str>,
+    collations: Vec<Option<String>>,
+}
+
+impl Index<'_> {
+    fn protected(&self) -> bool {
+        self.catalog.primary
+            || self.catalog.constraint_backed
+            || self.catalog.attached_partition == Some(true)
+    }
 }
 
 pub(super) fn scan(
@@ -18,24 +27,30 @@ pub(super) fn scan(
     partition: bool,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
-    let indexes: Vec<_> = indexes.iter().filter_map(|index| {
-        match project(index) {
+    let mut report = |index: &CatalogIndexInfo, reason: &str| {
+        let target = format!("{name}.{}", index.name);
+        diagnostics.push(Diagnostic::unanalyzable_index(line, target.clone(), raw_index_target(name, &index.name), format!(
+            "{target}: cannot verify postgres-redundant-index because {reason}; regenerate the catalog or review its definition.",
+        )));
+    };
+    let mut indexes: Vec<_> = indexes
+        .iter()
+        .filter_map(|index| match project(index) {
             Ok(value) => value,
             Err(reason) => {
-                let target = format!("{name}.{}", index.name);
-                diagnostics.push(Diagnostic::unanalyzable_index(line, target.clone(), raw_index_target(name, &index.name), format!(
-                    "{target}: cannot verify postgres-redundant-index because {reason}; regenerate the catalog or review its definition.",
-                )));
+                report(index, reason);
                 None
             }
-        }
-    }).collect();
+        })
+        .collect();
     for index in &indexes {
-        if index.catalog.unique
-            || index.catalog.primary
-            || index.catalog.constraint_backed
-            || index.catalog.attached_partition == Some(true)
-        {
+        if let Some(reason) = index.gap.filter(|_| needs_review(index, &indexes)) {
+            report(index.catalog, reason);
+        }
+    }
+    indexes.retain(|index| index.gap.is_none());
+    for index in &indexes {
+        if index.catalog.unique || index.protected() {
             continue;
         }
         if let Some((kind, covering)) = indexes
@@ -76,77 +91,9 @@ pub fn usable(catalog: &CatalogIndexInfo) -> bool {
     catalog.valid && catalog.ready && catalog.live
 }
 
-fn project(catalog: &CatalogIndexInfo) -> Result<Option<Index<'_>>, &'static str> {
-    if !usable(catalog) || catalog.access_method != "btree" {
-        return Ok(None);
-    }
-    const UNPARSEABLE: &str = "the catalog index definition could not be parsed";
-    let mut statements = parse_postgres_sql(&catalog.definition).map_err(|_| UNPARSEABLE)?;
-    let Some(Statement::CreateIndex(index)) = statements.pop() else {
-        return Err(UNPARSEABLE);
-    };
-    if !statements.is_empty() || index.columns.len() != catalog.keys.len() {
-        return Err(UNPARSEABLE);
-    }
-    if catalog.keys.is_empty() {
-        return Ok(None);
-    }
-    let columns = index
-        .columns
-        .iter()
-        .zip(&catalog.keys)
-        .map(|(parsed, key)| {
-            let name = key
-                .column
-                .clone()
-                .ok_or("the index has an expression key")?;
-            let collation = matches!(
-                no_mistakes_postgres_sql::idents::unwrap_expr(&parsed.column.expr),
-                Expr::Collate { .. }
-            );
-            if !key.ordering_supported || parsed.operator_class.is_some() || collation {
-                return Err("the index has unsupported key ordering, operator class, or collation");
-            }
-            let ascending = order_by_ascending(&parsed.column.options).unwrap_or(true);
-            let nulls_first = parsed.column.options.nulls_first.unwrap_or(!ascending);
-            Ok(SqlIndexParam {
-                name: Some(name),
-                expression: key.expression.clone(),
-                opclass: None,
-                ordering: Some(if ascending { "asc" } else { "desc" }.to_string()),
-                nulls_ordering: Some(if nulls_first { "first" } else { "last" }.to_string()),
-            })
-        })
-        .collect::<Result<Vec<_>, _>>()?;
-    Ok(Some(Index {
-        catalog,
-        metadata: SqlCreateIndexMetadata {
-            name: Some(no_mistakes_postgres_sql::idents::catalog_name_key(
-                &catalog.name,
-            )),
-            columns,
-            include_columns: index
-                .include
-                .iter()
-                .map(|column| column.value.clone())
-                .collect(),
-            unique: catalog.unique,
-            predicate_key: catalog
-                .predicate
-                .as_deref()
-                .map(no_mistakes_postgres_engine::catalog::normalize_expression),
-            ..SqlCreateIndexMetadata::default()
-        },
-    }))
-}
-
 fn catalog_coverage(index: &Index<'_>, covering: &Index<'_>) -> Option<Coverage> {
     let keep = covering.catalog;
-    let kind = coverage(
-        &index.metadata,
-        &covering.metadata,
-        keep.primary || keep.constraint_backed || keep.attached_partition == Some(true),
-    )?;
+    let kind = coverage(&index.metadata, &covering.metadata, covering.protected())?;
     if kind != Coverage::Prefix
         && index
             .catalog

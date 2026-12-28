@@ -109,7 +109,15 @@ A static `include("shop.inner_urls")` mounts the child routes under the
 parent prefix. Each route points at its declaration in the child file.
 HTTP dependency queries use the same mounted paths. A local list or tuple
 can supply patterns by name. Reassigning `urlpatterns` replaces earlier
-entries unless the new expression includes them.
+entries unless the new expression includes them. A copy such as
+`copy = [*urlpatterns]` keeps the entries present at the time of the copy.
+If a wildcard import may supply `urlpatterns`, a copy keeps the warning
+about unresolved patterns alongside any known additions. Assigning a fresh
+local list clears the uncertainty.
+A Django `<uuid:id>` matches a lowercase, hyphenated UUID, including in a
+filename such as `<uuid:id>.json`. Flask also accepts uppercase hexadecimal
+digits. A dynamic client segment can match either UUID converter in the
+middle or at the end of a path, including within a filename.
 Literal `path` entries and simple anchored `re_path` patterns keep their
 source lines. Unresolved includes, dynamic paths and regular expressions
 that cannot be reduced to a literal generate diagnostics.
@@ -135,3 +143,14 @@ tests of its parent. Format suffixes and language prefixes can add more
 URLs than the literal paths show. The report flags those variants and
 unanchored regular expressions as unresolved. HTTP dependency queries
 and test plans warn when route coverage is incomplete.
+
+When a parent includes a known module under a computed prefix, the child
+report names the unreadable mount. A readable mount in another parent
+still contributes its routes. A change to the child triggers the same
+test fallback as an untraced change because the readable mount accounts
+for only some callers.
+
+If the only mount is `path(prefix(), include("child"))`, the child’s
+`users/` pattern has no known public URL. The report names the parent
+file and line in a mount warning and omits the guessed `/users` route.
+Python test plans use package fallback to cover callers.

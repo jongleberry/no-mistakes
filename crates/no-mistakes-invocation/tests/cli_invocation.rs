@@ -272,6 +272,7 @@ fn millisecond_invocation_budget_stops_blocked_config_loading() {
         .unwrap()
         .success());
     let mut child = Command::new(bin())
+        .env("NO_MISTAKES_LOCK_DIR", root.path())
         .args([
             "--invocation-timeout-ms",
             "2500",

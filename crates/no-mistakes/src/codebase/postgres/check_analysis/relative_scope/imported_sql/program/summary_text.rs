@@ -1,6 +1,6 @@
 //! The fixed-shape summary fill of an imported helper.
 
-use super::{frame, Shared};
+use super::Shared;
 use crate::codebase::postgres::embedded::helpers::{ImportedSite, SiteKind};
 use crate::codebase::postgres::{EmbeddedSqlOptions, RecoveredSql};
 use std::path::{Path, PathBuf};
@@ -19,7 +19,7 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Shared<'_, R> {
         let blocked = site
             .args
             .iter()
-            .any(|arg| arg.holds_fragment() || arg.holds_hidden() || frame::has_imported(arg));
+            .any(|arg| arg.holds_fragment() || arg.holds_hidden() || arg.has_imported());
         if site.kind != SiteKind::Sql || blocked {
             return None;
         }

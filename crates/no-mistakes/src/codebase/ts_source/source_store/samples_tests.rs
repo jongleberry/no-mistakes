@@ -50,3 +50,40 @@ fn projected_sample_defers_the_packed_payload_until_an_accepting_read() {
     assert!(later.read_path(&packed).is_err());
     assert!(later.read_path(&normal).is_ok());
 }
+
+#[test]
+fn jvm_sources_respect_the_byte_limit() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/complexity/fixture")
+        .canonicalize()
+        .unwrap();
+    for file in [
+        "java/Pricing.java",
+        "kotlin/Pricing.kt",
+        "kotlin/Script.kts",
+    ] {
+        let path = root.join(file);
+        let size = std::fs::metadata(&path).unwrap().len();
+        let read = |limit| {
+            let store = SourceStore::new(Arc::new(FileInventory::from_paths(
+                std::slice::from_ref(&path),
+            )));
+            store
+                .configure_reads(
+                    &root,
+                    &FilesystemConfig {
+                        max_file_size: Some(limit),
+                        ..Default::default()
+                    },
+                )
+                .unwrap();
+            store.read_path(&path)
+        };
+        assert!(read(size - 1)
+            .unwrap_err()
+            .to_string()
+            .contains("maxFileSize"));
+        assert_eq!(read(size).unwrap().len() as u64, size);
+        assert_eq!(read(0).unwrap().len() as u64, size);
+    }
+}

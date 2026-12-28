@@ -1171,7 +1171,7 @@ values as incomplete. Config is never executed.
 
 ### Test retries and serial execution
 
-[`test-no-retries`](../../rules/test-no-retries.md) caps literal retries in Vitest,
+[`test-no-retries`](../../rules/test-no-retries.md) caps retries in Bun, Vitest,
 Playwright, Jest, and supported GitHub Actions steps. Set `options.maxRetries`
 to set the cap, `options.testCommands` to identify test command prefixes in
 workflow scripts, and `options.files` to select Playwright config factory

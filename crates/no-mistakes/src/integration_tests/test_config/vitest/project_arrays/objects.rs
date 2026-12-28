@@ -4,7 +4,7 @@ use crate::integration_tests::test_config::vitest::{modules, Extends};
 use crate::integration_tests::types::DeadlineUnknownReason;
 use crate::integration_tests::types::VitestSetupField;
 use anyhow::Result;
-use no_mistakes_rules_testing::vitest_project_merge::RuntimeAliases;
+use no_mistakes_testing_engine::vitest_project_merge::RuntimeAliases;
 use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
 use oxc_span::GetSpan;
 use std::collections::BTreeSet;

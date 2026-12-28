@@ -8,6 +8,10 @@ A synchronous throw matcher stops observing the callback when it returns.
 An async function returns a promise even when it throws before its first
 await. A negative assertion can therefore pass while a rejection goes unhandled.
 
+Bun observes a rejection returned by a callback passed to `toThrow`. With `expect` from
+`bun:test`, the rule leaves that callback alone and reports a promise passed directly,
+such as `expect(redraw()).toThrow()` when `redraw` is async.
+
 ## Disallowed
 
 ```ts

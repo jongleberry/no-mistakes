@@ -24,7 +24,9 @@ has one owner, or narrow this rule with `scopes`.
 For a Playwright spec, check the project's `testDir`, `testMatch`, and
 `testIgnore` before changing Vitest's `include`. This rule skips files that
 Playwright selects or that import the default or named `test` function
-from `@playwright/test`, including a local alias. When selection is incomplete,
+from `@playwright/test`, including a local alias. A file that imports `test`,
+`it`, `describe`, `suite` or `bench` from `vitest` is always checked: add it to a
+Vitest project, or import Playwright's `test` if it is an end-to-end spec. When selection is incomplete,
 make the Playwright project list and its settings static so the rule can
 determine ownership. Check project overrides before relying on a root
 `testIgnore` pattern. String globs ignore case. An explicit `projects: []`

@@ -3,7 +3,7 @@
 use super::binding_updates::{AssignedNames, BindingUpdate};
 use super::judge::{command_backgrounded, TerminationStates};
 use super::target_env::{copy_binding, invalidate, AUTO_EXPORT};
-use crate::shell_commands::{Assignment, Command};
+use crate::shell_commands::{Assignment, Command, FunctionDefinition, Script};
 use rustc_hash::FxHashMap;
 
 mod application;
@@ -21,18 +21,18 @@ pub(super) use eval::{evaluates_in_caller, sources_file};
 /// snapshotting the whole environment for commands that never use one.
 pub(super) fn analyze(
     base: &FxHashMap<String, String>,
-    assignments: &[Assignment],
-    commands: &[Command],
+    script: &Script,
     original: &str,
     termination: &TerminationStates,
     visit: &mut dyn FnMut(usize, &FxHashMap<String, String>),
 ) {
-    Analyzer::new(assignments, commands, original, termination).scope(None, base.clone(), visit);
+    Analyzer::new(script, original, termination).scope(None, base.clone(), visit);
 }
 
 struct Analyzer<'a> {
     assignments: FxHashMap<Option<usize>, Vec<&'a Assignment>>,
     commands: &'a [Command],
+    functions: &'a [FunctionDefinition],
     commands_by_scope: FxHashMap<Option<usize>, Vec<usize>>,
     original: &'a str,
     termination: &'a TerminationStates,
@@ -47,12 +47,13 @@ fn same_shell_scope(commands: &[Command], command: &Command) -> bool {
 }
 
 impl<'a> Analyzer<'a> {
-    fn new(
-        assignments: &'a [Assignment],
-        commands: &'a [Command],
-        original: &'a str,
-        termination: &'a TerminationStates,
-    ) -> Self {
+    fn new(script: &'a Script, original: &'a str, termination: &'a TerminationStates) -> Self {
+        let Script {
+            assignments,
+            commands,
+            functions,
+            ..
+        } = script;
         let mut grouped_assignments: FxHashMap<Option<usize>, Vec<&Assignment>> =
             FxHashMap::default();
         for assignment in assignments {
@@ -74,6 +75,7 @@ impl<'a> Analyzer<'a> {
         Self {
             assignments: grouped_assignments,
             commands,
+            functions,
             commands_by_scope,
             original,
             termination,
@@ -138,7 +140,7 @@ impl<'a> Analyzer<'a> {
                 }
             }
             if same_shell_scope(self.commands, command) && command.definitely_runs {
-                application::set_export_mode(command, &mut shell, &mut assigned);
+                application::set_export_mode(command, self.functions, &mut shell, &mut assigned);
             }
             let removals = super::unsets::read(command);
             for update in &removals {

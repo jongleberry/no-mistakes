@@ -179,8 +179,7 @@ pub(super) fn scan_step(
     };
     shell_env::analyze(
         &expression_env,
-        &script.assignments,
-        &script.commands,
+        &script,
         &step.text,
         &termination,
         &mut visit,

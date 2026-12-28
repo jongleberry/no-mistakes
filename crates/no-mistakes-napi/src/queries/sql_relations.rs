@@ -20,7 +20,8 @@ json_binding!(
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct SqlRelationsOptions {
     files: Vec<String>,
-    sql_tags: Vec<SqlTag>,
+    sql_tags: Vec<SqlSelector>,
+    sql_constants: Vec<SqlSelector>,
     import_specifier: Option<String>,
     executor_names: Option<Vec<String>>,
     extra_executor_names: Option<Vec<String>>,
@@ -33,7 +34,7 @@ pub(crate) struct SqlRelationsOptions {
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct SqlTag {
+struct SqlSelector {
     module: String,
     name: String,
 }
@@ -45,6 +46,11 @@ pub(crate) fn build_sql_relations_args(options: SqlRelationsOptions) -> SqlRelat
             .sql_tags
             .into_iter()
             .map(|tag| format!("{}#{}", tag.module, tag.name))
+            .collect(),
+        sql_constants: options
+            .sql_constants
+            .into_iter()
+            .map(|selector| format!("{}#{}", selector.module, selector.name))
             .collect(),
         import_specifier: options.import_specifier,
         executor_names: options.executor_names,

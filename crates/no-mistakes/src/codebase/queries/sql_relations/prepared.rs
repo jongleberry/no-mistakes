@@ -27,8 +27,8 @@ impl PreparedSqlRelations {
         );
         let executors = build_executors(args)?;
         ensure!(
-            !args.sql_tags.is_empty() || executors.is_some(),
-            "at least one of sqlTags or importSpecifier is required"
+            !args.sql_tags.is_empty() || !args.sql_constants.is_empty() || executors.is_some(),
+            "at least one of sqlTags, sqlConstants or importSpecifier is required"
         );
         let tags = args
             .sql_tags
@@ -50,10 +50,35 @@ impl PreparedSqlRelations {
             .collect();
         files.sort();
         files.dedup();
+        let mut constants = std::collections::BTreeMap::<_, std::collections::BTreeSet<_>>::new();
+        for selector in &args.sql_constants {
+            let invalid = || {
+                anyhow!("invalid sql constant `{selector}`: expected FILE#NAME with a TS/JS input file and exported identifier")
+            };
+            let (module, name) = selector
+                .split_once('#')
+                .filter(|(module, name)| {
+                    !module.trim().is_empty()
+                        && !module.contains('\0')
+                        && oxc_syntax::identifier::is_identifier_name(name)
+                })
+                .ok_or_else(invalid)?;
+            let path = normalize_input_path(Path::new(module), &root, cwd);
+            ensure!(
+                crate::codebase::dependencies::extract::is_indexable(&path)
+                    && files.binary_search(&path).is_ok(),
+                invalid()
+            );
+            constants.entry(path).or_default().insert(name.to_owned());
+        }
         Ok(Self {
             root,
             files,
-            target: TemplateRelationOptions { tags, executors },
+            target: TemplateRelationOptions {
+                tags,
+                executors,
+                constants: constants.into(),
+            },
             relations,
         })
     }

@@ -31,6 +31,7 @@ fn read_with(
             .map(|label| label.offset() as usize),
     });
     let options = TemplateRelationOptions {
+        constants: Default::default(),
         tags: tags.to_vec(),
         executors: Some(executors),
     };

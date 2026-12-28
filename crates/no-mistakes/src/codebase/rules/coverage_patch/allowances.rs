@@ -11,7 +11,7 @@ use no_mistakes_rule_kernel::baseline::{
     read_baseline_file, BaselineEntry, BaselineFile, BaselineIndex,
 };
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use no_mistakes_rules_testing::coverage_patch::{CoveragePatchRuleOptions, FileCoverage, TARGET};
+use no_mistakes_testing_engine::coverage_patch::{CoveragePatchRuleOptions, TARGET};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -64,8 +64,8 @@ impl<'a> Allowances<'a> {
         BaselineIndex::build(RULE_ID, saved, self.exceptions)
     }
 
-    pub(super) fn mark_used(&self, counts: &FileCoverage<'_>) {
-        let row = |row: &BaselineEntry| row.file == counts.file() && row.symbol == TARGET;
+    pub(super) fn mark_used(&self, file: &str) {
+        let row = |row: &BaselineEntry| row.file == file && row.symbol == TARGET;
         if let Some(index) = self.exceptions.iter().position(row) {
             self.inline.usage.mark(index);
         }
@@ -100,7 +100,9 @@ impl<'a> Allowances<'a> {
 /// Without added lines, only rows of deleted files matter. They cannot be judged without Git, or
 /// when a sparse checkout leaves out the baseline file itself.
 fn has_rows_to_judge(root: &Path, file: &str, git_index: Option<&Vec<PathBuf>>) -> bool {
-    let path = normalize_path(&no_mistakes_invocation::RepoPath::resolve_os_path(root, file));
+    let path = normalize_path(&no_mistakes_invocation::RepoPath::resolve_os_path(
+        root, file,
+    ));
     git_index.is_some_and(|index| {
         path.symlink_metadata().is_ok()
             || index

@@ -98,10 +98,18 @@ pub fn run_all_with_session(
     session: &std::sync::Arc<crate::codebase::analysis_session::AnalysisSession>,
     root: PathBuf,
 ) -> Result<crate::check_runner::CheckResults> {
+    run_all_with_session_config(session, root, None)
+}
+
+pub fn run_all_with_session_config(
+    session: &std::sync::Arc<crate::codebase::analysis_session::AnalysisSession>,
+    root: PathBuf,
+    config_path: Option<PathBuf>,
+) -> Result<crate::check_runner::CheckResults> {
     crate::check_runner::run_all::run_all_with_session_options(
         session,
         root,
-        None,
+        config_path,
         None,
         false,
         false,

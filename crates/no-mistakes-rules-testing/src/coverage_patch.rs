@@ -18,11 +18,9 @@ mod aggregate;
 use aggregate::evaluate_pool;
 pub use aggregate::FileCoverage;
 pub use no_mistakes_testing_engine::coverage_patch::{
-    describe_lines, Aggregate, CoveragePatchRuleOptions,
+    describe_lines, Aggregate, CoveragePatchRuleOptions, TARGET,
 };
 pub use no_mistakes_testing_engine::ids::COVERAGE_PATCH as RULE_ID;
-
-pub const TARGET: &str = "uncovered-lines";
 
 /// Merged line evidence, per-shard line maps, and path normalization shared across all input shards.
 pub struct PatchCoverage {

@@ -14,6 +14,7 @@ pub struct PreparedTestFile {
 }
 
 pub struct PendingTestFileAnalysis {
+    possible_only: bool,
     test_file: DiscoveredTestFile,
     analysis: TestFileAnalysis,
     occurrences: TestFileOccurrences,
@@ -26,15 +27,13 @@ pub fn analyze_direct_test_files(
     prepared
         .into_par_iter()
         .map(|prepared| {
-            let mut analysis = analyze_direct_test_occurrences(
+            let analysis = analyze_direct_test_occurrences(
                 &prepared.test_file,
                 context,
                 &prepared.occurrences,
             );
-            if prepared.possible_only {
-                analysis.possible_edges.append(&mut analysis.edges);
-            }
             PendingTestFileAnalysis {
+                possible_only: prepared.possible_only,
                 test_file: prepared.test_file,
                 analysis,
                 occurrences: prepared.occurrences,
@@ -110,11 +109,14 @@ pub fn finish_test_file_analysis(
                     pending.occurrences.text_locators(),
                 );
             }
-            if pending
-                .test_file
-                .contexts
-                .iter()
-                .any(|context| context.uncertain)
+            // Route reachability and locator matching both need the direct
+            // routes before we demote them and their dependent text edges.
+            if pending.possible_only
+                || pending
+                    .test_file
+                    .contexts
+                    .iter()
+                    .any(|context| context.uncertain)
             {
                 pending
                     .analysis

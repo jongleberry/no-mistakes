@@ -109,8 +109,8 @@ impl PlaywrightTestFacts {
         })
     }
 
-    /// Related queries still need the affected relative visits as possible
-    /// edges. Keep selectors and all other visits on the original file.
+    /// Each route group needs the shared text locators to resolve reachable
+    /// components. Independent selectors stay in the original group.
     pub(crate) fn coverage(
         &self,
         key: &PlaywrightOccurrenceKey,
@@ -135,7 +135,7 @@ impl PlaywrightTestFacts {
                             urls,
                             ..Default::default()
                         }),
-                        ..Default::default()
+                        common: Arc::clone(&selected.common),
                     },
                     true,
                 ));

@@ -70,7 +70,8 @@ both children mount at the root when the first export is a known router.
 For a required path prefix, use a string literal instead. An unverified
 first export leaves a prefix warning on the selected child. Check arrays
 in the first argument too. A runtime path inside an array can change the
-public URL of a later required router.
+public URL of a later required router. Check nested entries for calls
+such as `process.env.PREFIX.trim()`, `String(value)` and `config.get("prefix")`.
 On an Express receiver, use `app.use("/api", [require("./goods"), tools])`
 for inline or named requires, including nested arrays. For `app.use(log)`,
 inspect the required module. An opaque factory result such as

@@ -19,8 +19,9 @@ router or middleware allows later children to mount without a prefix.
 With `app.use(require("./prefix"), require("./goods"))`, an unverified
 first export produces `Cannot resolve CommonJS mount prefix` even when
 filtering to `goods.js`. The same warning applies to a possible path array
-such as `[process.env.PREFIX]` or `[require("./prefix")]`. A nested array
-of known handlers adds no prefix. Use a literal path to establish the mount.
+such as `[process.env.PREFIX.trim()]` or `[require("./prefix")]`. A path
+builder or a lookup such as `config.get("prefix")` can also supply a path
+inside a nested array. Middleware such as `[cors()]` adds no prefix. Use a literal path to establish the mount.
 
 First-position, named and array requires need an Express receiver.
 Plugin registration such as `passport.use(require("./strategy"))` stays

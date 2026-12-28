@@ -63,7 +63,16 @@ impl super::super::ServerRouteVisitor<'_> {
             _ => None,
         };
         let pathless = mount_elements(array).all(|entry| match entry {
-            Some(Expression::CallExpression(call)) => !call.callee.is_specific_id("require"),
+            Some(Expression::CallExpression(call)) => {
+                // Keyed lookups such as config.get("prefix") can supply a path too.
+                let lookup = matches!(call.callee.get_inner_expression(),
+                    Expression::StaticMemberExpression(member) if member.property.name == "get"
+                        && matches!(call.arguments.as_slice(), [Argument::StringLiteral(_)]));
+                !call.callee.is_specific_id("require")
+                    && !self.const_strings.env_string(call)
+                    && !self.path_builder(call)
+                    && !lookup
+            }
             _ => entry.is_some_and(handler),
         });
         (required, pathless)

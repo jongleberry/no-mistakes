@@ -19,15 +19,17 @@ impl ScopeVisitor<'_> {
         {
             return false;
         }
-        let params = &self.scoped.parameters;
-        let proven = self
-            .parameter_path(receiver)
-            .and_then(|(start, path)| params.request(start, path))
-            .is_some_and(|request| request.proven_locally(&params.module));
-        if !proven || !self.detached_receiver_proven(receiver) {
+        if !self.proven_parameter(receiver) || !self.detached_receiver_proven(receiver) {
             return false;
         }
         self.capture_executor(name, self.receiver_origins(receiver), true, true);
         true
+    }
+
+    pub(super) fn proven_parameter(&self, receiver: &Expression<'_>) -> bool {
+        let params = &self.scoped.parameters;
+        self.parameter_path(receiver)
+            .and_then(|(start, path)| params.request(start, path))
+            .is_some_and(|request| request.proven_locally(&params.module))
     }
 }

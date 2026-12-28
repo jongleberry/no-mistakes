@@ -5,6 +5,12 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
 {
   "sites": [
     {
+      "key": "7de95d4f0bfef04e92df8b6df77809ac#1",
+      "file": "annotated.mts",
+      "line": 10,
+      "category": "for-update"
+    },
+    {
       "key": "9257d612a0d1b29982e7eae6fc16c8de#1",
       "file": "direct.mts",
       "line": 10,
@@ -14,6 +20,12 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "key": "4848cadaf2814c20bf79ce02f3e2059b#1",
       "file": "escaped.mts",
       "line": 10,
+      "category": "for-update"
+    },
+    {
+      "key": "48d686a55044bdd69e6167c962fe5de7#1",
+      "file": "passed.mts",
+      "line": 11,
       "category": "for-update"
     },
     {
@@ -42,7 +54,7 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
     }
   ],
   "counts": {
-    "for-update": 6
+    "for-update": 8
   },
   "unanalyzed": [
     {
@@ -68,6 +80,12 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
   "baselineUnanalyzed": true,
   "added": [
     {
+      "key": "7de95d4f0bfef04e92df8b6df77809ac#1",
+      "file": "annotated.mts",
+      "line": 10,
+      "category": "for-update"
+    },
+    {
       "key": "9257d612a0d1b29982e7eae6fc16c8de#1",
       "file": "direct.mts",
       "line": 10,
@@ -77,6 +95,12 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "key": "4848cadaf2814c20bf79ce02f3e2059b#1",
       "file": "escaped.mts",
       "line": 10,
+      "category": "for-update"
+    },
+    {
+      "key": "48d686a55044bdd69e6167c962fe5de7#1",
+      "file": "passed.mts",
+      "line": 11,
       "category": "for-update"
     },
     {

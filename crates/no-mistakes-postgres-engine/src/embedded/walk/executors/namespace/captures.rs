@@ -11,7 +11,7 @@ pub(super) struct QueryCapture {
     pub(super) owner: u32,
     pub(super) event: u32,
     pub(super) trusted: bool,
-    immutable_fallback: bool,
+    immutable_parameter_copy: bool,
 }
 
 pub(super) struct CapturedCall {
@@ -102,7 +102,7 @@ impl ScopeVisitor<'_> {
                 let capture = &mut proof.captures[index];
                 // A helper receiving a copied function cannot replace its const
                 // binding. Receiver escapes still apply at the original lookup.
-                if escaped && capture.immutable_fallback {
+                if escaped && capture.immutable_parameter_copy {
                     continue;
                 }
                 if !escaped || owner == 0 || capture.owner != 0 {
@@ -153,7 +153,7 @@ impl ScopeVisitor<'_> {
         name: &str,
         origins: Vec<Origin>,
         trusted: bool,
-        immutable_fallback: bool,
+        immutable_parameter_copy: bool,
     ) {
         let Some(key) = self.capture_key(name) else {
             return;
@@ -171,7 +171,7 @@ impl ScopeVisitor<'_> {
             owner,
             event,
             trusted,
-            immutable_fallback,
+            immutable_parameter_copy,
         });
     }
 

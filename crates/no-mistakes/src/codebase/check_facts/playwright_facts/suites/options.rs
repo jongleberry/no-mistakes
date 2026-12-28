@@ -57,7 +57,7 @@ fn combine(parts: impl Iterator<Item = SuiteOptions>, conditional: bool) -> Suit
                 }
             }
             SuiteOptions::Unknown | SuiteOptions::UnknownBase | SuiteOptions::Ambiguous => {
-                uncertain = true
+                uncertain = true;
             }
             SuiteOptions::Replace => replace = true,
             _ => uncertain = true,

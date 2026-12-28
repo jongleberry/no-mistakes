@@ -88,14 +88,7 @@ fn follow(
                         let Some(args) = args.as_ref().filter(|args| !args.is_empty()) else {
                             return Some(Value::UnknownTest);
                         };
-                        for arg in args.iter().rev() {
-                            let layer = match follow(files, resolver, &path, arg, budget) {
-                                Some(Value::Test(layer)) => layer,
-                                _ => return Some(Value::UnknownTest),
-                            };
-                            options = inherit(options, layer);
-                        }
-                        return Some(Value::Test(options));
+                        return merged_options(files, resolver, &path, args, budget, options);
                     }
                     return (i.specifier == "msw/node" && i.imported == "setupServer")
                         .then_some(Value::Other);
@@ -114,6 +107,24 @@ fn follow(
         exported = true;
     }
     None
+}
+
+fn merged_options(
+    files: &FileIdMap<CheckFileFacts>,
+    resolver: &PlaywrightModuleResolution,
+    path: &Path,
+    args: &[String],
+    budget: &mut usize,
+    mut options: SuiteOptions,
+) -> Option<Value> {
+    for arg in args.iter().rev() {
+        let layer = match follow(files, resolver, path, arg, budget) {
+            Some(Value::Test(layer)) => layer,
+            _ => return Some(Value::UnknownTest),
+        };
+        options = inherit(options, layer);
+    }
+    Some(Value::Test(options))
 }
 
 // Walk from the newest layer toward the root. A newer base wins, but

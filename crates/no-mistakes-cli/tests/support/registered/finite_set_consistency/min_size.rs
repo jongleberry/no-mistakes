@@ -1,5 +1,5 @@
 use super::test_support::check_prepared;
-use super::*;
+use super::RULE_ID;
 use crate::config::v2::{
     schema::{RuleDef, RuleScope},
     NoMistakesConfig,

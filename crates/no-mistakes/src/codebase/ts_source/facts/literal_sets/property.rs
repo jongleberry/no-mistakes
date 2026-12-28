@@ -1,6 +1,6 @@
 use super::bindings::ModuleBindings;
 use super::{line_number, Collector, LiteralSet, Target};
-use no_mistakes_rules_quality::finite_set_consistency::Variant;
+use no_mistakes_rule_kernel::finite_set::Variant;
 use oxc_ast::ast::{
     TSInterfaceDeclaration, TSLiteral, TSSignature, TSType, TSTypeAliasDeclaration,
 };

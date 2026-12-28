@@ -1697,7 +1697,6 @@ dependencies = [
  "no-mistakes-postgres-sql",
  "no-mistakes-queue-engine",
  "no-mistakes-rule-kernel",
- "no-mistakes-rules-quality",
  "no-mistakes-testing-engine",
  "no-mistakes-ts-analysis",
  "no-mistakes-ts-facts",

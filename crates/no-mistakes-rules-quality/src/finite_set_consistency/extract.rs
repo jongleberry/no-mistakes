@@ -158,23 +158,7 @@ fn read_source(
     })
 }
 
-pub fn resolve_spec_files(root: &Path, file: &str, target_roots: &[PathBuf]) -> Vec<PathBuf> {
-    let repo_path = no_mistakes_rule_kernel::paths::resolve(root, Path::new(file));
-    if repo_path.exists() {
-        return vec![repo_path];
-    }
-    let paths = target_roots
-        .iter()
-        .filter(|target_root| *target_root != root)
-        .map(|target_root| no_mistakes_rule_kernel::paths::resolve(target_root, Path::new(file)))
-        .filter(|path| path.exists())
-        .collect::<Vec<_>>();
-    if paths.is_empty() {
-        vec![repo_path]
-    } else {
-        paths
-    }
-}
+pub use no_mistakes_rule_kernel::finite_set::resolve_spec_files;
 
 pub use super::yaml::{
     extract_json_sequence_value, extract_json_string_selector_value, extract_yaml_sequence_value,

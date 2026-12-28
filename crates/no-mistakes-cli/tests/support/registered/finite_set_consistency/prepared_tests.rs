@@ -1,7 +1,7 @@
-use super::extract;
-use super::prepared::PreparedInputs;
-use no_mistakes_rules_quality::finite_set_consistency::SetSpec;
 use crate::codebase::rules::source_store_for_files;
+use crate::registration::quality::ts_graph::finite_set_consistency::prepared::PreparedInputs;
+use no_mistakes_rule_kernel::finite_set::SetSpec;
+use no_mistakes_rules_quality::finite_set_consistency::extract;
 use std::path::PathBuf;
 
 #[test]
@@ -22,8 +22,17 @@ fn yaml_selectors_share_one_source_session_parse() {
             key: key.into(),
             ..Default::default()
         };
-        let extracted =
-            extract::extract_set_with_sources(&root, &spec, &paths, &[], &PreparedInputs { sources: &sources, facts: None }).unwrap();
+        let extracted = extract::extract_set_with_sources(
+            &root,
+            &spec,
+            &paths,
+            &[],
+            &PreparedInputs {
+                sources: &sources,
+                facts: None,
+            },
+        )
+        .unwrap();
         assert_eq!(extracted.values.len(), 2);
         if let Some(expected) = &expected {
             assert_eq!(expected, &extracted.values);

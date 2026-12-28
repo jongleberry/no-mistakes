@@ -77,6 +77,10 @@ pub struct SettingsImport {
 
 #[derive(Clone, Copy)]
 pub enum Shape {
+    /// A Bun registration without a per-test retry override.
+    BunDefault,
+    /// A Bun registration whose options may or may not set a per-test retry override.
+    BunDefaultUncertain,
     /// Vitest alternatives that require the configured limit to classify.
     PartialRetry {
         target: &'static str,

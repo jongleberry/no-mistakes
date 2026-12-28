@@ -136,7 +136,7 @@ impl<'ast> Collector<'_, 'ast> {
     }
 
     /// The value of a `const`, or `expression` itself.
-    pub(super) fn resolve_const(
+    pub(in super::super) fn resolve_const(
         &self,
         expression: &'ast Expression<'ast>,
     ) -> &'ast Expression<'ast> {

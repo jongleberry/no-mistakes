@@ -1,5 +1,9 @@
 # Node/N-API Guide
 
+Async `check()` and the check report in `analyzeProject()` both report inherited
+Bun retry defaults at the setting in `bunfig.toml` for
+[`test-no-retries`](rules/test-no-retries.md).
+
 The async [`fetches()`](cli/fetches.md) report includes calls behind rendered
 React lazy components with fixed imports. For a proven string constant, the
 call keeps the argument in `rawPath` and the resolved URL in `path`.

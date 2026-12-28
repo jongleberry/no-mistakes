@@ -14,6 +14,7 @@ use no_mistakes_rules_testing::test_reliability::{
 };
 use rayon::prelude::*;
 
+mod bun;
 mod collectors;
 mod findings;
 mod imported_projects;
@@ -115,7 +116,7 @@ fn run_application(
             )
         })
         .collect();
-    let mut output = AnalysisDiagnostics::default();
+    let mut output = bun::diagnostics(inputs, &files, &ctx);
     for batch in batches?.into_iter().flatten() {
         output.append(batch);
     }
@@ -137,7 +138,7 @@ fn run_application(
                 .source(inputs.root, path, rule, &factory_files)
                 .is_some()
                 || (rule_id == TEST_NO_RETRIES
-                    && (paths.workflow(path) || paths.native(path, rule)))
+                    && (paths.workflow(path) || paths.native(path, rule) || bun::is_config(path)))
         },
         |index, path| match &allowlist.selectors[index] {
             options::Selector::Path(pattern) => {

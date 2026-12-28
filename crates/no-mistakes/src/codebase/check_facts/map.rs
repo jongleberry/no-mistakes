@@ -4,7 +4,8 @@ mod types;
 mod views;
 use super::{CheckFactStats, PlaywrightSettingsKey, PlaywrightTestFacts};
 use crate::codebase::playwright_facts::{
-    integration::RouteOccurrence, selectors::AppSelector, text::AppTextTarget, StaticExportValues,
+    integration::RouteOccurrence, selectors::AppSelector, text::AppTextTarget, DiscoveredTestFile,
+    StaticExportValues,
 };
 use crate::codebase::testing_analysis::{
     dynamic_imports::TestFacts,
@@ -38,19 +39,12 @@ use types::{
     RouteReachableFilesCache,
 };
 
-pub(crate) type PlaywrightTestFilesByProject = Arc<
-    Vec<(
-        Option<String>,
-        Arc<Vec<crate::codebase::playwright_facts::DiscoveredTestFile>>,
-    )>,
->;
+pub(crate) type PlaywrightTestFilesByProject =
+    Arc<Vec<(Option<String>, Arc<Vec<DiscoveredTestFile>>)>>;
 pub(crate) type PlaywrightTestFilesBySettings =
     Arc<HashMap<PlaywrightSettingsKey, PreparedPlaywrightTests>>;
 
-pub type PreparedPlaywrightTests = (
-    Arc<Vec<crate::codebase::playwright_facts::DiscoveredTestFile>>,
-    Arc<Vec<String>>,
-);
+pub type PreparedPlaywrightTests = (Arc<Vec<DiscoveredTestFile>>, Arc<Vec<String>>);
 
 #[derive(Default)]
 pub struct CheckFactMap {
@@ -81,6 +75,7 @@ pub struct CheckFactMap {
     pub(crate) vitest_exclude_imports: ResolvedSpreads,
     pub call_site_paths: Arc<std::collections::BTreeSet<PathBuf>>,
     pub graph_plan: crate::codebase::ts_source::facts::TsFactPlan,
+    pub bun_configs: Arc<super::runner::bun::PreparedBunConfigs>,
     pub(crate) integration_runner_configs: BTreeMap<PathBuf, RunnerConfigFileFacts>,
     pub playwright_source_files: Arc<Vec<PathBuf>>,
     pub(crate) playwright_test_files_by_project: PlaywrightTestFilesByProject,

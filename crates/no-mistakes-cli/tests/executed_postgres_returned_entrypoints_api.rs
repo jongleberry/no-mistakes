@@ -226,9 +226,14 @@ fn destructured_builder_local_proof_requires_unique_static_fields() {
     let options = EmbeddedSqlOptions::configured("db", &["read".into()]);
     let rows = extract_executed_postgres_sql(&[source], &options).unwrap();
     assert_eq!(rows.len(), 9);
-    assert_eq!(rows[0].sql_text.as_deref(), Some("/* inline */ SELECT 1"));
-    for row in &rows[1..] {
-        assert_eq!(row.sql_text, None, "{row:?}");
+    for row in &rows {
+        let expected = match row.line {
+            22 => Some("/* inline */ SELECT 1"),
+            35 => Some("SELECT 5"),
+            27 | 31 | 39 | 43 | 47 | 51 | 56 => None,
+            line => panic!("unexpected executor at {line}"),
+        };
+        assert_eq!(row.sql_text.as_deref(), expected, "{row:?}");
     }
 }
 

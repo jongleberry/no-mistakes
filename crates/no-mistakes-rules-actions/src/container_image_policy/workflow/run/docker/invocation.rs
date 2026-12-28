@@ -26,11 +26,24 @@ pub(super) fn parse(
         return Invocation::None;
     }
     let words = &command.words;
+    // Resolve only a single executable word. Do not reinterpret an expansion
+    // containing arguments as shell syntax.
+    let docker = words
+        .first()
+        .filter(|word| !word.literal)
+        .is_some_and(|word| {
+            super::super::env::resolve_shell(word.text(), env).is_ok_and(|value| value == "docker")
+        });
     let wrapper_words: Vec<_> = words
         .iter()
-        .map(|word| WrapperWord {
-            text: word.text(),
-            dynamic: !word.literal,
+        .enumerate()
+        .map(|(i, word)| WrapperWord {
+            text: if i == 0 && docker {
+                "docker"
+            } else {
+                word.text()
+            },
+            dynamic: !word.literal && !(i == 0 && docker),
             may_split: false,
         })
         .collect();
@@ -71,9 +84,10 @@ pub(super) fn parse(
             }
         }
     }
-    if !words
-        .get(index)
-        .is_some_and(|word| word.literal && word.base_name() == "docker")
+    if !(docker && index == 0)
+        && !words
+            .get(index)
+            .is_some_and(|word| word.literal && word.base_name() == "docker")
     {
         return Invocation::None;
     }

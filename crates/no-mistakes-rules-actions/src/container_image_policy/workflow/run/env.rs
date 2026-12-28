@@ -108,6 +108,12 @@ pub(super) fn apply_shell_assignment(
     assignment: &Assignment,
     original: &str,
 ) {
+    // A conditional attribute-only declaration cannot prove that a later
+    // assignment is local. Keep the previous export on the fallthrough path.
+    if assignment.attribute_only && !assignment.resolvable && assignment.exported == Some(false) {
+        super::target_env::invalidate(env, &assignment.name);
+        return;
+    }
     let exported = assignment.exported.unwrap_or_else(|| {
         env.contains_key(super::target_env::AUTO_EXPORT)
             || super::target_env::is_exported(env, &assignment.name)

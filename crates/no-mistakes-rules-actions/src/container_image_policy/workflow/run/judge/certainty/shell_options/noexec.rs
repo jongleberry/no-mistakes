@@ -1,7 +1,7 @@
 //! Runtime `set -n` state in one shell.
 
 use super::super::super::super::execution_scope;
-use super::super::{command_backgrounded, command_definitely_runs, shell_scope};
+use super::super::{command_definitely_runs, shell_scope};
 use crate::shell_commands::Command;
 use rustc_hash::FxHashMap;
 
@@ -145,10 +145,6 @@ impl NoexecState {
 
 pub(super) fn definite_write(commands: &[Command], command: &Command) -> bool {
     command_definitely_runs(commands, command)
-        && command.pipeline.is_none()
-        && !command_backgrounded(commands, command)
-        && !command.in_command_substitution
-        && !command.in_process_substitution
         && !execution_scope::nested_under_trap(commands, command)
 }
 

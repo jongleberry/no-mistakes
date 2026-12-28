@@ -85,7 +85,7 @@ pub(super) fn scan_step(
     let expanded_scripts = unread::ExpandedScripts::new(&script);
     let mut pipeline_builds = pipeline_builds::PipelineBuilds::default();
     let termination = TerminationStates::new(&script.commands, &script.functions);
-    let shell_options = ShellOptionStates::new(&script.commands, &termination);
+    let shell_options = ShellOptionStates::new(&script.commands, &termination, &script.functions);
     let docker_shadowing = function_shadows::DockerShadowing::new(&script.functions);
     let mut context_use = context_use::ContextUse::default();
     let mut and_builds: FxHashMap<String, Vec<std::ops::Range<usize>>> = FxHashMap::default();
@@ -179,8 +179,7 @@ pub(super) fn scan_step(
     };
     shell_env::analyze(
         &expression_env,
-        &script.assignments,
-        &script.commands,
+        &script,
         &step.text,
         &termination,
         &mut visit,

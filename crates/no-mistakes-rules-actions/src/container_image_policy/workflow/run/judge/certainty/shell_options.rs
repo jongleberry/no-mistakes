@@ -29,6 +29,7 @@ impl ShellOptionStates {
     pub(in crate::container_image_policy::workflow::run) fn new(
         commands: &[Command],
         termination: &TerminationStates,
+        functions: &[crate::shell_commands::FunctionDefinition],
     ) -> Self {
         let mut states = Self {
             errexit_disabled: vec![false; commands.len()],
@@ -65,8 +66,18 @@ impl ShellOptionStates {
                     errexit_shell.write(command.subshell_scope, enabled);
                 }
             }
-            let write = noexec_write(command);
-            if write != NoexecWrite::None && !isolated_option_write(commands, command) {
+            let mut write = noexec_write(command);
+            if write != NoexecWrite::None
+                && builtin_target_index(command) == Some(0)
+                && functions
+                    .iter()
+                    .any(|f| f.name == "set" && f.end <= position)
+            {
+                write = NoexecWrite::Unknown;
+            }
+            if write != NoexecWrite::None
+                && (command.subshell_scope.is_some() || !isolated_option_write(commands, command))
+            {
                 let noexec_shell = noexec_shells.entry(boundary).or_default();
                 let before = noexec_shell.current();
                 noexec_shell.write(

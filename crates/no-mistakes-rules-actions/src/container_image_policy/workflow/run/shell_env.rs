@@ -1,9 +1,9 @@
 //! Incremental shell environments for the commands in one run script.
 
 use super::binding_updates::{AssignedNames, BindingUpdate};
-use super::judge::{command_backgrounded, Reachability, TerminationStates};
+use super::judge::{command_backgrounded, TerminationStates};
 use super::target_env::{copy_binding, invalidate, AUTO_EXPORT};
-use crate::shell_commands::{Assignment, Command};
+use crate::shell_commands::{Assignment, Command, FunctionDefinition, Script};
 use rustc_hash::FxHashMap;
 
 mod application;
@@ -21,18 +21,18 @@ pub(super) use eval::{evaluates_in_caller, sources_file};
 /// snapshotting the whole environment for commands that never use one.
 pub(super) fn analyze(
     base: &FxHashMap<String, String>,
-    assignments: &[Assignment],
-    commands: &[Command],
+    script: &Script,
     original: &str,
     termination: &TerminationStates,
     visit: &mut dyn FnMut(usize, &FxHashMap<String, String>),
 ) {
-    Analyzer::new(assignments, commands, original, termination).scope(None, base.clone(), visit);
+    Analyzer::new(script, original, termination).scope(None, base.clone(), visit);
 }
 
 struct Analyzer<'a> {
     assignments: FxHashMap<Option<usize>, Vec<&'a Assignment>>,
     commands: &'a [Command],
+    functions: &'a [FunctionDefinition],
     commands_by_scope: FxHashMap<Option<usize>, Vec<usize>>,
     original: &'a str,
     termination: &'a TerminationStates,
@@ -47,12 +47,13 @@ fn same_shell_scope(commands: &[Command], command: &Command) -> bool {
 }
 
 impl<'a> Analyzer<'a> {
-    fn new(
-        assignments: &'a [Assignment],
-        commands: &'a [Command],
-        original: &'a str,
-        termination: &'a TerminationStates,
-    ) -> Self {
+    fn new(script: &'a Script, original: &'a str, termination: &'a TerminationStates) -> Self {
+        let Script {
+            assignments,
+            commands,
+            functions,
+            ..
+        } = script;
         let mut grouped_assignments: FxHashMap<Option<usize>, Vec<&Assignment>> =
             FxHashMap::default();
         for assignment in assignments {
@@ -74,6 +75,7 @@ impl<'a> Analyzer<'a> {
         Self {
             assignments: grouped_assignments,
             commands,
+            functions,
             commands_by_scope,
             original,
             termination,
@@ -97,8 +99,7 @@ impl<'a> Analyzer<'a> {
             .cloned()
             .unwrap_or_default();
         let mut assignment_index = 0;
-        let last_command_index = command_indexes.last().copied();
-        for command_index in command_indexes {
+        for &command_index in &command_indexes {
             let command = &self.commands[command_index];
             let before = before(command);
             while let Some(assignment) = assignments.get(assignment_index) {
@@ -139,12 +140,17 @@ impl<'a> Analyzer<'a> {
                 }
             }
             if same_shell_scope(self.commands, command) && command.definitely_runs {
-                application::set_export_mode(command, &mut shell, &mut assigned);
+                application::set_export_mode(command, self.functions, &mut shell, &mut assigned);
             }
             let removals = super::unsets::read(command);
             for update in &removals {
                 if let BindingUpdate::Named(name) = update {
-                    super::target_env::mark_shell_local(&mut shell, name);
+                    if let Some((_, end)) = command.subshell_scope {
+                        locals.save(name, end, &shell, &child);
+                    }
+                    if command.definitely_runs {
+                        super::target_env::mark_shell_local(&mut shell, name);
+                    }
                 }
             }
             super::binding_updates::apply(removals, &mut shell, &mut child, &mut assigned);
@@ -169,9 +175,6 @@ impl<'a> Analyzer<'a> {
                 );
             }
         }
-        let end_reachability = last_command_index.map_or(Reachability::Reachable, |index| {
-            self.termination.reachability_after(self.commands, index)
-        });
         while let Some(assignment) = assignments.get(assignment_index) {
             locals.enter(assignment, &mut shell, &mut child);
             apply_assignment_reachability(
@@ -180,7 +183,8 @@ impl<'a> Analyzer<'a> {
                 &mut assigned,
                 assignment,
                 self.original,
-                end_reachability,
+                self.termination
+                    .trailing(self.commands, &command_indexes, assignment.offset),
             );
             assignment_index += 1;
         }

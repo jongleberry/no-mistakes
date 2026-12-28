@@ -72,7 +72,7 @@ impl<'a> Classes<'a> {
         })];
         merge(&mut order, &parents);
         // Bind by declaration identity so rebinding a name cannot change older bases.
-        let key = format!("<class {}>", node.start().to_u32());
+        let key = key(node);
         let lineage = Rc::new(Lineage { kind, order });
         self.0.insert(key.clone(), lineage.clone());
         (key, lineage)
@@ -103,4 +103,8 @@ fn merge<'a>(order: &mut Vec<Rc<Definition<'a>>>, parents: &[&Lineage<'a>]) {
             }
         }
     }
+}
+
+pub(super) fn key(node: &StmtClassDef) -> String {
+    format!("<class {}>", node.start().to_u32())
 }

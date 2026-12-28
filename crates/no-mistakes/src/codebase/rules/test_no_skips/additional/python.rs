@@ -1,7 +1,9 @@
 use super::{native, AllowKind, Cases};
 use ruff_python_ast::visitor::Visitor;
+mod branches;
 mod calls;
 mod classes;
+mod declarations;
 mod expressions;
 mod imports;
 mod lineage;
@@ -43,26 +45,23 @@ pub(super) fn collect(module: &ModModule, source: &str) -> Cases {
     let parametrized = reader.suite_marks(&module.body);
     let globals = std::mem::take(&mut reader.imports);
     let mut classes = lineage::Classes::default();
-    for stmt in &module.body {
-        match stmt {
+    reader.visit_body(&module.body);
+    reader.imports.clear();
+    for (_, decl) in reader.declarations(&module.body, &mut classes, None) {
+        if reader.ambiguous(&decl) {
+            continue;
+        }
+        reader.guarded = decl.guard.is_some();
+        reader.imports = decl.bindings;
+        if let Some(lineage) = decl.lineage {
+            reader.class(&lineage, &mut classes, parametrized, &globals);
+            continue;
+        }
+        match decl.stmt {
             Stmt::FunctionDef(f) if calls::module_hook(f) => reader.visit_calls(f, &globals),
             Stmt::FunctionDef(f) => reader.function(f, parametrized, &globals, None),
-            Stmt::ClassDef(class) => {
-                reader.class(class, &mut classes, parametrized, &globals, None);
-                continue;
-            }
-            Stmt::Try(_) | Stmt::If(_) => {
-                let saved = reader.imports.clone();
-                reader.visit_stmt(stmt);
-                reader.imports = saved;
-                reader.bind_global(stmt);
-            }
-            _ => {
-                reader.visit_stmt(stmt);
-                continue;
-            }
+            _ => {}
         }
-        reader.bind(stmt);
     }
     // Multiple selected subclasses can run the very same source declaration.
     let mut bodies = std::collections::BTreeSet::new();
@@ -90,6 +89,14 @@ impl Reader<'_> {
         }
     }
 
+    fn is_test(&self, f: &StmtFunctionDef) -> bool {
+        f.name.starts_with("test")
+            && !f
+                .decorator_list
+                .iter()
+                .any(|d| self.name(&d.expression) == "pytest.fixture")
+    }
+
     fn function(
         &mut self,
         f: &StmtFunctionDef,
@@ -97,11 +104,7 @@ impl Reader<'_> {
         globals: &BTreeMap<String, String>,
         suite: Option<u32>,
     ) {
-        if !f.name.starts_with("test")
-            || f.decorator_list
-                .iter()
-                .any(|d| self.name(&d.expression) == "pytest.fixture")
-        {
+        if !self.is_test(f) {
             return;
         }
         for d in &f.decorator_list {

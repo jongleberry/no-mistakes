@@ -18,8 +18,9 @@ repeated and parameterized cases.
 
 Nested pytest classes inherit outer parametrization. Local Python bases
 contribute parametrization, constructors, collection flags and methods even
-when the base is not collected directly. Overrides replace inherited methods.
-Several subclasses sharing one method do not duplicate its source body. Each level must pass
+when the base is not collected directly. Overrides replace inherited methods only when every
+path through the subclass body binds the name; otherwise the competing definitions produce an
+analysis gap. Several subclasses sharing one method do not duplicate its source body. Each level must pass
 the same collection checks, so an excluded parent hides its descendants.
 When an unresolved Python or PHP base leaves comparable methods out, the
 rule reports one analysis gap per class even without a skip. This includes

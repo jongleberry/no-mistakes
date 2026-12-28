@@ -2,6 +2,8 @@
 
 ## Why
 
+For Bun assertions, a neighboring Vitest or Jest setup file cannot establish that a DOM matcher is available. The query fix relies on the current file or an explicit setting.
+
 Repeating the same conditional, logical expression, sum, template, or unary expression on both sides of an equality assertion tests nothing when all operands are primitive literals or constants bound to them. So does awaiting the same plain name on both sides. Calls and object coercion can yield different results on each evaluation.
 
 An assertion that passes for every possible input gives false confidence: it
@@ -31,6 +33,10 @@ failure is the behavior under test. For primitive constants the rule checks
 whether the matcher passes, including any `.not`, before reporting.
 
 This rule is opt-in and disabled by default in both presets.
+
+An assertion such as `expect(screen.getByText("ready")).toBeDefined()` is equally
+redundant with `expect` from `bun:test`. The query already throws when the element is
+absent.
 
 ## Disallowed
 

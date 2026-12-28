@@ -83,9 +83,9 @@ pub(super) fn object_holder(
         return Some(Holder::Unreadable);
     }
     let arg = if open {
-        SiteArg::OpenObject(props)
+        SiteArg::OpenObject(props.into())
     } else {
-        SiteArg::Object(props)
+        SiteArg::Object(props.into())
     };
     Some(Holder::Arg(arg))
 }
@@ -127,5 +127,5 @@ pub(super) fn array_holder(
         // provable; what is known is that it may hold a fragment.
         return Some(Holder::Arg(SiteArg::Hidden));
     }
-    Some(Holder::Arg(SiteArg::Array(items)))
+    Some(Holder::Arg(SiteArg::Array(items.into())))
 }

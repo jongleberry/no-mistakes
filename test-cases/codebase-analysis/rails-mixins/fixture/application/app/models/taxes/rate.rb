@@ -1,0 +1,1 @@
+class Taxes::Rate; end

@@ -67,7 +67,7 @@ fn a_list_past_the_item_limit_stays_unread() {
         exec(
             &programs,
             "ordinary",
-            &[SiteArg::Array(vec![lit("a"); items])],
+            &[SiteArg::Array(vec![lit("a"); items].into())],
         )
     };
     let longest = format!("str:{}", vec!["a"; MAX_ITEMS].join(" "));

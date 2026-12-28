@@ -6,7 +6,7 @@ use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::schema::RuleDef;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
-use no_mistakes_rules_testing::vitest_default_excludes::{
+use no_mistakes_testing_engine::vitest_default_excludes::{
     collect_option_errors, invalid, CheckMode, Options,
 };
 use rustc_hash::FxHashSet;

@@ -1,0 +1,9 @@
+tests:
+  vitest:
+    configs: [values.mts, projects.config.mts]
+rules:
+  - rule: test-no-retries
+    scope: repository
+    options:
+      maxRetries: 2
+      unanalyzable: advise

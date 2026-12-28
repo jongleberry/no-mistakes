@@ -7,16 +7,15 @@ use crate::codebase::dependencies::graph::TsFactLookup;
 use crate::codebase::test_discovery::{NamedProjects, Ownership, TestRunner};
 use crate::codebase::ts_source::{relative_slash_path, VisiblePathSnapshot};
 use crate::config::v2::NoMistakesConfig;
-use crate::integration_tests::types::ConfigProject;
 use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-pub use no_mistakes_rules_testing::vitest_project_mapping::{
-    scan_projects, Options, VitestProject, RULE_ID,
-};
+pub use no_mistakes_testing_engine::ids::VITEST_PROJECT_MAPPING as RULE_ID;
+pub use no_mistakes_testing_engine::vitest_project_mapping::Options;
 use project_sources::vitest_projects;
 use std::path::{Path, PathBuf};
 
-pub(crate) fn check_with_files_and_catalog(
+#[doc(hidden)]
+pub fn check_with_files_and_catalog(
     root: &Path,
     config: &NoMistakesConfig,
     all_files: &[PathBuf],
@@ -43,17 +42,28 @@ pub(crate) fn check_with_files_and_catalog(
             if files.is_empty() {
                 return Ok(Vec::new());
             }
-            let projects: Vec<VitestProject> = vitest_projects(root, config, &opts, catalog)?
-                .into_iter()
-                .map(to_vitest_project)
-                .collect();
+            let projects: Vec<super::rule_set::MappedVitestProject> =
+                vitest_projects(root, config, &opts, catalog)?
+                    .into_iter()
+                    .map(|project| super::rule_set::MappedVitestProject {
+                        include: project.proven_include(),
+                        name: project.policy_name.unwrap_or_else(|| "default".to_string()),
+                        explicit: project.config.is_none(),
+                        scope: project.scope,
+                        unproven_include: project.unproven_include,
+                        any_folder: project.any_folder,
+                        exclude: project.exclude,
+                    })
+                    .collect();
             let candidate =
-                no_mistakes_rules_testing::vitest_project_mapping::test_candidate(&opts);
+                no_mistakes_testing_engine::vitest_project_mapping::test_candidate(&opts);
             files.retain(|file| {
                 let rel = relative_slash_path(root, file);
                 candidate(&rel) && !imports_playwright_test(facts, file)
             });
-            scan_projects(root, &opts, &files, &target_roots, &projects)
+            (super::rule_set::testing()
+                .vitest_project_mapping
+                .scan_projects)(root, &opts, &files, &target_roots, &projects)
         })?;
     // Uncertain ownership matters only if it can change an actual finding.
     let mut confirmed = Vec::new();
@@ -107,18 +117,3 @@ fn imports_playwright_test(facts: Option<&CheckFactMap>, file: &Path) -> bool {
             })
         })
 }
-
-fn to_vitest_project(project: ConfigProject) -> VitestProject {
-    VitestProject {
-        include: project.proven_include(),
-        name: project.policy_name.unwrap_or_else(|| "default".to_string()),
-        explicit: project.config.is_none(),
-        scope: project.scope,
-        unproven_include: project.unproven_include,
-        any_folder: project.any_folder,
-        exclude: project.exclude,
-    }
-}
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod tests;

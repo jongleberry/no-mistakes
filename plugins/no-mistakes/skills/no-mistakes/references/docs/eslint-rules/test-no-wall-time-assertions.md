@@ -6,6 +6,9 @@ Elapsed wall time depends on machine load and scheduler delays. A test can fail
 on a busy worker even when the code behaves correctly. This rule is opt-in and
 is disabled by default.
 
+The rule checks elapsed time through `expect` from `bun:test` and recognizes fake timers
+enabled through its `vi` export.
+
 ## What it catches
 
 In JavaScript and TypeScript files named `*.test.*` or `*.spec.*`, the rule

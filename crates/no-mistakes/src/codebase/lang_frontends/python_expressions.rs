@@ -35,14 +35,7 @@ impl<'a> Reader<'a> {
                 Deferred::Lambda(f) => f.parameters.as_deref(),
             };
             if let Some(params) = params {
-                for param in params {
-                    let name = param.name().as_str();
-                    self.bind(
-                        name,
-                        (fixture.is_some() && name == "monkeypatch")
-                            .then(|| "<monkeypatch>".into()),
-                    );
-                }
+                self.patch_parameters(&body, fixture, params);
             }
             match body {
                 Deferred::Generator(gen) => self.comprehension_body(&gen.generators, [&*gen.elt]),
@@ -73,6 +66,7 @@ impl<'a> Reader<'a> {
         if self.writes_exports() {
             self.file.exports.mutation(expr);
         }
+        self.patch_arguments(expr);
         match expr {
             Expr::BoolOp(op) => return self.boolean(op),
             Expr::If(branch) => return self.conditional_expression(branch),
@@ -190,6 +184,8 @@ impl<'a> Reader<'a> {
             self.file
                 .functions
                 .insert(function.name.to_string(), function.start().to_usize());
+        } else if !self.scopes.last().is_some_and(|scope| scope.class) {
+            self.bind_helper(function);
         }
         self.deferred.push(Deferred::Function(function));
     }

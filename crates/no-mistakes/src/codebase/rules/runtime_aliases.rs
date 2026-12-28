@@ -5,7 +5,7 @@ use crate::integration_tests::test_config::jest::mapper::{
 };
 use crate::integration_tests::types::ConfigProject;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use no_mistakes_rules_testing::vitest_project_merge::RuntimeAliases;
+use no_mistakes_testing_engine::vitest_project_merge::RuntimeAliases;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 

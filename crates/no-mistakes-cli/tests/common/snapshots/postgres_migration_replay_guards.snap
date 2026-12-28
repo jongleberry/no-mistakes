@@ -1,0 +1,95 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "predicate-functions": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/001.sql",
+          "line": 11,
+          "message": "public.items.custom_z: cannot verify predicate function equivalence with custom_a",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX custom_z ON public.items (k) WHERE eligible(k);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 12,
+          "message": "public.items.builtin_z: redundant index — its keys and included columns match builtin_a with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX builtin_z ON public.items (k) WHERE abs(k) > 2 AND pg_catalog.abs(k) < 10;",
+          "target": "public.items.builtin_z"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 13,
+          "message": "public.items.plain_z: redundant index — its keys and included columns match plain_a with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX plain_z ON public.items (k) WHERE k > 1;",
+          "target": "public.items.plain_z"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "skipped-inline-fk": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/001.sql",
+          "line": 2,
+          "message": "child.real_id: foreign key has no leading btree/hash index (predicate must be absent or `WHERE real_id IS NOT NULL`)",
+          "rule": "postgres-fk-index",
+          "sourceLine": "CREATE TABLE child (a_id bigint, real_id bigint REFERENCES parent(id));",
+          "target": "child.real_id"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 5,
+          "message": "child.a_id: foreign key has no leading btree/hash index (predicate must be absent or `WHERE a_id IS NOT NULL`)",
+          "rule": "postgres-fk-index",
+          "sourceLine": "ALTER TABLE child ADD COLUMN IF NOT EXISTS a_id bigint REFERENCES parent(id),",
+          "target": "child.a_id"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 7,
+          "message": "child.new_id: foreign key has no leading btree/hash index (predicate must be absent or `WHERE new_id IS NOT NULL`)",
+          "rule": "postgres-fk-index",
+          "sourceLine": "ALTER TABLE child ADD COLUMN IF NOT EXISTS real_id bigint REFERENCES parent(id),",
+          "target": "child.new_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

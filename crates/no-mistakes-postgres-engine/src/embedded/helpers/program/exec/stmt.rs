@@ -139,7 +139,7 @@ impl Machine<'_> {
                 Val::Str(text)
             }
             Val::Obj(mut obj) if !obj.open => {
-                for (key, prop) in &mut obj.props {
+                for (key, prop) in std::sync::Arc::make_mut(&mut obj.props) {
                     if key == "text" {
                         if let Val::Str(text) = prop {
                             if text.prov.is_none() {

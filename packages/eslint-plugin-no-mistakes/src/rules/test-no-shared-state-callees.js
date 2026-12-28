@@ -1,5 +1,7 @@
 "use strict";
 
+const { BUN, BUN_CONDITIONS } = require("./test-modules");
+const { resolveModuleBinding } = require("./module-binding");
 const { unwrapExpression, unwrapTransparentParent } = require("./async-ast");
 const { logicalCall } = require("./logical-call");
 const { literalString } = require("./module-mock-helpers");
@@ -39,20 +41,20 @@ function importSpecifierName(node) {
   return imported.type === "Literal" ? String(imported.value) : imported.name;
 }
 
-function isKnownTestCallee(callee, testCallees = TEST_CALLEES, namespaces = new Set()) {
+function isKnownTestCallee(callee, testCallees = TEST_CALLEES, namespaces = new Set(), context) {
   callee = unwrapExpression(callee);
   if (callee?.type === "SequenceExpression" && callee.expressions.length > 0) {
-    return isKnownTestCallee(callee.expressions.at(-1), testCallees, namespaces);
+    return isKnownTestCallee(callee.expressions.at(-1), testCallees, namespaces, context);
   }
   if (callee?.type === "MemberExpression") {
     const property = unwrapExpression(callee.property);
     if (callee.computed && property?.type === "Identifier") return false;
     const forwarded = staticPropertyName(property);
     if (!callee.computed && (forwarded === "call" || forwarded === "apply"))
-      return isKnownTestCallee(callee.object, testCallees, namespaces);
+      return isKnownTestCallee(callee.object, testCallees, namespaces, context);
   }
   if (callee?.type === "CallExpression")
-    return isKnownTestCallee(callee.callee, testCallees, namespaces);
+    return isKnownTestCallee(callee.callee, testCallees, namespaces, context);
   if (callee?.type === "Identifier") return testCallees.has(callee.name);
   if (callee?.type !== "MemberExpression") return false;
   const prop = propertyName(callee.property);
@@ -65,26 +67,30 @@ function isKnownTestCallee(callee, testCallees = TEST_CALLEES, namespaces = new 
   ) {
     return true;
   }
+  if (context && BUN_CONDITIONS.has(prop)) {
+    const binding = resolveModuleBinding(object, context);
+    return binding?.source === BUN && TEST_CALLEES.has(binding.exported);
+  }
   return (
     (TEST_MODIFIER_NAMES.has(prop) || TEST_TABLE_NAMES.has(prop)) &&
-    isKnownTestCallee(callee.object, testCallees, namespaces)
+    isKnownTestCallee(callee.object, testCallees, namespaces, context)
   );
 }
 
-function isTestExtendCall(node, testCallees = TEST_CALLEES, namespaces) {
+function isTestExtendCall(node, testCallees = TEST_CALLEES, namespaces, context) {
   node = unwrapExpression(node);
   if (node?.type !== "CallExpression") return false;
   const callee = unwrapExpression(node.callee);
   if (callee?.type !== "MemberExpression") return false;
   return (
     propertyName(callee.property) === "extend" &&
-    (isKnownTestCallee(callee.object, testCallees, namespaces) ||
-      isTestExtendCall(callee.object, testCallees, namespaces))
+    (isKnownTestCallee(callee.object, testCallees, namespaces, context) ||
+      isTestExtendCall(callee.object, testCallees, namespaces, context))
   );
 }
 
-function isTestCall(node, testCallees = TEST_CALLEES, namespaces) {
-  return isKnownTestCallee(node.callee, testCallees, namespaces);
+function isTestCall(node, testCallees = TEST_CALLEES, namespaces, context) {
+  return isKnownTestCallee(node.callee, testCallees, namespaces, context);
 }
 
 function setupHook(callee) {

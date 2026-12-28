@@ -62,8 +62,9 @@ fn collect_http_process_edges(
     inputs: &GraphEdgeBuildInputs<'_>,
     facts: Option<&dyn TsFactLookup>,
     session: &crate::codebase::analysis_session::AnalysisSession,
-) -> Vec<Edge> {
+) -> (Vec<Edge>, Vec<Edge>) {
     let mut edges = Vec::new();
+    let mut supplemental = Vec::new();
     if inputs.plan.http {
         let sources = graph_edge_sources(session, inputs);
         edges.extend(collect_http_call_edges(
@@ -76,7 +77,7 @@ fn collect_http_process_edges(
             &sources,
             &inputs.interner,
         ));
-        edges.extend(collect_lang_http_client_edges(inputs, facts, session));
+        edges.extend(collect_lang_http_client_edges(inputs, facts, session, &mut supplemental));
     }
     if inputs.plan.process {
         edges.extend(collect_process_spawn_edges(
@@ -88,7 +89,7 @@ fn collect_http_process_edges(
             &inputs.interner,
         ));
     }
-    edges
+    (edges, supplemental)
 }
 
 fn collect_swift_edges_for_plan(

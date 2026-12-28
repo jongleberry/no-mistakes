@@ -1,0 +1,2160 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "prefix_only": {
+      "relationKind": "table",
+      "columns": {
+        "email": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 1
+        },
+        "id": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 2
+        },
+        "username": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 3
+        }
+      },
+      "indexes": {
+        "prefix_only_a": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "opclass": "text_pattern_ops"
+            }
+          ],
+          "definition": "CREATE INDEX prefix_only_a ON prefix_only (email text_pattern_ops)"
+        },
+        "prefix_only_b": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "opclass": "text_pattern_ops"
+            },
+            {
+              "column": "id"
+            }
+          ],
+          "definition": "CREATE INDEX prefix_only_b ON prefix_only (email text_pattern_ops, id)"
+        }
+      }
+    },
+    "alone": {
+      "relationKind": "table",
+      "columns": {
+        "email": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 1
+        },
+        "id": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 2
+        },
+        "username": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 3
+        }
+      },
+      "indexes": {
+        "alone_a": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "opclass": "text_pattern_ops"
+            }
+          ],
+          "definition": "CREATE INDEX alone_a ON alone (email text_pattern_ops)"
+        },
+        "alone_b": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "username"
+            }
+          ],
+          "definition": "CREATE INDEX alone_b ON alone (username)"
+        }
+      }
+    },
+    "equal_match": {
+      "relationKind": "table",
+      "columns": {
+        "email": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 1
+        },
+        "id": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 2
+        },
+        "username": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 3
+        }
+      },
+      "indexes": {
+        "equal_match_a": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "opclass": "text_pattern_ops"
+            }
+          ],
+          "definition": "CREATE INDEX equal_match_a ON equal_match (email text_pattern_ops)"
+        },
+        "equal_match_b": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "opclass": "text_pattern_ops"
+            }
+          ],
+          "definition": "CREATE INDEX equal_match_b ON equal_match (email text_pattern_ops)"
+        }
+      }
+    },
+    "equal_miss": {
+      "relationKind": "table",
+      "columns": {
+        "email": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 1
+        },
+        "id": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 2
+        },
+        "username": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 3
+        }
+      },
+      "indexes": {
+        "equal_miss_a": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email"
+            }
+          ],
+          "definition": "CREATE INDEX equal_miss_a ON equal_miss (email)"
+        },
+        "equal_miss_b": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "opclass": "text_pattern_ops"
+            }
+          ],
+          "definition": "CREATE INDEX equal_miss_b ON equal_miss (email text_pattern_ops)"
+        }
+      }
+    },
+    "wider_match": {
+      "relationKind": "table",
+      "columns": {
+        "email": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 1
+        },
+        "id": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 2
+        },
+        "username": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 3
+        }
+      },
+      "indexes": {
+        "wider_match_a": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email"
+            }
+          ],
+          "definition": "CREATE INDEX wider_match_a ON wider_match (email)"
+        },
+        "wider_match_b": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "opclass": "text_pattern_ops"
+            }
+          ],
+          "definition": "CREATE INDEX wider_match_b ON wider_match (email text_pattern_ops)"
+        },
+        "wider_match_c": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "opclass": "text_pattern_ops"
+            },
+            {
+              "column": "id"
+            }
+          ],
+          "definition": "CREATE INDEX wider_match_c ON wider_match (email text_pattern_ops, id)"
+        }
+      }
+    },
+    "both_widths": {
+      "relationKind": "table",
+      "columns": {
+        "email": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 1
+        },
+        "id": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 2
+        },
+        "username": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 3
+        }
+      },
+      "indexes": {
+        "both_widths_a": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email"
+            }
+          ],
+          "definition": "CREATE INDEX both_widths_a ON both_widths (email)"
+        },
+        "both_widths_b": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "opclass": "text_pattern_ops"
+            }
+          ],
+          "definition": "CREATE INDEX both_widths_b ON both_widths (email text_pattern_ops)"
+        },
+        "both_widths_c": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "opclass": "text_pattern_ops"
+            },
+            {
+              "column": "id"
+            }
+          ],
+          "definition": "CREATE INDEX both_widths_c ON both_widths (email text_pattern_ops, id)"
+        },
+        "both_widths_d": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email"
+            },
+            {
+              "column": "id"
+            }
+          ],
+          "definition": "CREATE INDEX both_widths_d ON both_widths (email, id)"
+        }
+      }
+    },
+    "wider_miss": {
+      "relationKind": "table",
+      "columns": {
+        "email": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 1
+        },
+        "id": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 2
+        },
+        "username": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 3
+        }
+      },
+      "indexes": {
+        "wider_miss_a": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email"
+            }
+          ],
+          "definition": "CREATE INDEX wider_miss_a ON wider_miss (email)"
+        },
+        "wider_miss_b": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "opclass": "text_pattern_ops"
+            }
+          ],
+          "definition": "CREATE INDEX wider_miss_b ON wider_miss (email text_pattern_ops)"
+        },
+        "wider_miss_c": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email"
+            },
+            {
+              "column": "id"
+            }
+          ],
+          "definition": "CREATE INDEX wider_miss_c ON wider_miss (email, id)"
+        }
+      }
+    },
+    "reverse_scan": {
+      "relationKind": "table",
+      "columns": {
+        "email": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 1
+        },
+        "id": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 2
+        },
+        "username": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 3
+        }
+      },
+      "indexes": {
+        "reverse_scan_a": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email"
+            }
+          ],
+          "definition": "CREATE INDEX reverse_scan_a ON reverse_scan (email)"
+        },
+        "reverse_scan_b": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "opclass": "text_pattern_ops"
+            }
+          ],
+          "definition": "CREATE INDEX reverse_scan_b ON reverse_scan (email text_pattern_ops)"
+        },
+        "reverse_scan_c": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "opclass": "text_pattern_ops"
+            },
+            {
+              "column": "id"
+            }
+          ],
+          "definition": "CREATE INDEX reverse_scan_c ON reverse_scan (email text_pattern_ops DESC, id)"
+        }
+      }
+    },
+    "direction": {
+      "relationKind": "table",
+      "columns": {
+        "email": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 1
+        },
+        "id": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 2
+        },
+        "username": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 3
+        }
+      },
+      "indexes": {
+        "direction_a": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email"
+            }
+          ],
+          "definition": "CREATE INDEX direction_a ON direction (email)"
+        },
+        "direction_b": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "opclass": "text_pattern_ops"
+            }
+          ],
+          "definition": "CREATE INDEX direction_b ON direction (email text_pattern_ops)"
+        },
+        "direction_c": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "opclass": "text_pattern_ops"
+            },
+            {
+              "column": "id"
+            }
+          ],
+          "definition": "CREATE INDEX direction_c ON direction (email text_pattern_ops DESC NULLS LAST, id)"
+        }
+      }
+    },
+    "placement": {
+      "relationKind": "table",
+      "columns": {
+        "email": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 1
+        },
+        "id": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 2
+        },
+        "username": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 3
+        }
+      },
+      "indexes": {
+        "placement_a": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email"
+            }
+          ],
+          "definition": "CREATE INDEX placement_a ON placement (email)"
+        },
+        "placement_b": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "opclass": "text_pattern_ops"
+            }
+          ],
+          "definition": "CREATE INDEX placement_b ON placement (email text_pattern_ops)"
+        },
+        "placement_c": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "opclass": "text_pattern_ops"
+            },
+            {
+              "column": "id"
+            }
+          ],
+          "definition": "CREATE INDEX placement_c ON placement (email text_pattern_ops NULLS FIRST, id)"
+        }
+      }
+    },
+    "later_collation": {
+      "relationKind": "table",
+      "columns": {
+        "email": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 1
+        },
+        "id": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 2
+        },
+        "username": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 3
+        }
+      },
+      "indexes": {
+        "later_collation_a": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email"
+            },
+            {
+              "column": "username"
+            }
+          ],
+          "definition": "CREATE INDEX later_collation_a ON later_collation (email, username)"
+        },
+        "later_collation_b": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "opclass": "text_pattern_ops"
+            },
+            {
+              "column": "username"
+            }
+          ],
+          "definition": "CREATE INDEX later_collation_b ON later_collation (email text_pattern_ops, username)"
+        },
+        "later_collation_c": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "opclass": "text_pattern_ops"
+            },
+            {
+              "column": "username",
+              "collation": "\"C\""
+            },
+            {
+              "column": "id"
+            }
+          ],
+          "definition": "CREATE INDEX later_collation_c ON later_collation (email text_pattern_ops, username COLLATE \"C\", id)"
+        }
+      }
+    },
+    "equal_collation": {
+      "relationKind": "table",
+      "columns": {
+        "email": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 1
+        },
+        "id": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 2
+        },
+        "username": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 3
+        }
+      },
+      "indexes": {
+        "equal_collation_a": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "opclass": "text_pattern_ops"
+            },
+            {
+              "column": "username"
+            }
+          ],
+          "definition": "CREATE INDEX equal_collation_a ON equal_collation (email text_pattern_ops, username)"
+        },
+        "equal_collation_b": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "opclass": "text_pattern_ops"
+            },
+            {
+              "column": "username",
+              "collation": "\"C\""
+            }
+          ],
+          "definition": "CREATE INDEX equal_collation_b ON equal_collation (email text_pattern_ops, username COLLATE \"C\")"
+        }
+      }
+    },
+    "later_operator": {
+      "relationKind": "table",
+      "columns": {
+        "email": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 1
+        },
+        "id": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 2
+        },
+        "username": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 3
+        }
+      },
+      "indexes": {
+        "later_operator_a": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email"
+            },
+            {
+              "column": "username"
+            }
+          ],
+          "definition": "CREATE INDEX later_operator_a ON later_operator (email, username)"
+        },
+        "later_operator_b": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "opclass": "text_pattern_ops"
+            },
+            {
+              "column": "username"
+            }
+          ],
+          "definition": "CREATE INDEX later_operator_b ON later_operator (email text_pattern_ops, username)"
+        },
+        "later_operator_c": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "opclass": "text_pattern_ops"
+            },
+            {
+              "column": "username",
+              "opclass": "text_pattern_ops"
+            },
+            {
+              "column": "id"
+            }
+          ],
+          "definition": "CREATE INDEX later_operator_c ON later_operator (email text_pattern_ops, username text_pattern_ops, id)"
+        }
+      }
+    },
+    "equal_operator": {
+      "relationKind": "table",
+      "columns": {
+        "email": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 1
+        },
+        "id": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 2
+        },
+        "username": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 3
+        }
+      },
+      "indexes": {
+        "equal_operator_a": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "opclass": "text_pattern_ops"
+            },
+            {
+              "column": "username"
+            }
+          ],
+          "definition": "CREATE INDEX equal_operator_a ON equal_operator (email text_pattern_ops, username)"
+        },
+        "equal_operator_b": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "opclass": "text_pattern_ops"
+            },
+            {
+              "column": "username",
+              "opclass": "text_pattern_ops"
+            }
+          ],
+          "definition": "CREATE INDEX equal_operator_b ON equal_operator (email text_pattern_ops, username text_pattern_ops)"
+        }
+      }
+    },
+    "later_direction": {
+      "relationKind": "table",
+      "columns": {
+        "email": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 1
+        },
+        "id": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 2
+        },
+        "username": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 3
+        }
+      },
+      "indexes": {
+        "later_direction_a": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email"
+            },
+            {
+              "column": "username"
+            }
+          ],
+          "definition": "CREATE INDEX later_direction_a ON later_direction (email, username)"
+        },
+        "later_direction_b": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "opclass": "text_pattern_ops"
+            },
+            {
+              "column": "username"
+            }
+          ],
+          "definition": "CREATE INDEX later_direction_b ON later_direction (email text_pattern_ops, username)"
+        },
+        "later_direction_c": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "opclass": "text_pattern_ops"
+            },
+            {
+              "column": "username"
+            },
+            {
+              "column": "id"
+            }
+          ],
+          "definition": "CREATE INDEX later_direction_c ON later_direction (email text_pattern_ops, username DESC NULLS LAST, id)"
+        }
+      }
+    },
+    "equal_direction": {
+      "relationKind": "table",
+      "columns": {
+        "email": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 1
+        },
+        "id": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 2
+        },
+        "username": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 3
+        }
+      },
+      "indexes": {
+        "equal_direction_a": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "opclass": "text_pattern_ops"
+            },
+            {
+              "column": "username"
+            }
+          ],
+          "definition": "CREATE INDEX equal_direction_a ON equal_direction (email text_pattern_ops, username)"
+        },
+        "equal_direction_b": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "opclass": "text_pattern_ops"
+            },
+            {
+              "column": "username"
+            }
+          ],
+          "definition": "CREATE INDEX equal_direction_b ON equal_direction (email text_pattern_ops, username DESC NULLS LAST)"
+        }
+      }
+    },
+    "later_placement": {
+      "relationKind": "table",
+      "columns": {
+        "email": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 1
+        },
+        "id": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 2
+        },
+        "username": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 3
+        }
+      },
+      "indexes": {
+        "later_placement_a": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email"
+            },
+            {
+              "column": "username"
+            }
+          ],
+          "definition": "CREATE INDEX later_placement_a ON later_placement (email, username)"
+        },
+        "later_placement_b": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "opclass": "text_pattern_ops"
+            },
+            {
+              "column": "username"
+            }
+          ],
+          "definition": "CREATE INDEX later_placement_b ON later_placement (email text_pattern_ops, username)"
+        },
+        "later_placement_c": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "opclass": "text_pattern_ops"
+            },
+            {
+              "column": "username"
+            },
+            {
+              "column": "id"
+            }
+          ],
+          "definition": "CREATE INDEX later_placement_c ON later_placement (email text_pattern_ops, username NULLS FIRST, id)"
+        }
+      }
+    },
+    "equal_placement": {
+      "relationKind": "table",
+      "columns": {
+        "email": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 1
+        },
+        "id": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 2
+        },
+        "username": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 3
+        }
+      },
+      "indexes": {
+        "equal_placement_a": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "opclass": "text_pattern_ops"
+            },
+            {
+              "column": "username"
+            }
+          ],
+          "definition": "CREATE INDEX equal_placement_a ON equal_placement (email text_pattern_ops, username)"
+        },
+        "equal_placement_b": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "opclass": "text_pattern_ops"
+            },
+            {
+              "column": "username"
+            }
+          ],
+          "definition": "CREATE INDEX equal_placement_b ON equal_placement (email text_pattern_ops, username NULLS FIRST)"
+        }
+      }
+    },
+    "later_ops_match": {
+      "relationKind": "table",
+      "columns": {
+        "email": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 1
+        },
+        "id": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 2
+        },
+        "username": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 3
+        }
+      },
+      "indexes": {
+        "later_ops_match_a": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email"
+            },
+            {
+              "column": "username"
+            }
+          ],
+          "definition": "CREATE INDEX later_ops_match_a ON later_ops_match (email, username)"
+        },
+        "later_ops_match_b": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email"
+            },
+            {
+              "column": "username",
+              "opclass": "text_pattern_ops"
+            }
+          ],
+          "definition": "CREATE INDEX later_ops_match_b ON later_ops_match (email, username text_pattern_ops)"
+        },
+        "later_ops_match_c": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email"
+            },
+            {
+              "column": "username",
+              "opclass": "text_pattern_ops"
+            },
+            {
+              "column": "id"
+            }
+          ],
+          "definition": "CREATE INDEX later_ops_match_c ON later_ops_match (email, username text_pattern_ops, id)"
+        }
+      }
+    },
+    "equal_all": {
+      "relationKind": "table",
+      "columns": {
+        "email": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 1
+        },
+        "id": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 2
+        },
+        "username": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 3
+        }
+      },
+      "indexes": {
+        "equal_all_a": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "collation": "\"C\""
+            },
+            {
+              "column": "username",
+              "opclass": "text_pattern_ops"
+            }
+          ],
+          "definition": "CREATE INDEX equal_all_a ON equal_all (email COLLATE \"C\" DESC NULLS LAST, username text_pattern_ops)"
+        },
+        "equal_all_b": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "collation": "\"C\""
+            },
+            {
+              "column": "username",
+              "opclass": "text_pattern_ops"
+            }
+          ],
+          "definition": "CREATE INDEX equal_all_b ON equal_all (email COLLATE \"C\" DESC NULLS LAST, username text_pattern_ops)"
+        }
+      }
+    },
+    "later_match": {
+      "relationKind": "table",
+      "columns": {
+        "email": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 1
+        },
+        "id": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 2
+        },
+        "username": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 3
+        }
+      },
+      "indexes": {
+        "later_match_a": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email"
+            },
+            {
+              "column": "username"
+            }
+          ],
+          "definition": "CREATE INDEX later_match_a ON later_match (email, username)"
+        },
+        "later_match_b": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "opclass": "text_pattern_ops"
+            },
+            {
+              "column": "username",
+              "collation": "\"C\""
+            }
+          ],
+          "definition": "CREATE INDEX later_match_b ON later_match (email text_pattern_ops, username COLLATE \"C\" DESC NULLS LAST)"
+        },
+        "later_match_c": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "opclass": "text_pattern_ops"
+            },
+            {
+              "column": "username",
+              "collation": "\"C\""
+            },
+            {
+              "column": "id"
+            }
+          ],
+          "definition": "CREATE INDEX later_match_c ON later_match (email text_pattern_ops, username COLLATE \"C\" DESC NULLS LAST, id)"
+        }
+      }
+    },
+    "leading_match": {
+      "relationKind": "table",
+      "columns": {
+        "email": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 1
+        },
+        "id": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 2
+        },
+        "username": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 3
+        }
+      },
+      "indexes": {
+        "leading_match_a": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email"
+            }
+          ],
+          "definition": "CREATE INDEX leading_match_a ON leading_match (email)"
+        },
+        "leading_match_b": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "collation": "\"C\""
+            }
+          ],
+          "definition": "CREATE INDEX leading_match_b ON leading_match (email COLLATE \"C\")"
+        },
+        "leading_match_c": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "collation": "\"C\""
+            },
+            {
+              "column": "id"
+            }
+          ],
+          "definition": "CREATE INDEX leading_match_c ON leading_match (email COLLATE \"C\", id)"
+        }
+      }
+    },
+    "leading_miss": {
+      "relationKind": "table",
+      "columns": {
+        "email": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 1
+        },
+        "id": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 2
+        },
+        "username": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 3
+        }
+      },
+      "indexes": {
+        "leading_miss_a": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email"
+            }
+          ],
+          "definition": "CREATE INDEX leading_miss_a ON leading_miss (email)"
+        },
+        "leading_miss_b": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "collation": "\"C\""
+            }
+          ],
+          "definition": "CREATE INDEX leading_miss_b ON leading_miss (email COLLATE \"C\")"
+        },
+        "leading_miss_c": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email"
+            },
+            {
+              "column": "id"
+            }
+          ],
+          "definition": "CREATE INDEX leading_miss_c ON leading_miss (email, id)"
+        }
+      }
+    },
+    "unique_short": {
+      "relationKind": "table",
+      "columns": {
+        "email": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 1
+        },
+        "id": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 2
+        },
+        "username": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 3
+        }
+      },
+      "indexes": {
+        "unique_short_a": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email"
+            }
+          ],
+          "definition": "CREATE INDEX unique_short_a ON unique_short (email)"
+        },
+        "unique_short_b": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "opclass": "text_pattern_ops"
+            }
+          ],
+          "definition": "CREATE UNIQUE INDEX unique_short_b ON unique_short (email text_pattern_ops)"
+        },
+        "unique_short_c": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "opclass": "text_pattern_ops"
+            },
+            {
+              "column": "id"
+            }
+          ],
+          "definition": "CREATE INDEX unique_short_c ON unique_short (email text_pattern_ops, id)"
+        }
+      }
+    },
+    "unique_cover": {
+      "relationKind": "table",
+      "columns": {
+        "email": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 1
+        },
+        "id": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 2
+        },
+        "username": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 3
+        }
+      },
+      "indexes": {
+        "unique_cover_a": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email"
+            }
+          ],
+          "definition": "CREATE INDEX unique_cover_a ON unique_cover (email)"
+        },
+        "unique_cover_b": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "opclass": "text_pattern_ops"
+            }
+          ],
+          "definition": "CREATE INDEX unique_cover_b ON unique_cover (email text_pattern_ops)"
+        },
+        "unique_cover_c": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "opclass": "text_pattern_ops"
+            },
+            {
+              "column": "id"
+            }
+          ],
+          "definition": "CREATE UNIQUE INDEX unique_cover_c ON unique_cover (email text_pattern_ops, id)"
+        }
+      }
+    },
+    "attached_short": {
+      "relationKind": "table",
+      "columns": {
+        "email": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 1
+        },
+        "id": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 2
+        },
+        "username": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 3
+        }
+      },
+      "indexes": {
+        "attached_short_a": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email"
+            }
+          ],
+          "definition": "CREATE INDEX attached_short_a ON attached_short (email)",
+          "attachedPartition": true
+        },
+        "attached_short_b": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "opclass": "text_pattern_ops"
+            }
+          ],
+          "definition": "CREATE INDEX attached_short_b ON attached_short (email text_pattern_ops)",
+          "attachedPartition": false
+        },
+        "attached_short_c": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email"
+            },
+            {
+              "column": "id"
+            }
+          ],
+          "definition": "CREATE INDEX attached_short_c ON attached_short (email, id)",
+          "attachedPartition": false
+        }
+      }
+    },
+    "attached_cover": {
+      "relationKind": "table",
+      "columns": {
+        "email": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 1
+        },
+        "id": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 2
+        },
+        "username": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 3
+        }
+      },
+      "indexes": {
+        "attached_cover_a": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email"
+            }
+          ],
+          "definition": "CREATE INDEX attached_cover_a ON attached_cover (email)",
+          "attachedPartition": false
+        },
+        "attached_cover_b": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "opclass": "text_pattern_ops"
+            }
+          ],
+          "definition": "CREATE INDEX attached_cover_b ON attached_cover (email text_pattern_ops)",
+          "attachedPartition": false
+        },
+        "attached_cover_c": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email"
+            },
+            {
+              "column": "id"
+            }
+          ],
+          "definition": "CREATE INDEX attached_cover_c ON attached_cover (email, id)",
+          "attachedPartition": true
+        }
+      }
+    },
+    "same_filter": {
+      "relationKind": "table",
+      "columns": {
+        "email": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 1
+        },
+        "id": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 2
+        },
+        "username": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 3
+        }
+      },
+      "indexes": {
+        "same_filter_a": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email"
+            }
+          ],
+          "definition": "CREATE INDEX same_filter_a ON same_filter (email) WHERE id IS NOT NULL",
+          "predicate": "id IS NOT NULL"
+        },
+        "same_filter_b": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "opclass": "text_pattern_ops"
+            }
+          ],
+          "definition": "CREATE INDEX same_filter_b ON same_filter (email text_pattern_ops) WHERE id IS NOT NULL",
+          "predicate": "id IS NOT NULL"
+        },
+        "same_filter_c": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "opclass": "text_pattern_ops"
+            },
+            {
+              "column": "id"
+            }
+          ],
+          "definition": "CREATE INDEX same_filter_c ON same_filter (email text_pattern_ops, id) WHERE id IS NOT NULL",
+          "predicate": "id IS NOT NULL"
+        }
+      }
+    },
+    "other_filter": {
+      "relationKind": "table",
+      "columns": {
+        "email": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 1
+        },
+        "id": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 2
+        },
+        "username": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 3
+        }
+      },
+      "indexes": {
+        "other_filter_a": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email"
+            }
+          ],
+          "definition": "CREATE INDEX other_filter_a ON other_filter (email) WHERE id IS NOT NULL",
+          "predicate": "id IS NOT NULL"
+        },
+        "other_filter_b": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "opclass": "text_pattern_ops"
+            }
+          ],
+          "definition": "CREATE INDEX other_filter_b ON other_filter (email text_pattern_ops) WHERE id IS NOT NULL",
+          "predicate": "id IS NOT NULL"
+        },
+        "other_filter_c": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "opclass": "text_pattern_ops"
+            },
+            {
+              "column": "id"
+            }
+          ],
+          "definition": "CREATE INDEX other_filter_c ON other_filter (email text_pattern_ops, id) WHERE id IS NULL",
+          "predicate": "id IS NULL"
+        }
+      }
+    },
+    "other_equal": {
+      "relationKind": "table",
+      "columns": {
+        "email": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 1
+        },
+        "id": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 2
+        },
+        "username": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 3
+        }
+      },
+      "indexes": {
+        "other_equal_a": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email"
+            }
+          ],
+          "definition": "CREATE INDEX other_equal_a ON other_equal (email) WHERE id IS NOT NULL",
+          "predicate": "id IS NOT NULL"
+        },
+        "other_equal_b": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "email",
+              "opclass": "text_pattern_ops"
+            }
+          ],
+          "definition": "CREATE INDEX other_equal_b ON other_equal (email text_pattern_ops) WHERE id IS NULL",
+          "predicate": "id IS NULL"
+        }
+      }
+    },
+    "expression_pair": {
+      "relationKind": "table",
+      "columns": {
+        "email": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 1
+        },
+        "id": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 2
+        },
+        "username": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 3
+        }
+      },
+      "indexes": {
+        "expression_pair_a": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "expression": "LOWER(username)"
+            }
+          ],
+          "definition": "CREATE INDEX expression_pair_a ON expression_pair (LOWER(username))"
+        },
+        "expression_pair_b": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "expression": "LOWER(username)",
+              "opclass": "text_pattern_ops"
+            }
+          ],
+          "definition": "CREATE INDEX expression_pair_b ON expression_pair (LOWER(username) text_pattern_ops)"
+        }
+      }
+    }
+  }
+}

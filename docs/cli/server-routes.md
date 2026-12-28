@@ -118,6 +118,9 @@ HTTP dependency queries use the same mounted paths. A local list or tuple
 can supply patterns by name. Reassigning `urlpatterns` replaces earlier
 entries unless the new expression includes them. A copy such as
 `copy = [*urlpatterns]` keeps the entries present at the time of the copy.
+If a wildcard import may supply `urlpatterns`, a copy keeps the warning
+about unresolved patterns alongside any known additions. Assigning a fresh
+local list clears the uncertainty.
 A Django `<uuid:id>` matches a lowercase, hyphenated UUID, including in a
 filename such as `<uuid:id>.json`. Flask also accepts uppercase hexadecimal
 digits. A dynamic client segment can match either UUID converter in the

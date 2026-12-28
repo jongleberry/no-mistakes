@@ -42,6 +42,14 @@ determine its paths, including a router mounted by name in the same file. When a
 prefix depends on a runtime value, the query keeps the warning at the
 parent call so the child’s local path does not look like a verified URL.
 
+Python test and application clients can both reach a server route. For
+example, `httpx.get(f"/items/{item_id}?page={page}")` links to the FastAPI
+route `/items/{item_id}`. The query does not affect routing. A call to
+`https://other.example/items/42` creates no local edge. The same holds for
+a relative request on an HTTPX client with an external `base_url`. With
+`base_url="http://localhost:8000/api/v1"`, the path `/items/42` instead
+reaches `/api/v1/items/{item_id}`.
+
 ### Sibling repositories
 
 A single inventory covers the analysis root. A repository outside that

@@ -2,7 +2,7 @@ struct FactDomainRemainingEdges {
     routes: Vec<Edge>,
     queues: Vec<Edge>,
     trpc: Vec<Edge>,
-    http_process: Vec<Edge>,
+    http_process: (Vec<Edge>, Vec<Edge>),
     react: Vec<Edge>,
     resources: Option<ResourceEdgeBatch>,
 }
@@ -102,12 +102,15 @@ fn merge_fact_domain_remaining_edges(
     resource_edge_details: &mut ResourceEdgeDetails,
     resource_diagnostics: &mut Vec<ResourceGraphDiagnostic>,
     sites: &mut SelectorImportSites,
+    supplemental: &mut FxHashSet<Edge>,
     edges: FactDomainRemainingEdges,
 ) {
     merge_edges(forward, edges.routes);
     merge_edges(forward, edges.queues);
     merge_edges(forward, edges.trpc);
-    merge_edges(forward, edges.http_process);
+    merge_edges(forward, edges.http_process.0);
+    supplemental.extend(edges.http_process.1.iter().cloned());
+    merge_edges(forward, edges.http_process.1);
     merge_edges(forward, edges.react);
     if let Some(((resource_edges, details, diagnostics), eager)) = edges.resources {
         sites.vitest_initialization.eager_imports.extend(eager);

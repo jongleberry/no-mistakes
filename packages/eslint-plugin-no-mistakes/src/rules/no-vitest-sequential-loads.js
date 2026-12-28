@@ -1,4 +1,5 @@
 "use strict";
+const { VI_MODULES } = require("./test-modules");
 
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
 const { requireResolution } = require("./async-target-sources");
@@ -43,7 +44,7 @@ function importedName(specifier) {
 }
 
 function recordVitestImport(node, state) {
-  if (node.source?.value !== "vitest" || node.importKind === "type") return;
+  if (!VI_MODULES.has(node.source?.value) || node.importKind === "type") return;
   state.usesVitest = true;
   for (const specifier of node.specifiers) {
     if (specifier.importKind === "type") continue;
@@ -65,7 +66,7 @@ function recordImportEquals(node, state) {
     return;
   }
   const source = literalString(node.moduleReference.expression);
-  if (source !== "vitest") return;
+  if (!VI_MODULES.has(source)) return;
   state.usesVitest = true;
   state.namespaces.add(node.id.name);
 }
@@ -84,7 +85,7 @@ function recordRequire(declaration, state, context) {
     member ? unwrapExpression(init.object) : declaration?.init,
     context,
   );
-  if (!resolution || (resolution.source !== null && resolution.source !== "vitest")) return;
+  if (!resolution || (resolution.source !== null && !VI_MODULES.has(resolution.source))) return;
   state.usesVitest = true;
   // A non-static require is judged later as unanalyzable, not as a runner.
   if (resolution.source === null) return;

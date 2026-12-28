@@ -13,6 +13,8 @@ use anyhow::Result;
 use std::path::Path;
 
 mod prepared;
+#[cfg(feature = "test-support")]
+pub(crate) use prepared::graph_rule_findings_with_session;
 pub use prepared::GraphRuleRequest;
 mod standalone;
 

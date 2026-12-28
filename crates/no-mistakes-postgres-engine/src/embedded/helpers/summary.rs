@@ -52,20 +52,22 @@ impl From<String> for LiteralArg {
 }
 
 /// One argument of an imported-helper call, as far as the walk can tell.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+/// Share immutable children so copying a holder costs one reference per
+/// edge, even when many paths lead to the same fragment.
+#[derive(Debug, Clone, Eq)]
 pub enum SiteArg {
     Literal(LiteralArg),
     Bool(bool),
     Null,
     Undefined,
     /// An object literal whose properties are all values the walk can classify.
-    Object(Vec<(String, SiteArg)>),
+    Object(std::sync::Arc<[(String, SiteArg)]>),
     /// An object that holds a fragment or a [`Self::Hidden`], and has other
     /// properties that are not known. Any other object with unknown properties is
     /// a [`Self::Scalar`].
-    OpenObject(Vec<(String, SiteArg)>),
+    OpenObject(std::sync::Arc<[(String, SiteArg)]>),
     /// An array literal whose elements are all classifiable values.
-    Array(Vec<SiteArg>),
+    Array(std::sync::Arc<[SiteArg]>),
     /// An identifier or number. It never contributes SQL text.
     Scalar,
     /// An identifier bound by an import, whose export the per-file walk cannot

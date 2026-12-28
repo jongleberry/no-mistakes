@@ -130,6 +130,7 @@ fn collect_remaining_edges(
         resource_edge_details,
         resource_diagnostics,
         selector_import_sites,
+        supplemental_references,
         fact_domain,
     );
 

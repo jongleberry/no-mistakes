@@ -134,9 +134,7 @@ impl<'ast> Collector<'_, 'ast> {
                 "mode",
                 "Playwright describe serial mode",
                 None,
-                |value| {
-                    matches!(value, Expression::StringLiteral(text) if js_literal(text).as_ref() == "serial")
-                },
+                |value| literal_name(value).as_deref() == Some("serial"),
             );
         }
     }
@@ -150,13 +148,15 @@ impl<'ast> Collector<'_, 'ast> {
 
     /// Records a count, as unverified when another value may replace it.
     fn setting_retry(&mut self, runner: Runner, setting: Setting<'ast>, project: Option<&str>) {
-        let target = match runner {
-            Runner::Vitest => "Vitest test.retry",
-            _ => "Playwright retries",
-        };
-        let value = setting.property.value;
-        let eval = value.map_or(RetryEval::Unverified, |v| {
-            self.retry_count_under(v, &setting.choices)
+        if runner == Runner::Vitest {
+            let shape =
+                self.vitest_value(setting.property.value, &setting.choices, setting.certain);
+            self.record(shape, setting.property.key_span, project);
+            return;
+        }
+        let target = "Playwright retries";
+        let eval = setting.property.value.map_or(RetryEval::Unverified, |v| {
+            self.config_retry_count(v, &setting.choices)
         });
         let shape = match eval {
             RetryEval::Known(count) if setting.certain => Shape::Retry(target, Some(count)),

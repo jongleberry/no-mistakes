@@ -62,6 +62,7 @@ pub struct SqlCreateIndexMetadata {
     /// An existing column skips the whole addition, including its constraint.
     pub conditional_column: bool,
     pub has_predicate: bool,
+    pub unbound_predicate_call: bool,
     pub not_null_predicate_column: Option<String>,
     pub predicate_key: Option<String>,
     pub line: usize,
@@ -82,6 +83,7 @@ impl Default for SqlCreateIndexMetadata {
             unique: false,
             conditional_column: false,
             has_predicate: false,
+            unbound_predicate_call: false,
             not_null_predicate_column: None,
             predicate_key: None,
             line: 1,
@@ -119,6 +121,8 @@ pub struct SqlForeignKeyMetadata {
     /// Line that schema replay records for this declaration.
     #[doc(hidden)]
     pub replay_line: usize,
+    /// Statement ordinal and ADD COLUMN ordinal, excluding standalone constraints.
+    pub conditional_addition: Option<(usize, usize)>,
 }
 
 /// A named constraint add or `VALIDATE CONSTRAINT`.

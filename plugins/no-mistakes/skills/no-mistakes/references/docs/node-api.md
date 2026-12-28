@@ -1658,7 +1658,7 @@ and source suppressions apply to declaration diagnostics.
 `PlaywrightFixtureExport`, `TestReliabilityAllowlistEntry`, `TestNoSkipsOptions`,
 and `TestNoSkipsAllowKind` from
 `no-mistakes` to type rule options. `TestNoRetriesOptions.files` selects
-Playwright config factory modules by repository-relative glob, and `fixtures`
+Playwright and Vitest config modules by repository-relative glob, and `fixtures`
 on both option interfaces names repository `{ module, export }` entries treated
 as Playwright's `test`. Unresolved imported fixture bindings are returned in
 `CheckReport.incomplete`.

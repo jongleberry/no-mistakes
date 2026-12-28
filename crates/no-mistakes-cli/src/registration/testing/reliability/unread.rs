@@ -22,9 +22,8 @@ pub(super) struct Unread<'a> {
     pub(super) policy: Unanalyzable,
 }
 
-impl Unread<'_> {
-    /// Whether this rule judges the value in the module that it comes from: the
-    /// config that another config file exports, or what a factory returns.
+impl<'a> Unread<'a> {
+    /// Whether a separate runner config already covers this imported value.
     pub(super) fn judged_elsewhere(&self, location: &Location) -> bool {
         let Some(settings) = &location.settings_import else {
             return false;
@@ -36,10 +35,10 @@ impl Unread<'_> {
                     .source(self.root, module, self.rule, self.factory_files)
             })?
         });
-        demand.is_some_and(|demand| self.judges(demand, settings, location.shape))
+        demand.is_some_and(|demand| Self::judges(demand, settings, location.shape))
     }
 
-    fn judges(&self, demand: SourceDemand, settings: &SettingsImport, shape: Shape) -> bool {
+    fn judges(demand: SourceDemand, settings: &SettingsImport, shape: Shape) -> bool {
         let Shape::UnreadRetry(target, position) = shape else {
             return false;
         };
@@ -62,16 +61,47 @@ impl Unread<'_> {
                 _ => false,
             };
         }
-        let module = settings.module.as_ref();
-        let facts = module.and_then(|module| self.facts?.ts.get(module));
-        !vitest
-            && demand.playwright_factory
-            && settings.called
-            && matches!(position, Position::Config | Position::Project)
-            && facts.is_some_and(|facts| {
-                let mut locations = facts.test_reliability.iter();
-                locations.any(|known| known.factory.as_ref() == Some(&settings.import.name))
+        false
+    }
+
+    /// A resolved identity already proves what the caller passes through.
+    /// Otherwise use only the matching export, never every helper in the file.
+    pub(super) fn listed(
+        &self,
+        location: &Location,
+    ) -> Option<(&'a Path, impl Iterator<Item = &'a Location>)> {
+        let Shape::UnreadRetry(target, Position::Config | Position::Project) = location.shape
+        else {
+            return None;
+        };
+        let settings = location.settings_import.as_ref()?;
+        let module = settings.module.as_ref()?;
+        if location.factory.is_some()
+            || location.resolved_projects.is_some()
+            || !settings.members.is_empty()
+            || !self
+                .paths
+                .source(self.root, module, self.rule, self.factory_files)?
+                .playwright_factory
+        {
+            return None;
+        }
+        let path = self.files.iter().find(|path| *path == module)?;
+        let entries = &self.facts?.ts.get(path)?.test_reliability;
+        let vitest = target == "Vitest test.retry";
+        let name = settings.import.name.clone();
+        let called = settings.called;
+        let matches = move |entry: &&Location| {
+            entry.factory.as_deref().is_some_and(|export| {
+                // Vitest also invokes a function exported as the config itself.
+                export.name == name
+                    && export.vitest == vitest
+                    && (export.called == called || (vitest && !called))
             })
+        };
+        let mut found = entries.iter().filter(matches).peekable();
+        found.peek()?;
+        Some((path, found))
     }
 
     pub(super) fn finding(

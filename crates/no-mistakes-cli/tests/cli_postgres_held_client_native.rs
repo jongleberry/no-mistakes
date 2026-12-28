@@ -167,3 +167,30 @@ fn postgres_held_client_go_tx_conn_preserves_database_sql_checkout() {
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0]["import"], "http.Get");
 }
+
+#[test]
+fn postgres_held_client_go_begin_receiver() {
+    let root = rules_path(RULE, "fixture", "go-begin-receiver");
+    let reports = assert_saved_fixture_report(
+        "postgres_held_client_go_begin_receiver",
+        &[("go", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let findings = reports["go"]["report"]["rules"].as_array().unwrap();
+    let mut summary: Vec<_> = findings
+        .iter()
+        .map(|f| (f["line"].as_u64().unwrap(), f["target"].as_str().unwrap()))
+        .collect();
+    summary.sort_unstable();
+    assert_eq!(
+        summary,
+        vec![
+            (25, "external-call"),
+            (39, "external-call"),
+            (59, "external-call"),
+            (63, "unanalyzable"),
+            (64, "unanalyzable"),
+        ]
+    );
+}

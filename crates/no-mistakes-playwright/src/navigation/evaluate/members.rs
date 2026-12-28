@@ -35,7 +35,10 @@ impl Evaluator<'_> {
                     })
                 }
                 Value::Undefined | Value::Falsy => Values::default(),
-                _ => Values::one(Value::Unknown),
+                _ => Values::one(super::playwright::Handle::property(
+                    object,
+                    &self.texts[name as usize],
+                )),
             });
         }
         if objects.is_empty() && self.assumes_unknown() {

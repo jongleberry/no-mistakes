@@ -21,6 +21,7 @@ pub(super) struct Declaration<'a> {
     pub candidate: Candidate,
     pub certain: bool,
     pub dynamic: bool,
+    assignment_gap: Option<usize>,
     ambiguous: bool,
     fixture: bool,
 }
@@ -114,19 +115,12 @@ impl<'a> Scope<'a, '_> {
                 candidate,
                 certain: guard.is_none(),
                 dynamic,
+                assignment_gap: None,
                 ambiguous,
                 fixture,
             },
         );
         true
-    }
-
-    fn delete(&mut self, name: &str, guard: Option<TextSize>) {
-        if guard.is_none() {
-            self.last.remove(name);
-        } else if let Some(prior) = self.last.get_mut(name) {
-            prior.ambiguous = true;
-        }
     }
 }
 
@@ -163,6 +157,10 @@ impl Reader<'_> {
     }
 
     pub(super) fn ambiguous(&mut self, decl: &Declaration) -> bool {
+        if let Some(line) = decl.assignment_gap {
+            self.assignment_gap(line);
+            return true;
+        }
         if !decl.ambiguous {
             return false;
         }

@@ -279,6 +279,7 @@
   "InfraOptions",
   "InfraOutputsOptions",
   "InfraResourceRefsOptions",
+  "InfraRows",
   "InfraTestForOptions",
   "IntegrationFinding",
   "InvocationError",

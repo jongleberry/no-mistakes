@@ -200,3 +200,6 @@ fn sibling_calls_cannot_expose_the_string_tuple() {
         assert_eq!(hazards[0].strings_too, !extra.is_empty(), "{extra}");
     }
 }
+
+#[path = "reads_tests/string_copy.rs"]
+mod string_copy;

@@ -1,7 +1,5 @@
 //! Language-agnostic IR for native held PostgreSQL client analysis.
-use std::collections::BTreeSet;
-use std::rc::Rc;
-
+use std::{collections::BTreeSet, rc::Rc};
 mod binding;
 mod call;
 mod handler;
@@ -72,6 +70,10 @@ pub(crate) enum StmtIr {
     },
     NonPool {
         binding: String,
+    },
+    GoBeginReceiver {
+        binding: String,
+        result: BindingKind,
     },
     Copy {
         binding: String,

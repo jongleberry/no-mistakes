@@ -5,3 +5,5 @@ constants resolve; `unknownValues: "finding"` reports unresolved values.
 See [plugin options](../docs/eslint-plugin.md#vitest-timeout-cap).
 This file-specific capability uses the configured linter rather than a
 repository catalog scan.
+
+For `bun:test`, keep the value passed to `setDefaultTimeout` (including imported aliases) within `overrideMax`.

@@ -110,7 +110,7 @@ fn alias_default_ternary_and_spread_do_not_attach_the_proof() {
 }
 
 #[test]
-fn destructured_names_lower_to_primitive() {
+fn destructured_builder_callback_reads_only_the_saved_result() {
     let helpers = saved_helpers();
     for (name, function) in &helpers {
         let mut destructured = false;
@@ -120,10 +120,17 @@ fn destructured_names_lower_to_primitive() {
                 Step::Bind(bound, _) if bound == RESULT => destructured = true,
                 Step::Bind(bound, expr) if destructured => {
                     saw_name = true;
-                    assert!(
-                        matches!(expr, Expr::Primitive),
-                        "{name} binds {bound} as {expr:?}"
-                    );
+                    assert_eq!(bound, "rows", "{name}");
+                    if name == "queryItemsDefault" {
+                        // The array default cannot be projected as a plain data read.
+                        assert!(matches!(expr, Expr::Primitive));
+                    } else {
+                        assert!(
+                            matches!(expr, Expr::Member(base, key)
+                                if key == "rows" && matches!(base.as_ref(), Expr::Name(id) if id == RESULT)),
+                            "{name} binds {bound} as {expr:?}"
+                        );
+                    }
                 }
                 _ => destructured = false,
             }

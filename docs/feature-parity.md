@@ -1374,6 +1374,34 @@ non-edges. A call that sets both
 non-edge. Missing `tests.php.framework` still enables neither Laravel nor
 Symfony extractors.
 
+Symfony can register a service without importing its class in PHP. To include
+those dependencies in the graph, each configured app contributes its
+`config/services.yaml` and `config/services_test.yaml` (also `.yml`) and the
+YAML files they import by relative path. These are the base and test
+containers. Unrelated YAML files do not register classes. Registrations in
+`when@test` count alongside base registrations so an override cannot hide a
+test dependency.
+
+A service file depends on classes named by `class:`, class-name IDs and
+PSR-4 directories after exclusions. A child can inherit its class through
+a chain of parents, including abstract templates in imported files.
+Each app resolves that chain against its own YAML imports, even when a
+template lives under another app root. A child with an explicit class
+still selects that class's tests when its parent is missing. The plan
+warns about the gap. If several definitions match a parent, the warning
+also covers the ancestors of every candidate, so a traced sibling cannot
+prevent fallback for a changed ancestor.
+Changing any file in that chain selects tests for the effective child
+class, even when the child overrides its parent. Changing one PHP class
+exposes the service files as dependents without selecting tests for sibling
+services. If a definition or import cannot be analyzed, the plan keeps the
+tests it found. This includes unresolved parents, unreadable classes, stacks
+and inline services.
+A declaration in another app cannot rule out a missing local implementation
+when the registering app has unreadable PHP and no matching local class.
+The changed service file and any changed YAML importers remain unaccounted for,
+so the configured fallback can select the remaining tests.
+
 ## Java, Spring
 
 Java support is a language frontend for configured `tests.java.packages`.

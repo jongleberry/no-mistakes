@@ -1,0 +1,16 @@
+imports:
+  - { resource: extra.yml }
+services:
+  order: { class: App\Order }
+  App\ById: ~
+  App\Feeds\:
+    resource: ../src/Feeds/
+    exclude: ['../src/Feeds/Skip.php']
+  App\Feeds\Skip: '@order'
+  App\Override: { class: '%implementation%' }
+  abstract: { class: App\Feeds\Skip, abstract: true }
+  synthetic: { class: App\Feeds\Skip, synthetic: true }
+  Skip: ~
+when@test:
+  services:
+    App\Env: ~

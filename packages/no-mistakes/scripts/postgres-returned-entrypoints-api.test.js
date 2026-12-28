@@ -89,3 +89,63 @@ test(
     }
   },
 );
+
+test(
+  "opaque destructuring preserves unrelated SQL and only projects known data properties",
+  { skip: !compiled },
+  async () => {
+    const { extractExecutedPostgresSql } = require("../index.js");
+    for (const resolveImports of [false, true]) {
+      const rows = await extractExecutedPostgresSql({
+        sources: [source("destructured-opaque.ts")],
+        importSpecifier: "db",
+        executorNames: ["read"],
+        resolveImports,
+      });
+      const saved = "SELECT 5 FOR SHARE";
+      const parameterized = "SELECT id FROM t WHERE id = $1";
+      assert.deepEqual(
+        rows.map(({ line, sqlText }) => [line, sqlText]),
+        [
+          [6, parameterized],
+          [7, saved],
+          [11, parameterized],
+          [12, saved],
+          [17, saved],
+          [21, "SELECT 1"],
+          [22, saved],
+          [26, parameterized],
+          [27, saved],
+          [31, saved],
+          [32, saved],
+          [36, "SELECT 1"],
+          [38, resolveImports ? null : saved],
+          [43, saved],
+          [48, saved],
+          [53, saved],
+          [58, saved],
+          [62, resolveImports ? null : "SELECT id FROM t WHERE name = sql_placeholder_1"],
+          [67, resolveImports ? null : saved],
+        ],
+        JSON.stringify({ resolveImports, rows }),
+      );
+      assert.equal(rows.at(-2).complete, false);
+      assert.equal(rows.at(-1).complete, false);
+    }
+  },
+);
+
+test("a shadowed String.raw cannot prove a returned SQL field", { skip: !compiled }, async () => {
+  const { extractExecutedPostgresSql } = require("../index.js");
+  for (const resolveImports of [false, true]) {
+    const rows = await extractExecutedPostgresSql({
+      sources: [source("shadowed-local-tag.ts")],
+      importSpecifier: "db",
+      executorNames: ["read"],
+      resolveImports,
+    });
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].sqlText, null);
+    assert.equal(rows[0].complete, false);
+  }
+});

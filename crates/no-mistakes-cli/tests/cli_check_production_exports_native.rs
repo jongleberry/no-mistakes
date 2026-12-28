@@ -13,7 +13,15 @@ fn production_exports_local_enum_glob_variant_conditions() {
     };
     assert_saved_fixture(
         "production_exports_enum_variant_conditions",
-        &[case("enum-cfg-attr"), case("enum-cfg-test")],
+        &[
+            case("enum-cfg-attr"),
+            case("enum-cfg-test"),
+            case("enum-plain"),
+            case("enum-derive"),
+            case("enum-conditional-derive"),
+            case("enum-conditional-cfg"),
+            case("enum-metadata"),
+        ],
     );
 }
 

@@ -17,6 +17,9 @@ mod records;
 /// Methods whose result holds only what the callback returns, or nothing.
 const METHODS: [&str; 5] = ["every", "findIndex", "forEach", "map", "some"];
 
+/// Built-in searches return a primitive without sharing the array.
+const SEARCHES: [&str; 2] = ["includes", "indexOf"];
+
 /// The mutation scan follows arguments back to the list. Discount a hit
 /// only for primitive string reads. Keep writes and object aliases blocked.
 pub(super) fn only_reads_symbol(
@@ -33,8 +36,13 @@ pub(super) fn only_reads_symbol(
         match parent {
             AstKind::StaticMemberExpression(member) => {
                 let name = member.property.name.as_str();
-                (!mutated || matches!(name, "length" | "includes"))
+                (!mutated || name == "length" || SEARCHES.contains(&name))
                     && reads_member(semantic, id, name, strings)
+            }
+            // An array spread copies primitive values into a fresh array.
+            AstKind::SpreadElement(_) => {
+                let container = semantic.nodes().parent_kind(id);
+                strings && matches!(container, AstKind::ArrayExpression(_))
             }
             AstKind::ArrayExpression(_) => !strings && records::listed(semantic, id),
             AstKind::ComputedMemberExpression(member) => {
@@ -61,7 +69,7 @@ pub(super) fn only_reads_symbol(
 fn reads_member(semantic: &Semantic<'_>, member: NodeId, method: &str, strings: bool) -> bool {
     let callback = || field_callback(semantic, member, strings);
     (method == "length" && only_evaluated(semantic, member))
-        || (strings && method == "includes" && called(semantic, member))
+        || (strings && SEARCHES.contains(&method) && called(semantic, member))
         || ((METHODS.contains(&method) || (strings && method == "filter")) && callback())
         // A filtered list shares the rows, so it must be read the same way as
         // the list itself.

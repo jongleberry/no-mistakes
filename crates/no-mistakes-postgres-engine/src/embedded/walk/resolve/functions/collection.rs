@@ -49,6 +49,7 @@ pub(super) fn collect(
         &sql_statement_types,
     );
     super::frozen::install(program, source, &raw, &mut programs);
+    let mut records = FxHashMap::default();
     let mut resolved = FxHashMap::default();
     let mut parameter_builders = HashMap::new();
     for name in raw.keys().copied() {
@@ -64,7 +65,14 @@ pub(super) fn collect(
             &mut resolving,
             &tag_shadows,
         ) {
-            resolved.insert(name.to_string(), value);
+            match value {
+                super::Returned::Sql(sql) => {
+                    resolved.insert(name.to_string(), sql);
+                }
+                super::Returned::Record(fields) => {
+                    records.insert(name.to_string(), fields);
+                }
+            }
         }
         if let Some(builder) = parameter::summarize(
             raw[name].params,
@@ -83,6 +91,7 @@ pub(super) fn collect(
                 returned_factory(function).map(|factory| (name.to_string(), factory))
             })
             .collect(),
+        records,
         resolved,
         guarded_identifiers,
         templates,

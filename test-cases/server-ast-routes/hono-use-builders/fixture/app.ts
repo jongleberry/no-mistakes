@@ -40,3 +40,8 @@ app.use(trails.passHandler(handler), handler);
 let path: string | (() => string) = () => "/old";
 path = "/new";
 app.use(path, handler);
+import * as headers from "hono/secure-headers";
+import * as hono from "hono";
+app.use(headers.secureHeaders(), handler);
+app.use(hono.middleware(), handler);
+app.use(trails.missing(), handler);

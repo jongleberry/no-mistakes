@@ -127,6 +127,13 @@ same name. An imported list with counts within the limit stays clean. If a
 later layer could replace an excessive count, the rule reports the merge as
 unanalyzable because it cannot prove which count applies.
 
+When a Playwright or Vitest config takes a whole config from a module listed
+in `files`, the rule can point to the export or return that hides the count.
+For example, `return build({ retries: 2 })` does not prove two retries.
+An external builder could discard its argument. The rule reports the
+unreadable call once in the module and still checks readable branches.
+Unused opaque helpers in the same module stay quiet.
+
 An exported config wrapped
 in an imported function that only returns its single parameter is judged by
 the argument. A wrapper that changes the config or has multiple returns stays

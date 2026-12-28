@@ -1,0 +1,18 @@
+tests:
+  playwright:
+    configs:
+      - playwright.config.mts
+      - options.config.ts
+      - changed.config.ts
+      - next.config.ts
+      - line.config.ts
+      - file.config.ts
+      - forwarded.config.ts
+  vitest:
+    configs: [unit.config.ts, choose.config.ts]
+rules:
+  - rule: test-no-retries
+    scope: repository
+    options:
+      files: ["config/*"]
+      unanalyzable: advise

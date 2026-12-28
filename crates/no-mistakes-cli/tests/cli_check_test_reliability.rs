@@ -26,9 +26,8 @@ fn test_reliability_check_json_snapshot() {
     .map(|name| {
         let root = match name {
             "audit-malformed" => rules_path("test-no-retries", "fixture", "malformed"),
-            "audit-workflow" => rules_path("test-no-retries", "fixture", "workflow-action"),
             "audit" | "audit-partial" => rules_path("test-no-retries", "fixture", "audit"),
-            "workflow-action" | "blank-reason" => {
+            "audit-workflow" | "workflow-action" | "blank-reason" => {
                 rules_path("test-no-retries", "fixture", "workflow-action")
             }
             "malformed"
@@ -96,16 +95,13 @@ fn test_reliability_configure_and_exports_check_json_snapshot() {
 
 #[test]
 fn test_reliability_top_level_and_loops_check_json_snapshot() {
+    let name = "top-level-and-loops-advise";
     assert_saved_fixture(
         "test_reliability_top_level_and_loops",
         &[(
-            "top-level-and-loops-advise",
+            name,
             rules_path("test-no-retries", "fixture", "top-level-and-loops"),
-            rules_path(
-                "test-no-retries",
-                "configs",
-                "top-level-and-loops-advise.yml",
-            ),
+            rules_path("test-no-retries", "configs", &format!("{name}.yml")),
         )],
     );
 }
@@ -113,6 +109,10 @@ fn test_reliability_top_level_and_loops_check_json_snapshot() {
 #[test]
 fn test_no_retries_imported_projects_check_json_snapshot() {
     let cases = [
+        ("harbor", "harbor"),
+        ("listed-report", "listed"),
+        ("listed-advise", "listed"),
+        ("listed-ignore", "listed"),
         ("member-spread", "member-spread"),
         ("member-spread-destinations", "member-spread-destinations"),
         ("member-spread-copies", "member-spread-copies"),

@@ -121,6 +121,16 @@ async function assertProxyDomains(api) {
   );
   assert.equal((await api.infraTestFor({ tfFile: "infra/main.tf" })).command, "infraTestFor");
   assert.equal(
+    (await api.infraResourceRefs({ address: "aws_lb.web", includeSkipped: true })).options
+      .includeSkipped,
+    true,
+  );
+  assert.equal(
+    (await api.infraTestFor({ tfFile: "infra/main.tf", includeSkipped: true })).options
+      .includeSkipped,
+    true,
+  );
+  assert.equal(
     (await api.generatePostgresCatalog({ connectionEnv: "DATABASE_URL", schema: "public" }))
       .command,
     "generatePostgresCatalog",

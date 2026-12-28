@@ -38,6 +38,10 @@ fn imported_options_follow_module_writes_and_warn_on_indirect_changes() {
             ("imported", None),
             ("importLocale", Some("/photo/tools")),
             ("inner", None),
+            ("writer", None),
+            ("keyWriter", Some("/photo/tools")),
+            ("keyed", Some("/photo/tools")),
+            ("pageKey", None),
         ] {
             let file = format!("specs/{receiver}-{name}.spec.ts");
             let actual: Vec<_> = routes

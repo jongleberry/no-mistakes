@@ -11,40 +11,20 @@ mod helpers;
 
 pub(super) type Writes = HashSet<SymbolId>;
 
-// The fixture binding stays stable when code replaces its page property.
-// Collect writes before crediting visits, including through a local alias.
-pub(super) fn collect(program: &Program<'_>, scope: &Scoping) -> Writes {
-    collect_writes(program, scope, false, |_| false)
-}
-
-pub fn option_writes<'a>(
-    program: &'a Program<'a>,
-    scope: &Scoping,
-    skip: impl FnMut(&'a oxc_ast::ast::Statement<'a>) -> bool,
-) -> HashSet<SymbolId> {
-    collect_writes(program, scope, true, skip)
-}
-
 mod collect;
-use collect::collect_writes;
+pub(super) use collect::collect;
+pub use collect::option_writes;
 
 struct Visitor<'s> {
     scope: &'s Scoping,
     options: bool,
+    keys: no_mistakes_ts_facts::fx::FxHashMap<SymbolId, bool>,
     helpers: helpers::Helpers,
     aliases: HashMap<SymbolId, Vec<SymbolId>>,
     written: Writes,
 }
 
 impl Visitor<'_> {
-    fn tracks(&self, key: &str) -> bool {
-        if self.options {
-            crate::playwright_urls::overrides_project_page(key)
-        } else {
-            key == "page"
-        }
-    }
-
     // Reassignment invalidates positive page proof, but every object ever
     // assigned to that symbol is still a possible recipient of a write.
     fn symbol(&self, id: &IdentifierReference<'_>) -> Option<SymbolId> {
@@ -86,6 +66,15 @@ impl Visitor<'_> {
     }
 
     fn record(&mut self, member: &MemberExpression<'_>) {
+        if self.options {
+            if let MemberExpression::ComputedMemberExpression(key) = member {
+                if super::computed::keys::status(&self.keys, &key.expression, self.scope)
+                    == Some(true)
+                {
+                    return;
+                }
+            }
+        }
         if member
             .static_property_name()
             .and_then(|key| key.as_str())
@@ -98,6 +87,14 @@ impl Visitor<'_> {
 }
 
 impl<'a> Visit<'a> for Visitor<'_> {
+    fn visit_statements(
+        &mut self,
+        statements: &oxc_allocator::Vec<'a, oxc_ast::ast::Statement<'a>>,
+    ) {
+        self.declare_keys(statements);
+        walk::walk_statements(self, statements);
+    }
+
     fn visit_function(
         &mut self,
         function: &oxc_ast::ast::Function<'a>,

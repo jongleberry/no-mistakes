@@ -30,7 +30,7 @@ use SuiteOptions::{Base, Factory, Inherit, Replace, Unknown};
 mod combine;
 use combine::combine;
 mod factory;
-mod keys;
+pub(super) mod keys;
 use factory::literal;
 pub use factory::{factory_options, function_options, KeyStatus};
 

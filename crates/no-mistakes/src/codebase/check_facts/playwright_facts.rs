@@ -21,7 +21,8 @@ pub struct PlaywrightTestFacts {
 }
 
 impl PlaywrightTestFacts {
-    /// Coverage follows the innermost suite's URL. Keep existing planner
+    /// Coverage follows the innermost suite's URL, but is withheld when any
+    /// enclosing suite is uncertain or replaces the page. Keep existing planner
     /// edges for computed options. A literal initializer selects its own page.
     pub(crate) fn suite_occurrences(
         &self,

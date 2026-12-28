@@ -796,7 +796,9 @@ client literals for configured Python, Go, Rust, Rails, PHP, Java, Kotlin,
 Elixir, and .NET packages. Root-relative paths and literal HTTP(S) URLs on
 loopback hosts create `http` edges to matching routes across configured
 languages. `serverRouteEdges` reports those same literals as `client-call`.
-Computed URLs and URLs on other hosts produce no edge. Both entrypoints are the async functions the CLI JSON commands
+Python f-strings such as `requests.get(f"/users/{uid}")` also link when the
+client and local path are known. Other computed URLs and URLs on external
+hosts produce no edge. Both entrypoints are the async functions the CLI JSON commands
 call.
 `symbols`, `deadExports`, and `callSites` return the same JSON rows as the
 CLI for a configured Swift, .NET, Python, Go, Rust, Rails, PHP, Java, Kotlin,

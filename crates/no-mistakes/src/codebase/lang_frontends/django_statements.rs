@@ -41,6 +41,10 @@ pub(crate) fn read<'a>(tree: &'a ModModule, source: &'a str) -> Urls {
                 }) {
                     reader.result = Urls::default();
                     reader.gap(import);
+                } else if import.names.iter().any(|alias| alias.name.as_str() == "*") {
+                    // A wildcard may leave the old list intact. Keep its routes
+                    // and carry uncertainty through copies until replacement.
+                    reader.gap(import);
                 }
             }
             Stmt::Expr(e) => {
@@ -170,12 +174,12 @@ impl<'a> Reader<'a> {
             return;
         }
         let previous = std::mem::take(&mut self.result);
-        if main {
-            self.lists.insert(key, previous);
-            self.patterns(value, "");
-            self.lists.remove(key);
-        } else {
-            self.patterns(value, "");
+        // Evaluate the RHS against the old bindings, including a starred
+        // copy of urlpatterns assigned to a different name.
+        self.lists.insert("urlpatterns", previous);
+        self.patterns(value, "");
+        let previous = self.lists.remove("urlpatterns").expect("saved patterns");
+        if !main {
             self.lists
                 .insert(key, std::mem::replace(&mut self.result, previous));
         }

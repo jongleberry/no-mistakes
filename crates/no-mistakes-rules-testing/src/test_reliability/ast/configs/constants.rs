@@ -23,7 +23,40 @@ impl<'ast> Collector<'_, 'ast> {
                 return configs;
             }
         }
+        if let Some((root, value)) = self.config_member(expression) {
+            return if self.is_changed(root) {
+                Configs::unread(expression)
+            } else {
+                // The member still references the object after its initializer runs.
+                self.with_post_writes(|| self.configs(value, runner))
+            };
+        }
         self.read_configs(expression, runner)
+    }
+
+    /// Resolve the shape without querying writes. The write scan itself needs
+    /// this lookup to distinguish a spread from a possible getter call.
+    pub(super) fn config_member(
+        &self,
+        expression: &'ast Expression<'ast>,
+    ) -> Option<(&'ast IdentifierReference<'ast>, &'ast Expression<'ast>)> {
+        let member = unwrap_ts_wrappers(expression).as_member_expression()?;
+        let Expression::Identifier(root) = unwrap_ts_wrappers(member.object()) else {
+            return None;
+        };
+        let init = self.bindings.constant_initializer(root)?;
+        let Expression::ObjectExpression(object) = unwrap_ts_wrappers(init) else {
+            return None;
+        };
+        let cache = &self.read_constants.fn_cache;
+        if !cache.object_expr_safety(object).plain_literal {
+            return None;
+        }
+        let key = member.static_property_name()?;
+        let value = cache
+            .lookup_entry_property(&object.properties, key.as_str()?)?
+            .value?;
+        Some((root, value))
     }
 
     /// The configurations of a `const`, if `name` stands for one.

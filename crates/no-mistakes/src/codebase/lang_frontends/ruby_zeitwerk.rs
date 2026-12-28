@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 #[path = "ruby_zeitwerk_ancestors.rs"]
 mod ancestors;
-use ancestors::{inherited, Hierarchy};
+use ancestors::Hierarchy;
 
 #[path = "ruby_constant_reads.rs"]
 mod constants;
@@ -72,23 +72,18 @@ pub(super) fn attach_zeitwerk_refs(facts: &mut LangFactMap, reads: Vec<(PathBuf,
         }
     }
     let mut inheritance: BTreeMap<_, Hierarchy> = BTreeMap::new();
-    for (path, info) in &reads {
-        let file = &facts.files[path];
-        let package = &file.package;
-        let Some(app) = index.get(package) else {
-            continue;
-        };
-        let parents = inheritance.entry(package).or_default();
-        for (raw, base, kind) in &info.parents {
-            let mut scope = resolve_nesting(app, raw);
-            let Some(owner) = scope.last().cloned() else {
-                continue;
-            };
-            if *kind == Ancestor::Superclass {
-                scope.pop();
+    // Collect all headers before resolving mixins in any file.
+    for headers in [true, false] {
+        for (path, info) in &reads {
+            let file = &facts.files[path];
+            if let Some(app) = index.get(&file.package) {
+                inheritance.entry(&file.package).or_default().record(
+                    app,
+                    file.module.as_deref(),
+                    info,
+                    headers,
+                );
             }
-            let name = qualified(app, &scope, base);
-            parents.record(file.module.as_deref(), owner, *kind, name);
         }
     }
     for hierarchy in inheritance.values_mut() {
@@ -99,44 +94,32 @@ pub(super) fn attach_zeitwerk_refs(facts: &mut LangFactMap, reads: Vec<(PathBuf,
         let Some(app) = index.get(&file.package) else {
             continue;
         };
-        let parents = inheritance[&file.package].for_reader(file.module.as_deref());
+        let parents = &inheritance[&file.package];
         for (name, scopes) in info.names {
-            let key = zeitwerk_rel(&name);
-            let first = key.split('/').next().unwrap_or_default();
-            let suffix = &key[first.len()..];
             for (raw, receiver) in scopes {
                 let mut scope = resolve_nesting(app, &raw);
                 if receiver {
                     scope = scope.pop().into_iter().collect();
                 }
-                // Ruby resolves the first segment before looking up the rest.
-                // An implicit directory namespace shadows outer files too.
-                let Some(targets) = scope
-                    .iter()
-                    .rev()
-                    .chain(inherited(&scope, parents))
-                    .map(|prefix| format!("{}/{first}", zeitwerk_rel(prefix)))
-                    .chain((!receiver).then(|| first.to_owned()))
-                    .find(|candidate| namespace_exists(app, candidate))
-                    .and_then(|mut candidate| {
-                        candidate.push_str(suffix);
-                        app.get(candidate.as_str())
-                    })
-                else {
-                    continue;
-                };
-                facts
-                    .declarations
-                    .entry(name.clone())
-                    .or_default()
-                    .extend(targets.iter().copied().cloned());
-                facts
-                    .resolved_references
-                    .entry(file.path.clone())
-                    .or_default()
-                    .entry(name.clone())
-                    .or_default()
-                    .extend(targets.iter().copied().cloned());
+                for (candidate, _) in
+                    parents.lookup(app, &scope, &name, file.module.as_deref(), receiver, false)
+                {
+                    let Some(targets) = app.get(zeitwerk_rel(&candidate).as_str()) else {
+                        continue;
+                    };
+                    facts
+                        .declarations
+                        .entry(name.clone())
+                        .or_default()
+                        .extend(targets.iter().copied().cloned());
+                    facts
+                        .resolved_references
+                        .entry(file.path.clone())
+                        .or_default()
+                        .entry(name.clone())
+                        .or_default()
+                        .extend(targets.iter().copied().cloned());
+                }
             }
         }
     }

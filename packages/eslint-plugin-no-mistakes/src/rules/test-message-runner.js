@@ -1,11 +1,11 @@
 "use strict";
+const { VI_MODULES, TEST_MODULES: MODULES } = require("./test-modules");
 
 const { staticImportSource } = require("./async-target-bindings");
 const { requireSource } = require("./async-target-sources");
 const { resolveVariable } = require("./test-no-shared-state-aliases");
 const { unwrap, memberName } = require("./test-message-expect");
 const RUNNERS = new Set(["test", "it"]);
-const MODULES = new Set(["vitest", "@jest/globals", "@playwright/test"]);
 
 function namespace(node, context, seen) {
   node = unwrap(node);
@@ -21,10 +21,10 @@ function namespace(node, context, seen) {
       MODULES.has(source) &&
       (def.node.type === "ImportNamespaceSpecifier" ||
         def.node.type === "TSImportEqualsDeclaration" ||
-        (source === "vitest" &&
+        (VI_MODULES.has(source) &&
           (def.node.imported?.name ?? def.node.imported?.value) === "default") ||
         (def.node.type === "ImportDefaultSpecifier" &&
-          (source === "@playwright/test" || source === "vitest")))
+          (source === "@playwright/test" || VI_MODULES.has(source))))
     );
   }
   if (

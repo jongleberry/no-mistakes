@@ -7,6 +7,8 @@ struct SymbolImporters {
     barrels: FxHashMap<NodeId, Vec<EdgeKind>>,
 }
 
+include!("language_symbol_users.rs");
+
 impl DepGraph {
     /// Find symbol importers while pruning excluded importers and reverse bridges.
     pub(crate) fn dependents_of_symbol_excluding_files(
@@ -22,6 +24,7 @@ impl DepGraph {
             return Vec::new();
         }
         let mut direct = self.symbol_importers(file, symbol, allowed, symbol_index, excluded);
+        self.add_language_users(file, symbol, allowed, excluded, &mut direct);
         let reverse = self.traversal_edges().reverse_view();
         let queue_job = NodeId::queue_job(file, symbol);
         let mut queue_jobs = self.named_queue_jobs(file, symbol);

@@ -1,4 +1,5 @@
 "use strict";
+const { VI_MODULES, BUN, BUN_CONDITIONS, RUNNER_MODULES: MODULES } = require("./test-modules");
 const { options } = require("../helpers");
 const { resolveVariable } = require("./async-target-bindings");
 const { requireResolution } = require("./async-target-sources");
@@ -13,7 +14,6 @@ const {
   requireMemberBinding,
 } = require("./test-no-skips-members");
 const NAMES = new Set(["it", "test", "describe"]);
-const MODULES = new Set(["vitest", "@playwright/test"]);
 const CONFIGURED_NAMESPACE = "configured-test-module";
 const testModulesByContext = new WeakMap();
 function admit(source, importedName, namespace, testModules) {
@@ -68,10 +68,10 @@ function imported(node, context, namespace = false, seen = new Set()) {
         if (def.node.type === "ImportNamespaceSpecifier") importedName = "*";
         else if (def.node.type === "ImportDefaultSpecifier") {
           importedName = source === "@playwright/test" ? "test" : null;
-          if (source === "vitest" && namespace) importedName = "*";
+          if (VI_MODULES.has(source) && namespace) importedName = "*";
         } else importedName = importSpecifierName(def.node);
         if (importedName === "default" && source === "@playwright/test") importedName = "test";
-        if (importedName === "default" && source === "vitest" && namespace) importedName = "*";
+        if (importedName === "default" && VI_MODULES.has(source) && namespace) importedName = "*";
       }
     } else if (def.type === "Variable") {
       const declaration = def.node;
@@ -107,10 +107,7 @@ function imported(node, context, namespace = false, seen = new Set()) {
         ) {
           return { framework: "@playwright/test", name: "test" };
         }
-        if (
-          (namespaceSource === "vitest" || namespaceSource === "@playwright/test") &&
-          NAMES.has(importedName)
-        ) {
+        if (MODULES.has(namespaceSource) && NAMES.has(importedName)) {
           if (namespace) return namespaceSource;
           return { framework: namespaceSource, name: importedName };
         }
@@ -155,9 +152,11 @@ function testBinding(node, context, visited = new Set()) {
         name,
       };
   }
-  if (!RUNNER_CHAIN.has(name)) return null;
+  const conditional = BUN_CONDITIONS.has(name);
+  if (!conditional && !RUNNER_CHAIN.has(name)) return null;
   const binding = testBinding(node.object, context, visited);
-  if (!binding) return null;
+  if (!binding || (conditional && binding.framework !== BUN)) return null;
+  if (name === "extend") return { ...binding, extended: true };
   if (name === "each" || name === "for") return { ...binding, table: name };
   return name === "describe" ? { ...binding, name } : binding;
 }
@@ -168,7 +167,12 @@ function contextParameter(callback, context) {
   const call = current.parent;
   if (call?.type !== "CallExpression" || !call.arguments.includes(current)) return null;
   const binding = testBinding(call.callee, context);
-  if (binding?.framework !== "vitest" || binding.name === "describe" || binding.table === "each")
+  if (
+    !VI_MODULES.has(binding?.framework) ||
+    (binding.framework === BUN && binding.table !== "for" && !binding.extended) ||
+    binding.name === "describe" ||
+    binding.table === "each"
+  )
     return null;
   // each supplies table values; for preserves its second parameter as TestContext.
   return callback.params[binding.table === "for" ? 1 : 0];

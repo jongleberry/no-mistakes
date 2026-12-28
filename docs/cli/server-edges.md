@@ -5,14 +5,50 @@ explain why a particular route is affected.
 
 A top-level `app.use("/market", require("./goods"))` mounts the router
 identified by `module.exports = goods`. Its `/bolts` registration contributes
-`/market/bolts`. If the export cannot be identified, the route inventory
-warns at the mount without assigning its prefix to an arbitrary router.
+`/market/bolts`. Middleware can appear before or between routers. In
+`app.use("/market", auth, require("./goods"), require("./tools"))`, both
+routers inherit `/market`. A function declared in the file and passed first
+as middleware adds no prefix. A middleware module that only calls `next()`
+produces no warning.
+
+The inventory warns at the mount when a module exports a function and
+registers routes or mounts of its own. It also warns when the exported
+function passes its request and response to a handler from another module
+or one whose origin is unknown. For example, calling a router built with
+`require("./goods")()` or selected from `require("./goods").router` leaves
+the prefix unverified. A query for `goods.js` alone shows `/bolts` with the
+warning when the wrapper can be traced to that file. If a conditional picks
+between two routers, either child query keeps the warning. A variable that
+re-exports a required router also connects the warning to that child.
+
+A method on the request or response itself can be ordinary middleware.
+A method on the result of `pickRouter(req)` can dispatch to another router.
+When the wrapper passes both HTTP objects and the target is unknown,
+filtered queries keep the warning because the inventory cannot rule out
+the selected child. The warning does not establish a mount prefix.
+
+The inventory follows local helpers that receive the request and response,
+including calls that spread a rest parameter. A helper that answers the
+request or only calls `next()` needs no warning. A recursive cycle or a
+helper whose body is unavailable leaves the mount unverified.
+
+A dynamic module name in `require(moduleName)` also triggers a warning,
+even after middleware.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/server-edges.md)
 
 Selecting only a child route file preserves the ancestor prefixes that
-determine its paths. The selected file can still receive a warning about
-an unresolved mount in a parent file.
+determine its paths, including a router mounted by name in the same file. When a
+prefix depends on a runtime value, the query keeps the warning at the
+parent call so the child’s local path does not look like a verified URL.
+
+Python test and application clients can both reach a server route. For
+example, `httpx.get(f"/items/{item_id}?page={page}")` links to the FastAPI
+route `/items/{item_id}`. The query does not affect routing. A call to
+`https://other.example/items/42` creates no local edge. The same holds for
+a relative request on an HTTPX client with an external `base_url`. With
+`base_url="http://localhost:8000/api/v1"`, the path `/items/42` instead
+reaches `/api/v1/items/{item_id}`.
 
 ### Sibling repositories
 

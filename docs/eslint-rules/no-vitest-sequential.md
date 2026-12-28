@@ -5,6 +5,9 @@
 Vitest sequential modifiers make tests depend on execution order and can mask
 shared state that fails under normal parallel execution.
 
+Bun exposes `.sequential` on `test`, `it` and `describe` from `bun:test`. The rule
+checks that spelling even when the import is renamed.
+
 ## Disallowed
 
 ```ts

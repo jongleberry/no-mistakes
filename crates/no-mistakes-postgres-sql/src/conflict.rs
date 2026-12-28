@@ -55,6 +55,8 @@ pub struct SqlInsertSourceShape {
     /// Set when the source reads one or more inner-joined plain relations whose top-level
     /// equalities may bound every relation to one row via catalog unique keys.
     pub pinned_source: Option<SqlPinnedSource>,
+    /// Independent join proofs required by a CTE-backed source.
+    pub cte_sources: Vec<SqlPinnedSource>,
     /// Select-list expressions by position, for positional `ORDER BY`; `None` with an unexpanded wildcard.
     pub select_list: Option<Vec<String>>,
     /// True when the `SELECT` body contains a wildcard that could not be mapped to known columns.
@@ -136,6 +138,7 @@ fn analyze_insert(
             };
             SqlInsertSourceShape {
                 multi_row: query_is_potentially_multi_row(query, binds),
+                cte_sources: Vec::new(),
                 pinned_source: pinned::pinned_source(query, binds),
                 select_list,
                 unexpanded_wildcard,

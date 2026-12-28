@@ -53,7 +53,8 @@ impl<'a> QueueVisitor<'a> {
                 process,
             }) => {
                 let name = self.decorator_queue_name(arguments);
-                let index = self.push_worker(decorator.span.start, name, None, true);
+                let index =
+                    self.push_worker(decorator.span.start, name, None, process.is_some(), true);
                 if let Some(process) = process {
                     let span = process.span;
                     self.processor_spans
@@ -77,10 +78,11 @@ impl<'a> QueueVisitor<'a> {
             .first()
             .map(|arg| self.resolve_queue_name_arg(arg))
             .unwrap_or((None, None));
-        let specifier = arguments
+        let (specifier, local_processor) = arguments
             .get(1)
-            .and_then(|arg| self.processor_module(arg, start));
-        let index = self.push_worker(start, name, specifier, class);
+            .map(|arg| self.processor_module(arg, start))
+            .unwrap_or((None, false));
+        let index = self.push_worker(start, name, specifier, local_processor, class);
         if let Some(arg) = arguments.get(1) {
             self.note_constructor_rate_limit_processor(callee, arg, index);
             let span: Span = arg.span();
@@ -93,6 +95,7 @@ impl<'a> QueueVisitor<'a> {
         start: u32,
         (queue_name, queue_name_import): Name,
         processor_specifier: Option<ProcessorModule>,
+        local_processor: bool,
         class_worker: bool,
     ) -> usize {
         self.facts.workers.push(WorkerSite {
@@ -102,6 +105,9 @@ impl<'a> QueueVisitor<'a> {
             queue_name_import,
             sweep_calls: Vec::new(),
             wildcard: true,
+            local_processor,
+            dispatch_read: false,
+            dispatch_uncertain: false,
             jobs: Vec::new(),
             job_imports: Vec::new(),
             dynamic_dispatch: false,
@@ -154,20 +160,5 @@ impl<'a> QueueVisitor<'a> {
                     .is_some_and(|source| source == PROCESSOR_PACKAGE)
             },
         )
-    }
-
-    /// Notes a call that hands on the job object; only a class worker counts it.
-    pub(super) fn note_job_handed_on(&mut self, call: &CallExpression<'_>) {
-        if !self.workers.inside() {
-            return;
-        }
-        let handed_on = call
-            .arguments
-            .iter()
-            .filter_map(Argument::as_expression)
-            .any(|arg| self.tracks_job_object(arg.get_inner_expression()));
-        if handed_on {
-            self.workers.note_handed_on();
-        }
     }
 }

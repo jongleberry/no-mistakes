@@ -17,13 +17,11 @@ impl<'ast> Collector<'_, 'ast> {
             "Vitest retry"
         };
         for argument in call.arguments.iter().skip(1) {
-            if let Some(retry) = argument
-                .as_expression()
-                .and_then(literal_object)
-                .and_then(|object| property(object, "retry"))
-            {
-                inherited = false;
-                self.property_retry(label, retry, None, choices);
+            if let Some(options) = argument.as_expression().and_then(literal_object) {
+                if property(options, "retry").is_some() {
+                    inherited = false;
+                }
+                self.property_retry(label, options, choices);
             }
         }
         if inherited {

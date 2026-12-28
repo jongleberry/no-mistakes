@@ -64,7 +64,10 @@ pub(super) fn supplemental_only(
         .filter(|_| {
             matches!(
                 scope.framework,
-                TestFramework::Java | TestFramework::Kotlin | TestFramework::Php
+                TestFramework::Python
+                    | TestFramework::Java
+                    | TestFramework::Kotlin
+                    | TestFramework::Php
             )
         })
         .map(|graph| {

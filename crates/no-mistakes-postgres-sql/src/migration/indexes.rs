@@ -12,6 +12,7 @@ pub(super) fn from_create_index(
     source_order: usize,
     index: &sqlparser::ast::CreateIndex,
 ) -> SqlCreateIndexMetadata {
+    let predicate = index.predicate.as_ref();
     let name = index.name.as_ref().map(object_name_identity);
     let columns = index_params(&index.columns);
     let leading_column = columns.first().and_then(|column| column.name.clone());
@@ -26,15 +27,10 @@ pub(super) fn from_create_index(
         access_method: access_method(index.using.as_ref()),
         unique: index.unique,
         conditional_column: false,
-        has_predicate: index.predicate.is_some(),
-        not_null_predicate_column: index
-            .predicate
-            .as_ref()
-            .and_then(super::predicate::not_null_predicate_column),
-        predicate_key: index
-            .predicate
-            .as_ref()
-            .map(super::predicate::predicate_key),
+        has_predicate: predicate.is_some(),
+        unbound_predicate_call: predicate.is_some_and(super::predicate::unbound_call),
+        not_null_predicate_column: predicate.and_then(super::predicate::not_null_predicate_column),
+        predicate_key: predicate.map(super::predicate::predicate_key),
         line,
         source_order,
     }

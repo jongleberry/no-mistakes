@@ -74,5 +74,38 @@ fn skip_quoted(bytes: &[u8], mut index: usize, quote: u8) -> usize {
     index
 }
 
+/// Matching SQL cannot establish which search-path function a predicate bound.
+pub(super) fn unbound_call(predicate: &Expr) -> bool {
+    use crate::idents::ident_key;
+    use std::ops::ControlFlow;
+    crate::erased_visit_fn::visit_expressions(predicate, |expr| {
+        let Expr::Function(call) = expr else {
+            return ControlFlow::Continue(());
+        };
+        let name = match call.name.0.as_slice() {
+            [name] => name.as_ident(),
+            [schema, name]
+                if schema
+                    .as_ident()
+                    .is_some_and(|s| ident_key(s) == "pg_catalog") =>
+            {
+                name.as_ident()
+            }
+            _ => None,
+        };
+        if name.is_some_and(|ident| {
+            let name = ident_key(ident);
+            crate::statements::catalog_scalar_name(&name)
+                || crate::statements::SCALAR_BUILTINS.contains(&name.as_str())
+                || matches!(name.as_str(), "coalesce" | "greatest" | "least" | "nullif")
+        }) {
+            ControlFlow::Continue(())
+        } else {
+            ControlFlow::Break(())
+        }
+    })
+    .is_break()
+}
+
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;

@@ -11,6 +11,11 @@ const DEFAULT_LIMIT: u64 = 1_000_000;
 const LISTED: &str = "skipped by filesystem.skipFiles";
 pub(super) const SAMPLE: usize = 8192;
 
+fn size_limited(path: &Path) -> bool {
+    let extension = path.extension().and_then(|s| s.to_str());
+    is_indexable(path) || matches!(extension, Some("java" | "kt" | "kts"))
+}
+
 pub(super) struct ReadPolicy {
     root: PathBuf,
     listed: GlobSet,
@@ -116,7 +121,7 @@ impl SourceStore {
         if self.listed(path) {
             return Err(self.skip(path, io::Error::other(LISTED)));
         }
-        if !is_indexable(path) {
+        if !size_limited(path) {
             return Ok((0, false));
         }
         let minified = policy.is_some_and(|p| p.minified)
@@ -142,7 +147,7 @@ impl SourceStore {
 
     pub(super) fn read_bytes(&self, path: &Path) -> io::Result<Vec<u8>> {
         let (limit, minified) = self.constraints(path)?;
-        if !is_indexable(path) {
+        if !size_limited(path) {
             return std::fs::read(path);
         }
         if let Some(bytes) = self.resume_sample(path) {

@@ -49,3 +49,29 @@ pub(in super::super) struct Calls {
     pub(in super::super) findings: Vec<Violation>,
     pub(in super::super) helpers: Vec<(usize, u32, Option<FindingKind>)>,
 }
+
+impl Effects {
+    pub(super) fn forward(
+        &mut self,
+        tx: TxState,
+        id: u32,
+        line: usize,
+        uncertain: Option<FindingKind>,
+    ) {
+        let Some(body) = self.functions.remove(&id) else {
+            return;
+        };
+        if let Some((_, out)) = self.destination(tx) {
+            out.findings.extend(
+                body.findings
+                    .into_iter()
+                    .map(|(_, method, kind)| (line, method, uncertain.clone().unwrap_or(kind))),
+            );
+            out.helpers.extend(
+                body.helpers
+                    .into_iter()
+                    .map(|(_, next, maybe)| (line, next, uncertain.clone().or(maybe))),
+            );
+        }
+    }
+}

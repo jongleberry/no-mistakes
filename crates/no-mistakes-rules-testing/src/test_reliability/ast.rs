@@ -106,18 +106,33 @@ impl<'ast> Collector<'_, 'ast> {
     fn property_retry(
         &mut self,
         shape: &'static str,
-        property: ConfigProperty<'ast>,
-        project: Option<&str>,
+        options: &'ast ObjectExpression<'ast>,
         choices: &configs::Choices<'ast>,
     ) {
+        let Some(property) = property(options, "retry") else {
+            return;
+        };
+        let replaceable = options
+            .properties
+            .iter()
+            .rev()
+            .take_while(|entry| entry.span().start > property.key_span.start)
+            .any(|entry| match entry {
+                ObjectPropertyKind::SpreadProperty(_) => true,
+                ObjectPropertyKind::ObjectProperty(p) => property_key_name(&p.key).is_none(),
+                ObjectPropertyKind::MethodProperty(m) => property_key_name(&m.key).is_none(),
+            });
         let found = match property.value.map(|v| self.retry_count_under(v, choices)) {
+            Some(configs::RetryEval::Known(count)) if replaceable => {
+                Shape::ReplaceableRetry(shape, Some(count))
+            }
             Some(configs::RetryEval::Known(count)) => Shape::Retry(shape, Some(count)),
             Some(configs::RetryEval::Unanalyzable) => {
                 Shape::UnreadRetry(shape, super::Position::Condition)
             }
             Some(configs::RetryEval::Unverified) | None => Shape::Retry(shape, None),
         };
-        self.record(found, property.key_span, project);
+        self.record(found, property.key_span, None);
     }
 }
 

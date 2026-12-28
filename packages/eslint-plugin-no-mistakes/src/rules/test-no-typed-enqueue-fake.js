@@ -1,6 +1,7 @@
 "use strict";
 
 const { options, rule } = require("../helpers");
+const { bunExport } = require("./module-mock-framework");
 const { ruleSuppression } = require("../rule-suppression");
 const { isTransparentExpression } = require("./async-ast");
 const { isUnresolved, moduleLoad } = require("./module-load");
@@ -106,6 +107,10 @@ module.exports = rule(
         while (isTransparentExpression(callee)) {
           if (callee.type === "TSInstantiationExpression") typeNode = callee;
           callee = callee.expression;
+        }
+        if (typeArgParams(typeNode)?.length && bunExport(callee, context, "mock")) {
+          if (hasTypedEnqueueArg(typeArgParams(typeNode))) report(node);
+          return;
         }
         if (callee?.type !== "MemberExpression" || callee.computed) return;
         const method = memberPropertyName(callee);

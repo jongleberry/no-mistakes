@@ -1,0 +1,3 @@
+mode: set
+example.org/other/util.go:3.23,4.25 1 0
+example.org/app/go-work/orders/score.go:3.23,4.25 1 1

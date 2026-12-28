@@ -456,3 +456,33 @@ fn bun_retry_defaults_follow_selected_registrations() {
     });
     assert_saved_fixture("test_no_retries_bun", &cases);
 }
+
+#[test]
+fn test_no_retries_same_file_constants() {
+    let cases = ["constants-repro", "constants"].map(|name| {
+        (
+            name,
+            rules_path("test-no-retries", "fixture", "constants"),
+            rules_path("test-no-retries", "configs", &format!("{name}.yml")),
+        )
+    });
+    assert_saved_fixture("test_reliability_constants", &cases);
+}
+
+#[test]
+fn test_no_retries_constant_values() {
+    let cases = [
+        "values-error",
+        "values-advise",
+        "values-ignore",
+        "values-limit",
+    ]
+    .map(|name| {
+        (
+            name,
+            rules_path("test-no-retries", "fixture", "values"),
+            rules_path("test-no-retries", "configs", &format!("{name}.yml")),
+        )
+    });
+    assert_saved_fixture("test_reliability_values", &cases);
+}

@@ -141,7 +141,13 @@ one row need no `ORDER BY`, including inner/cross joins where top-level `AND` eq
 in `WHERE` and `ON` pin every column of a catalog unique key on every joined table (see
 [single-row sources](postgres-conflict-ordering-proof.md#single-row-sources-and-constant-keys));
 outer joins, `OR` predicates, non-unique join columns, and partly pinned keys stay
-multi-row. Default-on finding changes are
+multi-row. The same proof follows CTEs without recursion. For example,
+`UPDATE orders SET updated_at = now() WHERE id = $1 RETURNING id` yields at most
+one row when `id` is the primary key. Filtering on a non-unique `customer_id`
+can return several orders. An `UPDATE ... FROM` or `DELETE ... USING` can match
+several input rows per target, but returns each modified target only once.
+
+Default-on finding changes are
 separate from the opt-in SQL verdict ledger and are listed in
 the migration note.
 

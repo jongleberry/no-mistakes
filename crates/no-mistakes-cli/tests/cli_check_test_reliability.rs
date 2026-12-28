@@ -447,11 +447,22 @@ fn test_reliability_exclusions_check_json_snapshot() {
 
 #[test]
 fn bun_retry_defaults_follow_selected_registrations() {
-    let cases = ["bun", "bun-advise", "bun-ignore", "bun-project"].map(|name| {
+    let cases = [
+        "bun",
+        "bun-advise",
+        "bun-ignore",
+        "bun-project",
+        "bun-clean",
+        "bun-uncertain",
+    ]
+    .map(|name| {
+        let special = matches!(name, "bun-clean" | "bun-uncertain");
+        let fixture = if special { name } else { "bun" };
+        let config = format!("{}.yml", if special { "bun" } else { name });
         (
             name,
-            rules_path("test-no-retries", "fixture", "bun"),
-            rules_path("test-no-retries", "configs", &format!("{name}.yml")),
+            rules_path("test-no-retries", "fixture", fixture),
+            rules_path("test-no-retries", "configs", &config),
         )
     });
     assert_saved_fixture("test_no_retries_bun", &cases);

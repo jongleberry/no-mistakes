@@ -18,38 +18,106 @@ fn collect_standard(source: &str) -> Vec<Location> {
 }
 
 #[test]
-fn bun_inheritance_is_not_assumed_when_options_may_override_retry() {
-    for (body, want) in [
-        ("test(\"x\", () => {});", true),
-        ("test(\"x\", () => {}, { timeout: 1000 });", true),
-        ("test(\"x\", () => {}, { retry: 0 });", false),
+fn bun_registration_forms_inherit_and_overrides_stay_quiet() {
+    for (name, source, inherited) in [
         (
-            "const opts = { retry: 0 }; test(\"x\", () => {}, opts);",
-            false,
+            "each",
+            include_str!("../../../../../test-cases/rules/test-no-retries/fixture/bun/packages/forms/each.test.ts"),
+            2,
         ),
         (
-            "const opts = {}; test(\"x\", () => {}, { ...opts });",
-            false,
+            "if",
+            include_str!("../../../../../test-cases/rules/test-no-retries/fixture/bun/packages/forms/if.test.ts"),
+            2,
         ),
         (
-            "const key = \"timeout\"; test(\"x\", () => {}, { [key]: 1 });",
-            false,
-        ),
-        ("test(\"x\", () => {}, { timeout() {} });", true),
-        (
-            "const key = \"timeout\"; test(\"x\", () => {}, { [key]() {} });",
-            false,
+            "skipIf",
+            include_str!("../../../../../test-cases/rules/test-no-retries/fixture/bun/packages/forms/skip-if.test.ts"),
+            2,
         ),
         (
-            "const parts = [{}]; test(\"x\", () => {}, ...parts);",
-            false,
+            "todoIf",
+            include_str!("../../../../../test-cases/rules/test-no-retries/fixture/bun/packages/forms/todo-if.test.ts"),
+            2,
+        ),
+        (
+            "serial",
+            include_str!("../../../../../test-cases/rules/test-no-retries/fixture/bun/packages/forms/serial.test.ts"),
+            2,
+        ),
+        (
+            "concurrent",
+            include_str!("../../../../../test-cases/rules/test-no-retries/fixture/bun/packages/forms/concurrent.test.ts"),
+            2,
+        ),
+        (
+            "only",
+            include_str!("../../../../../test-cases/rules/test-no-retries/fixture/bun/packages/forms/only.test.ts"),
+            2,
+        ),
+        (
+            "failing",
+            include_str!("../../../../../test-cases/rules/test-no-retries/fixture/bun/packages/forms/failing.test.ts"),
+            2,
+        ),
+        (
+            "chains",
+            include_str!("../../../../../test-cases/rules/test-no-retries/fixture/bun/packages/forms/chain.test.ts"),
+            2,
+        ),
+        (
+            "timeouts",
+            include_str!("../../../../../test-cases/rules/test-no-retries/fixture/bun/packages/forms/timeouts.test.ts"),
+            8,
+        ),
+        (
+            "skip and todo",
+            include_str!("../../../../../test-cases/rules/test-no-retries/fixture/bun/packages/forms/skip-todo.test.ts"),
+            0,
         ),
     ] {
-        let source = format!("import {{ test }} from \"bun:test\";\n{body}\n");
-        let locations = collect_standard(&source);
-        let inherited = locations
+        let locations = collect_standard(source);
+        let found = locations
             .iter()
-            .any(|location| matches!(location.shape, Shape::BunDefault));
-        assert_eq!(inherited, want, "{body}");
+            .filter(|location| matches!(location.shape, Shape::BunDefault))
+            .count();
+        assert_eq!(found, inherited, "{name}");
+        assert!(
+            !locations
+                .iter()
+                .any(|location| matches!(location.shape, Shape::BunDefaultUncertain)),
+            "{name}"
+        );
     }
+}
+
+#[test]
+fn bun_options_follow_consts_and_mark_unreadable_overrides() {
+    let source = include_str!(
+        "../../../../../test-cases/rules/test-no-retries/fixture/bun/packages/dynamic/x.test.ts"
+    );
+    let locations = collect_standard(source);
+    let inherited = locations
+        .iter()
+        .filter(|location| matches!(location.shape, Shape::BunDefault))
+        .count();
+    let uncertain = locations
+        .iter()
+        .filter(|location| matches!(location.shape, Shape::BunDefaultUncertain))
+        .count();
+    assert_eq!(inherited, 0);
+    assert_eq!(uncertain, 8);
+}
+
+#[test]
+fn bun_readable_const_objects_inherit() {
+    let source = include_str!(
+        "../../../../../test-cases/rules/test-no-retries/fixture/bun/packages/readable/x.test.ts"
+    );
+    let locations = collect_standard(source);
+    let inherited = locations
+        .iter()
+        .filter(|location| matches!(location.shape, Shape::BunDefault))
+        .count();
+    assert_eq!(inherited, 2);
 }

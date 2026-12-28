@@ -63,6 +63,64 @@ impl Bindings<'_, '_> {
         self.symbol(identifier)
             .is_some_and(|symbol| matches!(self.imports.get(&symbol), Some((Runner::Vitest, None))))
     }
+
+    /// Whether `callee` registers a runnable Bun test. Calls that only create a
+    /// conditional registration, such as the inner `test.if(condition)` call,
+    /// are not themselves registrations.
+    pub(in super::super) fn bun_registration(&self, callee: &Expression<'_>) -> Option<()> {
+        let mut chain = Vec::new();
+        let mut node = unwrap_ts_wrappers(callee);
+        let mut returned = false;
+        loop {
+            if let Some(member) = node.as_member_expression() {
+                chain.push(member.static_property_name()?.as_str()?);
+                node = unwrap_ts_wrappers(member.object());
+                continue;
+            }
+            match node {
+                Expression::CallExpression(call) => {
+                    returned = true;
+                    node = unwrap_ts_wrappers(&call.callee);
+                }
+                Expression::TaggedTemplateExpression(tagged) => {
+                    returned = true;
+                    node = unwrap_ts_wrappers(&tagged.tag);
+                }
+                _ => break,
+            }
+        }
+        let Expression::Identifier(identifier) = node else {
+            return None;
+        };
+        let symbol = self.symbol(identifier)?;
+        let (Runner::Bun, name) = self.imports.get(&symbol)? else {
+            return None;
+        };
+        if let Some(name) = name.as_deref() {
+            chain.push(name);
+        }
+        chain.reverse();
+        let ["test" | "it", modifiers @ ..] = chain.as_slice() else {
+            return None;
+        };
+        if modifiers
+            .iter()
+            .any(|name| matches!(*name, "skip" | "todo"))
+        {
+            return None;
+        }
+        let registration = modifiers.iter().all(|name| {
+            matches!(
+                *name,
+                "each" | "if" | "skipIf" | "todoIf" | "serial" | "concurrent" | "only" | "failing"
+            )
+        });
+        let waiting = matches!(
+            modifiers.last().copied(),
+            Some("each" | "if" | "skipIf" | "todoIf")
+        );
+        (registration && (returned || !waiting)).then_some(())
+    }
 }
 
 fn registers(name: &str) -> bool {

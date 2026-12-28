@@ -1,11 +1,17 @@
 use crate::codebase::ts_source::SourceStore;
 use dashmap::DashMap;
 use serde::Deserialize;
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 
-/// Shared by scoped fact views. Only selected configs with inheriting tests need parsing.
+/// Shared by scoped fact views. Config paths are selected once and only those
+/// applicable to inheriting tests are parsed.
 #[derive(Default)]
-pub(crate) struct PreparedBunConfigs(DashMap<PathBuf, Option<Retry>>);
+pub(crate) struct PreparedBunConfigs {
+    retries: DashMap<PathBuf, Option<Retry>>,
+    configs: OnceLock<BTreeMap<PathBuf, PathBuf>>,
+}
 
 #[derive(Clone)]
 pub(crate) struct Retry {
@@ -24,8 +30,22 @@ struct Test {
 }
 
 impl PreparedBunConfigs {
+    /// Visible `bunfig.toml` paths by directory, selected once from the
+    /// invocation's prepared inventory.
+    pub(crate) fn configs(&self, sources: &SourceStore) -> &BTreeMap<PathBuf, PathBuf> {
+        self.configs.get_or_init(|| {
+            sources
+                .inventory()
+                .paths()
+                .iter()
+                .filter(|path| path.file_name().is_some_and(|name| name == "bunfig.toml"))
+                .filter_map(|path| Some((path.parent()?.to_owned(), path.clone())))
+                .collect()
+        })
+    }
+
     pub(crate) fn retry(&self, path: &Path, sources: &SourceStore) -> Option<Retry> {
-        self.0
+        self.retries
             .entry(path.to_owned())
             .or_insert_with(|| match sources.read_path(path) {
                 Ok(source) => parse(&source),

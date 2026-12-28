@@ -26,7 +26,7 @@ mod unread;
 
 pub(super) use alternatives::{RetryEval, SerialMatch};
 pub(super) use choices::Choices;
-pub(super) use combinations::Configs;
+pub(super) use combinations::{Configs, RetryOverride};
 pub(super) use condition::ChoicesFeasibility;
 pub(super) use constants::ReadConstants;
 pub use exported_lists::{collect_exported_project_lists, has_local_project_list_exports};

@@ -10,14 +10,19 @@ Actions retry steps, and opt-in `include`-matched `.config/nextest.toml` /
 `*.nextest.toml` and NUnit `[Retry(N)]` C# files. The rule reports counts
 above the cap and settings whose count it cannot determine.
 
-For Bun, select both the test files and their nearest `bunfig.toml`. A
-`test` or `it` imported from `bun:test` inherits the `[test]` table’s `retry`
-unless the call specifies its own count, including zero. An unreadable options
-value, spread, or computed key is a possible override, so the file default is
-not reported for that registration. A missing setting defaults to zero.
-Malformed TOML and nonnumeric counts follow
-`options.unanalyzable`. The check models file settings, so it cannot see a
-`bun test --retry` command-line override.
+For Bun, check every `bunfig.toml` from each test file's directory through
+the repository root. Bun reads only the file in the directory where `bun test`
+starts; the source does not say where that is, so each file over the cap is
+reported once with the invocation directory that makes it apply. A `test` or
+`it` imported from `bun:test` inherits the `[test]` table’s `retry` unless the
+call proves that its options set `retry`, including zero. Numeric timeouts do
+not override it. Runnable forms include `each`, `if`, `skipIf`, `todoIf`,
+`serial`, `concurrent`, `only`, `failing` and chains; `skip` and `todo` do not
+run and do not inherit. An unreadable options value, spread, or computed key
+follows `options.unanalyzable` when an applicable `bunfig.toml` is over the
+cap or unreadable. A missing setting defaults to zero. Malformed TOML and
+nonnumeric counts also follow `options.unanalyzable`. The check models file
+settings, so it cannot see a `bun test --retry` command-line override.
 
 ## Configuration
 

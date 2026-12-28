@@ -112,9 +112,13 @@ impl Scan<'_> {
             self.word_line = self.line;
         }
         let line = self.line;
+        let word_at = self.word.len();
         for ch in &self.chars[self.index..found.next] {
             self.word.push(*ch);
             self.line += usize::from(*ch == '\n');
+        }
+        if self.quoting.is_none() {
+            self.word_quotes.substitution_bytes += self.word.len() - word_at;
         }
         let body = if self.quoting == Some('"') {
             self.backtick_body(found.start, found.next - 1)

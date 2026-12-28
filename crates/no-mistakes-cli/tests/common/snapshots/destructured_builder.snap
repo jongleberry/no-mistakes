@@ -1,0 +1,90 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "builder": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "load.ts",
+          "line": 24,
+          "message": "new PostgreSQL lock site (for-update, 0175bc1a82c22ff17c39825cf2564e99#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const query = sql`/* lock */ SELECT id FROM items FOR UPDATE`",
+          "target": "for-update"
+        },
+        {
+          "file": "load.ts",
+          "line": 66,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return read(remote)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "load.ts",
+          "line": 70,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return read(delayed)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "load.ts",
+          "line": 79,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return read(dynamic)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "load.ts",
+          "line": 83,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return read(keyed)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "load.ts",
+          "line": 87,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return read(overwritten)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "load.ts",
+          "line": 93,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return read(changed)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "load.ts",
+          "line": 96,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return read(input)",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-inventory"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

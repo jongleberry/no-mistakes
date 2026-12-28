@@ -79,19 +79,9 @@ fn follow(
                     continue;
                 }
                 Binding::Factory(factory, args) => {
-                    let Some(i) = import(factory) else {
-                        return Some(Value::UnknownTest);
-                    };
-                    if matches!(i.specifier.as_str(), "@playwright/test" | "playwright/test")
-                        && i.imported == "mergeTests"
-                    {
-                        let Some(args) = args.as_ref().filter(|args| !args.is_empty()) else {
-                            return Some(Value::UnknownTest);
-                        };
-                        return merged_options(files, resolver, &path, args, budget, options);
-                    }
-                    return (i.specifier == "msw/node" && i.imported == "setupServer")
-                        .then_some(Value::Other);
+                    let imported =
+                        import(factory).map(|i| (i.specifier.as_str(), i.imported.as_str()));
+                    return factory_value(files, resolver, &path, imported, args, budget, options);
                 }
                 Binding::Local(alias) => {
                     name.clone_from(alias);
@@ -107,6 +97,27 @@ fn follow(
         exported = true;
     }
     None
+}
+
+fn factory_value(
+    files: &FileIdMap<CheckFileFacts>,
+    resolver: &PlaywrightModuleResolution,
+    path: &Path,
+    imported: Option<(&str, &str)>,
+    args: &Option<Vec<String>>,
+    budget: &mut usize,
+    options: SuiteOptions,
+) -> Option<Value> {
+    let Some((specifier, imported)) = imported else {
+        return Some(Value::UnknownTest);
+    };
+    if matches!(specifier, "@playwright/test" | "playwright/test") && imported == "mergeTests" {
+        let Some(args) = args.as_ref().filter(|args| !args.is_empty()) else {
+            return Some(Value::UnknownTest);
+        };
+        return merged_options(files, resolver, path, args, budget, options);
+    }
+    (specifier == "msw/node" && imported == "setupServer").then_some(Value::Other)
 }
 
 fn merged_options(

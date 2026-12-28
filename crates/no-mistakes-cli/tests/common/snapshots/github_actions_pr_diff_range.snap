@@ -414,6 +414,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "github-actions-pr-diff-range",
           "sourceLine": "BASE: ${{ github.event.pull_request.base.ref }}",
           "target": "graph"
+        },
+        {
+          "file": ".github/workflows/operators.yml",
+          "line": 65,
+          "message": ".github/workflows/operators.yml:65: job `graph` step 9 reads `github.event.pull_request.*` in a workflow triggered by `merge_group`, where that object is empty. Use `github.event.merge_group.base_sha` and `github.event.merge_group.head_sha`, or `git diff HEAD^1 HEAD`, or guard the step with `github.event_name`.",
+          "rule": "github-actions-pr-diff-range",
+          "sourceLine": "BASE: ${{ github.event.pull_request.base.ref }}",
+          "target": "graph"
         }
       ],
       "skills": [

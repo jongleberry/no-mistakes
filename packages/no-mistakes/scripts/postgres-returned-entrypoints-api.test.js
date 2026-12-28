@@ -134,3 +134,18 @@ test(
     }
   },
 );
+
+test("a shadowed String.raw cannot prove a returned SQL field", { skip: !compiled }, async () => {
+  const { extractExecutedPostgresSql } = require("../index.js");
+  for (const resolveImports of [false, true]) {
+    const rows = await extractExecutedPostgresSql({
+      sources: [source("shadowed-local-tag.ts")],
+      importSpecifier: "db",
+      executorNames: ["read"],
+      resolveImports,
+    });
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].sqlText, null);
+    assert.equal(rows[0].complete, false);
+  }
+});

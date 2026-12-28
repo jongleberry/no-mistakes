@@ -55,6 +55,8 @@ pub(super) fn resolve_fragment(
     is_shadowed: &mut impl FnMut(&str) -> bool,
     locals: &LocalSql,
 ) -> Option<RecoveredSql> {
+    // A local can replace a module helper or the root of a trusted tag.
+    let local = |name: &str| locals.opaque.contains_key(name) || locals.names.contains_key(name);
     match unwrap_ts_wrappers(expr) {
         Expression::Identifier(ident) => {
             if shadows_param(context.resolvable, ident.name.as_str()) {
@@ -66,12 +68,12 @@ pub(super) fn resolve_fragment(
             expr,
             depth,
             &mut |call, name, depth| {
-                if locals.opaque.contains_key(name) || locals.names.contains_key(name) {
+                if local(name) {
                     return None;
                 }
                 lookup(call, name, depth)
             },
-            is_shadowed,
+            &mut |name| local(name) || is_shadowed(name),
             &mut |_| None,
             &mut |_| None,
             chain::ChainContext {

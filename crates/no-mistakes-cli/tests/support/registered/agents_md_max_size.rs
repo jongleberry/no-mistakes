@@ -1,8 +1,15 @@
-use super::*;
-use crate::config::v2::{
+use crate::{check_runner, codebase, config, test_support};
+use codebase::rules::agents_md_max_size::{
+    advisories_with_files, advisories_with_files_and_sources, check, RULE_ID,
+};
+use codebase::rules::{run_filesystem_rules, source_store_for_files, AGENTS_MD_MAX_SIZE};
+use codebase::ts_source::{FileInventory, SourceStore};
+use config::v2::{
     schema::{RuleDef, RuleScope},
     NoMistakesConfig,
 };
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 fn config_with_rule(yaml: &str) -> NoMistakesConfig {
     let mut config = NoMistakesConfig::default();
@@ -15,11 +22,27 @@ fn config_with_rule(yaml: &str) -> NoMistakesConfig {
     config
 }
 
-fn case_root(name: &str) -> std::path::PathBuf {
-    crate::codebase::ts_resolver::normalize_path(
-        &crate::test_support::rule_fixture_root("agents-md-max-size")
+fn case_root(name: &str) -> PathBuf {
+    codebase::ts_resolver::normalize_path(
+        &test_support::rule_fixture_root("agents-md-max-size")
             .join("cases")
             .join(name),
+    )
+}
+
+fn check_prepared(
+    root: &Path,
+    config: &NoMistakesConfig,
+    files: &[PathBuf],
+    sources: &SourceStore,
+    defer_suppression: bool,
+) -> anyhow::Result<Vec<codebase::rules::RuleFinding>> {
+    crate::registration::quality::markdown::agents_md_max_size::check_prepared(
+        root,
+        config,
+        files,
+        sources,
+        defer_suppression,
     )
 }
 
@@ -29,8 +52,9 @@ fn advisories_report_near_limit_files_without_findings() {
     let path = root.join("CLAUDE.md");
     let config = config_with_rule("{maxChars: 20, advisoryCharsRemaining: 10}");
     let files = vec![path];
+    let sources = source_store_for_files(&files);
 
-    let findings = check_with_files(&root, &config, &files).unwrap();
+    let findings = check_prepared(&root, &config, &files, &sources, false).unwrap();
     let advisories = advisories_with_files(&root, &config, &files).unwrap();
 
     assert!(findings.is_empty());
@@ -46,9 +70,9 @@ fn checks_advisories_and_suppressions_share_one_source_read() {
     let path = root.join("CLAUDE.md");
     let config = config_with_rule("{maxChars: 20, advisoryCharsRemaining: 10}");
     let files = vec![path];
-    let sources = super::super::source_store_for_files(&files);
+    let sources = source_store_for_files(&files);
 
-    let findings = check_with_files_and_sources(&root, &config, &files, &sources).unwrap();
+    let findings = check_prepared(&root, &config, &files, &sources, false).unwrap();
     let advisories = advisories_with_files_and_sources(&root, &config, &files, &sources).unwrap();
 
     assert!(findings.is_empty());
@@ -62,8 +86,8 @@ fn prepared_scan_ignores_missing_source_files() {
         .join("../../fixtures/rules/agents-md-max-size/pass");
     let missing = root.join("missing/AGENTS.md");
     let files = vec![missing];
-    let sources = super::super::source_store_for_files(&files);
-    let findings = check_with_files_sources_and_deferred_suppression(
+    let sources = source_store_for_files(&files);
+    let findings = check_prepared(
         &root,
         &config_with_rule("{maxChars: 20}"),
         &files,
@@ -81,8 +105,9 @@ fn advisories_skip_over_limit_files() {
     let path = root.join("CLAUDE.md");
     let config = config_with_rule("{maxChars: 5, advisoryCharsRemaining: 10}");
     let files = vec![path];
+    let sources = source_store_for_files(&files);
 
-    let findings = check_with_files(&root, &config, &files).unwrap();
+    let findings = check_prepared(&root, &config, &files, &sources, false).unwrap();
     let advisories = advisories_with_files(&root, &config, &files).unwrap();
 
     assert_eq!(findings.len(), 1);
@@ -148,11 +173,9 @@ fn check_uses_custom_options() {
 #[test]
 fn check_uses_custom_filenames() {
     let root = case_root("check-uses-custom-filenames");
-    // Without custom filename, GEMINI.md is not checked
     let config = config_with_rule("{maxLines: 2}");
     let findings = check(&root, &config).unwrap();
     assert!(findings.is_empty(), "GEMINI.md not in default set");
-    // With custom filename
     let config2 = config_with_rule("{maxLines: 2, filenames: [\"GEMINI.md\"]}");
     let findings2 = check(&root, &config2).unwrap();
     assert_eq!(findings2.len(), 1);
@@ -175,7 +198,8 @@ fn check_with_files_respects_roots() {
     let sub_str = sub.to_str().unwrap();
     let config = config_with_rule(&format!("{{maxLines: 2, roots: [\"{sub_str}\"]}}"));
     let all_files = vec![outside, inside];
-    let findings = check_with_files(&root, &config, &all_files).unwrap();
+    let sources = source_store_for_files(&all_files);
+    let findings = check_prepared(&root, &config, &all_files, &sources, false).unwrap();
     assert_eq!(
         findings.len(),
         1,
@@ -192,7 +216,8 @@ fn check_with_files_normalizes_relative_roots() {
     let inside = sub.join("AGENTS.md");
     let config = config_with_rule("{maxLines: 2, roots: [\"sub\"]}");
     let all_files = vec![outside, inside];
-    let findings = check_with_files(&root, &config, &all_files).unwrap();
+    let sources = source_store_for_files(&all_files);
+    let findings = check_prepared(&root, &config, &all_files, &sources, false).unwrap();
     assert_eq!(findings.len(), 1, "relative root resolves relative to root");
     assert!(findings[0].file.contains("sub"));
 }
@@ -202,10 +227,91 @@ fn check_sorts_findings_deterministically() {
     let root = case_root("check-sorts-findings-deterministically");
     let config = config_with_rule("{maxLines: 1, maxChars: 1}");
     let findings = check(&root, &config).unwrap();
-    // findings should be sorted by file then message
     for i in 1..findings.len() {
         let a = (&findings[i - 1].file, &findings[i - 1].message);
         let b = (&findings[i].file, &findings[i].message);
         assert!(a <= b, "findings not sorted: {:?} > {:?}", a, b);
     }
+}
+
+#[test]
+fn run_filesystem_rules_executes_agents_md_max_size() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/filesystem-rules/fixture/agents-md-max-size");
+    let findings = run_filesystem_rules(&root, Some(&root.join(".no-mistakes.yml"))).unwrap();
+    assert!(findings
+        .iter()
+        .any(|finding| finding.rule == AGENTS_MD_MAX_SIZE));
+}
+
+#[test]
+fn filesystem_entrypoints_match_prepared_inventory_for_agents_md_max_size() {
+    for (fixture, config_file, fails) in [("pass", "pass.yml", false), ("fail", "fail.yml", true)] {
+        let fixtures = test_support::rule_fixture_root("agents-md-max-size");
+        let root = codebase::ts_resolver::normalize_path(&fixtures.join(fixture));
+        let config = config::v2::load_v2_config(
+            &root,
+            Some(&fixtures.parent().unwrap().join("configs").join(config_file)),
+        )
+        .unwrap();
+        let files = codebase::ts_source::discover_files(&root, &config.filesystem.skip_directories);
+        assert!(!files.is_empty(), "agents-md-max-size/{fixture} inventory");
+        let sources = source_store_for_files(&files);
+        let actual = check(&root, &config).unwrap();
+        assert_eq!(
+            !actual.is_empty(),
+            fails,
+            "agents-md-max-size/{fixture}: {actual:?}"
+        );
+        let expected = check_prepared(&root, &config, &files, &sources, false).unwrap();
+        assert_eq!(
+            serde_json::to_value(&actual).unwrap(),
+            serde_json::to_value(expected).unwrap(),
+            "agents-md-max-size/{fixture}"
+        );
+    }
+}
+
+#[test]
+fn advisory_option_errors_survive_both_suppression_modes() {
+    let root = Path::new("/repo");
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[])));
+    let mut config = NoMistakesConfig::default();
+    config.rules.push(RuleDef {
+        rule: AGENTS_MD_MAX_SIZE.into(),
+        scope: Some(RuleScope::Repository),
+        options: serde_yaml::from_str("{ maxLines: invalid }").unwrap(),
+        ..Default::default()
+    });
+    for include_suppressed in [false, true] {
+        let empty = advisories_with_files_and_sources(root, &config, &[], &sources);
+        let err = if include_suppressed {
+            codebase::rules::agents_md_max_size::advisories_with_files_sources_and_deferred_suppression(
+                root, &config, &[], &sources,
+            )
+        } else {
+            empty
+        }
+        .unwrap_err();
+        let message = format!("{err:#}");
+        assert!(message.contains("agents-md-max-size"), "{message}");
+        assert!(message.contains("options.maxLines"), "{message}");
+    }
+}
+
+#[test]
+fn run_all_includes_filesystem_rule_advisories() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/agents-md-max-size/fixture/advisory");
+    let config = root.join(".no-mistakes.yml");
+
+    let results =
+        check_runner::run_all_with_evidence(root, Some(config), None, false, false).unwrap();
+
+    assert!(results.rules.is_empty());
+    assert!(results.advisories.iter().any(|finding| {
+        finding.rule == AGENTS_MD_MAX_SIZE
+            && finding.file == "CLAUDE.md"
+            && finding.message.contains("8 remaining")
+    }));
 }

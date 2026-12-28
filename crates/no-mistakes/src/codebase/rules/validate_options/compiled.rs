@@ -54,7 +54,7 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         },
     ),
     (rules::markdown_child_links::RULE_ID, |rule, _| {
-        rules::markdown_child_links::compile_groups(&rule.strict_rule_options()?).map(drop)
+        (rules::rule_set::quality().validate_markdown_child_links)(rule)
     }),
     (rules::no_raw_ephemeral_port::RULE_ID, |rule, _| {
         rules::no_raw_ephemeral_port::compile_options(rule.strict_rule_options()?).map(drop)
@@ -95,6 +95,6 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         },
     ),
     (rules::markdown_reachability::RULE_ID, |rule, _| {
-        rules::markdown_reachability::validate_options(&rule.strict_rule_options()?).map(drop)
+        (rules::rule_set::quality().validate_markdown_reachability)(rule)
     }),
 ];

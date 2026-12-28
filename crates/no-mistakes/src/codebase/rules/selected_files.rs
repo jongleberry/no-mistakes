@@ -31,7 +31,8 @@ pub(crate) fn discovered_rule_files(
     super::path_filter::filter_rule_files(root, config, rule, &files)
 }
 
-pub(super) fn run_parallel_rule_applications(
+#[doc(hidden)]
+pub fn run_parallel_rule_applications(
     config: &NoMistakesConfig,
     rule_id: &str,
     check: &(dyn Fn(&RuleDef) -> Result<Vec<RuleFinding>> + Sync),

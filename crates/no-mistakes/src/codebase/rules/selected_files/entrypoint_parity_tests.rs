@@ -71,22 +71,6 @@ fn filesystem_entrypoints_match_prepared_inventory_on_saved_positive_and_negativ
             rules::require_files_in_subdirs::check,
             rules::require_files_in_subdirs::check_with_files,
         ),
-        (
-            "agents-md-max-size",
-            "pass",
-            "pass.yml",
-            false,
-            rules::agents_md_max_size::check,
-            rules::agents_md_max_size::check_with_files,
-        ),
-        (
-            "agents-md-max-size",
-            "fail",
-            "fail.yml",
-            true,
-            rules::agents_md_max_size::check,
-            rules::agents_md_max_size::check_with_files,
-        ),
     ];
     for &(rule, fixture, config_file, fails, standalone, prepared) in cases {
         let fixtures = crate::test_support::rule_fixture_root(rule);

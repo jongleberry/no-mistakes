@@ -1,3 +1,4 @@
+mod agents_md_max_size;
 mod checkout_credentials;
 mod chunk_mapper_reliability;
 mod container_image_policy;
@@ -14,6 +15,13 @@ mod file_diagnostics;
 mod filesystem;
 mod gh_api_argument_safety;
 mod live_scan_graph_dispatch;
+mod markdown_dispatch;
+mod markdown_eval_tests;
+mod markdown_facts;
+#[cfg(feature = "mermaid-validation")]
+mod markdown_mermaid_validation;
+mod markdown_reachability;
+mod markdown_structure_budget;
 mod partial;
 mod prepared;
 mod queues;

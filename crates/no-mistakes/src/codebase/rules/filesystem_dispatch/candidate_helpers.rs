@@ -49,6 +49,16 @@ pub(super) fn classify(rule_id: &str, repository_scoped: bool) -> CandidateClass
     }
 }
 
+fn is_mermaid_document(path: &Path) -> bool {
+    path.extension()
+        .and_then(|extension| extension.to_str())
+        .is_some_and(|extension| {
+            ["md", "markdown", "mdx"]
+                .iter()
+                .any(|candidate| extension.eq_ignore_ascii_case(candidate))
+        })
+}
+
 pub(super) fn markdown_inventory_path_allowed(
     request_root: &Path,
     path: &Path,
@@ -57,7 +67,7 @@ pub(super) fn markdown_inventory_path_allowed(
 ) -> bool {
     // Baselines are JSON companions rather than documentation targets, so
     // retain them for the rule's tracked-baseline validation.
-    if !super::super::markdown_scope::is_mermaid_document(path) {
+    if !is_mermaid_document(path) {
         return true;
     }
     !crate::codebase::ts_source::is_under_skipped_dir(request_root, path, skip)

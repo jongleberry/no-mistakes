@@ -1,8 +1,15 @@
-use super::*;
+use crate::codebase::rules::{source_store_for_files, RuleFinding};
 use crate::config::v2::{
-    schema::{RuleDef, RuleScope},
+    schema::{Project, RuleDef, RuleScope},
     NoMistakesConfig,
 };
+use crate::registration::quality::markdown::scope::markdown_files;
+use crate::registration::quality::markdown::structure_budget::check_with_files_sources_and_facts;
+use anyhow::Result;
+use no_mistakes_rules_quality::markdown_facts::{MarkdownFactMap, MarkdownFactPlan};
+use no_mistakes_rules_quality::markdown_structure_budget::RULE_ID;
+use std::path::{Path, PathBuf};
+
 fn config(options: &str, include: &[&str], exclude: &[&str]) -> NoMistakesConfig {
     NoMistakesConfig {
         rules: vec![RuleDef {
@@ -32,10 +39,10 @@ fn run(
         .iter()
         .map(|file| root.join(file))
         .collect::<Vec<_>>();
-    let sources = super::super::source_store_for_files(&files);
-    let mut plan = super::super::markdown_facts::MarkdownFactPlan::default();
-    plan.request_pulldown(super::super::markdown_scope::markdown_files(&files));
-    let facts = super::super::markdown_facts::MarkdownFactMap::prepare(&plan, &sources);
+    let sources = source_store_for_files(&files);
+    let mut plan = MarkdownFactPlan::default();
+    plan.request_pulldown(markdown_files(&files));
+    let facts = MarkdownFactMap::prepare(&plan, &sources);
     check_with_files_sources_and_facts(root, config, &files, &facts, &sources)
 }
 
@@ -46,7 +53,7 @@ fn rejects_duplicate_baseline_keys_across_external_project_roots() {
     for name in ["external-one", "external-two"] {
         config.projects.insert(
             name.to_string(),
-            crate::config::v2::schema::Project {
+            Project {
                 root: Some(
                     root.parent()
                         .unwrap()
@@ -89,7 +96,7 @@ fn rejects_ambiguous_stale_external_baseline_keys() {
     for name in ["external-one", "external-two"] {
         config.projects.insert(
             name.to_string(),
-            crate::config::v2::schema::Project {
+            Project {
                 root: Some(
                     root.parent()
                         .unwrap()

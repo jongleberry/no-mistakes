@@ -1,13 +1,12 @@
-use super::*;
+use crate::codebase::rules::source_store_for_files;
+use no_mistakes_rules_quality::markdown_facts::{MarkdownFactMap, MarkdownFactPlan};
 use std::{path::PathBuf, sync::Arc};
-
-// CLI JSON cannot show this helper invariant.
 
 #[test]
 fn combined_markdown_demands_share_one_source_read() {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../crates/no-mistakes-rules-quality/fixtures/rules/markdown-mermaid-validation/valid.md");
-    let sources = super::super::source_store_for_files(std::slice::from_ref(&path));
+    let sources = source_store_for_files(std::slice::from_ref(&path));
     let mut plan = MarkdownFactPlan::default();
     plan.request_pulldown([path.clone()]);
     plan.request_display_links([path.clone()]);
@@ -28,12 +27,16 @@ fn combined_markdown_demands_share_one_source_read() {
 fn failed_markdown_reads_retain_the_source_store_failure() {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/rules/markdown-read-failure/unreadable.md");
-    let sources = super::super::source_store_for_files(std::slice::from_ref(&path));
+    let sources = source_store_for_files(std::slice::from_ref(&path));
     let mut plan = MarkdownFactPlan::default();
     plan.request_pulldown([path.clone()]);
 
     let facts = MarkdownFactMap::prepare(&plan, &sources);
-    let stored = facts.get_for_rule(&path, "test").unwrap_err().downcast::<Arc<std::io::Error>>().unwrap();
+    let stored = facts
+        .get_for_rule(&path, "test")
+        .unwrap_err()
+        .downcast::<Arc<std::io::Error>>()
+        .unwrap();
     let reread = sources.read_path(&path).unwrap_err();
 
     assert!(Arc::ptr_eq(&stored, &reread));

@@ -1,13 +1,15 @@
-use super::*;
-use crate::config::v2::{
-    schema::{RuleDef, RuleScope},
+use crate::registration::quality::markdown::reachability::check_with_files_sources_and_facts;
+use crate::registration::quality::markdown::scope::{markdown_files, scope_roots};
+use crate::{codebase, config};
+use anyhow::Result;
+use codebase::rules::{source_store_for_files, RuleFinding};
+use config::v2::{
+    schema::{Project, RuleDef, RuleScope},
     NoMistakesConfig,
 };
-
-// Output cases moved to cli_mrf_snapshot_markdown_reachability. Keep read
-// errors, depth validation, lexical path helpers, and graph internals below.
-
-mod scope_partition;
+use no_mistakes_rules_quality::markdown_facts::{MarkdownFactMap, MarkdownFactPlan};
+use no_mistakes_rules_quality::markdown_reachability::RULE_ID;
+use std::path::{Path, PathBuf};
 
 fn config(options: &str, include: &[&str], exclude: &[&str]) -> NoMistakesConfig {
     NoMistakesConfig {
@@ -32,10 +34,10 @@ fn run(
         .iter()
         .map(|file| root.join(file))
         .collect::<Vec<_>>();
-    let sources = super::super::source_store_for_files(&files);
-    let mut plan = super::super::markdown_facts::MarkdownFactPlan::default();
-    plan.request_pulldown(super::super::markdown_scope::markdown_files(&files));
-    let facts = super::super::markdown_facts::MarkdownFactMap::prepare(&plan, &sources);
+    let sources = source_store_for_files(&files);
+    let mut plan = MarkdownFactPlan::default();
+    plan.request_pulldown(markdown_files(&files));
+    let facts = MarkdownFactMap::prepare(&plan, &sources);
     check_with_files_sources_and_facts(root, config, &files, &facts, &sources)
 }
 
@@ -43,6 +45,45 @@ fn fixture(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/rules/markdown-reachability")
         .join(name)
+}
+
+#[test]
+fn scope_roots_choose_the_deepest_root_and_deduplicate_exact_ties() {
+    let root = Path::new("/repo");
+    let mut config = config("", &[], &[]);
+    config.projects.insert(
+        "same-root".to_string(),
+        Project {
+            root: Some(".".to_string()),
+            ..Default::default()
+        },
+    );
+    config.projects.insert(
+        "nested".to_string(),
+        Project {
+            root: Some("docs".to_string()),
+            ..Default::default()
+        },
+    );
+    config.rules[0].projects = vec!["same-root".to_string(), "nested".to_string()];
+
+    let scopes = scope_roots(root, &config, &config.rules[0]);
+    assert_eq!(
+        scopes,
+        vec![
+            no_mistakes_invocation::RepoPath::resolve_os_path(root, "docs"),
+            root.to_path_buf()
+        ]
+    );
+    assert_eq!(
+        no_mistakes_rules_quality::markdown_scope::scope_root_for_path(
+            &scopes,
+            &no_mistakes_invocation::RepoPath::resolve_os_path(root, "docs/file.md")
+        ),
+        Some(&no_mistakes_invocation::RepoPath::resolve_os_path(
+            root, "docs"
+        ))
+    );
 }
 
 #[test]
@@ -128,7 +169,7 @@ fn rejects_duplicate_baseline_keys_across_external_project_roots() {
     for name in ["external-one", "external-two"] {
         config.projects.insert(
             name.to_string(),
-            crate::config::v2::schema::Project {
+            Project {
                 root: Some(
                     root.parent()
                         .unwrap()
@@ -171,7 +212,7 @@ fn rejects_ambiguous_stale_external_baseline_keys() {
     for name in ["external-one", "external-two"] {
         config.projects.insert(
             name.to_string(),
-            crate::config::v2::schema::Project {
+            Project {
                 root: Some(
                     root.parent()
                         .unwrap()

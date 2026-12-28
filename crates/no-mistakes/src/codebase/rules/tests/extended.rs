@@ -37,10 +37,6 @@ fn run_filesystem_rules_returns_empty_when_not_configured() {
 fn run_filesystem_rules_execute_enabled_rules() {
     for (fixture_path, rule) in [
         (
-            "codebase-analysis/filesystem-rules/agents-md-max-size",
-            AGENTS_MD_MAX_SIZE,
-        ),
-        (
             "rules/csharp-max-lines-per-file/fail",
             CSHARP_MAX_LINES_PER_FILE,
         ),

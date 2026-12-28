@@ -1,15 +1,25 @@
-use super::*;
-use crate::config::v2::{
+use crate::registration::quality::markdown::eval_tests::check_with_files_and_sources;
+use crate::{codebase, config};
+use codebase::rules::{source_store_for_files, RuleFinding};
+use codebase::ts_source::{discover_files, relative_slash_path};
+use config::v2::{
     schema::{RuleDef, RuleScope},
     NoMistakesConfig,
 };
-use std::path::PathBuf;
+use no_mistakes_rules_quality::markdown_eval_tests::{Options, RULE_ID};
+use std::path::{Path, PathBuf};
 
-// Output cases moved to cli_mrf_snapshot_markdown_eval_tests. Keep missing-file
-// skips and option defaults below.
+fn check_with_files(
+    root: &Path,
+    config: &NoMistakesConfig,
+    files: &[PathBuf],
+) -> anyhow::Result<Vec<RuleFinding>> {
+    let sources = source_store_for_files(files);
+    check_with_files_and_sources(root, config, files, &sources)
+}
 
 fn fixture(name: &str) -> PathBuf {
-    crate::codebase::ts_resolver::normalize_path(
+    codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/rules/markdown-eval-tests/fixture")
             .join(name),
@@ -58,7 +68,7 @@ fn unselected_and_unreadable_allow_entries_are_not_stale() {
 #[test]
 fn scan_reports_eval_findings_suppresses_allowed_and_flags_stale_allow_entries() {
     let fail_root = fixture("fail");
-    let eval_file = crate::codebase::ts_source::discover_files(&fail_root, &[])
+    let eval_file = discover_files(&fail_root, &[])
         .into_iter()
         .find(|p| p.to_string_lossy().ends_with(".test.mts"))
         .unwrap();
@@ -75,7 +85,7 @@ fn scan_reports_eval_findings_suppresses_allowed_and_flags_stale_allow_entries()
         .is_empty());
 
     let pass_root = fixture("pass");
-    let pass_file = crate::codebase::ts_source::discover_files(&pass_root, &[])
+    let pass_file = discover_files(&pass_root, &[])
         .into_iter()
         .find(|p| p.to_string_lossy().ends_with(".test.mts"))
         .unwrap();

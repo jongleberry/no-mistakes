@@ -1,87 +1,18 @@
+use super::rule_set;
+use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use crate::config::v2::NoMistakesConfig;
 use std::path::{Path, PathBuf};
-#[cfg(feature = "mermaid-validation")]
-use merman_analysis::Analyzer;
-#[cfg(feature = "mermaid-validation")]
-use no_mistakes_rules_quality::markdown_mermaid_validation::scan;
-#[cfg(not(feature = "mermaid-validation"))]
-use no_mistakes_rules_quality::markdown_mermaid_validation::feature_disabled_message;
-pub use no_mistakes_rules_quality::markdown_mermaid_validation::RULE_ID;
 
-#[cfg(feature = "mermaid-validation")]
+pub const RULE_ID: &str = "markdown-mermaid-validation";
+
 pub fn check_with_files(
     root: &Path,
     config: &NoMistakesConfig,
     files: &[PathBuf],
 ) -> Result<Vec<RuleFinding>> {
-    let sources = super::source_store_for_files(files);
-    let mut plan = super::markdown_facts::MarkdownFactPlan::default();
-    plan.request_pulldown(fact_candidate_files(root, config, files)?);
-    let facts = super::markdown_facts::MarkdownFactMap::prepare(&plan, &sources);
-    check_with_files_and_facts(root, config, files, &facts)
-}
-
-pub(crate) fn fact_candidate_files(
-    root: &Path,
-    config: &NoMistakesConfig,
-    files: &[PathBuf],
-) -> Result<Vec<PathBuf>> {
-    let documents = super::markdown_scope::mermaid_document_files(files);
-    let mut targets = Vec::new();
-    for rule in config.rule_applications(RULE_ID) {
-        targets.extend(super::path_filter::filter_markdown_rule_files(
-            root, config, rule, &documents,
-        )?);
+    if config.rule_applications(RULE_ID).is_empty() {
+        return Ok(Vec::new());
     }
-    targets.sort();
-    targets.dedup();
-    Ok(targets)
+    (rule_set::quality().markdown_mermaid_validation_check)(root, config, files)
 }
-
-#[cfg(not(feature = "mermaid-validation"))]
-pub fn check_with_files(
-    _root: &Path,
-    _config: &NoMistakesConfig,
-    _files: &[PathBuf],
-) -> Result<Vec<RuleFinding>> {
-    anyhow::bail!(feature_disabled_message())
-}
-
-#[cfg(feature = "mermaid-validation")]
-pub(crate) fn check_with_files_and_facts(
-    root: &Path,
-    config: &NoMistakesConfig,
-    files: &[PathBuf],
-    facts: &super::markdown_facts::MarkdownFactMap,
-) -> Result<Vec<RuleFinding>> {
-    let documents = super::markdown_scope::mermaid_document_files(files);
-    let analyzer = Analyzer::new();
-    let all = config
-        .rule_applications(RULE_ID)
-        .into_iter()
-        .map(|rule| -> Result<Vec<RuleFinding>> {
-            let targets =
-                super::path_filter::filter_markdown_rule_files(root, config, rule, &documents)?;
-            scan(root, &targets, facts, &analyzer)
-        })
-        .collect::<Result<Vec<_>>>()?;
-    let mut findings = all.into_iter().flatten().collect();
-    super::sort_findings(&mut findings);
-    Ok(findings)
-}
-
-#[cfg(not(feature = "mermaid-validation"))]
-pub(crate) fn check_with_files_and_facts(
-    _root: &Path,
-    _config: &NoMistakesConfig,
-    _files: &[PathBuf],
-    _facts: &super::markdown_facts::MarkdownFactMap,
-) -> Result<Vec<RuleFinding>> {
-    anyhow::bail!(feature_disabled_message())
-}
-
-#[cfg(all(test, feature = "mermaid-validation"))]
-#[path = "markdown_mermaid_validation/tests.rs"]
-mod tests;

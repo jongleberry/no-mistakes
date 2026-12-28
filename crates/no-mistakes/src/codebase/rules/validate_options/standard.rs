@@ -6,10 +6,9 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         rules::NEXTJS_NO_INTERRUPT_BELOW_LOADING,
         decode::<rules::nextjs_no_interrupt_below_loading::Options>,
     ),
-    (
-        rules::agents_md_max_size::RULE_ID,
-        decode::<rules::agents_md_max_size::Options>,
-    ),
+    (rules::agents_md_max_size::RULE_ID, |rule, _| {
+        (rules::rule_set::quality().validate_agents_md_max_size)(rule)
+    }),
     (
         rules::ast_grep_ignore_freshness::RULE_ID,
         decode::<rules::ast_grep_ignore_freshness::Options>,
@@ -38,18 +37,15 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         rules::lockfile_allowlist::RULE_ID,
         decode::<rules::lockfile_allowlist::Options>,
     ),
-    (
-        rules::markdown_eval_tests::RULE_ID,
-        decode::<rules::markdown_eval_tests::Options>,
-    ),
-    (
-        rules::markdown_link_display_text::RULE_ID,
-        decode::<rules::markdown_link_display_text::Options>,
-    ),
-    (
-        rules::markdown_structure_budget::RULE_ID,
-        decode::<rules::markdown_structure_budget::Options>,
-    ),
+    (rules::markdown_eval_tests::RULE_ID, |rule, _| {
+        (rules::rule_set::quality().validate_markdown_eval_tests)(rule)
+    }),
+    (rules::markdown_link_display_text::RULE_ID, |rule, _| {
+        (rules::rule_set::quality().validate_markdown_link_display_text)(rule)
+    }),
+    (rules::markdown_structure_budget::RULE_ID, |rule, _| {
+        (rules::rule_set::quality().validate_markdown_structure_budget)(rule)
+    }),
     (
         rules::nextjs_redirect_destinations::RULE_ID,
         decode::<rules::nextjs_redirect_destinations::options::Options>,

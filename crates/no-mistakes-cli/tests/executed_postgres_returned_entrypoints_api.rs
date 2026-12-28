@@ -288,7 +288,9 @@ fn builder_effects_preserve_only_proven_queries() {
     let local = extract_executed_postgres_sql(&sources, &options).unwrap();
     let imported = extract_executed_postgres_sql_with_imports(&sources, &options, &[]).unwrap();
     assert_eq!(imported[5].sql_text.as_deref(), Some("SELECT 5 FOR SHARE"));
-    assert_eq!(local.len(), 9);
+    assert_eq!(local.len(), 11);
+    assert_eq!(local[9].sql_text, None);
+    assert_eq!(local[10].sql_text, None);
     assert_eq!(imported[8].sql_text, None);
     assert_eq!(
         local[6].sql_text.as_deref(),

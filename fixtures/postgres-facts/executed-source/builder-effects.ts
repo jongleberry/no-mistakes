@@ -58,3 +58,22 @@ export async function exposedToRows() {
   const { rows } = await read(query)
   return read(query)
 }
+
+function reassigned() {
+  let query = 'SELECT 8'
+  const applyLock = () => { query += ' FOR UPDATE' }
+  const metadata = applyLock()
+  return { query, metadata }
+}
+function reassignedAlias() {
+  const original = 'SELECT 9'
+  let query = original
+  const applyLock = () => { query = original + ' FOR UPDATE' }
+  return { metadata: applyLock(), query }
+}
+export function changedStrings() {
+  const { query: first } = reassigned()
+  const { query: second } = reassignedAlias()
+  read(first)
+  return read(second)
+}

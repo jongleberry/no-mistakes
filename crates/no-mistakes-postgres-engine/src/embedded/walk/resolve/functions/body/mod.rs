@@ -130,13 +130,22 @@ fn bind_declaration<'a>(
         return None;
     }
     for declarator in &declaration.declarations {
-        bind_declarator(declarator, context, depth, lookup, is_shadowed, locals)?;
+        bind_declarator(
+            declarator,
+            declaration.kind,
+            context,
+            depth,
+            lookup,
+            is_shadowed,
+            locals,
+        )?;
     }
     Some(())
 }
 
 fn bind_declarator<'a>(
     declarator: &'a VariableDeclarator<'a>,
+    kind: VariableDeclarationKind,
     context: &BodySource<'_, '_>,
     depth: u8,
     lookup: &mut impl FnMut(&oxc_ast::ast::CallExpression<'_>, &str, u8) -> Option<RecoveredSql>,
@@ -157,7 +166,8 @@ fn bind_declarator<'a>(
     if let oxc_ast::ast::Expression::Identifier(alias) =
         no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(init)
     {
-        if let Some(&binding) = locals.names.get(alias.name.as_str()) {
+        if let Some(mut binding) = locals.names.get(alias.name.as_str()).copied() {
+            binding.immutable &= kind == VariableDeclarationKind::Const;
             locals.names.insert(name.to_string(), binding);
             return Some(());
         }
@@ -171,10 +181,11 @@ fn bind_declarator<'a>(
     };
     let index = locals.values.len();
     locals.values.push(text);
-    let immutable = matches!(
-        init.get_inner_expression(),
-        oxc_ast::ast::Expression::StringLiteral(_)
-    );
+    let immutable = kind == VariableDeclarationKind::Const
+        && matches!(
+            init.get_inner_expression(),
+            oxc_ast::ast::Expression::StringLiteral(_)
+        );
     locals
         .names
         .insert(name.to_string(), LocalBinding { index, immutable });

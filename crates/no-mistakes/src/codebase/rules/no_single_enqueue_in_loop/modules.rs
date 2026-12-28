@@ -98,7 +98,7 @@ pub fn resolve_modules(
     let mut result = resolved_files(&fallback, catalog.catalog, &modules, facts);
     // The resolver takes an importing file. Anchor configured relative paths at
     // the check root even when the inventory contains only nested files.
-    let anchor = root.join(".no-mistakes.yml");
+    let anchor = no_mistakes_invocation::RepoPath::resolve_os_path(root, ".no-mistakes.yml");
     for module in modules.into_iter().filter(|module| is_relative(module)) {
         if let Some(path) = fallback.resolve(&module, &anchor) {
             result

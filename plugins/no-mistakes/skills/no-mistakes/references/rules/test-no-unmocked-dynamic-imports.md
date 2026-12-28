@@ -58,8 +58,8 @@ it cannot reconstruct arbitrary call order across modules.
 Use a literal package name, relative path or tsconfig alias and a factory.
 An unreadable registration produces an `unanalyzable` diagnostic. Put
 registrations that must precede module initialization in a preload listed
-in `[test].preload` in `bunfig.toml`. Use repository scope for Bun.
-The rule-level `tests.bun` selector is unavailable.
+in `[test].preload` in `bunfig.toml`. Use repository scope or select named
+Bun projects with `tests.bun` (see [Bun projects](#bun-projects)).
 
 ## Typed Vitest/Jest mock specifiers
 
@@ -448,3 +448,8 @@ The runner key resolves the project name even when Vitest also defines
 `test` all use the same file selection. If a declared project matches no
 files, check its include and exclude patterns. For an unknown project,
 correct the name or declare it under the selected runner.
+
+A repository or project entry keeps its matching Vitest and Jest runs when
+another entry selects Bun. Each run must mock the import independently.
+A test that imports `bun:test` and is selected only through `tests.vitest`
+or `tests.playwright` still uses matching Bun preloads.

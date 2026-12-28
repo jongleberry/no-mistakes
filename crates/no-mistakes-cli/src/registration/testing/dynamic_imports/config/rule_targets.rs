@@ -8,6 +8,7 @@ mod path_patterns;
 mod projects;
 use super::build_globset;
 use path_patterns::{append_project_globs, append_rule_globs};
+pub(super) use projects::{sibling_bun, BunSelection};
 
 #[derive(Default)]
 pub(super) struct PreparedTargets {

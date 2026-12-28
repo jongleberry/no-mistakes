@@ -51,8 +51,7 @@ pub(super) fn prepare(request: Request<'_>) -> Result<Prepared> {
             let rel_path =
                 no_mistakes_core::codebase::ts_source::relative_slash_path(request.root, &file);
             let (bun, other) = request.prepared.runner_ownership(&rel_path);
-            let targeted = bun || other;
-            let mut contexts = if other || !targeted {
+            let mut contexts = if other || !bun {
                 config::executions(&rel_path, request.prepared.setup_data(), request.selected)
             } else {
                 Vec::new()
@@ -65,7 +64,9 @@ pub(super) fn prepare(request: Request<'_>) -> Result<Prepared> {
                         contexts.push(context);
                     }
                 }
-            } else if !targeted && super::bun::imports_runner(request.shared, &file) {
+            } else if super::bun::imports_runner(request.shared, &file)
+                && !request.prepared.separate_bun_run(&file, &rel_path)
+            {
                 super::bun::preloads(request.bun, &rel_path, &mut contexts);
             }
             PreparedTest {

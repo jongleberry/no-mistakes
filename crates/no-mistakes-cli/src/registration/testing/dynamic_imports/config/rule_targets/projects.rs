@@ -110,3 +110,29 @@ pub(super) fn bun(
         })
         .collect()
 }
+
+pub(in super::super) type BunSelection = (
+    no_mistakes_core::codebase::rules::path_filter::RulePathFilter,
+    super::super::TestFilter,
+);
+
+// The CLI may evaluate applications separately. A matching sibling Bun run
+// owns its preloads, so they cannot satisfy a different runner's imports.
+pub(in super::super) fn sibling_bun(
+    root: &Path,
+    config: &no_mistakes_core::config::v2::NoMistakesConfig,
+) -> Result<Vec<BunSelection>> {
+    use no_mistakes_core::codebase::rules::path_filter::RulePathFilter;
+    let mut selections = Vec::new();
+    for rule in &config.rules {
+        if rule.enabled && rule.rule == super::super::super::RULE_ID && !rule.tests.bun.is_empty() {
+            for project in bun(root, config, &[rule]) {
+                selections.push((
+                    RulePathFilter::new(root, config, rule)?,
+                    super::super::filter::execution(&project, &[])?,
+                ));
+            }
+        }
+    }
+    Ok(selections)
+}

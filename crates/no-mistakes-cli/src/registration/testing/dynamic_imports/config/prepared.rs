@@ -6,6 +6,8 @@ use std::path::{Path, PathBuf};
 
 pub(in super::super) struct PreparedConfig {
     test_filter: TestFilter,
+    broad: Option<TestFilter>,
+    sibling_bun: Vec<super::rule_targets::BunSelection>,
     executions: Vec<super::rule_targets::ExecutionGlobs>,
     setup_data: Vec<ConfigSetupData>,
     unreadable: super::unreadable_matchers::Unreadable,
@@ -16,7 +18,10 @@ impl PreparedConfig {
     pub(in super::super) fn runner_ownership(&self, rel: &str) -> (bool, bool) {
         use no_mistakes_core::integration_tests::types::Framework;
         let mut bun = false;
-        let mut other = false;
+        let mut other = self
+            .broad
+            .as_ref()
+            .is_some_and(|filter| filter.is_match(rel));
         for execution in &self.executions {
             if execution.filter.is_match(rel) {
                 if execution.framework == Framework::Bun {
@@ -27,6 +32,12 @@ impl PreparedConfig {
             }
         }
         (bun, other)
+    }
+
+    pub(in super::super) fn separate_bun_run(&self, file: &Path, rel: &str) -> bool {
+        self.sibling_bun
+            .iter()
+            .any(|(scope, project)| scope.is_match(file) && project.is_match(rel))
     }
 
     pub(in super::super) fn unreadable_matchers(
@@ -144,6 +155,13 @@ pub(super) fn prepare_inner(
         .collect();
     let default_names = !names_tests
         && !facts.is_some_and(|facts| super::jest_projects::name_their_tests(&jest, facts));
+    // Keep the broad test matcher independent of selectors. Otherwise a selector
+    // can both hide tests outside its project and replace runs inside it.
+    let separate = super::project_setups::all_runner_projects(config)
+        && targets.executions.iter().any(|execution| {
+            execution.framework == no_mistakes_core::integration_tests::types::Framework::Bun
+        });
+    let selected = separate.then(|| std::mem::take(&mut targets.executions));
     let test_filter = super::filter::rule_filter(
         root,
         &others,
@@ -152,9 +170,22 @@ pub(super) fn prepare_inner(
         candidates,
         default_names,
     )?;
+    let (test_filter, broad, executions) = if let Some(executions) = selected {
+        let mut filters = vec![test_filter.clone()];
+        filters.extend(executions.iter().map(|execution| execution.filter.clone()));
+        (
+            TestFilter::union(filters, &[])?,
+            Some(test_filter),
+            executions,
+        )
+    } else {
+        (test_filter, None, targets.executions)
+    };
     Ok(PreparedConfig {
         test_filter,
-        executions: targets.executions,
+        broad,
+        sibling_bun: super::rule_targets::sibling_bun(root, config)?,
+        executions,
         setup_data,
         unreadable,
         unresolved_vitest,

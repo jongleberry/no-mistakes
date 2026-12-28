@@ -1,4 +1,4 @@
-use super::{assert_saved_fixture, c};
+use super::{assert_saved_fixture, assert_saved_fixture_report, c};
 
 #[test]
 fn bun_mock_registrations_and_test_forms() {
@@ -199,4 +199,28 @@ fn bun_labeled_break_and_star_sibling() {
             ),
         ],
     );
+}
+
+#[test]
+fn bun_selector_preserves_overlapping_runs_and_legacy_preloads() {
+    let dir = "test-no-unmocked-dynamic-imports/fixture/bun-overlap";
+    let reports = assert_saved_fixture_report(
+        "bun_overlap",
+        &[
+            c("repository", dir, "broad.yml"),
+            c("project", dir, "project.yml"),
+            c("outside", dir, "outside.yml"),
+            c("vitest", dir, "vitest.yml"),
+        ],
+        &[],
+        &[],
+    );
+    for case in ["repository", "project"] {
+        let rules = reports[case]["report"]["rules"].as_array().unwrap();
+        assert_eq!(rules.len(), 1);
+        assert_eq!(rules[0]["import"], "bun-only");
+    }
+    for case in ["outside", "vitest"] {
+        assert_eq!(reports[case]["exitCode"], 0);
+    }
 }

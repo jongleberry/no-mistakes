@@ -50,6 +50,7 @@ pub(super) fn extract_rust_syn(
     impl_methods.dedup();
     let mut capture_lines = Default::default();
     let mut members = RustMembers {
+        items: super::super::rust_members::items::Items::collect(file),
         impl_members,
         impl_methods,
         exports_complete: impls::file_exports_indexed(file),

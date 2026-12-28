@@ -1,4 +1,3 @@
-use super::kind::Frontend;
 use super::load::{self, Corpus, PreparedLangContext};
 use super::unread_uses::UnreadUses;
 use super::view::View;
@@ -8,9 +7,8 @@ use crate::codebase::symbols::{
     SymbolLocation, SymbolsArgs,
 };
 use anyhow::{bail, Result};
-use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::io::Write;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 mod suggested;
 
@@ -73,7 +71,11 @@ fn collect_signature_impact(
 }
 
 fn build_report(file: &Path, symbol: &str, view: &View) -> Result<SignatureImpactReport> {
-    let Some((line, kind)) = view.declaration_info_in(&view.abs_file, symbol) else {
+    let mut selection = super::rust_selection::Selection::resolve(view, symbol);
+    let Some((line, kind)) = view
+        .declaration_info_in(&view.abs_file, symbol)
+        .or_else(|| selection.candidates.first().map(|c| (c.line, c.kind)))
+    else {
         bail!("`{symbol}` is not exported by `{}`", file.display());
     };
     let definition = SymbolLocation {
@@ -84,50 +86,10 @@ fn build_report(file: &Path, symbol: &str, view: &View) -> Result<SignatureImpac
     };
     let via = vec![view.frontend().ref_edge_label()];
     let mut exports = vec![definition.clone()];
-    let mut caller_depths: BTreeMap<PathBuf, usize> = BTreeMap::new();
-    let mut queue = VecDeque::from([(view.abs_file.clone(), symbol.to_string(), 0usize)]);
-    let mut visited = BTreeSet::from([(view.abs_file.clone(), symbol.to_string())]);
     let mut unread = UnreadUses::new(view);
-    while let Some((current_file, current_name, depth)) = queue.pop_front() {
-        let refs = if depth == 0 {
-            view.reference_files(&current_name)
-        } else {
-            view.reference_files_from(&current_file, &current_name)
-        };
-        unread.add(&current_file, &current_name, &refs);
-        for path in refs
-            .into_iter()
-            .filter(|p| p != &view.abs_file)
-            .chain(std::iter::once(current_file.clone()))
-        {
-            if path != current_file {
-                caller_depths
-                    .entry(path.clone())
-                    .and_modify(|prev| *prev = (*prev).min(depth + 1))
-                    .or_insert(depth + 1);
-            }
-            if view.frontend() != Frontend::Rust {
-                continue;
-            }
-            let aliases = super::view_meta::rust_re_exports_of(
-                &view.facts,
-                &path,
-                &current_file,
-                &current_name,
-            );
-            for (alias, re_line) in aliases {
-                exports.push(SymbolLocation {
-                    file: load::rel(&path, &view.root),
-                    symbol: alias.clone(),
-                    line: re_line,
-                    kind: "re-export",
-                });
-                if visited.insert((path.clone(), alias.clone())) {
-                    queue.push_back((path.clone(), alias, depth + 1));
-                }
-            }
-        }
-    }
+    let (caller_depths, aliases) =
+        super::walk::references(view, symbol, &mut selection, &mut unread, |_, _, _, _| {});
+    exports.extend(aliases);
     exports.sort();
     exports.dedup();
 
@@ -166,7 +128,16 @@ fn build_report(file: &Path, symbol: &str, view: &View) -> Result<SignatureImpac
         ),
     }));
 
+    if selection.ambiguous {
+        warnings.push(ImpactWarning {
+            r#type: "ambiguous-symbol",
+            message:
+                "Multiple Rust declarations match. See candidates for each item and its references."
+                    .into(),
+        });
+    }
     Ok(SignatureImpactReport {
+        selection,
         roots: vec![format!("{}#{symbol}", file.display())],
         symbol: symbol.to_string(),
         definition,

@@ -228,3 +228,80 @@ fn dependents_include_callers_behind_two_crates_of_re_exports() {
     ];
     assert_eq!(callers, expected.map(str::to_owned).into());
 }
+
+#[test]
+fn rust_symbol_owners() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/rust-symbol-owners");
+    let mut results = serde_json::Map::new();
+    for name in [
+        "read",
+        "parse",
+        "Parser::parse",
+        "open",
+        "Reader::open",
+        "emit",
+        "Printer::emit",
+        "flush",
+        "unique",
+    ] {
+        let query = |args: &[&str]| {
+            let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+                .args(args)
+                .args(["--format", "json", "--root"])
+                .arg(&root)
+                .output()
+                .unwrap();
+            assert!(output.status.success(), "{output:?}");
+            serde_json::from_slice::<serde_json::Value>(&output.stdout).unwrap()
+        };
+        let impact = query(&[
+            "symbols",
+            "src/parser.rs",
+            "--mode",
+            "signature-impact",
+            "--symbol",
+            name,
+        ]);
+        let calls = query(&["call-sites", "src/parser.rs", name]);
+        assert_eq!(impact["candidates"], calls["candidates"], "{name}");
+        assert_eq!(impact["ambiguous"], calls["ambiguous"]);
+        results.insert(name.to_owned(), serde_json::json!([impact, calls]));
+    }
+    insta::assert_snapshot!(
+        "rust_symbol_owners",
+        serde_json::to_string_pretty(&results).unwrap()
+    );
+}
+
+#[test]
+fn rust_symbol_owner_text_and_unknown_owner() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/rust-symbol-owners");
+    for args in [
+        &[
+            "symbols",
+            "src/parser.rs",
+            "--mode",
+            "signature-impact",
+            "--symbol",
+        ][..],
+        &["call-sites", "src/parser.rs"][..],
+    ] {
+        for format in ["human", "md"] {
+            let run = |name: &str| {
+                Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+                    .args(args)
+                    .args([name, "--format", format, "--root"])
+                    .arg(&root)
+                    .output()
+                    .unwrap()
+            };
+            let output = run("read");
+            assert!(output.status.success(), "{output:?}");
+            let text = String::from_utf8(output.stdout).unwrap();
+            assert!(text.contains("Ambiguous Rust name"));
+            assert!(text.contains("Reader::read"));
+            assert_eq!(text.matches("(uncertain)").count(), 2);
+            assert!(!run("Unknown::read").status.success());
+        }
+    }
+}

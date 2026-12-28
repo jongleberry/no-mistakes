@@ -1,5 +1,10 @@
 # `no-mistakes symbols`
 
+When Rust declarations share a name, signature impact reports the ambiguity
+and groups references by declaration. The summary covers all matching items.
+For example, a change to `Printer::emit` can break an implementation even
+when the implementing file never calls the free function `emit`.
+
 Named imports and exports reveal which declarations connect modules.
 Symbol-level results narrow the scope of a change within a file.
 

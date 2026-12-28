@@ -1,5 +1,11 @@
 # Node/N-API Guide
 
+Async [`symbols()`](cli/symbols.md) in signature-impact mode and
+[`callSites()`](cli/call-sites.md) accept Rust member names such as
+`Parser::parse`. When a bare name is ambiguous, both return `ambiguous: true`
+and `candidates` with per-declaration references. The existing `definition`
+is a compatibility summary and cannot identify every match.
+
 `infraOutputs()` includes `skipped_files` when the source policy excludes
 configured Terraform inputs. For `infraResourceRefs()` and `infraTestFor()`,
 pass `includeSkipped: true` to receive `{ rows, skipped_files }`. These two

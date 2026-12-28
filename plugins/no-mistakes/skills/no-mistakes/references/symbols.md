@@ -122,3 +122,16 @@ src/queues.mts:3:withRetry
 - In signature-impact mode, `--format paths` emits only suggested test files
 - TSX/JSX files are auto-detected by extension and parsed with the appropriate grammar
 - Only top-level statements are walked — nested or conditional exports are not surfaced
+
+## Rust members
+
+```bash
+no-mistakes symbols src/parser.rs --root . --mode signature-impact --symbol parse --format json
+no-mistakes call-sites src/parser.rs Parser::parse --root . --format json
+```
+
+Pass `Type::method` or `Trait::method` in either command or in the Node
+`symbol` or `exportName` option. For `ambiguous: true`, inspect every
+`candidates[].symbol`, declaration `line` and `references` entry. Keep
+references marked `uncertain` when planning a change. Top-level callers
+combine matches and the legacy `definition` shows just one declaration.

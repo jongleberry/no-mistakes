@@ -1,0 +1,883 @@
+---
+source: crates/no-mistakes-cli/tests/cli_rust_name_resolution.rs
+expression: "serde_json::to_string_pretty(&results).unwrap()"
+---
+{
+  "read": [
+    {
+      "candidates": [
+        {
+          "symbol": "Parser::read",
+          "line": 18,
+          "kind": "function",
+          "references": [
+            {
+              "file": "src/client.rs",
+              "line": 16,
+              "uncertain": true
+            }
+          ]
+        },
+        {
+          "symbol": "Reader::read",
+          "line": 21,
+          "kind": "function",
+          "references": [
+            {
+              "file": "src/client.rs",
+              "line": 16,
+              "uncertain": true
+            },
+            {
+              "file": "src/client.rs",
+              "line": 19,
+              "uncertain": false
+            }
+          ]
+        }
+      ],
+      "ambiguous": true,
+      "roots": [
+        "src/parser.rs#read"
+      ],
+      "symbol": "read",
+      "definition": {
+        "file": "src/parser.rs",
+        "symbol": "read",
+        "line": 18,
+        "kind": "function"
+      },
+      "exports": [
+        {
+          "file": "src/parser.rs",
+          "symbol": "read",
+          "line": 18,
+          "kind": "function"
+        }
+      ],
+      "productionCallers": [
+        {
+          "file": "src/client.rs",
+          "depth": 1,
+          "via": [
+            "rust-use"
+          ]
+        }
+      ],
+      "testCallers": [],
+      "suggestedTests": [],
+      "warnings": [
+        {
+          "type": "no-suggested-tests",
+          "message": "No test files were reachable from this symbol."
+        },
+        {
+          "type": "ambiguous-symbol",
+          "message": "Multiple Rust declarations match. See candidates for each item and its references."
+        }
+      ],
+      "unanalyzed": []
+    },
+    {
+      "file": "src/parser.rs",
+      "export": "read",
+      "callSites": [
+        {
+          "file": "src/client.rs",
+          "line": 16,
+          "argCount": 0,
+          "hasSpread": false,
+          "args": [],
+          "referenceOnly": true
+        }
+      ],
+      "candidates": [
+        {
+          "symbol": "Parser::read",
+          "line": 18,
+          "kind": "function",
+          "references": [
+            {
+              "file": "src/client.rs",
+              "line": 16,
+              "uncertain": true
+            }
+          ]
+        },
+        {
+          "symbol": "Reader::read",
+          "line": 21,
+          "kind": "function",
+          "references": [
+            {
+              "file": "src/client.rs",
+              "line": 16,
+              "uncertain": true
+            },
+            {
+              "file": "src/client.rs",
+              "line": 19,
+              "uncertain": false
+            }
+          ]
+        }
+      ],
+      "ambiguous": true,
+      "partial": false,
+      "incompleteFiles": []
+    }
+  ],
+  "parse": [
+    {
+      "candidates": [
+        {
+          "symbol": "Parser::parse",
+          "line": 4,
+          "kind": "function",
+          "references": [
+            {
+              "file": "src/client.rs",
+              "line": 4,
+              "uncertain": false
+            }
+          ]
+        },
+        {
+          "symbol": "parse",
+          "line": 10,
+          "kind": "function",
+          "references": [
+            {
+              "file": "src/client.rs",
+              "line": 5,
+              "uncertain": false
+            },
+            {
+              "file": "src/lib.rs",
+              "line": 3,
+              "uncertain": false
+            }
+          ]
+        }
+      ],
+      "ambiguous": true,
+      "roots": [
+        "src/parser.rs#parse"
+      ],
+      "symbol": "parse",
+      "definition": {
+        "file": "src/parser.rs",
+        "symbol": "parse",
+        "line": 4,
+        "kind": "function"
+      },
+      "exports": [
+        {
+          "file": "src/lib.rs",
+          "symbol": "parse",
+          "line": 3,
+          "kind": "re-export"
+        },
+        {
+          "file": "src/parser.rs",
+          "symbol": "parse",
+          "line": 4,
+          "kind": "function"
+        }
+      ],
+      "productionCallers": [
+        {
+          "file": "src/client.rs",
+          "depth": 1,
+          "via": [
+            "rust-use"
+          ]
+        },
+        {
+          "file": "src/lib.rs",
+          "depth": 1,
+          "via": [
+            "rust-use"
+          ]
+        }
+      ],
+      "testCallers": [],
+      "suggestedTests": [],
+      "warnings": [
+        {
+          "type": "no-suggested-tests",
+          "message": "No test files were reachable from this symbol."
+        },
+        {
+          "type": "ambiguous-symbol",
+          "message": "Multiple Rust declarations match. See candidates for each item and its references."
+        }
+      ],
+      "unanalyzed": []
+    },
+    {
+      "file": "src/parser.rs",
+      "export": "parse",
+      "callSites": [
+        {
+          "file": "src/client.rs",
+          "line": 4,
+          "argCount": 0,
+          "hasSpread": false,
+          "args": [],
+          "referenceOnly": true
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 3,
+          "argCount": 0,
+          "hasSpread": false,
+          "args": [],
+          "referenceOnly": true
+        }
+      ],
+      "candidates": [
+        {
+          "symbol": "Parser::parse",
+          "line": 4,
+          "kind": "function",
+          "references": [
+            {
+              "file": "src/client.rs",
+              "line": 4,
+              "uncertain": false
+            }
+          ]
+        },
+        {
+          "symbol": "parse",
+          "line": 10,
+          "kind": "function",
+          "references": [
+            {
+              "file": "src/client.rs",
+              "line": 5,
+              "uncertain": false
+            },
+            {
+              "file": "src/lib.rs",
+              "line": 3,
+              "uncertain": false
+            }
+          ]
+        }
+      ],
+      "ambiguous": true,
+      "partial": false,
+      "incompleteFiles": []
+    }
+  ],
+  "Parser::parse": [
+    {
+      "candidates": [
+        {
+          "symbol": "Parser::parse",
+          "line": 4,
+          "kind": "function",
+          "references": [
+            {
+              "file": "src/client.rs",
+              "line": 4,
+              "uncertain": false
+            }
+          ]
+        }
+      ],
+      "roots": [
+        "src/parser.rs#Parser::parse"
+      ],
+      "symbol": "Parser::parse",
+      "definition": {
+        "file": "src/parser.rs",
+        "symbol": "Parser::parse",
+        "line": 4,
+        "kind": "function"
+      },
+      "exports": [
+        {
+          "file": "src/parser.rs",
+          "symbol": "Parser::parse",
+          "line": 4,
+          "kind": "function"
+        }
+      ],
+      "productionCallers": [
+        {
+          "file": "src/client.rs",
+          "depth": 1,
+          "via": [
+            "rust-use"
+          ]
+        }
+      ],
+      "testCallers": [],
+      "suggestedTests": [],
+      "warnings": [
+        {
+          "type": "no-suggested-tests",
+          "message": "No test files were reachable from this symbol."
+        }
+      ],
+      "unanalyzed": []
+    },
+    {
+      "file": "src/parser.rs",
+      "export": "Parser::parse",
+      "callSites": [
+        {
+          "file": "src/client.rs",
+          "line": 4,
+          "argCount": 0,
+          "hasSpread": false,
+          "args": [],
+          "referenceOnly": true
+        }
+      ],
+      "candidates": [
+        {
+          "symbol": "Parser::parse",
+          "line": 4,
+          "kind": "function",
+          "references": [
+            {
+              "file": "src/client.rs",
+              "line": 4,
+              "uncertain": false
+            }
+          ]
+        }
+      ],
+      "partial": false,
+      "incompleteFiles": []
+    }
+  ],
+  "open": [
+    {
+      "candidates": [
+        {
+          "symbol": "Parser::open",
+          "line": 5,
+          "kind": "function",
+          "references": [
+            {
+              "file": "src/client.rs",
+              "line": 7,
+              "uncertain": false
+            }
+          ]
+        },
+        {
+          "symbol": "Reader::open",
+          "line": 8,
+          "kind": "function",
+          "references": [
+            {
+              "file": "src/client.rs",
+              "line": 6,
+              "uncertain": false
+            }
+          ]
+        }
+      ],
+      "ambiguous": true,
+      "roots": [
+        "src/parser.rs#open"
+      ],
+      "symbol": "open",
+      "definition": {
+        "file": "src/parser.rs",
+        "symbol": "open",
+        "line": 5,
+        "kind": "function"
+      },
+      "exports": [
+        {
+          "file": "src/parser.rs",
+          "symbol": "open",
+          "line": 5,
+          "kind": "function"
+        }
+      ],
+      "productionCallers": [
+        {
+          "file": "src/client.rs",
+          "depth": 1,
+          "via": [
+            "rust-use"
+          ]
+        }
+      ],
+      "testCallers": [],
+      "suggestedTests": [],
+      "warnings": [
+        {
+          "type": "no-suggested-tests",
+          "message": "No test files were reachable from this symbol."
+        },
+        {
+          "type": "ambiguous-symbol",
+          "message": "Multiple Rust declarations match. See candidates for each item and its references."
+        }
+      ],
+      "unanalyzed": []
+    },
+    {
+      "file": "src/parser.rs",
+      "export": "open",
+      "callSites": [
+        {
+          "file": "src/client.rs",
+          "line": 6,
+          "argCount": 0,
+          "hasSpread": false,
+          "args": [],
+          "referenceOnly": true
+        }
+      ],
+      "candidates": [
+        {
+          "symbol": "Parser::open",
+          "line": 5,
+          "kind": "function",
+          "references": [
+            {
+              "file": "src/client.rs",
+              "line": 7,
+              "uncertain": false
+            }
+          ]
+        },
+        {
+          "symbol": "Reader::open",
+          "line": 8,
+          "kind": "function",
+          "references": [
+            {
+              "file": "src/client.rs",
+              "line": 6,
+              "uncertain": false
+            }
+          ]
+        }
+      ],
+      "ambiguous": true,
+      "partial": false,
+      "incompleteFiles": []
+    }
+  ],
+  "Reader::open": [
+    {
+      "candidates": [
+        {
+          "symbol": "Reader::open",
+          "line": 8,
+          "kind": "function",
+          "references": [
+            {
+              "file": "src/client.rs",
+              "line": 6,
+              "uncertain": false
+            }
+          ]
+        }
+      ],
+      "roots": [
+        "src/parser.rs#Reader::open"
+      ],
+      "symbol": "Reader::open",
+      "definition": {
+        "file": "src/parser.rs",
+        "symbol": "Reader::open",
+        "line": 8,
+        "kind": "function"
+      },
+      "exports": [
+        {
+          "file": "src/parser.rs",
+          "symbol": "Reader::open",
+          "line": 8,
+          "kind": "function"
+        }
+      ],
+      "productionCallers": [
+        {
+          "file": "src/client.rs",
+          "depth": 1,
+          "via": [
+            "rust-use"
+          ]
+        }
+      ],
+      "testCallers": [],
+      "suggestedTests": [],
+      "warnings": [
+        {
+          "type": "no-suggested-tests",
+          "message": "No test files were reachable from this symbol."
+        }
+      ],
+      "unanalyzed": []
+    },
+    {
+      "file": "src/parser.rs",
+      "export": "Reader::open",
+      "callSites": [
+        {
+          "file": "src/client.rs",
+          "line": 6,
+          "argCount": 0,
+          "hasSpread": false,
+          "args": [],
+          "referenceOnly": true
+        }
+      ],
+      "candidates": [
+        {
+          "symbol": "Reader::open",
+          "line": 8,
+          "kind": "function",
+          "references": [
+            {
+              "file": "src/client.rs",
+              "line": 6,
+              "uncertain": false
+            }
+          ]
+        }
+      ],
+      "partial": false,
+      "incompleteFiles": []
+    }
+  ],
+  "emit": [
+    {
+      "candidates": [
+        {
+          "symbol": "Printer::emit",
+          "line": 12,
+          "kind": "function",
+          "references": [
+            {
+              "file": "src/client.rs",
+              "line": 12,
+              "uncertain": false
+            }
+          ]
+        },
+        {
+          "symbol": "emit",
+          "line": 15,
+          "kind": "function",
+          "references": []
+        }
+      ],
+      "ambiguous": true,
+      "roots": [
+        "src/parser.rs#emit"
+      ],
+      "symbol": "emit",
+      "definition": {
+        "file": "src/parser.rs",
+        "symbol": "emit",
+        "line": 15,
+        "kind": "function"
+      },
+      "exports": [
+        {
+          "file": "src/parser.rs",
+          "symbol": "emit",
+          "line": 15,
+          "kind": "function"
+        }
+      ],
+      "productionCallers": [
+        {
+          "file": "src/client.rs",
+          "depth": 1,
+          "via": [
+            "rust-use"
+          ]
+        }
+      ],
+      "testCallers": [],
+      "suggestedTests": [],
+      "warnings": [
+        {
+          "type": "no-suggested-tests",
+          "message": "No test files were reachable from this symbol."
+        },
+        {
+          "type": "ambiguous-symbol",
+          "message": "Multiple Rust declarations match. See candidates for each item and its references."
+        }
+      ],
+      "unanalyzed": []
+    },
+    {
+      "file": "src/parser.rs",
+      "export": "emit",
+      "callSites": [
+        {
+          "file": "src/client.rs",
+          "line": 12,
+          "argCount": 0,
+          "hasSpread": false,
+          "args": [],
+          "referenceOnly": true
+        }
+      ],
+      "candidates": [
+        {
+          "symbol": "Printer::emit",
+          "line": 12,
+          "kind": "function",
+          "references": [
+            {
+              "file": "src/client.rs",
+              "line": 12,
+              "uncertain": false
+            }
+          ]
+        },
+        {
+          "symbol": "emit",
+          "line": 15,
+          "kind": "function",
+          "references": []
+        }
+      ],
+      "ambiguous": true,
+      "partial": false,
+      "incompleteFiles": []
+    }
+  ],
+  "Printer::emit": [
+    {
+      "candidates": [
+        {
+          "symbol": "Printer::emit",
+          "line": 12,
+          "kind": "function",
+          "references": [
+            {
+              "file": "src/client.rs",
+              "line": 12,
+              "uncertain": false
+            }
+          ]
+        }
+      ],
+      "roots": [
+        "src/parser.rs#Printer::emit"
+      ],
+      "symbol": "Printer::emit",
+      "definition": {
+        "file": "src/parser.rs",
+        "symbol": "Printer::emit",
+        "line": 12,
+        "kind": "function"
+      },
+      "exports": [
+        {
+          "file": "src/parser.rs",
+          "symbol": "Printer::emit",
+          "line": 12,
+          "kind": "function"
+        }
+      ],
+      "productionCallers": [
+        {
+          "file": "src/client.rs",
+          "depth": 1,
+          "via": [
+            "rust-use"
+          ]
+        }
+      ],
+      "testCallers": [],
+      "suggestedTests": [],
+      "warnings": [
+        {
+          "type": "no-suggested-tests",
+          "message": "No test files were reachable from this symbol."
+        }
+      ],
+      "unanalyzed": []
+    },
+    {
+      "file": "src/parser.rs",
+      "export": "Printer::emit",
+      "callSites": [
+        {
+          "file": "src/client.rs",
+          "line": 12,
+          "argCount": 0,
+          "hasSpread": false,
+          "args": [],
+          "referenceOnly": true
+        }
+      ],
+      "candidates": [
+        {
+          "symbol": "Printer::emit",
+          "line": 12,
+          "kind": "function",
+          "references": [
+            {
+              "file": "src/client.rs",
+              "line": 12,
+              "uncertain": false
+            }
+          ]
+        }
+      ],
+      "partial": false,
+      "incompleteFiles": []
+    }
+  ],
+  "flush": [
+    {
+      "candidates": [
+        {
+          "symbol": "Printer::flush",
+          "line": 13,
+          "kind": "function",
+          "references": [
+            {
+              "file": "src/client.rs",
+              "line": 13,
+              "uncertain": false
+            }
+          ]
+        }
+      ],
+      "roots": [
+        "src/parser.rs#flush"
+      ],
+      "symbol": "flush",
+      "definition": {
+        "file": "src/parser.rs",
+        "symbol": "flush",
+        "line": 13,
+        "kind": "function"
+      },
+      "exports": [
+        {
+          "file": "src/parser.rs",
+          "symbol": "flush",
+          "line": 13,
+          "kind": "function"
+        }
+      ],
+      "productionCallers": [
+        {
+          "file": "src/client.rs",
+          "depth": 1,
+          "via": [
+            "rust-use"
+          ]
+        }
+      ],
+      "testCallers": [],
+      "suggestedTests": [],
+      "warnings": [
+        {
+          "type": "no-suggested-tests",
+          "message": "No test files were reachable from this symbol."
+        }
+      ],
+      "unanalyzed": []
+    },
+    {
+      "file": "src/parser.rs",
+      "export": "flush",
+      "callSites": [
+        {
+          "file": "src/client.rs",
+          "line": 13,
+          "argCount": 0,
+          "hasSpread": false,
+          "args": [],
+          "referenceOnly": true
+        }
+      ],
+      "candidates": [
+        {
+          "symbol": "Printer::flush",
+          "line": 13,
+          "kind": "function",
+          "references": [
+            {
+              "file": "src/client.rs",
+              "line": 13,
+              "uncertain": false
+            }
+          ]
+        }
+      ],
+      "partial": false,
+      "incompleteFiles": []
+    }
+  ],
+  "unique": [
+    {
+      "roots": [
+        "src/parser.rs#unique"
+      ],
+      "symbol": "unique",
+      "definition": {
+        "file": "src/parser.rs",
+        "symbol": "unique",
+        "line": 16,
+        "kind": "function"
+      },
+      "exports": [
+        {
+          "file": "src/parser.rs",
+          "symbol": "unique",
+          "line": 16,
+          "kind": "function"
+        }
+      ],
+      "productionCallers": [
+        {
+          "file": "src/client.rs",
+          "depth": 1,
+          "via": [
+            "rust-use"
+          ]
+        }
+      ],
+      "testCallers": [],
+      "suggestedTests": [],
+      "warnings": [
+        {
+          "type": "no-suggested-tests",
+          "message": "No test files were reachable from this symbol."
+        }
+      ],
+      "unanalyzed": []
+    },
+    {
+      "file": "src/parser.rs",
+      "export": "unique",
+      "callSites": [
+        {
+          "file": "src/client.rs",
+          "line": 8,
+          "argCount": 0,
+          "hasSpread": false,
+          "args": [],
+          "referenceOnly": true
+        }
+      ],
+      "partial": false,
+      "incompleteFiles": []
+    }
+  ]
+}

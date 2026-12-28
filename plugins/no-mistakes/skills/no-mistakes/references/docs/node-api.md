@@ -839,7 +839,7 @@ and `importers` stay TypeScript.
 | `postgres parse-sql` | `parsePostgresSql(sourceOrSources)` |
 | Source-only `postgres-idempotent-insert` batch check | `postgresIdempotentInsert({ inputs, catalog, replaySafeTriggerFunctions, triggerWrittenColumns })` evaluates ordered `{ fileName, sql }` text against a `PostgresCompleteCatalog` without executing SQL or caller code, returning `PostgresIdempotentInsertReport` (`{ findings, advisories, diagnostics }`). |
 | Source-only TS/JS executor SQL extraction | `extractExecutedPostgresSql({ sources, importSpecifier, includeDiagnostics: true })` |
-| Selected TS/JS modules | `analyzeTypeScriptModules({ root, files })` |
+| Selected TS/JS modules | `analyzeTypeScriptModules({ root, files, sources, sourceFacts })` |
 | `flow`                                     | `flow(options)`                                                                                                                                                                                                                                                            |
 | Global `--verbose-timings` | `collectDiagnostics(operation, ...args)` returns `{ result, diagnostics }` without stderr |
 | Global `--progress` | Pass `diagnosticsId` and poll `diagnosticsSnapshot({ id })`; stderr-free live snapshots |
@@ -980,7 +980,7 @@ TypeScript `@deprecated` annotation.
 | `generatePostgresCatalog` | `generatePostgresCatalog(options)` |
 | `parsePostgresSql` | `parsePostgresSql(sourceOrSources)` |
 | `extractExecutedPostgresSql` | `extractExecutedPostgresSql({ sources, importSpecifier })` |
-| `analyzeTypeScriptModules` | `analyzeTypeScriptModules({ root, files })` |
+| `analyzeTypeScriptModules` | `analyzeTypeScriptModules({ root, files, sources, sourceFacts })` |
 | `fetches` | `fetches(options)` |
 | `flow` | `flow(options)` |
 | `impactedChecks` | `impactedChecks(options)` |

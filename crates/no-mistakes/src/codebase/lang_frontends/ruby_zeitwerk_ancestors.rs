@@ -78,12 +78,12 @@ impl Hierarchy {
         name: &str,
         reader: Option<&str>,
         receiver: bool,
-        headers_only: bool,
+        resolving_mixin: bool,
     ) -> Vec<(String, bool)> {
         let first = name.split("::").next().unwrap_or(name);
         let mut found = Vec::new();
         let lexical = scope.iter().rev().map(|prefix| (prefix, false));
-        for (prefix, optional) in lexical.chain(self.inherited(scope, reader, headers_only)) {
+        for (prefix, optional) in lexical.chain(self.inherited(scope, reader, resolving_mixin)) {
             if namespace_exists(app, &zeitwerk_rel(&format!("{prefix}::{first}"))) {
                 found.push((format!("{prefix}::{name}"), optional));
                 if !optional {
@@ -103,7 +103,7 @@ impl Hierarchy {
         &'a self,
         scope: &'a [String],
         reader: Option<&str>,
-        headers_only: bool,
+        resolving_mixin: bool,
     ) -> impl Iterator<Item = (&'a String, bool)> {
         let mut seen = BTreeSet::new();
         let mut first = BTreeMap::new();
@@ -126,14 +126,19 @@ impl Hierarchy {
                 }
                 if let Some(bases) = self.bases.get(base) {
                     for group in bases.chunk_by(|a, b| a.kind == b.kind).rev() {
-                        if headers_only && group[0].kind != Ancestor::Superclass {
-                            continue;
-                        }
                         // A foreign spec can run on either side of this file.
                         // Visit both extremes, independently of filename order.
                         for pass in [Position::Late, Position::Certain, Position::Early] {
                             for edge in group.iter().rev() {
                                 if let Some(next) = edge.position(reader, position, pass) {
+                                    // A mixin can supply a later mixin's name. Reopened
+                                    // classes may load in either order, so retain the fallback.
+                                    let next =
+                                        if resolving_mixin && edge.kind != Ancestor::Superclass {
+                                            Position::Conditional
+                                        } else {
+                                            next
+                                        };
                                     stack.push((&edge.base, next, false));
                                 }
                             }

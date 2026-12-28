@@ -283,3 +283,22 @@ fn rails_mixin_order_links_each_possible_constant_directly() {
         }
     }
 }
+
+#[test]
+fn rails_resolves_mixin_names_and_warns_on_computed_arguments() {
+    let root = fixture("rails-mixins").join("provider");
+    let result = plan("rails", &root, "app/models/namespace/billing/rate.rb");
+    assert_eq!(
+        selected_files(&result),
+        [
+            "spec/direct_spec.rb",
+            "spec/indirect_spec.rb",
+            "spec/receipt_spec.rb"
+        ]
+    );
+    let warnings = result["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 1, "{result}");
+    assert_eq!(warnings[0]["type"], "ruby-mixin-unresolved");
+    assert_eq!(warnings[0]["file"], "app/models/dynamic.rb");
+    assert_eq!(warnings[0]["line"], 2);
+}

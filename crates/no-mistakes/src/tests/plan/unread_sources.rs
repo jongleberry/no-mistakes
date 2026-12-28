@@ -36,6 +36,16 @@ pub(crate) fn for_plan(
             None => cross::warnings(args, prepared, plan, framework),
         },
     };
+    if matches!(args.framework, None | Some(TestFramework::Rails)) {
+        for (path, line) in prepared.source_store().ruby_mixin_gaps() {
+            warnings.push(Warning {
+                r#type: "ruby-mixin-unresolved".to_owned(),
+                file: relative_path(&prepared.root, path),
+                line: Some(*line),
+                message: "A computed mixin can hide constant dependencies and leave tests out of the plan. Pass a module constant to include or prepend.".to_owned(),
+            });
+        }
+    }
     for (path, reason) in prepared.source_store().skipped_sources() {
         let file = relative_path(&prepared.root, &path);
         if !warnings

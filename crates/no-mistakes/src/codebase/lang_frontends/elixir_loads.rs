@@ -1,6 +1,7 @@
 //! Mix starts each test with its own application's test helper. Keep those
 //! dependencies even when a direct import already selected one test.
 use super::LangFactMap;
+use no_mistakes_invocation::RepoPath;
 use std::path::{Path, PathBuf};
 use tree_sitter::Node;
 
@@ -24,11 +25,12 @@ pub(super) fn dependencies(
         .find(|dir| roots.iter().any(|r| r == dir))
         .unwrap();
     let mut loads = Vec::new();
-    let tests = root.join("test");
+    let tests = RepoPath::resolve_os_path(root, "test");
     if path.starts_with(&tests)
         && path
             .file_name()
-            .is_some_and(|name| name.to_string_lossy().ends_with("_test.exs"))
+            .and_then(|name| name.to_str())
+            .is_some_and(|name| name.ends_with("_test.exs"))
     {
         loads.push(tests.join("test_helper.exs"));
     }
@@ -61,6 +63,6 @@ fn literal(call: Node<'_>, source: &str, path: &Path, root: &Path) -> Option<Pat
         _ => return None,
     };
     Some(crate::codebase::ts_resolver::normalize_path(
-        &base.join(name),
+        &RepoPath::resolve_os_path(base, &name),
     ))
 }

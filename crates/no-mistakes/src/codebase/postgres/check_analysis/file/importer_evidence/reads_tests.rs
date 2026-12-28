@@ -201,5 +201,5 @@ fn sibling_calls_cannot_expose_the_string_tuple() {
     }
 }
 
-#[path = "string_copy_tests.rs"]
+#[path = "reads_tests/string_copy.rs"]
 mod string_copy;

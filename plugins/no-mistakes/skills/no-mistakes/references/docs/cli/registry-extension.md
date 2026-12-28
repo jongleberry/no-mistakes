@@ -24,8 +24,9 @@ the dominant one (by entry count, minimum 2) is reported:
 3. **side-effect imports** (`import "./plugins/foo"`) are reported as a
    secondary `note`, not as the primary pattern.
 
-Mixed-shape files report the dominant shape and mention the others in `notes`;
-nothing is silently dropped. `confidence` is `high` when every entry resolves to
+Check `notes` for other shapes. When two registries have the same number of
+calls, the report can show just one without mentioning the other.
+`confidence` is `high` when every entry resolves to
 an import, otherwise `medium`. A file with no repeated pattern reports
 `patternKind: "none"` with `confidence: "low"` and empty `entries`. Aliased
 imports are matched by local name and reported via their imported symbol +
@@ -53,6 +54,11 @@ Output shape:
       "line": 5,
       "import": { "specifier": "./plugins/foo", "symbol": "FooPlugin", "local": "FooPlugin", "kind": "static" },
       "callShape": "registry.register(new FooPlugin({ id: \"foo\" }))"
+    },
+    {
+      "line": 6,
+      "import": { "specifier": "./plugins/bar", "symbol": "BarPlugin", "local": "BarPlugin", "kind": "static" },
+      "callShape": "registry.register(new BarPlugin({ id: \"bar\" }))"
     }
   ],
   "template": "registry.register(new <Entry>({ id: \"foo\" }))",

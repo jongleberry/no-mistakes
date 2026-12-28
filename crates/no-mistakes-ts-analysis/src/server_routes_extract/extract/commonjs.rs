@@ -89,7 +89,6 @@ pub fn is_client_http_module(source: &str) -> bool {
 }
 
 mod forwarding;
-mod inline;
 pub(super) mod mounts;
 
 impl super::ServerRouteVisitor<'_> {

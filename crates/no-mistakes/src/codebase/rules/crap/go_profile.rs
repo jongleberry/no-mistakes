@@ -62,7 +62,35 @@ impl Paths {
                 paths.unresolved.insert(local);
             }
         }
+        paths.add_outer_collisions(root, sources);
         paths
+    }
+
+    // An ancestor manifest can disprove uniqueness, but must never turn a
+    // suffix-only match into credited coverage. Only inspect ancestors whose
+    // intervening directory names agree with the import path.
+    fn add_outer_collisions(&mut self, root: &Path, sources: &SourceStore) {
+        if self.unresolved.is_empty() {
+            return;
+        }
+        let mut packages = BTreeMap::new();
+        for (key, locals) in &mut self.known {
+            for (offset, _) in key.match_indices('/') {
+                let Some(local) = self.unresolved.get(&key[offset + 1..]) else {
+                    continue;
+                };
+                let package = &key[..offset];
+                let Some(boundary) = module_boundary(root, package) else {
+                    continue;
+                };
+                let outer = packages.entry(boundary).or_insert_with(|| {
+                    go_folder_import_path(root, boundary, sources, &mut Vec::new())
+                });
+                if outer.as_deref() == Some(package) {
+                    locals.insert(local.clone());
+                }
+            }
+        }
     }
 
     fn resolve(&self, file: &str, unusable: &mut BTreeSet<String>) -> Option<String> {
@@ -73,8 +101,7 @@ impl Paths {
             unusable.extend(locals.iter().cloned());
             return None;
         }
-        // A module above the checked root cannot be read. Never infer hits
-        // from a suffix alone or silently assume the matching file is covered.
+        // Without a known match, suffixes flag unusable coverage as before.
         for (offset, _) in file.match_indices('/') {
             if let Some(local) = self.unresolved.get(&file[offset + 1..]) {
                 unusable.insert(local.clone());
@@ -82,4 +109,17 @@ impl Paths {
         }
         Some(file.to_owned())
     }
+}
+
+// Leave at least one component for the module declaration.
+fn module_boundary<'a>(root: &'a Path, mut package: &str) -> Option<&'a Path> {
+    let mut boundary = root;
+    while let Some((rest, name)) = package.rsplit_once('/') {
+        if boundary.file_name() != Some(name.as_ref()) {
+            break;
+        }
+        boundary = boundary.parent()?;
+        package = rest;
+    }
+    (boundary != root).then_some(boundary)
 }

@@ -6,6 +6,9 @@ A promise can reject while a test coordinates another operation. Attach the
 rejection observer before that coordination so a runner never sees the expected
 rejection as unhandled.
 
+With `expect` from `bun:test`, waiting for another operation before attaching `.rejects`
+also leaves a window for an unhandled rejection.
+
 ## Disallowed
 
 ```ts

@@ -462,3 +462,35 @@ mod tree_metrics;
 
 #[path = "cli_snapshot_complexity_jvm.rs"]
 mod cli_snapshot_complexity_jvm;
+
+#[test]
+fn go_profile_checks_outer_module_before_crediting_nested_file() {
+    let services = rules_path("complexity", "fixture", "go-outer/services");
+    let workspace = rules_path("complexity", "fixture", "go-work");
+    let config = ".no-mistakes.yml";
+    let result = assert_saved_fixture_report(
+        "go_profile_outer_module",
+        &[
+            ("collision", services.clone(), services.join(config)),
+            ("workspace", workspace.clone(), workspace.join(config)),
+        ],
+        &[],
+        &[],
+    );
+    let collision = result["collision"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(collision.len(), 1);
+    assert_eq!(collision[0]["file"], "nested/score.go");
+    assert_eq!(collision[0]["target"], "Score");
+    assert!(collision[0]["message"]
+        .as_str()
+        .unwrap()
+        .contains("no usable"));
+
+    let control = result["workspace"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(control.len(), 1);
+    assert_eq!(control[0]["file"], "nested/util.go");
+    assert!(control[0]["message"]
+        .as_str()
+        .unwrap()
+        .contains("0.0% line coverage"));
+}

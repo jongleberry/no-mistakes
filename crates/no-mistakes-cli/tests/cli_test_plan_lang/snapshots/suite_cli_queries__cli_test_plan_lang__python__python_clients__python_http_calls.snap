@@ -1,0 +1,30 @@
+---
+source: crates/no-mistakes-cli/tests/cli_test_plan_lang/python_clients.rs
+expression: calls
+---
+[
+    "app/client.py -> /users/<str:id>/edit",
+    "app/test_annotated.py -> /users/<str:id>/edit",
+    "app/test_async_prefix.py -> /api/v1/items/<str:id>",
+    "app/test_attribute.py -> /users/<str:id>/edit",
+    "app/test_base_port.py -> /api/v1/items/<str:id>",
+    "app/test_case.py -> /users/<str:id>/edit",
+    "app/test_dynamic.py -> /users/<str:id>/edit",
+    "app/test_flask.py -> /items/<uid>",
+    "app/test_inline.py -> /users/<str:id>/edit",
+    "app/test_ipv4.py -> /users/<str:id>/edit",
+    "app/test_ipv6.py -> /users/<str:id>/edit",
+    "app/test_liveservertestcase.py -> /users/<str:id>/edit",
+    "app/test_local.py -> /users/<str:id>/edit",
+    "app/test_override.py -> /users/<str:id>/edit",
+    "app/test_port.py -> /users/<str:id>/edit",
+    "app/test_prefix.py -> /api/v1/items/<str:id>",
+    "app/test_profiles.py -> /profiles/{uid}",
+    "app/test_profiles.py -> /users/<str:id>/edit",
+    "app/test_same_base.py -> /api/v1/items/<str:id>",
+    "app/test_session.py -> /profiles/{uid}",
+    "app/test_session.py -> /users/<str:id>/edit",
+    "app/test_simpletestcase.py -> /users/<str:id>/edit",
+    "app/test_transactiontestcase.py -> /users/<str:id>/edit",
+    "app/test_unknown_override.py -> /users/<str:id>/edit",
+]

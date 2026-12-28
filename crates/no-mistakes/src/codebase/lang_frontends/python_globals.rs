@@ -17,7 +17,7 @@ impl<'a> Global<'a> {
     }
 
     fn ambiguous_provider(&self, other: &Self) -> bool {
-        self != other && (self.module.is_some() || other.module.is_some())
+        self != other && (provider(self.module).is_some() || provider(other.module).is_some())
     }
 }
 

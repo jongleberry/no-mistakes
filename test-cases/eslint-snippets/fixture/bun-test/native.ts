@@ -1,0 +1,20 @@
+import { mock as stub, vi } from "bun:test";
+import * as runner from "bun:test";
+import { writeFileSync } from "node:fs";
+
+writeFileSync("/tmp/before", "data");
+stub.module("node:fs", () => ({ writeFileSync: vi.fn() }));
+writeFileSync("/tmp/after", "data");
+runner.mock.module("./dep", () => ({ a: 1 }));
+stub.module("./original", async original => ({ ...await original(), a: 1 }));
+import { enqueueEmail } from "@app/jobs";
+stub<typeof enqueueEmail>();
+const { module: replace } = stub;
+replace("./extra", () => ({ b: 2 }));
+stub(x => enqueueEmail(x));
+runner.mock().mockImplementation(x => enqueueEmail(x));
+runner.test.if(false)("conditional", () => {});
+runner.it.todoIf(true)("later", () => {});
+runner.vi.doMock("./dep", async () => ({ ...await runner.vi.importActual("./dep") }));
+const { vi: api } = runner;
+api.mock("./other", () => ({ a: 3 }));

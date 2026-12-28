@@ -7,12 +7,8 @@ use crate::codebase::postgres::SiteArg;
 use std::path::{Path, PathBuf};
 
 impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Frame<'_, '_, '_, R> {
-    /// The argument with every [`SiteArg::Imported`] settled against the export
-    /// of its module: a proven scalar binds, a fragment with known text is
-    /// read, and anything the scan cannot prove stays hidden so the helper
-    /// refuses the text instead of binding a lock away.
-    pub(super) fn resolve_imported(&mut self, arg: &SiteArg) -> SiteArg {
-        match arg {
+    pub(super) fn resolve_imports(&mut self, args: &[SiteArg], collapse: bool) -> Vec<SiteArg> {
+        SiteArg::resolve_imports_with(args, collapse, |arg, resolved| match arg {
             SiteArg::WrittenImports(names) => {
                 if names
                     .iter()
@@ -24,30 +20,9 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Frame<'_, '_, '_, R> {
                 }
             }
             SiteArg::Imported(name) => self.settle_import(name),
-            SiteArg::ImportedCall { local, args } => self.settle_imported_call(local, args),
-            SiteArg::Object(props) => SiteArg::Object(self.settle_props(props)),
-            SiteArg::OpenObject(props) => SiteArg::OpenObject(self.settle_props(props)),
-            SiteArg::Array(items) => SiteArg::Array(
-                items
-                    .iter()
-                    .map(|item| self.resolve_imported(item))
-                    .collect(),
-            ),
-            SiteArg::Choice(items) => SiteArg::Choice(
-                items
-                    .iter()
-                    .map(|item| self.resolve_imported(item))
-                    .collect(),
-            ),
-            _ => arg.clone(),
-        }
-    }
-
-    fn settle_props(&mut self, props: &[(String, SiteArg)]) -> Vec<(String, SiteArg)> {
-        props
-            .iter()
-            .map(|(key, value)| (key.clone(), self.resolve_imported(value)))
-            .collect()
+            SiteArg::ImportedCall(call) => self.settle_imported_call(&call.0, &call.1, resolved),
+            _ => unreachable!("only imports require a module lookup"),
+        })
     }
 
     fn settle_import(&mut self, name: &str) -> SiteArg {
@@ -115,41 +90,5 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Frame<'_, '_, '_, R> {
             .exported_constants
             .get(&local)
             .is_none_or(|constant| !constant.fragment)
-    }
-}
-
-/// Conditional arm multiplication is the same-file helper case. A helper
-/// across a module boundary keeps the established unresolved reading instead
-/// of multiplying its call shapes here.
-pub(super) fn collapse_choices(arg: &SiteArg) -> SiteArg {
-    match arg {
-        SiteArg::Choice(_) => SiteArg::Hidden,
-        SiteArg::Object(props) => SiteArg::Object(
-            props
-                .iter()
-                .map(|(key, value)| (key.clone(), collapse_choices(value)))
-                .collect(),
-        ),
-        SiteArg::OpenObject(props) => SiteArg::OpenObject(
-            props
-                .iter()
-                .map(|(key, value)| (key.clone(), collapse_choices(value)))
-                .collect(),
-        ),
-        SiteArg::Array(items) => SiteArg::Array(items.iter().map(collapse_choices).collect()),
-        _ => arg.clone(),
-    }
-}
-
-pub(super) fn data(arg: &SiteArg) -> bool {
-    match arg {
-        SiteArg::Object(props) => props.iter().all(|(_, value)| data(value)),
-        SiteArg::Array(items) => items.iter().all(data),
-        SiteArg::ProvenScalar
-        | SiteArg::Literal(_)
-        | SiteArg::Bool(_)
-        | SiteArg::Null
-        | SiteArg::Undefined => true,
-        _ => false,
     }
 }

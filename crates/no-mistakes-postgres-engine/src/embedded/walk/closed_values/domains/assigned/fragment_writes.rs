@@ -108,6 +108,6 @@ impl ScopeVisitor<'_> {
                 imports.push(name.clone());
             }
         }
-        (!imports.is_empty()).then_some(SiteArg::WrittenImports(imports))
+        (!imports.is_empty()).then_some(SiteArg::WrittenImports(imports.into()))
     }
 }

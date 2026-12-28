@@ -143,6 +143,7 @@ fn check(root: &Path, home: &Path) -> Command {
         .args(["--lock-timeout", "20"])
         // Cargo's inherited marker otherwise creates a different lock per PID.
         .env_remove("CARGO_BIN_EXE_no-mistakes")
+        .env("NO_MISTAKES_LOCK_DIR", home)
         .env("HOME", home)
         .env("XDG_CACHE_HOME", home)
         .env("XDG_RUNTIME_DIR", home)

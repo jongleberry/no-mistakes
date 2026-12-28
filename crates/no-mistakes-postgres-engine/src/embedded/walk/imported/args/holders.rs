@@ -96,10 +96,10 @@ pub(super) fn selected(object: SiteArg, name: &str) -> Option<SiteArg> {
         return None;
     };
     fields
-        .into_iter()
+        .iter()
         .rev()
         .find(|(key, _)| key == name)
-        .map(|(_, arg)| arg)
+        .map(|(_, arg)| arg.clone())
 }
 
 pub(super) fn member(

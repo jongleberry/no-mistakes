@@ -22,12 +22,11 @@ pub(super) fn repeats_builder(values: &[Val], path: &Path) -> bool {
 
 /// Whether an object or array holds the builder at any depth.
 fn holds(value: &Val, id: usize) -> bool {
-    let inside = |value: &Val| *value == Val::Sql(id) || holds(value, id);
-    match value {
-        Val::Arr(items) => items.iter().any(inside),
-        Val::Obj(object) => object.props.iter().any(|(_, value)| inside(value)),
-        _ => false,
-    }
+    matches!(value, Val::Obj(_) | Val::Arr(_))
+        && value.any(|v| match v {
+            Val::Sql(slot) => Some(*slot == id),
+            _ => None,
+        })
 }
 
 impl Machine<'_> {
@@ -42,7 +41,7 @@ impl Machine<'_> {
     /// stays known; props written after the spread are unaffected.
     pub(super) fn unknown_props(&self, object: &mut Obj) {
         object.open = true;
-        for (_, value) in &mut object.props {
+        for (_, value) in std::sync::Arc::make_mut(&mut object.props) {
             *value = self.unknown(&[&*value]);
         }
     }
@@ -105,28 +104,22 @@ impl Path {
 /// Whether a value may be SQL, or hold it at any depth. [`Val::Unknown`] is what
 /// a run that is not strict assumes to be a scalar.
 pub(super) fn may_hold_sql(value: &Val) -> bool {
-    match value {
-        Val::Sql(_) | Val::Hidden(_) | Val::Free => true,
-        Val::Arr(items) => items.iter().any(may_hold_sql),
-        Val::Obj(object) => object.props.iter().any(|(_, value)| may_hold_sql(value)),
-        Val::Str(_) | Val::Bool(_) | Val::Num(_) | Val::Null | Val::Undef => false,
-        Val::Unknown | Val::Scalar | Val::Plain | Val::ScalarArray => false,
-    }
+    value.any(|v| match v {
+        Val::Sql(_) | Val::Hidden(_) | Val::Free => Some(true),
+        _ => None,
+    })
 }
 
 /// The heap index of each builder a value is, may be, or holds at any depth.
 pub(super) fn builders_in(value: &Val, found: &mut Vec<usize>) {
-    match value {
-        Val::Sql(id) => found.push(*id),
-        Val::Hidden(builders) => found.extend(builders),
-        Val::Arr(items) => items.iter().for_each(|item| builders_in(item, found)),
-        Val::Obj(object) => {
-            let props = object.props.iter();
-            props.for_each(|(_, value)| builders_in(value, found));
+    value.any(|v| {
+        match v {
+            Val::Sql(id) => found.push(*id),
+            Val::Hidden(builders) => found.extend(builders),
+            _ => {}
         }
-        Val::Str(_) | Val::Bool(_) | Val::Num(_) | Val::Null | Val::Undef => {}
-        Val::Unknown | Val::Scalar | Val::Plain | Val::Free | Val::ScalarArray => {}
-    }
+        None
+    });
 }
 
 /// Whether a value is or may be a lent builder, or holds one at any depth.

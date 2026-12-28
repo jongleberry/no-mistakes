@@ -1,6 +1,5 @@
 //! A helper call's bounded view of its module and prepared imports.
 
-use super::settle::collapse_choices;
 use super::Shared;
 use crate::codebase::postgres::{
     run_helper_program, CallArg, Callee, Callees, EmbeddedSqlFileFacts, EmbeddedSqlOptions,
@@ -47,21 +46,14 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Callees for Frame<'_, '_, '_, R> 
         let Some((origin, local)) = self.shared.find(&self.file, name, None) else {
             return Callee::Unresolved;
         };
-        let collapsed;
-        let mut args = if origin != self.file && args.iter().any(SiteArg::holds_choice) {
-            collapsed = args.iter().map(collapse_choices).collect::<Vec<_>>();
-            &collapsed
+        let collapse = origin != self.file && args.iter().any(SiteArg::holds_choice);
+        let resolved;
+        let args = if collapse || args.iter().any(SiteArg::holds_imported) {
+            resolved = self.resolve_imports(args, collapse);
+            &resolved
         } else {
             args
         };
-        let resolved;
-        if args.iter().any(SiteArg::holds_imported) {
-            resolved = args
-                .iter()
-                .map(|arg| self.resolve_imported(arg))
-                .collect::<Vec<_>>();
-            args = &resolved;
-        }
         if self
             .stack
             .iter()
@@ -75,7 +67,7 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Callees for Frame<'_, '_, '_, R> 
         let strict = strict
             || (origin == self.file
                 && args.iter().any(|arg| matches!(arg, SiteArg::Object(_)))
-                && args.iter().all(super::settle::data));
+                && args.iter().all(SiteArg::is_data));
         let key = (
             self.profile,
             self.root.clone(),

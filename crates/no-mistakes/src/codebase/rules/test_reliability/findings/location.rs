@@ -51,8 +51,8 @@ pub(super) fn inspect_location(
     let malformed = location.malformed_playwright_fixture.is_some();
     let configured = ctx.configures(location);
     let confirmed = is_confirmed(location, malformed, configured);
-    let needs_unresolved =
-        if matches!(location.shape, Shape::UnreadRetry(..) | Shape::UnreadSerial(..)) {
+    let shape = location.shape.at_retry_limit(ctx.max_retries);
+    let needs_unresolved = if matches!(shape, Shape::UnreadRetry(..) | Shape::UnreadSerial(..)) {
         handle_unread(
             relative, inputs, ctx, location, malformed, configured, confirmed, state,
         )
@@ -80,7 +80,7 @@ fn handle_unread(
     confirmed: bool,
     state: &mut ScanState,
 ) -> bool {
-    let matches_rule = match location.shape {
+    let matches_rule = match location.shape.at_retry_limit(ctx.max_retries) {
         Shape::UnreadRetry(..) => ctx.id == TEST_NO_RETRIES,
         Shape::UnreadSerial(..) => ctx.id == PLAYWRIGHT_NO_SERIAL,
         _ => false,

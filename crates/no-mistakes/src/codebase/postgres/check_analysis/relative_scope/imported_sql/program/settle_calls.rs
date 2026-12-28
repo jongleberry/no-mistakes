@@ -10,7 +10,12 @@ use std::path::{Path, PathBuf};
 impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Frame<'_, '_, '_, R> {
     /// A project call must have readable returns. Only an external package
     /// outside the configured SQL tag modules defaults to scalar data.
-    pub(super) fn settle_imported_call(&mut self, name: &str, args: &[SiteArg]) -> SiteArg {
+    pub(super) fn settle_imported_call(
+        &mut self,
+        name: &str,
+        args: &[SiteArg],
+        resolved: &[SiteArg],
+    ) -> SiteArg {
         let file = self.file.clone();
         let Some((origin, local)) = self.shared.find(&file, name, None) else {
             return self.external_call(&file, name);
@@ -24,7 +29,7 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Frame<'_, '_, '_, R> {
             if sql
                 .sql
                 .contains(crate::codebase::postgres::embedded::INTERNAL_PLACEHOLDER)
-                && self.may_forward_fragment(args)
+                && Self::may_forward_fragment(args, resolved)
             {
                 return SiteArg::Hidden;
             }
@@ -32,7 +37,7 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Frame<'_, '_, '_, R> {
             return SiteArg::Fragment(FragmentArg(Box::new(sql)));
         }
         if embedded.function_return_fragments.get(&local) == Some(&false)
-            && !self.may_forward_fragment(args)
+            && !Self::may_forward_fragment(args, resolved)
         {
             SiteArg::ProvenScalar
         } else {
@@ -40,13 +45,12 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Frame<'_, '_, '_, R> {
         }
     }
 
-    fn may_forward_fragment(&mut self, args: &[SiteArg]) -> bool {
-        args.iter().any(|arg| {
-            let value = self.resolve_imported(arg);
+    fn may_forward_fragment(args: &[SiteArg], resolved: &[SiteArg]) -> bool {
+        args.iter().zip(resolved).any(|(arg, value)| {
             value.holds_fragment()
                 || value.holds_hidden()
                 || matches!(value, SiteArg::Builder)
-                || (arg.holds_imported() && !super::settle::data(&value))
+                || (arg.holds_imported() && !value.is_data())
         })
     }
 

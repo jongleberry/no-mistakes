@@ -46,24 +46,21 @@ fn fixed_text_with_a_placeholder_requires_settled_arguments() {
     let mut shared = Shared::new(&files, Locator::new(&files, resolver(&files, &calls)));
     let path = root.join("src/uses.mts");
     let mut frame = Frame::new(&mut shared, 0, &options, &path);
-    let wrap = |arg| SiteArg::ImportedCall {
-        local: "wrap".into(),
-        args: vec![arg],
-    };
+    let wrap = |arg| SiteArg::ImportedCall(("wrap".into(), vec![arg]).into());
     for arg in [
         SiteArg::Imported("ACTIVE_LOCKED".into()),
         SiteArg::Imported("barrelLock".into()),
-        SiteArg::ImportedCall {
-            local: "remoteCall".into(),
-            args: vec![],
-        },
+        SiteArg::ImportedCall(("remoteCall".into(), vec![]).into()),
         SiteArg::Hidden,
         SiteArg::Builder,
     ] {
-        assert_eq!(frame.resolve_imported(&wrap(arg)), SiteArg::Hidden);
+        assert_eq!(
+            frame.resolve_imports(&[wrap(arg)], false)[0],
+            SiteArg::Hidden
+        );
     }
     assert!(matches!(
-        frame.resolve_imported(&wrap(SiteArg::Imported("DEFAULT_ID".into()))),
+        frame.resolve_imports(&[wrap(SiteArg::Imported("DEFAULT_ID".into()))], false)[0],
         SiteArg::Fragment(_)
     ));
 }

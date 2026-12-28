@@ -4,9 +4,10 @@ impl Reader<'_> {
     fn route_string(&self, value: &Expr) -> Option<String> {
         match value {
             Expr::StringLiteral(s) => Some(s.value.to_str().to_owned()),
-            Expr::Name(_) if self.star_guards(value).is_empty() => {
-                self.route_strings.get(&self.qualified(value)?).cloned()
-            }
+            Expr::Name(_) if self.star_guards(value).is_empty() => self
+                .route_strings
+                .get(&self.patch_qualified(value)?)
+                .cloned(),
             Expr::BinOp(sum) if sum.op == ruff_python_ast::Operator::Add => {
                 let mut left = self.route_string(&sum.left)?;
                 let right = self.route_string(&sum.right)?;

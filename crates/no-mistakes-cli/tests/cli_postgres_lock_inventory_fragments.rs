@@ -322,3 +322,21 @@ fn local_writes_keep_unknown_fields_unresolved_and_plain_binds_quiet() {
         &["src/uses.mts"],
     );
 }
+
+#[test]
+fn shared_choice_arguments_keep_the_control_lock() {
+    assert_marked(
+        &fixture("shared-choices"),
+        ".no-mistakes.yml",
+        &["src/use.mts"],
+    );
+}
+
+#[test]
+fn shared_writer_arguments_keep_the_control_lock() {
+    assert_marked(
+        &fixture("shared-writers"),
+        ".no-mistakes.yml",
+        &["src/use.mts"],
+    );
+}

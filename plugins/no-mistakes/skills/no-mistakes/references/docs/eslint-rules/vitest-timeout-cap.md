@@ -25,6 +25,10 @@ waiting on a test that should fail promptly. Keep normal timeouts small, and
 use a specific synchronization signal or test seam when work is legitimately
 slow.
 
+The override cap also applies to `test`, `it` and lifecycle hooks from `bun:test`,
+including a trailing timeout in milliseconds. Vitest configuration checks remain
+specific to Vitest.
+
 ## Disallowed
 
 This opt-in ESLint/Oxlint rule reports zero, negative, or oversized effective

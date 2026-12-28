@@ -1,0 +1,4 @@
+import { defineConfig } from "@playwright/test";
+const inner = { workers: 1 };
+const outer = { timeout: 5000, ...inner };
+export default defineConfig({ ...outer });

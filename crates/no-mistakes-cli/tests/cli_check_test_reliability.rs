@@ -113,6 +113,9 @@ fn test_reliability_top_level_and_loops_check_json_snapshot() {
 #[test]
 fn test_no_retries_imported_projects_check_json_snapshot() {
     let cases = [
+        ("member-spread", "member-spread"),
+        ("member-spread-destinations", "member-spread-destinations"),
+        ("member-spread-copies", "member-spread-copies"),
         ("indigo", "indigo"),
         ("indigo-layers", "indigo"),
         ("indigo-limit", "indigo"),
@@ -443,4 +446,34 @@ fn test_reliability_exclusions_check_json_snapshot() {
         });
         assert_saved_fixture(name, &cases);
     }
+}
+
+#[test]
+fn test_no_retries_same_file_constants() {
+    let cases = ["constants-repro", "constants"].map(|name| {
+        (
+            name,
+            rules_path("test-no-retries", "fixture", "constants"),
+            rules_path("test-no-retries", "configs", &format!("{name}.yml")),
+        )
+    });
+    assert_saved_fixture("test_reliability_constants", &cases);
+}
+
+#[test]
+fn test_no_retries_constant_values() {
+    let cases = [
+        "values-error",
+        "values-advise",
+        "values-ignore",
+        "values-limit",
+    ]
+    .map(|name| {
+        (
+            name,
+            rules_path("test-no-retries", "fixture", "values"),
+            rules_path("test-no-retries", "configs", &format!("{name}.yml")),
+        )
+    });
+    assert_saved_fixture("test_reliability_values", &cases);
 }

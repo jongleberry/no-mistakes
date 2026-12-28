@@ -113,6 +113,26 @@ The rule also follows imported project objects in the list. For example,
 an imported project with `test: { retry: 0 }` passes, while `retry: 2` is
 reported at its definition under the default limit.
 
+The root config and an imported project list both follow unchanged constants
+in their own file. If `one` is a local object, `...one.test` can include another
+spread such as `...budget`. The rule reports a retry at the property that sets
+it. Vitest's `retry: { count: 2 }` and `retry: process.env.CI ? 2 : undefined`
+both specify two retries on a reachable path. A branch above the limit still
+produces a finding when another branch is unreadable. An explicit value such
+as `retry: process.env.RETRY` still produces an unverified count. So does
+`Number({ count: 0, valueOf: () => 2 })`, because numeric conversion can
+ignore the object's `count`. A later spread or computed key can replace a
+count, so the rule does not claim that number is proven. This also applies
+to Vitest and Bun test options and Playwright config and configure calls.
+A write to a different setting leaves the count intact when the rule can
+identify which property changed.
+
+In `retry: process.env.CI ? (isSlow() ? 2 : 0) : 0`, only the nested call
+can select two retries. The rule cannot compare that condition safely, so
+`options.unanalyzable` decides how to report it. This also applies when a
+constant, object member or spread supplies that branch. A short circuit
+such as `false && 2` never selects two retries.
+
 A later Playwright layer may override an imported project by name. Counts at
 or below `maxRetries` in the import stay clean. If a higher count may be
 overridden, put the final count directly in the exported project to make
@@ -157,7 +177,7 @@ the config sets the count:
 | No default export | `export const config = { ... }` |
 | Function of the file with parameters, or with more than one `return` | `suite("orders", 2)`, `...overrides()` |
 | List built by a method | `browsers.map(...)`, `desktop.concat(phones)`, `projects.filter(Boolean)` |
-| Member of a local object | `{ test: shared.test }` |
+| Member of an object returned by an unknown factory | `{ test: makeProject().test }` |
 | Variable that is not a `const` | `let test = { retry: 0 }` |
 | `const` or imported object or list that a module changes | `config.workers = 4`, `projects.push(...)`, `Object.assign(base, ...)` |
 | Later or partial write to `module.exports` | `module.exports.retries = 2`, `Object.assign(module.exports, ...)` |

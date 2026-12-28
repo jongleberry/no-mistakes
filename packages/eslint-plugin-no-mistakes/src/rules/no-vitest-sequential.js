@@ -1,4 +1,5 @@
 "use strict";
+const { VI_MODULES } = require("./test-modules");
 
 const { rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
@@ -52,11 +53,12 @@ function acceptsRunner(root, context, namespaces) {
   if (def.parent?.importKind === "type" || def.node?.importKind === "type") return false;
   if (def.type !== "ImportBinding") return !isUnshadowedNamespace(root, context, namespaces);
   if (def.node?.type === "ImportNamespaceSpecifier") return namespaces.has(root.name);
-  if (def.node?.type === "ImportDefaultSpecifier") return def.parent?.source?.value !== "vitest";
+  if (def.node?.type === "ImportDefaultSpecifier")
+    return !VI_MODULES.has(def.parent?.source?.value);
   const imported = staticName(def.node?.imported, false);
   const source = def.parent?.source?.value;
-  if (source === "vitest" && !TEST_NAMES.has(imported)) return false;
-  if (source && source !== "vitest" && TEST_NAMES.has(imported) && imported !== root.name)
+  if (VI_MODULES.has(source) && !TEST_NAMES.has(imported)) return false;
+  if (source && !VI_MODULES.has(source) && TEST_NAMES.has(imported) && imported !== root.name)
     return false;
   return true;
 }
@@ -70,7 +72,7 @@ function destructuredTest(node, context, namespaces) {
     return false;
   if (variable.references.some((reference) => reference.isWrite() && !reference.init)) return false;
   const fromNamespace = destructuredFromNamespace(def.node.init, context, namespaces);
-  if (!fromNamespace && requireSource(def.node.init, context) !== "vitest") return false;
+  if (!fromNamespace && !VI_MODULES.has(requireSource(def.node.init, context))) return false;
   return def.node.id.properties.some((property) => {
     if (property.type !== "Property") return false;
     let value = property.value;

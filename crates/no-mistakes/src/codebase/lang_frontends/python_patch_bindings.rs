@@ -19,7 +19,7 @@ impl Reader<'_> {
         let offset = stmt.start().to_u32();
         let mut inputs = vec![(expr, false)];
         while let Some((input, uncertain)) = inputs.pop() {
-            let marker = marked
+            let binding = marked
                 .filter(|_| !uncertain)
                 .map(|(_, marker, _)| marker.clone())
                 .or_else(|| self.patch_qualified(input));
@@ -40,7 +40,7 @@ impl Reader<'_> {
                     continue;
                 }
                 _ => {
-                    let Some(id) = marker.filter(|m| Self::patch_parameter(m) || m == "<context>")
+                    let Some(id) = binding.filter(|m| Self::patch_parameter(m) || m == "<context>")
                     else {
                         continue;
                     };

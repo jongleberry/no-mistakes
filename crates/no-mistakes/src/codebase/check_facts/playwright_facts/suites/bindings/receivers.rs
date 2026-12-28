@@ -3,14 +3,21 @@ use no_mistakes_playwright::playwright_urls::computed::{
     factory_options, function_options, KeyStatus, SuiteOptions,
 };
 use oxc_ast::ast::{
-    ArrowFunctionBody, Declaration, Expression, Function, FunctionBody, Program, Statement,
+    ArrowFunctionBody, Declaration, ExportDefaultDeclarationKind, Expression, Function,
+    FunctionBody, Program, Statement,
 };
 
 pub(in crate::codebase::check_facts) fn has_factory_declaration(program: &Program<'_>) -> bool {
-    declarations(program).any(|decl| {
-        matches!(decl, Declaration::FunctionDeclaration(function) if output(function)
-            .and_then(output_binding)
-            .is_some())
+    program.body.iter().any(|statement| {
+        let declaration = match statement {
+            Statement::ExportDefaultDeclaration(export) => {
+                return matches!(&export.declaration,
+                    ExportDefaultDeclarationKind::FunctionDeclaration(f) if is_receiver_factory(f));
+            }
+            Statement::ExportDeclaration(export) => Some(&export.declaration),
+            _ => statement.as_declaration(),
+        };
+        matches!(declaration, Some(Declaration::FunctionDeclaration(f)) if is_receiver_factory(f))
     })
 }
 
@@ -30,13 +37,6 @@ pub(super) fn expression_binding(expr: &Expression<'_>, keys: &KeyStatus<'_>) ->
         .unwrap_or_else(|| {
             Binding::Function(factory_options(expr, keys).unwrap_or(SuiteOptions::Unknown))
         })
-}
-
-fn declarations<'a>(program: &'a Program<'a>) -> impl Iterator<Item = &'a Declaration<'a>> {
-    program.body.iter().filter_map(|statement| match statement {
-        Statement::ExportDeclaration(export) => Some(&export.declaration),
-        _ => statement.as_declaration(),
-    })
 }
 
 fn output<'a>(function: &'a Function<'a>) -> Option<&'a Expression<'a>> {

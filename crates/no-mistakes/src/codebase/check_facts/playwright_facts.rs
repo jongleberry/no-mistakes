@@ -30,8 +30,13 @@ impl PlaywrightTestFacts {
         planning: bool,
     ) -> Option<TestFileOccurrences> {
         let mut result = self.select(key)?;
+        self.apply_bases(&mut result, planning);
+        Some(result)
+    }
+
+    fn apply_bases(&self, result: &mut TestFileOccurrences, planning: bool) {
         if self.suite_bases.is_empty() {
-            return Some(result);
+            return;
         }
         let urls = &mut Arc::make_mut(&mut result.variant).urls;
         let mut resolved = Vec::new();
@@ -56,7 +61,6 @@ impl PlaywrightTestFacts {
             planning
         });
         urls.extend(resolved);
-        Some(result)
     }
 
     pub(crate) fn new(
@@ -87,7 +91,7 @@ impl PlaywrightTestFacts {
         &self,
         key: &PlaywrightOccurrenceKey,
     ) -> Option<Vec<(TestFileOccurrences, bool)>> {
-        let mut selected = self.suite_occurrences(key, false)?;
+        let mut selected = self.select(key)?;
         let mut groups = Vec::new();
         if !self.factory_overrides.is_empty() {
             let urls: Vec<_> = Arc::make_mut(&mut selected.variant)
@@ -113,6 +117,7 @@ impl PlaywrightTestFacts {
                 ));
             }
         }
+        self.apply_bases(&mut selected, false);
         groups.push((selected, false));
         Some(groups)
     }

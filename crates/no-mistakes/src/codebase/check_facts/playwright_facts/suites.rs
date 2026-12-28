@@ -16,10 +16,12 @@ fn resolve(
     resolver: &PlaywrightModuleResolution,
     spec: &Path,
     local: &str,
+    receiver: bool,
 ) -> Option<Value> {
     let mut path = spec.to_path_buf();
     let mut name = local.to_owned();
     let mut exported = false;
+    let mut called = false;
     let mut seen = std::collections::HashSet::new();
     while seen.insert((path.clone(), name.clone(), exported)) {
         let file = files.get(&path).filter(|f| f.parse_error.is_none())?;
@@ -41,7 +43,10 @@ fn resolve(
             (&i.specifier, &i.imported)
         } else {
             match file.visits.as_ref()?.bindings.get(&name)? {
-                Binding::Function(options) => return Some(Value::Function(options.clone())),
+                // The producer describes a callable, never the value it built.
+                Binding::Function(options) => {
+                    return (!called).then(|| Value::Function(options.clone()))
+                }
                 Binding::Object(overrides) => {
                     return Some(if *overrides {
                         Value::Override
@@ -54,6 +59,12 @@ fn resolve(
                     if i.specifier == "msw/node" && i.imported == "setupServer" {
                         return Some(Value::Other);
                     }
+                    // Only follow a call to prove a Playwright receiver. Settings
+                    // and callees built by another factory remain uncertain.
+                    if !receiver {
+                        return None;
+                    }
+                    called = true;
                     name.clone_from(factory);
                     continue;
                 }
@@ -97,7 +108,7 @@ pub(super) fn link(
         }) {
             continue;
         }
-        let receiver = resolve(files, resolver, spec, &usage.receiver);
+        let receiver = resolve(files, resolver, spec, &usage.receiver, true);
         // An imported factory alone cannot establish that .use belongs to Playwright.
         if usage.factory_receiver && receiver != Some(Value::Test) {
             continue;
@@ -109,15 +120,13 @@ pub(super) fn link(
             continue;
         }
         let options = linked(&usage.argument, &|name| {
-            resolve(files, resolver, spec, name)
+            resolve(files, resolver, spec, name, false)
         });
         match (receiver, options) {
             // An opaque call alone is no evidence that middleware sets page options.
             (_, SuiteOptions::Inherit | SuiteOptions::Nullish | SuiteOptions::False) => {}
             (None, SuiteOptions::Unknown) if !usage.bare_import => {}
-            (Some(Value::Test), SuiteOptions::Replace)
-                if usage.factory_receiver && matches!(usage.argument, SuiteOptions::Factory(_)) =>
-            {
+            (Some(Value::Test), SuiteOptions::Replace) if usage.factory_receiver => {
                 factory_overrides.push(usage.suite_path.clone());
             }
             (Some(Value::Test), SuiteOptions::Replace) => {

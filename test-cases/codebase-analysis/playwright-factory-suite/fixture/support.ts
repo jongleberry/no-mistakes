@@ -18,3 +18,7 @@ export const settings = { page: async ({}, use) => use({}) }
 export const harmless = function () {
   return { locale: 'en' }
 }
+
+export function configurable(name: string) {
+  return base.extend({ name })
+}

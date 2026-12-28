@@ -1,8 +1,6 @@
 use super::prepared::consumers::{needs_inferred_roots, needs_tsconfig_catalog, needs_workspace};
-use super::run_all;
 use no_mistakes::config::v2::NoMistakesConfig;
-use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::path::Path;
 
 fn config(yaml: &str) -> NoMistakesConfig {
     serde_yaml::from_str(yaml).unwrap()

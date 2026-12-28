@@ -28,6 +28,10 @@ enum Resolution {
         /// costs a keyed lookup nothing at all.
         spreads: Vec<usize>,
     },
+    /// A choice of closed one-property objects. Destructuring their one
+    /// property keeps the arm choice without inventing combinations of
+    /// properties that runtime cannot choose together.
+    Choice(std::sync::Arc<[SiteArg]>),
 }
 
 /// The one resolution of a destructuring source, built before its bindings
@@ -73,6 +77,14 @@ impl ReadSource {
         let (props, open) = match arg {
             SiteArg::Object(props) => (props, false),
             SiteArg::OpenObject(props) => (props, true),
+            SiteArg::Choice(options)
+                if options.iter().all(|arm| match arm {
+                    SiteArg::Object(props) => props.len() == 1 && props[0].0 != SPREAD,
+                    _ => false,
+                }) =>
+            {
+                return unresolved(Resolution::Choice(options));
+            }
             _ => return unresolved(Resolution::Unproven),
         };
         let mut keyed = FxHashMap::default();
@@ -103,10 +115,11 @@ impl ReadSource {
             spreads,
         } = &self.resolution
         else {
-            return match self.resolution {
+            return match &self.resolution {
                 Resolution::Unproven => Destructured::Unproven,
                 Resolution::Unreadable => Destructured::Classified(Holder::Unreadable),
                 Resolution::Plain => Destructured::Plain,
+                Resolution::Choice(options) => self.choice(options, key),
                 Resolution::Keyed { .. } => unreachable!(),
             };
         };
@@ -126,5 +139,21 @@ impl ReadSource {
         } else {
             Destructured::Classified(Holder::Arg(value))
         }
+    }
+
+    /// The one property of each arm. A key some arm does not write is not a
+    /// proven plain value beside another arm's SQL, so the read stays hidden.
+    fn choice(&self, options: &std::sync::Arc<[SiteArg]>, key: &str) -> Destructured {
+        let mut values = Vec::with_capacity(options.len());
+        for arm in options.iter() {
+            let SiteArg::Object(props) = arm else {
+                return Destructured::Unproven;
+            };
+            if props[0].0 != key {
+                return Destructured::Classified(Holder::Unreadable);
+            }
+            values.push(props[0].1.clone());
+        }
+        Destructured::Classified(Holder::Arg(SiteArg::Choice(values.into())))
     }
 }

@@ -132,6 +132,15 @@ fn a_tag_that_splices_fragments_never_hides_an_unknown_one() {
 }
 
 #[test]
+fn ordinary_imported_fragment_forms_are_read() {
+    assert_marked(
+        &fixture("imported-fragment-forms"),
+        ".no-mistakes.yml",
+        &["src/uses.mts"],
+    );
+}
+
+#[test]
 fn a_fragment_held_in_a_variable_reaches_an_imported_helper() {
     let root = fixture("imported-fragments-variable-holders");
     assert_marked(

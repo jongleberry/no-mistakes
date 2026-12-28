@@ -112,9 +112,10 @@ pub(super) fn conditional_modules(
         if may_set(value, &[key], &ctx.bindings) {
             let line =
                 crate::codebase::ts_source::line_number(ctx.source, spread.span.start) as u32;
-            options
-                .modules
-                .conditional(super::modules::declaration(field, ctx.path, line, None));
+            let mut dependency = super::modules::declaration(field, ctx.path, line, None);
+            dependency.conservative_specifiers =
+                super::module_candidates::literals(value, key, ctx);
+            options.modules.conditional(dependency);
         }
     }
 }

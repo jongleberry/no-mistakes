@@ -98,3 +98,10 @@ fn sql_inputs_require_an_active_scan() {
         ]
     );
 }
+
+#[test]
+fn selectors_respect_complexity_skips_and_mutation_test_scope() {
+    let report = check("narrow.yml", &[]);
+    assert_eq!(report.warnings.len(), 2, "{:?}", report.warnings);
+    insta::assert_snapshot!("narrow_sources", report.warnings.join("\n"));
+}

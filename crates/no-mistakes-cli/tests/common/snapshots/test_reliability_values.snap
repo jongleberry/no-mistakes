@@ -143,6 +143,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "serial.mts",
+          "line": 5,
+          "message": "cannot determine Playwright workers: the count could limit tests to one worker. Use a numeric literal or a local constant.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "{ name: \"unknown\", workers: getCount() },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "serial.mts",
+          "line": 7,
+          "message": "cannot determine Playwright workers: the count could limit tests to one worker. Use a numeric literal or a local constant.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "{ name: \"external\", workers: importedCount },",
+          "target": "unanalyzable"
+        },
+        {
           "file": "spread.mts",
           "line": 3,
           "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it inside that project.",
@@ -284,6 +300,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "cannot determine Vitest test.retry: a nested branch condition cannot be compared safely, so whether a retry count above 0 applies cannot be proven. Assign each condition to a `const` and simplify nested conditionals.",
           "rule": "test-no-retries",
           "sourceLine": "{ test: { name: \"enclosing\", ...(process.env.CI ? (isSlow() ? { retry: 2 } : {}) : {}) } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "values.mts",
+          "line": 67,
+          "message": "cannot determine Vitest test.retry: a nested branch condition cannot be compared safely, so whether a retry count above 0 applies cannot be proven. Assign each condition to a `const` and simplify nested conditionals.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"unreadAndNested\", retry: process.env.CI ? process.env.RETRY : (isSlow() ? 2 : 0) } },",
           "target": "unanalyzable"
         }
       ],
@@ -1608,6 +1632,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "Playwright workers: 1"
         },
         {
+          "file": "serial.mts",
+          "line": 5,
+          "message": "cannot determine Playwright workers: the count could limit tests to one worker. Use a numeric literal or a local constant.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "{ name: \"unknown\", workers: getCount() },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "serial.mts",
+          "line": 7,
+          "message": "cannot determine Playwright workers: the count could limit tests to one worker. Use a numeric literal or a local constant.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "{ name: \"external\", workers: importedCount },",
+          "target": "unanalyzable"
+        },
+        {
           "file": "spread.mts",
           "line": 3,
           "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it inside that project.",
@@ -1958,6 +1998,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "test-no-retries",
           "sourceLine": "{ test: { name: \"conversionAnd\", retry: +{ valueOf: () => 0 } && 2 } },",
           "target": "Vitest test.retry"
+        },
+        {
+          "file": "values.mts",
+          "line": 67,
+          "message": "cannot determine Vitest test.retry: a nested branch condition cannot be compared safely, so whether a retry count above 0 applies cannot be proven. Assign each condition to a `const` and simplify nested conditionals.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"unreadAndNested\", retry: process.env.CI ? process.env.RETRY : (isSlow() ? 2 : 0) } },",
+          "target": "unanalyzable"
         }
       ],
       "skills": [
@@ -3220,6 +3268,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "Vitest test.retry configures an unverified retry count. Keep retries at or below 2 and fix the underlying test failure.",
           "rule": "test-no-retries",
           "sourceLine": "{ test: { name: \"conversionAnd\", retry: +{ valueOf: () => 0 } && 2 } },",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "values.mts",
+          "line": 67,
+          "message": "Vitest test.retry configures an unverified retry count. Keep retries at or below 2 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"unreadAndNested\", retry: process.env.CI ? process.env.RETRY : (isSlow() ? 2 : 0) } },",
           "target": "Vitest test.retry"
         }
       ],

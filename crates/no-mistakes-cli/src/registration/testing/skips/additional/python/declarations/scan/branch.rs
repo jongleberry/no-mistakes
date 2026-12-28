@@ -1,6 +1,6 @@
-use super::{conditional, merge_path, safety};
 use super::super::flow::Flow;
 use super::super::{Reader, Scope};
+use super::{conditional, merge_path, safety};
 use ruff_python_ast::{ExceptHandler, StmtIf, StmtMatch, StmtTry, StmtWhile};
 use ruff_text_size::{Ranged, TextSize};
 
@@ -151,5 +151,4 @@ impl<'a> Scope<'a, '_> {
             *flow = joined;
         }
     }
-
 }

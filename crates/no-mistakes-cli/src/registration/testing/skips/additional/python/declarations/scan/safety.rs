@@ -4,12 +4,13 @@ use ruff_text_size::Ranged;
 
 fn simple_parameters(f: &ruff_python_ast::StmtFunctionDef) -> bool {
     let parameters = &f.parameters;
-    parameters.iter_non_variadic_params().all(|parameter| {
-        parameter.default.is_none() && parameter.parameter.annotation.is_none()
-    }) && parameters
-        .vararg
-        .as_ref()
-        .is_none_or(|parameter| parameter.annotation.is_none())
+    parameters
+        .iter_non_variadic_params()
+        .all(|parameter| parameter.default.is_none() && parameter.parameter.annotation.is_none())
+        && parameters
+            .vararg
+            .as_ref()
+            .is_none_or(|parameter| parameter.annotation.is_none())
         && parameters
             .kwarg
             .as_ref()

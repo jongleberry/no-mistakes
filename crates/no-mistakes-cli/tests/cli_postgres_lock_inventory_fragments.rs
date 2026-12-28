@@ -349,6 +349,7 @@ fn writer_reports_preserve_lock_categories_and_gap_reasons() {
         "writer-binds",
         "writer-untagged",
         "writer-reads",
+        "writer-rows",
         "shared-writers",
     ] {
         let inventory = report(&fixture(name), ".no-mistakes.yml");
@@ -368,5 +369,14 @@ fn written_imports_reach_indirect_helper_arguments_with_or_without_a_tag() {
             "src/order.mts",
             "src/receivers.mts",
         ],
+    );
+}
+
+#[test]
+fn query_row_writes_only_expose_fragments_in_the_selected_field() {
+    assert_marked(
+        &fixture("writer-rows"),
+        ".no-mistakes.yml",
+        &["src/write_after.mts", "src/tagged.mts", "src/untagged.mts"],
     );
 }

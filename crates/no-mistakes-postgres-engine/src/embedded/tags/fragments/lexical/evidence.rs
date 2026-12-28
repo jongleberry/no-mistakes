@@ -2,6 +2,11 @@
 use super::{Binding, Field, FragmentBindings, Key};
 use crate::fx::{FxHashMap, FxHashSet};
 
+pub(in crate::embedded::tags::fragments) struct FieldWrites {
+    pub(super) plain: bool,
+    settled: bool,
+}
+
 impl Binding {
     pub(super) fn root(&self) -> &Binding {
         let mut root = self;
@@ -89,21 +94,21 @@ impl FragmentBindings {
     pub(super) fn note_write(&mut self, key: Key, field: String, source: Option<&Binding>) {
         // A conditional write can leave the initial field intact. The export
         // lookup only accepts receivers with a concrete object id.
+        let plain = source
+            .and_then(|source| self.sources.get(source))
+            .is_some_and(|value| value.plain(self));
         let settled = matches!(key.1, Binding::Local(_) | Binding::Literal(_))
             && self.initially_plain(&key, &field)
-            && source.is_some_and(|source| {
-                self.field_imports.contains_key(source)
-                    || self
-                        .sources
-                        .get(source)
-                        .is_some_and(|value| value.plain(self))
-            });
-        *self
-            .written
+            && (plain || source.is_some_and(|source| self.field_imports.contains_key(source)));
+        self.written
             .entry(key)
             .or_default()
             .entry(field)
-            .or_insert(true) &= settled;
+            .and_modify(|writes| {
+                writes.plain &= plain;
+                writes.settled &= settled;
+            })
+            .or_insert(FieldWrites { plain, settled });
     }
 
     fn initially_plain(&self, key: &Key, field: &str) -> bool {
@@ -142,7 +147,7 @@ impl FragmentBindings {
                     .written
                     .get(&parent)
                     .and_then(|fields| fields.get(field))
-                    == Some(&true)
+                    .is_some_and(|writes| writes.settled)
             {
                 return false;
             }

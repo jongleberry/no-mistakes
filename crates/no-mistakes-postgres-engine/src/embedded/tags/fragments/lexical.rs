@@ -12,6 +12,7 @@ pub(in crate::embedded) use writes::Source;
 mod properties;
 #[path = "lexical/read.rs"]
 mod read;
+mod results;
 pub(in crate::embedded) use read::Read;
 
 #[derive(Clone, PartialEq, Eq, Hash)]
@@ -88,8 +89,8 @@ pub(in crate::embedded::tags) struct FragmentBindings {
     pub(super) opaque: FxHashSet<Key>,
     pub(super) sources: FxHashMap<Binding, Source>,
     pub(super) parameter_writes: FxHashMap<Binding, Vec<(String, Source)>>,
-    /// True only if every write is plain or settled by the export lookup.
-    pub(super) written: FxHashMap<Key, FxHashMap<String, bool>>,
+    pub(super) written: FxHashMap<Key, FxHashMap<String, evidence::FieldWrites>>,
+    pub(super) awaited: FxHashMap<(u32, u32), u32>,
     pub(super) keys: FxHashSet<Key>,
     pub(super) plain_writes: FxHashSet<Binding>,
     pub(super) scalar_helpers: FxHashSet<u32>,

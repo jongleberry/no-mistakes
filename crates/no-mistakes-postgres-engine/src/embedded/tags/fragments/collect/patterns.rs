@@ -89,13 +89,24 @@ impl Collector<'_> {
     }
 
     pub(super) fn initialize(&mut self, pattern: &BindingPattern<'_>, init: &Expression<'_>) {
-        if let BindingPattern::BindingIdentifier(ident) = pattern {
+        // Keep the awaited call's identity until the scope walk establishes
+        // whether it is a configured executor. Its SQL inputs are not row data.
+        let awaited = match unwrap_ts_wrappers(init) {
+            Expression::AwaitExpression(wait) => Some(unwrap_ts_wrappers(&wait.argument)),
+            _ => None,
+        };
+        let start = pattern.span().start;
+        if let Some(Expression::CallExpression(call)) = awaited {
+            self.bindings
+                .awaited
+                .insert((call.span.start, call.span.end), start);
+        } else if let BindingPattern::BindingIdentifier(ident) = pattern {
             self.binding(self.bindings.declaration(ident.span.start), init);
-        } else {
-            let source = Binding::Literal(pattern.span().start);
-            self.record((false, source.clone()), init);
-            self.project(pattern, source);
+            return;
         }
+        let source = Binding::Literal(start);
+        self.record((false, source.clone()), init);
+        self.project(pattern, source);
     }
 
     pub(super) fn assigned(&mut self, id: &oxc_ast::ast::IdentifierReference<'_>) {

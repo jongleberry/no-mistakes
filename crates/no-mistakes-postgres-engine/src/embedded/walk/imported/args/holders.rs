@@ -106,14 +106,13 @@ pub(super) fn member(
     expression: &Expression<'_>,
     member: &oxc_ast::ast::StaticMemberExpression<'_>,
 ) -> Option<SiteArg> {
-    // A call can replace even a known scalar, through any alias of the root.
     let read = crate::embedded::tags::fragments::Read::of(expression);
     if let Some(read) = &read {
         let root = read.root.name.as_str();
+        let tags = visitor.functions.imported_sql_tags();
         let write = visitor.fragment_written(read);
         if write.is_some()
-            || (visitor.functions.imported_sql_tags().writes_fragments()
-                && visitor.call_may_write(root, read.root.span.start))
+            || (tags.writes_fragments() && visitor.call_may_write(root, read.root.span.start))
         {
             if super::capture_guard::has_fragment_holder(visitor, root) {
                 return None;
@@ -124,6 +123,9 @@ pub(super) fn member(
                     _ => None,
                 };
             }
+        }
+        if tags.query_data(read, &visitor.query_results) {
+            return Some(SiteArg::Scalar);
         }
     }
     match super::value(visitor, &member.object, false) {

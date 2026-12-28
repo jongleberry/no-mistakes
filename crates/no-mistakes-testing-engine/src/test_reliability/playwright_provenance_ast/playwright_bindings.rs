@@ -9,14 +9,14 @@ use rustc_hash::FxHashSet;
 
 const MAX_VALUE_DEPTH: usize = 8;
 
-pub(super) enum ValueTrace {
+pub enum ValueTrace {
     Resolved(FixtureInitializer),
     Unresolved(&'static str, Vec<ImportRef>),
     None,
 }
 
 impl ValueTrace {
-    pub(super) fn unresolved(reason: &'static str, candidates: Vec<ImportRef>) -> Self {
+    pub fn unresolved(reason: &'static str, candidates: Vec<ImportRef>) -> Self {
         if candidates.is_empty() {
             Self::None
         } else {
@@ -26,11 +26,11 @@ impl ValueTrace {
 }
 
 impl Bindings<'_, '_> {
-    pub(super) fn playwright_value_origin(&self, value: &Expression<'_>) -> ValueTrace {
+    pub fn playwright_value_origin(&self, value: &Expression<'_>) -> ValueTrace {
         self.playwright_value_origin_depth(value, 0)
     }
 
-    pub(super) fn playwright_value_origin_depth(
+    pub fn playwright_value_origin_depth(
         &self,
         value: &Expression<'_>,
         depth: usize,
@@ -114,7 +114,7 @@ impl Bindings<'_, '_> {
         }
     }
 
-    pub(super) fn local_callee_summary(
+    pub fn local_callee_summary(
         &self,
         callee: &Expression<'_>,
         depth: usize,
@@ -130,7 +130,7 @@ impl Bindings<'_, '_> {
         self.wrapper_summary(symbol, depth, visited)
     }
 
-    pub(super) fn callee_import_origin(&self, callee: &Expression<'_>) -> Option<ImportRef> {
+    pub fn callee_import_origin(&self, callee: &Expression<'_>) -> Option<ImportRef> {
         match callee {
             Expression::Identifier(id) => self.import_origin(self.symbol(id)?, None),
             expr => {

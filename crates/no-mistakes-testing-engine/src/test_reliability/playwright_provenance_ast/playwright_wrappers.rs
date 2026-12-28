@@ -20,7 +20,7 @@ struct ParamSearch<'a> {
 }
 
 impl<'ast> Bindings<'_, 'ast> {
-    pub(super) fn wrapper_summary(
+    pub fn wrapper_summary(
         &self,
         symbol: SymbolId,
         depth: usize,
@@ -171,7 +171,7 @@ impl<'ast> Bindings<'_, 'ast> {
     }
 }
 
-pub(super) fn extend_unique(target: &mut Vec<WrapperCall>, extra: Vec<WrapperCall>) {
+pub fn extend_unique(target: &mut Vec<WrapperCall>, extra: Vec<WrapperCall>) {
     for item in extra {
         if !target.contains(&item) {
             target.push(item);

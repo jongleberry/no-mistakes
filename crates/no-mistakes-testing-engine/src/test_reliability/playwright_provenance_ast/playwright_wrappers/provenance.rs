@@ -17,16 +17,13 @@ use oxc_semantic::SymbolId;
 use oxc_span::{GetSpan, Span};
 
 impl Bindings<'_, '_> {
-    pub(in crate::test_reliability::ast) fn non_const_or_destructured_trace(
-        &self,
-        symbol: SymbolId,
-    ) -> ValueTrace {
+    pub fn non_const_or_destructured_trace(&self, symbol: SymbolId) -> ValueTrace {
         let mut finder = ProvenanceFinder::new(self);
         finder.visit_symbol(symbol);
         finder.finish("non-constant or destructured fixture binding")
     }
 
-    pub(in crate::test_reliability::ast) fn unresolved_if_provenance(
+    pub fn unresolved_if_provenance(
         &self,
         expr: &Expression<'_>,
         reason: &'static str,
@@ -36,7 +33,7 @@ impl Bindings<'_, '_> {
         finder.finish(reason)
     }
 
-    pub(super) fn unresolved_if_body_provenance(
+    pub fn unresolved_if_body_provenance(
         &self,
         body: &FunctionBody<'_>,
         reason: &'static str,
@@ -46,7 +43,7 @@ impl Bindings<'_, '_> {
         finder.finish(reason)
     }
 
-    pub(super) fn unresolved_if_call_provenance(
+    pub fn unresolved_if_call_provenance(
         &self,
         call: &CallExpression<'_>,
         reason: &'static str,

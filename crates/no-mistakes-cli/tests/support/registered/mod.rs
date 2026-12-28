@@ -1,4 +1,5 @@
 mod checkout_credentials;
+mod chunk_mapper_reliability;
 mod container_image_policy;
 mod correspondence_baseline;
 #[cfg(unix)]
@@ -25,6 +26,7 @@ mod rust_live_scan;
 mod rust_live_scan_unit;
 mod selected_files;
 mod sourced;
+mod sql_importer_evidence;
 mod test_email_domain_policy;
 mod test_fixture_size_cap;
 mod test_no_dependency_pins;

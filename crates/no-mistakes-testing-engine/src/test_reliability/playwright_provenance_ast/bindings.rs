@@ -1,4 +1,4 @@
-use super::super::playwright_provenance::ImportRef;
+use crate::test_reliability::playwright_provenance::ImportRef;
 use no_mistakes_ts_facts::ast::{js_literal, module_export_name};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
@@ -10,19 +10,20 @@ use rustc_hash::FxHashMap;
 use std::borrow::Cow;
 
 mod registrations;
+pub use registrations::bound_name;
 
-pub(super) use crate::test_module::Runner;
+pub use crate::test_module::Runner;
 
-pub(super) struct Bindings<'scope, 'ast> {
-    pub(super) program: &'ast Program<'ast>,
-    pub(super) semantic: &'scope Semantic<'ast>,
+pub struct Bindings<'scope, 'ast> {
+    pub program: &'ast Program<'ast>,
+    pub semantic: &'scope Semantic<'ast>,
     imports: FxHashMap<SymbolId, (Runner, Option<Cow<'ast, str>>)>,
     other_imports: FxHashMap<SymbolId, ImportRef>,
     vitest_globals: bool,
 }
 
 impl<'scope, 'ast> Bindings<'scope, 'ast> {
-    pub(super) fn new(
+    pub fn new(
         program: &'ast Program<'ast>,
         semantic: &'scope Semantic<'ast>,
         vitest_globals: bool,
@@ -88,14 +89,14 @@ impl<'scope, 'ast> Bindings<'scope, 'ast> {
         }
     }
 
-    pub(super) fn symbol(&self, identifier: &IdentifierReference<'_>) -> Option<SymbolId> {
+    pub fn symbol(&self, identifier: &IdentifierReference<'_>) -> Option<SymbolId> {
         self.semantic
             .scoping()
             .get_reference(identifier.reference_id.get()?)
             .symbol_id()
     }
 
-    pub(super) fn constant_initializer(
+    pub fn constant_initializer(
         &self,
         identifier: &IdentifierReference<'_>,
     ) -> Option<&'ast Expression<'ast>> {
@@ -123,7 +124,7 @@ impl<'scope, 'ast> Bindings<'scope, 'ast> {
         (declaration.span.end <= identifier.span.start).then_some(declaration)
     }
 
-    pub(super) fn any_var_initializer(&self, symbol: SymbolId) -> Option<&'ast Expression<'ast>> {
+    pub fn any_var_initializer(&self, symbol: SymbolId) -> Option<&'ast Expression<'ast>> {
         self.semantic
             .nodes()
             .kind(self.semantic.scoping().symbol_declaration(symbol))
@@ -132,18 +133,18 @@ impl<'scope, 'ast> Bindings<'scope, 'ast> {
             .as_ref()
     }
 
-    pub(super) fn other_imports(&self) -> &FxHashMap<SymbolId, ImportRef> {
+    pub fn other_imports(&self) -> &FxHashMap<SymbolId, ImportRef> {
         &self.other_imports
     }
 
-    pub(super) fn is_namespace_import(&self, symbol: SymbolId) -> bool {
+    pub fn is_namespace_import(&self, symbol: SymbolId) -> bool {
         self.other_imports
             .get(&symbol)
             .is_some_and(|origin| origin.name.as_ref() == "*")
             || matches!(self.imports.get(&symbol), Some((Runner::Playwright, None)))
     }
 
-    pub(super) fn import_origin(
+    pub fn import_origin(
         &self,
         symbol: SymbolId,
         namespace_member: Option<&str>,
@@ -165,10 +166,7 @@ impl<'scope, 'ast> Bindings<'scope, 'ast> {
         }
     }
 
-    pub(super) fn call<'b>(
-        &'b self,
-        expression: &'b Expression<'_>,
-    ) -> Option<(Runner, Vec<&'b str>)> {
+    pub fn call<'b>(&'b self, expression: &'b Expression<'_>) -> Option<(Runner, Vec<&'b str>)> {
         let mut chain = Vec::new();
         let mut node = unwrap_ts_wrappers(expression);
         while let Some(member) = node.as_member_expression() {

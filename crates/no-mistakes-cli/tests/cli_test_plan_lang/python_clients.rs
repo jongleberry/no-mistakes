@@ -166,3 +166,119 @@ fn python_route_decorators_are_not_client_calls() {
         .iter()
         .all(|warning| warning["type"] != "python-http-unresolved"));
 }
+
+#[test]
+fn python_request_values_follow_reaching_assignments() {
+    let root = fixture("python-request-values");
+    let report = plan(&root, DEFAULT, "app/routes.py", &[]);
+    assert_eq!(report["fallback_triggered"], false);
+    assert_eq!(
+        selected(&report),
+        [
+            "app/test_append.py",
+            "app/test_branch.py",
+            "app/test_choice.py",
+            "app/test_constant.py",
+            "app/test_control.py",
+            "app/test_format.py",
+            "app/test_formatted.py",
+            "app/test_inline.py",
+            "app/test_literal.py",
+            "app/test_map.py",
+            "app/test_missing.py",
+            "app/test_partial.py",
+            "app/test_percent.py",
+            "app/test_plain.py",
+            "app/test_plus.py",
+            "app/test_prefix.py",
+            "app/test_relative.py",
+            "app/test_stored_map.py",
+        ]
+    );
+    let gaps: Vec<_> = report["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|w| w["type"] == "python-http-unresolved")
+        .map(|w| w["file"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        gaps,
+        [
+            "app/test_fixture.py",
+            "app/test_loop.py",
+            "app/test_missing.py",
+            "app/test_opaque.py",
+            "app/test_parameter.py",
+            "app/test_partial.py",
+            "app/test_prefix.py",
+            "app/test_prefix_f.py",
+            "app/test_setup.py",
+            "app/test_unknown.py",
+        ]
+    );
+    let edges = query(&root, DEFAULT, &["server", "edges", "--format", "json"]);
+    let links: Vec<Value> = serde_json::from_str(&edges).unwrap();
+    let routes: Vec<_> = links
+        .iter()
+        .filter(|e| e["kind"] == "client-call" && e["from"] == "app/test_branch.py")
+        .map(|e| e["to"].as_str().unwrap())
+        .collect();
+    assert_eq!(routes, ["/health", "/users/<str:id>/edit"]);
+}
+
+#[test]
+fn python_request_flow_keeps_clients_and_reaching_urls() {
+    let root = fixture("python-request-flow");
+    let expected = [
+        "app/test_async_for.py",
+        "app/test_class.py",
+        "app/test_comprehension.py",
+        "app/test_delete.py",
+        "app/test_else.py",
+        "app/test_factory.py",
+        "app/test_finally.py",
+        "app/test_for.py",
+        "app/test_handler.py",
+        "app/test_inline.py",
+        "app/test_match.py",
+        "app/test_match_partial.py",
+        "app/test_module.py",
+        "app/test_nested.py",
+        "app/test_reconnect.py",
+        "app/test_star.py",
+        "app/test_suppressed.py",
+        "app/test_try.py",
+        "app/test_tuple.py",
+        "app/test_while.py",
+        "app/test_with.py",
+    ];
+    for route in ["app/control.py", "app/routes.py"] {
+        let report = plan(&root, DEFAULT, route, &[]);
+        assert_eq!(report["fallback_triggered"], false);
+        assert_eq!(selected(&report), expected, "{route}");
+        assert!(
+            report["warnings"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|warning| warning["type"] != "python-http-unresolved"),
+            "{report}"
+        );
+    }
+    let other = plan(&root, DEFAULT, "app/other.py", &[]);
+    assert_eq!(
+        selected(&other),
+        [
+            "app/test_else.py",
+            "app/test_finally.py",
+            "app/test_handler.py",
+            "app/test_inline.py",
+            "app/test_match.py",
+            "app/test_match_partial.py",
+            "app/test_star.py",
+            "app/test_suppressed.py",
+            "app/test_try.py",
+        ]
+    );
+}

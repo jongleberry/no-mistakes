@@ -42,6 +42,7 @@ pub(super) struct Names {
     newlines: Vec<usize>,
     prefixes: BTreeSet<String>,
     relative: BTreeSet<String>,
+    pub(super) relative_modules: BTreeMap<u32, String>,
 }
 
 impl Names {

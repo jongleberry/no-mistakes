@@ -81,7 +81,7 @@ pub(crate) fn collect_python_facts(
         if let Some(tree) = tree.as_deref() {
             let calls;
             (file.runtime_files, file.runtime_links, calls) =
-                reads::extract(path, tree, sources.inventory());
+                reads::extract(path, tree, scope.as_ref(), sources.inventory());
             clients.insert(path.to_owned(), calls.with_lines(source));
         }
         if let Some(scope) = scope {

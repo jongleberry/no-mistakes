@@ -7,7 +7,6 @@ struct Call {
     value: formats::Value,
     base: Option<String>,
     line: usize,
-    widen: bool,
 }
 
 impl Reads<'_, '_> {
@@ -78,30 +77,31 @@ pub(in super::super) fn project(
             clients.get(path)?.constants.get(field).cloned()
         };
         for call in &client.calls {
-            let raw = call.value.render(&lookup);
-            if call.base.is_none() && !urls::looks_like_url(&raw) {
-                continue;
-            }
-            let base = call.base.as_deref();
-            let result = if call.widen {
-                urls::candidates(&raw, base)
-            } else {
-                local_path(&raw, base)
-            };
-            match result {
-                Ok(Some(path)) => {
-                    facts
-                        .python_clients
-                        .entry(file.clone())
-                        .or_default()
-                        .push(path);
-                    if urls::unknown_origin(&raw) {
+            for (raw, widen) in call.value.render(&client.values, &lookup) {
+                if call.base.is_none() && !urls::looks_like_url(&raw) {
+                    continue;
+                }
+                let base = call.base.as_deref();
+                let result = if widen {
+                    urls::candidates(&raw, base)
+                } else {
+                    local_path(&raw, base)
+                };
+                match result {
+                    Ok(Some(path)) => {
+                        facts
+                            .python_clients
+                            .entry(file.clone())
+                            .or_default()
+                            .push(path);
+                        if urls::unknown_origin(&raw) {
+                            gaps.insert((file.clone(), call.line));
+                        }
+                    }
+                    Ok(None) => {}
+                    Err(()) => {
                         gaps.insert((file.clone(), call.line));
                     }
-                }
-                Ok(None) => {}
-                Err(()) => {
-                    gaps.insert((file.clone(), call.line));
                 }
             }
         }

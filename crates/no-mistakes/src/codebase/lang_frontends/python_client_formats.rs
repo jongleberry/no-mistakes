@@ -8,21 +8,14 @@ pub(super) const TEXT: &str = "<url text>";
 
 pub(super) enum Value {
     Text(String),
+    Stored(usize),
+    Either(Box<Self>, Box<Self>),
     Imported(String),
     Join(Box<Self>, Box<Self>),
     Format(Box<Self>, bool),
 }
 
-impl Value {
-    pub(super) fn render(&self, lookup: &impl Fn(&str) -> Option<String>) -> String {
-        match self {
-            Self::Text(text) => text.clone(),
-            Self::Imported(name) => lookup(name).unwrap_or_else(|| "\0".into()),
-            Self::Join(left, right) => left.render(lookup) + &right.render(lookup),
-            Self::Format(value, percent) => fields(&value.render(lookup), *percent),
-        }
-    }
-}
+include!("python_client_values.rs");
 
 // Match replacement fields on decoded Ruff literals. Escaped delimiters are
 // literal text. An unsupported format must never become a literal route.
@@ -61,7 +54,7 @@ impl Reads<'_, '_> {
                             .clone();
                     }
                 }
-                if base.starts_with(TEXT) {
+                if is_value(&base) {
                     return None;
                 }
                 let name = format!("{base}.{}", attr.attr);
@@ -71,22 +64,20 @@ impl Reads<'_, '_> {
         }
     }
 
-    fn operand(&self, expr: &Expr) -> Value {
+    pub(super) fn operand(&self, expr: &Expr) -> Value {
         self.computed(expr).unwrap_or_else(|| match expr {
             Expr::StringLiteral(s) => Value::Text(s.value.to_str().into()),
             Expr::FString(f) => Value::Text(template(&f.value)),
-            _ => match self.reference(expr) {
-                Some(name) => match name.strip_prefix(TEXT) {
-                    Some(text) => Value::Text(text.into()),
-                    None => Value::Imported(name),
-                },
-                None => Value::Text("\0".into()),
-            },
+            _ => Value::binding(self.reference(expr).as_deref()),
         })
     }
 
     pub(super) fn computed(&self, expr: &Expr) -> Option<Value> {
         match expr {
+            Expr::If(branch) => Some(Value::Either(
+                Box::new(self.operand(&branch.body)),
+                Box::new(self.operand(&branch.orelse)),
+            )),
             Expr::BinOp(b) if b.op == Operator::Add => Some(Value::Join(
                 Box::new(self.operand(&b.left)),
                 Box::new(self.operand(&b.right)),
@@ -98,7 +89,7 @@ impl Reads<'_, '_> {
                 let Expr::Attribute(attr) = call.func.as_ref() else {
                     return None;
                 };
-                (attr.attr.as_str() == "format")
+                matches!(attr.attr.as_str(), "format" | "format_map")
                     .then(|| Value::Format(Box::new(self.operand(&attr.value)), false))
             }
             _ => None,

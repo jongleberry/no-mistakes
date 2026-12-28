@@ -815,7 +815,12 @@ An unverified receiver, such as a fixture parameter or a name with conflicting
 client bindings, warns only for URL-like templates. A literal on that receiver
 and a mapping key such as `f"{name}_URL"` stay quiet.
 Python plans retain package fallback when only these additional calls reach
-tests. With `.format()`, percent formatting or `+`, unknown values can
+tests. A request through a local variable or module constant keeps the
+same path evidence as its inline expression. A later assignment replaces
+the previous value. At an if/else join, each known path contributes an
+edge and an unknown alternative adds a warning. Values changed in loops
+also warn. With `.format()`, `.format_map()`, percent formatting, `+` or
+`+=`, unknown values can
 span several segments. For example, `"/users/" + name + "/edit"` can reach
 both `/users/current/edit` and a parameterized edit route. Literal templates
 can come from a module, class or resolved import. An unknown base before a

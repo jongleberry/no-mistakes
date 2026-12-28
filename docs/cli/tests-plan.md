@@ -5,6 +5,12 @@
 The plan identifies tests relevant to a change. It records selection reasons and
 fallback decisions so reviewers can judge the scope of the proposed run.
 
+In a Python plan, assigning a request URL to a variable preserves the
+HTTP reason for selecting a test. For example, `url = "/health"` followed
+by `requests.get(url)` can select the test when the health route changes.
+A branch can supply more than one path. When the destination remains
+unknown, `python-http-unresolved` identifies the call for review.
+
 A custom Vitest runner can fail a file after its assertions pass. A change to
 the runner or a module it imports selects the tests in projects that use it.
 Custom environments and snapshot environments work the same way because

@@ -25,9 +25,11 @@ pub(super) struct SuppressionAccounting {
 
 impl SuppressionAccounting {
     pub(super) fn into_public(self, requested: bool) -> (Vec<SuppressedFinding>, Origins) {
-        requested
-            .then_some((self.suppressed, self.origins))
-            .unwrap_or_default()
+        if requested {
+            (self.suppressed, self.origins)
+        } else {
+            Default::default()
+        }
     }
 }
 

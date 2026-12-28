@@ -30,7 +30,7 @@ pub(super) fn literals(value: &Expression<'_>, key: &str, ctx: &Ctx<'_, '_>) -> 
                 for property in object.properties.iter().rev() {
                     match property {
                         ObjectPropertyKind::SpreadProperty(spread) => {
-                            pending.push(&spread.argument)
+                            pending.push(&spread.argument);
                         }
                         ObjectPropertyKind::ObjectProperty(prop)
                             if shared::property_key_name(&prop.key).as_deref() == Some(key) =>

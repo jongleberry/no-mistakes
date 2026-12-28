@@ -158,6 +158,10 @@ argument, so `await` and `yield` retain their surrounding function context:
 ## Suppression
 
 ```ts
+import { read } from "@example/db";
+
+const TABLES = { orders: "orders", accounts: "accounts" };
+
 // no-mistakes-disable-next-line postgres-no-nonliteral-sql-registry-key -- reviewed registry
 read(`SELECT ${TABLES[kind]}`);
 ```

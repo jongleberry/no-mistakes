@@ -2,7 +2,8 @@ impl DepGraph {
     /// Select call-site owners from roots already returned by `expand_call_roots`.
     /// Unlike trace queries, policies need the union of reachable sources, with
     /// each source strictly before the final permitted call hop.
-    pub(crate) fn call_source_nodes(
+    #[doc(hidden)]
+    pub fn call_source_nodes(
         &self,
         roots: &[NodeId],
         traversal: CallTraversal,

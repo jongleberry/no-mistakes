@@ -9,6 +9,8 @@ fn fixture() -> PathBuf {
 
 fn import(specifier: &str) -> ast::DynamicImport {
     ast::DynamicImport {
+        offset: 0,
+        deferred: false,
         specifier: Some(specifier.to_owned()),
         line: 1,
     }

@@ -121,7 +121,8 @@ pub(crate) fn is_under_skipped_dir_within_preserved(
         .matches(preserved_root, path, true)
 }
 
-pub(crate) fn is_under_skipped_dir(root: &Path, path: &Path, extra_skip: &HashSet<&str>) -> bool {
+#[doc(hidden)]
+pub fn is_under_skipped_dir(root: &Path, path: &Path, extra_skip: &HashSet<&str>) -> bool {
     let Ok(rel) = path.strip_prefix(root) else {
         return false;
     };

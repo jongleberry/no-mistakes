@@ -1,0 +1,3 @@
+services:
+  shared: { abstract: true, class: App\Mailer }
+  sibling: { class: App\Order }

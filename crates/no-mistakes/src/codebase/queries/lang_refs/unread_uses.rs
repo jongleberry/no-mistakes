@@ -79,10 +79,36 @@ impl<'a> UnreadUses<'a> {
         found.map(|(file, _, message)| (file.as_path(), message.as_str()))
     }
 
+    fn operational_gaps(&self) -> QueryDiagnostics {
+        use crate::codebase::lang_frontends::source_text::{SourceLanguage, SERVICE_ANALYSIS};
+        let view = self.view;
+        let mut errors = view
+            .sources
+            .unread_sources(|_, lang| lang == SourceLanguage::Php);
+        let mut entries: Vec<_> = view
+            .unread_files()
+            .into_iter()
+            .map(|file| {
+                let message = errors
+                    .remove(&file)
+                    .filter(|msg| msg.starts_with(SERVICE_ANALYSIS))
+                    .unwrap_or_else(|| "Configured language file could not be read".into());
+                (
+                    super::load::rel(&file, &view.root),
+                    Reason::OperationalError,
+                    message,
+                )
+            })
+            .collect();
+        entries.sort_by(|a, b| a.0.cmp(&b.0));
+        entries.dedup_by(|a, b| a.0 == b.0);
+        QueryDiagnostics::from_entries(entries)
+    }
+
     /// Together with the files that could not be read at all.
     pub(super) fn diagnostics(&self) -> QueryDiagnostics {
         let view = self.view;
-        let mut gaps = QueryDiagnostics::operational_gaps(&view.root, &view.unread_files());
+        let mut gaps = self.operational_gaps();
         for (file, gap) in view.build_target_gaps() {
             let reason = match gap {
                 BuildTargetGap::ParseError => Reason::ParseError,

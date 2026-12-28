@@ -235,6 +235,8 @@ loop body, or a reassigned binding, is still unbounded.
 ## Suppression
 
 ```ts
+import { query } from "@example/db";
+
 // no-mistakes-disable-next-line postgres-no-unbounded-query-fanout -- bounded upstream list is enforced by the API contract
 await Promise.all(ids.map((id) => query(sql, [id])));
 ```

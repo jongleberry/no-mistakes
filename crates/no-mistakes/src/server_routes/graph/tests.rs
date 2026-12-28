@@ -171,6 +171,9 @@ fn hono_use_namespace_builders_and_reassigned_exports() {
                 (37, "all", "/*"),
                 (38, "all", "/fixed"),
                 (39, "all", "/*"),
+                (45, "all", "/*"),
+                (46, "all", "/*"),
+                (47, "all", "/*"),
             ]
         );
         let warnings: Vec<_> = report

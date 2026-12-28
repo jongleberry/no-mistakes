@@ -5,11 +5,14 @@ use std::path::Path;
 pub(crate) mod analysis;
 mod calls;
 mod checks;
-pub(crate) mod config;
+#[doc(hidden)]
+pub mod config;
 mod enforce;
-pub(crate) mod project_config;
+#[doc(hidden)]
+pub mod project_config;
 mod resolve;
-pub(crate) mod runner_config;
+#[doc(hidden)]
+pub mod runner_config;
 mod standalone;
 pub(crate) mod test_config;
 pub(crate) use test_config::playwright::graph_project_options;
@@ -23,7 +26,8 @@ mod tests_errors;
 mod tests_resolution;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests_review;
-pub(crate) mod types;
+#[doc(hidden)]
+pub mod types;
 pub(crate) use test_config::vitest::is_vitest_project_array_path;
 pub(crate) use test_config::vitest::setup_resolution::resolve_setup_dependencies;
 

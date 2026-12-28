@@ -47,8 +47,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # Let checkout retry a stalled HTTP fetch before the step times out.
-  GIT_HTTP_LOW_SPEED_LIMIT: "1"
+  # Let checkout retry a stalled or crawling HTTP fetch before the step times out.
+  GIT_HTTP_LOW_SPEED_LIMIT: "300000"
   GIT_HTTP_LOW_SPEED_TIME: "20"
   CARGO_TERM_COLOR: always
   RUSTFLAGS: "-D warnings"
@@ -58,6 +58,9 @@ env:
 jobs:
   rust-tests-build:
     name: Build Rust tests (lib, full workspace)
+    outputs: &backstop-bundle
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -130,6 +133,7 @@ jobs:
         timeout-minutes: 25
         run: node .github/scripts/rust-merge-queue-shards.mts archive target/merge-queue-bundle
       - name: Upload backstop Rust tests
+        id: upload
         timeout-minutes: 5
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -146,6 +150,7 @@ jobs:
 
   rust-tests-build-integration:
     name: Build Rust tests (integration, full workspace)
+    outputs: *backstop-bundle
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -158,6 +163,10 @@ jobs:
   rust-tests:
     name: Rust tests (lib, full workspace, ${{ matrix.shard }}/4)
     needs: rust-tests-build
+    # The bundle download reads the artifact through the Actions API.
+    permissions:
+      contents: read
+      actions: read
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -182,10 +191,11 @@ jobs:
           tool: cargo-nextest@0.9.151
       - name: Download backstop Rust tests
         timeout-minutes: 5
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: rust-backstop-build-lib
-          path: target/merge-queue-bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ needs.rust-tests-build.outputs.artifact-id }}
+          ARTIFACT_DIGEST: ${{ needs.rust-tests-build.outputs.artifact-digest }}
+        run: python3 .github/scripts/download-rust-test-bundle.py
       - name: Start isolated PostgreSQL for catalog fixtures
         timeout-minutes: 5
         uses: ./.github/actions/start-test-postgres
@@ -203,6 +213,10 @@ jobs:
   rust-tests-integration:
     name: Rust tests (integration, full workspace, ${{ matrix.shard }}/5)
     needs: rust-tests-build-integration
+    # The bundle download reads the artifact through the Actions API.
+    permissions:
+      contents: read
+      actions: read
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -227,10 +241,11 @@ jobs:
           tool: cargo-nextest@0.9.151
       - name: Download backstop Rust tests
         timeout-minutes: 5
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: rust-backstop-build-integration
-          path: target/merge-queue-bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ needs.rust-tests-build-integration.outputs.artifact-id }}
+          ARTIFACT_DIGEST: ${{ needs.rust-tests-build-integration.outputs.artifact-digest }}
+        run: python3 .github/scripts/download-rust-test-bundle.py
       - name: Start isolated PostgreSQL for catalog fixtures
         timeout-minutes: 5
         uses: ./.github/actions/start-test-postgres

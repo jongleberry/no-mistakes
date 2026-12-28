@@ -1,5 +1,5 @@
 //! Scoped acquisition evaluation for native held-client flow.
-use super::super::model::{NativeLang, Site, SiteKind, StmtIr};
+use super::super::model::{BindingKind, NativeLang, Site, SiteKind, StmtIr};
 use super::calls::record_pool_conflict;
 use super::control::{eval_block, finish_scope, FlowOut, Throws};
 use super::exits::{merge_opt_state, release_scoped};
@@ -9,7 +9,7 @@ use super::Direct;
 
 pub(super) fn eval_copy(binding: &str, source: &str, st: &mut State) {
     let pool = st.pools.get(source).cloned();
-    let non_pool = st.non_pools.contains(source);
+    let non_pool = st.non_pools.get(source).copied();
     let handle = st.handles.get(source).copied();
     let closed = st.closed_conns.get(source).cloned();
     let helper = st.helpers.get(source).cloned();
@@ -17,8 +17,8 @@ pub(super) fn eval_copy(binding: &str, source: &str, st: &mut State) {
     if let Some(p) = pool {
         st.pools.insert(binding.to_owned(), p);
     }
-    if non_pool {
-        st.non_pools.insert(binding.to_owned());
+    if let Some(result) = non_pool {
+        st.non_pools.insert(binding.to_owned(), result);
     }
     if let Some(h) = handle {
         st.handles.insert(binding.to_owned(), h);
@@ -76,7 +76,8 @@ pub(super) fn eval_create_closed(binding: &str, pool: &str, st: &mut State) -> u
     let id = st.reserve_checkout();
     st.closed_conns
         .insert(binding.to_owned(), (pool.to_owned(), id));
-    st.non_pools.insert(binding.to_owned());
+    st.non_pools
+        .insert(binding.to_owned(), BindingKind::NonPool);
     id
 }
 
@@ -164,4 +165,25 @@ pub(super) fn eval_scoped_acquire(
         merge_opt_state(acc, raised);
     }
     finish_scope(out, *propagates_return, st)
+}
+
+/// A local Begin can return a pool without checking out a connection itself.
+pub(super) fn bind_non_pool_call(st: &mut State, receiver: &str, binding: &str) {
+    let result = st
+        .non_pools
+        .get(receiver)
+        .copied()
+        .unwrap_or(BindingKind::NonPool);
+    st.clear_binding(binding);
+    match result {
+        BindingKind::Pool => {
+            let target = st.alloc_pool(true);
+            st.pools.insert(binding.to_owned(), target);
+        }
+        BindingKind::NonPool => {
+            st.non_pools
+                .insert(binding.to_owned(), BindingKind::NonPool);
+        }
+        BindingKind::Unknown => {}
+    }
 }

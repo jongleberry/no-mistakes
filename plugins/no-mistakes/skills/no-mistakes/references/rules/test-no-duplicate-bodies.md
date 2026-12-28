@@ -13,6 +13,13 @@ rules:
 
 Named `bun:test` imports and default or named `node:test` imports are recognized.
 
+## Bun
+
+Bun tests registered with `test.if`, `test.skipIf`, `test.todoIf`,
+`test.concurrent` or `test.serial` can repeat the same body as a plain test.
+The check skips parameterized `test.each` cases because the rows supply
+different inputs to one body.
+
 ## Options and defaults
 
 Set the required rule-level `include` to the JavaScript, TypeScript, Rust
@@ -45,6 +52,13 @@ Pytest collects a marked helper or eligible class under a test name. In
 after `del test_a`. Runtime choices, calls taking several functions and
 unknown wrappers assigned to another test name produce an analysis gap.
 This includes tests passed by keyword or in a conditional expression.
+
+A helper keeps its parametrization when it becomes a test. For example,
+after `helper = pytest.mark.parametrize("n", [1])(helper)`, the rule excludes
+`test_case = pytest.mark.slow(helper)` from duplicate comparisons.
+A call such as `test_case = choose(first, second)` with local functions or
+a mark applied to an imported function leaves the test body uncertain.
+The rule reports a gap if that binding survives collection.
 Apply the mark directly to the
 definition or use one unconditional assignment. Use `unanalyzable` to
 control how the rule reports unresolved assignments.

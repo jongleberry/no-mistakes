@@ -10,6 +10,8 @@ use std::path::{Path, PathBuf};
 use std::string::FromUtf8Error;
 use std::sync::{Arc, OnceLock};
 
+pub(crate) const SERVICE_ANALYSIS: &str = "Symfony services not analyzed: ";
+
 /// The frontend that needed a file. `Queue` is a file matched by queue globs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub(crate) enum SourceLanguage {
@@ -27,7 +29,8 @@ pub(crate) enum SourceLanguage {
 
 /// Read a file, replacing undecodable bytes only where the language's own
 /// compiler or runtime accepts them.
-pub(crate) fn read_frontend_source(path: &Path, sources: &SourceStore) -> SourceReadOutcome {
+#[doc(hidden)]
+pub fn read_frontend_source(path: &Path, sources: &SourceStore) -> SourceReadOutcome {
     // The graph decodes C# this way, and queue checks must accept the same files.
     if path.extension().is_some_and(|extension| extension == "cs") {
         return SourceStore::read_any_encoding(Some(sources), path);

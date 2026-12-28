@@ -44,8 +44,13 @@ no offset, transformed UUID predicates, statement and shape policies, required p
 statement facts used for SQL files and TypeScript and JavaScript executors.
 `postgres-lock-written-rows-only` and `postgres-require-query-annotation` also
 prove awaited Rust SQLx execution on a pool, a connection, or a borrowed
-transaction, including a same-file helper whose caller awaits execution through
-`persistent` or directly polls a `fetch` stream with `next` or `try_next`. A builder that is never awaited, a pool call inside a transaction scope, dynamic
+transaction. This includes a same-file helper whose caller awaits execution
+or directly polls a `fetch` stream with `next` or `try_next`. Calls to
+`persistent`, `map` and `try_map` preserve the query and its binds.
+SQLx functions can read a unique immutable local initialized with one string
+literal in the same function or closure. Out-of-scope, shadowed, branch-assigned
+or potentially macro-bound names stay unresolved.
+A builder that is never awaited, a pool call inside a transaction scope, dynamic
 SQL, a shadowed executor, a missing leading comment, another driver, and
 catalog replay stay unproven. So do a transaction binding that differs across
 `if` branches, a write after a path that can return early, a write inside an
@@ -1374,6 +1379,34 @@ non-edges. A call that sets both
 non-edge. Missing `tests.php.framework` still enables neither Laravel nor
 Symfony extractors.
 
+Symfony can register a service without importing its class in PHP. To include
+those dependencies in the graph, each configured app contributes its
+`config/services.yaml` and `config/services_test.yaml` (also `.yml`) and the
+YAML files they import by relative path. These are the base and test
+containers. Unrelated YAML files do not register classes. Registrations in
+`when@test` count alongside base registrations so an override cannot hide a
+test dependency.
+
+A service file depends on classes named by `class:`, class-name IDs and
+PSR-4 directories after exclusions. A child can inherit its class through
+a chain of parents, including abstract templates in imported files.
+Each app resolves that chain against its own YAML imports, even when a
+template lives under another app root. A child with an explicit class
+still selects that class's tests when its parent is missing. The plan
+warns about the gap. If several definitions match a parent, the warning
+also covers the ancestors of every candidate, so a traced sibling cannot
+prevent fallback for a changed ancestor.
+Changing any file in that chain selects tests for the effective child
+class, even when the child overrides its parent. Changing one PHP class
+exposes the service files as dependents without selecting tests for sibling
+services. If a definition or import cannot be analyzed, the plan keeps the
+tests it found. This includes unresolved parents, unreadable classes, stacks
+and inline services.
+A declaration in another app cannot rule out a missing local implementation
+when the registering app has unreadable PHP and no matching local class.
+The changed service file and any changed YAML importers remain unaccounted for,
+so the configured fallback can select the remaining tests.
+
 ## Java, Spring
 
 Java support is a language frontend for configured `tests.java.packages`.
@@ -1967,6 +2000,12 @@ propagation or incomplete reports for dynamic projects. Unreadable or malformed
 selected sources produce incomplete evidence. Application include/exclude filters
 and source suppressions apply to declaration diagnostics. Config is never executed
 and the rule does not discover repository files.
+
+For Bun, [dynamic import checks](rules/test-no-unmocked-dynamic-imports.md)
+recognize `mock.module`, hoisted `vi.mock` and test preloads.
+[Retry checks](rules/test-no-retries.md) cover test options, while
+[duplicate body checks](rules/test-no-duplicate-bodies.md) exclude
+parameterized cases. Neither rule needs a Vitest import.
 
 Opt-in [`test-no-retries`](rules/test-no-retries.md) checks literal TypeScript
 and JavaScript retry settings for Bun, Vitest, Playwright, and Jest,

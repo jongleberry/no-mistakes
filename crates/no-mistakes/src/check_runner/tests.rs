@@ -4,7 +4,7 @@ use crate::check_parallel::DomainResults;
 use domain_tasks::{
     err_codebase, err_filesystem_rules, err_integration, err_queues, err_react, err_rules,
 };
-use no_mistakes::codebase::rules::{RuleFinding, RUST_MAX_LINES_PER_FILE, RUST_NO_INLINE_TESTS};
+use no_mistakes::codebase::rules::RuleFinding;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
@@ -136,31 +136,6 @@ fn disabled_filesystem_check_returns_no_findings_without_dispatching_rules() {
     .unwrap();
 
     assert!(task.findings.is_empty());
-}
-
-#[test]
-fn run_all_keeps_filesystem_files_when_fact_collection_is_needed() {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/check-runner/facts-and-filesystem/fixture");
-    let config = root.join(".no-mistakes.yml");
-
-    let results = run_all(root, Some(config), None).unwrap();
-
-    assert!(!results.rules.is_empty());
-    assert!(results
-        .rules
-        .iter()
-        .any(|finding| finding.rule == RUST_MAX_LINES_PER_FILE));
-    assert_eq!(results.rules.len(), 2);
-    let mut rule_ids = vec![
-        results.rules[0].rule.as_str(),
-        results.rules[1].rule.as_str(),
-    ];
-    rule_ids.sort_unstable();
-    assert_eq!(
-        rule_ids,
-        vec![RUST_MAX_LINES_PER_FILE, RUST_NO_INLINE_TESTS]
-    );
 }
 
 #[cfg(feature = "test-instrumentation")]
@@ -379,20 +354,6 @@ fn run_all_skips_discovery_for_forbidden_deps_only() {
             .any(|f| f.rule == no_mistakes::codebase::rules::FORBIDDEN_DEPENDENCIES),
         "expected forbidden-dependencies finding via discovery-skip path"
     );
-}
-
-#[test]
-fn run_all_dynamic_import_graph_excludes_gitignored_targets() {
-    let dir = crate::test_support::materialize_gitignore_fixture("transitive-visibility");
-    let results = run_all(dir.path().to_path_buf(), None, None).unwrap();
-    let finding = results
-        .rules
-        .iter()
-        .find(|finding| finding.file == "tests/ignored-target.test.ts")
-        .expect("ignored dynamic import remains reportable as unresolved");
-
-    assert_eq!(finding.import.as_deref(), Some("../dynamic/ignored-target"));
-    assert_eq!(finding.target, None);
 }
 
 #[test]

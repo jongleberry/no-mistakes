@@ -3,6 +3,15 @@ use crate::query_annotation::Expr;
 use no_mistakes_ts_facts::extract::ImportedBindingKind;
 use std::path::{Path, PathBuf};
 
+// Only lowering creates this root. An ordinary member read on a saved
+// object still has to account for an unknown getter.
+fn destructured_result(mut object: &Expr) -> bool {
+    while let Expr::Member(parent, _) = object {
+        object = parent;
+    }
+    matches!(object, Expr::Name(local) if local == crate::query_annotation::statements::destructured::RESULT)
+}
+
 impl<F: Fn(&str, &Path) -> Option<PathBuf>> Evaluator<'_, F> {
     pub(super) fn member_expr(
         &mut self,
@@ -16,8 +25,37 @@ impl<F: Fn(&str, &Path) -> Option<PathBuf>> Evaluator<'_, F> {
         if let Some(value) = self.namespace_member(object, name, path, *env, depth, generic) {
             value
         } else {
-            let value = self.expr(object, path, env, depth, generic).exposed();
-            self.member(value, name, path)
+            let receiver = self.expr(object, path, env, depth, generic);
+            // A completed helper call followed by an own data read has no
+            // additional getter effect. Keep that proof for the next operand.
+            let projection = destructured_result(object);
+            let evaluated = projection || matches!(receiver, Value::Evaluated(_, true));
+            let receiver = receiver.exposed();
+            let own = evaluated
+                && self.files[path].facts.precise_records
+                && matches!(&receiver, Value::Record(_, keys) if keys.iter().any(|key| key == name));
+            if projection && !own {
+                // The call already applied its effects. Only an exact intrinsic
+                // length can replace the inert placeholder for a non-record.
+                let value = match receiver {
+                    Value::Array(_) if name == "length" => {
+                        match self.member(receiver, name, path) {
+                            number @ Value::Number(_) => number,
+                            _ => Value::Unknown,
+                        }
+                    }
+                    _ => Value::Unknown,
+                };
+                return Value::Evaluated(Box::new(value), true);
+            }
+            let value = self.member(receiver, name, path);
+            if own
+                && !matches!(&value, Value::Prefix(_, _, Some(id)) if self.invalidated_builders.contains(id))
+            {
+                Value::Evaluated(Box::new(value), true)
+            } else {
+                value
+            }
         }
     }
 

@@ -1,0 +1,7 @@
+version: 2
+tests:
+  bun:
+    configs: bunfig.toml
+rules:
+  - rule: test-no-unmocked-dynamic-imports
+    scope: repository

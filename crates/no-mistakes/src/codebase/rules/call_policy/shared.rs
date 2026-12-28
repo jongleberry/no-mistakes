@@ -16,7 +16,8 @@ pub(crate) struct RootOptions {
     exclude_roots: Option<StringOrList>,
 }
 
-pub(crate) struct SharedRoots<'a> {
+#[doc(hidden)]
+pub struct SharedRoots<'a> {
     pub rule: &'a str,
     pub root: &'a Path,
     /// `forbidden-calls` root selectors; `None` selects every Vitest project.
@@ -61,7 +62,8 @@ pub(crate) fn root_options(
 
 type SelectedRoots = (Vec<(PathBuf, NodeId)>, Vec<PathBuf>);
 
-pub(crate) fn expand_roots(request: SharedRoots<'_>) -> Result<SelectedRoots> {
+#[doc(hidden)]
+pub fn expand_roots(request: SharedRoots<'_>) -> Result<SelectedRoots> {
     let options = root_options(request.rule, request.roots, request.exclude_roots)?;
     super::roots::expand_mapped(
         super::roots::ExpandRequest {

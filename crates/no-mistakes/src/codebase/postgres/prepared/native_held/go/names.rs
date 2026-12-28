@@ -119,6 +119,7 @@ fn used_names(stmt: &mut StmtIr) -> Vec<&mut String> {
     match stmt {
         StmtIr::NewPool { binding }
         | StmtIr::OpaquePool { binding }
+        | StmtIr::GoBeginReceiver { binding, .. }
         | StmtIr::NonPool { binding }
         | StmtIr::Clobber { binding } => vec![binding],
         StmtIr::Copy { binding, source } => vec![binding, source],

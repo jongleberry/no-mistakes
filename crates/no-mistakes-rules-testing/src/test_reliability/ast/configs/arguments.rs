@@ -9,11 +9,24 @@ impl<'ast> Collector<'_, 'ast> {
         configs: &Configs<'ast>,
         runner: Runner,
     ) {
+        let value = match export {
+            Some(Export::Value(value)) => Some(*value),
+            _ => None,
+        };
+        self.config_value(value, configs, runner);
+    }
+
+    pub(in super::super) fn config_value(
+        &mut self,
+        value: Option<&'ast Expression<'ast>>,
+        configs: &Configs<'ast>,
+        runner: Runner,
+    ) {
         let start = self.locations.len();
         self.runner_config(configs, runner);
         // Only a whole exported call can be replaced without reconsidering
         // surrounding spreads and overrides.
-        let Some(Export::Value(value)) = export else {
+        let Some(value) = value else {
             return;
         };
         let Expression::CallExpression(call) = unwrap_ts_wrappers(value) else {

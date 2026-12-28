@@ -1,5 +1,5 @@
 //! Shared state lattice for native held-client flow.
-use super::super::model::Handoffs;
+use super::super::model::{BindingKind, Handoffs};
 use super::control::FlowState;
 use super::deferrals::{join_deferrals, Deferrals};
 use super::exits::join_handles;
@@ -57,7 +57,9 @@ impl ParamKey {
 pub(super) struct State {
     pub(super) imports_driver: bool,
     pub(super) pools: BTreeMap<String, PoolTarget>,
-    pub(super) non_pools: BTreeSet<String>,
+    /// For Go receivers the value describes the result of Begin. Transactions
+    /// keep returning non-pools through nested savepoints.
+    pub(super) non_pools: BTreeMap<String, BindingKind>,
     pub(super) handles: BTreeMap<String, HandleTarget>,
     /// The pool of each connection that is not open yet, and the checkout that opening it makes.
     pub(super) closed_conns: BTreeMap<String, (String, usize)>,
@@ -135,7 +137,9 @@ impl State {
 
     /// Whether a name that is not in `pools` needs no report.
     pub(super) fn is_no_pool(&self, name: &str) -> bool {
-        self.deferred.running || self.non_pools.contains(name) || self.handles.contains_key(name)
+        self.deferred.running
+            || self.non_pools.contains_key(name)
+            || self.handles.contains_key(name)
     }
 
     pub(super) fn clear_binding(&mut self, name: &str) {
@@ -167,7 +171,7 @@ impl State {
         for (k, v) in b.closed_conns {
             a.closed_conns.entry(k).or_insert(v);
         }
-        a.non_pools.retain(|k| b.non_pools.contains(k));
+        super::declare::join_non_pools(&mut a.non_pools, &b.non_pools);
         a.helpers.retain(|k, v| b.helpers.get(k) == Some(v));
         a
     }

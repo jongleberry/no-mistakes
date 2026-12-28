@@ -2,13 +2,15 @@ use super::Framework;
 use crate::config::v2::schema::StringOrList;
 use std::path::{Path, PathBuf};
 
-pub(crate) fn resolve_config_path(root: &Path, raw: &str) -> PathBuf {
+#[doc(hidden)]
+pub fn resolve_config_path(root: &Path, raw: &str) -> PathBuf {
     crate::codebase::ts_resolver::normalize_path(
         &no_mistakes_invocation::RepoPath::resolve_os_path(root, raw),
     )
 }
 
-pub(crate) fn config_values_from_visible(
+#[doc(hidden)]
+pub fn config_values_from_visible(
     root: &Path,
     framework: Framework,
     configs: Option<&StringOrList>,

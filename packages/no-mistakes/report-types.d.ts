@@ -82,7 +82,9 @@ export interface InfraOptions {
 }
 
 /** Options for `infraResourceRefs()`. */
-export interface InfraResourceRefsOptions extends InfraOptions {
+export interface InfraResourceRefsOptions<Include extends boolean = false> extends InfraOptions {
+  /** Return the rows and the configured Terraform paths that were skipped. */
+  includeSkipped?: Include;
   /** Resource address (`<type>.<name>`). */
   address: string;
 }
@@ -94,7 +96,9 @@ export interface InfraOutputsOptions extends InfraOptions {
 }
 
 /** Options for `infraTestFor()`. */
-export interface InfraTestForOptions extends InfraOptions {
+export interface InfraTestForOptions<Include extends boolean = false> extends InfraOptions {
+  /** Return the rows and the configured Terraform paths that were skipped. */
+  includeSkipped?: Include;
   /** `.tf` file (relative to root). */
   tfFile: string;
 }
@@ -121,6 +125,13 @@ export interface ModuleOutputsResult {
   module: string;
   exports: ModuleOutput[];
   consumers: OutputConsumer[];
+  /** Configured Terraform files excluded by filesystem policy. */
+  skipped_files?: string[];
+}
+
+export interface InfraRows<Row> {
+  rows: Row[];
+  skipped_files: string[];
 }
 
 export interface TestForRow {

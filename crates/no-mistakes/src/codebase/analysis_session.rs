@@ -173,7 +173,7 @@ impl AnalysisSession {
         )
     }
 
-    pub(crate) fn source_store_for_path(&self, path: &Path) -> Arc<SourceStore> {
+    pub fn source_store_for_path(&self, path: &Path) -> Arc<SourceStore> {
         let path = normalize_path(path);
         let matching_dataset = self
             .datasets

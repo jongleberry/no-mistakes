@@ -89,3 +89,91 @@ test(
     }
   },
 );
+
+test(
+  "opaque destructuring preserves unrelated SQL and only projects known data properties",
+  { skip: !compiled },
+  async () => {
+    const { extractExecutedPostgresSql } = require("../index.js");
+    for (const resolveImports of [false, true]) {
+      const rows = await extractExecutedPostgresSql({
+        sources: [source("destructured-opaque.ts")],
+        importSpecifier: "db",
+        executorNames: ["read"],
+        resolveImports,
+      });
+      const saved = "SELECT 5 FOR SHARE";
+      const parameterized = "SELECT id FROM t WHERE id = $1";
+      assert.deepEqual(
+        rows.map(({ line, sqlText }) => [line, sqlText]),
+        [
+          [6, parameterized],
+          [7, saved],
+          [11, parameterized],
+          [12, saved],
+          [17, saved],
+          [21, "SELECT 1"],
+          [22, saved],
+          [26, parameterized],
+          [27, saved],
+          [31, saved],
+          [32, saved],
+          [36, "SELECT 1"],
+          [38, resolveImports ? null : saved],
+          [43, saved],
+          [48, saved],
+          [53, saved],
+          [58, saved],
+          [62, resolveImports ? null : "SELECT id FROM t WHERE name = sql_placeholder_1"],
+          [67, resolveImports ? null : saved],
+        ],
+        JSON.stringify({ resolveImports, rows }),
+      );
+      assert.equal(rows.at(-2).complete, false);
+      assert.equal(rows.at(-1).complete, false);
+    }
+  },
+);
+
+test("a shadowed String.raw cannot prove a returned SQL field", { skip: !compiled }, async () => {
+  const { extractExecutedPostgresSql } = require("../index.js");
+  for (const resolveImports of [false, true]) {
+    const rows = await extractExecutedPostgresSql({
+      sources: [source("shadowed-local-tag.ts")],
+      importSpecifier: "db",
+      executorNames: ["read"],
+      resolveImports,
+    });
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].sqlText, null);
+    assert.equal(rows[0].complete, false);
+  }
+});
+
+test("destructured calls expose only proven array lengths", { skip: !compiled }, async () => {
+  const { extractExecutedPostgresSql } = require("../index.js");
+  const rows = await extractExecutedPostgresSql({
+    sources: [source("destructured-length.ts")],
+    importSpecifier: "db",
+    executorNames: ["read"],
+    resolveImports: true,
+  });
+  const opaque = "opaque-executor-operand-effect";
+  assert.deepEqual(
+    rows.map(({ line, sqlText, complete, incompleteReason }) => [
+      line,
+      sqlText,
+      complete,
+      incompleteReason,
+    ]),
+    [
+      [23, "SELECT id FROM zinnia LIMIT 2", true, null],
+      [27, "SELECT id FROM lupine LIMIT 0", true, null],
+      [31, null, false, opaque],
+      [35, null, false, opaque],
+      [39, null, false, opaque],
+      [43, null, false, opaque],
+      [52, null, false, opaque],
+    ],
+  );
+});

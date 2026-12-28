@@ -107,7 +107,7 @@ thread_local! {
 
 mod source;
 pub(super) use source::read_request_source_with_session;
-pub(crate) use source::with_request_sources;
+pub use source::with_request_sources;
 pub(in crate::integration_tests) use source::{
     cached_sources, read_request_source, scoped_resolver,
 };

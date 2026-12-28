@@ -41,6 +41,11 @@ impl ScopeVisitor<'_> {
         } else {
             variants
         };
+        if let (oxc_ast::ast::BindingPattern::ObjectPattern(_), Some(init)) =
+            (&declaration.id, &declaration.init)
+        {
+            self.bind_returned_fields(&declaration.id, init);
+        }
         if let oxc_ast::ast::BindingPattern::BindingIdentifier(id) = &declaration.id {
             let variants = super::template::clauses::observe_const(
                 self,

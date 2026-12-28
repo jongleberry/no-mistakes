@@ -30,8 +30,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # Let checkout retry a stalled HTTP fetch before the step times out.
-  GIT_HTTP_LOW_SPEED_LIMIT: "1"
+  # Let checkout retry a stalled or crawling HTTP fetch before the step times out.
+  GIT_HTTP_LOW_SPEED_LIMIT: "300000"
   GIT_HTTP_LOW_SPEED_TIME: "20"
 
 jobs:

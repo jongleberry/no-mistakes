@@ -1024,12 +1024,25 @@ test("main and measurement pushes select all Rust jobs", (t) => {
       assert.deepEqual(full.strategy.matrix, queue.strategy.matrix);
       assert.equal(full["timeout-minutes"], queue["timeout-minutes"]);
       assert.deepEqual(
-        full.steps
-          .filter(({ name }) => name !== "Download backstop Rust tests")
-          .map(({ uses }) => uses)
-          .filter(Boolean),
+        full.steps.map(({ uses }) => uses).filter(Boolean),
         queue.steps.map(({ uses }) => uses).filter(Boolean),
       );
+      // A plain artifact action waits on a stalled transfer until the step times out.
+      const upload = step(build, "Upload backstop Rust tests");
+      const download = step(full, "Download backstop Rust tests");
+      const queueDownload = step(queue, "Download merge-queue Rust tests");
+      assert.equal(download.run, queueDownload.run);
+      assert.equal(download["timeout-minutes"], queueDownload["timeout-minutes"]);
+      assert.deepEqual(download.env, {
+        GH_TOKEN: "${{ github.token }}",
+        ARTIFACT_ID: `\${{ needs.${buildId}.outputs.artifact-id }}`,
+        ARTIFACT_DIGEST: `\${{ needs.${buildId}.outputs.artifact-digest }}`,
+      });
+      assert.deepEqual(build.outputs, {
+        "artifact-id": "${{ steps." + upload.id + ".outputs.artifact-id }}",
+        "artifact-digest": "${{ steps." + upload.id + ".outputs.artifact-digest }}",
+      });
+      assert.deepEqual(full.permissions, { contents: "read", actions: "read" });
       const fullRun = step(full, "Run Rust tests");
       assert.match(
         fullRun.run,

@@ -105,7 +105,7 @@ impl<'ast> Collector<'_, 'ast> {
         })
     }
 
-    pub(super) fn with_post_writes<R>(&self, f: impl FnOnce() -> R) -> R {
+    pub(in super::super) fn with_post_writes<R>(&self, f: impl FnOnce() -> R) -> R {
         let prev = self.read_constants.include_post_writes.replace(true);
         let result = f();
         self.read_constants.include_post_writes.set(prev);

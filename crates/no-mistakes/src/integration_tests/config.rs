@@ -112,7 +112,8 @@ fn suites_for_framework(
     Ok(suites)
 }
 
-pub(crate) fn configured_project(
+#[doc(hidden)]
+pub fn configured_project(
     root: &Path,
     project_name: &str,
     policy: &TestProjectPolicy,

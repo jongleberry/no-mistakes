@@ -149,3 +149,9 @@ pub(in super::super) fn record_owner(owners: &mut TargetOwners, file: PathBuf, o
         recorded.push(owner.to_path_buf());
     }
 }
+
+#[cfg(any(test, feature = "test-support"))]
+#[doc(hidden)]
+pub fn parse_rust_for_test(file: &Path, sources: &SourceStore) -> bool {
+    super::parse(file, sources).is_some()
+}

@@ -28,6 +28,7 @@ function createBindingResolver(context) {
     if ((source === "vitest/config" || source === "vite") && CONFIG.has(name))
       return { kind: "config", name, root };
     if (!VI_MODULES.has(source)) return null;
+    if (source === BUN && name === "setDefaultTimeout") return { kind: "defaultTimeout", root };
     if (source === BUN && ["describe", "suite", "onTestFailed", "vi", "vitest"].includes(name))
       return null;
     if (HOOKS.has(name)) return { kind: "hook", name, root };
@@ -39,7 +40,7 @@ function createBindingResolver(context) {
     if (!owner) return null;
     if (
       (name === "call" || name === "apply") &&
-      ["test", "hook", "setter", "unknown"].includes(owner.kind)
+      ["test", "hook", "setter", "defaultTimeout", "unknown"].includes(owner.kind)
     )
       return { kind: "invocation", target: owner, mode: name, root: owner.root };
     if (owner.kind === "unknown")

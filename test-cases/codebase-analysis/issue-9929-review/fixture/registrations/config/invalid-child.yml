@@ -1,0 +1,3 @@
+services:
+  App\Order: ~
+  dynamic_child: { parent: dynamic_base }

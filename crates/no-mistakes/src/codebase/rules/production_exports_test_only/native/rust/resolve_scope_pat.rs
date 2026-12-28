@@ -86,7 +86,8 @@ impl FileScopes {
     /// A plain `Pat::Ident` (no `ref`, `mut`, or `@`) stops at the first scope level with an
     /// unconditional visible value (even a `fn`) and credits only pattern values (`const`,
     /// `static`, unit/tuple `struct`) from that level. Conditional bindings add targets without
-    /// stopping lookup.
+    /// stopping lookup, except that a conditional enum variant from an unconditional glob
+    /// stops lookup in test code: it can shadow the outer export under test.
     pub(super) fn resolve_pat_ident(
         &self,
         iref: &RustIdentRef,

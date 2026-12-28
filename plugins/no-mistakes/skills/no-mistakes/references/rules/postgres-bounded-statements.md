@@ -69,7 +69,10 @@ whose row is only read via `!row`, `row.field`, or plain destructuring (or any
 inline one-parameter `.find` on a string list), call `every`, `findIndex`,
 `forEach`, `map` or `some` with one inline arrow whose single parameter is only
 read as `row.field`, and name its type with a TypeScript type query such as
-`(typeof NAME)[number]`. A runtime `typeof NAME` expression is not one of these
+`(typeof NAME)[number]`. For string lists, an importer can also call
+`NAME.includes(value)` or `NAME.indexOf(value)` directly, or copy strings into
+an array literal such as `[...NAME]`.
+A runtime `typeof NAME` expression is not one of these
 reads. A field that is assigned, updated, deleted or called is not a read, even
 through a cast. Anything else keeps the list open: `for...of`, `filter` (except
 on string lists), escaping `.find` results, indexed writes or dynamic keys,
@@ -88,9 +91,11 @@ From another module, `check` resolves a named import of an exported type alias
 or filtered list), of an `as const` list used in `typeof`, and follows named
 re-exports (including under `options.include` scoping). A list you `.filter`
 or query with a guarded `.find` after importing also needs every importer to
-only read it: `.length`, `includes`, numeric `[0]` (for string lists), safe
-`.find`, or an inline callback for `every`, `filter`, `findIndex`, `forEach`,
-`map` or `some`. To fix an abstention, export the list `as const`,
+only read it: `.length`, safe `.find`, or an inline callback for `every`,
+`filter`, `findIndex`, `forEach`, `map` or `some`. String lists also allow
+numeric reads like `NAME[0]`, direct calls to `includes` and `indexOf`, and
+spreads into array literals such as `[...NAME]`.
+To fix an abstention, export the list `as const`,
 re-export by name instead of `export *`, give the type a name no value export
 shares, or remove the write. Default and namespace imports stay open.
 Keep independent combinations within 64. Split larger sets into smaller queries.
@@ -1221,8 +1226,10 @@ This does not replace `allow`, which exempts a relation everywhere. `no-mistakes
 
 ## Suppression
 
-SQL and TypeScript honor `-- no-mistakes-disable-line`, `-- no-mistakes-disable-next-line`
-and `-- no-mistakes-disable-file` for `postgres-bounded-statements`. To exempt a table
+Use `-- no-mistakes-disable-next-line postgres-bounded-statements` in SQL
+or `// no-mistakes-disable-next-line postgres-bounded-statements` in TypeScript.
+Use the same comment syntax for `no-mistakes-disable-line` on the finding
+or `no-mistakes-disable-file` at the start of the file. To exempt a table
 everywhere, use `allow: [{object: 'table:<name>', reason}]`.
 
 SQL recovered from an imported helper is reported at the executing caller; the grouped message names the helper's contributing file and line. Suppression still checks the helper's physical SQL location before grouping. A directive in the helper's file suppresses that contribution, and so does a directive in the calling file (file-level, on the executor call, or on the imported-helper call).

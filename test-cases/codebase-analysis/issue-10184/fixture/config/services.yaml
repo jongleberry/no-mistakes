@@ -1,0 +1,10 @@
+imports:
+  - missing.yml
+  - left.yml
+  - right.yml
+  - ancestor.yml
+  - control.yml
+  - ../foreign/config/shared.yml
+services:
+  inherited: { parent: duplicate }
+  local: { parent: shared }

@@ -5,10 +5,12 @@ use syn::{
 };
 
 mod imports;
+mod local_sql;
 use imports::walk;
 
 #[derive(Default)]
 pub(super) struct Bindings {
+    sql: local_sql::Locals,
     aliases: BTreeMap<String, Import>,
     names: BTreeMap<String, usize>,
     blocked: BTreeSet<String>,
@@ -131,12 +133,14 @@ impl Bindings {
 impl<'ast> Visit<'ast> for Bindings {
     fn visit_item_use(&mut self, item: &'ast ItemUse) {
         self.glob |= walk(&item.tree, &mut Vec::new(), &mut |_, local| {
+            self.sql.values.remove(local);
             *self.names.entry(local.to_string()).or_default() += 1;
         });
     }
 
     fn visit_item(&mut self, item: &'ast Item) {
         if let Some(ident) = value_item_name(item).or_else(|| type_item_name(item)) {
+            self.sql.values.remove(&ident.unraw().to_string());
             self.blocked.insert(ident.unraw().to_string());
         }
         if let Item::Macro(item) = item {
@@ -159,30 +163,30 @@ impl<'ast> Visit<'ast> for Bindings {
         self.blocked.insert(module.ident.unraw().to_string());
     }
 
+    fn visit_macro(&mut self, invocation: &'ast syn::Macro) {
+        self.sql.discard_macro_inputs(invocation.tokens.clone());
+    }
+
+    fn visit_block(&mut self, block: &'ast Block) {
+        let end = block.brace_token.span.close().byte_range().start;
+        let outer = std::mem::replace(&mut self.sql.end, end);
+        syn::visit::visit_block(self, block);
+        self.sql.end = outer;
+    }
+
+    fn visit_local(&mut self, local: &'ast syn::Local) {
+        self.remember(local);
+        syn::visit::visit_local(self, local);
+    }
+
     fn visit_pat_ident(&mut self, pattern: &'ast PatIdent) {
-        self.blocked.insert(pattern.ident.unraw().to_string());
+        let name = pattern.ident.unraw().to_string();
+        if !self.blocked.insert(name.clone()) {
+            self.sql.values.remove(&name);
+        }
         syn::visit::visit_pat_ident(self, pattern);
     }
 }
 
-fn value_item_name(item: &Item) -> Option<&syn::Ident> {
-    match item {
-        Item::Const(item) => Some(&item.ident),
-        Item::Fn(item) => Some(&item.sig.ident),
-        Item::Static(item) => Some(&item.ident),
-        _ => None,
-    }
-}
-
-fn type_item_name(item: &Item) -> Option<&syn::Ident> {
-    match item {
-        Item::Enum(item) => Some(&item.ident),
-        Item::ExternCrate(item) => Some(item.rename.as_ref().map_or(&item.ident, |(_, name)| name)),
-        Item::Struct(item) => Some(&item.ident),
-        Item::Trait(item) => Some(&item.ident),
-        Item::TraitAlias(item) => Some(&item.ident),
-        Item::Type(item) => Some(&item.ident),
-        Item::Union(item) => Some(&item.ident),
-        _ => None,
-    }
-}
+mod items;
+use items::{type_item_name, value_item_name};

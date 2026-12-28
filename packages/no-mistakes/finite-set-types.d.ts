@@ -3,13 +3,22 @@ import type { Unanalyzable } from "./traversal-types";
 /** AST-backed TypeScript declarations selected by finite-set-consistency. */
 export type TypeScriptLiteralSetKind = "ts-literal-union" | "ts-const-object-values";
 
+export interface TypeScriptLiteralVariant {
+  property: string;
+  value: string;
+}
+
 export interface TypeScriptLiteralSet {
   name: string;
   kind: TypeScriptLiteralSetKind;
   file: string;
   target: string;
-  /** Select one required field of a ts-literal-union object type or interface. */
+  /** Required field path for ts-literal-union, e.g. tickets.[].state. */
   property?: string;
+  /** Ignore only null in the selected field's string literal union. */
+  ignoreNull?: boolean;
+  /** Select one union branch by its required string literal tag. */
+  variant?: TypeScriptLiteralVariant;
   excludeValues?: string[];
   stripPrefix?: string;
   excludePrefix?: string;

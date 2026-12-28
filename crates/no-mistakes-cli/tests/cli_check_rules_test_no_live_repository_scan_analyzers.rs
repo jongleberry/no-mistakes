@@ -295,8 +295,18 @@ fn bun_glob_scan_sync_checks_the_directory_only_when_enumerating() {
         &[],
     );
     let configured = &report["configured"]["report"];
-    assert!(configured["advisories"].as_array().unwrap().is_empty());
-    let lines: Vec<_> = configured["rules"]
+    let mut unresolved: Vec<_> = configured["advisories"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|advisory| {
+            assert_eq!(advisory["file"], "options.test.ts");
+            advisory["line"].as_u64().unwrap()
+        })
+        .collect();
+    unresolved.sort_unstable();
+    assert_eq!(unresolved, [11, 12]);
+    let mut lines: Vec<_> = configured["rules"]
         .as_array()
         .unwrap()
         .iter()
@@ -307,6 +317,7 @@ fn bun_glob_scan_sync_checks_the_directory_only_when_enumerating() {
             )
         })
         .collect();
+    lines.sort_unstable();
     assert_eq!(
         lines,
         [
@@ -316,6 +327,8 @@ fn bun_glob_scan_sync_checks_the_directory_only_when_enumerating() {
             ("options.test.ts", 3),
             ("options.test.ts", 4),
             ("options.test.ts", 6),
+            ("options.test.ts", 13),
+            ("options.test.ts", 14),
         ]
     );
 }

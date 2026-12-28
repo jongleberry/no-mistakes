@@ -8,3 +8,7 @@ test("bound options", () => {
   const options = { cwd: "./fixtures" }
   expect([...new Bun.Glob("*.ts").scanSync(options)]).toContain("data.ts")
 })
+test("unknown cwd", () => expect([...new Bun.Glob("*.ts").scanSync({ cwd: process.env.SCAN_ROOT })]).toBeDefined())
+test("spread cwd", () => expect([...new Bun.Glob("*.ts").scanSync({ cwd: ".", ...process.env })]).toBeDefined())
+test("absolute", () => expect([...new Bun.Glob("/src/*.ts").scanSync({ cwd: "./fixtures" })]).toBeDefined())
+test("embedded parent step", () => expect([...new Bun.Glob("sub/../*.ts").scanSync("./fixtures")]).toBeDefined())

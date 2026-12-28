@@ -1,7 +1,0 @@
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "tables": {
-    "uploads": { "columns": { "id": { "dataType": "bigint" } } }
-  }
-}

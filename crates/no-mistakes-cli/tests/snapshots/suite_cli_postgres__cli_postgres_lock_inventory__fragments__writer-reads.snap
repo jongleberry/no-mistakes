@@ -13,6 +13,42 @@ expression: "serde_json::to_string_pretty(&inventory).unwrap()"
       "key": "8caef5e42ea1ebf9bcc7d032f37adc85#1"
     },
     {
+      "file": "src/order.mts",
+      "line": 11,
+      "reason": "executor SQL could not be resolved",
+      "key": "f6b7473cb3d531fc03d32487d9356b69#1"
+    },
+    {
+      "file": "src/order.mts",
+      "line": 17,
+      "reason": "executor SQL could not be resolved",
+      "key": "f6b7473cb3d531fc03d32487d9356b69#2"
+    },
+    {
+      "file": "src/order.mts",
+      "line": 25,
+      "reason": "executor SQL could not be resolved",
+      "key": "f6b7473cb3d531fc03d32487d9356b69#3"
+    },
+    {
+      "file": "src/receivers.mts",
+      "line": 7,
+      "reason": "executor SQL could not be resolved",
+      "key": "8e6fe9a50cbf79c10acd4e16d2168f53#1"
+    },
+    {
+      "file": "src/receivers.mts",
+      "line": 13,
+      "reason": "executor SQL could not be resolved",
+      "key": "03e8b00775e7689653aacbedf6371819#1"
+    },
+    {
+      "file": "src/receivers.mts",
+      "line": 20,
+      "reason": "executor SQL could not be resolved",
+      "key": "1dc8997f9b7642fc910c053ded918053#1"
+    },
+    {
       "file": "src/tagged.mts",
       "line": 7,
       "reason": "executor SQL could not be resolved",
@@ -116,10 +152,10 @@ expression: "serde_json::to_string_pretty(&inventory).unwrap()"
     }
   ],
   "unanalyzedByReason": {
-    "executor SQL could not be resolved": 18
+    "executor SQL could not be resolved": 24
   },
   "unanalyzedByDirectory": {
-    "src": 18
+    "src": 24
   },
   "baselineFile": ".no-mistakes/postgres-locks.json",
   "baselineUnanalyzed": false,

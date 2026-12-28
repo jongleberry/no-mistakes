@@ -75,14 +75,18 @@ impl<'a> Visit<'a> for Assigned {
             .as_simple_assignment_target()
             .and_then(super::targets::target_member)
         {
+            if self.loops.current.is_none() {
+                self.fragments
+                    .straight_line
+                    .insert(assign.span.start, self.current);
+            }
             self.note_member_write_root(member.object());
         }
         self.note_target_roots(&assign.left);
         walk::walk_assignment_expression(self, assign);
     }
 
-    // `var` may be declared twice in one function, so an initializer writes the
-    // same binding. `let` and `const` cannot repeat, so they only shadow.
+    // Repeated var declarations can write the same binding.
     fn visit_variable_declaration(&mut self, declaration: &VariableDeclaration<'a>) {
         let var = declaration.kind == VariableDeclarationKind::Var;
         let owner = if var {
@@ -120,8 +124,7 @@ impl<'a> Visit<'a> for Assigned {
     }
 
     fn visit_unary_expression(&mut self, unary: &oxc_ast::ast::UnaryExpression<'a>) {
-        // A delete removes a property from its object exactly as writing one
-        // replaces it: the capture scan records the root the same way.
+        // Deleting a property mutates its receiver too.
         if unary.operator.is_delete() {
             self.note_member_write_root(&unary.argument);
         }

@@ -4,12 +4,6 @@
 //! not reach a helper as a plain value: the helper's tag may write it into the
 //! text. The classification is the one an inline argument gets, with a spread
 //! read as a [`SiteArg::OpenObject`], so the helper's text decides.
-//! Only a value with something in it that looks like a fragment is recorded at
-//! all: recording a plain one would poison every later use of the variable. A
-//! part whose text is not known is a [`SiteArg::Hidden`]: a tag binding every
-//! value still reads the query, only one writing a fragment into the text
-//! refuses it.
-
 use super::holder_arms::{arm_value, merge_arms};
 use super::shaped::shaped_value;
 
@@ -41,6 +35,11 @@ pub(in crate::embedded::walk) fn const_holder(
     match unwrap_ts_wrappers(init) {
         Expression::ObjectExpression(object) => containers::object_holder(visitor, object),
         Expression::ArrayExpression(array) => containers::array_holder(visitor, array),
+        // A simple copy can settle the same imports as the direct read.
+        Expression::StaticMemberExpression(field) => match member(visitor, init, field) {
+            Some(arg @ SiteArg::WrittenImports(_)) => Some(Holder::Arg(arg)),
+            _ => None,
+        },
         // A copy of a variable holds exactly what its original does, and an
         // imported name is what its export is, which the completion settles.
         Expression::Identifier(ident) => {

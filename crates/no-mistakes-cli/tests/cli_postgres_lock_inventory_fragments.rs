@@ -361,6 +361,12 @@ fn written_imports_reach_indirect_helper_arguments_with_or_without_a_tag() {
     assert_marked(
         &fixture("writer-reads"),
         ".no-mistakes.yml",
-        &["src/tagged.mts", "src/untagged.mts", "src/isolated.mts"],
+        &[
+            "src/tagged.mts",
+            "src/untagged.mts",
+            "src/isolated.mts",
+            "src/order.mts",
+            "src/receivers.mts",
+        ],
     );
 }

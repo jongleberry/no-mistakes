@@ -33,7 +33,7 @@ impl Binding {
 pub(super) type Key = (bool, Binding);
 
 pub(super) enum Field {
-    Named(String),
+    Named(String, bool), // name and whether the initializer is proven plain
     Spread(Option<Key>),
 }
 
@@ -64,7 +64,7 @@ pub(super) fn read_in_place<'e, 'a>(expr: &'e Expression<'a>) -> Option<&'e Expr
 }
 
 /// A number, text or boolean literal.
-fn is_plain_literal(init: &Expression<'_>) -> bool {
+pub(super) fn is_plain_literal(init: &Expression<'_>) -> bool {
     matches!(
         unwrap_ts_wrappers(init),
         Expression::NumericLiteral(_)
@@ -92,7 +92,7 @@ pub(in crate::embedded::tags) struct FragmentBindings {
     pub(super) arrays: FxHashSet<u32>,
     pub(super) defaults: FxHashMap<Binding, Source>,
     pub(super) field_imports: FxHashMap<Binding, String>,
-    pub(super) imported_fields: FxHashMap<Binding, Vec<(String, String)>>,
+    pub(super) imported_fields: FxHashMap<Binding, Vec<(String, String, u32)>>,
     pub(super) plain: FxHashSet<Binding>,
     /// A parameter in a returned expression needs the caller's actual argument.
     pub(super) parameters: FxHashSet<Binding>,

@@ -24,11 +24,13 @@ impl FragmentBindings {
             }
             // Index imported fields separately so scalar siblings remain projectable.
             if let Some(source) = &value {
-                if let (Some(import), Some(field)) = (self.field_imports.get(source), &name) {
+                if let (Some(import), Some(field), Binding::Literal(at)) =
+                    (self.field_imports.get(source), &name, source)
+                {
                     self.imported_fields
                         .entry(key.1.clone())
                         .or_default()
-                        .push((field.clone(), import.clone()));
+                        .push((field.clone(), import.clone(), *at));
                 } else {
                     links.push((source.clone(), key.1.clone()));
                 }
@@ -129,7 +131,7 @@ impl Search<'_> {
         if descendants {
             for field in self.facts.objects.get(key).into_iter().flatten() {
                 let source = match field {
-                    Field::Named(name) => (key.0, key.1.clone().property(name)),
+                    Field::Named(name, _) => (key.0, key.1.clone().property(name)),
                     Field::Spread(source) => source.clone()?,
                 };
                 if self.check(&source, true)? {
@@ -162,7 +164,7 @@ impl Search<'_> {
             }
             for field in fields.iter().rev() {
                 match field {
-                    Field::Named(found) if name == found => {
+                    Field::Named(found, _) if name == found => {
                         return Some(Some((key.0, key.1.clone().property(name))));
                     }
                     Field::Spread(source) => {

@@ -72,19 +72,37 @@ fn propagate(
 
 impl FragmentBindings {
     pub(super) fn note_write(&mut self, key: Key, field: String, source: Option<&Binding>) {
-        let settled = source.is_some_and(|source| {
-            self.field_imports.contains_key(source)
-                || self
-                    .sources
-                    .get(source)
-                    .is_some_and(|value| value.plain(self))
-        });
+        // A conditional write can leave the initial field intact. The export
+        // lookup only accepts receivers with a concrete object id.
+        let settled = matches!(key.1, Binding::Local(_) | Binding::Literal(_))
+            && self.initially_plain(&key, &field)
+            && source.is_some_and(|source| {
+                self.field_imports.contains_key(source)
+                    || self
+                        .sources
+                        .get(source)
+                        .is_some_and(|value| value.plain(self))
+            });
         *self
             .written
             .entry(key)
             .or_default()
             .entry(field)
             .or_insert(true) &= settled;
+    }
+
+    fn initially_plain(&self, key: &Key, field: &str) -> bool {
+        let Some(fields) = self.objects.get(key) else {
+            return false;
+        };
+        for item in fields.iter().rev() {
+            match item {
+                Field::Named(name, plain) if name == field => return *plain,
+                Field::Spread(_) => return false,
+                _ => {}
+            }
+        }
+        false
     }
 
     pub(super) fn unresolved(&self, key: &Key) -> bool {

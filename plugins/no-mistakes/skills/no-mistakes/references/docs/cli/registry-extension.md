@@ -24,8 +24,10 @@ the dominant one (by entry count, minimum 2) is reported:
 3. **side-effect imports** (`import "./plugins/foo"`) are reported as a
    secondary `note`, not as the primary pattern.
 
-Check `notes` for other shapes. When two registries have the same number of
-calls, the report can show just one without mentioning the other.
+Check `notes` for other shapes. A `register-call` report shows only the callee
+with the most matching calls. On a tie, the name that sorts first wins.
+`notes` never names the other callees.
+
 `confidence` is `high` when every entry resolves to
 an import, otherwise `medium`. A file with no repeated pattern reports
 `patternKind: "none"` with `confidence: "low"` and empty `entries`. Aliased

@@ -169,6 +169,8 @@ DynamoDB budget reports include per-scenario access patterns grouped by operatio
 
 For Bun and Node, `testsPlan()` accepts `framework: "bun"` or `framework: "node"`
 and returns the same selected files and execution targets as the CLI.
+A Bun resource reason identifies a literal `Bun.file` read as `read-file` and
+a module script bundled through an HTML route as `html-module-script`.
 
 For Swift and .NET, `testsPlan()` returns class filters in each selected
 file's target arguments. A selected file with `fullSuite: true` keeps the

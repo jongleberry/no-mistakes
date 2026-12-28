@@ -1690,6 +1690,7 @@ dependencies = [
  "globset",
  "granit-parser 3.1.1",
  "hcl-rs",
+ "html5ever",
  "ignore",
  "insta",
  "is-terminal",

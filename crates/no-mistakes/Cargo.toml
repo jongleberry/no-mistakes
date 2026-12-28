@@ -82,6 +82,7 @@ configparser = "3.3.1"
 granit-parser = "=3.1.1"
 git2 = "0.21"
 hcl-rs = "0.20"
+html5ever = "0.40"
 ignore = "0.4"
 is-terminal = "0.4"
 jsonc-parser = { version = "0.34", features = ["serde", "serde_json"] }

@@ -17,7 +17,8 @@ for the individual inputs and earlier diagnostics.
 
 TS/JS graph queries and test planning follow direct literal
 [`import.meta.glob` loads](graph-edges.md) in Vite and Bun projects through
-the same graph in CLI and Node requests.
+the same graph in CLI and Node requests. Bun tests also follow literal
+`Bun.file` reads and local module scripts in HTML pages imported as routes.
 
 The opt-in [`complexity`](rules/complexity.md) rule computes per-function
 McCabe cyclomatic complexity for TS/JS (`oxc`, reusing the single shared parse),

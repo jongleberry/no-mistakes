@@ -25,14 +25,16 @@ pub(super) fn loader_relevant(
     {
         return false;
     }
-    if facts.imports.iter().any(|import| {
-        import.kind == ImportKind::Dynamic && import.function_scope_id.is_none()
-    }) {
+    if facts
+        .imports
+        .iter()
+        .any(|import| import.kind == ImportKind::Dynamic && import.function_scope_id.is_none())
+    {
         return true;
     }
     let computed;
-    let reachers = if let Some(reachability) = facts.call_demand.import_reachability.as_ref() {
-        &reachability.dynamic_import_reachers
+    let reachers = if let Some(reachers) = facts.cached_dynamic_import_reachers() {
+        reachers
     } else if facts.has_function_calls() {
         computed = no_mistakes_core::codebase::dependencies::graph::dynamic_import_reachers(
             facts,

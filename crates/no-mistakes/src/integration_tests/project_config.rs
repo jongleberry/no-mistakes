@@ -47,7 +47,7 @@ pub(crate) fn load_projects_from_visible(
     load_projects_from_visible_with_catalog(root, framework, configs, visible_paths, &catalog)
 }
 
-pub(crate) fn load_projects_from_visible_with_catalog(
+pub fn load_projects_from_visible_with_catalog(
     root: &Path,
     framework: Framework,
     configs: Option<&StringOrList>,

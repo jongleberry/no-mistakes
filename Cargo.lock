@@ -1613,6 +1613,7 @@ dependencies = [
  "ctor",
  "dashmap",
  "git2",
+ "globset",
  "ignore",
  "insta",
  "libc",

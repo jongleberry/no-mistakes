@@ -6,5 +6,12 @@ pub(in super::super) fn collect(
     mocks: &HashSet<PathBuf>,
     dependency_cache: &DashMap<PathBuf, Arc<Vec<PathBuf>>>,
 ) -> Result<ReachableResult> {
-    deferred::collect(ctx, test_file, mocks, Delayed::default(), dependency_cache, false)
+    deferred::collect(
+        ctx,
+        test_file,
+        mocks,
+        Delayed::default(),
+        dependency_cache,
+        false,
+    )
 }

@@ -151,7 +151,7 @@ where
         self.base.forward_neighbors(node)
     }
 
-    pub(crate) fn reverse_neighbors(&self, node: &Node) -> Option<EdgeNeighbors<'a, Node, Kind>> {
+    pub fn reverse_neighbors(&self, node: &Node) -> Option<EdgeNeighbors<'a, Node, Kind>> {
         if let Some(list) = self.overlay.and_then(|o| o.reverse_overrides.get(node)) {
             return Some(EdgeNeighbors::from_slice(list));
         }

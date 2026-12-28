@@ -15,6 +15,8 @@ mod prepared;
 mod tests;
 #[cfg(any(test, feature = "test-support"))]
 mod tests_access;
+#[doc(hidden)]
+pub use cache::with_request_sources;
 pub(in crate::integration_tests) use cache::{
     cached_sources, read_request_source, scoped_resolver, with_program,
 };
@@ -25,7 +27,7 @@ pub(in crate::integration_tests) use cache::{
 };
 pub(crate) use cache::{
     take_jest_gaps, take_unresolved_projects, take_unresolved_vitest_projects,
-    with_request_sources, with_unresolved_vitest_projects,
+    with_unresolved_vitest_projects,
 };
 #[doc(hidden)]
 pub use prepared::prepare_dynamic_configs;

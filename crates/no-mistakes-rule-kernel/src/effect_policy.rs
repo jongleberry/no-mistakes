@@ -1,5 +1,7 @@
 use serde::Deserialize;
 
+pub const ENTRYPOINT_EFFECT_BARRIER_RULE_ID: &str = "entrypoint-effect-barrier";
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Allowance {

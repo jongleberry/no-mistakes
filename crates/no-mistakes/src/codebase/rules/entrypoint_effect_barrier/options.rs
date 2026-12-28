@@ -1,9 +1,9 @@
 //! Configured entrypoint-to-effect barrier policy types.
 use serde::Deserialize;
 
-pub use no_mistakes_rule_kernel::effect_policy::Allowance;
-
-pub const RULE_ID: &str = "entrypoint-effect-barrier";
+pub use no_mistakes_rule_kernel::effect_policy::{
+    Allowance, ENTRYPOINT_EFFECT_BARRIER_RULE_ID as RULE_ID,
+};
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

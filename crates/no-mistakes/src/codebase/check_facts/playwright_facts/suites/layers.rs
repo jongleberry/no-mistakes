@@ -1,7 +1,8 @@
 use no_mistakes_playwright::playwright_urls::computed::SuiteOptions;
 use std::path::{Path, PathBuf};
 
-use super::{Binding, CheckFileFacts, FileIdMap};
+use super::resolve::resolve_object;
+use super::{CheckFileFacts, FileIdMap, PlaywrightModuleResolution};
 
 #[derive(Clone, PartialEq, Eq, Hash)]
 pub(super) struct LayerId {
@@ -69,13 +70,15 @@ impl TestResolution {
 
 pub(super) fn definitions(
     files: &FileIdMap<CheckFileFacts>,
+    resolver: &PlaywrightModuleResolution,
     path: &Path,
     definitions: &[LayerDefinition],
+    budget: &mut usize,
 ) -> Vec<ResolvedLayer> {
     definitions
         .iter()
         .map(|definition| {
-            let object = object_layer(files, path, &definition.key);
+            let object = object_layer(files, resolver, path, &definition.key, budget);
             ResolvedLayer {
                 id: object.as_ref().and_then(|(id, _)| id.clone()),
                 options: object
@@ -88,18 +91,20 @@ pub(super) fn definitions(
 
 fn object_layer(
     files: &FileIdMap<CheckFileFacts>,
+    resolver: &PlaywrightModuleResolution,
     path: &Path,
     key: &LayerKey,
+    budget: &mut usize,
 ) -> Option<(Option<LayerId>, Option<SuiteOptions>)> {
     match key {
         LayerKey::Direct(id) => Some((Some(id.clone()), None)),
-        LayerKey::Local(name) => match files.get(path)?.visits.as_ref()?.bindings.get(name) {
-            Some(Binding::Object(object)) => Some((
+        LayerKey::Local(name) => {
+            let object = resolve_object(files, resolver, path, name, budget)?;
+            Some((
                 object.id.clone(),
                 Some(fixture_options(object.options.clone())),
-            )),
-            _ => None,
-        },
+            ))
+        }
         LayerKey::Unknown => None,
     }
 }

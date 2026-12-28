@@ -13,6 +13,19 @@ pub(super) fn resolve(
     follow(files, resolver, spec, local, &mut budget)
 }
 
+pub(super) fn resolve_object(
+    files: &FileIdMap<CheckFileFacts>,
+    resolver: &PlaywrightModuleResolution,
+    spec: &Path,
+    local: &str,
+    budget: &mut usize,
+) -> Option<super::layers::ObjectBinding> {
+    match follow(files, resolver, spec, local, budget)? {
+        Value::Object(object) => Some(object),
+        _ => None,
+    }
+}
+
 // Each merge branches into more module walks. Bound total work even for
 // cyclic barrels and repeated diamonds in fixture definitions.
 fn follow(
@@ -67,12 +80,20 @@ fn follow(
                 Binding::Function(options) => return Some(Value::Function(options.clone())),
                 Binding::Override => return Some(Value::Override),
                 Binding::Extended(parent, layers) => {
-                    outward.extend(definitions(files, &path, layers).into_iter().rev());
+                    outward.extend(
+                        definitions(files, resolver, &path, layers, budget)
+                            .into_iter()
+                            .rev(),
+                    );
                     name.clone_from(parent);
                     continue;
                 }
                 Binding::ExtendedMember(namespace, member, layers) => {
-                    outward.extend(definitions(files, &path, layers).into_iter().rev());
+                    outward.extend(
+                        definitions(files, resolver, &path, layers, budget)
+                            .into_iter()
+                            .rev(),
+                    );
                     let Some(i) = import(namespace) else {
                         return Some(Value::UnknownTest);
                     };

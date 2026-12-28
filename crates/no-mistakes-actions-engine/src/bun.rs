@@ -102,6 +102,8 @@ fn takes_value(command: &str, flag: &str) -> bool {
                 | "--root"
                 | "--public-path"
                 | "--entry-naming"
+                | "--asset-naming"
+                | "--chunk-naming"
         ),
         "" | "run" => matches!(flag, "--filter" | "--shell"),
         _ => false,

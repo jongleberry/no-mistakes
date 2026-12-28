@@ -20,6 +20,7 @@ pub(super) fn raised_before<S: FlowState>(mode: &mut Mode, stmt: &StmtIr, st: &S
         | StmtIr::ReturnsNil { .. }
         | StmtIr::Copy { .. }
         | StmtIr::Clobber { .. }
+        | StmtIr::GoBeginReceiver { .. }
         | StmtIr::NonPool { .. }
         | StmtIr::Defer { .. }
         | StmtIr::Block { .. }

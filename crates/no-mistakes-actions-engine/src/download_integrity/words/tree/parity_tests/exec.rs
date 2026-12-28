@@ -9,7 +9,8 @@ fn exec_redirects_agree_for_special_parameters_and_backticks() {
         words::scan::run(fixture, false, false, false, Dialect::Bourne),
     ] {
         let expected = [
-            Possible, Possible, Possible, Possible, None, None, None, None,
+            Possible, Possible, Possible, Possible, None, None, None, None, None, None, None, None,
+            None, Possible,
         ];
         assert_eq!(parsed.commands.len(), expected.len());
         for (command, redirect) in parsed.commands.iter().zip(expected) {

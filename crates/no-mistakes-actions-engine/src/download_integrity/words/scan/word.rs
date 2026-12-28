@@ -52,6 +52,7 @@ impl Scan<'_> {
         }
         let ansi_c = ch == '\'' && is_ansi_c_start(self.chars, self.index);
         self.quoting = Some(if ansi_c { ANSI_C } else { ch });
+        self.word_quotes.empty_fragment |= self.chars.get(self.index + 1) == Some(&ch);
         self.word_quoted = true;
         self.index += 1;
         true

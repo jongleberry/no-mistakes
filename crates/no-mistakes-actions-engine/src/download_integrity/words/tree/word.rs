@@ -33,6 +33,7 @@ pub(super) fn decode_into(
 ) {
     let range = node.byte_range();
     let raw = &walker.script[range.clone()];
+    word.quotes.empty_fragment |= matches!(raw, "''" | "\"\"" | "$''");
     match node.kind() {
         "command_name" | "translated_string" => {
             let mut cursor = node.walk();

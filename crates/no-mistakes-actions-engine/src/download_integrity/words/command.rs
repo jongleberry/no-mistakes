@@ -72,7 +72,10 @@ impl Command {
 // Literal bytes or a quoted scalar keep at least one argument, even if
 // every unquoted substitution and parameter expands to nothing.
 fn may_disappear(word: &Word) -> bool {
-    matches!(word.text.as_str(), "$@" | "${@}")
+    if word.quotes.empty_fragment {
+        return false;
+    }
+    word.quoted_expansion.is_some() && matches!(word.text.as_str(), "$@" | "${@}")
         || word.expansion_may_split
             && word.quoted_expansion.is_none()
             && word

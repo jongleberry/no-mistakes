@@ -10,7 +10,8 @@ pub(crate) fn require_import_sources(
     require_sources(consumer, graph, roots, max_depth, None)
 }
 
-pub(super) fn require_sources(
+#[doc(hidden)]
+pub fn require_sources(
     consumer: &str,
     graph: &DepGraph,
     roots: &[NodeId],

@@ -501,7 +501,6 @@
     "no-mistakes-core codebase::rules::query_reached_per_item::tests::superseded_provenance::preserved_projection_cases_keep_selected_occurrences_and_conservative_controls": 2144,
     "no-mistakes-core codebase::rules::selected_files::sql_entrypoint_parity_tests::standalone_sql_rules_match_prepared_check_reports_on_saved_counterexamples": 2039,
     "no-mistakes-core codebase::rules::server_route_client_boundary::native::tests::external_receivers_and_project_imports": 2217,
-    "no-mistakes-core codebase::rules::test_no_unmocked_dynamic_imports::tests::project_setups::explicit_project_setups_use_imported_helpers_without_cross_project_leakage": 8126,
     "no-mistakes-core codebase::unique_exports::tests::analyze_project_with_facts_honors_disable_comments": 3225,
     "no-mistakes-core codebase::unique_exports::tests::analyzes_nextjs_project_from_shared_facts": 2526,
     "no-mistakes-core codebase::unique_exports::tests::collapses_source_declarations_and_same_origin_barrels": 6359,

@@ -1,3 +1,4 @@
+mod visit;
 use super::{helpers::binding_name, ServerRouteVisitor};
 use crate::server_routes_extract::model::Framework;
 use oxc_ast::ast::{Expression, Statement, VariableDeclarationKind};
@@ -41,7 +42,8 @@ impl ServerRouteVisitor<'_> {
                 let Some(binding) = self.binding_from_expr(init) else {
                     continue;
                 };
-                if binding.framework != Framework::Express
+                if self.endpoint(init).is_some()
+                    || binding.framework != Framework::Express
                     || !matches!(init, Expression::CallExpression(_))
                 {
                     continue;
@@ -106,89 +108,5 @@ impl ServerRouteVisitor<'_> {
             self.facts.express_paths.len(),
             self.facts.mounts.len(),
         )
-    }
-}
-
-impl<'a> ServerRouteVisitor<'a> {
-    pub(super) fn exported_factory(&self, function: &oxc_ast::ast::Function<'_>) -> Option<String> {
-        let name = function.id.as_ref()?.name.as_str();
-        self.facts
-            .express_factories
-            .contains_key(name)
-            .then(|| name.to_owned())
-    }
-
-    pub(super) fn visit_default_export(
-        &mut self,
-        export: &oxc_ast::ast::ExportDefaultDeclaration<'a>,
-    ) {
-        if !self.const_strings.module_scope() {
-            oxc_ast_visit::walk::walk_export_default_declaration(self, export);
-            return;
-        }
-        self.record_default_export(export);
-        oxc_ast_visit::walk::walk_export_default_declaration(self, export);
-        if let oxc_ast::ast::ExportDefaultDeclarationKind::FunctionDeclaration(f) =
-            &export.declaration
-        {
-            if let Some(factory) = self.exported_factory(f) {
-                self.facts.exports.insert("default".to_string(), factory);
-            }
-        }
-    }
-
-    pub(super) fn visit_factory_function(
-        &mut self,
-        func: &oxc_ast::ast::Function<'a>,
-        flags: oxc_semantic::ScopeFlags,
-    ) {
-        let start = self.factory_start();
-        let module = self.const_strings.module_scope()
-            && matches!(func.r#type, oxc_ast::ast::FunctionType::FunctionDeclaration);
-        self.visit_bun_function(func, flags);
-        if let (true, Some(body)) = (module, &func.body) {
-            self.finish_factory(
-                func.id.as_ref().map_or("default", |id| id.name.as_str()),
-                &body.statements,
-                start,
-                !func.r#async && !func.generator,
-                func.params.is_empty(),
-            );
-        }
-    }
-    pub(super) fn walk_factory_declarator(
-        &mut self,
-        decl: &oxc_ast::ast::VariableDeclarator<'a>,
-        name: &str,
-    ) {
-        let start = self.factory_start();
-        oxc_ast_visit::walk::walk_variable_declarator(self, decl);
-        match &decl.init {
-            Some(Expression::ArrowFunctionExpression(arrow)) => {
-                if let oxc_ast::ast::ArrowFunctionBody::FunctionBody(body) = &arrow.body {
-                    self.finish_factory(
-                        name,
-                        &body.statements,
-                        start,
-                        !arrow.r#async,
-                        arrow.params.is_empty(),
-                    );
-                } else if !arrow.r#async && arrow.params.is_empty() {
-                    self.returned_router(name, arrow.body.to_expression());
-                }
-            }
-            Some(Expression::FunctionExpression(function)) => {
-                if let Some(body) = &function.body {
-                    self.finish_factory(
-                        name,
-                        &body.statements,
-                        start,
-                        !function.r#async && !function.generator,
-                        function.params.is_empty(),
-                    );
-                }
-            }
-            _ => {}
-        }
     }
 }

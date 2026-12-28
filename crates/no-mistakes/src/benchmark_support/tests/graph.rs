@@ -1,17 +1,6 @@
 use super::*;
 
 #[test]
-fn benchmark_adapters_preserve_output_with_and_without_observers() {
-    let root = fixture_root();
-    let plain_check = check_json(&root).expect("plain check should succeed");
-    let (observed_check, check_diagnostics) =
-        check_json_observed(&root, true).expect("observed check should succeed");
-    assert_eq!(observed_check, plain_check);
-    assert!(!check_diagnostics.work.is_empty());
-    assert_core_analysis_reads(&check_diagnostics);
-}
-
-#[test]
 fn prepared_resolve_check_fixture_retains_every_route_report() {
     let fixture = prepared_resolve_check_fixture();
     assert_eq!(

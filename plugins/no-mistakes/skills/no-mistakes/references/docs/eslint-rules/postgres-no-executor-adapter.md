@@ -1058,6 +1058,8 @@ ESLint directives and `no-mistakes` directives both work. A directive for a
 different rule does not. Text inside a string is not a directive.
 
 ```ts
+import { read } from "@example/db";
+
 // eslint-disable-next-line no-mistakes/postgres-no-executor-adapter -- compatibility adapter
 run((statement) => read(statement), account);
 

@@ -13,20 +13,7 @@ use std::{
     mem::discriminant,
 };
 
-#[derive(Eq, Hash, Ord, PartialEq, PartialOrd)]
-pub(super) struct Segment {
-    pub(super) tokens: Vec<u8>,
-    pub(super) syntax: Vec<u64>,
-}
-
-pub struct TestBody {
-    pub line: usize,
-    pub(super) column: usize,
-    pub(super) title: Option<String>,
-    pub(super) suite: Option<u32>,
-    pub(super) segments: Vec<Segment>,
-    pub(super) expression: bool,
-}
+pub use no_mistakes_testing_engine::test_no_duplicate_bodies::{Segment, TestBody};
 
 pub fn collect(semantic: &Semantic<'_>, source: &str, tokens: &[Token]) -> Vec<TestBody> {
     let mut suites = FxHashMap::default();

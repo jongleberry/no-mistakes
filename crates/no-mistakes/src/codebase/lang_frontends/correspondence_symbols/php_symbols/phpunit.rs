@@ -81,15 +81,15 @@ fn class_argument<'a>(args: Node<'a>, param_names: &[&str], source: &str) -> Opt
 }
 
 #[derive(Default)]
-pub(crate) struct Classes {
-    pub(crate) traits: BTreeMap<usize, String>,
-    pub(crate) uses: Vec<(String, String)>,
-    pub(crate) bases: BTreeMap<String, Option<String>>,
-    pub(crate) names: BTreeMap<usize, String>,
-    pub(crate) tests: BTreeSet<usize>,
+pub struct Classes {
+    pub traits: BTreeMap<usize, String>,
+    pub uses: Vec<(String, String)>,
+    pub bases: BTreeMap<String, Option<String>>,
+    pub names: BTreeMap<usize, String>,
+    pub tests: BTreeSet<usize>,
 }
 
-pub(crate) fn phpunit_classes(root: Node<'_>, source: &str) -> Classes {
+pub fn phpunit_classes(root: Node<'_>, source: &str) -> Classes {
     let mut classes = Classes::default();
     super::each_namespace(root, source, |nodes, namespace| {
         let mut imports = BTreeMap::new();

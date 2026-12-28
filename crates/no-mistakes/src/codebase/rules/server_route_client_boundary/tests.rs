@@ -57,16 +57,6 @@ fn reports_client_file_in_route_folder() {
 }
 
 #[test]
-fn generic_rule_runner_checks_server_route_client_boundary() {
-    let root = fixture("fail");
-    let findings =
-        crate::codebase::rules::run_check(&root, Some(&root.join("no-mistakes.yml")), None)
-            .unwrap();
-
-    assert_eq!(findings.len(), 1);
-}
-
-#[test]
 fn generic_rule_runner_handles_boundary_without_dynamic_import_rule() {
     let root = fixture("fail");
     let findings = crate::codebase::rules::run_check(

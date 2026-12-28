@@ -45,7 +45,8 @@ mod ruby;
 mod rust_members;
 mod rustlang;
 pub(crate) mod scoped_binding_index;
-pub(crate) mod source_text;
+#[doc(hidden)]
+pub mod source_text;
 mod syntax_mask;
 pub(crate) fn mask_rust_code(source: &str) -> String {
     syntax_mask::rust(source)
@@ -90,7 +91,8 @@ pub(crate) use cli::{
     queue_globs_from_v2, QueueGlobMatchers,
 };
 pub(crate) use correspondence_facts::CorrespondenceFacts;
-pub(crate) use correspondence_symbols::phpunit_classes;
+#[doc(hidden)]
+pub use correspondence_symbols::phpunit_classes;
 pub(crate) use dart::{collect_dart_facts, extract_http_call_facts};
 pub(crate) use elixir::collect_elixir_facts;
 pub(crate) use facts::{

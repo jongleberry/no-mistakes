@@ -40,7 +40,8 @@ pub(crate) struct DeadlineDeclaration {
 /// None means absent, never an SDK default or a proven finite budget.
 /// Fixture declarations are absent for the config forms supported in this first unit.
 #[derive(Debug, Clone, Default, PartialEq)]
-pub(crate) struct DeclaredDeadlines {
+#[doc(hidden)]
+pub struct DeclaredDeadlines {
     pub(crate) case: Option<DeadlineDeclaration>,
     pub(crate) hook: Option<DeadlineDeclaration>,
     pub(crate) fixture: Option<DeadlineDeclaration>,

@@ -8,9 +8,7 @@ listings as the source of truth couples business state to queue storage.
 
 ## What it catches
 
-[`queues check`](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/queues-check.md#queue-job-state-as-record-of-work)
-and aggregate `no-mistakes check` emit an advisory `job-state-as-record`
-finding (`severity: "advisory"`) for two patterns on resolved queue bindings:
+The job state policy flags two patterns on resolved queue bindings:
 
 - `getJob(...)` followed by `getState()`, `isFailed()`, or `isCompleted()`
   whose result guards `retry()`, `remove()`, or a queue `add` / `addBulk` in
@@ -25,10 +23,12 @@ defaulting to `advise`, one row per receiver per file) when its file or its
 origin uses a queue package or a configured queue factory, so a clean run does
 not hide it. Many clients have a `getJob()`; without such a sign, a warning
 would mostly name code that has no queue.
-Non-queue objects
-such as `Set.add` are ignored. Because findings are advisory, `queues check`
-still exits `0` when only advisory findings are present, and aggregate
-`no-mistakes check` reports them under `advisories`.
+Non-queue objects such as `Set.add` are ignored.
+
+Both checks succeed when these advisories are the only findings.
+The [`queues check`](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/queues-check.md#queue-job-state-as-record-of-work)
+report identifies them as `job-state-as-record`. The aggregate report groups
+them with other queue advisories.
 
 Queues kept in class fields count too. An injected queue gives the unresolved
 receiver diagnostic.

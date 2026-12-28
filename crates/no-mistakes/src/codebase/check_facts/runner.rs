@@ -3,7 +3,8 @@ use super::{CheckFactPlan, CheckFileFacts, PlaywrightFactPlan};
 use crate::codebase::ts_source::FileIdMap;
 use std::path::{Path, PathBuf};
 
-pub(crate) type RunnerConfigFacts = std::collections::BTreeMap<
+#[doc(hidden)]
+pub type RunnerConfigFacts = std::collections::BTreeMap<
     PathBuf,
     crate::codebase::testing_analysis::integration::RunnerConfigFileFacts,
 >;

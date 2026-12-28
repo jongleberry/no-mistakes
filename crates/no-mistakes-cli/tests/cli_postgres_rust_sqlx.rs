@@ -458,3 +458,32 @@ fn postgres_rust_sqlx_annotation_execution_parity_check_json_snapshot() {
     lines.sort_unstable();
     assert_eq!(lines, [9, 29, 39]);
 }
+
+#[test]
+fn postgres_rust_sqlx_mappers_and_local_literals() {
+    let root = rules_path("postgres-no-offset", "fixture", "rust-sqlx-mappers");
+    let saved = assert_saved_fixture_report(
+        "postgres_rust_sqlx_mappers",
+        &[("mappers", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let rows = saved["mappers"]["report"]["rules"].as_array().unwrap();
+    let count = |file: &str, rule: &str| {
+        rows.iter()
+            .filter(|row| row["file"] == file && row["rule"] == rule)
+            .count()
+    };
+    assert_eq!(count("read.rs", "postgres-require-query-annotation"), 4);
+    assert_eq!(count("read.rs", "postgres-no-offset"), 4);
+    assert_eq!(count("controls.rs", "postgres-no-offset"), 10);
+    for row in rows {
+        assert_ne!(row["file"], "001.sql");
+        if row["rule"] == "postgres-no-offset" {
+            assert_eq!(
+                row["target"] == "unanalyzable",
+                row["file"] == "controls.rs"
+            );
+        }
+    }
+}

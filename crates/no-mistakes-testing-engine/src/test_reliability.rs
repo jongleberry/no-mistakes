@@ -2,6 +2,7 @@ mod factory;
 pub use factory::ConfigExport;
 pub mod options;
 pub mod playwright_provenance;
+pub mod playwright_provenance_ast;
 use std::{path::PathBuf, sync::Arc};
 
 pub fn is_native_retry_source(path: &std::path::Path) -> bool {

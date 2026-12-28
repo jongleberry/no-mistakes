@@ -6,6 +6,7 @@ use crate::codebase::ts_resources::{
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 enum ResourceResolutionKey {
     Exact(PathBuf),
+    HtmlBundle(PathBuf),
     /// The first of these paths that has a file: the file, and the TypeScript sources
     /// that emit it.
     Emitted(Vec<PathBuf>),
@@ -28,4 +29,9 @@ type ModuleUrlCandidates<'a> = dyn Fn(&Path, &ResourceCall) -> Vec<PathBuf> + Sy
 /// A URL is a reference to the file wherever it stands: no read has to run.
 fn names_module_url(call: &ResourceCall) -> bool {
     matches!(call.kind, ResourceCallKind::ModuleUrl | ResourceCallKind::WorkerUrl)
+}
+
+struct ResourceResolvers<'a> {
+    module_urls: &'a ModuleUrlCandidates<'a>,
+    session: &'a crate::codebase::analysis_session::AnalysisSession,
 }

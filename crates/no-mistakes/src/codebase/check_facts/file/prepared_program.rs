@@ -5,6 +5,7 @@ use crate::codebase::testing_analysis::reliability::{
 };
 use crate::codebase::testing_analysis::{self, vitest_excludes::CollectedExcludes};
 use crate::codebase::ts_source::facts::{self, TsFactPlan, TsFileFacts};
+use no_mistakes_dynamodb_engine::ts::PreparedDynamoFile;
 use oxc_ast::ast::{ModuleDeclaration, Program};
 use oxc_semantic::{SemanticBuilder, SemanticBuilderReturn};
 use std::{path::Path, sync::Arc};
@@ -26,10 +27,7 @@ pub(super) struct PreparedProgramFacts<'a> {
     pub fixture_initializers: Option<FixtureInitializers>,
     pub exported_project_lists: Option<ExportedProjectLists>,
     pub playwright_fetch: Option<crate::fetch::file_facts::ParsedFileFacts>,
-    pub dynamodb_access_safety: Vec<(
-        Vec<String>,
-        no_mistakes_dynamodb_engine::ts::PreparedDynamoFile,
-    )>,
+    pub dynamodb_access_safety: Vec<(Vec<String>, PreparedDynamoFile)>,
 }
 
 pub(super) fn collect<'a>(
@@ -67,8 +65,7 @@ pub(super) fn collect<'a>(
     let semantic = (collect_vitest
         || !visit_targets.is_empty()
         || support.is_some_and(|_| super::super::playwright_facts::has_options(program))
-        || (plan.request.dynamic_imports
-            && (source.contains("mock") || source.contains("Mock") || source.contains("\\u")))
+        || (plan.request.dynamic_imports && needs_import_semantics(source))
         || dynamodb.is_some()
         || reliability_demand.is_some()
         || plan.request.test_body_paths.contains(path)
@@ -192,4 +189,11 @@ pub(super) fn collect<'a>(
         playwright_fetch,
         dynamodb_access_safety,
     }
+}
+
+fn needs_import_semantics(source: &str) -> bool {
+    source.contains("import")
+        || ["bun:test", "mock", "Mock", "\\u"]
+            .iter()
+            .any(|name| source.contains(name))
 }

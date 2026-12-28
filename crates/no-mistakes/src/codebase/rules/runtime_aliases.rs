@@ -10,7 +10,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 #[derive(Clone)]
-pub(super) struct Aliases {
+#[doc(hidden)]
+pub struct Aliases {
     config: PathBuf,
     is_jest: bool,
     jest: Vec<CompiledModuleNameMapping>,
@@ -18,7 +19,8 @@ pub(super) struct Aliases {
 }
 
 impl Aliases {
-    pub(super) fn new(root: &Path, project: &ConfigProject) -> Self {
+    #[doc(hidden)]
+    pub fn new(root: &Path, project: &ConfigProject) -> Self {
         Self {
             config: crate::config::resolve(
                 root,
@@ -30,7 +32,8 @@ impl Aliases {
         }
     }
 
-    pub(super) fn configured(&self) -> bool {
+    #[doc(hidden)]
+    pub fn configured(&self) -> bool {
         !self.jest.is_empty() || !matches!(self.aliases, RuntimeAliases::Absent)
     }
 
@@ -80,7 +83,8 @@ impl Aliases {
     }
 }
 
-pub(super) fn project(
+#[doc(hidden)]
+pub fn project(
     graph: &DepGraph,
     projects: &[Aliases],
     resolver: Option<&ScopedImportResolver<'_>>,
@@ -101,7 +105,8 @@ pub(super) fn project(
     })))
 }
 
-pub(super) fn finding(root: &Path, rule: &str, path: &Path) -> RuleFinding {
+#[doc(hidden)]
+pub fn finding(root: &Path, rule: &str, path: &Path) -> RuleFinding {
     let file = crate::codebase::ts_source::relative_slash_path(root, path);
     RuleFinding {
         message: format!("Cannot determine whether the runner loads a workspace entry from {file}. Use a static resolve.alias, test.alias or moduleNameMapper."),

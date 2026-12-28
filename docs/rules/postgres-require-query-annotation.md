@@ -25,7 +25,10 @@ Configured Rust SQLx calls use the same comment when `importSpecifier` is
 `sqlx` and literal SQL runs through an awaited `execute`, `fetch_one`,
 `fetch_optional`, or `fetch_all`. A `fetch` stream counts when directly polled
 with `.next().await` or `.try_next().await`. Dropping the stream leaves the
-query unexecuted. A `.persistent(false)` call preserves the query and its binds. A builder
+query unexecuted. The `persistent`, `map` and `try_map` methods preserve the
+query and its binds. A SQLx function can take a unique immutable local
+initialized with a single string literal. Shadowing, mutation or passing
+the name to an opaque macro prevents recovery. A builder
 that is never awaited stays unproven. A second await of the same query origin,
 and branches that build the same query with different binds, still count as an
 execution, so a missing leading comment stays a finding.

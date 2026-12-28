@@ -3,6 +3,10 @@
 Queue analysis follows the path from a producer to a worker through the job they
 share. This exposes cross-project effects of changes to job contracts.
 
+When a TypeScript or JavaScript file has a syntax error, queue queries name
+the skipped file and keep results from the other files. A missing edge may
+belong to the skipped file.
+
 | Topic | Outcome |
 | --- | --- |
 | [queues check](queues-check.md) | Queue checks reveal mismatches between producers and workers and violations of job policy. |

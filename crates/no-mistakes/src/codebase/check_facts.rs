@@ -136,7 +136,9 @@ pub(crate) use playwright_plan::{
     PlaywrightFactSelection, PlaywrightModuleResolution, PlaywrightOccurrenceKey,
     PlaywrightSettingsKey,
 };
-pub(crate) use runner::{collect_prepared_runner_facts, runner_config_facts, RunnerConfigFacts};
+#[doc(hidden)]
+pub use runner::RunnerConfigFacts;
+pub(crate) use runner::{collect_prepared_runner_facts, runner_config_facts};
 #[doc(hidden)]
 pub use stats::unproven_member_query_warning;
 pub use stats::CheckFactStats;

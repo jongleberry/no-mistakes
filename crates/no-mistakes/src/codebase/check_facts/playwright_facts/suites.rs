@@ -45,6 +45,11 @@ fn resolve(
             };
             (module, &binding.local)
         } else if let Some(i) = import(&name) {
+            if let Some(Binding::Object(value)) =
+                file.visits.as_ref().and_then(|v| v.bindings.get(&name))
+            {
+                return Some(Value::Object(value.clone()));
+            }
             (&i.specifier, &i.imported)
         } else {
             match file.visits.as_ref()?.bindings.get(&name)? {

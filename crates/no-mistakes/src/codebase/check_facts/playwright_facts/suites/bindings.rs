@@ -10,7 +10,6 @@ use oxc_ast::ast::{
     VariableDeclaration,
 };
 
-mod assign;
 mod writes;
 
 pub(in super::super) type Bindings = std::collections::HashMap<String, Binding>;

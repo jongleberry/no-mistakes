@@ -51,7 +51,11 @@ Playwright’s own test and an extended test can set suite options with a local
 or imported function that returns an object literal. An awaited call can also
 supply the result of an async factory. An imported plain options object can set a
 literal `baseURL` in its initializer. A later direct, top-level literal
-assignment in the defining module takes precedence. If `cartTest.use(getOptions())`
+assignment in the defining module takes precedence. Writes through an import,
+a conditional alias or a helper parameter can invalidate that base. When
+an outer suite is uncertain, a nested literal base remains a candidate
+for the test plan even when coverage cannot be established.
+If `cartTest.use(getOptions())`
 sets the base to `https://example.org/cart/`, a relative visit to `tools`
 can cover `/cart/tools` in that suite and its descendants. Sibling suites
 keep their own base. A page replacement still applies when the same suite

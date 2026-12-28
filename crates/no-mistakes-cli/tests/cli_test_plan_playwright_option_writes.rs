@@ -32,6 +32,12 @@ fn imported_options_follow_module_writes_and_warn_on_indirect_changes() {
             ("guard", None),
             ("dynamic", None),
             ("lookup", None),
+            ("selected", None),
+            ("destination", None),
+            ("argument", None),
+            ("imported", None),
+            ("importLocale", Some("/photo/tools")),
+            ("inner", None),
         ] {
             let file = format!("specs/{receiver}-{name}.spec.ts");
             let actual: Vec<_> = routes
@@ -64,7 +70,7 @@ fn possible_bases_keep_their_plan_edges_and_warn_without_claiming_coverage() {
     );
     assert_eq!(plan["fallback_triggered"], false);
     for receiver in ["native", "extended"] {
-        for name in ["initial", "updated", "stale"] {
+        for name in ["initial", "updated", "stale", "inner"] {
             let file = format!("specs/{receiver}-{name}.spec.ts");
             assert!(
                 plan["selected_tests"]
@@ -80,7 +86,7 @@ fn possible_bases_keep_their_plan_edges_and_warn_without_claiming_coverage() {
                     .unwrap()
                     .iter()
                     .any(|w| w["file"] == file),
-                name == "stale",
+                matches!(name, "stale" | "inner"),
                 "{file} in {plan}"
             );
         }

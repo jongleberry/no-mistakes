@@ -71,3 +71,16 @@ export const assignedAlias: Options = {}
 let target: Options
 target = assignedAlias
 target.baseURL = cart
+
+export const selected: Options = { baseURL: 'https://example.org/photo/' }
+const selectedAlias: Options = process.env.SITE ? selected : {}
+selectedAlias.baseURL = cart
+
+export const destination: Options = { baseURL: 'https://example.org/photo/' }
+Object.assign(process.env.SITE ? destination : {}, { baseURL: cart })
+
+export const argument: Options = { baseURL: 'https://example.org/photo/' }
+changeOther(argument)
+
+export const imported: Options = { baseURL: 'https://example.org/photo/' }
+export function getOptions() { return { baseURL: 'https://example.org/cart/' } }

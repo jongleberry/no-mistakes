@@ -95,6 +95,10 @@ await expect(page).toHaveURL(new RegExp(`/users/${id}`));
 await navigateTo(page, "/settings"); // only when tests.playwright.navigationHelpers lists navigateTo
 ```
 
+For configured navigation helpers, Playwright plans evaluate arguments at the
+call site. The first argument that yields a path starting with `/` or an HTTP
+or HTTPS URL supplies the destination, even when a label precedes it.
+
 Absolute URLs count only when they match a literal Playwright `baseURL`.
 Negative `.not.toHaveURL(...)` assertions are ignored. Conditional and skipped
 tests are tracked with policy flags described in the

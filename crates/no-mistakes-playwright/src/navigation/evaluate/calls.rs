@@ -67,11 +67,10 @@ impl Evaluator<'_> {
         values
     }
 
-    pub(super) fn call(&mut self, site: Site, callee: ExprId, arguments: List) -> Values {
+    pub(super) fn call(&mut self, site: Site, callee: ExprId, inputs: List) -> Values {
         let file = site.0;
         let callee_expression = self.expression(file, callee);
-        let url = self.list(file, arguments).first().copied();
-        let arguments = self.arguments(file, arguments);
+        let arguments = self.arguments(file, inputs);
         if let Expr::Super(class, this) = callee_expression {
             self.call_super((file, class), (file, this), &arguments);
             return Values::one(Value::Undefined);
@@ -107,9 +106,12 @@ impl Evaluator<'_> {
             Expr::Member(receiver, name) if self.facts(file).text(name) == "goto" => Some(receiver),
             _ => None,
         };
-        if let Some(receiver) = goto_receiver {
+        if self.is_navigation_helper(site) {
+            self.record_helper(site, inputs, &arguments);
+        } else if let Some(receiver) = goto_receiver {
             // `goto()` and `goto(undefined)` are not navigations. A URL that only
             // turns out to be `undefined` can be one that other code sets.
+            let url = self.list(file, inputs).first().copied();
             let given =
                 url.is_some_and(|url| !matches!(self.expression(file, url), Expr::Undefined));
             let project_page = super::navigations::uses_project_page(&self.eval(file, receiver));

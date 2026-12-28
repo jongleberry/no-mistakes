@@ -244,6 +244,13 @@ navigation whose URL is not readable, or a page object that does not parse, is
 reported when it can be the reason a spec is missing, so an incomplete plan does
 not look complete. See [route-test edges](../graph-edges.md#examples-and-counterexamples).
 
+For helpers listed in `tests.playwright.navigationHelpers`, the plan reads
+the URL at the call site even if the helper delegates to an npm package.
+For example, `navigateTo(page, path)` selects the spec when `path` is a
+constant, a loop value or a template that points to a changed page. If the
+URL cannot be read and the spec could be missing from the plan, the plan
+reports `playwright-navigation-unresolved` at the call.
+
 Playwright planning exits with code 2 when a project depends on a `testDir`
 accessor or a dynamic value that discovery cannot resolve. Even a run-all
 plan needs a directory to assign tests to the right project.

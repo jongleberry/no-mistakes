@@ -1,6 +1,6 @@
 use super::expressions::UNREADABLE_PART;
 use super::{Arguments, Evaluator, Site, Value, Values};
-use crate::navigation::ir::entries;
+use crate::navigation::ir::{entries, Expr, List};
 use crate::playwright_urls::callee::is_candidate_url;
 use std::collections::BTreeSet;
 use std::path::PathBuf;
@@ -47,6 +47,51 @@ impl Evaluator<'_> {
         } else {
             self.navigations.remove(&call);
         }
+    }
+
+    pub(super) fn is_navigation_helper(&self, (file, call): Site) -> bool {
+        let helpers = self.modules.navigation_helpers();
+        if helpers.is_empty() {
+            return false;
+        }
+        let facts = self.facts(file);
+        facts
+            .callees
+            .binary_search_by_key(&call, |&(id, _)| id)
+            .is_ok_and(|index| {
+                let name = facts.text(facts.callees[index].1);
+                crate::playwright_urls::callee::matches_helper_name(name, helpers)
+            })
+    }
+
+    pub(super) fn record_helper(&mut self, site: Site, inputs: List, arguments: &Arguments) {
+        // Like the literal collector, take the first URL-bearing argument.
+        // Some helpers take a label between the page and the destination.
+        let page = arguments.given.first().is_some_and(uses_project_page);
+        let url = arguments
+            .given
+            .iter()
+            .chain([&arguments.missing])
+            .find(|values| {
+                values.iter().any(
+                    |v| matches!(v, Value::Text(id) if is_candidate_url(&self.texts[id as usize])),
+                )
+            });
+        // A single remaining argument can be relative. With several, a
+        // label must not become a route just because the path is unknown.
+        let remaining = &self.list(site.0, inputs)[usize::from(page)..];
+        let values = match (url, remaining) {
+            (Some(values), _) => values.clone(),
+            (None, [id]) if !matches!(self.expression(site.0, *id), Expr::Undefined) => {
+                arguments.get(usize::from(page))
+            }
+            (None, [_, _, ..]) => Values::one(Value::Unknown),
+            _ => {
+                self.navigations.remove(&site);
+                return;
+            }
+        };
+        self.navigations.insert(site, (values, page));
     }
 
     pub(super) fn navigations(&mut self) -> Navigations {

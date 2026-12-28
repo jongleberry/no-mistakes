@@ -9,11 +9,14 @@ pub fn callee_matches_navigation_helper(callee: &Option<Vec<String>>, helpers: &
     let Some(parts) = callee else {
         return false;
     };
-    let full_name = parts.join(".");
-    helpers.iter().any(|helper| {
-        helper == &full_name
-            || (!helper.contains('.') && parts.last().is_some_and(|part| part == helper))
-    })
+    matches_helper_name(&parts.join("."), helpers)
+}
+
+pub(crate) fn matches_helper_name(path: &str, helpers: &[String]) -> bool {
+    let last = path.rsplit('.').next();
+    helpers
+        .iter()
+        .any(|helper| helper == path || Some(helper.as_str()) == last)
 }
 
 pub fn callee_has_not(callee: &Option<Vec<String>>) -> bool {

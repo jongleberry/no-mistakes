@@ -266,3 +266,50 @@ fn labeled_and_factory_visits_report_only_possible_navigation() {
     let rules = query(&["check"])["rules"].clone();
     insta::assert_snapshot!(serde_json::to_string_pretty(&rules).unwrap());
 }
+
+#[test]
+fn configured_navigation_reads_arguments_before_the_package_boundary() {
+    let query = visits("package-navigation");
+    for (changed, expected) in [
+        (
+            "app/settings/page.tsx",
+            &[
+                "tests/pw/dotted.spec.mts",
+                "tests/pw/literal.spec.mts",
+                "tests/pw/local.spec.mts",
+                "tests/pw/loop.spec.mts",
+                "tests/pw/module.spec.mts",
+                "tests/pw/relative.spec.mts",
+                "tests/pw/template.spec.mts",
+            ][..],
+        ),
+        (
+            "app/profile/page.tsx",
+            &["tests/pw/loop.spec.mts", "tests/pw/other.spec.mts"][..],
+        ),
+    ] {
+        let plan = query(&["tests", "plan", "playwright", "--changed-file", changed]);
+        let selected: Vec<_> = plan["selected_tests"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|test| test["test_file"].as_str().unwrap())
+            .collect();
+        assert_eq!(selected, expected, "{changed}: {plan}");
+        let warnings = plan["warnings"].as_array().unwrap();
+        assert_eq!(warnings.len(), 2, "{changed}: {plan}");
+        assert_eq!(warnings[0]["type"], "playwright-navigation-unresolved");
+        assert_eq!(warnings[0]["file"], "tests/pw/dynamic.spec.mts");
+        assert_eq!(warnings[0]["line"], 5);
+        assert_eq!(warnings[1]["line"], 6);
+    }
+
+    let direct = query(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--changed-file",
+        "tests/pw/dynamic.spec.mts",
+    ]);
+    assert_eq!(direct["warnings"], serde_json::json!([]));
+}

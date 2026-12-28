@@ -319,7 +319,7 @@ fn a_same_line_comment_needs_no_second_parse_without_the_audit() {
     let observer = no_mistakes::diagnostics::InvocationObserver::new(true);
     let result = {
         let _guard = no_mistakes::diagnostics::InvocationGuard::install(Arc::clone(&observer));
-        crate::check_runner::run_all(root, None, None).unwrap()
+        crate::check_runner::run_all_with_evidence(root, None, None, false, false).unwrap()
     };
     let lines: Vec<_> = result
         .rules

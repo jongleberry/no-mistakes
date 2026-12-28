@@ -66,10 +66,9 @@ stderr-free, including for empty results.
 Set `genericOnly: true` to return only configured `checks.commands` entries.
 Generic checks skip test-framework discovery, selection and full-suite fallback.
 An empty result can still carry warnings about changed files or dependencies.
-For example, `unconfigured-language` means the graph may miss a path to a
-command entrypoint. Timed calls report `prepare`, `generic-checks`, then
-`total`. Pass `environment` (defaults
-to `"pre-push"`) to choose a configured `testPlan` environment, and set
+A file outside the configured language roots can hide a path to a command
+entrypoint. Timed calls report `prepare`, `generic-checks`, then `total`.
+Pass `environment` (defaults to `"pre-push"`) to choose a `testPlan` environment, and set
 `skipAlways: true` to omit `always: true` whole-project entries.
 
 [Node/N-API guide](../node-api.md)

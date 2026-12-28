@@ -1,7 +1,10 @@
 //! Playwright objects cannot be URL arguments. Keep their origin through
 //! chains without assuming that a new page uses the project's base URL.
 use super::{Arguments, Evaluator, Site, Value, Values};
-use Handle::*;
+use Handle::{
+    ApiResponse, Browser, BrowserType, Client, Context, Frame, FrameLocator, Locator, Namespace,
+    Page, Request, RequestFactory, Response,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub(super) enum Handle {

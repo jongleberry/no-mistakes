@@ -1,0 +1,3 @@
+services:
+  App\Order: ~
+when@test: false

@@ -71,6 +71,9 @@ pub(in super::super) fn add_queue_edges(
             facts,
             config_options,
             &crate::codebase::analysis_session::PathInterner::new(),
+            &crate::codebase::ts_source::SourceStore::new(std::sync::Arc::new(
+                crate::codebase::ts_source::FileInventory::from_paths(files),
+            )),
         ),
     );
 }

@@ -1,0 +1,5 @@
+services:
+  _defaults: { autowire: true }
+  App\Order: ~
+  child: { parent: local }
+  local: { class: App\Mailer, abstract: true }

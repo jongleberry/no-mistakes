@@ -1,0 +1,4 @@
+services:
+  App\:
+    resource: ../src/
+    exclude: ../src/Mailer.php

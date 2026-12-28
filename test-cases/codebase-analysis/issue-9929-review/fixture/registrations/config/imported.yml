@@ -1,0 +1,6 @@
+imports:
+  - { resource: template.yml }
+services:
+  App\Order: ~
+  middle: { parent: base, abstract: true }
+  child: { parent: middle }

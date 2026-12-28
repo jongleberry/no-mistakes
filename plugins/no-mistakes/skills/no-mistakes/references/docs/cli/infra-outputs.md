@@ -15,3 +15,7 @@ Node API: `infraOutputs(options)`.
 
 `moduleDir` must resolve to an existing directory. A mistyped or non-directory
 path returns an error instead of an empty module result.
+
+The JSON and YAML report includes `skipped_files` when the source policy
+excludes configured Terraform files. These root-relative paths identify files
+that could have supplied additional outputs or consumers.

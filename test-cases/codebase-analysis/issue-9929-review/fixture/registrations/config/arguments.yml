@@ -1,0 +1,3 @@
+services:
+  App\Order: ~
+  arguments: { class: App\Order, arguments: [!service { class: App\Mailer }] }

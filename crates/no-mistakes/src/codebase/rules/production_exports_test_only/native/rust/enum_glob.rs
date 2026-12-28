@@ -1,27 +1,14 @@
 use super::parse::{ParsedRustFile, RustUse};
-use syn::{punctuated::Punctuated, Meta, Token};
+use super::parse_cfg::can_remove;
 use super::parse_bindings::{struct_ns, RustNs};
 use super::resolve_exports::ModuleExports;
 use super::resolve_index::{DeclKey, ModIndex, ModKey};
-
-// Only cfg can remove a variant. cfg_attr can introduce another cfg_attr,
-// but ordinary attributes like allow or serde do not affect visibility.
-fn can_remove(meta: &Meta) -> bool {
-    if !meta.path().is_ident("cfg_attr") {
-        return meta.path().is_ident("cfg");
-    }
-    let Meta::List(list) = meta else { return true };
-    let Ok(args) = list.parse_args_with(Punctuated::<Meta, Token![,]>::parse_terminated) else {
-        return true;
-    };
-    args.iter().skip(1).any(can_remove)
-}
 
 // The same spelling may have different constructors under exclusive cfgs.
 pub(super) fn record(out: &mut ParsedRustFile, module: &[String], item: &syn::ItemEnum) {
     let mut variants = super::parse::VariantNamespaces::new();
     for variant in &item.variants {
-        let conditional = variant.attrs.iter().any(|attr| can_remove(&attr.meta));
+        let conditional = variant.attrs.iter().any(|attr| can_remove(&attr.meta, |meta| meta.path().is_ident("cfg")));
         variants.entry(variant.ident.to_string()).or_default()
             .push((struct_ns(&variant.fields), conditional));
     }

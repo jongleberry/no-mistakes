@@ -13,14 +13,12 @@ pub(super) enum Registration {
     RejectedSuite,
 }
 
-impl Runner {
-    fn supports_factory(self, modifier: &str) -> bool {
-        match self {
-            Self::Vitest | Self::Global => !matches!(modifier, "if" | "todoIf"),
-            Self::Bun => matches!(modifier, "each" | "if" | "skipIf" | "todoIf"),
-            Self::Jest => modifier == "each",
-            Self::Node | Self::Playwright => false,
-        }
+fn supports_factory(runner: Runner, modifier: &str) -> bool {
+    match runner {
+        Runner::Vitest | Runner::Global => !matches!(modifier, "if" | "todoIf"),
+        Runner::Bun => matches!(modifier, "each" | "if" | "skipIf" | "todoIf"),
+        Runner::Jest => modifier == "each",
+        Runner::Node | Runner::Playwright => false,
     }
 }
 
@@ -51,7 +49,7 @@ pub(super) fn registration<'a>(
     let supported_curry = !curried
         || binding
             .factory
-            .is_some_and(|modifier| runner.supports_factory(modifier));
+            .is_some_and(|modifier| supports_factory(runner, modifier));
     if supported_curry && binding.supports_runner(runner) {
         if let Some(callback) = registered_callback(semantic, runner, &kind, args) {
             return Some((kind, callback));

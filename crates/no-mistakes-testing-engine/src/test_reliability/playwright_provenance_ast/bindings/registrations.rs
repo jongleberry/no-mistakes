@@ -1,11 +1,27 @@
 use super::{Bindings, Runner};
+use no_mistakes_ts_facts::ast::property_key_name;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{CallExpression, Expression, IdentifierReference};
+use oxc_ast::ast::{BindingPattern, CallExpression, Expression, IdentifierReference};
+use oxc_semantic::SymbolId;
+
+pub fn bound_name(pattern: &BindingPattern<'_>, symbol: SymbolId) -> Option<Option<String>> {
+    match pattern {
+        BindingPattern::BindingIdentifier(_) => Some(None),
+        BindingPattern::ObjectPattern(object) => {
+            let property = object.properties.iter().find(|property| {
+                let bound = property.value.get_binding_identifier();
+                bound.is_some_and(|bound| bound.symbol_id.get() == Some(symbol))
+            })?;
+            Some(Some(property_key_name(&property.key)?.into_owned()))
+        }
+        _ => None,
+    }
+}
 
 impl Bindings<'_, '_> {
     /// Whether calling `callee` registers a Vitest test or suite. The answer
     /// holds whether the name is a Vitest global.
-    pub(in super::super) fn vitest_registration(&self, callee: &Expression<'_>) -> Option<bool> {
+    pub fn vitest_registration(&self, callee: &Expression<'_>) -> Option<bool> {
         match unwrap_ts_wrappers(callee) {
             Expression::Identifier(identifier) => self.registering_name(identifier),
             // `test.each(cases)(…)`, `test.extend(fixtures)(…)`
@@ -47,7 +63,7 @@ impl Bindings<'_, '_> {
             None => {
                 let declaration = self.constant_declaration(identifier)?;
                 let initializer = declaration.init.as_ref()?;
-                let Some(name) = super::super::configs::bound_name(&declaration.id, symbol)? else {
+                let Some(name) = bound_name(&declaration.id, symbol)? else {
                     return self.vitest_registration(initializer);
                 };
                 // A destructured property belongs to the runner only on its namespace.

@@ -13,7 +13,7 @@ pub(super) enum WrapperBody<'ast> {
 }
 
 impl<'ast> Bindings<'_, 'ast> {
-    pub(in super::super) fn is_function_def(&self, symbol: SymbolId) -> bool {
+    pub fn is_function_def(&self, symbol: SymbolId) -> bool {
         self.function_def(symbol).is_some()
     }
 
@@ -48,11 +48,7 @@ impl<'ast> Bindings<'_, 'ast> {
         }
     }
 
-    pub(in crate::test_reliability::ast) fn factory_return_origin(
-        &self,
-        symbol: SymbolId,
-        depth: usize,
-    ) -> ValueTrace {
+    pub fn factory_return_origin(&self, symbol: SymbolId, depth: usize) -> ValueTrace {
         let Some((_, body)) = self.function_def(symbol) else {
             return ValueTrace::None;
         };
@@ -110,7 +106,7 @@ impl<'ast> Bindings<'_, 'ast> {
         }
     }
 
-    pub(in crate::test_reliability::ast) fn call_value_origin(
+    pub fn call_value_origin(
         &self,
         call: &CallExpression<'_>,
         callee: &Expression<'_>,

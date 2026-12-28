@@ -17,6 +17,7 @@ mod swift;
 
 pub(super) const RULE: TestNoDuplicateBodiesRule = TestNoDuplicateBodiesRule {
     diagnostics_prepared,
+    collect_test_bodies: no_mistakes_rules_testing::test_no_duplicate_bodies::collect,
 };
 
 fn diagnostics_prepared(

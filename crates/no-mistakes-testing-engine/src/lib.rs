@@ -6,6 +6,7 @@ pub mod csharp_usings;
 pub mod ids;
 pub mod test_correspondence;
 pub mod test_email_domain_policy;
+pub mod test_module;
 pub mod test_no_duplicate_bodies;
 pub mod test_no_live_repository_scan;
 pub mod test_no_skips;

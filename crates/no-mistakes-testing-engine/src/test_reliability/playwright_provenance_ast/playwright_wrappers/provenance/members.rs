@@ -4,7 +4,7 @@ use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{Class, ClassElement, Expression, FunctionBody, MethodDefinitionKind};
 
 impl Bindings<'_, '_> {
-    pub(in crate::test_reliability::ast) fn namespace_member_origin(
+    pub fn namespace_member_origin(
         &self,
         object: &Expression<'_>,
         property: &str,

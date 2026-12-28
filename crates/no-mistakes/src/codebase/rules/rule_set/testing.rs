@@ -51,6 +51,7 @@ pub struct TestNoDependencyPinsRule {
 
 pub struct TestNoDuplicateBodiesRule {
     pub diagnostics_prepared: DuplicateBodiesCheck,
+    pub collect_test_bodies: CollectTestBodies,
 }
 
 #[derive(Clone, Copy)]
@@ -75,6 +76,9 @@ pub struct TestNoUnmockedDynamicImportsRule {
 
 pub struct TestReliabilityRule {
     pub diagnostics_prepared: TestReliabilityCheck,
+    pub collect_reliability: CollectReliability,
+    pub has_local_project_list_exports: HasLocalProjectListExports,
+    pub collect_exported_project_lists: CollectExportedProjectLists,
 }
 
 pub struct VitestCiPathCoverageRule {

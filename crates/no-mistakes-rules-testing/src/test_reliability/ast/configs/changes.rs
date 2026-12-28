@@ -25,7 +25,7 @@ impl<'ast> Collector<'_, 'ast> {
             .is_some_and(|s| self.is_symbol_changed(s))
     }
 
-    pub(super) fn is_symbol_changed(&self, symbol: SymbolId) -> bool {
+    pub(in super::super) fn is_symbol_changed(&self, symbol: SymbolId) -> bool {
         self.ensure_symbol_writes(symbol);
         self.read_constants
             .with_symbol_writes(symbol, |w| w.is_some_and(|w| w.any_write))

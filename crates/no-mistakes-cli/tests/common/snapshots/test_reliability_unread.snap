@@ -13,6 +13,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "config/factories.ts",
+          "line": 10,
+          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "return { ...baseOptions, workers: 4 };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "config/factories.ts",
           "line": 4,
           "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
           "rule": "test-no-retries",
@@ -57,14 +65,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write its projects as object literals in this file, or set `unanalyzable: advise`: a count outside the list does not replace one in it.",
           "rule": "test-no-retries",
           "sourceLine": "export default defineConfig({ retries: 0, projects });",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "playwright/factory-unread.config.ts",
-          "line": 4,
-          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
-          "rule": "test-no-retries",
-          "sourceLine": "export default defineConfig(createPart());",
           "target": "unanalyzable"
         },
         {
@@ -458,6 +458,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
+          "file": "config/factories.ts",
+          "line": 10,
+          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "return { ...baseOptions, workers: 4 };",
+          "target": "unanalyzable"
+        },
+        {
           "file": "playwright/assigned-base.config.ts",
           "line": 5,
           "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
@@ -479,14 +487,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write its projects as object literals in this file, or set `unanalyzable: advise`: a count outside the list does not replace one in it.",
           "rule": "test-no-retries",
           "sourceLine": "export default defineConfig({ retries: 0, projects });",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "playwright/factory-unread.config.ts",
-          "line": 4,
-          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
-          "rule": "test-no-retries",
-          "sourceLine": "export default defineConfig(createPart());",
           "target": "unanalyzable"
         },
         {

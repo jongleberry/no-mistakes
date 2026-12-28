@@ -1,3 +1,5 @@
+mod factory;
+pub use factory::ConfigExport;
 pub mod options;
 pub mod playwright_provenance;
 use std::{path::PathBuf, sync::Arc};
@@ -24,8 +26,8 @@ pub struct Location {
     pub unresolved_reason: Option<&'static str>,
     /// The import that an unread part of a configuration comes from.
     pub settings_import: Option<SettingsImport>,
-    /// The export of a factory module that `Shape::ReadFactory` stands for.
-    pub factory: Option<Arc<str>>,
+    /// Only judge this entry when a config uses this export.
+    pub factory: Option<Arc<ConfigExport>>,
     /// Entries resolved from imported project lists, project objects and identity-wrapper arguments.
     pub resolved_projects: Option<Vec<ImportedLocation>>,
 }
@@ -100,7 +102,7 @@ pub enum Shape {
     UnreadRetry(&'static str, Position),
     /// A serial setting whose branch condition cannot be compared safely.
     UnreadSerial(&'static str),
-    /// A factory function whose configurations are all read.
+    /// Marks a listed export even when it has no retry settings.
     ReadFactory,
 }
 

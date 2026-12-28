@@ -14,6 +14,7 @@ fn python_clients_trace_templates_and_report_only_unresolved_urls() {
         "app/test_inline.py",
         "app/test_ipv4.py",
         "app/test_ipv6.py",
+        "app/test_join.py",
         "app/test_literal.py",
         "app/test_liveservertestcase.py",
         "app/test_local.py",
@@ -279,6 +280,78 @@ fn python_request_flow_keeps_clients_and_reaching_urls() {
             "app/test_star.py",
             "app/test_suppressed.py",
             "app/test_try.py",
+        ]
+    );
+}
+
+#[test]
+fn python_branch_joins_keep_only_reaching_requests() {
+    let root = fixture("python-branch-joins");
+    let routes = plan(&root, DEFAULT, "app/routes.py", &[]);
+    let control = plan(&root, DEFAULT, "app/control.py", &[]);
+    let data = plan(&root, DEFAULT, "app/data.json", &[]);
+    let other = plan(&root, DEFAULT, "app/other.py", &[]);
+    for report in [&routes, &control, &data, &other] {
+        assert_eq!(report["fallback_triggered"], false, "{report}");
+        assert!(
+            report["warnings"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|w| w["type"] != "python-http-unresolved"),
+            "{report}"
+        );
+    }
+    let callers = [
+        "app/test_bases.py",
+        "app/test_created.py",
+        "app/test_delete.py",
+        "app/test_except.py",
+        "app/test_finally.py",
+        "app/test_if.py",
+        "app/test_import.py",
+        "app/test_inline.py",
+        "app/test_long_try.py",
+        "app/test_long_with.py",
+        "app/test_match.py",
+        "app/test_prefix.py",
+        "app/test_return.py",
+        "app/test_skip.py",
+        "app/test_url.py",
+        "app/test_with.py",
+    ];
+    let mut expected = callers.to_vec();
+    expected.push("app/test_direct.py");
+    expected.sort_unstable();
+    assert_eq!(selected(&routes), expected);
+    let mut inline = callers.to_vec();
+    inline.extend([
+        "app/test_control_import.py",
+        "app/test_dead.py",
+        "app/test_external.py",
+        "app/test_inline_read.py",
+        "app/test_read.py",
+    ]);
+    inline.sort_unstable();
+    assert_eq!(selected(&control), inline);
+    assert_eq!(
+        selected(&data),
+        [
+            "app/test_inline_read.py",
+            "app/test_read.py",
+            "app/test_reader_import.py"
+        ]
+    );
+    assert_eq!(
+        selected(&other),
+        [
+            "app/test_bases.py",
+            "app/test_dead.py",
+            "app/test_finally.py",
+            "app/test_long_try.py",
+            "app/test_long_with.py",
+            "app/test_other_import.py",
+            "app/test_other_inline.py"
         ]
     );
 }

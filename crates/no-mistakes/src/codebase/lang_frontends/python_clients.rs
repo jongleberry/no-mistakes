@@ -15,15 +15,12 @@ use urls::{local_path, template};
 
 const FLASK: &str = "<flask app>";
 const CLIENT: &str = "<http client>";
-pub(super) const POSSIBLE_CLIENT: &str = "<possible http client>";
-
-pub(super) fn may_be_client(binding: &str) -> bool {
-    binding.starts_with(CLIENT) || matches!(binding, POSSIBLE_CLIENT | "requests" | "httpx")
-}
+include!("python_client_bases.rs");
 
 #[derive(Default)]
 pub(in super::super) struct Clients {
     calls: Vec<Call>,
+    groups: Vec<BTreeSet<String>>,
     values: Vec<formats::Value>,
     constants: BTreeMap<String, String>,
     django: BTreeSet<usize>,
@@ -116,6 +113,7 @@ impl Reads<'_, '_> {
         let key = binding(receiver);
         let bound = key.as_ref().and_then(|k| self.imports.get(k));
         let factory = self.factory(receiver);
+        let group = bound.and_then(|s| self.clients.group(s));
         let base = if module || (bound.is_none() && self.named(receiver, "<django test>.client")) {
             Some("")
         } else {
@@ -131,10 +129,11 @@ impl Reads<'_, '_> {
         let Some(expr) = url else { return };
         // Direct module literals already have ordinary edges. An unverified
         // receiver may be a mapping, so do not infer HTTP from a stored key.
-        if matches!(expr, Expr::StringLiteral(_)) && (module || base.is_none()) {
+        if matches!(expr, Expr::StringLiteral(_)) && (module || (base.is_none() && group.is_none()))
+        {
             return;
         }
-        let value = if base.is_some() || matches!(expr, Expr::FString(_)) {
+        let value = if group.is_some() || base.is_some() || matches!(expr, Expr::FString(_)) {
             self.operand(expr)
         } else if let Some(value) = self.computed(expr) {
             value
@@ -146,7 +145,13 @@ impl Reads<'_, '_> {
         }
         self.clients.calls.push(Call {
             value,
-            base: base.map(str::to_owned),
+            bases: match group {
+                Some(receivers) => receivers
+                    .iter()
+                    .map(|s| Some(s.strip_prefix(CLIENT).unwrap_or("").to_owned()))
+                    .collect(),
+                None => vec![base.map(str::to_owned)],
+            },
             line: call.start().to_usize(),
         });
     }

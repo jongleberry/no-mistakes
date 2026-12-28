@@ -1,5 +1,5 @@
 // Keep attribute bindings in the same scope and branch joins as imports.
-fn binding(expr: &Expr) -> Option<String> {
+pub(super) fn binding(expr: &Expr) -> Option<String> {
     match expr {
         Expr::Name(n) => Some(n.id.to_string()),
         Expr::Attribute(a) if matches!(a.value.as_ref(), Expr::Name(n) if n.id.as_str() == "self") => {
@@ -38,11 +38,7 @@ impl<'a> Reads<'_, 'a> {
                 Expr::Name(_) | Expr::Attribute(_) => binding(value)
                     .and_then(|key| self.imports.get(&key).cloned())
                     .filter(|kind| {
-                        kind.starts_with(CLIENT)
-                            || kind == "requests"
-                            || kind == "httpx"
-                            || formats::is_value(kind)
-                            || kind.contains('.')
+                        may_be_client(kind) || formats::is_value(kind) || kind.contains('.')
                     })
                     .or_else(|| match value {
                         Expr::Attribute(_) => Some(self.clients.store(self.operand(value))),

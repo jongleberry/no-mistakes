@@ -11,7 +11,7 @@ impl<'a> Reads<'_, 'a> {
             // Only effects of evaluating the conditions reach a later arm.
             let next = self.imports.clone();
             self.visit_body(&clause.body);
-            intersect(&mut common, &self.imports, &mut self.clients);
+            self.join_exit(&mut common);
             self.imports = next;
         }
         if branch
@@ -19,45 +19,10 @@ impl<'a> Reads<'_, 'a> {
             .last()
             .is_none_or(|c| c.test.is_some())
         {
-            intersect(&mut common, &self.imports, &mut self.clients);
+            self.join_exit(&mut common);
         }
         self.imports = common;
     }
-}
-
-// After a join, only an unambiguous binding proves a file read. Absence
-// normally means unknown, except for the two implicit Python names.
-fn intersect(
-    common: &mut BTreeMap<String, String>,
-    other: &BTreeMap<String, String>,
-    clients: &mut clients::Clients,
-) {
-    let alternatives = clients.alternatives(common, other);
-    for name in ["open", "__file__"] {
-        if common.get(name) != other.get(name)
-            && !common.get(name).is_some_and(|s| clients::may_be_client(s))
-        {
-            common.insert(name.to_owned(), String::new());
-        }
-    }
-    // Preserve possible clients from either arm, including a binding
-    // introduced only by a later arm. A marker never proves a route.
-    for (key, value) in other {
-        if clients::may_be_client(value) && common.get(key) != Some(value) {
-            common.insert(key.clone(), clients::POSSIBLE_CLIENT.into());
-        }
-    }
-    common.retain(|key, value| {
-        if value == clients::POSSIBLE_CLIENT || other.get(key) == Some(value) {
-            return true;
-        }
-        if clients::may_be_client(value) {
-            *value = clients::POSSIBLE_CLIENT.into();
-            return true;
-        }
-        matches!(key.as_str(), "open" | "__file__")
-    });
-    common.extend(alternatives);
 }
 
 impl<'a> Reads<'_, 'a> {
@@ -93,11 +58,17 @@ impl<'a> Reads<'_, 'a> {
         // __exit__ can suppress an exception after any prefix of the body.
         let mut exits = self.imports.clone();
         for stmt in &branch.body {
-            exits.extend(self.clients.alternatives(&exits, &self.imports));
+            self.join_exit(&mut exits);
             self.visit_stmt(stmt);
         }
-        self.imports
-            .extend(self.clients.alternatives(&exits, &self.imports));
+        self.join_exit(&mut exits);
+        // Suppression changes possible requests, but a successful with body
+        // still supplies the imports used to recognize file reads.
+        self.imports.extend(
+            exits
+                .into_iter()
+                .filter(|(_, v)| clients::request_binding(v)),
+        );
     }
 
     fn try_branches(&mut self, branch: &'a ruff_python_ast::StmtTry) {
@@ -123,7 +94,21 @@ impl<'a> Reads<'_, 'a> {
         if let Some(mut pending) = pending {
             // Unhandled exceptions in the body, else or handlers also run finally.
             self.join_exit(&mut pending);
-            self.imports = pending;
+            if pending != self.imports {
+                if self.exceptional {
+                    self.imports = pending;
+                } else {
+                    // Only normal exits flow past finally. During the extra
+                    // walk nested finalizers need just their combined input.
+                    let normal = std::mem::replace(&mut self.imports, pending);
+                    let deferred = self.deferred.len();
+                    self.exceptional = true;
+                    self.visit_body(&branch.finalbody);
+                    self.exceptional = false;
+                    self.deferred.truncate(deferred);
+                    self.imports = normal;
+                }
+            }
         }
         self.visit_body(&branch.finalbody);
     }
@@ -156,17 +141,33 @@ impl<'a> Reads<'_, 'a> {
     }
 
     fn join_exit(&mut self, common: &mut BTreeMap<String, String>) {
-        // The old sequential walk retained concrete receivers. A possible
-        // client marker alone drops literal requests after these statements.
-        let receivers: Vec<_> = common
-            .iter()
-            .chain(&self.imports)
-            .filter(|(_, value)| {
-                clients::may_be_client(value) && *value != clients::POSSIBLE_CLIENT
-            })
-            .map(|(key, value)| (key.clone(), value.clone()))
-            .collect();
-        intersect(common, &self.imports, &mut self.clients);
-        common.extend(receivers);
+        // File reads require identical imports on every path. HTTP calls
+        // need every possible receiver, including one bound on just one arm.
+        let alternatives = self.clients.alternatives(common, &self.imports);
+        for key in ["open", "__file__"] {
+            if common.get(key) != self.imports.get(key) && !common.contains_key(key) {
+                common.insert(key.to_owned(), String::new());
+            }
+        }
+        common.retain(|key, value| {
+            let other = self.imports.get(key);
+            if other == Some(value) || clients::may_be_client(value) {
+                return true;
+            }
+            value.clear();
+            matches!(key.as_str(), "open" | "__file__")
+        });
+        for (key, value) in &self.imports {
+            if clients::may_be_client(value) {
+                let joined = match common.get(key) {
+                    Some(old) if old != value && clients::may_be_client(old) => {
+                        self.clients.join_receiver(old, value)
+                    }
+                    _ => value.clone(),
+                };
+                common.insert(key.clone(), joined);
+            }
+        }
+        common.extend(alternatives);
     }
 }

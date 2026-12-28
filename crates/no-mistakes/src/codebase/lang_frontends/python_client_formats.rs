@@ -10,6 +10,7 @@ pub(super) enum Value {
     Text(String),
     Stored(usize),
     Either(Box<Self>, Box<Self>),
+    Choices(super::BTreeSet<Option<String>>),
     Imported(String),
     Join(Box<Self>, Box<Self>),
     Format(Box<Self>, bool),

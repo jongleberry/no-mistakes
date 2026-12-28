@@ -1,0 +1,3 @@
+services:
+  App\Order: ~
+  shared_base: { class: App\Order, abstract: true }

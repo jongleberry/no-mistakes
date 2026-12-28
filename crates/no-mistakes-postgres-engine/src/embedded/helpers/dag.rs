@@ -10,6 +10,7 @@ pub(in crate::embedded) enum Node {
     Array(*const ()),
     Choice(*const ()),
     Call(*const ()),
+    Read(*const ()),
     Writes(*const ()),
 }
 
@@ -64,6 +65,7 @@ impl Container for SiteArg {
             Self::OpenObject(props) => Some(Node::Object(props.as_ptr().cast(), true)),
             Self::WrittenImports(names) => Some(Node::Writes(names.as_ptr().cast())),
             Self::Choice(items) => Some(Node::Choice(items.as_ptr().cast())),
+            Self::AfterRead(read) => Some(Node::Read(std::sync::Arc::as_ptr(read).cast())),
             Self::ImportedCall(call) => Some(Node::Call(std::sync::Arc::as_ptr(call).cast())),
             Self::Array(items) => Some(Node::Array(items.as_ptr().cast())),
             _ => None,
@@ -77,6 +79,7 @@ impl SiteArg {
             arg.memo(seen, |seen| {
                 test(arg)
                     || match arg {
+                        SiteArg::AfterRead(read) => visit(&read.1, test, seen),
                         SiteArg::Object(props) | SiteArg::OpenObject(props) => {
                             props.iter().any(|(_, value)| visit(value, test, seen))
                         }
@@ -130,6 +133,10 @@ impl SiteArg {
         ) -> SiteArg {
             arg.memo(seen, |seen| match arg {
                 SiteArg::Imported(_) | SiteArg::WrittenImports(_) => resolve(arg, &[]),
+                SiteArg::AfterRead(read) => {
+                    let value = visit(&read.1, collapse, resolve, seen);
+                    resolve(arg, &[value])
+                }
                 SiteArg::ImportedCall(call) => {
                     let args = call
                         .1

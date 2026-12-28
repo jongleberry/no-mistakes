@@ -1,7 +1,12 @@
+use no_mistakes_playwright::playwright_urls::computed::{factory_options, KeyStatus, SuiteOptions};
 use no_mistakes_playwright::playwright_urls::overrides_project_page;
 use oxc_ast::ast::{
     BindingPattern, Declaration, Expression, ObjectPropertyKind, Program, Statement,
 };
+
+mod keys;
+mod receivers;
+pub(in crate::codebase::check_facts) use receivers::has_factory_declaration;
 
 pub(in super::super) type Bindings = std::collections::HashMap<String, Binding>;
 
@@ -9,40 +14,56 @@ pub(in super::super) enum Binding {
     Local(String),
     Object(bool),
     Factory(String),
-    Returns(Box<Binding>),
-}
-
-fn declarations<'a>(program: &'a Program<'a>) -> impl Iterator<Item = &'a Declaration<'a>> {
-    program.body.iter().filter_map(|statement| match statement {
-        Statement::ExportDeclaration(export) => Some(&export.declaration),
-        _ => statement.as_declaration(),
-    })
-}
-
-pub(in crate::codebase::check_facts) fn has_factory_declaration(program: &Program<'_>) -> bool {
-    declarations(program).any(
-        |decl| matches!(decl, Declaration::FunctionDeclaration(f) if function_result(f).is_some()),
-    )
+    Function(SuiteOptions),
 }
 
 pub(in super::super) fn bindings(
     program: &Program<'_>,
     scope: Option<&oxc_semantic::Scoping>,
 ) -> Bindings {
+    let values = keys::key_values(program);
+    let key_status = keys::status(program, &values);
     let mut result = Bindings::new();
-    for decl in declarations(program) {
-        if let Declaration::FunctionDeclaration(function) = decl {
-            let (Some(id), Some(scope)) = (&function.id, scope) else {
-                continue;
-            };
-            let Some(symbol) = id.symbol_id.get() else {
-                continue;
-            };
-            if scope.symbol_is_mutated(symbol) || !scope.symbol_redeclarations(symbol).is_empty() {
+    for statement in &program.body {
+        let decl = match statement {
+            Statement::ExportDeclaration(export) => &export.declaration,
+            Statement::ExportDefaultDeclaration(export) => {
+                match &export.declaration {
+                    oxc_ast::ast::ExportDefaultDeclarationKind::FunctionDeclaration(f) => {
+                        if valid_function(f, scope) {
+                            let name = f.id.as_ref().map_or("default", |id| id.name.as_str());
+                            result.insert(
+                                name.to_owned(),
+                                receivers::function_binding(f, &key_status),
+                            );
+                        }
+                    }
+                    expr => {
+                        if let Some(options) = expr
+                            .as_expression()
+                            .and_then(|value| factory_options(value, &key_status))
+                        {
+                            result.insert("default".to_owned(), Binding::Function(options));
+                        }
+                    }
+                }
                 continue;
             }
-            if let Some(value) = function_result(function) {
-                result.insert(id.name.to_string(), value);
+            _ => {
+                let Some(decl) = statement.as_declaration() else {
+                    continue;
+                };
+                decl
+            }
+        };
+        if let Declaration::FunctionDeclaration(f) = decl {
+            if let Some(id) = &f.id {
+                if valid_function(f, scope) {
+                    result.insert(
+                        id.name.to_string(),
+                        receivers::function_binding(f, &key_status),
+                    );
+                }
             }
         }
         let Declaration::VariableDeclaration(vars) = decl else {
@@ -55,7 +76,7 @@ pub(in super::super) fn bindings(
             let (BindingPattern::BindingIdentifier(id), Some(init)) = (&var.id, &var.init) else {
                 continue;
             };
-            if let Some(value) = binding(init.get_inner_expression()) {
+            if let Some(value) = binding(init.get_inner_expression(), &key_status) {
                 result.insert(id.name.to_string(), value);
             }
         }
@@ -63,7 +84,23 @@ pub(in super::super) fn bindings(
     result
 }
 
-fn binding(expr: &Expression<'_>) -> Option<Binding> {
+fn valid_function(
+    function: &oxc_ast::ast::Function<'_>,
+    scope: Option<&oxc_semantic::Scoping>,
+) -> bool {
+    if !receivers::is_receiver_factory(function) {
+        return true;
+    }
+    let Some((id, scope)) = function.id.as_ref().zip(scope) else {
+        return false;
+    };
+    let Some(symbol) = id.symbol_id.get() else {
+        return false;
+    };
+    !scope.symbol_is_mutated(symbol) && scope.symbol_redeclarations(symbol).is_empty()
+}
+
+fn binding(expr: &Expression<'_>, keys: &KeyStatus<'_>) -> Option<Binding> {
     match expr {
         Expression::Identifier(id) => Some(Binding::Local(id.name.to_string())),
         Expression::ObjectExpression(object) => {
@@ -76,6 +113,9 @@ fn binding(expr: &Expression<'_>) -> Option<Binding> {
                         if overrides_project_page(&key) {
                             return Some(Binding::Object(true));
                         }
+                        continue;
+                    }
+                    if prop.key.as_expression().and_then(|key| keys(key, false)) == Some(true) {
                         continue;
                     }
                 }
@@ -94,50 +134,8 @@ fn binding(expr: &Expression<'_>) -> Option<Binding> {
             (member.static_property_name()?.as_str()? == "extend")
                 .then(|| Binding::Local(id.name.to_string()))
         }
-        Expression::ArrowFunctionExpression(arrow) => {
-            let value = match &arrow.body {
-                oxc_ast::ast::ArrowFunctionBody::FunctionBody(body) => returned(body),
-                body => body.as_expression(),
-            };
-            let result = value
-                .filter(|_| {
-                    !arrow.r#async && arrow.params.items.is_empty() && arrow.params.rest.is_none()
-                })
-                .and_then(output);
-            Some(result.unwrap_or(Binding::Object(false)))
-        }
-        Expression::FunctionExpression(function) => {
-            Some(function_result(function).unwrap_or(Binding::Object(false)))
-        }
-        _ => None,
-    }
-}
-
-fn function_result(function: &oxc_ast::ast::Function<'_>) -> Option<Binding> {
-    if function.r#async
-        || function.generator
-        || !function.params.items.is_empty()
-        || function.params.rest.is_some()
-    {
-        return None;
-    }
-    output(returned(function.body.as_deref()?)?)
-}
-
-fn returned<'a>(body: &'a oxc_ast::ast::FunctionBody<'a>) -> Option<&'a Expression<'a>> {
-    let [Statement::ReturnStatement(statement)] = body.statements.as_slice() else {
-        return None;
-    };
-    statement.argument.as_ref()
-}
-
-fn output(value: &Expression<'_>) -> Option<Binding> {
-    let value = value.get_inner_expression();
-    match value {
-        Expression::Identifier(_)
-        | Expression::CallExpression(_)
-        | Expression::ObjectExpression(_) => {
-            binding(value).map(|value| Binding::Returns(Box::new(value)))
+        Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_) => {
+            Some(receivers::expression_binding(expr, keys))
         }
         _ => None,
     }

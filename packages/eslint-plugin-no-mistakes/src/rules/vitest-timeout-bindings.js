@@ -15,6 +15,7 @@ function configCall(node, context) {
 }
 function overrideCall(node, context) {
   const api = resolver(context).invocation(node).api;
+  if (api?.kind === "defaultTimeout") return api.kind;
   return api?.kind === "setter"
     ? "runtime"
     : api?.kind === "hook"

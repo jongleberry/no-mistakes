@@ -44,7 +44,10 @@ impl SiteArg {
         self.any_leaf(|arg| {
             matches!(
                 arg,
-                Self::WrittenImports(_) | Self::Imported(_) | Self::ImportedCall(_)
+                Self::AfterRead(_)
+                    | Self::WrittenImports(_)
+                    | Self::Imported(_)
+                    | Self::ImportedCall(_)
             )
         })
     }

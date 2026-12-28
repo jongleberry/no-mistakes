@@ -1,0 +1,6 @@
+services:
+  App\Order:
+    resource: null
+    class: null
+    synthetic: null
+    abstract: null

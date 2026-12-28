@@ -1,18 +1,21 @@
 use crate::playwright_tests;
 use oxc_ast::ast::{
     CallExpression, ConditionalExpression, IfStatement, LogicalExpression, Program,
+    SimpleAssignmentTarget,
 };
 use oxc_ast_visit::{walk, Visit};
 use std::collections::HashMap;
 
 mod bindings;
 mod calls;
+pub mod computed;
 mod context;
+mod variables;
 
 mod fixture_writes;
 mod project_base;
+pub use bindings::SuiteUse;
 use bindings::{test_bindings, Receivers};
-pub use bindings::{SuiteArgument, SuiteUse};
 use project_base::{may_override_base, project_test};
 
 pub(super) struct UrlVisitor<'a, 'h> {
@@ -36,29 +39,26 @@ pub(super) struct UrlVisitor<'a, 'h> {
 }
 
 impl<'a> Visit<'a> for UrlVisitor<'a, '_> {
+    fn visit_statements(
+        &mut self,
+        statements: &oxc_allocator::Vec<'a, oxc_ast::ast::Statement<'a>>,
+    ) {
+        self.test_bindings
+            .computed
+            .declarations(statements, self.scope);
+        walk::walk_statements(self, statements);
+    }
+
     fn visit_variable_declarator(&mut self, declaration: &oxc_ast::ast::VariableDeclarator<'a>) {
-        use oxc_ast::ast::{BindingPattern, Expression};
-        if let BindingPattern::BindingIdentifier(binding) = &declaration.id {
-            if let Some(value) = declaration
-                .init
-                .as_ref()
-                .map(Expression::get_inner_expression)
-            {
-                if let Some(id) = binding.symbol_id.get() {
-                    self.test_bindings.remember(id, value, self.scope);
-                }
-                let classify = |bindings: &Receivers, inherit| {
-                    project_base::derived_test(value, bindings, self.scope, inherit)
-                };
-                if classify(&self.test_bindings, false) {
-                    if classify(&self.project_bindings, true) {
-                        self.project_bindings.direct.extend(binding.symbol_id.get());
-                    }
-                    self.test_bindings.direct.extend(binding.symbol_id.get());
-                }
-            }
-        }
+        self.remember_declaration(declaration);
         walk::walk_variable_declarator(self, declaration);
+    }
+
+    fn visit_simple_assignment_target(&mut self, target: &SimpleAssignmentTarget<'a>) {
+        if let Some(id) = variables::written_symbol(target, self.scope) {
+            self.test_bindings.computed.write(id);
+        }
+        walk::walk_simple_assignment_target(self, target);
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {

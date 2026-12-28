@@ -7,27 +7,21 @@ mod bindings;
 pub(in crate::codebase::check_facts) use bindings::has_factory_declaration;
 use bindings::Binding;
 pub(super) use bindings::{bindings, Bindings};
-use no_mistakes_playwright::playwright_urls::SuiteArgument;
-
-#[derive(Clone, Copy, PartialEq)]
-enum Value {
-    Test,
-    Override,
-    Other,
-}
+mod options;
+use no_mistakes_playwright::playwright_urls::computed::SuiteOptions;
+use options::{linked, Value};
 
 fn resolve(
     files: &FileIdMap<CheckFileFacts>,
     resolver: &PlaywrightModuleResolution,
     spec: &Path,
     local: &str,
-    mut called: bool,
 ) -> Option<Value> {
     let mut path = spec.to_path_buf();
     let mut name = local.to_owned();
     let mut exported = false;
     let mut seen = std::collections::HashSet::new();
-    while seen.insert((path.clone(), name.clone(), exported, called)) {
+    while seen.insert((path.clone(), name.clone(), exported)) {
         let file = files.get(&path).filter(|f| f.parse_error.is_none())?;
         let ts = &file.ts;
         let import = |id: &str| {
@@ -46,17 +40,8 @@ fn resolve(
         } else if let Some(i) = import(&name) {
             (&i.specifier, &i.imported)
         } else {
-            let binding = file.visits.as_ref()?.bindings.get(&name)?;
-            let target = match binding {
-                Binding::Returns(result) if called => {
-                    called = false;
-                    result.as_ref()
-                }
-                _ => binding,
-            };
-            match target {
-                Binding::Returns(_) => return Some(Value::Other),
-                Binding::Object(_) if called => return None,
+            match file.visits.as_ref()?.bindings.get(&name)? {
+                Binding::Function(options) => return Some(Value::Function(options.clone())),
                 Binding::Object(overrides) => {
                     return Some(if *overrides {
                         Value::Override
@@ -69,7 +54,6 @@ fn resolve(
                     if i.specifier == "msw/node" && i.imported == "setupServer" {
                         return Some(Value::Other);
                     }
-                    called = true;
                     name.clone_from(factory);
                     continue;
                 }
@@ -80,7 +64,7 @@ fn resolve(
             }
         };
         if matches!(module.as_str(), "@playwright/test" | "playwright/test") {
-            return (!called && next == "test").then_some(Value::Test);
+            return (next == "test").then_some(Value::Test);
         }
         path = resolver.support_path(module, &path)?;
         name.clone_from(next);
@@ -102,6 +86,7 @@ pub(super) fn link(
     }
     let mut overrides = Vec::new();
     let mut factory_overrides = Vec::new();
+    let mut bases = Vec::new();
     let mut unknown = Vec::new();
     for usage in &test.suite_uses {
         if !test.variants.values().any(|v| {
@@ -112,25 +97,42 @@ pub(super) fn link(
         }) {
             continue;
         }
-        let receiver = resolve(files, resolver, spec, &usage.receiver, false);
+        let receiver = resolve(files, resolver, spec, &usage.receiver);
         // An imported factory alone cannot establish that .use belongs to Playwright.
         if usage.factory_receiver && receiver != Some(Value::Test) {
             continue;
         }
-        if matches!(receiver, Some(Value::Other | Value::Override)) {
+        if matches!(
+            receiver,
+            Some(Value::Other | Value::Override | Value::Function(_))
+        ) {
             continue;
         }
-        let options = match &usage.argument {
-            SuiteArgument::Imported(name) => resolve(files, resolver, spec, name, false),
-            SuiteArgument::Called(name) => resolve(files, resolver, spec, name, true),
-            SuiteArgument::Override => Some(Value::Override),
-        };
+        let options = linked(&usage.argument, &|name| {
+            resolve(files, resolver, spec, name)
+        });
         match (receiver, options) {
-            (_, Some(Value::Other)) => {}
-            (Some(Value::Test), Some(Value::Override)) if usage.factory_receiver => {
+            // An opaque call alone is no evidence that middleware sets page options.
+            (_, SuiteOptions::Inherit | SuiteOptions::Nullish | SuiteOptions::False) => {}
+            (None, SuiteOptions::Unknown) if !usage.bare_import => {}
+            (Some(Value::Test), SuiteOptions::Replace)
+                if usage.factory_receiver && matches!(usage.argument, SuiteOptions::Factory(_)) =>
+            {
                 factory_overrides.push(usage.suite_path.clone());
             }
-            (Some(Value::Test), Some(Value::Override)) => overrides.push(usage.suite_path.clone()),
+            (Some(Value::Test), SuiteOptions::Replace) => {
+                if matches!(usage.argument, SuiteOptions::Imported(_)) {
+                    overrides.push(usage.suite_path.clone());
+                } else {
+                    bases.push((usage.suite_path.clone(), None));
+                }
+            }
+            (Some(Value::Test), SuiteOptions::Base(base)) => match url::Url::parse(&base) {
+                Ok(url) if matches!(url.scheme(), "https" | "http") => {
+                    bases.push((usage.suite_path.clone(), Some(url)));
+                }
+                _ => unknown.push(usage.clone()),
+            },
             _ => unknown.push(usage.clone()),
         }
     }
@@ -138,8 +140,9 @@ pub(super) fn link(
         .get_mut(spec)
         .and_then(|f| f.playwright.as_mut())
         .expect("selected test");
-    test.suite_uses = unknown;
+    test.suite_bases = bases;
     test.factory_overrides = factory_overrides;
+    test.suite_uses = unknown;
     test.uncertain_visits.extend(
         test.suite_uses
             .iter()

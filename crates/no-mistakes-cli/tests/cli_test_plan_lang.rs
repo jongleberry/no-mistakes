@@ -20,15 +20,19 @@ fn selected_files(plan: &serde_json::Value) -> Vec<&str> {
 
 fn assert_setup_selection(plan: &serde_json::Value) {
     assert_eq!(plan["fallback_triggered"], false, "{plan}");
-    let setup_selected = plan["selected_tests"].as_array().unwrap().iter().any(|test| {
-        test["reasons"].as_array().unwrap().iter().any(|reason| {
-            reason["via"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .any(|via| via == "vitest-setup")
-        })
-    });
+    let setup_selected = plan["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|test| {
+            test["reasons"].as_array().unwrap().iter().any(|reason| {
+                reason["via"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|via| via == "vitest-setup")
+            })
+        });
     assert!(setup_selected, "{plan}");
 }
 
@@ -481,5 +485,26 @@ fn same_runner_nested_vitest_setup_dominates_root_setup() {
         selected_files(&report),
         ["unit/nested/shared.test.ts"],
         "{report}"
+    );
+}
+
+#[test]
+fn elixir_startup_reaches_only_tests_in_the_loading_app() {
+    let root = fixture("elixir-startup");
+    let startup = plan("elixir", &root, "test/support/tint.exs");
+    assert_eq!(startup["fallback_triggered"], false);
+    assert_eq!(
+        selected_files(&startup),
+        [
+            "test/doc_test.exs",
+            "test/normal_test.exs",
+            "test/one_test.exs",
+            "test/two_test.exs"
+        ]
+    );
+    let docs = plan("elixir", &root, "lib/blue.ex");
+    assert_eq!(
+        selected_files(&docs),
+        ["test/doc_test.exs", "test/normal_test.exs"]
     );
 }

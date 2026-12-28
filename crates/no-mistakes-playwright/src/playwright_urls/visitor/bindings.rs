@@ -9,8 +9,8 @@ pub(super) struct Receivers {
     option_receivers: Vec<SymbolId>,
     pub(super) factories: Vec<SymbolId>,
     pub(super) uses: Vec<SuiteUse>,
+    pub(super) computed: super::computed::Computed,
     options: Vec<SymbolId>,
-    safe_keys: Vec<SymbolId>,
 }
 
 impl Receivers {
@@ -18,8 +18,7 @@ impl Receivers {
         self.direct.is_empty() && self.namespaces.is_empty()
     }
 
-    /// An opaque fixture can be imported under any name. This only identifies
-    /// potential suite options, never a native page or test registration.
+    /// An opaque fixture may supply options without registering native tests.
     pub(super) fn imported_receiver(&self, value: &Expression<'_>, scope: &Scoping) -> bool {
         if let Some(member) = value.get_inner_expression().as_member_expression() {
             return stable_symbol(member.object(), scope).is_some_and(|id| {
@@ -38,9 +37,7 @@ impl Receivers {
                 self.factories.push(id);
             }
         }
-        if self.safe_key(value, scope) {
-            self.safe_keys.push(id);
-        }
+        self.computed.remember(id, value, scope);
         // Local extensions of named fixtures retain the imported suite receiver.
         if super::project_base::extension_base(value, |_| true)
             .is_some_and(|base| self.imported_receiver(base, scope))
@@ -52,17 +49,15 @@ impl Receivers {
         }
     }
 
-    fn safe_key(&self, value: &Expression<'_>, scope: &Scoping) -> bool {
-        if let Expression::StringLiteral(literal) = value.get_inner_expression() {
-            return literal
-                .value
-                .as_str()
-                .is_some_and(|name| !crate::playwright_urls::overrides_project_page(name));
-        }
-        stable_symbol(value, scope).is_some_and(|id| self.safe_keys.contains(&id))
+    pub(super) fn has_options(&self, value: &Expression<'_>, scope: &Scoping) -> bool {
+        self.options_inner(value, scope, true)
     }
 
-    pub(super) fn has_options(&self, value: &Expression<'_>, scope: &Scoping) -> bool {
+    pub(super) fn has_static_options(&self, value: &Expression<'_>, scope: &Scoping) -> bool {
+        self.options_inner(value, scope, false)
+    }
+
+    fn options_inner(&self, value: &Expression<'_>, scope: &Scoping, computed: bool) -> bool {
         use no_mistakes_ts_facts::syntax_helpers::static_property_key_name;
         use oxc_ast::ast::ObjectPropertyKind;
         let mut pending = vec![value];
@@ -76,10 +71,10 @@ impl Receivers {
                                     .as_deref()
                                     .map_or_else(
                                         || {
-                                            !property
-                                                .key
-                                                .as_expression()
-                                                .is_some_and(|key| self.safe_key(key, scope))
+                                            computed
+                                                && !property.key.as_expression().is_some_and(
+                                                    |key| self.computed.safe_key(key, scope),
+                                                )
                                         },
                                         crate::playwright_urls::overrides_project_page,
                                     )
@@ -128,11 +123,18 @@ pub(super) fn test_bindings(program: &Program<'_>) -> (Receivers, Receivers) {
             import.source.value == "@playwright/test" || import.source.value == "playwright/test";
         for specifier in import.specifiers.iter().flatten() {
             if !playwright {
-                if let Some(id) = specifier.local().symbol_id.get() {
-                    suite.option_receivers.push(id);
-                }
+                suite
+                    .option_receivers
+                    .extend(specifier.local().symbol_id.get());
             }
             let id = match specifier {
+                ImportDeclarationSpecifier::ImportSpecifier(spec)
+                    if playwright
+                        && crate::ast::module_export_name(&spec.imported) == "devices" =>
+                {
+                    suite.computed.devices.extend(spec.local.symbol_id.get());
+                    continue;
+                }
                 ImportDeclarationSpecifier::ImportSpecifier(spec)
                     if crate::ast::module_export_name(&spec.imported) == "test" =>
                 {
@@ -162,4 +164,4 @@ pub(super) fn test_bindings(program: &Program<'_>) -> (Receivers, Receivers) {
 }
 
 mod usage;
-pub use usage::{SuiteArgument, SuiteUse};
+pub use usage::SuiteUse;

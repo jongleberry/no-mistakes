@@ -16,11 +16,49 @@ pub struct PlaywrightTestFacts {
     pub(crate) suite_uses: Vec<no_mistakes_playwright::playwright_urls::SuiteUse>,
     pub(crate) uncertain_visits: Vec<(u32, String)>,
     factory_overrides: Vec<Vec<u32>>,
+    suite_bases: Vec<(Vec<u32>, Option<url::Url>)>,
     common: Arc<CommonOccurrences>,
     variants: BTreeMap<PlaywrightOccurrenceKey, Arc<VariantOccurrences>>,
 }
 
 impl PlaywrightTestFacts {
+    /// Coverage follows the innermost suite's URL. Planning also keeps the
+    /// original visit so changes under the project base still select the spec.
+    pub(crate) fn suite_occurrences(
+        &self,
+        key: &PlaywrightOccurrenceKey,
+        planning: bool,
+    ) -> Option<TestFileOccurrences> {
+        let mut result = self.select(key)?;
+        if self.suite_bases.is_empty() {
+            return Some(result);
+        }
+        let urls = &mut Arc::make_mut(&mut result.variant).urls;
+        let mut resolved = Vec::new();
+        urls.retain(|visit| {
+            if !no_mistakes_playwright::url::relative_goto(&visit.value) {
+                return true;
+            }
+            let Some((_, base)) = self
+                .suite_bases
+                .iter()
+                .filter(|(path, _)| visit.suite_path.starts_with(path))
+                // Playwright merges keys. No base can undo a page replacement.
+                .max_by_key(|(path, base)| (base.is_none(), path.len()))
+            else {
+                return true;
+            };
+            if let Some(target) = base.as_ref().and_then(|url| url.join(&visit.value).ok()) {
+                let mut mapped = visit.clone();
+                mapped.value = target.into();
+                resolved.push(mapped);
+            }
+            planning
+        });
+        urls.extend(resolved);
+        Some(result)
+    }
+
     pub(crate) fn new(
         common: Arc<CommonOccurrences>,
         variants: BTreeMap<PlaywrightOccurrenceKey, Arc<VariantOccurrences>>,
@@ -30,6 +68,7 @@ impl PlaywrightTestFacts {
             variants,
             pending_ids: BTreeMap::new(),
             factory_overrides: Vec::new(),
+            suite_bases: Vec::new(),
             suite_uses: Vec::new(),
             uncertain_visits: Vec::new(),
         }
@@ -48,7 +87,7 @@ impl PlaywrightTestFacts {
         &self,
         key: &PlaywrightOccurrenceKey,
     ) -> Option<Vec<(TestFileOccurrences, bool)>> {
-        let mut selected = self.select(key)?;
+        let mut selected = self.suite_occurrences(key, false)?;
         let mut groups = Vec::new();
         if !self.factory_overrides.is_empty() {
             let urls: Vec<_> = Arc::make_mut(&mut selected.variant)

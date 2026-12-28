@@ -25,6 +25,10 @@ impl<'ast> LocalFunction<'ast> {
         }
     }
 
+    pub(in super::super) fn unread_configs(self) -> Configs<'ast> {
+        Configs::unread_part(Unread::at(self.span()))
+    }
+
     fn body(self) -> Option<&'ast FunctionBody<'ast>> {
         match self {
             Self::Arrow(arrow) => arrow.get_function_body(),
@@ -41,6 +45,10 @@ impl<'ast> LocalFunction<'ast> {
         if opaque {
             return None;
         }
+        self.single_return()
+    }
+
+    pub(in super::super) fn single_return(self) -> Option<&'ast Expression<'ast>> {
         if let Self::Arrow(arrow) = self {
             if let Some(value) = arrow.get_expression() {
                 return Some(value);
@@ -117,7 +125,7 @@ impl<'ast> Collector<'_, 'ast> {
         };
         let body = || function.body().map(collect_returns).unwrap_or_default();
         let returned = returned.unwrap_or_else(body);
-        let unread = Configs::unread_part(Unread::at(function.span()));
+        let unread = function.unread_configs();
         if returned.is_empty() {
             return unread;
         }

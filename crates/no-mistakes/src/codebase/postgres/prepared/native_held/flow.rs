@@ -1,5 +1,5 @@
 //! Shared checkout identity, pool identity, and may-still-be-held flow engine.
-use super::model::{ModuleIr, NativeLang, Site, StmtIr};
+use super::model::{BindingKind, ModuleIr, NativeLang, Site, StmtIr};
 use std::collections::BTreeSet;
 
 mod branch;
@@ -101,7 +101,11 @@ impl Engine for Direct<'_> {
             }
             StmtIr::NonPool { binding } => {
                 st.clear_binding(binding);
-                st.non_pools.insert(binding.clone());
+                st.non_pools.insert(binding.clone(), BindingKind::NonPool);
+            }
+            StmtIr::GoBeginReceiver { binding, result } => {
+                st.clear_binding(binding);
+                st.non_pools.insert(binding.clone(), *result);
             }
             StmtIr::Copy { binding, source } => eval_copy(binding, source, st),
             StmtIr::Clobber { binding } => st.clear_binding(binding),
@@ -137,11 +141,10 @@ impl Engine for Direct<'_> {
                 } else if st.handles.contains_key(pool)
                     || (matches!(lang, NativeLang::Go)
                         && callee.ends_with(".Begin")
-                        && st.non_pools.contains(pool))
+                        && st.non_pools.contains_key(pool))
                 {
                     if let Some(name) = binding {
-                        st.clear_binding(name);
-                        st.non_pools.insert(name.clone());
+                        scoped::bind_non_pool_call(st, pool, name);
                     }
                 }
             }

@@ -50,7 +50,10 @@ pub fn collect<'a>(
             program,
             semantic,
             demand.vitest_globals,
-            demand.playwright_tests || demand.vitest_config || demand.playwright_config,
+            demand.playwright_tests
+                || demand.vitest_config
+                || demand.playwright_config
+                || demand.playwright_factory,
         ),
         demand,
         line_starts: std::iter::once(0)

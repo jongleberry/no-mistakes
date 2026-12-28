@@ -1,0 +1,3 @@
+services:
+  App\Order: ~
+  shared_middle: { parent: shared_base, abstract: true }

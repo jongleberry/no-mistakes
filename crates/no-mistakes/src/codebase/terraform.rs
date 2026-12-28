@@ -72,6 +72,7 @@ pub(crate) struct TerraformFileFacts {
 /// The collected, indexed Terraform fact map for one invocation.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct TerraformFactMap {
+    pub skipped_files: Vec<PathBuf>,
     /// Per-file facts, keyed by absolute path.
     pub files: BTreeMap<PathBuf, TerraformFileFacts>,
     /// Address → files that declare it.
@@ -127,10 +128,6 @@ pub(crate) fn collect_terraform_facts(
                 .is_some_and(|parent| module_roots.iter().any(|root| parent == root))
         })
         .collect();
-    if tf_files.is_empty() {
-        return TerraformFactMap::default();
-    }
-
     let mut file_facts: Vec<TerraformFileFacts> = tf_files
         .par_iter()
         .map(|path| {
@@ -143,7 +140,14 @@ pub(crate) fn collect_terraform_facts(
         .collect();
     file_facts.sort_by(|a, b| a.path.cmp(&b.path));
 
-    build_fact_map(file_facts)
+    let mut facts = build_fact_map(file_facts);
+    if let Some(store) = sources {
+        facts.skipped_files = tf_files
+            .into_iter()
+            .filter(|p| store.skipped_source(p))
+            .collect();
+    }
+    facts
 }
 
 /// Parse a configured `.tf` file, surfacing a warning when it cannot be parsed so

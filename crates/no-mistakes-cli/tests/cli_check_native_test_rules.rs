@@ -303,3 +303,12 @@ fn python_assigned_marks_check_json_snapshot() {
         &[("default", root.clone(), root.join(".no-mistakes.yml"))],
     );
 }
+
+#[test]
+fn python_helper_marks_check_json_snapshot() {
+    let root = rules_path("test-no-skips", "python-helpers", "");
+    assert_saved_fixture(
+        "python_helper_marks",
+        &[("default", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}

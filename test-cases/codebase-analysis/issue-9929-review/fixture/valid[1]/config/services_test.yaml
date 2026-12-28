@@ -1,0 +1,5 @@
+services:
+  App\:
+    namespace: null
+    resource: ../src/
+    exclude: null

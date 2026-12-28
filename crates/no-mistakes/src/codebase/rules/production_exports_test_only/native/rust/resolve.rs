@@ -1,11 +1,11 @@
 use super::parse::{ParsedRustFile, RustPathRef};
-use super::parse_bindings::RustNs;
+use super::resolve_modules::module_bindings;
 use super::resolve_index::{build_index, DeclKey, ModIndex, ModKey};
 use super::resolve_paths::{extend_mod, follow_reexports_all, resolve_item_path_all, resolve_platform_exports};
 use super::resolve_reexports::descend_modules;
 use super::resolve_report::{findings, Consumed};
 use super::resolve_scope::{FileScopes, IdentResolution};
-use super::resolve_vis::{can_see, visible_module};
+use super::resolve_vis::can_see;
 use crate::codebase::dependencies::graph::rust_test_facts::OrdinaryWorkspace;
 use crate::codebase::rules::production_exports_test_only::native::NativeContext;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
@@ -19,6 +19,7 @@ pub(super) struct RustReport {
 
 #[derive(Default)]
 struct ConsumerSets {
+    uncertain: HashSet<DeclKey>,
     prod: HashSet<DeclKey>,
     test: HashSet<DeclKey>,
     same_file: HashSet<DeclKey>,
@@ -42,7 +43,7 @@ pub(super) fn analyze(
     let mut seen = HashSet::new();
     let unanalyzable = idx.unanalyzable.iter().filter(|u| seen.insert((*u).clone())).cloned().collect();
     let mut report = RustReport { findings: Vec::new(), unanalyzable };
-    let consumed = Consumed { platform: &platform, prod: &sets.prod, test: &sets.test, same_file: &sets.same_file };
+    let consumed = Consumed { uncertain: &sets.uncertain, platform: &platform, prod: &sets.prod, test: &sets.test, same_file: &sets.same_file };
     report.findings = findings(ctx, ws, &idx, &consumed);
     report
 }
@@ -64,7 +65,17 @@ impl ConsumerSets {
         for pref in &pf.path_refs {
             let is_test = file_is_test || pref.in_cfg_test;
             let cur_mod = extend_mod(base_mod, &pref.mod_path);
-            for decl_key in resolve_qualified_ref(&cur_mod, pref, &scopes, is_test, ws, idx) {
+            let mut ambiguous = None;
+            let candidates = resolve_qualified_ref(&cur_mod, pref, &scopes, is_test, ws, idx, &mut ambiguous);
+            if let Some(line) = ambiguous.filter(|_| !candidates.is_empty()) {
+                idx.unanalyzable.push((file.to_owned(), line, format!(
+                    "external import may shadow the Rust module in `{}`; give the import a distinct alias",
+                    pref.segments.join("::")
+                )));
+                self.uncertain.extend(candidates);
+                continue;
+            }
+            for decl_key in candidates {
                 self.record(&decl_key, &cur_mod, file, is_test, idx);
             }
         }
@@ -114,11 +125,12 @@ fn resolve_qualified_ref(
     is_test: bool,
     ws: &OrdinaryWorkspace,
     idx: &ModIndex,
+    ambiguous: &mut Option<usize>,
 ) -> Vec<DeclKey> {
     let mut out = Vec::new();
     let mut seen = HashSet::new();
     if let Some(first) = pref.segments.first() {
-        let (targets, blocked) = module_bindings(scopes, pref, first, is_test, cur, idx);
+        let (targets, blocked) = module_bindings(scopes, pref, first, is_test, cur, idx, ambiguous);
         let rest = &pref.segments[1..];
         for aliased in &targets {
             for split in [rest.len(), rest.len().saturating_sub(1)] {
@@ -145,56 +157,4 @@ fn resolve_qualified_ref(
         if !out.is_empty() { return out; }
     }
     out
-}
-
-/// Look up a qualified prefix in lexical order, expanding globs on demand.
-fn module_bindings(
-    scopes: &FileScopes,
-    pref: &RustPathRef,
-    name: &str,
-    is_test: bool,
-    cur: &ModKey,
-    idx: &ModIndex,
-) -> (Vec<ModKey>, bool) {
-    let mut targets = Vec::new();
-    for len in (0..=pref.scope.len()).rev() {
-        let scope = pref.scope[..len].to_vec();
-        let key = (pref.mod_path.clone(), scope.clone(), name.to_owned());
-        let type_key = (key.0.clone(), scope.clone(), key.2.clone(), RustNs::TYPE);
-        let mut shadowed = false;
-        for (test, aliases, explicit) in [
-            (true, &scopes.test_mod_aliases, &scopes.test_explicit),
-            (false, &scopes.prod_mod_aliases, &scopes.prod_explicit),
-        ] {
-            if test && !is_test { continue; }
-            if let Some(modules) = aliases.get(&key) { targets.extend_from_slice(modules); }
-            shadowed |= explicit.get(&type_key).is_some_and(|bindings| bindings.iter().any(|b| !b.is_cfg_gated));
-            if shadowed { break; }
-        }
-        let external = if is_test { &scopes.external_uses } else { &scopes.prod_external_uses };
-        if shadowed || external.get(&key) == Some(&true) {
-            let physical = len == 0 && idx.known_mods.contains(&extend_mod(cur, std::slice::from_ref(&key.2)));
-            return (targets, !physical);
-        }
-        if let Some(globs) = scopes.module_globs.get(&(pref.mod_path.clone(), scope)) {
-            // An unknown external re-export can be a value. Only a definite module wins.
-            for test in [true, false] {
-                if test && !is_test { continue; }
-                let mut definite_module = false;
-                for (_, cfg, module) in globs.iter().filter(|(t, ..)| *t == test) {
-                    if let Some(exports) = idx.exports_cache.get(module) {
-                        shadowed |= !cfg && exports.shadows_module(name, cur, idx);
-                    }
-                    let child = extend_mod(module, std::slice::from_ref(&key.2));
-                    for (candidate, path_cfg) in descend_modules(child, idx) {
-                        if !visible_module(cur, &candidate, idx) { continue; }
-                        definite_module |= !cfg && !path_cfg;
-                        targets.push(candidate);
-                    }
-                }
-                if definite_module || (!test && shadowed) { return (targets, true); }
-            }
-        }
-    }
-    (targets, false)
 }

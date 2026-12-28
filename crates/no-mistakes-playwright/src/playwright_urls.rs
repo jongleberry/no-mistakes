@@ -33,4 +33,4 @@ pub fn extract_playwright_urls(source: &str) -> Vec<String> {
 }
 
 pub use constants::static_templates_from_semantic;
-pub use visitor::{extract_with_static_templates, SuiteArgument, SuiteUse};
+pub use visitor::{computed, extract_with_static_templates, SuiteUse};

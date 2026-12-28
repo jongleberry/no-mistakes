@@ -1,0 +1,10 @@
+import { test, expect } from "bun:test"
+test("default", () => expect([...new Bun.Glob("*.ts").scanSync()]).toContain("glob.test.ts"))
+test("cwd", () => expect([...new Bun.Glob("*.ts").scanSync({ cwd: "." })]).toContain("glob.test.ts"))
+test("options", () => expect([...new Bun.Glob("*.ts").scanSync({ dot: true })]).toContain("glob.test.ts"))
+test("bounded", () => expect([...new Bun.Glob("*.ts").scanSync({ cwd: "./fixtures" })]).toContain("data.ts"))
+test("escape", () => expect([...new Bun.Glob("../*.ts").scanSync("./fixtures")]).toContain("../glob.test.ts"))
+test("bound options", () => {
+  const options = { cwd: "./fixtures" }
+  expect([...new Bun.Glob("*.ts").scanSync(options)]).toContain("data.ts")
+})

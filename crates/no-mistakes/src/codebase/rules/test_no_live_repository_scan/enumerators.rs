@@ -17,8 +17,6 @@ pub(super) enum Scan {
 }
 
 pub(super) fn scan_of(site: &ResolvedCallSite, extra: &[Enumerator]) -> Option<Scan> {
-    // Bun takes the directory as the first scanSync argument. The constructor
-    // holds the pattern, so use the ordinary directory provenance checks.
     if is_bun_glob_scan(site) {
         return Some(Scan::Resolved);
     }
@@ -61,6 +59,7 @@ pub(super) fn uses_glob_cwd(site: &ResolvedCallSite) -> bool {
 
 pub(super) fn is_glob(site: &ResolvedCallSite) -> bool {
     is_import_meta_glob(site)
+        || is_bun_glob_scan(site)
         || site
             .targets()
             .any(|candidate| glob_target(candidate.target))

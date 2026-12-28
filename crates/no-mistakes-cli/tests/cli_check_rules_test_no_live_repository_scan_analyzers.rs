@@ -294,13 +294,28 @@ fn bun_glob_scan_sync_checks_the_directory_only_when_enumerating() {
         &[],
         &[],
     );
-    let findings = report["configured"]["report"]["rules"].as_array().unwrap();
-    let lines: Vec<_> = findings
+    let configured = &report["configured"]["report"];
+    assert!(configured["advisories"].as_array().unwrap().is_empty());
+    let lines: Vec<_> = configured["rules"]
+        .as_array()
+        .unwrap()
         .iter()
         .map(|finding| {
-            assert_eq!(finding["file"], "glob.test.ts");
-            finding["line"].as_u64().unwrap()
+            (
+                finding["file"].as_str().unwrap(),
+                finding["line"].as_u64().unwrap(),
+            )
         })
         .collect();
-    assert_eq!(lines, [3, 4]);
+    assert_eq!(
+        lines,
+        [
+            ("glob.test.ts", 3),
+            ("glob.test.ts", 4),
+            ("options.test.ts", 2),
+            ("options.test.ts", 3),
+            ("options.test.ts", 4),
+            ("options.test.ts", 6),
+        ]
+    );
 }

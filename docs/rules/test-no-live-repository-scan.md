@@ -389,6 +389,7 @@ executable stays quiet. In Bun shell templates, interpolated strings are
 arguments. For example, a semicolon inside an interpolated string cannot
 start a second analyzer command.
 
-A direct `new Bun.Glob("*.ts").scanSync(".")` reads the working tree just
-like a directory scan. Constructing the glob alone reads nothing. Passing
-`"./fixtures"` to `scanSync` bounds the scan to fixture data.
+A direct `new Bun.Glob("*.ts").scanSync()` reads the working tree. Passing
+`"."` or `{ cwd: "." }` has the same effect. Constructing the glob alone
+reads nothing. The pattern `"*.ts"` stays within `{ cwd: "./fixtures" }`,
+but `"../*.ts"` reaches the parent and scans live files.

@@ -41,3 +41,17 @@ fn repeated_keys_and_plain_arms_keep_the_cautious_merge() {
         SiteArg::Hidden
     );
 }
+
+#[test]
+fn records_beyond_the_scan_budget_keep_the_bounded_merge() {
+    let leaf = |name: &str| object(&[("filter", SiteArg::Imported(name.into()))]);
+    let large = |leaf: SiteArg| {
+        (0..16).fold(leaf, |child, _| {
+            object(&[("x", child.clone()), ("y", child)])
+        })
+    };
+    assert!(!matches!(
+        merge_sql_choice(large(leaf("one")), large(leaf("two"))),
+        SiteArg::Choice(_)
+    ));
+}

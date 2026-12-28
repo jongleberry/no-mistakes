@@ -1,8 +1,15 @@
 //! Keeping an explicit runtime choice between two fragment-carrying values.
 
 use super::holder_arms::merge_arms;
+use crate::embedded::helpers::dag::Container;
 use crate::embedded::helpers::program::exec::ops::SPREAD;
 use crate::embedded::helpers::SiteArg;
+
+/// The most nodes an arm scan visits before the record keeps the merged
+/// approximation. Exact correlation is a bounded-precision representation:
+/// the scan stays proportional to the forms expansion it enables, and larger
+/// records use the same cautious merge as other unproven shapes.
+const CHOICE_SCAN_NODES: usize = crate::embedded::MAX_EMBEDDED_SQL_VARIANTS;
 
 /// Merge two possible values without losing a provable either/or between SQL
 /// fragments. The whole arms stay one choice, so properties cannot combine
@@ -10,37 +17,66 @@ use crate::embedded::helpers::SiteArg;
 /// carry SQL use this representation; a plain or uncertain arm keeps the
 /// prior shared-shape merge rather than changing mixed-shape policy here.
 pub(super) fn merge_sql_choice(then: SiteArg, otherwise: SiteArg) -> SiteArg {
-    if then != otherwise
-        && carries_sql(&then)
-        && carries_sql(&otherwise)
-        && choice_safe(&then)
-        && choice_safe(&otherwise)
-    {
+    let then_sql = scan_choice_arm(&then);
+    let otherwise_sql = scan_choice_arm(&otherwise);
+    if then_sql == Some(true) && otherwise_sql == Some(true) && then != otherwise {
         return SiteArg::Choice(vec![then, otherwise].into());
     }
     merge_arms(then, otherwise)
 }
 
-fn carries_sql(arg: &SiteArg) -> bool {
-    arg.holds_fragment() || arg.holds_imported()
+/// Scan one bounded arm for the two facts the representation needs: it may
+/// carry SQL, and every reader can keep the whole-arm choice. `Some(bool)`
+/// answers the first when the second holds; `None` covers an unsafe shape or
+/// one larger than the scan budget. Shared containers scan once; the hard
+/// budget is what bounds the scan, so a repeated reference cannot multiply it
+/// into unbounded tree work even before the forms expansion runs.
+fn scan_choice_arm(arg: &SiteArg) -> Option<bool> {
+    let mut remaining = CHOICE_SCAN_NODES;
+    let mut seen = crate::fx::FxHashSet::default();
+    scan(arg, &mut remaining, &mut seen)
 }
 
-/// Whether every reader can keep the whole-arm choice. Destructuring follows
-/// a choice only when each arm writes one property, so repeated keys, spreads
-/// and open objects keep the prior cautious merge rather than gain precision
-/// through one reader and lose it through another.
-fn choice_safe(arg: &SiteArg) -> bool {
+fn scan(
+    arg: &SiteArg,
+    remaining: &mut usize,
+    seen: &mut crate::fx::FxHashSet<crate::embedded::helpers::dag::Node>,
+) -> Option<bool> {
+    if let Some(node) = arg.node() {
+        if seen.contains(&node) {
+            return Some(false);
+        }
+        seen.insert(node);
+    }
+    if *remaining == 0 {
+        return None;
+    }
+    *remaining -= 1;
     match arg {
+        SiteArg::Fragment(_) | SiteArg::Imported(_) => Some(true),
         SiteArg::Object(props) => {
             let mut keys = crate::fx::FxHashSet::default();
-            props
-                .iter()
-                .all(|(key, value)| key != SPREAD && keys.insert(key.clone()) && choice_safe(value))
+            let mut sql = false;
+            for (key, value) in props.iter() {
+                if key == SPREAD || !keys.insert(key.as_str()) {
+                    return None;
+                }
+                sql |= scan(value, remaining, seen)?;
+            }
+            Some(sql)
         }
-        SiteArg::OpenObject(_) => false,
-        SiteArg::Array(items) | SiteArg::Choice(items) => items.iter().all(choice_safe),
-        SiteArg::AfterRead(_) | SiteArg::WrittenImports(_) | SiteArg::ImportedCall(_) => false,
-        _ => true,
+        SiteArg::Array(items) | SiteArg::Choice(items) => {
+            let mut sql = false;
+            for item in items.iter() {
+                sql |= scan(item, remaining, seen)?;
+            }
+            Some(sql)
+        }
+        SiteArg::OpenObject(_)
+        | SiteArg::AfterRead(_)
+        | SiteArg::WrittenImports(_)
+        | SiteArg::ImportedCall(_) => None,
+        _ => Some(false),
     }
 }
 

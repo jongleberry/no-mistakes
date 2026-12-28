@@ -62,12 +62,12 @@ pub(crate) fn prepare_test_files(
                                     settings.html_ids,
                                     &attributes,
                                 );
-                                vec![playwright.coverage(&key).ok_or_else(|| {
+                                playwright.coverage(&key).ok_or_else(|| {
                                     anyhow::anyhow!(
                                         "cached Playwright facts lack the requested variant for {}",
                                         test_file.path.display()
                                     )
-                                })?]
+                                })?
                             }
                         },
                         None => {
@@ -92,7 +92,7 @@ pub(crate) fn prepare_test_files(
                                 module_resolution,
                                 sources,
                             ) {
-                                Ok(occurrences) => vec![occurrences],
+                                Ok(occurrences) => vec![(occurrences, false)],
                                 Err(_) if skip_test_file_errors => return Ok(None),
                                 Err(error) => return Err(error),
                             }
@@ -101,7 +101,8 @@ pub(crate) fn prepare_test_files(
                 Ok(Some(
                     occurrences
                         .into_iter()
-                        .map(|occurrences| PreparedTestFile {
+                        .map(|(occurrences, possible_only)| PreparedTestFile {
+                            possible_only,
                             test_file: test_file.clone(),
                             occurrences,
                         })

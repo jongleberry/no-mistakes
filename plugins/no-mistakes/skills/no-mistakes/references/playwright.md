@@ -282,6 +282,7 @@ the call at module scope. A call like `cart.use(makeOptions())` can replace
 the project page or base URL when the imported options function returns a
 literal object. Use parameterless, synchronous factories for both values.
 Check the full URL when reviewing relative visits in that suite. The planner
-retains candidate tests even when the visit cannot prove coverage.
+and `playwright related` retain candidate tests even when the visit cannot
+prove coverage.
 
 `no-mistakes tests plan playwright` follows navigation through page objects, `test.extend` fixtures, helpers and route constants, so these need no configuration. For `playwright-navigation-unresolved` at a suite `.use()` call, use a statically bound Playwright test object and literal options. Unresolved imported settings warn even for selected specs, regardless of which files changed. For a warning at `goto`, pass the call a [URL that static code defines](docs/cli/tests-plan.md#backend-changes-in-playwright-plans), or run the specs the message names. For coverage, `no-mistakes playwright edges` follows proven calls to imported helpers and page objects. See [imported navigation](rules/playwright-coverage.md#imported-navigation) for conditional calls and factory results.

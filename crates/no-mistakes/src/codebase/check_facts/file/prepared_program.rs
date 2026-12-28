@@ -66,6 +66,9 @@ pub(super) fn collect<'a>(
         .unwrap_or_default();
     let semantic = (collect_vitest
         || !visit_targets.is_empty()
+        || (playwright.is_some()
+            && has_export
+            && super::super::playwright_facts::has_factory_declaration(program))
         || (plan.request.dynamic_imports
             && (source.contains("mock") || source.contains("Mock") || source.contains("\\u")))
         || dynamodb.is_some()

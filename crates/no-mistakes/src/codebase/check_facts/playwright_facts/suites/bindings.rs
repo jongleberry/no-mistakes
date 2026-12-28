@@ -12,20 +12,36 @@ pub(in super::super) enum Binding {
     Returns(Box<Binding>),
 }
 
-pub(in super::super) fn bindings(program: &Program<'_>) -> Bindings {
+fn declarations<'a>(program: &'a Program<'a>) -> impl Iterator<Item = &'a Declaration<'a>> {
+    program.body.iter().filter_map(|statement| match statement {
+        Statement::ExportDeclaration(export) => Some(&export.declaration),
+        _ => statement.as_declaration(),
+    })
+}
+
+pub(in crate::codebase::check_facts) fn has_factory_declaration(program: &Program<'_>) -> bool {
+    declarations(program).any(
+        |decl| matches!(decl, Declaration::FunctionDeclaration(f) if function_result(f).is_some()),
+    )
+}
+
+pub(in super::super) fn bindings(
+    program: &Program<'_>,
+    scope: Option<&oxc_semantic::Scoping>,
+) -> Bindings {
     let mut result = Bindings::new();
-    for statement in &program.body {
-        let decl = match statement {
-            Statement::ExportDeclaration(export) => &export.declaration,
-            _ => {
-                let Some(decl) = statement.as_declaration() else {
-                    continue;
-                };
-                decl
-            }
-        };
+    for decl in declarations(program) {
         if let Declaration::FunctionDeclaration(function) = decl {
-            if let (Some(id), Some(value)) = (&function.id, function_result(function)) {
+            let (Some(id), Some(scope)) = (&function.id, scope) else {
+                continue;
+            };
+            let Some(symbol) = id.symbol_id.get() else {
+                continue;
+            };
+            if scope.symbol_is_mutated(symbol) || !scope.symbol_redeclarations(symbol).is_empty() {
+                continue;
+            }
+            if let Some(value) = function_result(function) {
                 result.insert(id.name.to_string(), value);
             }
         }

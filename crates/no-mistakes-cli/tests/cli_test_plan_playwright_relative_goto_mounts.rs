@@ -464,6 +464,20 @@ fn imported_factories_keep_middleware_separate_from_suite_options() {
         "{report}"
     );
     assert!(report.get("warnings").is_none(), "{report}");
+    assert_eq!(
+        report["routes"][0]["possibleTests"],
+        serde_json::json!(["specs/createCartTest.spec.ts"])
+    );
+    let related = report_for(
+        case,
+        &[
+            "playwright",
+            "related",
+            "app/photo/tools/page.tsx",
+            "--json",
+        ],
+    );
+    assert_eq!(related["tests"].as_array().unwrap().len(), 3, "{related}");
     let plan = report_for(
         case,
         &[

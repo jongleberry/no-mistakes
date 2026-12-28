@@ -10,7 +10,7 @@ test.describe('held page', () => {
   cart.use(settings)
   test('replaced', async ({ page }) => page.goto('tools'))
 })
-test.describe('inline', () => {
+cart.describe('inline', () => {
   cart.use({ context: {} })
   test('custom', async ({ page }) => page.goto('tools'))
 })

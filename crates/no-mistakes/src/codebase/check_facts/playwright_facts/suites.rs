@@ -4,6 +4,7 @@ use super::super::{CheckFileFacts, PlaywrightModuleResolution};
 use crate::codebase::ts_source::FileIdMap;
 use std::path::Path;
 mod bindings;
+pub(in crate::codebase::check_facts) use bindings::has_factory_declaration;
 use bindings::Binding;
 pub(super) use bindings::{bindings, Bindings};
 use no_mistakes_playwright::playwright_urls::SuiteArgument;

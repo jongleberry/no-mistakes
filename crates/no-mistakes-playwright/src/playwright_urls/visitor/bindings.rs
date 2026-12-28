@@ -7,7 +7,7 @@ pub(super) struct Receivers {
     pub(super) direct: Vec<SymbolId>,
     namespaces: Vec<SymbolId>,
     option_receivers: Vec<SymbolId>,
-    factories: Vec<SymbolId>,
+    pub(super) factories: Vec<SymbolId>,
     pub(super) uses: Vec<SuiteUse>,
     options: Vec<SymbolId>,
     safe_keys: Vec<SymbolId>,

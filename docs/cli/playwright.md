@@ -6,9 +6,9 @@ assertions. The reports connect tests to routes, selectors and network calls.
 A locally created test can change suite settings for native Playwright tests.
 When an imported factory returns a Playwright test, its `.use()` options
 can replace the page or the base URL. Relative visits in that suite then
-stop proving coverage under the project base. The planner keeps the original
-visit as a candidate. A middleware object with a `.use()` method leaves
-Playwright coverage unchanged.
+stop proving coverage under the project base. The planner and `playwright related`
+keep the original visit as a candidate. A middleware object with a `.use()`
+method leaves Playwright coverage unchanged.
 
 A literal browser visit can reach a page through a Next.js redirect or rewrite.
 For example, with an app mounted at `/market`, a rewrite from `/old/:id` to

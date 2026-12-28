@@ -8,6 +8,7 @@ use rayon::prelude::*;
 use std::sync::Arc;
 
 pub struct PreparedTestFile {
+    pub possible_only: bool,
     pub test_file: DiscoveredTestFile,
     pub occurrences: TestFileOccurrences,
 }
@@ -25,11 +26,14 @@ pub fn analyze_direct_test_files(
     prepared
         .into_par_iter()
         .map(|prepared| {
-            let analysis = analyze_direct_test_occurrences(
+            let mut analysis = analyze_direct_test_occurrences(
                 &prepared.test_file,
                 context,
                 &prepared.occurrences,
             );
+            if prepared.possible_only {
+                analysis.possible_edges.append(&mut analysis.edges);
+            }
             PendingTestFileAnalysis {
                 test_file: prepared.test_file,
                 analysis,
@@ -112,7 +116,10 @@ pub fn finish_test_file_analysis(
                 .iter()
                 .any(|context| context.uncertain)
             {
-                pending.analysis.possible_edges = std::mem::take(&mut pending.analysis.edges);
+                pending
+                    .analysis
+                    .possible_edges
+                    .append(&mut pending.analysis.edges);
                 pending.analysis.helper_references.clear();
             }
             pending.analysis

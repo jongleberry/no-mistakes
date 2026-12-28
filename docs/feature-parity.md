@@ -1,4 +1,4 @@
-<!-- cspell:ignore psycopg pgxpool Npgsql npgsql asyncpg executemany postgresnio xcstrings stringsdict resx xcodeproj xcworkspace xctestplan noqa nolint -->
+<!-- cspell:ignore psycopg pgxpool Npgsql npgsql asyncpg executemany postgresnio xcstrings stringsdict resx xcodeproj xcworkspace xctestplan noqa nolint monkeypatch -->
 
 # Feature Parity
 
@@ -755,7 +755,9 @@ graph exists. Full-suite fallback remains explicit opt-in.
 **HTTP routes.** `server routes`, `server edges`, `server related`, and
 `server contracts` list configured TS/JS route definitions and static client
 calls. NestJS controller aliases and local URI mounts preserve named `@Query` keys.
-Fastify inline plugins contribute prefixed routes. Local Axios option objects
+Fastify inline plugins and `@fastify/autoload` directories contribute prefixed
+routes. Unresolved autoload prefixes produce warnings and leave affected paths
+out of the graph. Local Axios option objects
 and same-origin fetch URL constructors contribute client references.
 Language v1 extractors emit `route` edges into `DepGraph` for Django,
 Flask, FastAPI, Go HTTP, Rails, Laravel, Symfony, Rust Axum/Actix/Rocket,
@@ -964,8 +966,19 @@ are configured domain extractors on top of it.
 
 Python plans follow literal module names in dynamic imports and mock targets.
 A change to a patched module can select tests that never import it directly.
-Computed targets produce a warning. A missing child of a proven local package
-also warns for pytest patching fixture receivers and locally re-exported
+Python plans follow pytest-mock and `monkeypatch` through helper parameters,
+fixture returns and yields inside control flow, and attributes stored by
+fixtures that run automatically before teardown. Class fixtures and inherited fixtures
+take precedence over module and ancestor `conftest.py` fixtures. Dependencies of
+those fixtures use the requesting test's class, including bases reached through
+an imported module. Fixtures can also yield their own `pytest.MonkeyPatch()`
+or its context manager's receiver. A nested wrapper or a factory-created base
+can hide the receiver. When the planner sees evidence of a patch in those
+forms, it warns so the affected test can be run separately. A saved patch method
+keeps its receiver until the alias is reassigned. Dictionary patches through
+a local re-export of `patch` also count. Computed targets produce a warning,
+including unresolved objects passed to `mocker.patch.object` or `mocker.spy`. A missing child of a proven local package
+warns once per file for pytest patching fixtures and locally re-exported
 `patch` calls; direct `patch`, `patch.dict` and `import_module` calls do not
 add that missing-child warning. Known mappings passed to `patch.dict` and
 calls on a custom replacement for the pytest patching fixture do not imply module lookups.

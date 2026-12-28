@@ -5,20 +5,38 @@
 //! here-documents, here-strings or `echo` output fed to a shell.
 
 use crate::redirect_words::command_words;
+use rustc_hash::FxHashMap;
 use std::ops::Range;
 
+mod assignments;
 mod consumer;
+pub mod docker_run;
+mod env_write_redirects;
+mod env_writes;
+mod execution;
 mod nested;
+mod parse;
+mod place;
 mod run_steps;
 mod stdin;
 pub mod steps;
 mod text;
 mod walk;
+mod walk_push;
 mod word;
 
+pub use assignments::Assignment;
+pub use env_writes::EnvWrite;
+pub use nested::{
+    container_command_boundary, container_environment_position, container_executable_position,
+    executable, invoked_shell_mode, launcher_command,
+};
+pub(crate) use place::Place;
+pub use run_steps::run_step_occurrences;
 pub use run_steps::{run_steps, RunStep};
 pub use text::Text;
-use walk::{read, tree, walk};
+pub use walk::FunctionDefinition;
+use walk::{read, walk};
 
 /// One decoded argument.
 #[derive(Clone)]
@@ -33,6 +51,8 @@ pub struct Word {
     splits: bool,
     /// Byte offset of the word in the script.
     pub offset: usize,
+    /// Byte range of the word as written in the top-level script.
+    pub span: Range<usize>,
 }
 
 impl Word {
@@ -44,16 +64,48 @@ impl Word {
     pub fn base_name(&self) -> &str {
         self.text().rsplit('/').next().unwrap_or(self.text())
     }
+
+    /// The shell may make several words, or none, of this one.
+    pub fn may_split(&self) -> bool {
+        self.splits
+    }
+}
+
+/// The pipeline one command belongs to, with the absolute end of that pipeline.
+#[derive(Clone, Copy)]
+pub struct PipelinePosition {
+    pub end: usize,
 }
 
 pub struct Command {
     /// The command name and its arguments, without assignments or redirects.
     pub words: Vec<Word>,
+    /// The words are an array literal, not a command the shell executes here.
+    pub array_literal: bool,
+    /// Prefix assignments whose environment this command passes to its children.
+    pub environment: Vec<assignments::Assignment>,
+    /// The command definitely runs when its enclosing script runs.
+    pub definitely_runs: bool,
+    /// A shell operator or negation can let the script continue after this command fails.
+    pub failure_may_be_tolerated: bool,
+    /// The shell starts the command without waiting for it before the next command.
+    pub backgrounded: bool,
+    /// Simple commands whose success is required before this one in an `&&` chain.
+    pub and_dependencies: Vec<Range<usize>>,
     /// Byte range in the script; `None` for a command read from quoted text
     /// or a here-document.
     pub range: Option<Range<usize>>,
     /// The command whose argument or input holds this one.
     pub parent: Option<usize>,
+    /// This command runs inside a command substitution subshell.
+    pub in_command_substitution: bool,
+    /// This command runs inside an asynchronous process substitution.
+    pub in_process_substitution: bool,
+    /// This command runs inside a parenthesized subshell.
+    pub in_subshell: bool,
+    /// The innermost parenthesized subshell's range in the top-level script.
+    pub subshell_scope: Option<(usize, usize)>,
+    pub pipeline: Option<PipelinePosition>,
     /// Whether this command is `echo`/`printf` whose output is known to be
     /// only displayed (or was already modeled into its consumer).
     pub(crate) prints_only: bool,
@@ -96,9 +148,16 @@ pub struct Unread {
 }
 
 pub struct Script {
+    pub env_writes: Vec<env_writes::EnvWrite>,
+    pub functions: Vec<FunctionDefinition>,
+    pipeline_positions: FxHashMap<usize, PipelinePosition>,
+    pub assignments: Vec<assignments::Assignment>,
     pub commands: Vec<Command>,
     pub comments: Vec<Range<usize>>,
     pub unread: Vec<Unread>,
+    /// Executable nested scripts whose caller-side expansion cannot be read.
+    pub unread_shell: Vec<Unread>,
+    stdin_inputs: Vec<stdin::Input>,
 }
 
 /// `None` when the grammar cannot read the script itself.
@@ -108,28 +167,33 @@ pub fn parse_script(source: &str) -> Option<Script> {
 
 pub fn parse_inventory(source: &str, arrays: bool) -> Option<Script> {
     let mut script = Script {
+        assignments: Vec::new(),
         commands: Vec::new(),
         comments: Vec::new(),
         unread: Vec::new(),
+        unread_shell: Vec::new(),
+        stdin_inputs: Vec::new(),
+        env_writes: Vec::new(),
+        functions: Vec::new(),
+        pipeline_positions: FxHashMap::default(),
     };
-    let tree = tree(source)?;
+    let tree = parse::tree(source)?;
     let place = Place {
         parent: None,
         depth: 0,
         arrays,
         ifs_modified: false,
         stdout_printed: true,
+        command_substitution: false,
+        process_substitution: false,
+        subshell: false,
+        subshell_scope: None,
+        pipeline: None,
     };
     walk(&Text::whole(source), tree.root_node(), place, &mut script);
+    stdin::drain(&mut script);
+    script
+        .assignments
+        .sort_by_key(|assignment| assignment.offset);
     Some(script)
-}
-
-/// The nesting of the text being read.
-#[derive(Clone, Copy)]
-struct Place {
-    parent: Option<usize>,
-    depth: usize,
-    arrays: bool,
-    ifs_modified: bool,
-    stdout_printed: bool,
 }

@@ -357,3 +357,40 @@ fn retains_direct_git_diff_with_incidental_eval_path_argument() {
     assert_eq!(lines, vec![6], "{findings:#?}");
     assert!(unknown.is_empty(), "{unknown:#?}");
 }
+
+#[test]
+fn shell_input_behind_ordinary_launchers_is_read() {
+    let opts = "revisionPairs:\n  - baseFlag: --base\n    headFlag: --head\n";
+    for consumer in [
+        "retry 3 sh",
+        "docker run -i ghcr.io/acme/runner:1 sh",
+        "kubectl exec -i pod -- sh",
+        "docker exec -i -- container sh",
+    ] {
+        let (findings, unknown) = check(
+            opts,
+            &format!(
+                "on: pull_request\njobs:\n  diff:\n    steps:\n      - run: printf 'check --base ${{{{ github.sha }}}} --head ${{{{ github.event.pull_request.base.sha }}}}\\n' | {consumer}\n",
+            ),
+        );
+        assert_eq!(findings.len(), 1, "{consumer}\n{findings:#?}\n{unknown:#?}");
+        assert!(unknown.is_empty(), "{consumer}\n{unknown:#?}");
+    }
+}
+
+#[test]
+fn transformed_pipeline_input_to_a_shell_is_undecidable() {
+    let (findings, unknown) = check(
+        "revisionPairs:\n  - baseFlag: --base\n    headFlag: --head\n",
+        concat!(
+            "on: pull_request\njobs:\n  diff:\n    steps:\n",
+            "      - run: printf 'check --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}\\n' | sort | sh\n",
+        ),
+    );
+    assert!(findings.is_empty(), "{findings:#?}");
+    assert_eq!(unknown.len(), 1, "{unknown:#?}");
+    assert!(
+        unknown[0].contains("shell-fed formatting or nested script syntax"),
+        "{unknown:#?}"
+    );
+}

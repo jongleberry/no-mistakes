@@ -1,7 +1,9 @@
 use super::expr_values::only_tested;
 use super::flag_value::yields_flag;
-pub(crate) use super::mask::mask_github_expressions;
 use super::options::CompiledOptions;
+pub(crate) use no_mistakes_actions_engine::mask::{
+    expr_close, mask_github_expressions, skip_quoted,
+};
 
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum SecretExpr {
@@ -122,8 +124,6 @@ fn skip_ws(b: &[u8], idx: &mut usize) {
         *idx += 1;
     }
 }
-
-pub(crate) use super::mask::{expr_close, skip_quoted};
 
 pub(crate) fn evaluate_secret_value(
     full_entry: &str,

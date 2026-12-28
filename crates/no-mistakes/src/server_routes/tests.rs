@@ -454,7 +454,7 @@ fn stored_client_calls_match_braced_and_literal_server_routes() {
         implicit_head: false,
     };
     let routes = vec![route_site("/users/{id}"), route_site("/health")];
-    let facts = HashMap::from([
+    let mut facts = HashMap::from([
         (
             server,
             FileFacts {
@@ -477,7 +477,7 @@ fn stored_client_calls_match_braced_and_literal_server_routes() {
         base_url: None,
     };
     let resolver = crate::codebase::ts_resolver::ImportResolver::new(&tsconfig);
-    let report = graph::build_report_with_resolver(&root, &facts, None, &resolver);
+    let report = graph::build_report_with_resolver(&root, &mut facts, None, &resolver);
     assert!(report.edges.contains(&Edge {
         from: "client.dart".to_string(),
         to: "/users/{id}".to_string(),

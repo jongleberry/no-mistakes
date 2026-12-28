@@ -2,7 +2,7 @@ use super::*;
 
 fn collect_project_server_route_defs(inputs: ProjectRouteDefInputs<'_>) -> Vec<(PathBuf, String)> {
     let root = inputs.root;
-    project_server_route_defs(root, collect_project_server_routes(inputs))
+    project_server_route_defs(root, &collect_project_server_routes(inputs).routes)
 }
 
 #[test]
@@ -310,4 +310,61 @@ fn project_route_defs_preserve_optional_and_catchall_patterns() {
             "expected RouteRef from {client} to backend/api/users.mts: {edges:#?}"
         );
     }
+}
+
+#[test]
+fn unknown_autoload_prefix_reaches_the_default_resolver_and_swift_clients() {
+    let root = crate::codebase::ts_resolver::normalize_path(&fixture("fastify-unknown-graph"));
+    let tsconfig =
+        crate::codebase::ts_resolver::load_tsconfig(&root.join("tsconfig.json")).unwrap();
+    let all_files = GraphFiles::discover(&root).all().to_vec();
+    let options = graph_config_options(&root).unwrap();
+    let plan = GraphBuildPlan {
+        routes: true,
+        ..Default::default()
+    };
+    let facts = collect_ts_facts_with_context(
+        &all_files,
+        effective_ts_fact_plan(plan, Some(&options)),
+        &ts_fact_context_for_plan(&root, plan),
+    );
+    let session = crate::codebase::analysis_session::AnalysisSession::disabled();
+    let route_projection = Arc::new(RouteProjection::default());
+    let mut swift = crate::codebase::swift::SwiftFactMap::default();
+    let client = root.join("Status.swift");
+    swift.files.insert(
+        client.clone(),
+        crate::codebase::swift::SwiftFileFacts {
+            path: client.clone(),
+            endpoint_paths: vec!["/status".into()],
+            ..Default::default()
+        },
+    );
+    let mut edges = Vec::new();
+    collect_swift_http_edges(
+        SwiftRouteDefInputs {
+            route_projection: route_projection.clone(),
+            root: &root,
+            tsconfig: &tsconfig,
+            tsconfig_catalog: None,
+            all_files: &all_files,
+            config_options: &options,
+            ts_facts: Some(&facts),
+            session: &session,
+        },
+        &swift,
+        &mut edges,
+        session.interner(),
+    );
+    assert!(edges.is_empty());
+    let gaps = route_projection.finish();
+    assert!(gaps
+        .clients
+        .contains(&(NodeId::file(client), EdgeKind::HttpCall)));
+    assert_eq!(gaps.omissions.len(), 1);
+    assert!(gaps.omissions[0]
+        .affected_files
+        .contains("backend/routes/status.ts"));
+    let graph = DepGraph::build_with_plan(&root, &tsconfig, plan).unwrap();
+    assert_eq!(graph.route_omissions(), gaps.omissions);
 }

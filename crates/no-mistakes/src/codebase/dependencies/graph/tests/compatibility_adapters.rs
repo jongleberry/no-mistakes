@@ -22,6 +22,7 @@ fn collect_route_edges(
     super::collect_route_edges_with_graph_files(
         root,
         super::RouteGraphResolution {
+            route_projection: Default::default(),
             tsconfig,
             tsconfig_catalog: None,
             session: &session,

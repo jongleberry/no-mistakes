@@ -2,10 +2,13 @@ pub(super) mod deadline_evidence;
 pub use deadline_evidence::*;
 
 pub(crate) use crate::codebase::testing_analysis::integration::{
-    AnyFolder, CallTarget, ConfigProject, DeadlineDeclaration, DeadlineInheritance,
-    DeadlineUnknownReason, DeadlineValue, DeclaredDeadlines, FileAnalysis, Framework, FunctionInfo,
-    FunctionKey, ImportBinding, ImportedName, JestMatchers, ModuleNameMapping, TestCase,
-    UnreadJestOption, UnreadJestReason, VitestSetupDependency, VitestSetupField,
+    AnyFolder, CallTarget, DeadlineDeclaration, DeadlineInheritance, DeadlineUnknownReason,
+    DeadlineValue, DeclaredDeadlines, FileAnalysis, FunctionInfo, FunctionKey, ImportBinding,
+    ImportedName, ModuleNameMapping, TestCase, UnreadJestOption, VitestSetupDependency,
+};
+#[doc(hidden)]
+pub use crate::codebase::testing_analysis::integration::{
+    ConfigProject, Framework, JestMatchers, UnreadJestReason, VitestSetupField,
 };
 
 use serde::Serialize;

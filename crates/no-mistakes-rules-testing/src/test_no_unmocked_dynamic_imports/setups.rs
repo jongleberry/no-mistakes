@@ -1,11 +1,6 @@
 use super::runner_filter::TestFilter;
+pub use no_mistakes_testing_engine::test_no_unmocked_dynamic_imports::runner::Runner;
 use std::path::PathBuf;
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum Runner {
-    Vitest,
-    Jest,
-    Playwright,
-}
 
 pub struct ConfigSetupData<T> {
     pub aliases: Option<T>,

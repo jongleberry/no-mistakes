@@ -4,6 +4,7 @@ mod ci_path_coverage;
 mod correspondence;
 mod coverage_patch;
 mod duplicate_bodies;
+mod dynamic_imports;
 mod policy;
 mod reliability;
 mod skips;
@@ -109,6 +110,7 @@ pub(crate) static RULES: TestingRules = TestingRules {
     },
     test_no_duplicate_bodies: duplicate_bodies::RULE,
     test_no_skips: skips::RULE,
+    test_no_unmocked_dynamic_imports: dynamic_imports::RULE,
     test_reliability: reliability::RULE,
     vitest_ci_path_coverage: ci_path_coverage::RULE,
     vitest_project_mapping: VitestProjectMappingRule {

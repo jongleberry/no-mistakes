@@ -78,6 +78,21 @@ pub type TestNoSkipsCheck = fn(
     Option<&AnalysisSession>,
     bool,
 ) -> Result<AnalysisDiagnostics>;
+pub type DynamicImportsStandaloneCheck =
+    fn(&Path, &NoMistakesConfig, Option<&Path>) -> Result<Vec<RuleFinding>>;
+pub type DynamicImportsWithFactsCheck =
+    fn(&Path, &NoMistakesConfig, Option<&Path>, &CheckFactMap) -> Result<Vec<RuleFinding>>;
+pub type DynamicImportsWithPreparedFactsCheck = fn(
+    &Path,
+    &NoMistakesConfig,
+    &crate::codebase::ts_resolver::TsConfig,
+    &CheckFactMap,
+) -> Result<Vec<RuleFinding>>;
+pub type DynamicImportsPreparedGraphCheck = fn(
+    crate::codebase::rules::test_no_unmocked_dynamic_imports::PreparedFactsGraphRequest<'_>,
+) -> Result<
+    crate::codebase::rules::test_no_unmocked_dynamic_imports::PreparedDynamicFindings,
+>;
 pub type TestReliabilityCheck = fn(
     &str,
     &NoMistakesConfig,

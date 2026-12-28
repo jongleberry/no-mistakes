@@ -1,4 +1,5 @@
 mod checkout_credentials;
+mod chunk_mapper_reliability;
 mod container_image_policy;
 mod correspondence_baseline;
 #[cfg(unix)]

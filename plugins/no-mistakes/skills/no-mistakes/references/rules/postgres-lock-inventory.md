@@ -278,8 +278,10 @@ object directly. Follow the assigned parameter back to the call and check
 any imported constant at its export. Use a literal or a scalar constant for
 data. Pass SQL explicitly to the helper so the inventory can read it.
 Check direct assignments and writes through a loop over `[options]` even
-when only the helper imports a SQL tag. A scalar export used as a page number
-stays a bind value.
+when only the helper imports a SQL tag. Trace conditional and logical
+assignments and local aliases back to the source. For a destructured value,
+a spread copy or an entire options object, check the original object's writes.
+A scalar export used directly as a page number stays a bind value.
 
 For fixed helpers with imported arguments, `input?.id` follows the same
 checks as `input.id`. Computed reads such as `rows[0]` remain unresolved.

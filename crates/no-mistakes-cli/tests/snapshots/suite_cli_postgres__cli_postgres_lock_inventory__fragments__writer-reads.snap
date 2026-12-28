@@ -1,0 +1,131 @@
+---
+source: crates/no-mistakes-cli/tests/cli_postgres_lock_inventory_fragments.rs
+expression: "serde_json::to_string_pretty(&inventory).unwrap()"
+---
+{
+  "sites": [],
+  "counts": {},
+  "unanalyzed": [
+    {
+      "file": "src/isolated.mts",
+      "line": 8,
+      "reason": "executor SQL could not be resolved",
+      "key": "8caef5e42ea1ebf9bcc7d032f37adc85#1"
+    },
+    {
+      "file": "src/tagged.mts",
+      "line": 7,
+      "reason": "executor SQL could not be resolved",
+      "key": "8f004dbdce49ffe7f3fd3ad7d6522bc4#1"
+    },
+    {
+      "file": "src/tagged.mts",
+      "line": 11,
+      "reason": "executor SQL could not be resolved",
+      "key": "ab120402249b05b532cbdf9a28530c28#1"
+    },
+    {
+      "file": "src/tagged.mts",
+      "line": 14,
+      "reason": "executor SQL could not be resolved",
+      "key": "ab120402249b05b532cbdf9a28530c28#2"
+    },
+    {
+      "file": "src/tagged.mts",
+      "line": 17,
+      "reason": "executor SQL could not be resolved",
+      "key": "ff416eae11d13f70b4b1535e359a103c#1"
+    },
+    {
+      "file": "src/tagged.mts",
+      "line": 18,
+      "reason": "executor SQL could not be resolved",
+      "key": "59b52742e734b6482c1759638308e9c8#1"
+    },
+    {
+      "file": "src/tagged.mts",
+      "line": 24,
+      "reason": "executor SQL could not be resolved",
+      "key": "8f004dbdce49ffe7f3fd3ad7d6522bc4#2"
+    },
+    {
+      "file": "src/tagged.mts",
+      "line": 32,
+      "reason": "executor SQL could not be resolved",
+      "key": "8f004dbdce49ffe7f3fd3ad7d6522bc4#3"
+    },
+    {
+      "file": "src/tagged.mts",
+      "line": 39,
+      "reason": "executor SQL could not be resolved",
+      "key": "8f004dbdce49ffe7f3fd3ad7d6522bc4#4"
+    },
+    {
+      "file": "src/untagged.mts",
+      "line": 7,
+      "reason": "executor SQL could not be resolved",
+      "key": "ee17797ea1cf54d69ef8a9276332967d#1"
+    },
+    {
+      "file": "src/untagged.mts",
+      "line": 11,
+      "reason": "executor SQL could not be resolved",
+      "key": "4a9e479157db1e7f1c5efe9ace5bc455#1"
+    },
+    {
+      "file": "src/untagged.mts",
+      "line": 14,
+      "reason": "executor SQL could not be resolved",
+      "key": "4a9e479157db1e7f1c5efe9ace5bc455#2"
+    },
+    {
+      "file": "src/untagged.mts",
+      "line": 17,
+      "reason": "executor SQL could not be resolved",
+      "key": "54f77249ddf8392d125414308bd1a35f#1"
+    },
+    {
+      "file": "src/untagged.mts",
+      "line": 18,
+      "reason": "executor SQL could not be resolved",
+      "key": "65386bf1b2fbea78c45a61dbbdf013e5#1"
+    },
+    {
+      "file": "src/untagged.mts",
+      "line": 24,
+      "reason": "executor SQL could not be resolved",
+      "key": "ee17797ea1cf54d69ef8a9276332967d#2"
+    },
+    {
+      "file": "src/untagged.mts",
+      "line": 32,
+      "reason": "executor SQL could not be resolved",
+      "key": "ee17797ea1cf54d69ef8a9276332967d#3"
+    },
+    {
+      "file": "src/untagged.mts",
+      "line": 39,
+      "reason": "executor SQL could not be resolved",
+      "key": "ee17797ea1cf54d69ef8a9276332967d#4"
+    },
+    {
+      "file": "src/untagged.mts",
+      "line": 48,
+      "reason": "executor SQL could not be resolved",
+      "key": "ee17797ea1cf54d69ef8a9276332967d#5"
+    }
+  ],
+  "unanalyzedByReason": {
+    "executor SQL could not be resolved": 18
+  },
+  "unanalyzedByDirectory": {
+    "src": 18
+  },
+  "baselineFile": ".no-mistakes/postgres-locks.json",
+  "baselineUnanalyzed": false,
+  "added": [],
+  "removed": [],
+  "unanalyzedAdded": [],
+  "unanalyzedRemoved": [],
+  "baselineUpdated": false
+}

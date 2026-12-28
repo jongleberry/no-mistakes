@@ -38,7 +38,7 @@ pub(super) fn collect(
         trusted_sql_tags,
         raw_sql_tags,
         &sql_statement_types,
-        reassigned.member_write && reassigned.member_argument,
+        reassigned.member_write && reassigned.read_argument,
     );
     let templates = template_helpers(program, source, &reassigned);
     let (mut programs, silent) = programs::lower_all(

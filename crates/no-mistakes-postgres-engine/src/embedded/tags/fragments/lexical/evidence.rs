@@ -1,6 +1,6 @@
 //! Coarse reachability only for selections whose exact projection failed.
-use super::{Binding, Field, FragmentBindings};
-use crate::fx::FxHashMap;
+use super::{Binding, Field, FragmentBindings, Key};
+use crate::fx::{FxHashMap, FxHashSet};
 
 impl Binding {
     pub(super) fn root(&self) -> &Binding {
@@ -41,12 +41,86 @@ impl FragmentBindings {
         }
         let mut pending: Vec<_> = self.keys.iter().map(|key| key.1.root().clone()).collect();
         pending.extend(self.imported.iter().cloned());
-        while let Some(binding) = pending.pop() {
-            if self.related.insert(binding.clone()) {
-                if let Some(next) = edges.remove(&binding) {
-                    pending.extend(next);
-                }
+        propagate(&edges, pending, &mut self.related);
+
+        // A direct import is settled per field. Its receiver still carries
+        // evidence to copies, destructured bindings and whole-object reads.
+        // Other writes can reach an import via an alias or a choice.
+        let roots = self.imported_fields.keys().map(Binding::root).chain(
+            self.written
+                .keys()
+                .map(|key| key.1.root())
+                .filter(|root| self.related.contains(*root)),
+        );
+        propagate(&edges, roots.cloned().collect(), &mut self.written_related);
+    }
+}
+
+fn propagate(
+    edges: &FxHashMap<Binding, Vec<Binding>>,
+    mut pending: Vec<Binding>,
+    reached: &mut FxHashSet<Binding>,
+) {
+    while let Some(binding) = pending.pop() {
+        if reached.insert(binding.clone()) {
+            if let Some(next) = edges.get(&binding) {
+                pending.extend(next.iter().cloned());
             }
         }
+    }
+}
+
+impl FragmentBindings {
+    pub(super) fn note_write(&mut self, key: Key, field: String, source: Option<&Binding>) {
+        let settled = source.is_some_and(|source| {
+            self.field_imports.contains_key(source)
+                || self
+                    .sources
+                    .get(source)
+                    .is_some_and(|value| value.plain(self))
+        });
+        *self
+            .written
+            .entry(key)
+            .or_default()
+            .entry(field)
+            .or_insert(true) &= settled;
+    }
+
+    pub(super) fn unresolved(&self, key: &Key) -> bool {
+        let root = key.1.root();
+        if !self.related.contains(root) && !self.written_related.contains(root) {
+            return false;
+        }
+        // A direct read can use field-specific proof. Copies and whole-object
+        // reads keep the receiver evidence when projection fails.
+        if let Binding::Property(owner, field) = &key.1 {
+            let parent = (key.0, owner.as_ref().clone());
+            if !self.opaque.contains(&parent)
+                && self
+                    .written
+                    .get(&parent)
+                    .and_then(|fields| fields.get(field))
+                    == Some(&true)
+            {
+                return false;
+            }
+        }
+        true
+    }
+}
+
+impl crate::embedded::tags::SqlTagNames {
+    pub(in crate::embedded) fn reads_written_fragment(
+        &self,
+        expr: &oxc_ast::ast::Expression<'_>,
+    ) -> bool {
+        let Some(read) = super::Read::of(expr) else {
+            return false;
+        };
+        let root = self
+            .fragments
+            .binding(read.root.name.as_str(), read.root.span.start);
+        self.fragments.written_related.contains(&root) && self.fragments.contains_rooted(&read)
     }
 }

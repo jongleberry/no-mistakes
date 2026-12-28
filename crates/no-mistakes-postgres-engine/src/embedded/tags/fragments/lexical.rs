@@ -80,10 +80,12 @@ pub(in crate::embedded::tags) struct FragmentBindings {
     pub(super) aliases: FxHashMap<Key, Vec<Key>>,
     pub(super) objects: FxHashMap<Key, Vec<Field>>,
     pub(super) related: FxHashSet<Binding>,
+    pub(super) written_related: FxHashSet<Binding>,
     pub(super) opaque: FxHashSet<Key>,
     pub(super) sources: FxHashMap<Binding, Source>,
     pub(super) parameter_writes: FxHashMap<Binding, Vec<(String, Source)>>,
-    pub(super) written: FxHashMap<Key, FxHashSet<String>>,
+    /// True only if every write is plain or settled by the export lookup.
+    pub(super) written: FxHashMap<Key, FxHashMap<String, bool>>,
     pub(super) keys: FxHashSet<Key>,
     pub(super) plain_writes: FxHashSet<Binding>,
     pub(super) scalar_helpers: FxHashSet<u32>,

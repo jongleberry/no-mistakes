@@ -348,9 +348,19 @@ fn writer_reports_preserve_lock_categories_and_gap_reasons() {
         "writer-sources",
         "writer-binds",
         "writer-untagged",
+        "writer-reads",
         "shared-writers",
     ] {
         let inventory = report(&fixture(name), ".no-mistakes.yml");
         insta::assert_snapshot!(name, serde_json::to_string_pretty(&inventory).unwrap());
     }
+}
+
+#[test]
+fn written_imports_reach_indirect_helper_arguments_with_or_without_a_tag() {
+    assert_marked(
+        &fixture("writer-reads"),
+        ".no-mistakes.yml",
+        &["src/tagged.mts", "src/untagged.mts", "src/isolated.mts"],
+    );
 }

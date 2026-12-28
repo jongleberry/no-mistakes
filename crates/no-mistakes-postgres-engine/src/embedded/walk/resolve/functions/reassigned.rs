@@ -31,7 +31,7 @@ pub(in crate::embedded::walk) use names::{for_each_assigned_name, for_each_loop_
 #[derive(Default)]
 pub(crate) struct ReassignedNames<'a> {
     pub(super) member_write: bool,
-    pub(super) member_argument: bool,
+    pub(super) read_argument: bool,
     names: HashSet<&'a str>,
     shadowed_conversions: HashSet<&'a str>,
     param_stack: Vec<HashSet<&'a str>>,
@@ -98,15 +98,16 @@ impl<'a> Visit<'a> for ReassignedNames<'a> {
     }
 
     fn visit_call_expression(&mut self, call: &super::CallExpression<'a>) {
-        if !self.member_argument {
-            self.member_argument = call
+        if !self.read_argument {
+            self.read_argument = call
                 .arguments
                 .iter()
                 .filter_map(|arg| arg.as_expression())
                 .any(|expr| {
                     matches!(
                         super::unwrap_ts_wrappers(expr),
-                        super::Expression::StaticMemberExpression(_)
+                        super::Expression::Identifier(_)
+                            | super::Expression::StaticMemberExpression(_)
                             | super::Expression::ChainExpression(_)
                     )
                 });

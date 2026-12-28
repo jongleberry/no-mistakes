@@ -153,9 +153,7 @@ pub(super) fn member(
     }
 }
 
-/// An identifier argument: a builder refuses the text, a recorded holder
-/// answers with what it holds, an import is its export to read, and a remaining
-/// identifier binds as a scalar only if it cannot hold a SQL fragment.
+/// Only an identifier without fragment evidence can bind as a scalar.
 pub(super) fn identifier_arg(
     visitor: &ScopeVisitor<'_>,
     ident: &oxc_ast::ast::IdentifierReference<'_>,
@@ -175,8 +173,9 @@ pub(super) fn identifier_arg(
     {
         return Some(SiteArg::Imported(ident.name.to_string()));
     }
-    if !visitor.functions.imported_sql_tags().writes_fragments() {
-        return Some(SiteArg::Scalar);
+    let tags = visitor.functions.imported_sql_tags();
+    if !tags.writes_fragments() {
+        return (!tags.reads_written_fragment(expression)).then_some(SiteArg::Scalar);
     }
     scalar(visitor, expression)
 }
@@ -186,11 +185,15 @@ pub(super) fn identifier_arg(
 fn scalar(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>) -> Option<SiteArg> {
     use super::super::super::resolve::compose::tag_shadowed;
     use crate::embedded::tags::fragments::holds_fragment;
+    let tags = visitor.functions.imported_sql_tags();
+    if !tags.writes_fragments() && tags.reads_written_fragment(expression) {
+        return None;
+    }
     (!holds_fragment(
         expression,
         false,
         &mut |name| tag_shadowed(name, visitor),
-        visitor.functions.imported_sql_tags(),
+        tags,
     ))
     .then_some(SiteArg::Scalar)
 }

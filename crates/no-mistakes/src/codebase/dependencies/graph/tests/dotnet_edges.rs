@@ -1,43 +1,7 @@
 use super::*;
 
 fn empty_options() -> GraphConfigOptions {
-    GraphConfigOptions {
-        assertion_owners: Vec::new(),
-        queue_file_scope: Default::default(),
-        route: Default::default(),
-        queue: Default::default(),
-        http_route: Default::default(),
-        http_call: Default::default(),
-        project_route_globset: None,
-        http_client_helpers: Default::default(),
-        test_filter: None,
-        rewrites: Vec::new(),
-        queue_project_factory_names: Vec::new(),
-        dotnet_projects: Vec::new(),
-        dotnet_solution_errors: Vec::new(),
-        swift_packages: Vec::new(),
-        swift_toolchain_version: None,
-        swift_xcode: Default::default(),
-        python_packages: Vec::new(),
-        python_correspondence_source_directories: Vec::new(),
-        go_build: None,
-        go_modules: Vec::new(),
-        rust_packages: Vec::new(),
-        rails_apps: Vec::new(),
-        php_apps: Vec::new(),
-        php_framework: None,
-        java_packages: Vec::new(),
-        kotlin_packages: Vec::new(),
-        elixir_apps: Vec::new(),
-        dart_packages: Vec::new(),
-        queue_enqueues: Vec::new(),
-        queue_workers: Vec::new(),
-        queue_cluster: None,
-        queue_glob_clusters: HashMap::new(),
-        trpc_routers: Vec::new(),
-        terraform: Default::default(),
-        ci: crate::config::v2::schema::CiConfig::default(),
-    }
+    GraphConfigOptions::default()
 }
 
 #[test]

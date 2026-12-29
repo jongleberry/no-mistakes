@@ -40,6 +40,25 @@ pub(crate) fn graph_plan(config: &NoMistakesConfig) -> Option<GraphBuildPlan> {
     (!applications.is_empty()).then_some(plan)
 }
 
+/// Only the importers are scoped. Re-export hops may be outside the rule.
+pub(crate) fn export_readers(
+    root: &Path,
+    config: &NoMistakesConfig,
+    paths: &[PathBuf],
+) -> Option<crate::fx::PathSet> {
+    let mut readers = None;
+    for rule in config.rule_applications(RULE_ID) {
+        let options = rule.strict_rule_options::<Options>().ok()?;
+        if options.language == Language::TypeScript && options.checks(Check::Subject) {
+            let files = super::selected_rule_files(root, config, rule, paths).ok()?;
+            readers
+                .get_or_insert_with(crate::fx::PathSet::default)
+                .extend(files);
+        }
+    }
+    readers
+}
+
 pub(super) fn check(
     root: &Path,
     config: &NoMistakesConfig,

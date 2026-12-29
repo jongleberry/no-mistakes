@@ -39,10 +39,15 @@ fn project_export_reads(
     imports: &mut ImportTargetMap,
 ) -> Vec<Edge> {
     use rayon::prelude::*;
+    // Other call-graph consumers require selectors for every importer.
+    let scope = inputs
+        .config_options
+        .and_then(|config| config.export_readers.as_ref());
     let files: Vec<_> = inputs
         .graph_files
         .indexable()
         .par_iter()
+        .filter(|path| inputs.plan.calls || scope.is_none_or(|paths| paths.contains(*path)))
         .map(|path| {
             let mut used = Vec::new();
             let edges = value_imports_in_file(inputs, facts, resolver, indexes, path, &mut used);

@@ -30,7 +30,11 @@ A test path can be a pattern to a runner. For example, Node can interpret
 literal paths and narrow ambiguous filters where the runner supports it.
 Vitest matches substrings, so a filter for `auth.test.js` can also run
 `oauth.test.js`. The `vitest-substring-filter` warning identifies an extra
-match while keeping the selected test in the command.
+match using the filter as printed, including when a working directory shortens it.
+Bun uses an explicit path for collisions across projects sharing a config.
+Playwright matches absolute paths, so even a filter anchored to `/auth.test.js`
+at the end of a path can match `admin/auth.test.js`. The
+`playwright-suffix-filter` warning names that extra match.
 
 A Jest or Vitest configuration change can break tests without changing any
 import, for example when the runner stops providing globals. The plan selects

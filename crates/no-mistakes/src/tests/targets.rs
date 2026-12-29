@@ -7,7 +7,6 @@ use no_mistakes::codebase::test_discovery::{discover_tests_with_snapshot, TestEx
 use serde::Serialize;
 use std::process::ExitCode;
 
-#[path = "targets/paths.rs"]
 mod paths;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
@@ -114,10 +113,8 @@ pub fn generate_targets(args: &TargetsArgs) -> Result<TestsTargetsReport> {
                     file: rel.clone(),
                 });
             }
-            if args.framework == TestFramework::Vitest {
-                if let Some(warning) = discovered.command_warnings.remove(&abs) {
-                    warnings.push(convert_warning(warning));
-                }
+            if let Some(warning) = discovered.command_warnings.remove(&abs) {
+                warnings.push(convert_warning(warning));
             }
             tests.push(TestTargetRow {
                 test_file: rel,
@@ -182,7 +179,7 @@ pub fn generate_targets(args: &TargetsArgs) -> Result<TestsTargetsReport> {
 }
 
 mod commands;
-pub(super) mod directory;
+pub(crate) mod directory;
 pub(crate) use commands::command_list_size_exceeds;
 pub(super) use commands::fits_cargo_command;
 use commands::render_targets;
@@ -194,7 +191,10 @@ impl TargetWarning {
     fn advisory(&self) -> bool {
         matches!(
             self.r#type.as_str(),
-            "dotnet-msbuild-fallback" | "kotlin-task-unresolved" | "vitest-substring-filter"
+            "dotnet-msbuild-fallback"
+                | "kotlin-task-unresolved"
+                | "playwright-suffix-filter"
+                | "vitest-substring-filter"
         )
     }
 }

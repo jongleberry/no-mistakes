@@ -7,6 +7,11 @@ directory. Both `config` and paths in `runnerArgs` use that directory.
 Grouped `executionTargets` also use it for `testFiles`. The selected test's
 `testFile` remains repository-relative. Absent `cwd` means the repository root.
 
+`testsPlan()`, `testsTargets()` and `impactedChecks()` warn when another
+discovered test matches the Vitest substring or Playwright path suffix.
+The warning identifies the selected file by repository path even when
+Vitest runs with a shorter filter.
+
 By default, selecting more than half the scoped test files recommends the
 full suite, including one of one or two of two. Exactly half keeps the list.
 

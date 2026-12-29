@@ -56,8 +56,11 @@ or `fullSuiteThreshold: "off", reportSizeLimit: "off"` to require details.
 Pass the generated runner arguments through unchanged. A file in
 `checks[].files` can have a different spelling in `command` because a runner
 interprets its argument as a glob or regular expression. Check warnings for
-`vitest-substring-filter` (stderr with `--format commands`). Vitest can run
-additional files whose paths contain the selected path.
+`vitest-substring-filter` and `playwright-suffix-filter` (stderr with
+`--format commands`). Vitest can match another path containing the filter
+relative to its working directory. Playwright can match a nested file with
+the same path suffix. Keep Bun’s leading `./` to select a literal file
+even across projects sharing a config.
 
 For scripts using Node’s `execFile` or `execFileSync`, the default
 `maxBuffer` is 1,048,576 bytes. Raise it or leave room for multibyte text.

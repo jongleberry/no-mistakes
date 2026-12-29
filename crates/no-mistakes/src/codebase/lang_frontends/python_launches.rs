@@ -7,8 +7,7 @@ pub(super) enum Launch {
 
 impl Reads<'_, '_> {
     fn launch(&mut self, call: &ExprCall) -> Option<Launch> {
-        let argv = call.arguments.find_argument_value("args", 0)?;
-        let args = match argv {
+        let args = match call.arguments.find_argument_value("args", 0)? {
             Expr::List(list) => list.elts.as_slice(),
             Expr::Tuple(tuple) => tuple.elts.as_slice(),
             _ => return None,

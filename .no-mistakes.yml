@@ -661,6 +661,11 @@ checks:
         - "fixtures/rules/tsconfig-gate-coverage/missing-ci/**"
       command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "tsconfig_gate_contract::"]
       fileArgs: none
+    - name: rust-graph-policy-rules-validation
+      include:
+        - "crates/no-mistakes-rules-graph-policy/**"
+      command: [cargo, test, --locked, -p, no-mistakes-rules-graph-policy]
+      fileArgs: none
     - name: rust-testing-rules-validation
       include:
         - "crates/no-mistakes-testing-engine/**"
@@ -1718,6 +1723,7 @@ tests:
       - crates/no-mistakes-rules-queues
       - crates/no-mistakes-testing-engine
       - crates/no-mistakes-rules-testing
+      - crates/no-mistakes-rules-graph-policy
       - crates/no-mistakes-impacted-checks
       - crates/no-mistakes-workflow-topology
       - crates/no-mistakes-rules-tsconfig-gate

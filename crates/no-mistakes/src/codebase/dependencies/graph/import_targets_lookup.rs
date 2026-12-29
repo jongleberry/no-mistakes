@@ -12,11 +12,11 @@ impl DepGraph {
             .map_or(&[], |targets| &targets.injected)
     }
 
-    pub(crate) fn import_target(&self, importer: &Path, specifier: &str) -> Option<&ImportTarget> {
+    pub fn import_target(&self, importer: &Path, specifier: &str) -> Option<&ImportTarget> {
         self.import_targets.get(importer)?.get(specifier)
     }
 
-    pub(crate) fn import_target_for_kind(
+    pub fn import_target_for_kind(
         &self,
         importer: &Path,
         specifier: &str,

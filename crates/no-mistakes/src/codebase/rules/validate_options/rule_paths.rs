@@ -15,7 +15,7 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
     ),
     (
         rules::required_entrypoint_reachability::RULE_ID,
-        required_entrypoint_reachability,
+        |rule, _| rules::required_entrypoint_reachability::validate_rule(rule),
     ),
     (rules::required_local_docs::RULE_ID, required_local_docs),
     (
@@ -44,18 +44,6 @@ fn production_dependency_declarations(rule: &RuleDef, _: &ValidationContext<'_>)
         "testFilePatterns",
         &options.test_file_patterns,
         |p| p,
-    )
-}
-
-fn required_entrypoint_reachability(rule: &RuleDef, _: &ValidationContext<'_>) -> Result<()> {
-    let options: rules::required_entrypoint_reachability::Options = rule.strict_rule_options()?;
-    require_entries(rule, "sourceGlobs", &options.source_globs)?;
-    require_entries(rule, "entrypoints", &options.entrypoints)?;
-    globs(
-        &rule.rule,
-        "sourceGlobs",
-        &options.source_globs,
-        |pattern| pattern.trim_start_matches("./"),
     )
 }
 

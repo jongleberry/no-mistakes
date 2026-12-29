@@ -22,6 +22,7 @@ fn runtime_relations_keep_diagnostics_and_only_identify_table_slots() {
             "interpolations.ts",
             "continued.ts",
             "boundaries.ts",
+            "prefixes.ts",
         ])
         .output()
         .unwrap();
@@ -48,6 +49,9 @@ fn runtime_relations_keep_diagnostics_and_only_identify_table_slots() {
             "positions.ts 9 options.source read",
             "positions.ts 15 options.source read",
             "positions.ts 16 options.target write",
+            "prefixes.ts 4 config.closed read",
+            "prefixes.ts 8 config.nested read",
+            "prefixes.ts 25 config.comment read",
             "query.ts 5 settings.storage.bucket write",
             "query.ts 9 settings.storage.bucket read",
         ]

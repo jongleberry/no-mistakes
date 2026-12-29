@@ -32,33 +32,48 @@ fn either(left: FragmentEdges, right: FragmentEdges) -> FragmentEdges {
 }
 
 impl<'a> Bindings<'_, 'a> {
-    /// Unlike fragment spacing, an empty prefix cannot close a runtime name.
-    pub(super) fn starts_with_delimiter(
+    /// None means only SQL spacing so far. The next link can still qualify the name.
+    pub(super) fn closes_name(
         &self,
         expression: &'a ast::Expression<'a>,
         depth: usize,
-    ) -> bool {
+    ) -> Option<bool> {
         if depth > MAX_DEPTH {
-            return false;
+            return Some(false);
         }
         match unwrap_ts_wrappers(expression) {
-            ast::Expression::TaggedTemplateExpression(tagged) => {
-                self.tag(&tagged.tag) == Trust::Trusted
-                    && tagged.quasi.quasis.first().is_some_and(|part| {
-                        no_mistakes_ts_facts::ast::template_quasi_text(part).starts_with(delimiter)
-                    })
+            ast::Expression::TaggedTemplateExpression(tagged)
+                if self.tag(&tagged.tag) == Trust::Trusted =>
+            {
+                let first = &tagged.quasi.quasis[0];
+                let prefix = closes(&no_mistakes_ts_facts::ast::template_quasi_text(first));
+                prefix.or_else(|| (!tagged.quasi.expressions.is_empty()).then_some(false))
             }
             ast::Expression::Identifier(name) => self
                 .symbol(name)
                 .and_then(|symbol| self.initializer(symbol))
-                .is_some_and(|init| self.starts_with_delimiter(init, depth + 1)),
+                .map_or(Some(false), |init| self.closes_name(init, depth + 1)),
             ast::Expression::ConditionalExpression(choice) => {
-                self.starts_with_delimiter(&choice.consequent, depth + 1)
-                    && self.starts_with_delimiter(&choice.alternate, depth + 1)
+                let left = self.closes_name(&choice.consequent, depth + 1);
+                let right = self.closes_name(&choice.alternate, depth + 1);
+                if left == right {
+                    left
+                } else {
+                    Some(false)
+                }
+            }
+            ast::Expression::CallExpression(call) => {
+                let Some(receiver) = super::receivers::appended_to(call) else {
+                    return Some(false);
+                };
+                self.closes_name(receiver, depth + 1).or_else(|| {
+                    super::dynamic::argument(call)
+                        .map_or(Some(false), |arg| self.closes_name(arg, depth + 1))
+                })
             }
             _ => self
                 .literal(expression)
-                .is_some_and(|(text, _)| text.starts_with(delimiter)),
+                .map_or(Some(false), |(text, _)| closes(&text)),
         }
     }
 
@@ -141,4 +156,24 @@ fn template(quasi: &ast::TemplateLiteral<'_>) -> FragmentEdges {
 
 fn delimiter(c: char) -> bool {
     c.is_ascii() && !c.is_ascii_alphanumeric() && !matches!(c, '.' | '_' | '$')
+}
+
+fn closes(text: &str) -> Option<bool> {
+    use sqlparser::{
+        dialect::PostgreSqlDialect,
+        tokenizer::{Token, Tokenizer},
+    };
+    if !text.starts_with(delimiter) {
+        return Some(false);
+    }
+    let mut tokens = Vec::new();
+    // A template prefix may end mid-token. Only its first token matters.
+    let result =
+        Tokenizer::new(&PostgreSqlDialect {}, text).tokenize_with_location_into_buf(&mut tokens);
+    for token in tokens {
+        if !matches!(token.token, Token::Whitespace(_)) {
+            return Some(token.token != Token::Period);
+        }
+    }
+    result.is_err().then_some(false)
 }

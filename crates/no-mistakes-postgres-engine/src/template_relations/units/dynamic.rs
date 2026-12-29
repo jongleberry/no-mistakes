@@ -12,17 +12,19 @@ use oxc_ast::ast::{CallExpression, Expression, TemplateLiteral};
 use oxc_span::GetSpan;
 use std::collections::{BTreeSet, HashSet};
 
+mod continuations;
+
 #[derive(Default)]
 pub(super) struct Candidates {
     inner: HashSet<u32>,
-    continued: HashSet<u32>,
+    continued: continuations::Continuations,
     rows: BTreeSet<(Option<u32>, u32, String, SqlAccess)>,
 }
 
 impl Candidates {
     pub(super) fn publish(self, facts: &mut TemplateRelationFacts) {
         for (base, line, path, access) in self.rows {
-            if base.is_none_or(|id| !self.continued.contains(&id)) {
+            if base.is_none_or(|id| !self.continued.extended.contains(&id)) {
                 facts.dynamic_relations.insert((line, path, access));
             }
         }
@@ -91,12 +93,7 @@ impl Candidates {
                 }
                 Expression::TaggedTemplateExpression(tag) => return Some((tag, links)),
                 receiver => {
-                    // Follow aliases even if visited before the initializer.
-                    if !argument(current)
-                        .is_some_and(|expr| bindings.starts_with_delimiter(expr, 0))
-                    {
-                        bindings.pieces(receiver, &mut self.continued, &mut HashSet::new());
-                    }
+                    self.continued.record(bindings, receiver, &links);
                     return None;
                 }
             }
@@ -167,7 +164,7 @@ impl Chain {
     }
 }
 
-fn argument<'a>(call: &'a CallExpression<'a>) -> Option<&'a Expression<'a>> {
+pub(super) fn argument<'a>(call: &'a CallExpression<'a>) -> Option<&'a Expression<'a>> {
     let [arg] = call.arguments.as_slice() else {
         return None;
     };

@@ -27,7 +27,7 @@ pub struct GraphBuildPlan {
     /// Resolve configured call targets through alternate module export spellings.
     #[doc(hidden)]
     pub call_module_lookup: bool,
-    /// Retain exact runtime value-import selectors during call graph builds.
+    /// Retain used export origins and, with calls, exact value-import selectors.
     #[doc(hidden)]
     pub value_import_selectors: bool,
     /// Retain scalar provenance for configured SQL identifier analysis.

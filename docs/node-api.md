@@ -46,7 +46,9 @@ For C# signature impact, async `symbols()` marks a `SignatureImpactCaller`
 with `possible: true` when only a possible extension call connects the file
 to the declaration. This applies to both `productionCallers` and `testCallers`.
 Other callers omit the field. Calls behind unresolved C# build conditions
-and calls with ambiguous receiver types can be possible callers.
+and calls with uncertain receiver or argument types can be possible callers.
+An instance overload with the right argument count alone cannot rule out
+an extension call.
 A possible caller can add a test to
 `suggestedTests` directly or through a production file that the test uses.
 Suggestions carry no `possible` flag. They identify tests worth running,

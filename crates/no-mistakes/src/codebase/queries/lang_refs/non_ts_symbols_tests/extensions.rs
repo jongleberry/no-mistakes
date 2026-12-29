@@ -114,3 +114,29 @@ fn csharp_extension_callers_lookup_precedes_instance_exclusion() {
         assert!(suggestions.contains(&path), "{suggestions:?}");
     }
 }
+
+#[test]
+fn csharp_extension_receivers_require_applicable_instance() {
+    let root = no_mistakes_invocation::RepoPath::resolve_os_path(
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/symbols/extension-receivers",
+    );
+    let report = impact_val(&root, "Lib/Extensions.cs", "Read");
+    // Separate files keep each possible call independent. Controls.cs has
+    // genuine instance calls with zero, literal and bound string arguments.
+    let callers = &report["productionCallers"];
+    assert_eq!(
+        caller_files(callers),
+        [
+            "Lib/Conditional.cs",
+            "Lib/Literal.cs",
+            "Lib/Nested.cs",
+            "Lib/Unknown.cs",
+        ]
+    );
+    assert!(callers
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|c| c["possible"] == true));
+}

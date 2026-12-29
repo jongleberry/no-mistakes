@@ -9,6 +9,7 @@ use no_mistakes::codebase::{
     check_facts::{CheckFactMap, CheckFactPlan},
     dependencies::graph::{DepGraph, GraphBuildPlan, PreparedGraphConfig},
     rules::disable_directive_audit::PreparedDisableDirectives,
+    testing_analysis::integration::PreparedIntegrationRunnerConfigs,
     ts_source::SourceStore,
 };
 use no_mistakes::config::v2::NoMistakesConfig;
@@ -96,11 +97,7 @@ pub(super) fn finish_empty(
     config: &NoMistakesConfig,
     include_suppressed: bool,
     include_sql_verdicts: bool,
-    deadlines: Option<
-        &Arc<
-            no_mistakes::codebase::testing_analysis::integration::PreparedIntegrationRunnerConfigs,
-        >,
-    >,
+    deadlines: Option<&Arc<PreparedIntegrationRunnerConfigs>>,
     baseline: Option<BaselineRun>,
 ) -> Result<super::CheckResults> {
     super::fact_collection::release_extract_programs(session);
@@ -113,17 +110,13 @@ pub(super) fn finish_empty(
 
 pub(super) struct FinalizeBaseline<'a> {
     pub(super) config: &'a NoMistakesConfig,
-    pub(super) facts: &'a CheckFactMap,
+    pub(super) facts: &'a mut CheckFactMap,
     pub(super) graph_plan: Option<GraphBuildPlan>,
     pub(super) graph: Option<&'a DepGraph>,
     pub(super) sources: &'a SourceStore,
     pub(super) session: &'a AnalysisSession,
     pub(super) live_catalog: bool,
-    pub(super) runner_deadline_plan: Option<
-        &'a Arc<
-            no_mistakes::codebase::testing_analysis::integration::PreparedIntegrationRunnerConfigs,
-        >,
-    >,
+    pub(super) runner_deadline_plan: Option<&'a Arc<PreparedIntegrationRunnerConfigs>>,
     pub(super) filesystem_files: &'a [PathBuf],
     pub(super) disable_directives: &'a PreparedDisableDirectives,
     pub(super) filesystem_rules_enabled: bool,
@@ -141,7 +134,8 @@ pub(super) fn finalize(
     inputs: FinalizeBaseline<'_>,
 ) -> Result<super::CheckResults> {
     let completed = super::results::retain_domain_checks(inputs.session, domain_checks);
-    let mut results = super::results::finalize_domain_checks(super::results::FinalizeInput {
+    let (sql_verdicts, skipped) = inputs.facts.finish_sql_verdicts();
+    let input = super::results::FinalizeInput {
         root,
         facts: inputs.facts,
         graph_plan: inputs.graph_plan,
@@ -159,10 +153,11 @@ pub(super) fn finalize(
         completed,
         include_suppressed: inputs.include_suppressed,
         unproven_member_query_sql: inputs.facts.unproven_member_query_sql(),
-        sql_verdicts: inputs.facts.sql_verdicts(),
+        sql_verdicts,
         include_sql_verdicts: inputs.include_sql_verdicts,
         session: inputs.session,
-    })?;
+    };
+    let mut results = super::results::finalize_with_sql_skips(input, skipped)?;
     let mut failures = inputs.session.check_failures();
     for failure in &mut failures {
         no_mistakes::codebase::syntax_errors::shorten(root, failure);

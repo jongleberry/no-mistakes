@@ -175,7 +175,7 @@ fn run(
         coverage,
         baseline::FinalizeBaseline {
             config,
-            facts: &facts,
+            facts: &mut facts,
             graph: dependency_graph.as_deref(),
             graph_plan,
             sources: &sources,

@@ -41,6 +41,14 @@ fn every_sql_rule_keeps_proven_findings_across_modes_and_opt_in_reporting() {
         for mode in ["fail", "ignore", "advise"] {
             let plain = run(&root, mode, false);
             let evidence = run(&root, mode, true);
+            if mode == "advise" {
+                // Advice enables the full Rust inventory even when JSON omits it.
+                assert_eq!(plain.sql_verdicts, evidence.sql_verdicts);
+                assert_eq!(
+                    plain.sql_skipped_statements,
+                    evidence.sql_skipped_statements
+                );
+            }
             // The optional inventory must not alter any existing report field.
             let plain_json = json_value(&plain);
             let mut evidence_json = json_value(&evidence);

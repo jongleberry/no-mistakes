@@ -1,6 +1,7 @@
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::postgres::SqlObligationVerdict;
 mod skipped_statements;
+use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
@@ -16,13 +17,40 @@ impl CheckFactMap {
     }
 
     pub fn sql_verdicts(&self) -> Vec<SqlObligationVerdict> {
-        let mut verdicts = self
+        let verdicts = self
             .sql_verdicts
             .as_ref()
             .map(|sink| sink.lock().unwrap().clone())
             .unwrap_or_default();
+        self.sorted_with_advisories(verdicts)
+    }
+
+    /// The runner has joined all rule tasks. Move its private rows into the
+    /// report, preserving the snapshot behavior of any surviving shared view.
+    pub(crate) fn finish_sql_verdicts(
+        &mut self,
+    ) -> (Vec<SqlObligationVerdict>, BTreeMap<String, usize>) {
+        let Some(sink) = self.sql_verdicts.as_mut().and_then(Arc::get_mut) else {
+            return (self.sql_verdicts(), self.sql_skipped_statements());
+        };
+        let verdicts = std::mem::take(sink.get_mut().unwrap());
+        // Regular verdicts can themselves be advisory. Only the independent
+        // advisory sink is excluded from executor recovery counts.
+        let skipped = no_mistakes_postgres_engine::check_analysis::skipped_statements(&verdicts);
+        let mut rows = self.sorted_with_advisories(verdicts);
+        // Do not keep the collector's unused growth capacity in CheckResults.
+        rows.shrink_to_fit();
+        (rows, skipped)
+    }
+
+    fn sorted_with_advisories(
+        &self,
+        mut verdicts: Vec<SqlObligationVerdict>,
+    ) -> Vec<SqlObligationVerdict> {
         if let Some(sink) = self.sql_advisories.get() {
-            verdicts.extend(sink.lock().unwrap().iter().cloned());
+            let advisories = sink.lock().unwrap();
+            verdicts.reserve_exact(advisories.len());
+            verdicts.extend(advisories.iter().cloned());
         }
         no_mistakes_postgres_engine::check_analysis::sort_verdicts(&mut verdicts);
         verdicts

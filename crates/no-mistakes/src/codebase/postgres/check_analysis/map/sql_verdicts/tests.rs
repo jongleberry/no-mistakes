@@ -73,3 +73,63 @@ fn fresh_verdict_view_does_not_inherit_prior_lazy_advisories() {
     assert!(fresh.sql_verdicts().is_empty());
     assert_eq!(facts.sql_verdicts().len(), 1);
 }
+
+#[test]
+fn finishing_a_private_report_moves_rows_and_counts_only_regular_sites() {
+    let mut facts = CheckFactMap::default();
+    facts.enable_sql_verdicts();
+    let mut regular = verdict("offset");
+    regular.rule = "postgres-no-offset".to_string();
+    regular.advisory = true;
+    let profile_allocation = regular.profile.import_specifier.as_ptr();
+
+    // Two applications encounter the same skipped statement. A separate
+    // advisory at a different span must never turn into a second skip.
+    let mut independent = regular.clone();
+    independent.span = (30, 40);
+    facts.record_sql_advisory(independent);
+    facts
+        .for_sql_application(2, Some("second"))
+        .unwrap()
+        .record_sql_verdict(regular.clone());
+    facts
+        .for_sql_application(1, Some("first"))
+        .unwrap()
+        .record_sql_verdict(regular);
+
+    let expected = facts.sql_verdicts();
+    let (rows, skipped) = facts.finish_sql_verdicts();
+    assert_eq!(rows, expected);
+    assert_eq!(rows.len(), 3);
+    assert_eq!(rows.capacity(), rows.len());
+    assert!(rows
+        .iter()
+        .any(|row| row.profile.import_specifier.as_ptr() == profile_allocation));
+    assert_eq!(skipped, BTreeMap::from([("postgres-no-offset".into(), 1)]));
+}
+
+#[test]
+fn finishing_a_shared_report_leaves_the_other_view_intact() {
+    let mut facts = CheckFactMap::default();
+    facts.enable_sql_verdicts();
+    let mut regular = verdict("offset");
+    regular.rule = "postgres-no-offset".to_string();
+    facts.record_sql_verdict(regular);
+    facts.record_sql_advisory(verdict("invalid-composed-variant"));
+    let sibling = facts.with_graph_file_universe(Vec::new());
+    let expected = (sibling.sql_verdicts(), sibling.sql_skipped_statements());
+
+    assert_eq!(facts.finish_sql_verdicts(), expected);
+    assert_eq!(sibling.sql_verdicts(), expected.0);
+    assert_eq!(sibling.sql_skipped_statements(), expected.1);
+}
+
+#[test]
+fn finishing_with_only_lazy_advice_keeps_the_regular_sink_disabled() {
+    let mut facts = CheckFactMap::default();
+    facts.record_sql_advisory(verdict("invalid-composed-variant"));
+    let expected = facts.sql_verdicts();
+
+    assert_eq!(facts.finish_sql_verdicts(), (expected, BTreeMap::new()));
+    assert!(!facts.wants_sql_verdicts());
+}

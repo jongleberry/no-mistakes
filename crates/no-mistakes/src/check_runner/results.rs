@@ -17,25 +17,26 @@ pub mod suppression;
 mod suppression_tests;
 mod warnings;
 pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> {
+    let skipped = input.facts.sql_skipped_statements();
+    finalize_with_sql_skips(input, skipped)
+}
+
+pub(super) fn finalize_with_sql_skips(
+    input: FinalizeInput<'_>,
+    sql_skipped_statements: std::collections::BTreeMap<String, usize>,
+) -> Result<CheckResults> {
     let FinalizeInput {
         root,
         facts,
-        graph_plan,
-        runner_config_deadlines,
         config,
         filesystem_files,
-        disable_directives,
         sources,
-        filesystem_rules_enabled,
         react_warning,
-        discover_duration,
-        facts_duration,
         mut completed,
         include_suppressed,
-        unproven_member_query_sql,
         sql_verdicts,
-        include_sql_verdicts,
         session,
+        ..
     } = input;
     let pre_suppressed = suppression::take_pre_suppressed(&mut completed);
     let warnings::CollectedWarnings {
@@ -61,7 +62,7 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
         || config.audits_disable_directives()
         || config.baseline_ratchet.is_some();
     let mut advisories = advisories::collect(
-        filesystem_rules_enabled,
+        input.filesystem_rules_enabled,
         retain_suppression,
         root,
         config,
@@ -111,7 +112,7 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
             advisories: &mut advisories,
         },
     );
-    let directive_audit = disable_directives.findings_with_postgres(
+    let directive_audit = input.disable_directives.findings_with_postgres(
         config,
         filesystem_files,
         sources,
@@ -154,7 +155,7 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
                 (sites, failures)
             });
     let (suppressed, origins) = accounting.into_public(include_suppressed);
-    for failure in msbuild_failures(root, config, graph_plan, facts, sources) {
+    for failure in msbuild_failures(root, config, input.graph_plan, facts, sources) {
         session.record_check_failure(failure);
     }
     Ok(CheckResults {
@@ -164,8 +165,8 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
         incomplete_unused_directive_paths: directive_audit.incomplete_unused_paths,
         incomplete,
         timings: empty::timings([
-            discover_duration,
-            facts_duration,
+            input.discover_duration,
+            input.facts_duration,
             react.duration,
             queues.duration,
             rules.duration,
@@ -177,7 +178,7 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
         queues: queues.findings,
         rules: rules.findings,
         integration: integration.findings,
-        runner_config_deadlines,
+        runner_config_deadlines: input.runner_config_deadlines,
         codebase: codebase_findings,
         warnings,
         analysis_warning_count,
@@ -186,12 +187,12 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
         unprefixed_advisories,
         postgres_lock_inventory_configured_once: config.postgres_lock_inventory_configured_once,
         sql_verdicts,
-        sql_skipped_statements: facts.sql_skipped_statements(),
-        include_sql_verdicts,
+        sql_skipped_statements,
+        include_sql_verdicts: input.include_sql_verdicts,
         suppressed,
         origins,
         include_suppressed,
-        unproven_member_query_sql,
+        unproven_member_query_sql: input.unproven_member_query_sql,
         unproven_member_query_sites: facts.unproven_member_query_sites(root),
         accepted_bounds: facts.accepted_statement_bounds(),
         skipped_rules: config.skipped_rules.clone(),

@@ -27,6 +27,7 @@ mod file_extension_policy;
 mod filesystem;
 mod finite_set_consistency;
 mod gh_api_argument_safety;
+mod graph_policy_rules;
 mod live_scan_graph_dispatch;
 mod manifest_analysis;
 mod markdown_dispatch;

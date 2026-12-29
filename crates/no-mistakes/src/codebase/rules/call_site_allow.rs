@@ -9,7 +9,7 @@ use crate::codebase::ts_source::SourceStore;
 use no_mistakes_rule_kernel::effect_policy::Allowance;
 use std::path::Path;
 
-pub(super) fn matches(allow: &Allowance, file: &str, site: &ResolvedCallSite, line: u32) -> bool {
+pub fn matches(allow: &Allowance, file: &str, site: &ResolvedCallSite, line: u32) -> bool {
     matches_call(
         allow,
         file,
@@ -20,7 +20,7 @@ pub(super) fn matches(allow: &Allowance, file: &str, site: &ResolvedCallSite, li
 }
 
 /// Same match for a call that no graph site names.
-pub(super) fn matches_call(
+pub fn matches_call(
     allow: &Allowance,
     file: &str,
     callee: &str,
@@ -39,7 +39,7 @@ pub(super) fn matches_call(
             .is_none_or(|name| function == Some(name))
 }
 
-pub(super) fn finish(
+pub fn finish(
     root: &Path,
     facts: &CheckFactMap,
     sources: Option<&SourceStore>,
@@ -110,7 +110,7 @@ pub(super) fn finish(
     )
 }
 
-pub(super) fn filter(
+pub fn filter(
     root: &Path,
     config: &crate::config::v2::NoMistakesConfig,
     rule: &crate::config::v2::schema::RuleDef,

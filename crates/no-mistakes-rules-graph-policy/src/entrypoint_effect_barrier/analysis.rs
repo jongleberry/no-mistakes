@@ -1,17 +1,17 @@
 use super::config::Selection;
-use super::RULE_ID;
-use crate::codebase::check_facts::CheckFactMap;
-use crate::codebase::dependencies::graph::{CallRoot, DepGraph};
-use crate::codebase::rules::allow_audit::AllowAudit;
-use crate::codebase::rules::call_site_allow;
-use crate::codebase::rules::query_reached_per_item::config::Sinks;
-use crate::codebase::rules::query_reached_per_item::traces::{node_label, source_node};
-use super::trace::{ranks_before, trace_root, SinkHit, SinkMap, SinkPath};
-use crate::codebase::rules::RuleFinding;
-use crate::codebase::ts_source::relative_slash_path;
-use crate::config::v2::NoMistakesConfig;
-use anyhow::Result;
 use super::options::Options;
+use super::trace::{ranks_before, trace_root, SinkHit, SinkMap, SinkPath};
+use super::RULE_ID;
+use anyhow::Result;
+use no_mistakes_core::codebase::check_facts::CheckFactMap;
+use no_mistakes_core::codebase::dependencies::graph::{CallRoot, DepGraph};
+use no_mistakes_core::codebase::rules::allow_audit::AllowAudit;
+use no_mistakes_core::codebase::rules::call_site_allow;
+use no_mistakes_core::codebase::rules::query_reached_per_item::config::Sinks;
+use no_mistakes_core::codebase::rules::query_reached_per_item::traces::{node_label, source_node};
+use no_mistakes_core::codebase::rules::RuleFinding;
+use no_mistakes_core::codebase::ts_source::relative_slash_path;
+use no_mistakes_core::config::v2::NoMistakesConfig;
 use rayon::prelude::*;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -22,34 +22,29 @@ use std::path::{Path, PathBuf};
 )]
 pub(super) fn analyze(
     root: &Path,
-    application: &crate::config::v2::schema::RuleDef,
+    application: &no_mistakes_core::config::v2::schema::RuleDef,
     options: &Options,
     config: &NoMistakesConfig,
     graph: &DepGraph,
     facts: &CheckFactMap,
     selection: &Selection,
     audit: &AllowAudit,
-    session: Option<&crate::codebase::analysis_session::AnalysisSession>,
+    session: Option<&no_mistakes_core::codebase::analysis_session::AnalysisSession>,
 ) -> Result<Vec<RuleFinding>> {
     super::prerequisites::require_reachable(graph, selection.entrypoint_files.iter(), session)?;
     let matchers = options
         .effects
         .iter()
-        .map(|kind| {
-            (
-                kind.as_str(),
-                Sinks::new(&config.effects[kind], graph),
-            )
-        })
+        .map(|kind| (kind.as_str(), Sinks::new(&config.effects[kind], graph)))
         .collect::<Vec<_>>();
     let mut sinks: SinkMap<'_> = BTreeMap::new();
     for site in graph.resolved_call_sites() {
         for (kind, matcher) in &matchers {
             if matcher.match_site(site).is_some() {
-                sinks.entry(source_node(site)).or_default().push(SinkHit {
-                    site,
-                    kind,
-                });
+                sinks
+                    .entry(source_node(site))
+                    .or_default()
+                    .push(SinkHit { site, kind });
             }
         }
     }
@@ -78,8 +73,11 @@ pub(super) fn analyze(
         return Ok(Vec::new());
     }
     let excluded_edges = super::callbacks::barrier_callback_edges(graph, facts, selection);
-    let sink_nodes = sinks.keys().collect::<crate::fx::FxHashSet<_>>();
-    let excluded_nodes = selection.barrier_nodes.iter().collect::<crate::fx::FxHashSet<_>>();
+    let sink_nodes = sinks.keys().collect::<no_mistakes_core::fx::FxHashSet<_>>();
+    let excluded_nodes = selection
+        .barrier_nodes
+        .iter()
+        .collect::<no_mistakes_core::fx::FxHashSet<_>>();
     let traces = roots
         .par_iter()
         .map(|root| {
@@ -97,14 +95,17 @@ pub(super) fn analyze(
         let reached = traces
             .iter()
             .flat_map(|trace| &trace.reached)
-            .collect::<crate::fx::FxHashSet<_>>();
+            .collect::<no_mistakes_core::fx::FxHashSet<_>>();
         // A malformed import can prevent the target node from being built.
         let failed = graph
             .failed_call_sites()
             .filter(|site| reached.contains(&source_node(site)))
             .flat_map(|site| graph.failed_call_sources(site))
             .map(PathBuf::as_path);
-        let files = reached.iter().filter_map(|node| node.as_file()).chain(failed);
+        let files = reached
+            .iter()
+            .filter_map(|node| node.as_file())
+            .chain(failed);
         super::prerequisites::require_reachable(graph, files, session)?;
     }
     let mut best: BTreeMap<(PathBuf, u32, String), SinkPath<'_>> = BTreeMap::new();
@@ -157,4 +158,3 @@ pub(super) fn analyze(
     }
     Ok(findings)
 }
-

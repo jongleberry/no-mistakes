@@ -1,10 +1,10 @@
 use super::config::Selection;
-use crate::codebase::check_facts::CheckFactMap;
-use crate::codebase::dependencies::extract::{CallableId, ValueExpression};
-use crate::codebase::dependencies::graph::{CallEdgeExclusions, DepGraph, NodeId};
-use crate::codebase::rules::query_reached_per_item::traces::source_node;
-use crate::codebase::ts_source::facts::TsFileFacts;
-use crate::fx::FxHashSet;
+use no_mistakes_core::codebase::check_facts::CheckFactMap;
+use no_mistakes_core::codebase::dependencies::extract::{CallableId, ValueExpression};
+use no_mistakes_core::codebase::dependencies::graph::{CallEdgeExclusions, DepGraph, NodeId};
+use no_mistakes_core::codebase::rules::query_reached_per_item::traces::source_node;
+use no_mistakes_core::codebase::ts_source::facts::TsFileFacts;
+use no_mistakes_core::fx::FxHashSet;
 use std::path::PathBuf;
 
 type CallbackKey = (PathBuf, CallableId);
@@ -17,19 +17,28 @@ pub(super) fn barrier_callback_edges(
     let barrier_callbacks = barrier_only_callbacks(graph, facts, selection);
     let mut edges = CallEdgeExclusions::default();
     for site in graph.resolved_call_sites() {
-        if site.invocation != crate::codebase::dependencies::extract::InvocationKind::Callback {
+        if site.invocation
+            != no_mistakes_core::codebase::dependencies::extract::InvocationKind::Callback
+        {
             continue;
         }
         for target in site.target_nodes() {
-            if callback_key(target).is_some_and(|key| barrier_callbacks.contains(&(source_node(site), key))) {
-                edges.entry(source_node(site)).or_default().insert(target.clone());
+            if callback_key(target)
+                .is_some_and(|key| barrier_callbacks.contains(&(source_node(site), key)))
+            {
+                edges
+                    .entry(source_node(site))
+                    .or_default()
+                    .insert(target.clone());
             }
         }
     }
     // Traversal coalesces calls by node pair. A direct invocation from the
     // same caller keeps that pair reachable regardless of call order.
     for site in graph.resolved_call_sites() {
-        if site.invocation == crate::codebase::dependencies::extract::InvocationKind::Callback {
+        if site.invocation
+            == no_mistakes_core::codebase::dependencies::extract::InvocationKind::Callback
+        {
             continue;
         }
         if let Some(targets) = edges.get_mut(&source_node(site)) {
@@ -46,12 +55,12 @@ fn barrier_only_callbacks(
     facts: &CheckFactMap,
     selection: &Selection,
 ) -> FxHashSet<(NodeId, CallbackKey)> {
-    let mut calls_by_offset = crate::fx::fx_map();
+    let mut calls_by_offset = no_mistakes_core::fx::fx_map();
     for file in facts.ts.keys() {
         let Some(file_facts) = facts.ts.get(file) else {
             continue;
         };
-        let per_file: &mut crate::fx::FxHashMap<u32, Vec<_>> =
+        let per_file: &mut no_mistakes_core::fx::FxHashMap<u32, Vec<_>> =
             calls_by_offset.entry(file.clone()).or_default();
         for call in &file_facts.ts.value_flow.calls {
             per_file.entry(call.offset).or_default().push(call);

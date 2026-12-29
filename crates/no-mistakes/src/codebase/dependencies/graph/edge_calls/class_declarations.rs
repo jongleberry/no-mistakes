@@ -43,11 +43,11 @@ impl ClassDeclaration {
 }
 
 impl DepGraph {
-    pub(crate) fn constructor_class(&self, file: &std::path::Path, offset: u32) -> Option<&NodeId> {
+    pub fn constructor_class(&self, file: &std::path::Path, offset: u32) -> Option<&NodeId> {
         self.class_ancestry.constructors.get(file)?.get(&offset)
     }
 
-    pub(crate) fn constructor_proves_site(&self, site: &ResolvedCallSite) -> bool {
+    pub fn constructor_proves_site(&self, site: &ResolvedCallSite) -> bool {
         self.class_ancestry
             .constructor_provenance
             .get(&site.file)
@@ -55,7 +55,7 @@ impl DepGraph {
             .is_some_and(|prepared| prepared == site)
     }
 
-    pub(crate) fn constructor_is_resolved(&self, file: &std::path::Path, offset: u32) -> bool {
+    pub fn constructor_is_resolved(&self, file: &std::path::Path, offset: u32) -> bool {
         self.constructor_class(file, offset).is_some()
             || self
                 .class_ancestry
@@ -64,7 +64,7 @@ impl DepGraph {
                 .is_some_and(|offsets| offsets.contains(&offset))
     }
 
-    pub(crate) fn class_is_root(
+    pub fn class_is_root(
         &self,
         file: &std::path::Path,
         scope: &str,
@@ -77,7 +77,7 @@ impl DepGraph {
         })
     }
 
-    pub(crate) fn constructor_expression(
+    pub fn constructor_expression(
         &self,
         file: &std::path::Path,
         offset: u32,

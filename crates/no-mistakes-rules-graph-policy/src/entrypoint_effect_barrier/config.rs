@@ -1,11 +1,11 @@
-use super::RULE_ID;
-use crate::codebase::dependencies::graph::{DepGraph, GraphBuildPlan, NodeId};
-use crate::codebase::rules::config_diagnostic::ConfigAnchor;
-use crate::codebase::rules::path_filter::RulePathFilter;
-use crate::codebase::rules::RuleFinding;
-use crate::config::v2::NoMistakesConfig;
-use anyhow::{bail, Result};
 use super::options::Options;
+use super::RULE_ID;
+use anyhow::{bail, Result};
+use no_mistakes_core::codebase::dependencies::graph::{DepGraph, NodeId};
+use no_mistakes_core::codebase::rules::config_diagnostic::ConfigAnchor;
+use no_mistakes_core::codebase::rules::path_filter::RulePathFilter;
+use no_mistakes_core::codebase::rules::RuleFinding;
+use no_mistakes_core::config::v2::NoMistakesConfig;
 use std::path::{Path, PathBuf};
 
 pub(crate) struct Selection {
@@ -21,22 +21,7 @@ impl Selection {
     }
 }
 
-pub(crate) fn graph_plan(config: &NoMistakesConfig) -> Option<GraphBuildPlan> {
-    config.rule_configured(RULE_ID).then(|| GraphBuildPlan {
-        calls: true,
-        imports: true,
-        effect_selectors: config
-            .effects
-            .values()
-            .any(|effect| !effect.targets.is_empty()),
-        ..Default::default()
-    })
-}
-
-pub(crate) fn validate(
-    options: &Options,
-    config: &NoMistakesConfig,
-) -> Result<()> {
+pub(crate) fn validate(options: &Options, config: &NoMistakesConfig) -> Result<()> {
     if options.entrypoints.is_empty() {
         bail!("{RULE_ID}: options.entrypoints must select at least one handler file");
     }
@@ -53,9 +38,11 @@ pub(crate) fn validate(
     {
         bail!("{RULE_ID}: entrypoints require non-empty glob patterns");
     }
-    if options.barriers.iter().any(|barrier| {
-        barrier.module.trim().is_empty() || barrier.export.trim().is_empty()
-    }) {
+    if options
+        .barriers
+        .iter()
+        .any(|barrier| barrier.module.trim().is_empty() || barrier.export.trim().is_empty())
+    {
         bail!("{RULE_ID}: barriers require non-empty module and export");
     }
     if options
@@ -69,7 +56,7 @@ pub(crate) fn validate(
         let Some(effect) = config.effects.get(kind) else {
             bail!("{RULE_ID}: unknown effects kind `{kind}`");
         };
-        crate::effect_provenance::validate(effect, kind)?;
+        no_mistakes_core::effect_provenance::validate(effect, kind)?;
     }
     Ok(())
 }
@@ -81,8 +68,8 @@ pub(crate) fn validate(
 pub(super) fn select(
     root: &Path,
     config: &NoMistakesConfig,
-    application: &crate::config::v2::schema::RuleDef,
-    sources: Option<&crate::codebase::ts_source::SourceStore>,
+    application: &no_mistakes_core::config::v2::schema::RuleDef,
+    sources: Option<&no_mistakes_core::codebase::ts_source::SourceStore>,
     graph: &DepGraph,
     filter: &RulePathFilter,
     graph_files: &[PathBuf],
@@ -95,18 +82,25 @@ pub(super) fn select(
     let mut findings = Vec::new();
     let mut entrypoint_files = Vec::new();
     for (index, pattern) in options.entrypoints.iter().enumerate() {
-        match crate::codebase::rules::matching_files(
+        match no_mistakes_core::codebase::rules::matching_files(
             root,
             std::slice::from_ref(pattern),
             graph_files,
             target_roots,
         ) {
             Ok(matches) if matches.is_empty() => {
-                invalid(&mut findings, &anchor, "entrypoints", index, pattern, "matched no files");
+                invalid(
+                    &mut findings,
+                    &anchor,
+                    "entrypoints",
+                    index,
+                    pattern,
+                    "matched no files",
+                );
             }
-            Ok(matches) => entrypoint_files.extend(
-                matches.into_iter().filter(|file| filter.is_match(file)),
-            ),
+            Ok(matches) => {
+                entrypoint_files.extend(matches.into_iter().filter(|file| filter.is_match(file)));
+            }
             Err(error) => invalid(
                 &mut findings,
                 &anchor,

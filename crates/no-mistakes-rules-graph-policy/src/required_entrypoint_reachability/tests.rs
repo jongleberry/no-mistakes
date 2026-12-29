@@ -1,5 +1,5 @@
 use super::*;
-use crate::codebase::dependencies::graph::EdgeKind;
+use no_mistakes_core::codebase::dependencies::graph::EdgeKind;
 
 fn check_with_graph(
     root: &Path,
@@ -9,11 +9,11 @@ fn check_with_graph(
 ) -> Result<Vec<RuleFinding>> {
     check_with_graph_and_inferred(root, config, files, graph, None, None)
 }
-use crate::config::v2::schema::{RuleDef, RuleScope};
+use no_mistakes_core::config::v2::schema::{RuleDef, RuleScope};
 use std::path::{Path, PathBuf};
 
 fn fixture() -> PathBuf {
-    crate::codebase::ts_resolver::normalize_path(
+    no_mistakes_core::codebase::ts_resolver::normalize_path(
         &Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/rules/required-entrypoint-reachability/fixture"),
     )
@@ -36,20 +36,22 @@ fn try_run(mut rules: Vec<RuleDef>) -> Result<Vec<RuleFinding>> {
     let root = fixture();
     let mut config = NoMistakesConfig::default();
     config.rules.append(&mut rules);
-    let files = crate::codebase::dependencies::graph::GraphFiles::discover(&root)
+    let files = no_mistakes_core::codebase::dependencies::graph::GraphFiles::discover(&root)
         .all()
         .to_vec();
-    let tsconfig = crate::codebase::ts_resolver::resolve_tsconfig_from_visible(
+    let tsconfig = no_mistakes_core::codebase::ts_resolver::resolve_tsconfig_from_visible(
         Some(&root.join("tsconfig.json")),
         &root,
         &files,
     )
     .unwrap();
-    let graph_files = crate::codebase::dependencies::graph::GraphFiles::from_files(files.clone());
+    let graph_files =
+        no_mistakes_core::codebase::dependencies::graph::GraphFiles::from_files(files.clone());
     let graph = DepGraph::build_with_plan_and_files(
         &root,
         &tsconfig,
-        graph_plan(&config).expect("reachability graph plan"),
+        no_mistakes_core::codebase::rules::canonical_graph_plan(&config)
+            .expect("reachability graph plan"),
         &graph_files,
     )
     .unwrap();
@@ -58,6 +60,7 @@ fn try_run(mut rules: Vec<RuleDef>) -> Result<Vec<RuleFinding>> {
 
 #[test]
 fn accepts_static_dynamic_require_named_and_star_reexports() {
+    crate::tests::ensure_installed();
     let findings = run(vec![application(
         r#"
 sourceGlobs:
@@ -77,6 +80,7 @@ entrypoints: [entrypoints/api.ts]
 
 #[test]
 fn rejects_type_only_workspace_imports() {
+    crate::tests::ensure_installed();
     let findings = run(vec![application(
         r#"
 sourceGlobs: [packages/runtime/index.ts]
@@ -90,6 +94,7 @@ entrypoints: [entrypoints/type-workspace.ts]
 
 #[test]
 fn rejects_require_resolve_lookups() {
+    crate::tests::ensure_installed();
     let findings = run(vec![application(
         r#"
 sourceGlobs: [sources/static.ts]
@@ -103,6 +108,7 @@ entrypoints: [entrypoints/require-resolve.ts]
 
 #[test]
 fn rejects_require_resolve_asset_lookups() {
+    crate::tests::ensure_installed();
     let findings = run(vec![application(
         r#"
 sourceGlobs: [sources/config.json]
@@ -116,6 +122,7 @@ entrypoints: [entrypoints/require-resolve-asset.ts]
 
 #[test]
 fn rejects_require_resolve_workspace_lookups() {
+    crate::tests::ensure_installed();
     let findings = run(vec![application(
         r#"
 sourceGlobs: [packages/runtime/index.ts]
@@ -129,6 +136,7 @@ entrypoints: [entrypoints/require-resolve-workspace.ts]
 
 #[test]
 fn rejects_type_only_and_unreachable_sources_in_deterministic_order() {
+    crate::tests::ensure_installed();
     let findings = run(vec![application(
         r#"
 sourceGlobs: [sources/unreachable.ts, sources/type-only.ts]
@@ -150,6 +158,7 @@ entrypoints: [entrypoints/api.ts]
 
 #[test]
 fn max_depth_is_applied_per_rule_application() {
+    crate::tests::ensure_installed();
     let pass = run(vec![application(
         r#"
 sourceGlobs: [sources/named.ts]
@@ -172,6 +181,7 @@ maxDepth: 1
 
 #[test]
 fn rejects_missing_entrypoints_and_each_zero_match_source_pattern() {
+    crate::tests::ensure_installed();
     let findings = run(vec![application(
         r#"
 sourceGlobs:
@@ -195,6 +205,7 @@ entrypoints: [entrypoints/missing.ts]
 
 #[test]
 fn accepts_an_absolute_entrypoint_inside_the_repository() {
+    crate::tests::ensure_installed();
     let entrypoint = fixture().join("entrypoints/api.ts");
     let findings = run(vec![application(&format!(
         r#"
@@ -209,6 +220,7 @@ entrypoints: ["{}"]
 
 #[test]
 fn rejects_an_absolute_entrypoint_outside_the_repository() {
+    crate::tests::ensure_installed();
     let entrypoint = fixture().parent().unwrap().join("outside.ts");
     assert!(!entrypoint.starts_with(fixture()));
     let findings = run(vec![application(&format!(
@@ -231,6 +243,7 @@ entrypoints: ["{}"]
 
 #[test]
 fn rejects_an_invalid_common_include_pattern() {
+    crate::tests::ensure_installed();
     let mut rule = application(
         r#"
 sourceGlobs: [sources/static.ts]
@@ -248,6 +261,7 @@ entrypoints: [entrypoints/api.ts]
 
 #[test]
 fn rejects_incomplete_options_and_invalid_source_globs() {
+    crate::tests::ensure_installed();
     let findings = run(vec![
         application("{}"),
         application(
@@ -272,6 +286,7 @@ entrypoints: [entrypoints/api.ts]
 
 #[test]
 fn common_exclude_removes_intentional_sources() {
+    crate::tests::ensure_installed();
     let mut rule = application(
         r#"
 sourceGlobs: [sources/*.ts]
@@ -291,6 +306,7 @@ entrypoints: [entrypoints/api.ts]
 
 #[test]
 fn repeated_source_globs_are_checked_against_each_applications_entrypoints() {
+    crate::tests::ensure_installed();
     let findings = run(vec![
         application(
             r#"
@@ -313,8 +329,9 @@ entrypoints: [entrypoints/worker.ts]
 
 #[test]
 fn aggregate_runner_honors_file_suppression() {
+    crate::tests::ensure_installed();
     let root = fixture();
-    let findings = crate::codebase::rules::run_check(
+    let findings = no_mistakes_core::codebase::rules::run_check(
         &root,
         Some(&root.join("suppression.no-mistakes.yml")),
         Some(&root.join("tsconfig.json")),
@@ -326,8 +343,9 @@ fn aggregate_runner_honors_file_suppression() {
 
 #[test]
 fn aggregate_runner_propagates_invalid_common_filters() {
+    crate::tests::ensure_installed();
     let root = fixture();
-    let error = crate::codebase::rules::run_check(
+    let error = no_mistakes_core::codebase::rules::run_check(
         &root,
         Some(&root.join("invalid-include.no-mistakes.yml")),
         Some(&root.join("tsconfig.json")),
@@ -347,15 +365,18 @@ fn aggregate_runner_propagates_invalid_common_filters() {
 /// files this rule considers reachable.
 #[test]
 fn runtime_edge_kinds_exclude_call_and_extends() {
-    let kinds = paths::runtime_edge_kinds();
+    crate::tests::ensure_installed();
+    let kinds = runtime_edge_kinds();
     assert!(!kinds.contains(&EdgeKind::Call));
     assert!(!kinds.contains(&EdgeKind::Extends));
-    let plan = GraphBuildPlan::from_allowed(Some(&kinds));
+    let plan =
+        no_mistakes_core::codebase::dependencies::graph::GraphBuildPlan::from_allowed(Some(&kinds));
     assert!(!plan.calls && !plan.extends);
 }
 
 #[test]
 fn import_meta_glob_requires_eager_loading_to_prove_runtime_reachability() {
+    crate::tests::ensure_installed();
     let lazy = run(vec![application(
         "sourceGlobs: [sources/static.ts]\nentrypoints: [entrypoints/glob-lazy.ts]",
     )]);

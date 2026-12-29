@@ -1,7 +1,7 @@
-use crate::codebase::dependencies::graph::{
+use no_mistakes_core::codebase::dependencies::graph::{
     CallEdgeExclusions, DepGraph, NodeId, ResolvedCallSite,
 };
-use crate::fx::FxHashSet;
+use no_mistakes_core::fx::FxHashSet;
 use std::collections::BTreeMap;
 use std::path::Path;
 

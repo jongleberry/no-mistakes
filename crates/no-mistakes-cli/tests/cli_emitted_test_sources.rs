@@ -396,7 +396,7 @@ fn dual_emit_selects_tests_importing_both_emitted_outputs() {
         .iter()
         .filter_map(|item| item["test_file"].as_str())
         .collect();
-    selected.sort();
+    selected.sort_unstable();
     assert_eq!(
         selected,
         vec!["test/cjs.test.js", "test/esm.test.js"],

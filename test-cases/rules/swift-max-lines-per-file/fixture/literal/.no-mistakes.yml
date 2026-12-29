@@ -3,4 +3,4 @@ rules:
     scope: repository
     options:
       srcMax: 2
-      testMax: 4
+      testMax: 11

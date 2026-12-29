@@ -94,8 +94,8 @@ fn collect_comment_ranges(
 }
 
 // Swift's grammar can emit block comments as extras at the start of a
-// multiline string segment. Extras flanking an interpolation expression
-// share the same parent, but those are real Swift comments.
+// multiline string segment. Inside interpolation, comments can follow
+// the opener, an argument, or a comma. Literal commas are string text.
 fn is_literal_text(node: tree_sitter::Node<'_>) -> bool {
     if node
         .parent()
@@ -105,7 +105,7 @@ fn is_literal_text(node: tree_sitter::Node<'_>) -> bool {
     }
     std::iter::successors(node.prev_sibling(), |n| n.prev_sibling())
         .find(|n| !n.is_extra())
-        .is_some_and(|n| !matches!(n.kind(), "\\(" | "interpolated_expression"))
+        .is_some_and(|n| !matches!(n.kind(), "\\(" | "," | "interpolated_expression"))
 }
 
 fn count_lines_outside_comments(source: &str, comments: &[(usize, usize)]) -> usize {

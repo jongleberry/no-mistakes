@@ -37,6 +37,11 @@ pub struct SchemaIndex {
     pub partition_of: Option<(String, String, String)>,
     #[serde(default = "super::locally_defined")]
     pub proven: bool,
+    /// First changes to the original name and survival proof are independent of inventory gaps.
+    #[serde(skip)]
+    pub renamed_at: Option<Box<super::SchemaProvenance>>,
+    #[serde(skip)]
+    pub invalidated_at: Option<Box<super::SchemaProvenance>>,
     pub provenance: super::SchemaProvenance,
 }
 
@@ -53,6 +58,13 @@ pub struct SchemaIndexKey {
 }
 
 impl SchemaIndex {
+    pub(crate) fn invalidate(&mut self, at: &super::SchemaProvenance) {
+        if self.proven {
+            self.invalidated_at = Some(Box::new(at.clone()));
+            self.proven = false;
+        }
+    }
+
     /// A known definition can still have an unresolved parent index.
     pub fn attached_partition(&self) -> Option<bool> {
         if self.partition_of.is_some() {

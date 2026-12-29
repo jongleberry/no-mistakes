@@ -27,7 +27,7 @@ pub(in crate::schema_state::replay::alter) fn rename(
         .get(old)
         .is_some_and(|index| index.constraint_backed)
     {
-        index_constraints::rename_on_relation(state, &key, old, new);
+        index_constraints::rename_on_relation(state, &key, old, new, provenance);
     } else if let Some(primary) = local.primary_key.as_mut().filter(|primary| {
         unmodeled::could_name_primary_key(primary, old)
             || (primary.uncertain_name_base.is_none() && primary.name == old)

@@ -1,6 +1,7 @@
 mod events;
 mod file_analysis;
 mod index_effects;
+mod origins;
 mod search_path;
 mod session;
 mod table_parents;
@@ -12,19 +13,26 @@ use no_mistakes_postgres_sql::{
     migration_order::sort_sql_files, types::SqlMigrationDefinition, SqlSchemaFileFacts,
 };
 use no_mistakes_rule_kernel::{finding::RuleFinding, paths::relative_slash_path};
-use std::{collections::BTreeMap, path::Path};
+use std::{collections::BTreeMap, path::Path, rc::Rc};
+
+pub(super) type Site = Rc<no_mistakes_postgres_sql::SchemaProvenance>;
+
+#[derive(Clone)]
+pub(super) enum Origin {
+    Proven,
+    Uncertain(Option<Site>),
+}
 
 #[derive(Default)]
 pub(super) struct Analysis {
     pub findings: Vec<RuleFinding>,
-    indexes: BTreeMap<(String, usize), bool>,
+    indexes: BTreeMap<(String, usize), Origin>,
 }
 
 impl Analysis {
-    pub(super) fn creation_proven(&self, candidate: &LiveIndex<'_>) -> Option<bool> {
+    pub(super) fn origin(&self, candidate: &LiveIndex<'_>) -> Option<&Origin> {
         self.indexes
             .get(&(candidate.rel.clone(), candidate.index.source_order))
-            .copied()
     }
 }
 
@@ -59,7 +67,7 @@ pub(super) fn scan(
     let indexes = session
         .origins
         .iter()
-        .map(|((file, order), proven)| (((*file).to_owned(), *order), *proven))
+        .map(|((file, order), proven)| (((*file).to_owned(), *order), proven.clone()))
         .collect();
     Analysis { findings, indexes }
 }

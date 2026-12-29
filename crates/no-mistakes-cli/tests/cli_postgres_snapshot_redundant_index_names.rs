@@ -55,6 +55,8 @@ fn postgres_redundant_index_identical_check_json_snapshot() {
 #[test]
 fn postgres_redundant_index_creation_replay_check_json_snapshot() {
     let cases = [
+        "shared-blocker",
+        "replay-causes",
         "identical-do",
         "identical-call",
         "identical-function",

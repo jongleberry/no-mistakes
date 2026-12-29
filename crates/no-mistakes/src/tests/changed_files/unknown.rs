@@ -24,6 +24,7 @@ impl Warning {
         matches!(
             self.r#type.as_str(),
             "dotnet-msbuild-fallback"
+                | "source-parse-error"
                 | crate::tests::configured_plan::UNTRACED_DELETED_FILE_WARNING
                 | "go-module-not-in-go-work"
                 | "go-work-unreadable"

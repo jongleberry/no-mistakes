@@ -14,7 +14,7 @@ pub(super) fn compact_warnings(map: &mut Map<String, Value>) {
                     .entry(k.clone())
                     .or_default()
                     .entry(t.clone())
-                    .or_insert(0) += 1
+                    .or_insert(0) += 1;
             })
         })
         .collect();

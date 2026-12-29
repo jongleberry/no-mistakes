@@ -180,8 +180,6 @@ mod suppression_index_tests;
 #[cfg(test)]
 mod architecture_tests;
 #[cfg(test)]
-mod compact_json_tests;
-#[cfg(test)]
 mod config_resolve_declared_tests;
 #[cfg(test)]
 mod lang_refs_parity_tests;

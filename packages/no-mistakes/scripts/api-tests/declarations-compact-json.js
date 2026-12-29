@@ -1,6 +1,6 @@
 const { assert, test, readFileSync, join, packageRoot } = require("./context");
 
-test("compact JSON v1 types are exported and wired into Node overloads", () => {
+test("compact JSON v1 types are exported", () => {
   const types = readFileSync(join(packageRoot, "types.d.ts"), "utf8");
   assert.match(types, /export type \* from "\.\/compact-json-types";/);
 
@@ -24,13 +24,23 @@ test("compact JSON v1 types are exported and wired into Node overloads", () => {
   ]) {
     assert.ok(compact.includes(name), `missing ${name}`);
   }
+});
 
+test("compact JSON overloads return their corresponding compact reports", () => {
   const indexDts = readFileSync(join(packageRoot, "index.d.ts"), "utf8");
-  assert.match(indexDts, /CompactResolveCheckResult/);
-  assert.match(indexDts, /CompactResolveCheckBatchResult/);
-  assert.match(indexDts, /CompactFlowReport/);
-  assert.match(indexDts, /CompactTestPlan/);
-  assert.match(indexDts, /CompactTestsTargetsReport/);
+  const overloads = indexDts.matchAll(
+    /export function (\w+)\(\s+options: WithInvocationOptions<(\w+) & \{ format: "compact-json" \}>,?\s*\): Promise<WithInvocationResult<(\w+)>>;/g,
+  );
+  assert.deepEqual(
+    Array.from(overloads, ([, method, options, result]) => [method, options, result]),
+    [
+      ["resolveCheck", "ResolveCheckOptions", "CompactResolveCheckResult"],
+      ["resolveCheck", "ResolveCheckFilesOptions", "CompactResolveCheckBatchResult"],
+      ["flow", "FlowOptions", "CompactFlowReport"],
+      ["testsPlan", "TestsPlanOptions", "CompactTestPlan"],
+      ["testsTargets", "TestsTargetsOptions", "CompactTestsTargetsReport"],
+    ],
+  );
 
   const stringLiteralsDts = readFileSync(join(packageRoot, "string-literal-types.d.ts"), "utf8");
   assert.match(stringLiteralsDts, /CompactStringLiteralsResult/);

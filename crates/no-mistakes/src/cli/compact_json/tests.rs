@@ -66,7 +66,7 @@ fn decode_compact_json(mut value: Value) -> Value {
                     let file = obj["file"].as_str().unwrap();
                     let line = obj.get("line").and_then(Value::as_u64);
                     let template = messages[kind].as_str().unwrap();
-                    let expanded = super::expand_warning_template(template, file, line);
+                    let expanded = super::warnings::expand_warning_template(template, file, line);
                     obj.insert("message".to_string(), Value::String(expanded));
                 }
             }

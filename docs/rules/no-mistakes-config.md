@@ -22,7 +22,9 @@ Vitest, Jest, Bun and Playwright can discover configs across packages. A
 `configs` glob such as `packages/*/vitest.config.ts` can match several files
 or none yet. A complete check warns when it matches nothing, so adding a
 package later does not require disabling the rule. A missing literal config
-file still produces a finding.
+file still produces a finding. An invalid runner glob such as
+`jest.config.[js` stops every complete check, even when this rule is disabled.
+Otherwise a syntax error could silently leave a runner without any configs.
 
 The `roots` options for `rust-max-lines-per-file`, `rust-no-inline-allows`, and
 `rust-no-inline-tests` are checked as literal paths against the tracked tree.

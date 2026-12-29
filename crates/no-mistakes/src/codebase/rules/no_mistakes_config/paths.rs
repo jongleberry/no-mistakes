@@ -33,11 +33,18 @@ pub struct Ref {
 
 /// Every path the config names. `origins` adds each one's path in the merged config.
 pub fn references(config: &NoMistakesConfig, origins: bool) -> Vec<Ref> {
-    let mut refs = Vec::new();
-    collect::collect(config, &mut refs, origins);
+    let mut refs = required_references(config, origins);
     for (field, value) in collect::test_paths::runner_globs(config, origins) {
         collect::push(&mut refs, field, Kind::Glob, &value);
     }
+    refs
+}
+
+/// Both path checks require literal runner configs. Runner globs are optional
+/// and are checked once against the complete inventory by `runner_warnings`.
+pub fn required_references(config: &NoMistakesConfig, origins: bool) -> Vec<Ref> {
+    let mut refs = Vec::new();
+    collect::collect(config, &mut refs, origins);
     refs
 }
 
@@ -54,7 +61,7 @@ pub(crate) fn runner_warnings(
         let matcher = globset::Glob::new(without_dot_slash(&pattern))
             .with_context(|| {
                 format!(
-                    "{}: invalid runner config glob `{pattern}`; correct the pattern",
+                    "{}: invalid runner config glob `{pattern}`; fix the glob syntax or remove this entry",
                     field.label
                 )
             })?
@@ -78,8 +85,7 @@ pub(super) fn lint(
     tracked: &BTreeSet<String>,
     context: &Context<'_>,
 ) -> Result<Vec<RuleFinding>> {
-    let mut refs = Vec::new();
-    collect::collect(config, &mut refs, context.origins());
+    let refs = required_references(config, context.origins());
     let root = normalize_path(root);
     Ok(refs
         .into_iter()

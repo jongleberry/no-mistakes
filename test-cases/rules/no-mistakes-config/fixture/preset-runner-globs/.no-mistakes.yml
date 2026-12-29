@@ -1,0 +1,10 @@
+tests:
+  vitest:
+    configs:
+      - packages/[ab]/vitest.config.ts
+      - future/*/vitest.config.ts
+      - missing/vitest.config.ts
+rules:
+  - repository: config-path-references
+    options:
+      presets: [no-mistakes]

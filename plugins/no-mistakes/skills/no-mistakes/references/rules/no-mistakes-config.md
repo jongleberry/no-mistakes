@@ -21,6 +21,9 @@ application.
 For Vitest, Jest, Bun and Playwright, use a `configs` glob such as
 `packages/*/vitest.config.ts` for optional packages. A complete check warns
 on an empty match. Use a literal path to require a specific file.
+Malformed runner globs stop a complete check even without this rule. Fix the
+pattern at the reported index or remove the entry. For example, replace
+`jest.config.[js` with `jest.config.js` to name that file.
 
 `tests.playwright.navigationHelpers` contains bare or dotted callee names,
 not filesystem paths. Names such as `navigateTo` and `navigation.navigateTo`

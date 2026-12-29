@@ -1,0 +1,206 @@
+use anyhow::Result;
+use no_mistakes_core::check_runner;
+use no_mistakes_core::config::v2::Effort;
+use std::path::PathBuf;
+
+fn has_failures(results: &check_runner::CheckResults) -> bool {
+    results.has_blocking_incomplete()
+        || !results.react.is_empty()
+        || !results.queues.is_empty()
+        || !results.rules.is_empty()
+        || !results.integration.is_empty()
+}
+
+fn root() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/rule-analysis-policy/fixture")
+}
+fn report(config: &str, effort: Option<Effort>) -> check_runner::CheckResults {
+    try_report(config, effort).unwrap()
+}
+
+fn try_report(config: &str, effort: Option<Effort>) -> Result<check_runner::CheckResults> {
+    check_runner::run_all_with_options(
+        root(),
+        Some(config.into()),
+        None,
+        false,
+        false,
+        check_runner::AnalysisOptions {
+            effort,
+            include_sql_verdicts: false,
+            ..Default::default()
+        },
+    )
+}
+
+#[test]
+fn shared_unanalyzable_policies_route_actual_sql_failures_advisories_and_skips() {
+    for (mode, failures, advisories) in [("report", 1, 0), ("advise", 0, 1), ("ignore", 0, 0)] {
+        let shared = report(&format!("sql-{mode}.yml"), None);
+        let legacy = report(&format!("legacy-sql-{mode}.yml"), None);
+        assert_eq!(
+            check_runner::json_value(&shared),
+            check_runner::json_value(&legacy)
+        );
+        let shared = no_mistakes_core::test_support::without_hygiene_advisories(shared);
+        assert_eq!(shared.rules.len(), failures, "{mode}");
+        assert_eq!(shared.advisories.len(), advisories, "{mode}");
+        assert_eq!(has_failures(&shared), failures != 0, "{mode}");
+        assert!(shared.warnings.is_empty());
+    }
+}
+
+#[test]
+fn shared_defaults_preserve_malformed_options_errors_instead_of_panicking() {
+    for (name, kind) in [
+        ("malformed-options", "boolean"),
+        ("malformed-sequence", "sequence"),
+    ] {
+        let execute = |config: String| {
+            check_runner::run_all_with_options(
+                root(),
+                Some(config.into()),
+                None,
+                false,
+                false,
+                check_runner::AnalysisOptions::default(),
+            )
+            .err()
+            .unwrap()
+        };
+        let legacy = format!("{:#}", execute(format!("{name}-legacy.yml")));
+        let shared = format!("{:#}", execute(format!("{name}.yml")));
+        let detail = format!(
+            "invalid options for rule `postgres-require-query-annotation` at options: invalid type: {kind}"
+        );
+        assert!(
+            legacy.contains(&format!("{name}-legacy.yml:4: {detail}")),
+            "{legacy}"
+        );
+        assert!(
+            shared.contains(&format!("{name}.yml:5: {detail}")),
+            "{shared}"
+        );
+    }
+}
+
+#[test]
+fn cli_effort_override_preserves_policy_exit_status_on_saved_sql() {
+    for effort in ["low", "max"] {
+        for (policy, expected) in [("report", 1u8), ("advise", 0u8), ("ignore", 0u8)] {
+            let status = no_mistakes_core::cli_entry::run_from_args(vec![
+                "no-mistakes".into(),
+                "check".into(),
+                "--root".into(),
+                root().to_string_lossy().into_owned(),
+                "--config".into(),
+                format!("sql-{policy}.yml"),
+                "--effort".into(),
+                effort.into(),
+                "--format".into(),
+                "json".into(),
+            ]);
+            assert_eq!(status, expected, "{effort:?}/{policy}");
+        }
+    }
+}
+
+#[test]
+fn supported_sql_aliases_preserve_inherited_cross_file_reports() {
+    let baseline = report("project-no-policy.yml", None);
+    let findings: Vec<_> = baseline
+        .rules
+        .iter()
+        .map(|finding| (finding.rule.as_str(), finding.line))
+        .collect();
+    assert_eq!(
+        findings,
+        [
+            ("postgres-no-mutable-sql-registry", 4),
+            ("postgres-no-unbounded-sql-identifier", 5),
+        ]
+    );
+    let baseline = check_runner::json_value(&baseline);
+    assert_eq!(
+        check_runner::json_value(&report("project-fail.yml", None)),
+        baseline,
+        "project-fail.yml"
+    );
+}
+
+#[test]
+fn unknown_project_sql_policy_fails_at_load() {
+    let error = try_report("project-previously-ignored.yml", None)
+        .err()
+        .expect("expected invalid project SQL policy");
+    assert!(
+        error
+            .to_string()
+            .contains("projects.db.postgres.unanalyzableSql"),
+        "{error}"
+    );
+}
+
+#[test]
+fn prepared_cross_file_rules_emit_non_failing_advice_without_sql_verdict_opt_in() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/rule-analysis-policy/fixture/undeclared-advice");
+    let results = check_runner::run_all_with_options(
+        root.clone(),
+        Some(root.join(".no-mistakes.yml")),
+        None,
+        false,
+        false,
+        check_runner::AnalysisOptions::default(),
+    )
+    .unwrap();
+
+    assert!(results.rules.is_empty(), "{:?}", results.rules);
+    assert_eq!(results.advisories.len(), 2, "{:?}", results.advisories);
+    assert!(results.advisories.iter().all(|finding| {
+        matches!(
+            finding.rule.as_str(),
+            "postgres-no-mutable-sql-registry" | "postgres-no-unbounded-sql-identifier"
+        ) && finding
+            .message
+            .contains("configured executor receiver of type `PoolClient`")
+            && finding
+                .message
+                .contains("explicitly typed parameter/helper (supported shape)")
+    }));
+    assert!(!has_failures(&results));
+}
+
+#[test]
+fn structured_analysis_fallbacks_are_typed_and_omitted_when_empty() {
+    let mut results = check_runner::empty_results([None]);
+    assert!(check_runner::json_value(&results)
+        .get("analysisFallbacks")
+        .is_none());
+    results
+        .analysis_fallbacks
+        .push(no_mistakes_core::config::v2::AnalysisFallback {
+            rule: "test-effort-adopter".into(),
+            partner: "test-partner".into(),
+            requested: Effort::Low,
+            effective: Effort::Max,
+        });
+    assert_eq!(
+        check_runner::json_value(&results)["analysisFallbacks"],
+        serde_json::json!([
+            {"rule": "test-effort-adopter", "partner": "test-partner", "requested": "low", "effective": "max"}
+        ])
+    );
+}
+
+#[test]
+fn canonical_policy_wins_valid_alias_conflicts_on_actual_sql() {
+    assert_eq!(
+        check_runner::json_value(&report("shared-valid-annotation.yml", None)),
+        check_runner::json_value(&report("sql-advise.yml", None))
+    );
+}
+
+mod effort;
+mod partial;

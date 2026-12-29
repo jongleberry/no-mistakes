@@ -1,18 +1,38 @@
+use serde_json::Value;
 use std::collections::BTreeSet;
 
-type ManifestRevision = Result<(std::sync::Arc<str>, bool), String>;
+impl super::PackageManifestAnalysis {
+    pub(super) fn parse_manifests(
+        &mut self,
+        file: &str,
+        before: &str,
+        after: &str,
+        workspace: bool,
+    ) -> (Value, Value) {
+        let before = parse(before, workspace);
+        let after = parse(after, workspace);
+        if test_script_changed(&before, &after) {
+            self.changed_test_scripts.insert(file.to_owned());
+        }
+        (before, after)
+    }
+}
 
-pub(super) fn directory_main_changed(before: &ManifestRevision, after: &ManifestRevision) -> bool {
-    fn main(text: &str) -> Option<String> {
-        let text = text.strip_prefix('\u{FEFF}').unwrap_or(text);
-        let json = serde_json::from_str::<serde_json::Value>(text).ok()?;
-        crate::codebase::ts_resolver::directory_package_main(&json).map(str::to_owned)
+fn parse(text: &str, workspace: bool) -> Value {
+    // Directory resolution accepts a BOM. Workspace validation is stricter.
+    let text = if workspace {
+        text
+    } else {
+        text.strip_prefix('\u{FEFF}').unwrap_or(text)
+    };
+    serde_json::from_str(text).unwrap_or(Value::Null)
+}
+
+fn test_script_changed(before: &Value, after: &Value) -> bool {
+    fn script(manifest: &Value) -> Option<&str> {
+        manifest.get("scripts")?.get("test")?.as_str()
     }
-    match (before, after) {
-        (Ok((old, _)), Ok((new, _))) => main(old) != main(new),
-        // A path-only request cannot rule out a removed entry.
-        _ => true,
-    }
+    before.is_object() && after.is_object() && script(before) != script(after)
 }
 
 const DEPENDENCY_FIELDS: [&str; 4] = [
@@ -33,11 +53,15 @@ pub(super) enum PackageManifestChange {
     Broad,
 }
 
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 pub(super) fn classify_change(before: &str, after: &str) -> Result<PackageManifestChange, ()> {
-    let mut before = serde_json::from_str::<serde_json::Map<String, serde_json::Value>>(before)
-        .map_err(|_| ())?;
-    let mut after = serde_json::from_str::<serde_json::Map<String, serde_json::Value>>(after)
-        .map_err(|_| ())?;
+    classify_parsed(parse(before, true), parse(after, true))
+}
+
+pub(super) fn classify_parsed(before: Value, after: Value) -> Result<PackageManifestChange, ()> {
+    let (Value::Object(mut before), Value::Object(mut after)) = (before, after) else {
+        return Err(());
+    };
     for manifest in [&before, &after] {
         if DEPENDENCY_FIELDS.iter().any(|field| {
             manifest.get(*field).is_some_and(|dependencies| {

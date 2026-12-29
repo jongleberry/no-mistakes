@@ -6,8 +6,27 @@ can still exist.
 
 A TypeScript export can become a removal candidate when its only apparent
 caller used a root alias that does not apply in the caller's nested project.
-The command exits 1 for an unreferenced export. A valid nested mapping counts
+The command exits 1 when at least one export is dead. A valid nested mapping counts
 even when its target is outside the project's `baseUrl`.
+
+`importerCount` counts distinct other files, and `referenced` indicates a
+nonzero count. A `reason` explains why an export stays out of the dead set
+even when the count is zero. With `uncertain: true`, that reason identifies a
+possible use. Neither case sets `anyDead` or contributes a name to paths output.
+
+- In a package that declares Next.js, an App Router page default
+  (`next-page`) or package-level Next config default (`next-config`) has a
+  framework consumer. A named helper in the same file gets no exemption.
+- Go methods in a complete local interface implementation or a method set
+  passed to `sort.Sort` in the same package have reason `go-interface`.
+  When a local interface signature cannot be checked, a method with the
+  required name stays uncertain. An unresolved or interface-typed sort
+  argument leaves matching method sets uncertain. A method named `Less` alone
+  is insufficient.
+- A bound C# extension call counts its file once for the method and the
+  declaring static class (`csharp-extension`). A call on an integer cannot keep
+  a string extension alive. Unresolved receivers, conversions and competing
+  viable overloads can leave a candidate uncertain.
 
 For TypeScript and JavaScript, imports, re-exports, `import()`, whole-module
 `require()` and `import.meta.glob` count, so code behind a lazy page is not

@@ -1,0 +1,6 @@
+[[package]]
+name = "quill-box"
+version = "2.0.0"
+
+[metadata]
+lock-version = "2.0"

@@ -117,4 +117,6 @@ pub static RULES: PostgresRules = PostgresRules {
 pub use no_mistakes_core::codebase::rules::suppress_rule_findings_with_sources;
 
 #[cfg(test)]
+mod graph_rules_tests;
+#[cfg(test)]
 mod tests;

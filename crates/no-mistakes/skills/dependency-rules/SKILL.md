@@ -13,7 +13,7 @@ MUST NOT is a defect. SHOULD NOT needs a stated reason.
 - SHOULD NOT depend on git URLs or unapproved registries.
 - MUST NOT hand-edit lockfiles, or let normal builds update them; change them with the package manager on purpose.
 - MUST NOT ship a package whose `exports`, `types`, `files`, and `bin` disagree with how it is installed and imported.
-- SHOULD NOT pin a dependency to an exact version when a semver range expresses the intended compatibility; exact pins freeze compatible updates. Keep intentional pins as configured exceptions.
+- SHOULD NOT pin a dependency to an exact version when a semver range expresses the intended compatibility; exact pins freeze compatible updates.
 - SHOULD NOT add a dependency when an existing utility fits, or one with install scripts without vetting it.
 - SHOULD NOT commit more than one lockfile format, or mix dependency sections.
 

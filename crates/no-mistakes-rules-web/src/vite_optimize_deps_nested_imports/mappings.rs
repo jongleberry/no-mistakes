@@ -25,9 +25,17 @@ pub(super) fn normalize_include_aliases(
             continue;
         };
         match package.import_aliases.resolve(&entry.child) {
-            Some(AliasTarget::Package { specifier, .. }) => entry.child = specifier,
+            Some(AliasTarget::Package {
+                package: target_pkg,
+                specifier,
+            }) => {
+                if target_pkg != package.name {
+                    entry.child = specifier;
+                }
+            }
+            Some(AliasTarget::NodeBuiltin(_)) => {}
             Some(AliasTarget::Local(target)) => {
-                if let Err(reason) = alias_targets::resolve_script(&package.dir, &target, &resolver)
+                if let Err(reason) = alias_targets::resolve_local(&package.dir, &target, &resolver)
                 {
                     findings.push(unresolvable_include(file, entry, &package.name, &reason));
                 }

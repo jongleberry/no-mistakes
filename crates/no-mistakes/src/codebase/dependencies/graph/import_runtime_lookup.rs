@@ -14,7 +14,7 @@ impl DepGraph {
         if let Some(entry) = record
             .workspace_entry
             .as_ref()
-            .filter(|_| record.prefer_workspace_runtime)
+            .filter(|_| record.runtime_preference != super::RuntimePreference::Resolved)
         {
             return Some(entry.as_ref());
         }

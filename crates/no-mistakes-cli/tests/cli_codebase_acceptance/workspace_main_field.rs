@@ -183,3 +183,25 @@ fn flow_preserves_forbidden_workspace_dependencies() {
     assert_eq!(expected[0]["target"], "packages/dual/main.js");
     assert_eq!(findings("flow.yml", "forbidden-dependencies"), expected);
 }
+
+#[test]
+fn module_only_package_has_no_typescript_importers() {
+    let root = fixture("workspace-main-field").join("bundler");
+    let report = run_json(&root, &["importers", "packages/module-only/other.js"]);
+    assert_eq!(report["directImporters"], serde_json::json!([]), "{report}");
+}
+
+#[test]
+fn unbuilt_workspace_declarations_do_not_create_runner_alias_uncertainty() {
+    for case in [
+        "digest",
+        "digest-declared",
+        "digest-projects",
+        "digest-projects-source",
+    ] {
+        let root = fixture("workspace-main-field").join(case);
+        let report = run_json(&root, &["check"]);
+        assert_eq!(report["rules"], serde_json::json!([]), "{case}: {report}");
+        assert!(report.get("incomplete").is_none(), "{case}: {report}");
+    }
+}

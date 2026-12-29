@@ -20,6 +20,15 @@ impl ImportClassification {
             .or(self.workspace_target.as_deref())
     }
 
+    /// A configured workspace miss is final for TypeScript symbol queries.
+    pub fn typescript_preferred_path(&self) -> Option<&Path> {
+        if self.typescript_workspace_checked {
+            self.resolver_path()
+        } else {
+            self.preferred_path()
+        }
+    }
+
     /// Playwright loads a resolved source alias directly. A declaration or
     /// TypeScript package projection still needs the runtime package entry.
     pub fn runtime_preferred_path(&self) -> Option<&Path> {

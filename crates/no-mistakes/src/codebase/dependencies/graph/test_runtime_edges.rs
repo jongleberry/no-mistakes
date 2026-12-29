@@ -72,7 +72,12 @@ impl DepGraph {
                         if record.graph_edges & import_edge_bit(kind) == 0 {
                             continue;
                         }
-                        let decision = load(specifier, entry, kind);
+                        // A package's declaration and runtime files differ even
+                        // without a paths alias. Keep the ordinary package load
+                        // unless a known runner mapping redirects it.
+                        let decision = load(specifier, entry, kind).or_else(|| {
+                            (record.runtime_preference == RuntimePreference::Package).then_some(true)
+                        });
                         if matches!(
                             kind,
                             EdgeKind::DynamicImport | EdgeKind::ConditionalDynamicImport

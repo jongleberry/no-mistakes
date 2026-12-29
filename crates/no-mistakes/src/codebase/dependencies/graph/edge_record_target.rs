@@ -13,3 +13,22 @@ fn record_import_target_path<'a>(
     }
     target_path
 }
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum RuntimePreference {
+    Resolved,
+    DeclarationAlias,
+    Package,
+}
+
+impl RuntimePreference {
+    fn for_import(found: &crate::codebase::ts_resolver::ImportClassification) -> Self {
+        if found.typescript_workspace_checked() {
+            Self::Package
+        } else if found.prefers_workspace_runtime() {
+            Self::DeclarationAlias
+        } else {
+            Self::Resolved
+        }
+    }
+}

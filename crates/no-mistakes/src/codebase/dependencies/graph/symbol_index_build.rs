@@ -39,7 +39,7 @@ impl SymbolIndex {
                     let classify = |source: &str, kind| {
                         resolver
                             .classify_import(source, path, workspace, graph_files, kind)
-                            .preferred_path()
+                            .typescript_preferred_path()
                             .and_then(|target| graph_files.visible_path(target))
                     };
                     let resolve_created = |key: &str, _kind, from: &Path| {

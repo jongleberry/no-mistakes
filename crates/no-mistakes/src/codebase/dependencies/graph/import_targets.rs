@@ -44,7 +44,7 @@ pub(crate) struct ImportTargetRecord {
     target: ImportTarget,
     // A paths alias can shadow a distinct runtime workspace entry.
     workspace_entry: Option<FileNode>,
-    prefer_workspace_runtime: bool,
+    runtime_preference: RuntimePreference,
     dependency_eligible: bool,
     literal_require_export: bool,
     graph_edges: u8,
@@ -141,7 +141,9 @@ impl FileImportTargets {
 }
 
 fn merge_record(current: &mut ImportTargetRecord, next: ImportTargetRecord) {
-    current.prefer_workspace_runtime &= next.prefer_workspace_runtime;
+    if current.runtime_preference != next.runtime_preference {
+        current.runtime_preference = RuntimePreference::Resolved;
+    }
     current.literal_require_export &= next.literal_require_export;
     current.workspace_entry = current.workspace_entry.take().or(next.workspace_entry);
     current.graph_edges |= next.graph_edges;
@@ -159,7 +161,7 @@ impl From<ImportTarget> for ImportTargetRecord {
         Self {
             target,
             workspace_entry: None,
-            prefer_workspace_runtime: false,
+            runtime_preference: RuntimePreference::Resolved,
             dependency_eligible: true,
             literal_require_export: false,
             graph_edges: 0,

@@ -1,7 +1,6 @@
 use crate::codebase::ts_source::module_facts::ModuleRead;
 
-/// A file that loads a whole module: a reader of its exports or a barrel with
-/// `export *`.
+/// A file that reads module exports or re-exports them through `export *`.
 struct ModuleReader {
     file: Arc<Path>,
     kind: EdgeKind,
@@ -36,7 +35,7 @@ pub(crate) fn resolve_module_read(
         (ImportKind::Static, false) => EdgeKind::Import,
         (ImportKind::Require | ImportKind::RequireResolve, false) => EdgeKind::Require,
     };
-    Some((found.preferred_path()?.to_path_buf(), edge))
+    Some((found.typescript_preferred_path()?.to_path_buf(), edge))
 }
 
 /// Resolves a specifier to a file and the edge kind that reaches it.

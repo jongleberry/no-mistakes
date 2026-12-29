@@ -202,8 +202,13 @@ for the full schema.
 Next.js app a Playwright project exercises, to answer two questions:
 where its routes live (`frontendRoot`, defaulting to `<root>/src/app` then
 `<root>/app`, whichever exists) and where its testable selectors live
-(`selectorRoots`, defaulting to the whole app package — not just the route
-directory, so sibling directories like `src/components` stay covered).
+(`selectorRoots`).
+
+Without Playwright settings in YAML, discovery scans only the route tree
+for selectors. To include siblings such as `src/components`, set
+`tests.playwright.selectorRoots` to include both directories. With explicit
+Playwright settings, the default selector scope is the whole resolved app
+package.
 
 With exactly one `type: nextjs` project configured, both resolve
 automatically. With more than one, each Playwright project needs an explicit

@@ -45,8 +45,12 @@ impl Reader<'_> {
             .iter()
             .map(|owner| {
                 (owner.path != classes.path).then(|| {
-                    let mut reader =
-                        Reader::new(&self.index.modules[&owner.path].0, self.index, &owner.path);
+                    let mut reader = Reader::new(
+                        &self.index.modules[&owner.path].0,
+                        self.index,
+                        &owner.path,
+                        self.collect_bodies,
+                    );
                     reader.unittest = self.unittest;
                     reader.guarded = self.guarded;
                     reader

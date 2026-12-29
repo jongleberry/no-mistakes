@@ -197,3 +197,26 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 ## Related rules
 
 Use [`complexity`](complexity.md) for a branching limit without LCOV inputs.
+
+## Mixed LCOV providers
+
+Add these options to each rule that reads the reports. Run
+`no-mistakes check --root . --format json` after producing coverage.
+
+```yaml
+# Partial: under the rule's `options`
+lcovFiles: [coverage/v8.info, coverage/bun.info]
+lcovProviders:
+  "coverage/v*.info": vitest-v8
+  "coverage/bun.info": bun
+```
+
+Use repository-relative globs matching selected reports. Correct unmatched
+globs or add the missing report to `lcovFiles`. Give each report one provider.
+Omit the mapping to keep the original union. Only Bun zeroes on proven
+structural TS/JS lines are removed. Unmapped reports, default expressions
+and conditional calls inside templates keep counting.
+
+Header filtering covers plain, named-exported and default-exported function
+declarations. Class methods, arrow functions and function expressions keep
+their header misses. A mapping does not require additional reports.

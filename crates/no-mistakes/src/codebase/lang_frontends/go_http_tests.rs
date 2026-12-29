@@ -135,3 +135,12 @@ func Register() {
         "{routes:?}"
     );
 }
+
+#[test]
+fn empty_child_path_keeps_group_root() {
+    let routes = extract_http_routes(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/lang-frontends/group-root/go/routes.go"
+    )));
+    assert_eq!(routes, [("/stock/bins".into(), "ListBins".into())]);
+}

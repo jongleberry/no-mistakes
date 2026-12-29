@@ -5,6 +5,8 @@ use tree_sitter::Node;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum RouterState {
     Prefix(String),
+    // A group parameter can already carry a mount from another file.
+    PartialGroup(String),
     Tainted,
     NotRouter,
 }
@@ -115,7 +117,9 @@ pub(super) fn seed_params(func: Node<'_>, source: &str) -> HashMap<String, Route
             .child_by_field_name("type")
             .and_then(|t| source.get(t.byte_range()))
             .unwrap_or("");
-        let state = if is_router_type(ty) {
+        let state = if matches!(ty, "*echo.Group" | "*gin.RouterGroup" | "fiber.Router") {
+            RouterState::PartialGroup(String::new())
+        } else if is_router_type(ty) {
             RouterState::Prefix(String::new())
         } else {
             RouterState::NotRouter
@@ -166,19 +170,23 @@ pub(super) fn eval_receiver(
                     let Some(recv) = func.child_by_field_name("operand") else {
                         return RouterState::Tainted;
                     };
-                    let RouterState::Prefix(base) = eval_receiver(recv, source, env) else {
+                    let parent = eval_receiver(recv, source, env);
+                    let Some(seg) = expr
+                        .child_by_field_name("arguments")
+                        .and_then(|args| args.named_child(0))
+                        .and_then(|first| string_literal(first, source))
+                    else {
                         return RouterState::Tainted;
                     };
-                    let Some(args) = expr.child_by_field_name("arguments") else {
-                        return RouterState::Tainted;
+                    return match parent {
+                        RouterState::Prefix(base) => {
+                            RouterState::Prefix(join_route_prefix(&base, &seg))
+                        }
+                        RouterState::PartialGroup(base) => {
+                            RouterState::PartialGroup(join_route_prefix(&base, &seg))
+                        }
+                        _ => RouterState::Tainted,
                     };
-                    let Some(first) = args.named_child(0) else {
-                        return RouterState::Tainted;
-                    };
-                    let Some(seg) = string_literal(first, source) else {
-                        return RouterState::Tainted;
-                    };
-                    return RouterState::Prefix(join_route_prefix(&base, &seg));
                 }
             }
             RouterState::NotRouter

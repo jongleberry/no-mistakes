@@ -68,12 +68,16 @@ pub(super) fn handle_call(
             return;
         }
         if let Some(method) = mux_verb(field) {
-            if let (RouterState::Prefix(base), Some(raw), Some(h)) = (
+            if let (state, Some(raw), Some(h)) = (
                 eval_receiver(recv, source, env),
                 args.first().and_then(|a| string_literal(*a, source)),
                 args.get(1).and_then(|a| handler_name(*a, source)),
             ) {
-                if raw.starts_with('/') {
+                let accept_empty = matches!(&state, RouterState::Prefix(base) if !base.is_empty());
+                let (RouterState::Prefix(base) | RouterState::PartialGroup(base)) = state else {
+                    return;
+                };
+                if raw.starts_with('/') || (accept_empty && raw.is_empty()) {
                     out.push(NativeRouteFact {
                         method: method.to_string(),
                         path: join_if(&base, &raw),
@@ -128,13 +132,13 @@ pub(super) fn handle_call(
     }
     if let Some(helper) = source.get(func.byte_range()).and_then(|n| helpers.get(n)) {
         if !helper.param_name.is_empty() {
-            if let Some(RouterState::Prefix(prefix)) = args
+            if let Some(state @ (RouterState::Prefix(_) | RouterState::PartialGroup(_))) = args
                 .get(helper.param_index)
                 .map(|a| eval_receiver(*a, source, env))
             {
                 mounted.insert(source[func.byte_range()].to_owned());
                 let mut sub_env = HashMap::new();
-                sub_env.insert(helper.param_name.clone(), RouterState::Prefix(prefix));
+                sub_env.insert(helper.param_name.clone(), state);
                 let mut nested = Vec::new();
                 visit_node(
                     helper.body,

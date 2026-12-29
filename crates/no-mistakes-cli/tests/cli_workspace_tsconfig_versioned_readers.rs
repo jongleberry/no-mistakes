@@ -166,3 +166,40 @@ fn versioned_conditions_follow_consuming_compiler() {
         assert_eq!(plan["warnings"][0]["type"], "unknown-types-version");
     }
 }
+
+fn assert_scoped_reader(branch: &str, reader: &str) {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../no-mistakes/fixtures/workspaces/versioned-scoped");
+    for version in ["modern", "legacy"] {
+        let file = format!("packages/reef/{branch}-{version}-leaf.ts");
+        let plan = super::vitest_plan_for_change(&root, &file);
+        let tests: Vec<_> = plan["selected_tests"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|row| row["test_file"].as_str().unwrap())
+            .collect();
+        assert_eq!(tests, [reader], "{file}: {plan}");
+    }
+}
+
+#[test]
+fn scoped_versioned_value_import() {
+    assert_scoped_reader("value", "app/value.test.ts");
+}
+
+#[test]
+fn scoped_versioned_type_with_fallback() {
+    assert_scoped_reader("type", "app/type.test.ts");
+}
+
+#[test]
+fn scoped_versioned_vitest_import_actual() {
+    assert_scoped_reader("actual", "app/actual.test.ts");
+}
+
+#[test]
+fn scoped_versioned_import_and_require() {
+    assert_scoped_reader("import", "app/both.test.ts");
+    assert_scoped_reader("require", "app/both.test.ts");
+}

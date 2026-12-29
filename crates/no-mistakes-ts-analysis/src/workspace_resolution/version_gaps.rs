@@ -46,13 +46,16 @@ impl IndexedWorkspaceMap {
         if candidates.is_empty() {
             return;
         }
-        self.type_versions
-            .gaps
-            .lock()
-            .expect("typesVersions readers")
+        let mut gaps = self.type_versions.gaps.lock().expect("typesVersions readers");
+        // One reader can both import and require the same specifier.
+        let merged = gaps
             .entry(reader.to_path_buf())
             .or_default()
-            .insert(specifier.to_owned(), candidates);
+            .entry(specifier.to_owned())
+            .or_default();
+        merged.extend(candidates);
+        merged.sort_unstable();
+        merged.dedup();
     }
 
     pub fn version_candidates(&self, reader: &Path, specifier: &str) -> Vec<PathBuf> {

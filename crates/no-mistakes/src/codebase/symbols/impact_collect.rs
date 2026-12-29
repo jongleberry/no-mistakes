@@ -57,11 +57,13 @@ fn build_report_from_prepared(
             );
         };
     let impact_edges = signature_impact_edges();
+    let mut type_paths = BTreeSet::new();
     let (exports, export_nodes, targets) =
-        export_paths(graph, facts, target_file, root, &definition, interner);
-    let mut entries = graph.dependents_of_symbol_nodes(&targets, None, Some(&impact_edges));
-    let target_symbols =
+        export_paths(graph, facts, target_file, root, &definition, interner, &mut type_paths);
+    let mut entries = graph.signature_dependents(&targets, &impact_edges, &type_paths);
+    let mut target_symbols =
         signature_target_symbols(target_file, symbol, &export_nodes, &visible_files, facts);
+    let type_targets = split_type_targets(&mut target_symbols, type_paths);
     let unanalyzed = signature_impact_unanalyzed(context, target_file, &exports)?;
     let file_import_edges = HashSet::from([EdgeKind::DynamicImport, EdgeKind::Require]);
     let mut file_entry_target_symbols: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
@@ -87,8 +89,9 @@ fn build_report_from_prepared(
         }
         entries.extend(file_entries);
     }
-    let local_caller_context =
+    let mut local_caller_context =
         prepare_local_caller_context(facts, workspace, &visible_files, &remapper);
+    local_caller_context.type_targets = type_targets.as_ref();
     let resolver = crate::codebase::ts_resolver::ScopedImportResolver::from_lookup(
         tsconfig_catalog,
         local_caller_context.visible_files,
@@ -162,6 +165,7 @@ include!("impact_collect_failures.rs");
 
 /// Shared inputs for both caller passes.
 struct LocalCallerContext<'a> {
+    type_targets: Option<&'a BTreeMap<PathBuf, BTreeSet<String>>>,
     facts: &'a TsFactMap,
     workspace: &'a crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     visible_files: &'a dyn crate::codebase::ts_resolver::VisiblePathLookup,
@@ -176,6 +180,7 @@ fn prepare_local_caller_context<'a>(
     remapper: &'a crate::codebase::ts_source::FrozenPathRemapper,
 ) -> LocalCallerContext<'a> {
     LocalCallerContext {
+        type_targets: None,
         facts,
         workspace,
         visible_files,

@@ -150,7 +150,7 @@ fn caller_names(
     let types = imported_target_local_names(
         symbols,
         file,
-        targets,
+        context.type_targets.unwrap_or(targets),
         resolver,
         context.workspace,
         context.remapper,

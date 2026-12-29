@@ -1,4 +1,5 @@
-/// The types that a file declares, and which of their names also have a value.
+/// Types declared here or imported beside a local function, and the names
+/// that also have a value.
 #[derive(Default)]
 struct LocalTypes {
     kinds: HashMap<String, ExportKind>,

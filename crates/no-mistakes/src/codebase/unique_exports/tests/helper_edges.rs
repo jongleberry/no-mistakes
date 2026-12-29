@@ -76,7 +76,7 @@ fn defensive_helpers_ignore_missing_targets_and_non_matching_default_exports() {
     assert_eq!(
         collector::find_target_export_origin(
             &root.join("src/not-present.ts"),
-            "Missing",
+            ("Missing", false),
             &files,
             &resolver,
             &workspace,
@@ -89,7 +89,7 @@ fn defensive_helpers_ignore_missing_targets_and_non_matching_default_exports() {
     assert_eq!(
         collector::find_target_export_origin(
             &root.join("src/default-source.ts"),
-            "NotDefault",
+            ("NotDefault", false),
             &files,
             &resolver,
             &workspace,
@@ -195,7 +195,7 @@ fn deferred_reexports_keep_named_reexports_lexically_visible() {
     let mut suppressed_origin_visiting = HashSet::new();
     let suppressed_origin = collector::find_target_export_origin(
         &root.join("src/suppressed-barrel.ts"),
-        "Shared",
+        ("Shared", false),
         &files,
         &resolver,
         &workspace,
@@ -215,7 +215,7 @@ fn deferred_reexports_keep_named_reexports_lexically_visible() {
     assert_eq!(
         collector::find_target_export_origin(
             &missing,
-            "Missing",
+            ("Missing", false),
             &files,
             &resolver,
             &workspace,

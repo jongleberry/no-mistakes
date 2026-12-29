@@ -72,3 +72,39 @@ pub(super) fn namespace_origin<'a, R: ImportResolverFacade>(
         suppression_location: None,
     }
 }
+
+/// Strict mode counts the two meanings of a single specifier once. Keep the
+/// local value so that another function publishing the same name still clashes.
+/// Fold only the paired type's origin under that public name, including barrels.
+pub(super) fn fold_split_types(
+    occurrences: &mut Vec<super::ExportOccurrence>,
+    files: &HashMap<PathBuf, SourceFile>,
+) {
+    let mut pairs = HashSet::new();
+    for file in files.values() {
+        let symbols = &file.symbols;
+        if symbols.functions_beside_type_imports.is_empty() {
+            continue;
+        }
+        for (index, ty) in symbols.exports.iter().enumerate() {
+            if symbols.is_split_type(index) {
+                pairs.insert((file.rel.as_str(), ty.name.as_str(), ty.line));
+            }
+        }
+    }
+    if pairs.is_empty() {
+        return;
+    }
+    let paired: std::collections::BTreeSet<_> = occurrences
+        .iter()
+        .filter(|item| {
+            item.bucket == ExportBucket::Type
+                && pairs.contains(&(item.file.as_str(), item.name.as_str(), item.line))
+        })
+        .map(|item| (item.name.clone(), item.origin.clone()))
+        .collect();
+    occurrences.retain(|item| {
+        item.bucket != ExportBucket::Type
+            || !paired.contains(&(item.name.clone(), item.origin.clone()))
+    });
+}

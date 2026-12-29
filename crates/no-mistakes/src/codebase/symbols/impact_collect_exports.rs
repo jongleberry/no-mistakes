@@ -47,6 +47,7 @@ fn export_paths(
     root: &Path,
     definition: &SymbolLocation,
     interner: &crate::codebase::analysis_session::PathInterner,
+    type_paths: &mut BTreeSet<NodeId>,
 ) -> (Vec<SymbolLocation>, BTreeSet<NodeId>, Vec<NodeId>) {
     let mut exports = binding_exports(facts, target_file, definition);
     let mut export_nodes = BTreeSet::new();
@@ -55,12 +56,12 @@ fn export_paths(
     for export in &exports {
         let node = NodeId::symbol_in(interner, target_file, &export.symbol);
         if export_nodes.insert(node.clone()) {
-            frontier.push((node, export.symbol.clone()));
-            frontier.push((file.clone(), export.symbol.clone()));
+            frontier.push((node, export.symbol.clone(), false));
+            frontier.push((file.clone(), export.symbol.clone(), false));
         }
     }
     let targets = export_nodes.iter().cloned().collect();
-    while let Some((node, current_symbol)) = frontier.pop() {
+    while let Some((node, current_symbol, typed)) = frontier.pop() {
         if let Some(neighbors) = graph.dependents_of_node(&node) {
             for (neighbor, _) in neighbors {
                 let NodeId::Symbol { file, symbol, .. } = neighbor else {
@@ -74,11 +75,20 @@ fn export_paths(
                     {
                         let local_import_export =
                             local_import_export(facts, file, symbol, &current_symbol);
-                        if location.kind == "re-export" || local_import_export {
-                            frontier.push((neighbor.clone(), symbol.to_string()));
+                        if local_import_export == Some(Relay::LocalFunction) {
+                            type_paths.insert(neighbor.clone());
+                            continue;
+                        }
+                        if location.kind == "re-export" || local_import_export.is_some() {
+                            let typed = typed || local_import_export == Some(Relay::TypeOnly);
+                            if typed {
+                                type_paths.insert(neighbor.clone());
+                            }
+                            frontier.push((neighbor.clone(), symbol.to_string(), typed));
                             frontier.push((
                                 NodeId::file_in(interner, file.clone()),
                                 symbol.to_string(),
+                                typed,
                             ));
                             exports.insert(location);
                             export_nodes.insert(neighbor.clone());
@@ -91,28 +101,40 @@ fn export_paths(
     (exports.into_iter().collect(), export_nodes, targets)
 }
 
-fn local_import_export(facts: &TsFactMap, file: &Path, symbol: &str, current_symbol: &str) -> bool {
-    facts
-        .get(file)
-        .and_then(|facts| Some((facts.source.as_ref()?, facts.symbols.as_ref()?)))
-        .and_then(|(source, symbols)| {
-            let selected = symbols.exports.iter().find(|export| {
-                !matches!(export.kind, ExportKind::ReExport { .. })
-                    && export_name(&export.kind, &export.name) == symbol
-            })?;
-            if selected.separate_from_type_import(symbols) {
-                return None;
-            }
-            let local = selected.local.as_deref().unwrap_or(&selected.name);
-            let direct_import_export = symbols.imports.iter().any(|import| {
-                import.local == local
-                    && (import.imported == current_symbol || import.imported == "*")
-            });
-            (direct_import_export
-                || value_alias_export(source, &symbols.imports, symbol, current_symbol))
-            .then_some(())
-        })
-        .is_some()
+#[derive(PartialEq)]
+enum Relay {
+    LocalFunction,
+    Ordinary,
+    TypeOnly,
+}
+
+// Follow the type side of a split specifier through later barrels without
+// claiming that the local function forwards the imported type.
+fn local_import_export(facts: &TsFactMap, file: &Path, symbol: &str, current_symbol: &str) -> Option<Relay> {
+    let facts = facts.get(file)?;
+    let symbols = facts.symbols.as_ref()?;
+    let mut candidates = symbols.exports.iter().filter(|export| {
+        !matches!(export.kind, ExportKind::ReExport { .. })
+            && export_name(&export.kind, &export.name) == symbol
+    });
+    let first = candidates.next()?;
+    let selected = if first.separate_from_type_import(symbols) {
+        let Some(ty) = candidates.find(|export| export.is_type_only) else {
+            return Some(Relay::LocalFunction);
+        };
+        ty
+    } else {
+        first
+    };
+    let local = selected.local.as_ref().unwrap_or(&selected.name);
+    let direct = symbols.imports.iter().any(|import| {
+        import.local == *local && (import.imported == current_symbol || import.imported == "*")
+    });
+    if direct && selected.is_type_only && symbols.functions_beside_type_imports.contains(local) {
+        return Some(Relay::TypeOnly);
+    }
+    (direct || value_alias_export(facts.source.as_ref()?, &symbols.imports, symbol, current_symbol))
+        .then_some(Relay::Ordinary)
 }
 
 pub(super) fn value_alias_export(

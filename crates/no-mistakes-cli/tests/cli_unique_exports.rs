@@ -211,3 +211,16 @@ fn check_skip_directories_reopened_file_does_not_break_unique_exports() {
         .iter()
         .any(|finding| finding["file"] == "web/gen/c.ts" && finding["rule"] == "complexity"));
 }
+
+#[test]
+fn split_exports_share_the_imported_type_origin() {
+    let root = fixture("unique-exports-split");
+    for config in [".no-mistakes.yml", "strict.yml"] {
+        let report = check_report(&root, config);
+        assert_eq!(
+            report["codebase"],
+            serde_json::json!([]),
+            "{config}: {report}"
+        );
+    }
+}

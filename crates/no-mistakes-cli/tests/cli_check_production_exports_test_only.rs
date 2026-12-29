@@ -467,3 +467,6 @@ fn separate_namespaces_report_the_test_only_function() {
         )],
     );
 }
+
+#[path = "cli_check_production_exports_test_only/split.rs"]
+mod split;

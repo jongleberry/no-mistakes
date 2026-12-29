@@ -87,7 +87,13 @@ pub(super) fn collect_file_exports<R: ImportResolverFacade>(
                 );
                 let resolved_origin = target_path.as_ref().and_then(|target| {
                     find_target_export_origin(
-                        target, imported, files, resolver, workspace, remapper, visiting,
+                        target,
+                        (imported, export.is_type_only),
+                        files,
+                        resolver,
+                        workspace,
+                        remapper,
+                        visiting,
                     )
                 });
                 let bucket = if export.is_type_only {

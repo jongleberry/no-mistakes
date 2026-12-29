@@ -100,6 +100,26 @@ pub struct FileSymbols {
     pub member_reads: Option<MemberReads>,
 }
 
+impl FileSymbols {
+    /// Split specifiers emit the local value immediately before the imported type.
+    pub fn is_split_type(&self, index: usize) -> bool {
+        let ty = &self.exports[index];
+        ty.is_type_only && index > 0 && {
+            let value = &self.exports[index - 1];
+            value.name == ty.name && value.line == ty.line && value.separate_from_type_import(self)
+        }
+    }
+
+    /// Name-based reports have one row per specifier, even when analysis
+    /// needs separate edges for its two namespaces.
+    pub fn listed_exports(&self) -> impl Iterator<Item = &Export> {
+        self.exports
+            .iter()
+            .enumerate()
+            .filter_map(|(index, export)| (!self.is_split_type(index)).then_some(export))
+    }
+}
+
 /// Extract top-level exports and named imports from TypeScript/TSX source.
 pub fn extract_symbols(source: &str, is_tsx: bool) -> Result<FileSymbols> {
     let sentinel = if is_tsx { "symbols.tsx" } else { "symbols.ts" };

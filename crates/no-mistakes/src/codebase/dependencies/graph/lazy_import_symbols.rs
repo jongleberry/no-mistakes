@@ -15,7 +15,7 @@ fn bfs_skipping_symbol_owner_files(
     max_depth: Option<usize>,
     allowed: Option<&HashSet<EdgeKind>>,
 ) -> Vec<NodeEntry> {
-    bfs_skipping_symbol_owner_files_excluding_files(starts, edges, max_depth, allowed, &HashSet::new())
+    bfs_skipping_symbol_owner_files_excluding_files(starts, edges, max_depth, allowed, &HashSet::new(), &BTreeSet::new())
 }
 
 fn bfs_skipping_symbol_owner_files_excluding_files(
@@ -24,6 +24,7 @@ fn bfs_skipping_symbol_owner_files_excluding_files(
     max_depth: Option<usize>,
     allowed: Option<&HashSet<EdgeKind>>,
     excluded: &HashSet<PathBuf>,
+    type_only: &BTreeSet<NodeId>,
 ) -> Vec<NodeEntry> {
     let mut visited: FxHashSet<(NodeId, Option<Arc<Path>>)> = fx_set();
     let mut queue: VecDeque<(NodeId, usize, Option<Arc<Path>>)> = VecDeque::new();
@@ -62,7 +63,11 @@ fn bfs_skipping_symbol_owner_files_excluding_files(
         }
 
         if let Some(neighbors) = edges.reverse_neighbors(&node) {
+            let types_only = type_only.contains(&node);
             for (neighbor, kind) in neighbors {
+                if types_only && !matches!(kind, EdgeKind::TypeImport | EdgeKind::WorkspaceTypeImport) {
+                    continue;
+                }
                 if let (
                     NodeId::Symbol {
                         file: owner,

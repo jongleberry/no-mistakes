@@ -740,6 +740,13 @@ In detailed Go, Python, Java and PHP plans, check `unaccounted-change` warnings
 for inputs that may need a wider run. For example, run the suite if a JUnit
 classpath resource or a file read by PHPUnit appears in these warnings.
 
+For `tests plan java`, a `junit-extension-autodetection` warning names the
+service descriptor for an extension whose class or direct import changed.
+Run the suites that load that descriptor. The planner checks configured Java
+roots for `junit.jupiter.extensions.autodetection.enabled=true` in
+`junit-platform.properties`, literal Gradle `systemProperty` calls and Maven
+`systemPropertyVariables`. It cannot evaluate dynamic build logic.
+
 In TypeScript and JavaScript, literal runtime filesystem resources (`fs` reads/directories and supported
 static glob calls) are part of ordinary test impact, also when the read is
 inside a `test()` or hook callback. A plan JSON reason with

@@ -1,6 +1,7 @@
 use super::{
     changes, global_config, warning_key, HashSet, Path, PlanArgs, Result, TestPlan, WarningKey,
 };
+mod junit;
 pub(super) fn generate_framework_plan(
     args: &PlanArgs,
     prepared: &crate::tests::prepared_plan::PreparedTestPlanRequest,
@@ -102,7 +103,7 @@ pub(super) fn generate_framework_plan(
                     })
             })
     });
-    let discovered_tests = crate::perf_trace::trace("tests_plan.discovery", || {
+    let tests = crate::perf_trace::trace("tests_plan.discovery", || {
         crate::tests::configured_plan::discover_framework_tests_from_prepared(
             args, framework, prepared,
         )
@@ -126,11 +127,18 @@ pub(super) fn generate_framework_plan(
             },
             workspace_map: &prepared.workspace_map,
             forced_fallback,
-            discovered_tests: &discovered_tests,
+            discovered_tests: &tests,
             prepared,
             timing,
         },
         cargo_view,
+    )?;
+    junit::warn(
+        prepared,
+        framework,
+        &changed_files,
+        &tests,
+        &mut plan.warnings,
     )?;
     if let Some(facts) = prepared
         .dotnet_facts()
@@ -186,13 +194,7 @@ pub(super) fn generate_framework_plan(
         }
     });
     if let Some(input) = prepared.changes_input().filter(|input| input.has_work()) {
-        changes::apply(
-            prepared,
-            input,
-            Some(framework),
-            discovered_tests,
-            &mut plan,
-        );
+        changes::apply(prepared, input, Some(framework), tests, &mut plan);
     }
     Ok(plan)
 }

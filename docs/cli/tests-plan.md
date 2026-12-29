@@ -150,6 +150,12 @@ in a detailed Go, Python, Java or PHP plan gets an `unaccounted-change` warning 
 fallback for unaccounted changes is off. Symfony treats YAML as a source input
 with its own service diagnostics. Compact plans omit this warning.
 
+JUnit Jupiter can run an extension before a test that never imports it.
+When automatic discovery is enabled, a change to a registered extension or a file
+it imports produces a warning naming the service descriptor. The Java plan
+keeps the tests it can trace because the descriptor alone cannot establish
+which test runtimes load the extension.
+
 A Go command names the folder of its module, or the package's path from the root
 when a `go.work` there lists the module. It then runs from the root as printed,
 and two modules with the same package path keep a command each. The exception is

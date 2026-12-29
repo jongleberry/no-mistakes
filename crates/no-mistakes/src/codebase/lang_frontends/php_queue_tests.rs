@@ -137,3 +137,34 @@ fn laravel_self_dispatch_connects_both_queue_edges() {
     assert_eq!(enqueue.to, worker.from);
     assert_eq!(worker.to, enqueue.from);
 }
+
+#[test]
+fn laravel_dispatch_syntax_tree_matching() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/server-queues-lang/laravel-dispatch-syntax");
+    let report = crate::queue::analyze_project(&root, None, &[]).unwrap();
+    assert_eq!(
+        report
+            .producers
+            .iter()
+            .map(|site| site.raw_job.as_deref())
+            .collect::<Vec<_>>(),
+        [Some("Demo.Jobs.SpacedJob"), Some("Demo.Jobs.UpperJob")]
+    );
+    assert_eq!(report.workers.len(), 1);
+    assert!(report.edges.is_empty());
+    let mut findings: Vec<_> = report
+        .check
+        .iter()
+        .map(|f| (f.kind.as_str(), f.job.as_deref()))
+        .collect();
+    findings.sort();
+    assert_eq!(
+        findings,
+        [
+            ("unmatched-producer", Some("Demo.Jobs.SpacedJob")),
+            ("unmatched-producer", Some("Demo.Jobs.UpperJob")),
+            ("unmatched-worker", Some("Demo.Jobs.QuotedJob")),
+        ]
+    );
+}

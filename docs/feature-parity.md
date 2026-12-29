@@ -1405,8 +1405,14 @@ route fact per remaining standard action and omit excluded actions.
 names, nested routes using `->shallow()`, and `__DIR__` concatenation stay
 non-edges. A call that sets both
 `only` and `except`, or names an action outside that call's set, stays a
-non-edge. Missing `tests.php.framework` still enables neither Laravel nor
-Symfony extractors.
+non-edge. In Laravel concrete named classes, `self::dispatch()` and
+`static::dispatch()` resolve to the enclosing class. Late-bound or dynamic
+dispatch calls whose target cannot be resolved statically — `self::dispatch()`
+and `static::dispatch()` in abstract classes, traits, anonymous classes, or
+enums, as well as `parent::dispatch()`, `$job::dispatch()`, and expression
+targets such as `jobFor()::dispatch()` — are silent non-edges (no producer,
+edge, or diagnostic is emitted). Missing `tests.php.framework` still enables
+neither Laravel nor Symfony extractors.
 
 Symfony can register a service without importing its class in PHP. To include
 those dependencies in the graph, each configured app contributes its

@@ -4,6 +4,16 @@ namespace Demo\Base {
     {
         public function schedule()
         {
+            self::dispatch();
+            static::dispatch();
+        }
+    }
+
+    trait SharedDispatch
+    {
+        public function replay()
+        {
+            self::dispatch();
             static::dispatch();
         }
     }
@@ -25,8 +35,19 @@ namespace Demo\Jobs {
         public function finish()
         {
             static::dispatch();
-            $helper = new class {
-                public function run() { self::dispatch(); }
+        }
+    }
+
+    class Wrapper
+    {
+        public function makeHelper()
+        {
+            return new class {
+                public function run()
+                {
+                    self::dispatch();
+                    static::dispatch();
+                }
             };
         }
     }

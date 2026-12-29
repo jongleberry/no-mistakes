@@ -1,5 +1,7 @@
 use super::super::ancestors;
-use super::{children, class_spelling, qualified, resolve_class, spelling, text, Node, SubjectSymbols};
+use super::{
+    children, class_spelling, qualified, resolve_class, spelling, text, Node, SubjectSymbols,
+};
 use std::collections::BTreeMap;
 
 pub(super) fn record(
@@ -73,11 +75,11 @@ pub(super) fn dispatch(
                         | "enum_declaration"
                 )
             })?;
-            // Only a named class supplies a job identity. A concrete class can
-            // dispatch itself, but don't guess which subclass inherits the call.
+            // Only a concrete named class supplies a job identity. Both `self::` and
+            // `static::` forward late static binding into `Dispatchable::dispatch()`,
+            // so skip abstract classes and non-class owners rather than guessing a subclass.
             if owner.kind() != "class_declaration"
-                || (raw.eq_ignore_ascii_case("static")
-                    && children(owner).any(|child| child.kind() == "abstract_modifier"))
+                || children(owner).any(|child| child.kind() == "abstract_modifier")
             {
                 return None;
             }

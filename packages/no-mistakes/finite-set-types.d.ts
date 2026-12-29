@@ -13,10 +13,12 @@ export interface TypeScriptLiteralSet {
   kind: TypeScriptLiteralSetKind;
   file: string;
   target: string;
-  /** Required field path for ts-literal-union, e.g. tickets.[].state. */
+  /** Field path for ts-literal-union, e.g. tickets.[].state. */
   property?: string;
   /** Ignore only null in the selected field's string literal union. */
   ignoreNull?: boolean;
+  /** Allow optional fields and skip undefined on a ts-literal-union property path. */
+  ignoreUndefined?: boolean;
   /** Select one union branch by its required string literal tag. */
   variant?: TypeScriptLiteralVariant;
   excludeValues?: string[];

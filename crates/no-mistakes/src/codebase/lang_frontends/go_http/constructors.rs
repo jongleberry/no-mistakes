@@ -11,20 +11,35 @@ pub(super) fn is_router(func: Node<'_>, source: &str) -> bool {
     ) {
         return false;
     }
-    let mut root = func;
+    matches_import(root(func), source, |node, path| {
+        constructor_matches(node, source, path, pkg, method)
+    })
+}
+
+pub(super) fn imports_chi(expr: Node<'_>, source: &str) -> bool {
+    matches_import(root(expr), source, |_, path| {
+        matches!(path, "github.com/go-chi/chi" | "github.com/go-chi/chi/v5")
+    })
+}
+
+fn root(mut root: Node<'_>) -> Node<'_> {
     while let Some(parent) = root.parent() {
         root = parent;
     }
-    matches_import(root, source, pkg, method)
+    root
 }
 
-fn matches_import(node: Node<'_>, source: &str, pkg: &str, method: &str) -> bool {
+fn matches_import(
+    node: Node<'_>,
+    source: &str,
+    accept: impl Fn(Node<'_>, &str) -> bool + Copy,
+) -> bool {
     if node.kind() != "import_spec" {
         return node.named_children(&mut node.walk()).any(|child| {
             matches!(
                 child.kind(),
                 "import_declaration" | "import_spec_list" | "import_spec"
-            ) && matches_import(child, source, pkg, method)
+            ) && matches_import(child, source, accept)
         });
     }
     let Some(path) = node
@@ -33,8 +48,12 @@ fn matches_import(node: Node<'_>, source: &str, pkg: &str, method: &str) -> bool
     else {
         return false;
     };
+    accept(node, &path)
+}
+
+fn constructor_matches(node: Node<'_>, source: &str, path: &str, pkg: &str, method: &str) -> bool {
     // Each pair identifies a constructor returning the framework's router type.
-    let default = match (path.as_str(), method) {
+    let default = match (path, method) {
         ("net/http", "NewServeMux") => "http",
         ("github.com/go-chi/chi" | "github.com/go-chi/chi/v5", "NewRouter" | "NewMux") => "chi",
         ("github.com/gorilla/mux", "NewRouter") => "mux",

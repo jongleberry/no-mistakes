@@ -91,16 +91,6 @@ pub(super) fn is_router_type(raw: &str) -> bool {
     )
 }
 
-pub(super) fn is_router_constructor(expr: Node<'_>, source: &str) -> bool {
-    if expr.kind() != "call_expression" {
-        return false;
-    }
-    let Some(func) = expr.child_by_field_name("function") else {
-        return false;
-    };
-    super::constructors::is_router(func, source)
-}
-
 pub(super) fn seed_params(func: Node<'_>, source: &str) -> HashMap<String, RouterState> {
     let mut env = HashMap::new();
     let Some(params) = func.child_by_field_name("parameters") else {
@@ -151,17 +141,25 @@ pub(super) fn eval_receiver(
             })
         }
         "call_expression" => {
-            if is_router_constructor(expr, source) {
-                return RouterState::Prefix(String::new());
-            }
             let Some(func) = expr.child_by_field_name("function") else {
                 return RouterState::NotRouter;
             };
+            if super::constructors::is_router(func, source) {
+                return RouterState::Prefix(String::new());
+            }
             if func.kind() == "selector_expression" {
                 let field = func
                     .child_by_field_name("field")
                     .and_then(|n| source.get(n.byte_range()))
                     .unwrap_or("");
+                if field == "With" && super::constructors::imports_chi(expr, source) {
+                    // Middleware keeps the registered router, never a guessed receiver name.
+                    return func
+                        .child_by_field_name("operand")
+                        .and_then(|recv| env.get(&source[recv.byte_range()]))
+                        .cloned()
+                        .unwrap_or(RouterState::NotRouter);
+                }
                 if field == "Group" {
                     let Some(recv) = func.child_by_field_name("operand") else {
                         return RouterState::Tainted;

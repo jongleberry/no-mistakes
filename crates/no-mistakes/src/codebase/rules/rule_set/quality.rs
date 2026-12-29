@@ -9,8 +9,10 @@ use std::path::{Path, PathBuf};
 
 mod path_layout;
 mod rust_manifest;
+mod swift;
 pub use path_layout::PathLayoutQualityRules;
 pub use rust_manifest::*;
+pub use swift::*;
 
 pub type PreparedMarkdownFacts = Box<dyn Any + Send + Sync>;
 
@@ -66,4 +68,5 @@ pub struct QualityRules {
     pub run_markdown_structure_budget: MarkdownFactsSourcesRule,
     pub path_layout: &'static PathLayoutQualityRules,
     pub rust_manifest: &'static RustManifestQualityRules,
+    pub swift: &'static SwiftQualityRules,
 }

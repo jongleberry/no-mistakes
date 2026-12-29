@@ -23,13 +23,15 @@ pub mod graph_source_prerequisites;
 #[doc(hidden)]
 pub mod host;
 mod ids;
-mod lexical_mask;
+#[doc(hidden)]
+pub mod lexical_mask;
 #[doc(hidden)]
 pub mod runtime_aliases;
 pub(crate) use lexical_mask::{csharp_code_mask, swift_code_mask, swift_declaration_mask};
 pub mod entry_messages;
 mod manifest_analysis;
-mod masked_source;
+#[doc(hidden)]
+pub mod masked_source;
 mod native_sql_advice;
 pub mod path_filter;
 mod playwright_project_catalog;

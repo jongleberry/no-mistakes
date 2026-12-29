@@ -43,7 +43,7 @@ pub(crate) fn find_label_colon(source: &str, label: &str) -> Option<usize> {
     None
 }
 
-pub(crate) fn find_matching_delimiter(
+pub fn find_matching_delimiter(
     source: &str,
     open_index: usize,
     open_char: char,
@@ -66,7 +66,7 @@ pub(crate) fn find_matching_delimiter(
     None
 }
 
-pub(crate) fn read_quoted_string(source: &str, quote_index: usize) -> Option<(String, usize)> {
+pub fn read_quoted_string(source: &str, quote_index: usize) -> Option<(String, usize)> {
     let mut value = String::new();
     let mut escaped = false;
     for (offset, ch) in source[quote_index + 1..].char_indices() {
@@ -85,21 +85,21 @@ pub(crate) fn read_quoted_string(source: &str, quote_index: usize) -> Option<(St
     None
 }
 
-pub(crate) struct Scanner<'a> {
+pub struct Scanner<'a> {
     source: &'a str,
     index: usize,
 }
 
 impl<'a> Scanner<'a> {
-    pub(crate) fn new(source: &'a str) -> Self {
+    pub fn new(source: &'a str) -> Self {
         Self { source, index: 0 }
     }
 
-    pub(crate) fn skip_to(&mut self, index: usize) {
+    pub fn skip_to(&mut self, index: usize) {
         self.index = index;
     }
 
-    pub(crate) fn next_code_index(&mut self) -> Option<usize> {
+    pub fn next_code_index(&mut self) -> Option<usize> {
         while self.index < self.source.len() {
             let index = self.index;
             let ch = self.source[index..].chars().next()?;

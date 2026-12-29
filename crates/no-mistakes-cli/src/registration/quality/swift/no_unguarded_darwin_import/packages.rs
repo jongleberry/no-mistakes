@@ -1,8 +1,8 @@
-use crate::codebase::swift::{
+use no_mistakes_core::codebase::swift::{
     is_swift_manifest_file, is_versioned_swift_manifest, select_primary_manifest,
     SwiftToolchainVersion,
 };
-use crate::codebase::ts_source::SourceStore;
+use no_mistakes_core::codebase::ts_source::SourceStore;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -14,13 +14,13 @@ mod targets;
 use platforms::{parse_platforms, Platforms};
 use targets::{parse_targets, ParsedTarget};
 
-pub(super) enum FileScope {
+pub(crate) enum FileScope {
     Skip,
     PortableTest,
     Uncertain(&'static str),
 }
 
-pub(super) struct PackageIndex {
+pub(crate) struct PackageIndex {
     packages: Vec<PackageInfo>,
 }
 
@@ -60,7 +60,7 @@ impl PackageIndex {
         }))
     }
 
-    pub(super) fn from_resolved(
+    pub(crate) fn from_resolved(
         manifests: impl IntoIterator<Item = (PathBuf, Result<Arc<str>, &'static str>)>,
     ) -> Self {
         let mut packages: Vec<_> = manifests
@@ -77,7 +77,7 @@ impl PackageIndex {
         Self { packages }
     }
 
-    pub(super) fn classify(&self, path: &Path) -> FileScope {
+    pub(crate) fn classify(&self, path: &Path) -> FileScope {
         if is_swift_manifest_file(path) {
             return FileScope::Skip;
         }

@@ -1637,6 +1637,7 @@ dependencies = [
  "tempfile",
  "toml",
  "tree-sitter",
+ "tree-sitter-swift",
  "url",
  "wait-timeout",
 ]

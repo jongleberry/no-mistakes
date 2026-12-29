@@ -35,20 +35,11 @@ fn run_filesystem_rules_returns_empty_when_not_configured() {
 
 #[test]
 fn run_filesystem_rules_execute_enabled_rules() {
-    for (fixture_path, rule) in [
-        (
-            "rules/csharp-max-lines-per-file/fail",
-            CSHARP_MAX_LINES_PER_FILE,
-        ),
-        (
-            "rules/swift-max-lines-per-file/fail",
-            SWIFT_MAX_LINES_PER_FILE,
-        ),
-    ] {
-        let root = fixture(fixture_path);
-        let findings = run_filesystem_rules(&root, Some(&root.join(".no-mistakes.yml"))).unwrap();
-        assert!(findings.iter().any(|finding| finding.rule == rule));
-    }
+    let root = fixture("rules/csharp-max-lines-per-file/fail");
+    let findings = run_filesystem_rules(&root, Some(&root.join(".no-mistakes.yml"))).unwrap();
+    assert!(findings
+        .iter()
+        .any(|finding| finding.rule == CSHARP_MAX_LINES_PER_FILE));
 }
 
 #[test]

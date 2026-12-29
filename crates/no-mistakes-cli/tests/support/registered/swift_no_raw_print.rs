@@ -1,28 +1,52 @@
-use super::*;
-use crate::codebase::analysis_session::AnalysisSession;
-use crate::config::v2::{
+use crate::registration::quality::swift::no_raw_print::{
+    diagnostics_prepared, DEFAULT_MESSAGE, RULE_ID,
+};
+use crate::{codebase, config, test_support};
+use codebase::analysis_session::AnalysisSession;
+use codebase::rules::source_store_for_files;
+use config::v2::{
     schema::{RuleDef, RuleScope},
     NoMistakesConfig,
 };
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 
+fn check_with_files(
+    root: &Path,
+    config: &NoMistakesConfig,
+    files: &[PathBuf],
+) -> anyhow::Result<Vec<RuleFinding>> {
+    let sources = source_store_for_files(files);
+    diagnostics_prepared(root, config, files, &sources, None, false).map(|out| out.findings)
+}
+
+fn check_with_files_sources_and_deferred_suppression(
+    root: &Path,
+    config: &NoMistakesConfig,
+    files: &[PathBuf],
+    sources: &codebase::ts_source::SourceStore,
+    defer_suppression: bool,
+) -> anyhow::Result<Vec<RuleFinding>> {
+    diagnostics_prepared(root, config, files, sources, None, defer_suppression)
+        .map(|out| out.findings)
+}
+
 fn fixture(name: &str) -> PathBuf {
-    crate::codebase::ts_resolver::normalize_path(
+    codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../test-cases/rules/swift-viewmodel-main-actor/fixture")
+            .join("../../test-cases/rules/swift-no-raw-print/fixture")
             .join(name),
     )
 }
 
 fn lexical_fixture() -> PathBuf {
-    crate::codebase::ts_resolver::normalize_path(
+    codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../fixtures/rules/swift-csharp-lexical-masking"),
     )
 }
 
-fn config(yaml: &str) -> NoMistakesConfig {
+fn rule_config(yaml: &str) -> NoMistakesConfig {
     NoMistakesConfig {
         rules: vec![RuleDef {
             rule: RULE_ID.to_string(),
@@ -35,22 +59,28 @@ fn config(yaml: &str) -> NoMistakesConfig {
 }
 
 fn run(root: &Path, yaml: &str) -> Vec<RuleFinding> {
-    let files = crate::codebase::ts_source::discover_files(root, &[]);
-    check_with_files(root, &config(yaml), &files).unwrap()
+    let files = codebase::ts_source::discover_files(root, &[]);
+    check_with_files(root, &rule_config(yaml), &files).unwrap()
 }
 
 fn run_deferred(root: &Path, yaml: &str, defer: bool) -> Vec<RuleFinding> {
-    let files = crate::codebase::ts_source::discover_files(root, &[]);
-    let sources = super::super::source_store_for_files(&files);
-    check_with_files_sources_and_deferred_suppression(root, &config(yaml), &files, &sources, defer)
-        .unwrap()
+    let files = codebase::ts_source::discover_files(root, &[]);
+    let sources = source_store_for_files(&files);
+    check_with_files_sources_and_deferred_suppression(
+        root,
+        &rule_config(yaml),
+        &files,
+        &sources,
+        defer,
+    )
+    .unwrap()
 }
 
 #[test]
 fn allow_globs_skip_files() {
-    assert!(run(&fixture("fail"), "allow: [\"BrokenViewModel.swift\"]")
+    assert!(run(&fixture("fail"), "allow: [\"Qualified.swift\"]")
         .iter()
-        .all(|f| f.file != "BrokenViewModel.swift"));
+        .all(|f| f.file != "Qualified.swift"));
 }
 
 #[test]
@@ -64,7 +94,8 @@ fn ignore_non_swift_and_comments() {
 
 #[test]
 fn disable_comment_and_custom_message() {
-    assert!(run(&fixture("disabled"), "{}").is_empty());
+    let findings = run(&fixture("disabled"), "{}");
+    assert!(findings.is_empty(), "{findings:?}");
     let findings = run(&fixture("fail"), "message: extra");
     assert!(
         findings
@@ -72,10 +103,7 @@ fn disable_comment_and_custom_message() {
             .any(|f| f.message == format!("{DEFAULT_MESSAGE} extra")),
         "{findings:?}"
     );
-    let empty = run(
-        &fixture("fail"),
-        "message: \"\"\nsuffix: \"\"\nattribute: \"\"",
-    );
+    let empty = run(&fixture("fail"), "message: \"\"");
     assert!(
         empty.iter().all(|f| f.message == DEFAULT_MESSAGE),
         "{empty:?}"
@@ -86,77 +114,65 @@ fn disable_comment_and_custom_message() {
 fn deferred_suppression_keeps_disabled_file() {
     let findings = run_deferred(&fixture("disabled"), "{}", true);
     assert!(
-        findings
-            .iter()
-            .any(|f| f.file.ends_with("DisabledViewModel.swift")),
+        findings.iter().any(|f| f.file.ends_with("Logging.swift")),
         "{findings:?}"
     );
 }
 
 #[test]
-fn custom_suffix_and_attribute() {
-    let findings = run(&fixture("custom"), "suffix: Presenter\nattribute: UIActor");
-    assert_eq!(findings.len(), 1, "{findings:?}");
-    assert_eq!(findings[0].file, "Presenters.swift");
-    assert_eq!(findings[0].line, 6);
-}
-
-#[test]
 fn invalid_allow_glob_errors() {
     let root = fixture("fail");
-    let files = crate::codebase::ts_source::discover_files(&root, &[]);
-    let error = check_with_files(&root, &config("allow: [\"[\"]"), &files).unwrap_err();
+    let files = codebase::ts_source::discover_files(&root, &[]);
+    let error = check_with_files(&root, &rule_config("allow: [\"[\"]"), &files).unwrap_err();
     assert!(
-        error
-            .to_string()
-            .contains("swift-viewmodel-main-actor allow"),
+        error.to_string().contains("swift-no-raw-print allow"),
         "{error:#}"
     );
 }
 
 #[test]
 fn unreadable_selected_source_follows_policy_and_records_gap() {
-    let root = crate::test_support::rule_fixture_root("unreadable-selected-files");
-    let missing = root.join("Sources/MissingViewModel.swift");
-    let allowed = root.join("Sources/AllowedViewModel.swift");
-    let latin1 = root.join("Sources/Latin1ViewModel.swift");
+    let root = test_support::rule_fixture_root("unreadable-selected-files");
+    let missing = root.join("Sources/PrintMissing.swift");
+    let allowed = root.join("Sources/PrintAllowed.swift");
+    let latin1 = root.join("Sources/PrintLatin1.swift");
     let unselected = root.join("notes/unselected.txt");
     let files = vec![missing.clone(), allowed, latin1, unselected];
-    let sources = super::super::source_store_for_files(&files);
+    let sources = source_store_for_files(&files);
     let run_policy = |yaml: &str| {
-        let mut config = config(yaml);
-        config.report_unused_allow_entries = crate::config::v2::DisableDirectivePolicy::Ignore;
-        config.rules[0].include = vec!["Sources/*ViewModel*.swift".into()];
+        let mut config = rule_config(yaml);
+        config.report_unused_allow_entries = config::v2::DisableDirectivePolicy::Ignore;
+        config.rules[0].include = vec!["Sources/Print*.swift".into()];
         let session = AnalysisSession::disabled();
         let out =
             diagnostics_prepared(&root, &config, &files, &sources, Some(&session), false).unwrap();
         (out, session.check_file_analysis_gaps())
     };
-    let (report, report_gaps) = run_policy("allow: [Sources/AllowedViewModel.swift]");
+    let (report, report_gaps) = run_policy("allow: [Sources/PrintAllowed.swift]");
     assert_eq!(report.findings.len(), 1, "{:?}", report.findings);
-    assert_eq!(report.findings[0].file, "Sources/MissingViewModel.swift");
+    assert_eq!(report.findings[0].file, "Sources/PrintMissing.swift");
     assert_eq!(report.findings[0].target.as_deref(), Some("unanalyzable"));
     assert!(report.findings[0].message.contains("cannot read source"));
     assert!(report.advisories.is_empty());
     assert_eq!(report_gaps, vec![(RULE_ID.to_string(), missing.clone())]);
 
     let (advise, advise_gaps) =
-        run_policy("unanalyzable: advise\nallow: [Sources/AllowedViewModel.swift]");
+        run_policy("unanalyzable: advise\nallow: [Sources/PrintAllowed.swift]");
     assert!(advise.findings.is_empty());
     assert_eq!(advise.advisories, report.findings);
     assert_eq!(advise_gaps, vec![(RULE_ID.to_string(), missing.clone())]);
 
     let (ignore, ignore_gaps) =
-        run_policy("unanalyzable: ignore\nallow: [Sources/AllowedViewModel.swift]");
+        run_policy("unanalyzable: ignore\nallow: [Sources/PrintAllowed.swift]");
     assert!(ignore.findings.is_empty() && ignore.advisories.is_empty());
     assert_eq!(ignore_gaps, vec![(RULE_ID.to_string(), missing)]);
 
-    let allowed_missing = [root.join("Sources/MissingViewModel.swift")];
-    let allowed_sources = super::super::source_store_for_files(&allowed_missing);
+    let allowed_missing = [root.join("Sources/PrintMissing.swift")];
+    let allowed_sources = source_store_for_files(&allowed_missing);
     let session = AnalysisSession::disabled();
     let out = diagnostics_prepared(
         &root,
-        &config("allow: [Sources/MissingViewModel.swift]"),
+        &rule_config("allow: [Sources/PrintMissing.swift]"),
         &allowed_missing,
         &allowed_sources,
         Some(&session),
@@ -167,11 +183,11 @@ fn unreadable_selected_source_follows_policy_and_records_gap() {
     assert!(session.check_file_analysis_gaps().is_empty());
 
     let unselected_only = [root.join("notes/unselected.txt")];
-    let unselected_sources = super::super::source_store_for_files(&unselected_only);
+    let unselected_sources = source_store_for_files(&unselected_only);
     let session = AnalysisSession::disabled();
     let out = diagnostics_prepared(
         &root,
-        &config("{}"),
+        &rule_config("{}"),
         &unselected_only,
         &unselected_sources,
         Some(&session),
@@ -184,14 +200,20 @@ fn unreadable_selected_source_follows_policy_and_records_gap() {
 }
 
 #[test]
-fn masks_comments_and_strings_and_uses_the_original_source_for_suppression() {
+fn masks_comments_and_strings_but_scans_interpolation_at_original_lines() {
     let findings = run(&lexical_fixture(), "{}");
+    // Literal examples are invisible, but the interpolation on line 12 executes.
     assert_eq!(
         findings
             .iter()
             .map(|finding| (finding.file.as_str(), finding.line))
             .collect::<Vec<_>>(),
-        vec![("SwiftViewModel.swift", 13), ("SwiftViewModel.swift", 16)],
+        vec![
+            ("SwiftPrint.swift", 11),
+            ("SwiftPrint.swift", 12),
+            ("SwiftPrint.swift", 17),
+            ("SwiftPrint.swift", 20)
+        ],
         "{findings:#?}"
     );
 }
@@ -214,10 +236,10 @@ fn allow_audit_is_silent_when_glob_scope_is_partial() {
     let root = fixture("allow-audit");
     let files = vec![root.join("clean.swift")];
     let inventory = vec![root.join("clean.swift"), root.join("dirty.swift")];
-    let sources = super::super::source_store_for_files(&inventory);
+    let sources = source_store_for_files(&inventory);
     let findings = check_with_files_sources_and_deferred_suppression(
         &root,
-        &config("allow: ['*.swift']"),
+        &rule_config("allow: ['*.swift']"),
         &files,
         &sources,
         false,
@@ -242,14 +264,14 @@ fn allow_audit_counts_findings_before_inline_suppression() {
 }
 
 #[test]
-fn invalid_utf8_still_reports_view_model() {
+fn invalid_utf8_still_reports_print() {
     let findings = run(&fixture("invalid-utf8"), "{}");
     assert_eq!(
         findings
             .iter()
             .map(|finding| (finding.file.as_str(), finding.line))
             .collect::<Vec<_>>(),
-        vec![("ProfileViewModel.swift", 2)],
+        vec![("FeedView.swift", 2)],
         "{findings:#?}"
     );
 }
@@ -258,10 +280,10 @@ fn invalid_utf8_still_reports_view_model() {
 fn allow_audit_is_silent_for_failed_reads() {
     let root = fixture("allow-audit");
     let files = vec![root.join("missing.swift")];
-    let sources = super::super::source_store_for_files(&files);
+    let sources = source_store_for_files(&files);
     let findings = check_with_files_sources_and_deferred_suppression(
         &root,
-        &config("allow: ['missing.swift']"),
+        &rule_config("allow: ['missing.swift']"),
         &files,
         &sources,
         false,

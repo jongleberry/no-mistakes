@@ -1,6 +1,6 @@
 use super::imports::{valid_module_name, Proof};
 
-pub(super) fn parse_condition(tail: &str) -> Proof<'_> {
+pub(crate) fn parse_condition(tail: &str) -> Proof<'_> {
     let text = extract_condition(tail);
     let mut parser = Parser { text, pos: 0 };
     match parser.parse_or() {

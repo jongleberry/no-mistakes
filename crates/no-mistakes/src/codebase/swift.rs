@@ -1,18 +1,21 @@
 pub(crate) mod exports;
-pub(crate) mod imports;
+#[doc(hidden)]
+pub mod imports;
 mod manifest;
 mod manifest_files;
 mod package_loader;
 mod resolved;
-pub(crate) mod scanner;
+#[doc(hidden)]
+pub mod scanner;
 mod source;
 mod target_membership;
 mod types;
 pub(crate) mod xcode;
-pub(crate) use manifest_files::{
+pub(crate) use manifest_files::visible_package_manifests;
+#[doc(hidden)]
+pub use manifest_files::{
     is_swift_manifest_file, is_swift_manifest_name, is_versioned_swift_manifest,
-    select_primary_manifest, select_primary_manifest_on_disk, visible_package_manifests,
-    SwiftToolchainVersion,
+    select_primary_manifest, select_primary_manifest_on_disk, SwiftToolchainVersion,
 };
 use target_membership::{collect_swift_source_files, index_parsed_swift_files, target_index};
 pub(crate) use types::{

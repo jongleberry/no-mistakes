@@ -1,8 +1,8 @@
 use super::conditions::parse_condition;
-use crate::codebase::swift::imports::{
+use no_mistakes_core::codebase::swift::imports::{
     valid_swift_module_name, visit_swift_import_events, SwiftImportEvent,
 };
-pub(super) use no_mistakes_rules_quality::swift_no_unguarded_darwin_import::Proof;
+pub(crate) use no_mistakes_rules_quality::swift_no_unguarded_darwin_import::Proof;
 
 pub(super) fn valid_module_name(name: &str) -> bool {
     valid_swift_module_name(name)

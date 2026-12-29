@@ -1,5 +1,5 @@
 use super::manifest;
-use crate::codebase::ts_resolver::normalize_path;
+use no_mistakes_core::codebase::ts_resolver::normalize_path;
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
@@ -141,7 +141,9 @@ fn parse_optional_paths(args: &str, label: &str, root: &Path) -> Option<Option<V
             Some(
                 items
                     .into_iter()
-                    .map(|item| normalize_path(&crate::config::resolve(root, Path::new(&item))))
+                    .map(|item| {
+                        normalize_path(&no_mistakes_core::config::resolve(root, Path::new(&item)))
+                    })
                     .collect(),
             )
         }),

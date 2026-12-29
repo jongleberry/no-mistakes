@@ -1,8 +1,9 @@
 use super::super::super::transaction_flow::Snapshot as TransactionSnapshot;
 use super::super::conditions;
 use super::{abrupt, paths, select, truthiness, ScopeVisitor};
-use oxc_ast::ast::IfStatement;
+use oxc_ast::ast::{Expression, IfStatement, Statement};
 use oxc_ast_visit::Visit;
+use oxc_span::{GetSpan, Span};
 
 pub(in crate::embedded::walk) fn if_statement<'a>(
     visitor: &mut ScopeVisitor<'a>,
@@ -37,6 +38,8 @@ fn visit_if<'a, const TRACK: bool>(visitor: &mut ScopeVisitor<'a>, statement: &I
     });
     visitor.restore_variants(&paths::restrict(&original, &yes));
     visitor.variant_paths = yes;
+    let outer_write = visitor.optional_write;
+    visitor.optional_write = optional_write(statement, taken);
     visitor.push_domain_guard(&yes_guard);
     visitor.with_domain_condition(tainted_test, |visitor| {
         visit_arm::<TRACK>(
@@ -46,6 +49,7 @@ fn visit_if<'a, const TRACK: bool>(visitor: &mut ScopeVisitor<'a>, statement: &I
         );
     });
     visitor.pop_domain_guard(&yes_guard);
+    visitor.optional_write = outer_write;
     let left = visitor.variant_snapshot();
     let transaction_left = transaction_before.as_ref().map(|before| {
         let left = TransactionSnapshot::capture(visitor);
@@ -149,4 +153,24 @@ fn visit_arm<'a, const TRACK: bool>(
     if TRACK {
         visitor.transaction_options.if_depth -= 1;
     }
+}
+
+/// Holder records are shared across arms. Only a lone optional assignment
+/// has exactly the incoming and replacement values at the join. A second
+/// write or an alternate can kill either value before the next read.
+fn optional_write(statement: &IfStatement<'_>, taken: Option<bool>) -> Option<Span> {
+    if statement.alternate.is_some() || taken.is_some() {
+        return None;
+    }
+    let arm = match &statement.consequent {
+        Statement::BlockStatement(block) if block.body.len() == 1 => &block.body[0],
+        arm => arm,
+    };
+    let Statement::ExpressionStatement(expr) = arm else {
+        return None;
+    };
+    let Expression::AssignmentExpression(write) = &expr.expression else {
+        return None;
+    };
+    Some(write.right.span())
 }

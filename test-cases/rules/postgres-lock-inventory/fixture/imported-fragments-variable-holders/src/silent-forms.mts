@@ -17,7 +17,7 @@ function here({ filter }: { filter: SQLStatement }) {
 // A fragment of another module that a namespace member names in a helper's
 // own template: the helper reads the lock, its plain twin stays clean.
 export async function namespaceMembers() {
-  await query(nsActiveRows()); // GAP
+  await query(nsActiveRows()); // LOCK
   await query(nsPlainRows());
 }
 
@@ -37,7 +37,7 @@ export async function sameFileForms(...args: { filter: SQLStatement }[]) {
 // The #9064 forms against the imported helper: a conditional object or a
 // spread argument at the call, and a fragment key beside a spread.
 export async function importedHelperForms(...args: { filter: SQLStatement }[]) {
-  await query(filtered(on ? { filter: ACTIVE_LOCKED } : { filter: SECOND_LOCKED })); // GAP
+  await query(filtered(on ? { filter: ACTIVE_LOCKED } : { filter: SECOND_LOCKED })); // LOCK
   await query(filtered(on ? { filter: PLAIN_TAIL } : { filter: PLAIN_TAIL }));
   await query(filtered(...args)); // GAP
   const options = { filter: PLAIN_TAIL };

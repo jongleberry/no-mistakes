@@ -164,6 +164,7 @@ impl Reader<'_> {
                         reader.cases.bodies.clear();
                     }
                 }
+                classes.lexed += usize::from(reader.tokens.get().is_some());
                 classes.output.push((owner.path.clone(), reader.cases));
             }
         }

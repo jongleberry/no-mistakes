@@ -79,9 +79,9 @@ pub(super) fn collect(
     index: &Index,
     path: &std::path::Path,
     collect_bodies: bool,
-) -> Vec<(PathBuf, Cases)> {
+) -> (Vec<(PathBuf, Cases)>, usize) {
     if imports::excluded(&module.body) == Some(true) {
-        return Vec::new();
+        return (Vec::new(), 0);
     }
     let mut reader = Reader::new(source, index, path, collect_bodies);
     // A module mark also applies to tests defined before the assignment.
@@ -111,8 +111,9 @@ pub(super) fn collect(
             _ => {}
         }
     }
+    let lexed = classes.lexed + usize::from(reader.tokens.get().is_some());
     classes.output.push((path.to_owned(), reader.cases));
-    classes.output
+    (classes.output, lexed)
 }
 
 impl Reader<'_> {
@@ -181,3 +182,6 @@ impl Reader<'_> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

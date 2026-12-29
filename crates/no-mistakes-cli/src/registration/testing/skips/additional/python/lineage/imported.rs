@@ -9,6 +9,7 @@ impl<'a> Classes<'a> {
             local: BTreeMap::new(),
             loaded: BTreeMap::new(),
             output: Vec::new(),
+            lexed: 0,
         };
         // Visit dependencies before subclasses without recursing on import chains.
         let mut seen = std::collections::BTreeSet::from([path]);

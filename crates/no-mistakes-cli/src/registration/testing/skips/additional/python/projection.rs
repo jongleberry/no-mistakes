@@ -14,7 +14,7 @@ impl Index {
             .modules
             .par_iter()
             .map(|(path, (source, module))| {
-                super::collect(module, source, &self, path, collect_bodies)
+                super::collect(module, source, &self, path, collect_bodies).0
             })
             .collect();
         let mut files = BTreeMap::<PathBuf, Cases>::new();

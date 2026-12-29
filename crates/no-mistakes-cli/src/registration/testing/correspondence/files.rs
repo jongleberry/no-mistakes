@@ -86,7 +86,13 @@ impl Application<'_> {
         {
             return true;
         }
-        if !used.contains(&None) {
+        if !used.contains(&None)
+            && !self
+                .graph
+                .ambiguous_export_files(file)
+                .iter()
+                .any(|path| expected.contains(&path.as_path()))
+        {
             return false;
         }
         findings.push(self.unanalyzable(

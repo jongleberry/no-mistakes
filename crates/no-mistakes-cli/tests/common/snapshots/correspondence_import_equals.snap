@@ -1,0 +1,92 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "alias": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "sarvo.test.mts",
+          "line": 1,
+          "message": "sarvo.test.mts: could not determine a unique source for a used export",
+          "rule": "test-correspondence",
+          "sourceLine": "import { Box } from './index.mts'",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-correspondence"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "member": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "orlin.test.mts",
+          "line": 1,
+          "message": "orlin.test.mts: could not determine a unique source for a used export",
+          "rule": "test-correspondence",
+          "sourceLine": "import { focal } from './index.mts'",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-correspondence"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "require": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "caldra.test.mts",
+          "line": 1,
+          "message": "caldra.test.mts: could not determine a unique source for a used export",
+          "rule": "test-correspondence",
+          "sourceLine": "import { caldra } from './index.mts'",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-correspondence"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

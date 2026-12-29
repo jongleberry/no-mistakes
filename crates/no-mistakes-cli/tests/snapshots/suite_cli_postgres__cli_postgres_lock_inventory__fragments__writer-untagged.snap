@@ -1,0 +1,47 @@
+---
+source: crates/no-mistakes-cli/tests/cli_postgres_lock_inventory_fragments.rs
+expression: "serde_json::to_string_pretty(&inventory).unwrap()"
+---
+{
+  "sites": [],
+  "counts": {},
+  "unanalyzed": [
+    {
+      "file": "src/inline.mts",
+      "line": 7,
+      "reason": "executor SQL could not be resolved",
+      "key": "16a6b27ae25e7e546579b783edfe1852#1"
+    },
+    {
+      "file": "src/inline.mts",
+      "line": 8,
+      "reason": "executor SQL could not be resolved",
+      "key": "90b778de458c455b493b35487906f6a5#1"
+    },
+    {
+      "file": "src/use.mts",
+      "line": 7,
+      "reason": "executor SQL could not be resolved",
+      "key": "28a5710f503b9a7317198535e2b44868#1"
+    },
+    {
+      "file": "src/use.mts",
+      "line": 22,
+      "reason": "executor SQL could not be resolved",
+      "key": "28a5710f503b9a7317198535e2b44868#2"
+    }
+  ],
+  "unanalyzedByReason": {
+    "executor SQL could not be resolved": 4
+  },
+  "unanalyzedByDirectory": {
+    "src": 4
+  },
+  "baselineFile": ".no-mistakes/postgres-locks.json",
+  "baselineUnanalyzed": false,
+  "added": [],
+  "removed": [],
+  "unanalyzedAdded": [],
+  "unanalyzedRemoved": [],
+  "baselineUpdated": false
+}

@@ -128,16 +128,91 @@ fn python_launchers_respect_bindings_and_warn_for_computed_modules() {
     assert_eq!(
         selected(&report),
         [
+            "test_bytecode.py",
+            "test_combined.py",
+            "test_hash.py",
+            "test_isolated.py",
+            "test_isolated_module.py",
             "test_literal.py",
             "test_popen.py",
             "test_run.py",
-            "test_script.py"
+            "test_script.py",
+            "test_separator.py",
+            "test_unbuffered.py",
+            "test_warning.py",
+            "test_xoption.py",
         ],
         "{report}"
     );
     let warnings = report["warnings"].as_array().unwrap();
-    assert_eq!(warnings.len(), 1, "{report}");
+    assert_eq!(warnings.len(), 2, "{report}");
     assert_eq!(warnings[0]["type"], "python-import-unresolved");
     assert_eq!(warnings[0]["file"], "test_dynamic.py");
     assert!(warnings[0]["message"].as_str().unwrap().contains("-m"));
+}
+
+#[test]
+fn python_launchers_follow_literal_cwd_and_warn_only_for_local_misses() {
+    let root = fixture("python-launch-forms");
+    let report = python_plan(&root, "service/shop/price.py");
+    assert_eq!(
+        selected(&report),
+        ["test_cwd.py", "test_cwd_script.py", "test_unit.py"],
+        "{report}"
+    );
+    let warnings = report["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 2, "{report}");
+    assert_eq!(warnings[1]["type"], "python-import-unresolved");
+    assert_eq!(warnings[1]["file"], "test_missing_root.py");
+    assert!(warnings[1]["message"]
+        .as_str()
+        .unwrap()
+        .contains("shop.price"));
+    let report = python_plan(&root, "service/shop/__init__.py");
+    assert_eq!(
+        selected(&report),
+        ["test_cwd.py", "test_unit.py"],
+        "{report}"
+    );
+}
+
+#[test]
+fn python_narrow_launch_resolves_repository_cwd() {
+    let report = python_plan(&fixture("python-narrow-launch"), "service/shop/price.py");
+    assert_eq!(
+        selected(&report),
+        ["service/test_cwd_script.py", "service/test_unit.py"],
+        "{report}"
+    );
+}
+
+#[test]
+fn python_narrow_launch_warns_for_local_misses() {
+    let report = python_plan(&fixture("python-narrow-launch"), "service/shop/price.py");
+    let warnings = report["warnings"].as_array().unwrap();
+    for (file, target, advice) in [
+        (
+            "service/test_module.py",
+            "jobs.total",
+            "Add `tools` to `tests.python.packages`",
+        ),
+        (
+            "service/test_script.py",
+            "jobs/total.py",
+            "Add `tools` to `tests.python.packages`",
+        ),
+        ("service/test_suffix.py", "shop/price.py", "cwd"),
+    ] {
+        assert!(
+            warnings.iter().any(|warning| {
+                let message = warning["message"].as_str().unwrap();
+                warning["type"] == "python-import-unresolved"
+                    && warning["file"] == file
+                    && message.contains(target)
+                    && message.contains(advice)
+            }),
+            "{report}"
+        );
+    }
+    assert_eq!(warnings.len(), 3);
 }

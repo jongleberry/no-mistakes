@@ -1,0 +1,11 @@
+on:
+  workflow_call:
+    inputs:
+      label: {type: string}
+      enabled: {type: boolean}
+      count: {type: number}
+jobs:
+  show:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo ok

@@ -1,0 +1,39 @@
+version: 2
+effort: max
+rules:
+  - rule: postgres-no-offset
+    scope: repository
+    options:
+      importSpecifier: db
+      include: ["*.js"]
+      executorNames: [query]
+  - rule: postgres-no-offset
+    scope: repository
+    options:
+      importSpecifier: db
+      include: ["*.ts"]
+      executorNames: [query]
+  - rule: postgres-no-offset
+    scope: repository
+    options:
+      importSpecifier: psycopg
+      include: ["*.py"]
+      executorNames: [execute]
+  - rule: postgres-no-offset
+    scope: repository
+    options:
+      importSpecifier: sqlx
+      include: ["*.rs"]
+      executorNames: [query]
+  - rule: postgres-no-offset
+    scope: repository
+    options:
+      importSpecifier: Npgsql
+      include: ["*.cs"]
+      executorNames: [ExecuteReader]
+  - rule: postgres-no-offset
+    scope: repository
+    options:
+      importSpecifier: PostgresNIO
+      include: ["*.swift"]
+      executorNames: [query]

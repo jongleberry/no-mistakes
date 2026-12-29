@@ -5,11 +5,12 @@ use crate::human_findings::without_location_prefix;
 use no_mistakes::codebase::rules::RuleFinding;
 use std::fmt::{self, Write};
 
-pub(super) fn print_heading(partial: bool) {
+pub(super) fn print_heading(partial: bool) -> std::io::Result<()> {
     diagnostic_line!("# no-mistakes check");
     if partial {
         diagnostic_line!("Partial check of named files only.");
     }
+    Ok(())
 }
 
 pub(super) struct MarkdownText<'a>(pub(super) &'a str);
@@ -79,8 +80,9 @@ fn format_rule(f: &RuleFinding) -> String {
     }
 }
 
-pub(super) fn print_rule(f: &RuleFinding) {
+pub(super) fn print_rule(f: &RuleFinding) -> std::io::Result<()> {
     diagnostic_line!("{}", format_rule(f));
+    Ok(())
 }
 
 fn format_baseline_location(site: &no_mistakes::check_ratchet::BaselineSite) -> String {
@@ -151,7 +153,9 @@ fn format_growth_baseline_line(entry: &no_mistakes::check_ratchet::BaselineGrowt
     )
 }
 
-pub(super) fn print_baseline(report: &no_mistakes::check_ratchet::BaselineReport) {
+pub(super) fn print_baseline(
+    report: &no_mistakes::check_ratchet::BaselineReport,
+) -> std::io::Result<()> {
     if report.baseline_updated {
         diagnostic_line!("Updated check baseline {}", SafeText(&report.baseline_file));
     }
@@ -164,6 +168,23 @@ pub(super) fn print_baseline(report: &no_mistakes::check_ratchet::BaselineReport
     for entry in &report.stale {
         diagnostic_line!("{}", format_stale_baseline_line(entry));
     }
+    Ok(())
+}
+
+pub(super) fn print_skipped(results: &crate::check_runner::CheckResults) -> std::io::Result<()> {
+    use std::io::Write as _;
+    if !results.skipped_rules.is_empty() {
+        writeln!(std::io::stdout(), "## skippedRules")?;
+        for entry in &results.skipped_rules {
+            writeln!(
+                std::io::stdout(),
+                "- `{}` ({})",
+                super::text::skipped_rule_label(entry),
+                entry.selector
+            )?;
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]

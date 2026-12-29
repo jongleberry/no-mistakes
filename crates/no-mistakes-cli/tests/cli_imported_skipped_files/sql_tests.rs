@@ -21,7 +21,7 @@ fn report_for(fixture: &str, config: &str) -> serde_json::Value {
             "ci",
         ],
     );
-    let expected = i32::from(config != ".no-mistakes.yml");
+    let expected = i32::from(!matches!(config, ".no-mistakes.yml" | "allow.yml"));
     assert_eq!(output.status.code(), Some(expected), "{output:?}");
     serde_json::from_slice(&output.stdout).unwrap()
 }
@@ -88,14 +88,36 @@ fn skipped_sql_sources_only_hide_unproven_executor_names() {
 
 #[test]
 fn skipped_sql_sources_do_not_prove_counts_or_unused_allowances() {
-    for config in ["counts.yml", "allow.yml"] {
-        let report = inventory_report(config);
+    let counts = inventory_report("counts.yml");
+    assert!(
+        !counts["incomplete"].as_array().unwrap().is_empty(),
+        "{counts}"
+    );
+    let allow = inventory_report("allow.yml");
+    assert!(
+        allow["incomplete"].as_array().is_none_or(Vec::is_empty),
+        "{allow}"
+    );
+    for report in [counts, allow] {
         assert_eq!(report["rules"], serde_json::json!([]), "{report}");
+    }
+}
+
+#[test]
+fn skipped_sql_sources_preserve_findings_with_allow_entries() {
+    let listed = report_for("skipped-allow", "listed.yml");
+    let size = report_for("skipped-allow", "size.yml");
+    for report in [&listed, &size] {
         assert!(
-            !report["incomplete"].as_array().unwrap().is_empty(),
+            report["incomplete"].as_array().is_none_or(Vec::is_empty),
             "{report}"
         );
+        let rules = report["rules"].as_array().unwrap();
+        assert_eq!(rules.len(), 2, "{report}");
+        assert!(rules.iter().all(|rule| rule["file"] == "readable.ts"));
     }
+    assert_eq!(listed["rules"], size["rules"]);
+    insta::assert_snapshot!(listed["rules"].to_string());
 }
 
 #[test]

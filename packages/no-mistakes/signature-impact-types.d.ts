@@ -7,6 +7,7 @@ export interface SignatureImpactLocation {
 
 export interface SignatureImpactCaller {
   file: string;
+  possible?: true;
   symbol?: string;
   depth: number;
   via: string[];

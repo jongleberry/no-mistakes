@@ -84,6 +84,9 @@ pub enum SiteArg {
     AfterRead(std::sync::Arc<(String, SiteArg)>),
     /// Possible field replacements. Only explicit scalar exports can discharge them.
     WrittenImports(std::sync::Arc<[String]>),
+    /// Imports that feed an awaited value. The lexical walk checked their
+    /// arguments. Each return still needs a data proof from its own module.
+    CallResults(std::sync::Arc<[super::LookupCall]>),
     /// A call of an imported function. The completion reads the export's
     /// return before trusting the result as a scalar or a fragment.
     ImportedCall(std::sync::Arc<(String, Vec<SiteArg>)>),

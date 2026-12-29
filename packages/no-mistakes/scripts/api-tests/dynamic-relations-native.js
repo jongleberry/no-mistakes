@@ -63,3 +63,39 @@ test("only complete table slots with static paths qualify", { skip: !compiled },
     { file, line: 16, memberPath: "options.target", access: "write" },
   ]);
 });
+
+test("appended templates use the complete statement for access", { skip: !compiled }, async () => {
+  const files = ["interpolations.ts", "continued.ts"];
+  const report = await require("../../index.js").sqlRelations({ root, files, sqlTags });
+  const cli =
+    process.env.NO_MISTAKES_TEST_CLI_PATH ||
+    join(
+      dirname(process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH),
+      process.platform === "win32" ? "no-mistakes.exe" : "no-mistakes",
+    );
+  const args = [
+    "sql-relations",
+    "--root",
+    root,
+    "--sql-tag",
+    "sql-template-strings#default",
+    "--json",
+    ...files,
+  ];
+  assert.deepEqual(JSON.parse(execFileSync(cli, args, { encoding: "utf8" })), report);
+  const file = files[0];
+  assert.deepEqual(report.dynamicRelations, [
+    { file, line: 5, memberPath: "options.source", access: "read" },
+    { file, line: 6, memberPath: "options.source", access: "read" },
+    { file, line: 7, memberPath: "options.source", access: "read" },
+    { file, line: 7, memberPath: "options.target", access: "write" },
+  ]);
+  assert.deepEqual(report.unresolved, [
+    { file: files[1], line: 4, reason: "unread-append" },
+    { file: files[1], line: 5, reason: "unparsed-template" },
+    { file, line: 5, reason: "dynamic-relation" },
+    { file, line: 6, reason: "unparsed-template" },
+    ...[7, 8, 9].map((line) => ({ file, line, reason: "dynamic-relation" })),
+    { file, line: 9, reason: "unparsed-template" },
+  ]);
+});

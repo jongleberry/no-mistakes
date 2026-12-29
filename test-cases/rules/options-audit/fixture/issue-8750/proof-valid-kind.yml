@@ -1,0 +1,10 @@
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      executorNames: []
+      schemaCatalogPath: kind.json
+      columnBounds:
+        tasks.owner_id:
+          reason: Limit active tasks per owner.
+          proof: { kind: trigger-cap, name: task_limit }

@@ -1,8 +1,7 @@
 use super::{ModuleBindings, Result, ARRAY, REQUIRED, VARIANT};
-use oxc_ast::ast::{PropertyKey, TSSignature, TSType, TSTypeName};
+use oxc_ast::ast::{PropertyKey, TSSignature, TSType, TSTypeName, TSTypeOperatorOperator};
 
 const UNIQUE: &str = "declare the required property in exactly one intersection member and use only statically known object types";
-type Field<'a> = Option<(u32, &'a TSType<'a>)>;
 
 pub(super) fn resolve<'a>(
     mut ty: &'a TSType<'a>,
@@ -16,6 +15,9 @@ pub(super) fn resolve<'a>(
         let TSTypeName::IdentifierReference(id) = &reference.type_name else {
             return Err(REQUIRED);
         };
+        if id.name == "ReadonlyArray" && !bindings.aliases.contains_key("ReadonlyArray") {
+            return Ok(ty.without_parenthesized());
+        }
         if reference.type_arguments.is_some() {
             return Err(REQUIRED);
         }
@@ -29,36 +31,66 @@ pub(super) fn resolve<'a>(
     Err(REQUIRED)
 }
 
+pub(super) fn element<'a>(
+    ty: &'a TSType<'a>,
+    bindings: &ModuleBindings<'a>,
+) -> Result<&'a TSType<'a>> {
+    let ty = resolve(ty, bindings)?;
+    match ty {
+        TSType::TSArrayType(array) => Ok(&array.element_type),
+        TSType::TSTypeOperatorType(op) if op.operator == TSTypeOperatorOperator::Readonly => {
+            match op.type_annotation.without_parenthesized() {
+                TSType::TSArrayType(array) => Ok(&array.element_type),
+                _ => Err(ARRAY),
+            }
+        }
+        // resolve leaves only the unshadowed built-in ReadonlyArray reference.
+        TSType::TSTypeReference(reference) => {
+            match reference
+                .type_arguments
+                .as_ref()
+                .ok_or(REQUIRED)?
+                .params
+                .as_slice()
+            {
+                [item] => Ok(item),
+                _ => Err(REQUIRED),
+            }
+        }
+        _ => Err(ARRAY),
+    }
+}
+
 pub(super) fn field<'a>(
     ty: &'a TSType<'a>,
     name: &str,
     bindings: &ModuleBindings<'a>,
-) -> Result<Field<'a>> {
+    offset: &mut u32,
+) -> Result<&'a TSType<'a>> {
     let mut pending = vec![ty];
     let mut seen = std::collections::BTreeSet::new();
     let mut found = None;
     while let Some(item) = pending.pop() {
         match resolve(item, bindings)? {
             TSType::TSTypeLiteral(object) => {
-                if let Some(value) = members(&object.members, name)? {
-                    if found.replace(value).is_some() {
-                        return Err(UNIQUE);
-                    }
-                }
+                members(&object.members, name, offset, &mut found)?;
             }
             TSType::TSIntersectionType(group) => {
                 // Re-expanding an intersection can duplicate a definition or cycle.
                 if !seen.insert(group.span.start) {
                     return Err(UNIQUE);
                 }
-                pending.extend(&group.types);
+                // The first declaration owns the diagnostic, even on duplicates.
+                pending.extend(group.types.iter().rev());
             }
             TSType::TSUnionType(_) => return Err(VARIANT),
             TSType::TSArrayType(_) => return Err(ARRAY),
             _ => return Err(REQUIRED),
         }
     }
-    Ok(found)
+    let (start, ty) = found.ok_or(REQUIRED)?;
+    *offset = start;
+    Ok(ty)
 }
 
 // Direct declarations select only identifier properties. An intersection must
@@ -86,8 +118,13 @@ pub(super) fn direct<'a>(
         .type_annotation)
 }
 
-fn members<'a>(fields: &'a [TSSignature<'a>], name: &str) -> Result<Field<'a>> {
-    let mut found = None;
+fn members<'a>(
+    fields: &'a [TSSignature<'a>],
+    name: &str,
+    offset: &mut u32,
+    found: &mut Option<(u32, &'a TSType<'a>)>,
+) -> Result<()> {
+    let previous_member = found.is_some();
     for member in fields {
         let key = match member {
             TSSignature::TSPropertySignature(field) => &field.key,
@@ -104,11 +141,16 @@ fn members<'a>(fields: &'a [TSSignature<'a>], name: &str) -> Result<Field<'a>> {
         if !matches!(key, PropertyKey::StaticIdentifier(_)) {
             return Err(REQUIRED);
         }
-        if field.optional || found.is_some() {
+        if let Some((start, _)) = found {
+            *offset = *start;
+            return Err(if previous_member { UNIQUE } else { REQUIRED });
+        }
+        if field.optional {
+            *offset = field.span.start;
             return Err(REQUIRED);
         }
         let annotation = field.type_annotation.as_ref().ok_or(REQUIRED)?;
-        found = Some((field.span.start, &annotation.type_annotation));
+        *found = Some((field.span.start, &annotation.type_annotation));
     }
-    Ok(found)
+    Ok(())
 }

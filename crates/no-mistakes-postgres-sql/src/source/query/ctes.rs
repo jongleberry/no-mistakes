@@ -64,9 +64,14 @@ impl Collector<'_, '_> {
         }
         env
     }
-    pub(super) fn finish_ctes(&mut self) {
+    pub(super) fn finish_ctes(&mut self, executed: bool) {
         let mut edges = vec![BTreeSet::new(); self.facts.ctes.len()];
         let mut used = BTreeSet::new();
+        // Source reports describe references. Execution also reaches modifying
+        // CTEs and all their dependencies, even without a RETURNING consumer.
+        if executed {
+            used.extend(self.facts.nested_statements.iter().filter_map(|s| s.cte_id));
+        }
         for relation in &self.facts.relations {
             if let Some(target) = relation.cte_id {
                 self.facts.ctes[target].referenced = true;

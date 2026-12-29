@@ -222,3 +222,52 @@ fn bun_resources_track_html_scripts_only_for_bundled_routes() {
         ["raw.test.ts", "site.test.ts"]
     );
 }
+
+#[test]
+fn bun_resources_use_imported_apis_and_local_script_url_paths() {
+    let root = fixture("bun-resource-forms");
+    for (changed, expected) in [
+        ("data.txt", "file.test.ts"),
+        ("client.ts", "imported.test.ts"),
+        ("query.ts", "urls.test.ts"),
+        ("fragment.ts", "urls.test.ts"),
+    ] {
+        let report = plan(Some("bun"), &root, changed);
+        assert_eq!(selected_files(&report), [expected], "{changed}");
+        assert_eq!(
+            report["selected_tests"][0]["reasons"][0]["via"][0],
+            "resource"
+        );
+        assert_eq!(report["warnings"], serde_json::json!([]));
+    }
+    assert!(selected_files(&plan(Some("bun"), &root, "remote.ts")).is_empty());
+    for file in ["dynamic.test.ts", "node.test.ts"] {
+        let report = plan(Some("bun"), &root, file);
+        assert_eq!(report["warnings"][0]["type"], "dynamic-resource-path");
+        assert_eq!(report["warnings"][0]["file"], file);
+    }
+}
+
+#[test]
+fn bun_resources_report_unavailable_html_in_plans_and_queries() {
+    let root = fixture("bun-unavailable-page");
+    let report = plan(Some("bun"), &root, "query.ts");
+    assert_eq!(report["warnings"][0]["type"], "unreadable-html-bundle");
+    assert_eq!(report["warnings"][0]["file"], "urls.test.ts");
+    for (query, file) in [("dependencies", "urls.test.ts"), ("dependents", "query.ts")] {
+        let output = run(&[
+            query,
+            "--root",
+            root.to_str().unwrap(),
+            file,
+            "--relationship",
+            "resource",
+            "--format",
+            "json",
+        ]);
+        assert!(output.status.success(), "{output:?}");
+        let graph: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(graph["diagnostics"][0]["kind"], "unreadable-source");
+        assert_eq!(graph["diagnostics"][0]["file"], "urls.test.ts");
+    }
+}

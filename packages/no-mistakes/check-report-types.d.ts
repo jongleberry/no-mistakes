@@ -1,3 +1,5 @@
+import type { SkippedRule } from "./check-selection-types";
+export * from "./check-selection-types";
 import type { CheckBaselineReport } from "./check-baseline-types";
 import type { PostgresRawSqlTag } from "./postgres-raw-sql-tag-types";
 import type { PostgresSqlIdentifierAssertion } from "./postgres-sql-identifier-assertion-types";
@@ -61,21 +63,6 @@ export interface UnprovenMemberQuerySite {
   reason?: string;
 }
 
-/** Why a configured rule was skipped by check selectors. */
-export type SkippedRuleReason = "matched-skip" | "excluded-by-only";
-
-/** A configured rule skipped by `--only`/`--skip` (or `only`/`skip`) selectors. */
-export interface SkippedRule {
-  /** Canonical rule ID of the skipped rule. */
-  rule: string;
-  /** Whether the rule matched a `skip` selector or was excluded by `only`. */
-  reason: SkippedRuleReason;
-  /** Matching `skip` selector, or the `only` selector(s) the rule did not match. */
-  selector: string;
-  /** One-based position among applications of this rule, when reported individually. */
-  applicationIndex?: number;
-}
-
 /** A bundled rules skill that covers some findings in a report. */
 export interface SkillPointer {
   /** Skill name; `no-mistakes skill <name>` prints its text. */
@@ -85,6 +72,8 @@ export interface SkillPointer {
 }
 
 export interface CheckReport {
+  /** Present and true only for a named-file check, even when no rules ran. */
+  partial?: true;
   /** Present for both JSON v1 and JSON Lines v2 when baselineRatchet is configured. */
   baselineRatchet?: CheckBaselineReport;
   /** Present only when timings are requested. */
@@ -147,7 +136,7 @@ export interface CheckReport {
    * for one statement. Omitted when empty. Not a failure.
    */
   acceptedBounds?: AcceptedStatementBound[];
-  /** Configured rules skipped by `only`/`skip` selectors; omitted when empty. */
+  /** Skipped rules. Always present for partial checks. */
   skippedRules?: SkippedRule[];
   /**
    * Rules skills covering this report's `rules` and `advisories` findings, sorted by name.

@@ -284,12 +284,14 @@ fn child_wait_errors_cleanup_the_child() {
 
     // A wait error with a live child cannot be induced reliably, so exercise
     // the shared cleanup path with the same live child and reader handles.
-    let mut command = Command::new("sh");
+    let mut command = Command::new("sleep");
     command
-        .args(["-c", "printf stdout; printf stderr >&2; sleep 10"])
+        .arg("10")
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
+    super::child::configure_process_group(&mut command);
     let mut child = command.spawn().unwrap();
+    let pid = nix::unistd::Pid::from_raw(child.id() as i32);
     let process_tree = super::child::ProcessTree::attach(&child);
     let stdout = child.stdout.take().unwrap();
     let stderr = child.stderr.take().unwrap();
@@ -297,8 +299,12 @@ fn child_wait_errors_cleanup_the_child() {
     let stderr_reader = super::child::spawn_reader(stderr);
     let error = std::io::Error::other("synthetic wait failure");
     let result =
-        super::child::cleanup_wait_error(child, &process_tree, stdout_reader, stderr_reader, error);
+        super::child::cleanup_wait_error(child, process_tree, stdout_reader, stderr_reader, error);
     assert_eq!(result.unwrap_err().to_string(), "synthetic wait failure");
+    assert_eq!(
+        nix::sys::signal::kill(pid, None),
+        Err(nix::errno::Errno::ESRCH)
+    );
 }
 
 #[test]
@@ -394,13 +400,17 @@ fn signal_registry_tracks_multiple_process_groups_independently() {
     let registry = std::sync::Arc::new(signals::SignalRegistry::new());
     let first = registry.register(11);
     let second = registry.register(22);
-    assert_eq!(registry.snapshot(), [11, 22]);
+    let registered = || {
+        let mut groups = Vec::new();
+        registry.for_each_group(|group| groups.push(group));
+        groups
+    };
+    assert_eq!(registered(), [11, 22]);
 
     drop(first);
-    assert_eq!(registry.snapshot(), [22]);
+    assert_eq!(registered(), [22]);
     drop(second);
-    assert!(registry.snapshot().is_empty());
-    signals::forward_signal_to_groups(&[], signal_hook::consts::SIGTERM);
+    assert!(registered().is_empty());
 }
 
 #[cfg(unix)]

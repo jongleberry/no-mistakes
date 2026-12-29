@@ -149,7 +149,9 @@ as `retry: process.env.RETRY` still produces an unverified count. So does
 `Number({ count: 0, valueOf: () => 2 })`, because numeric conversion can
 ignore the object's `count`. A later spread or computed key can replace a
 count, so the rule does not claim that number is proven. This also applies
-to Vitest and Bun test options and Playwright config and configure calls.
+to Vitest test options and Playwright config and configure calls.
+Bun follows unchanged local options. An opaque options variable or an
+unreadable retry count in that variable follows the `unanalyzable` policy.
 A write to a different setting leaves the count intact when the rule can
 identify which property changed.
 
@@ -158,6 +160,11 @@ can select two retries. The rule cannot compare that condition safely, so
 `options.unanalyzable` decides how to report it. This also applies when a
 constant, object member or spread supplies that branch. A short circuit
 such as `false && 2` never selects two retries.
+
+In `retry: process.env.CI ? process.env.RETRY : (isSlow() ? 2 : 0)`,
+the nested condition takes precedence over the unreadable explicit count
+when two exceeds the limit. The rule reports the condition through
+`options.unanalyzable`.
 
 A later Playwright layer may override an imported project by name. Counts at
 or below `maxRetries` in the import stay clean. If a higher count may be

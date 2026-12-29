@@ -51,6 +51,22 @@ const {
   assertFixturesCompile,
 } = require("./api-tests/context");
 
+test("server contracts expose route diagnostics", () => {
+  const types = readFileSync(join(packageRoot, "server-contract-types.d.ts"), "utf8");
+  assert.match(
+    types,
+    /export interface ServerContractsReport \{[^}]*diagnostics: ServerRouteDiagnostic\[\];/,
+  );
+  assert.match(
+    readFileSync(join(packageRoot, "index-server.d.ts"), "utf8"),
+    /export interface ServerRouteDiagnostic \{\s*severity: "warning";\s*file: string;\s*line: number;\s*message: string;/,
+  );
+  assert.match(
+    readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
+    /export \* from "\.\/server-contract-types";/,
+  );
+});
+
 test("declared filesystem settings expose source selection", () => {
   const types = readFileSync(join(packageRoot, "resolve-config-types.d.ts"), "utf8");
   assert.match(types, /skipFiles\?: string\[\];/);
@@ -1377,9 +1393,16 @@ test("check rule selectors and skippedRules report types are publicly exported",
     /export interface CheckOptions extends ProjectScopeOptions \{[\s\S]*?base\?: string;[\s\S]*?only\?: CheckRuleSelector\[\];[\s\S]*?skip\?: CheckRuleSelector\[\];/,
   );
   const report = readFileSync(join(packageRoot, "check-report-types.d.ts"), "utf8");
-  assert.match(report, /export type SkippedRuleReason = "matched-skip" \| "excluded-by-only";/);
+  assert.match(traversal, /export interface CheckOptions [^{]+\{[^}]*?files\?: string\[\];/);
+  assert.match(report, /export interface CheckReport \{[^}]*?partial\?: true;/);
+  const selection = readFileSync(join(packageRoot, "check-selection-types.d.ts"), "utf8");
+  assert.ok(report.includes('export * from "./check-selection-types";'));
   assert.match(
-    report,
+    selection,
+    /export type SkippedRuleReason =[\s\S]*?"matched-skip"[\s\S]*?"excluded-by-only"[\s\S]*?"requires-full-check"[\s\S]*?"outside-file-selection";/,
+  );
+  assert.match(
+    selection,
     /export interface SkippedRule \{[\s\S]*?rule: string;[\s\S]*?reason: SkippedRuleReason;[\s\S]*?selector: string;[\s\S]*?applicationIndex\?: number;/,
   );
   assert.match(report, /skippedRules\?: SkippedRule\[\];/);

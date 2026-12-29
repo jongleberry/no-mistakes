@@ -11,6 +11,7 @@ use std::ops::Range;
 
 #[derive(Default)]
 pub(crate) struct WorkerOwners {
+    pub(super) dead: Vec<oxc_span::Span>,
     stack: Vec<(u32, Vec<u32>)>,
     pub(super) alternatives: FxHashMap<u32, Vec<u32>>,
     pub(super) imported: FxHashMap<u32, Vec<ProcessorModule>>,

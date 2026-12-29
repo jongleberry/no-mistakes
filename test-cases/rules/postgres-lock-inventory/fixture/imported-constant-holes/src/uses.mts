@@ -5,9 +5,10 @@ import * as limits from "./constants.mts";
 import { PAGE_SIZE as PACKAGE_PAGE_SIZE } from "@acme/limits";
 import { activeMembers, firstMembers, byAge, quietByAge, byStatuses, quietByStatuses, byLimit, quietByLimit, byStatus, quietByStatus, byEnabled, quietByEnabled, byBarrelAge, quietByBarrelAge, byPackageLimit, quietByPackageLimit, byOwner, quietByOwner, byNamedOptions, quietByNamedOptions, byArrayOptions, quietByArrayOptions, byCalculated, quietByCalculated, byLike, quietByLike, byRelation, quietByRelation, holeOpaqueMethod, holeImportedCall, holeUnprovenCalc, byOverwrittenSpread, quietByOverwrittenSpread, bySpreadSettings } from "./helpers.mts";
 
-// A hole naming an imported constant may splice a fragment into the text.
+// A helper reads a complete exported fragment constant in its own template;
+// an executor hole keeps the same import unresolved rather than binding it.
 export async function constants() {
-  await query(activeMembers()); // GAP
+  await query(activeMembers()); // LOCK
   await query(sql`SELECT id FROM members WHERE ${ACTIVE_LOCKED}`); // GAP
   await query(sql`SELECT id FROM members WHERE name = ${PLAIN_TEXT}`); // CLEAN
   await query(sql`SELECT id FROM members LIMIT ${MAX_PAGE_SIZE}`); // CLEAN

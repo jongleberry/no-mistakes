@@ -1,5 +1,7 @@
 mod callbacks;
 mod execution;
+mod factory;
+mod loads;
 mod references;
 mod scope;
 mod wrappers;
@@ -12,18 +14,19 @@ use std::ops::Range;
 #[derive(Clone, Default)]
 pub struct Bun {
     pub imported: bool,
+    pub loads: Vec<(String, Vec<u32>, bool)>,
     pub isolated_exports: std::collections::BTreeMap<u32, String>,
     pub discarded: std::collections::HashSet<String>,
     pub unread: Vec<usize>,
     pub registrations: Vec<Registration>,
-    pub uses: std::collections::BTreeMap<String, Vec<Vec<u32>>>,
+    pub factories: Vec<factory::Factory>,
     pub loader_calls: std::collections::BTreeMap<String, Vec<LoaderCall>>,
     pub direct: std::collections::BTreeMap<u32, Vec<Vec<u32>>>,
     pub(super) eager: std::collections::HashSet<u32>,
     suites: Vec<Range<u32>>,
     hooks: Vec<callbacks::Hook>,
     uncertain_suites: Vec<Range<u32>>,
-    tests: Vec<Range<u32>>,
+    tests: Vec<(Range<u32>, u32)>,
 }
 
 #[derive(Clone)]
@@ -39,6 +42,7 @@ pub struct Registration {
 
 #[derive(Clone)]
 pub struct LoaderCall {
+    pub positions: Vec<Vec<u32>>,
     pub name: String,
     pub member: Option<String>,
     pub callers: Vec<wrappers::Caller>,
@@ -117,6 +121,7 @@ impl Bun {
                 return;
             }
         }
+        self.factories.push(factory::inspect(call, name.clone()));
         for site in execution::sites(semantic, call.node_id.get(), call.span.end) {
             self.registrations.push(Registration {
                 name: name.clone(),

@@ -1,10 +1,10 @@
+use super::candidate_inventory::{Inventory, Plans, Scope};
 use super::{preserved, FILESYSTEM_RULE_IDS};
 use crate::codebase::rules::{
     rule_enabled, RUST_MAX_LINES_PER_FILE, RUST_NO_INLINE_ALLOWS, RUST_NO_INLINE_TESTS,
 };
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
-use no_mistakes_rules_quality::filesystem_candidates::{Inventory, Plans, Scope};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

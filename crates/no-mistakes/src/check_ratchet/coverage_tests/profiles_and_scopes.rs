@@ -53,8 +53,7 @@ fn profile_ids_unchecked_memberships_helper_lines_and_policy_validation() {
         track_explain_factory_handles: true,
         track_explain_factory_disposal: true,
         exact_constant_origins: true,
-        track_composed_builders: false,
-        read_namespace_executors: false,
+        ..Default::default()
     };
     assert_ne!(profile_id(&full, false), max_id);
     let mut callable = full.clone();

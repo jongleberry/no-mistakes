@@ -28,39 +28,81 @@ macro_rules! prepared_source_rule_entrypoints {
 }
 pub(crate) use prepared_source_rule_entrypoints;
 
-macro_rules! masked_diagnostic_rule_entrypoints {
-    ($compile:ident, $is_file:ident, $scan:path) => {
-        super::prepared_source_rule_entrypoints!();
-        #[doc(hidden)]
-        pub fn diagnostics_prepared(
+macro_rules! registered_borrowed_source_rule_entrypoints {
+    ($group:ident, $diagnostics:ident $(, $check:ident)?) => {
+        $(
+            pub fn check(
+                root: &std::path::Path,
+                config: &crate::config::v2::NoMistakesConfig,
+            ) -> anyhow::Result<Vec<no_mistakes_rule_kernel::finding::RuleFinding>> {
+                if config.rule_applications(RULE_ID).is_empty() {
+                    return Ok(Vec::new());
+                }
+                (super::rule_set::quality().$group.$check)(root, config)
+            }
+        )?
+
+        super::borrowed_source_rule_entrypoints!();
+
+        pub(crate) fn check_with_files_sources_and_deferred_suppression(
             root: &std::path::Path,
             config: &crate::config::v2::NoMistakesConfig,
             all_files: &[std::path::PathBuf],
             sources: &crate::codebase::ts_source::SourceStore,
-            session: Option<&crate::codebase::analysis_session::AnalysisSession>,
+            defer_suppression: bool,
+        ) -> anyhow::Result<Vec<no_mistakes_rule_kernel::finding::RuleFinding>> {
+            diagnostics_with_files_and_sources(root, config, all_files, sources, defer_suppression)
+                .map(|diagnostics| diagnostics.findings)
+        }
+
+        #[doc(hidden)]
+        pub fn diagnostics_with_files_and_sources(
+            root: &std::path::Path,
+            config: &crate::config::v2::NoMistakesConfig,
+            all_files: &[std::path::PathBuf],
+            sources: &crate::codebase::ts_source::SourceStore,
             defer_suppression: bool,
         ) -> anyhow::Result<no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics> {
-            let req = super::masked_source::MaskedRuleRequest {
+            if config.rule_applications(RULE_ID).is_empty() {
+                return Ok(no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics::default());
+            }
+            (super::rule_set::quality().$group.$diagnostics)(
                 root,
                 config,
-                rule_id: RULE_ID,
                 all_files,
                 sources,
-                session,
                 defer_suppression,
-            };
-            super::masked_source::run_masked_diagnostics(
-                req,
-                $is_file,
-                |r, c, rule, s| {
-                    let mut opts = $compile(rule.try_rule_options()?)?;
-                    opts.allow.setup(r, c, rule, s);
-                    Ok(opts)
-                },
-                |opts| &opts.allow,
-                $scan,
             )
         }
     };
 }
-pub(crate) use masked_diagnostic_rule_entrypoints;
+pub(crate) use registered_borrowed_source_rule_entrypoints;
+
+macro_rules! registered_prepared_check_entrypoints {
+    ($group:ident, $field:ident) => {
+        pub(crate) fn check_with_files(
+            root: &std::path::Path,
+            config: &crate::config::v2::NoMistakesConfig,
+            all_files: &[std::path::PathBuf],
+        ) -> anyhow::Result<Vec<no_mistakes_rule_kernel::finding::RuleFinding>> {
+            if config.rule_applications(RULE_ID).is_empty() {
+                return Ok(Vec::new());
+            }
+            let sources = super::source_store_for_files(all_files);
+            check_with_files_and_sources(root, config, all_files, &sources)
+        }
+
+        pub(crate) fn check_with_files_and_sources(
+            root: &std::path::Path,
+            config: &crate::config::v2::NoMistakesConfig,
+            all_files: &[std::path::PathBuf],
+            sources: &crate::codebase::ts_source::SourceStore,
+        ) -> anyhow::Result<Vec<no_mistakes_rule_kernel::finding::RuleFinding>> {
+            if config.rule_applications(RULE_ID).is_empty() {
+                return Ok(Vec::new());
+            }
+            (super::rule_set::quality().$group.$field)(root, config, all_files, sources)
+        }
+    };
+}
+pub(crate) use registered_prepared_check_entrypoints;

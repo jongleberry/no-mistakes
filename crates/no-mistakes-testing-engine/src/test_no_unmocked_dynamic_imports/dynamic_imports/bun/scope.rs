@@ -6,32 +6,14 @@ use super::{
 use oxc_ast::AstKind;
 use oxc_semantic::Semantic;
 use oxc_span::GetSpan;
+use std::collections::HashSet;
 
 impl Bun {
     pub(super) fn classify(&mut self, semantic: &Semantic<'_>) {
         self.classify_callbacks();
         let nodes = semantic.nodes();
         let scopes = semantic.scoping();
-        for node in nodes.iter() {
-            if let AstKind::ImportExpression(import) = node.kind() {
-                if let Some(name) = super::references::isolated_export(semantic, node.id()) {
-                    self.isolated_exports.insert(import.span.start, name);
-                }
-                let starts: Vec<_> = sites(semantic, node.id(), import.span.start)
-                    .into_iter()
-                    .filter(|s| !s.expanded)
-                    .collect();
-                if starts.iter().any(|s| s.scope.is_none()) {
-                    self.eager.insert(import.span.start);
-                }
-                if !self.registrations.is_empty() && !starts.is_empty() {
-                    self.direct.insert(
-                        import.span.start,
-                        starts.into_iter().map(|s| s.position).collect(),
-                    );
-                }
-            }
-        }
+        self.collect_loads(semantic);
         let record_uses = self.imported;
         for id in scopes.symbol_ids() {
             let decl = scopes.symbol_declaration(id);
@@ -65,16 +47,14 @@ impl Bun {
                 let called = call_reference(semantic, reference.node_id());
                 let member = super::wrappers::called_member(semantic, reference.node_id());
                 let mut callers = Vec::new();
+                let mut positions = Vec::new();
                 let potential =
                     called || escape_reference(semantic, reference.node_id(), namespace);
                 let mut initializer = None;
                 let mut escaped_initializer = false;
                 for site in sites(semantic, reference.node_id(), start) {
                     if record_uses && potential && !site.expanded {
-                        self.uses
-                            .entry(specifier.clone())
-                            .or_default()
-                            .push(site.position);
+                        positions.push(site.position);
                     }
                     if let Some(function) = site.function {
                         callers.push(super::wrappers::caller(
@@ -105,6 +85,7 @@ impl Bun {
                                 name.clone()
                             },
                             member: if namespace { None } else { member },
+                            positions,
                             callers,
                             initializer: initializer.is_some() || escaped_initializer,
                             timing_uncertain: initializer.unwrap_or(escaped_initializer),
@@ -120,8 +101,8 @@ impl Bun {
         &self,
         position: &[u32],
         possible: bool,
-        resolve: impl Fn(&[String]) -> std::collections::HashSet<T>,
-    ) -> Option<std::collections::HashSet<T>> {
+        resolve: impl Fn(&[String]) -> HashSet<T>,
+    ) -> Option<HashSet<T>> {
         let placements = self.hooks.iter().filter(|h| h.body.contains(&position[0]));
         // Optional placements can be skipped on the optimistic path. If
         // all are optional, at least one must actually admit the mock.
@@ -130,12 +111,26 @@ impl Bun {
         // None allows any possible target. A concrete earlier use still
         // constrains the intersection even when another hook is unreadable.
         let targets = |hook| {
-            let names = self.active(position, possible, hook);
-            if possible && names.iter().any(Option::is_none) {
-                None
-            } else {
-                Some(resolve(&names.into_iter().flatten().collect::<Vec<_>>()))
-            }
+            let at = |test| {
+                let names = self.active(position, possible, hook, test);
+                if possible && names.iter().any(Option::is_none) {
+                    None
+                } else {
+                    Some(resolve(&names.into_iter().flatten().collect::<Vec<_>>()))
+                }
+            };
+            // Different suites can supply different registrations of the same target.
+            let mut sites = self
+                .tests
+                .iter()
+                .filter_map(|(range, site)| range.contains(&position[0]).then_some(*site));
+            std::iter::once(at(sites.next()))
+                .chain(sites.map(|site| at(Some(site))))
+                .flatten()
+                .reduce(|mut common, current| {
+                    common.retain(|target| current.contains(target));
+                    common
+                })
         };
         let mut common = targets(hooks.next());
         for hook in hooks {
@@ -157,10 +152,10 @@ impl Bun {
         position: &[u32],
         possible: bool,
         hook: Option<&super::callbacks::Hook>,
+        test: Option<u32>,
     ) -> Vec<Option<String>> {
         let offset = position[0];
         let collection = self.suites.iter().any(|range| range.contains(&offset));
-        let test = self.tests.iter().any(|range| range.contains(&offset));
         self.registrations
             .iter()
             .filter(|m| {
@@ -177,7 +172,7 @@ impl Bun {
     }
 
     pub fn deferred_names(&self, possible: bool) -> Vec<String> {
-        self.active(&[u32::MAX], possible, None)
+        self.active(&[u32::MAX], possible, None, None)
             .into_iter()
             .flatten()
             .collect()

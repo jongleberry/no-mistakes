@@ -1,16 +1,13 @@
-use super::super::super::{
-    ast,
-    runtime::{runtime_deps_excluding_mocks, Runtime},
-};
+use super::super::super::ast;
 use super::loader_relevance::ResolvedLoader;
 use super::{DepGraph, HashSet, Path, PathBuf};
-type Positions = Vec<Vec<u32>>;
 
 #[derive(Clone)]
 pub(in super::super) struct LoaderUse {
     pub(in super::super) source: PathBuf,
     pub(in super::super) specifier: String,
     pub(in super::super) name: String,
+    pub(super) positions: Vec<Vec<u32>>,
     pub(super) member: Option<String>,
     pub(in super::super) initializer: bool,
     pub(in super::super) timing_uncertain: bool,
@@ -27,6 +24,7 @@ pub(super) fn test_file(file: &Path, facts: &ast::TestFacts) -> Vec<LoaderUse> {
                 specifier: specifier.clone(),
                 name: call.name.clone(),
                 member: call.member.clone(),
+                positions: call.positions.clone(),
                 initializer: false,
                 timing_uncertain: false,
             })
@@ -34,54 +32,30 @@ pub(super) fn test_file(file: &Path, facts: &ast::TestFacts) -> Vec<LoaderUse> {
         .collect()
 }
 
-pub(super) struct Uses {
-    pub(super) coverage: std::collections::HashMap<PathBuf, Positions>,
-}
+pub(super) type Load = (PathBuf, u32);
 
-pub(super) fn collect(
-    graph: &DepGraph,
-    runtime: Runtime<'_>,
-    visible_files: &no_mistakes_core::fx::PathSet,
-    file: &Path,
-    mocks: &HashSet<PathBuf>,
-    uses: &std::collections::BTreeMap<String, Positions>,
-) -> Uses {
-    let mut coverage = std::collections::HashMap::<PathBuf, Vec<Vec<u32>>>::new();
-    for (specifier, offsets) in uses {
-        let Some(loader) = graph.resolved_import_file(file, specifier) else {
-            continue;
-        };
-        let dependencies = runtime_deps_excluding_mocks(
-            graph,
-            runtime,
-            loader.to_path_buf(),
-            Some(visible_files),
-            mocks,
-        );
-        for path in std::iter::once(loader.to_owned()).chain(dependencies) {
-            coverage.entry(path).or_default().extend_from_slice(offsets);
-        }
+// Only narrow a call when an import belongs exclusively to a known binding.
+// Escaped namespaces and unresolved exports retain every candidate.
+pub(super) fn loads(shared: &super::CheckFactMap, loader: &ResolvedLoader) -> Vec<Load> {
+    let Some(facts) = shared
+        .ts
+        .get(&loader.file)
+        .and_then(|ts| ts.dynamic_imports.as_ref())
+    else {
+        return Vec::new();
+    };
+    if !super::loader_relevance::loader_relevant(shared, loader) {
+        return Vec::new();
     }
-    Uses { coverage }
-}
-
-pub(super) fn invocations(
-    graph: &DepGraph,
-    shared: &no_mistakes_core::codebase::check_facts::CheckFactMap,
-    visible_files: &no_mistakes_core::fx::PathSet,
-    mocks: &HashSet<PathBuf>,
-    calls: &[LoaderUse],
-) -> HashSet<PathBuf> {
-    let mut invoked = HashSet::new();
-    for call in calls {
-        invoked.extend(
-            resolve_use(graph, shared, visible_files, mocks, call)
-                .into_iter()
-                .filter(|loader| super::loader_relevance::loader_relevant(shared, loader))
-                .map(|loader| loader.file),
-        );
-    }
-    invoked
+    facts
+        .dynamic_imports
+        .iter()
+        .filter(|import| {
+            let owner = facts.bun.isolated_exports.get(&import.offset);
+            !matches!((&loader.local, owner), (Some(local),Some(name)) if local != name)
+        })
+        .map(|import| (loader.file.clone(), import.offset))
+        .collect()
 }
 
 pub(super) fn resolve_use(

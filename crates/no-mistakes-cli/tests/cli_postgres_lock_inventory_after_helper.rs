@@ -215,3 +215,12 @@ fn guarded_executor_requires_a_read_only_body_before_the_property_copy() {
         expected.map(|(line, target)| ("controls/stamp.ts".to_owned(), line, target.to_owned()))
     );
 }
+
+#[test]
+fn deferred_fragment_holders() {
+    let root = rules_path("postgres-lock-inventory", "fixture", "deferred-holders");
+    super::super::check_json_snapshot::assert_saved_fixture(
+        "deferred_fragment_holders",
+        &[("deferred-holders", root.clone(), root.join("check.yml"))],
+    );
+}

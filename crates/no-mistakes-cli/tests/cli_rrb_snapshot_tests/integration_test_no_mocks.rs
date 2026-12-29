@@ -9,6 +9,11 @@ fn integration_test_no_mocks_json_matches_snapshot() {
         "integration_test_no_mocks",
         &[
             c("mocked", fixture, ".no-mistakes.yml"),
+            c(
+                "replaced_require",
+                "integration-test-no-mocks/replaced-require",
+                ".no-mistakes.yml",
+            ),
             c("unreadable_dir", unknown, ".no-mistakes.yml"),
             c("missing_project", unknown, "missing.yml"),
             c("absent_project", unknown, "absent.yml"),
@@ -112,4 +117,38 @@ fn integration_test_no_mocks_reports_all_loader_forms() {
             .all(|pair| !pairs(&ignored["advisories"]).contains(pair)),
         "{ignored:#?}"
     );
+}
+
+#[test]
+fn bun_rule_selectors_match_their_own_projects() {
+    let dir = "integration-test-no-mocks/bun-selectors";
+    let reports = assert_saved_fixture_report(
+        "bun_rule_selectors",
+        &[
+            c("bun", dir, "bun.yml"),
+            c("both", dir, "both.yml"),
+            c("vitest", dir, "vitest.yml"),
+            c("empty", dir, "empty.yml"),
+            c("vitest_empty", dir, "vitest-empty.yml"),
+            c("unknown", dir, "unknown.yml"),
+            c("vitest_unknown", dir, "vitest-unknown.yml"),
+        ],
+        &[],
+        &[],
+    );
+    for (case, expected) in [("bun", 8), ("vitest", 2)] {
+        assert_eq!(
+            reports[case]["report"]["rules"].as_array().unwrap().len(),
+            expected
+        );
+    }
+    for case in ["empty", "vitest_empty"] {
+        assert_eq!(
+            reports[case]["report"]["warnings"]
+                .as_array()
+                .unwrap()
+                .len(),
+            2
+        );
+    }
 }

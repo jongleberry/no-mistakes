@@ -80,7 +80,7 @@ impl<'a> Reader<'a> {
             Stmt::Try(try_body, catch_param, catch_body, finally_body) => {
                 self.scoped_try(try_body, catch_param.as_deref(), catch_body, finally_body)
             }
-            // The caller's query never runs.
+            // Neither appends SQL. A throw ends the run and a guard only bounds a length.
             Stmt::LengthGuard(..) | Stmt::Throw => true,
             Stmt::Opaque => false,
         }

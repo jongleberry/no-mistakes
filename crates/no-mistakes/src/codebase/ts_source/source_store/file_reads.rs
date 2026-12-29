@@ -7,6 +7,22 @@ use std::sync::Arc;
 use super::policy::{minified_error, packed, size_error};
 
 impl SourceStore {
+    /// Seed explicit module inputs before the request starts collecting facts.
+    pub(crate) fn seed_module(&self, path: &Path, text: &str) -> anyhow::Result<()> {
+        let path = resolve_path_preserving_symlinks(path);
+        let value = Ok(Arc::from(text));
+        let result = match self.inventory.id_for_normalized_path(&path) {
+            Some(id) => self.reads[id.index()].set(value),
+            None => once_lock_slot(&self.supplemental_reads, path.clone()).set(value),
+        };
+        anyhow::ensure!(
+            result.is_ok(),
+            "Duplicate module source: {}",
+            path.display()
+        );
+        Ok(())
+    }
+
     // Different report policies share the immutable physical bytes. A rejected
     // path or size never asks the backing store to load the payload.
     pub(super) fn projected_read(&self, path: &Path, raw: &Self) -> super::SourceReadOutcome {

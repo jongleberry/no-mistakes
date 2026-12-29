@@ -110,8 +110,12 @@ export const Panel = (props: PanelProps) => props.footer ?? <Empty />;
 ## Suppression
 
 ```tsx
-// eslint-disable-next-line no-mistakes/react-no-nullish-react-node -- API contract equates null and omission here
-return <section>{children ?? <EmptyState />}</section>;
+import type { ReactNode } from "react";
+
+export function Panel({ children }: { children: ReactNode }) {
+  // eslint-disable-next-line no-mistakes/react-no-nullish-react-node -- API contract equates null and omission here
+  return <section>{children ?? <EmptyState />}</section>;
+}
 ```
 
 `no-mistakes-disable-line`, `no-mistakes-disable-next-line`, and

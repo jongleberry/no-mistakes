@@ -112,6 +112,7 @@ A direct `const` destructure of a verified runner still reports within its scope
 ## Suppression
 
 ```ts
+// migration.test.ts
 // eslint-disable-next-line no-mistakes/no-vitest-sequential -- verifies a legacy serialized migration harness
 describe.sequential("migration", () => {});
 ```

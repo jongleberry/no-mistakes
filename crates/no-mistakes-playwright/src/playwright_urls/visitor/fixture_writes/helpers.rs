@@ -14,11 +14,13 @@ pub(super) struct Helpers {
     rest: HashMap<SymbolId, (SymbolId, usize)>,
     pub(super) fields: super::fields::Fields,
     params: HashMap<(SymbolId, usize), SymbolId>,
+    known: HashSet<SymbolId>,
     pub(super) calls: Vec<(SymbolId, usize, SymbolId)>,
 }
 
 impl Helpers {
     pub(super) fn register(&mut self, id: SymbolId, params: &FormalParameters<'_>) {
+        self.known.insert(id);
         if let Some(rest) = &params.rest {
             let mut pattern = &rest.rest.argument;
             let mut offset = params.items.len();
@@ -65,20 +67,24 @@ impl Helpers {
         }
     }
 
-    // Link after the walk so hoisted functions work too. A read-only helper
-    // never seeds a write, even when it receives the whole fixture object.
+    // Link after the walk so hoisted functions work too. Locally analyzed
+    // read-only helpers seed no writes. With taint_unknown, arguments to
+    // helpers we cannot analyze locally count as written.
     pub(super) fn connect(
         mut self,
         aliases: &mut HashMap<SymbolId, Vec<SymbolId>>,
         written: &mut super::Writes,
+        taint_unknown: bool,
     ) {
         for (callee, index, source) in self.calls {
             let mut pending = vec![callee];
             let mut seen = HashSet::new();
+            let mut followed = false;
             while let Some(id) = pending.pop() {
                 if !seen.insert(id) {
                     continue;
                 }
+                followed |= self.known.contains(&id);
                 if let Some((symbol, offset)) = self.rest.get(&id) {
                     if let Some(slot) = index.checked_sub(*offset) {
                         self.fields.rest_arguments.push((*symbol, slot, source));
@@ -89,6 +95,9 @@ impl Helpers {
                 } else if let Some(parents) = aliases.get(&id) {
                     pending.extend(parents);
                 }
+            }
+            if taint_unknown && !followed {
+                written.insert(source);
             }
         }
         self.fields.connect(aliases, written);
@@ -145,6 +154,9 @@ impl super::Visitor<'_> {
         callee: SymbolId,
         call: &oxc_ast::ast::CallExpression<'_>,
     ) {
+        if self.mergers.contains(&callee) {
+            return;
+        }
         let mut index = 0;
         for arg in &call.arguments {
             let slots = if let oxc_ast::ast::Argument::SpreadElement(spread) = arg {

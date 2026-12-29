@@ -38,6 +38,7 @@ pub(super) fn restrict(snapshot: &Snapshot, paths: &[Vec<(u64, u32)>]) -> Snapsh
         .collect();
     Snapshot {
         scopes,
+        outputs: snapshot.outputs.clone(),
         given: snapshot.given.clone(),
     }
 }
@@ -101,6 +102,7 @@ pub(in crate::embedded::walk::variants) fn changed_paths(
         .collect();
     Snapshot {
         scopes,
+        outputs: snapshot.outputs.clone(),
         given: snapshot.given.clone(),
     }
 }

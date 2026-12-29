@@ -64,6 +64,13 @@ explains which checks compose well and which one owns an overlapping concern.
 
 ## Rule Groups
 
+For quick feedback, run `no-mistakes check --root . --files src/a.ts --files src/b.ts --format json`
+or await `check({ root: ".", files: ["src/a.ts", "src/b.ts"] })`. Each path must
+name a file included by discovery under the root. Use the full check after configuration
+changes and for CI. The result has `partial: true` even when clean. Inspect
+`skippedRules` for rules needing a full check or inputs beyond the named files.
+`--only` and `--skip` can narrow this further. Omit `--files` to write a baseline.
+
 Every rule declares one group in code for `no-mistakes check --only group:<name>`
 and `--skip group:<name>` selectors (see [`check`](../docs/cli/check.md#selecting-rules-with---only-and---skip)).
 
@@ -266,7 +273,7 @@ and `--skip group:<name>` selectors (see [`check`](../docs/cli/check.md#selectin
 | [`test-fixture-size-cap`](test-fixture-size-cap.md)                           | Cap literal fixture cardinalities in configured test and helper files.          |
 | [`test-no-dependency-pins`](test-no-dependency-pins.md)                       | Ban exact dependency, image, runtime, and runner version pins in tests.         |
 | [`test-no-duplicate-bodies`](test-no-duplicate-bodies.md) | Find repeated or strict-prefix test bodies in configured test files. |
-| [`test-no-live-repository-scan`](test-no-live-repository-scan.md)             | Ban live-repository directory scans reachable from Vitest roots.                |
+| [`test-no-live-repository-scan`](test-no-live-repository-scan.md)             | Ban live-repository directory scans reachable from Bun or Vitest roots.         |
 | [`test-no-retries`](test-no-retries.md)                                       | Cap retries declared in test runners and supported GitHub Actions steps.        |
 | [`test-no-unmocked-dynamic-imports`](test-no-unmocked-dynamic-imports.md)     | Require dynamic imports in tests to be mocked.                                  |
 | [`tsconfig-alias-folder-mapping`](tsconfig-alias-folder-mapping.md)           | Enforce alias/folder consistency.                                               |

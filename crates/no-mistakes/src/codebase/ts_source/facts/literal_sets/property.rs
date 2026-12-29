@@ -1,12 +1,12 @@
 use super::bindings::ModuleBindings;
 use super::{line_number, Collector, LiteralSet, Target};
-use no_mistakes_rules_quality::finite_set_consistency::Variant;
+use no_mistakes_rule_kernel::finite_set::Variant;
 use oxc_ast::ast::{
     TSInterfaceDeclaration, TSLiteral, TSSignature, TSType, TSTypeAliasDeclaration,
 };
 
 mod lookup;
-use lookup::{direct, field, resolve};
+use lookup::{direct, element, field, resolve};
 
 type Result<T> = std::result::Result<T, &'static str>;
 const REQUIRED: &str = "missing or unsupported property";
@@ -108,12 +108,9 @@ fn select<'a>(
     };
     for step in steps {
         if step == "[]" {
-            let TSType::TSArrayType(array) = resolve(ty, bindings)? else {
-                return Err(ARRAY);
-            };
-            ty = &array.element_type;
+            ty = element(ty, bindings)?;
         } else {
-            (*offset, ty) = field(ty, step, bindings)?.ok_or(REQUIRED)?;
+            ty = field(ty, step, bindings, offset)?;
         }
     }
     Ok(ty)
@@ -129,9 +126,7 @@ fn branch<'a>(
     };
     let mut selected = None;
     for item in &union.types {
-        let (_, discriminator) = field(item, &tag.property, bindings)
-            .map_err(|_| VARIANT)?
-            .ok_or(VARIANT)?;
+        let discriminator = field(item, &tag.property, bindings, &mut 0).map_err(|_| VARIANT)?;
         if string(discriminator).ok_or(VARIANT)? == tag.value && selected.replace(item).is_some() {
             return Err(VARIANT);
         }

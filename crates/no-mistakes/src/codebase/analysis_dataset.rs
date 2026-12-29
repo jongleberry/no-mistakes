@@ -17,7 +17,8 @@ type LoadedConfig = (Arc<crate::config::v2::NoMistakesConfig>, Option<PathBuf>);
 
 /// Immutable request-scoped ownership boundary for discovered files and source text.
 ///
-pub(crate) struct AnalysisDataset {
+#[doc(hidden)]
+pub struct AnalysisDataset {
     root: PathBuf,
     observer: Option<Arc<crate::diagnostics::InvocationObserver>>,
     visible_paths: Arc<super::ts_source::VisiblePathSnapshot>,
@@ -29,7 +30,8 @@ pub(crate) struct AnalysisDataset {
 }
 
 impl AnalysisDataset {
-    pub(crate) fn new_observed(
+    #[doc(hidden)]
+    pub fn new_observed(
         root: &Path,
         observer: Option<Arc<crate::diagnostics::InvocationObserver>>,
     ) -> Self {
@@ -66,13 +68,15 @@ impl AnalysisDataset {
         self.visible_paths.paths_for(root)
     }
 
-    pub(crate) fn sources_for(&self, root: &Path) -> Arc<super::ts_source::SourceStore> {
+    #[doc(hidden)]
+    pub fn sources_for(&self, root: &Path) -> Arc<super::ts_source::SourceStore> {
         if super::ts_resolver::normalize_path(root) == self.root {
             return Arc::clone(&self.root_sources);
         }
         self.visible_paths.source_store_for(root)
     }
-    pub(crate) fn config(
+    #[doc(hidden)]
+    pub fn config(
         &self,
         config_path: Option<&Path>,
     ) -> anyhow::Result<Arc<crate::config::v2::NoMistakesConfig>> {

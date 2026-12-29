@@ -1,4 +1,4 @@
-use super::{ConstStringScopes, Expression, LocalValue};
+use super::{ConstStringScopes, ExpressPath, Expression, LocalValue};
 use oxc_ast::ast::CallExpression;
 
 impl ConstStringScopes {
@@ -37,7 +37,7 @@ impl ConstStringScopes {
         &mut self,
         name: &str,
         owner: String,
-        path: Option<String>,
+        path: Vec<ExpressPath>,
     ) {
         self.set(name, LocalValue::Endpoint(owner, path));
     }
@@ -45,7 +45,7 @@ impl ConstStringScopes {
     pub(in crate::server_routes_extract::extract) fn saved_route(
         &self,
         name: &str,
-    ) -> Option<(String, Option<String>)> {
+    ) -> Option<(String, Vec<ExpressPath>)> {
         match self.lookup(name)? {
             LocalValue::Endpoint(owner, path) => Some((owner.clone(), path.clone())),
             _ => None,

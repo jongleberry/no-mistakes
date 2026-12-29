@@ -206,8 +206,11 @@ by default, or `advise` / `ignore`):
 - Outside a transaction, an `export *` chain that reaches a configured
   transaction module, a missing local file or a cycle can leave the transaction
   target unresolved. A different relative path, TypeScript alias or workspace
-  package name can still identify the same transaction file. A named wrapper
+  package name can still identify the same transaction file. For a directly declared transaction, a named wrapper
   around an unrelated local star export stays clean.
+  If the configured transaction is an object member or the result of a
+  factory call, the rule can report even an unrelated call through `export *`
+  as an unresolved transaction target.
   External packages and Node builtins follow the same rule as direct imports.
   Conflicting local exports alone do not imply a transaction.
 - Unprovable, spread, or generator callbacks passed to built-in methods inside

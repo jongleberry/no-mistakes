@@ -10,7 +10,8 @@ mod field;
 mod globs;
 mod limits;
 pub(crate) mod options;
-pub(crate) mod paths;
+#[doc(hidden)]
+pub mod paths;
 mod routes;
 
 pub const RULE_ID: &str = "no-mistakes-config";
@@ -24,7 +25,8 @@ pub(crate) fn check_with_files(
     check_with_files_and_sources(root, config, all_files, &sources)
 }
 
-pub(crate) fn check_with_files_and_sources(
+#[doc(hidden)]
+pub fn check_with_files_and_sources(
     root: &Path,
     config: &NoMistakesConfig,
     all_files: &[PathBuf],

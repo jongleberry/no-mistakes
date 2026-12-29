@@ -27,6 +27,12 @@ pub(crate) fn source_warnings(
         if !rule.enabled || !config.rule_has_effective_target(rule) {
             continue;
         }
+        if matches!(
+            rule.rule.as_str(),
+            "integration-test-no-mocks" | "test-no-unmocked-dynamic-imports"
+        ) {
+            project_warnings(root, config, rule, files, &mut warnings)?;
+        }
         let Some(selector) = selector(rule)? else {
             continue;
         };
@@ -118,7 +124,20 @@ impl Selector<'_> {
         let any =
             |supports: fn(&Path) -> bool| files.iter().any(|path| supports(path) && admitted(path));
         match id {
-            complexity::RULE_ID | crap::RULE_ID => Ok(any(complexity::is_supported_source)),
+            complexity::RULE_ID => {
+                let targets = rules::target_roots_with_inferred(root, config, rule, inferred);
+                let skipped = crate::codebase::ts_source::RuleSkipEntries::new(
+                    root,
+                    &rule.include,
+                    &targets,
+                    &config.filesystem.skip_directories,
+                    files,
+                );
+                Ok(files.iter().any(|path| {
+                    complexity::is_supported_source(path) && admitted(path) && !skipped.skips(path)
+                }))
+            }
+            crap::RULE_ID => Ok(any(complexity::is_supported_source)),
             duplication::RULE_ID => Ok(any(|path| {
                 duplication::DuplicationLanguage::from_path(path).is_some()
             })),
@@ -143,4 +162,36 @@ impl Selector<'_> {
             }
         }
     }
+}
+
+fn project_warnings(
+    root: &Path,
+    config: &NoMistakesConfig,
+    rule: &RuleDef,
+    files: &[PathBuf],
+    warnings: &mut Vec<String>,
+) -> Result<()> {
+    for (runner, names, policies) in [
+        ("bun", &rule.tests.bun, &config.tests.bun.projects),
+        ("vitest", &rule.tests.vitest, &config.tests.vitest.projects),
+    ] {
+        for name in names {
+            let Some(project) = policies.get(name).and_then(|policy| {
+                crate::integration_tests::config::configured_project(root, name, policy)
+            }) else {
+                continue;
+            };
+            let filter = crate::codebase::test_discovery::compile_project_filter(&project)?;
+            if !files
+                .iter()
+                .any(|file| filter.is_match(&relative_slash_path(root, file)))
+            {
+                let id = rule.name.as_deref().unwrap_or(&rule.rule);
+                warnings.push(format!(
+                    "{id}: tests.{runner} project {name} matches no files. Check tests.{runner}.projects.{name}.include and exclude."
+                ));
+            }
+        }
+    }
+    Ok(())
 }

@@ -16,6 +16,7 @@ fn verdict_recording_errors_when_embedded_path_has_no_statement_facts() {
         opts.embedded.clone(),
         crate::codebase::postgres::EmbeddedSqlFileFacts {
             forwarded_sql_slots: Default::default(),
+            sql_outputs: None,
             lock_helper_summaries: Default::default(),
             imported_lock_helpers: Default::default(),
             inventory_helpers: Default::default(),

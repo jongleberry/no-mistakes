@@ -447,6 +447,7 @@ fn postgres_grouped_parse_gaps_pair_raw_and_schema_failures() {
         "{human}"
     );
     assert!(!human.contains("could not be parsed"), "{human}");
+    insta::assert_snapshot!("shared_directive_messages", run("labels.yml", 0, args));
     let labeled = run("labels.yml", 0, &[]);
     assert_eq!(labeled.matches("failures.sql").count(), 1, "{labeled}");
     assert!(labeled.contains(r#"Review reads: application "reader": postgres-bounded-statements"#));

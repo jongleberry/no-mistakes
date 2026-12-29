@@ -75,3 +75,8 @@ use no_mistakes::{check_runner, codebase, config, test_support};
 mod registered;
 #[path = "../src/registration/mod.rs"]
 mod registration;
+
+#[test]
+fn local_registration_table_builds() {
+    let _ = registration::rules();
+}

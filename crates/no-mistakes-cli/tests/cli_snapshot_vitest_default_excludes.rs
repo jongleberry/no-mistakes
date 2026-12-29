@@ -63,6 +63,7 @@ fn vitest_default_excludes_project_spreads_snapshot() {
         "vitest_default_excludes_project_spreads",
         &[
             ("projects", root.clone(), root.join(".no-mistakes.yml")),
+            ("callbacks", root.clone(), root.join("callbacks.yml")),
             ("config-only", root.clone(), root.join("single.yml")),
             ("overlap", root.clone(), root.join("overlap.yml")),
             ("imported-var", root.clone(), root.join("enforced.yml")),

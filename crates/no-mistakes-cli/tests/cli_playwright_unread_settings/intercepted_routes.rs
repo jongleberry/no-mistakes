@@ -245,3 +245,29 @@ fn nested_intercepted_slot_selects_only_its_inner_layout_specs() {
     let want: BTreeSet<String> = ["specs/inbox.spec.ts".to_string()].into_iter().collect();
     assert_eq!(selected_files(&plan), want, "{plan}");
 }
+
+#[test]
+fn partial_and_exact_visits_share_the_feed_slot_without_linking_the_canonical_photo() {
+    let root = fixture_root("intercept-shared");
+    let plan = run_json(
+        &root,
+        None,
+        &[
+            "tests",
+            "plan",
+            "playwright",
+            "--changed-file",
+            "app/feed/@modal/(..)photo/[id]/page.tsx",
+            "--format",
+            "json",
+        ],
+    );
+    assert_eq!(
+        selected_files(&plan),
+        BTreeSet::from(["specs/feed.spec.ts".to_string()])
+    );
+    let warnings = plan["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 1);
+    assert_eq!(warnings[0]["type"], "playwright-navigation-unresolved");
+    assert_eq!(warnings[0]["file"], "specs/partial.spec.ts");
+}

@@ -1,20 +1,72 @@
-use super::super::super::{CheckFileFacts, PlaywrightModuleResolution};
-use super::bindings::Binding;
-use super::Value;
-use crate::codebase::ts_source::FileIdMap;
-use std::path::Path;
+use super::layers::{definitions, ResolvedLayer, TestResolution};
+use super::{Binding, CheckFileFacts, FileIdMap, Path, PlaywrightModuleResolution, Value};
+
+mod factory;
+mod stars;
+
+#[derive(Clone, Copy, PartialEq)]
+pub(super) enum Lookup {
+    Options,
+    Receiver,
+    Registration,
+}
+
+// A factory can supply suite settings without proving which page a callback
+// receives. Only a resolved mergeTests chain proves a factory registration.
+fn direct_test(
+    name: &str,
+    lookup: Lookup,
+    called: bool,
+    outward: Vec<ResolvedLayer>,
+) -> Option<Value> {
+    if name != "test" || (called && lookup == Lookup::Registration) {
+        return None;
+    }
+    Some(Value::Test(TestResolution::outward(outward)))
+}
 
 pub(super) fn resolve(
     files: &FileIdMap<CheckFileFacts>,
     resolver: &PlaywrightModuleResolution,
     spec: &Path,
     local: &str,
+    lookup: Lookup,
 ) -> Option<Value> {
+    let mut budget = 256;
+    follow(files, resolver, spec, local, &mut budget, lookup)
+}
+
+pub(super) fn resolve_object(
+    files: &FileIdMap<CheckFileFacts>,
+    resolver: &PlaywrightModuleResolution,
+    spec: &Path,
+    local: &str,
+    budget: &mut usize,
+) -> Option<super::layers::ObjectBinding> {
+    match follow(files, resolver, spec, local, budget, Lookup::Options)? {
+        Value::Object(object) => Some(object),
+        _ => None,
+    }
+}
+
+// Each merge branches into more module walks. Bound total work even for
+// cyclic barrels and repeated diamonds in fixture definitions.
+fn follow(
+    files: &FileIdMap<CheckFileFacts>,
+    resolver: &PlaywrightModuleResolution,
+    spec: &Path,
+    local: &str,
+    budget: &mut usize,
+    lookup: Lookup,
+) -> Option<Value> {
+    let mut outward = Vec::new();
     let mut path = spec.to_path_buf();
     let mut name = local.to_owned();
     let mut exported = false;
+    let mut called = false;
     let mut seen = std::collections::HashSet::new();
     while seen.insert((path.clone(), name.clone(), exported)) {
+        *budget = budget.checked_sub(1)?;
         let file = files.get(&path).filter(|f| f.parse_error.is_none())?;
         let ts = &file.ts;
         let import = |id: &str| {
@@ -23,7 +75,17 @@ pub(super) fn resolve(
                 .find(|i| !i.is_type_only && i.local == id)
         };
         let (module, next) = if exported {
-            let binding = ts.exported_bindings.iter().find(|b| b.exported == name)?;
+            let Some(binding) = ts.exported_bindings.iter().find(|b| b.exported == name) else {
+                match stars::target(files, resolver, &path, &name, budget)? {
+                    stars::Target::Playwright => {
+                        return direct_test(&name, lookup, called, outward);
+                    }
+                    stars::Target::Module(target) => {
+                        path = target;
+                        continue;
+                    }
+                }
+            };
             let Some(module) = &binding.specifier else {
                 name.clone_from(&binding.local);
                 exported = false;
@@ -34,18 +96,50 @@ pub(super) fn resolve(
             if let Some(Binding::Object(value)) =
                 file.visits.as_ref().and_then(|v| v.bindings.get(&name))
             {
-                return Some(Value::Object(value.clone()));
+                return (!called).then(|| Value::Object(value.clone()));
             }
             (&i.specifier, &i.imported)
         } else {
             match file.visits.as_ref()?.bindings.get(&name)? {
+                // Only a proven test can establish a factory receiver.
+                Binding::Function(_) | Binding::Object(_) | Binding::Override if called => {
+                    return None
+                }
                 Binding::Object(options) => return Some(Value::Object(options.clone())),
                 Binding::Function(options) => return Some(Value::Function(options.clone())),
                 Binding::Override => return Some(Value::Override),
-                Binding::Factory(factory) => {
-                    let i = import(factory)?;
-                    return (i.specifier == "msw/node" && i.imported == "setupServer")
-                        .then_some(Value::Other);
+                Binding::Extended(parent, layers) => {
+                    outward.extend(
+                        definitions(files, resolver, &path, layers, budget)
+                            .into_iter()
+                            .rev(),
+                    );
+                    name.clone_from(parent);
+                    continue;
+                }
+                Binding::ExtendedMember(namespace, member, layers) => {
+                    outward.extend(
+                        definitions(files, resolver, &path, layers, budget)
+                            .into_iter()
+                            .rev(),
+                    );
+                    use crate::codebase::dependencies::extract::ImportedBindingKind;
+                    let Some(i) =
+                        import(namespace).filter(|i| i.kind == ImportedBindingKind::Namespace)
+                    else {
+                        return Some(Value::UnknownTest);
+                    };
+                    (&i.specifier, member)
+                }
+                Binding::Factory(factory, args) => {
+                    let imported =
+                        import(factory).map(|i| (i.specifier.as_str(), i.imported.as_str()));
+                    if lookup != Lookup::Options && imported.is_some_and(can_follow_factory) {
+                        called = true;
+                        name.clone_from(factory);
+                        continue;
+                    }
+                    return factory::value(files, resolver, &path, imported, args, budget, outward);
                 }
                 Binding::Local(alias) => {
                     name.clone_from(alias);
@@ -54,11 +148,15 @@ pub(super) fn resolve(
             }
         };
         if matches!(module.as_str(), "@playwright/test" | "playwright/test") {
-            return (next == "test").then_some(Value::Test);
+            return direct_test(next, lookup, called, outward);
         }
         path = resolver.support_path(module, &path)?;
         name.clone_from(next);
         exported = true;
     }
     None
+}
+
+fn can_follow_factory((module, _): (&str, &str)) -> bool {
+    !matches!(module, "msw/node" | "@playwright/test" | "playwright/test")
 }

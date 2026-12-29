@@ -22,6 +22,10 @@ pub fn finding_details(
                 ),
             ))
         }
+        Shape::UnreadRetry("Bun retry", Position::Test) if id == TEST_NO_RETRIES => Some((
+            "unanalyzable",
+            format!("Cannot determine Bun retry options. Use an unchanged local object with a numeric retry count at or below {max_retries}."),
+        )),
         Shape::UnreadRetry(target, Position::Configure) if id == TEST_NO_RETRIES => Some((
             "unanalyzable",
             format!(
@@ -40,6 +44,10 @@ pub fn finding_details(
                 "cannot determine {target}: the rule cannot read this part of the config, so a retry count above {max_retries} in it would pass unseen. {}",
                 unread_advice(position, location.project.is_some())
             ),
+        )),
+        Shape::UnreadSerial("Playwright workers") if id == PLAYWRIGHT_NO_SERIAL => Some((
+            "unanalyzable",
+            "cannot determine Playwright workers: the count could limit tests to one worker. Use a numeric literal or a local constant.".to_owned(),
         )),
         Shape::UnreadSerial(target) if id == PLAYWRIGHT_NO_SERIAL => Some((
             "unanalyzable",

@@ -3,6 +3,10 @@
 Print queue dependency edges, including configured language
 `queue-enqueue` / `queue-worker` rows.
 
+For an imported worker, inspect the selected export's first parameter in
+the defining file, including through barrels. A function literal before
+`||` or `??` makes the right processor unreachable.
+
 ```sh
 no-mistakes queues edges src/jobs/enqueue.mts --format json
 ```

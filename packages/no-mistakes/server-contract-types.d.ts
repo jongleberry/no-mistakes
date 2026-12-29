@@ -1,5 +1,8 @@
+import type { ServerRouteDiagnostic } from "./index-server";
+
 export interface ServerContractsReport {
   routes: ServerRouteContract[];
+  diagnostics: ServerRouteDiagnostic[];
   clientRefs: ServerContractClientRef[];
   mismatches: ServerContractMismatch[];
   unjudged?: ServerContractUnjudged[];

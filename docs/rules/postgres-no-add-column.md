@@ -10,8 +10,9 @@ definition rather than widened by a later migration.
 
 ## What it catches/requires
 
-Every included `ALTER TABLE ... ADD COLUMN` must either be absent or match one
-complete `allowedMigrations` entry. Stale allowlist entries also fail.
+The rule skips recognized rollback sections. Each remaining
+`ALTER TABLE ... ADD COLUMN` in scope must match one complete
+`allowedMigrations` entry. Stale allowlist entries also fail.
 
 ## Valid example
 

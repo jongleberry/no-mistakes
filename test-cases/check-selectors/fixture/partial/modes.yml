@@ -1,0 +1,45 @@
+reportUnusedDisableDirectives: ignore
+projects:
+  workers:
+    type: library
+    root: .
+    queues:
+      enqueues: [other.test.ts]
+      workers: [other.test.ts]
+tests:
+  vitest:
+    projects:
+      unit:
+        integration_suites:
+          unit: [aws]
+rules:
+  - rule: github-actions-runner-policy
+    scope: repository
+    options:
+      requiredJobs: {build: ubuntu-latest}
+  - rule: github-actions-step-timeouts
+    scope: repository
+    options:
+      allow:
+        - step: .github/workflows/build.yml#build#Bundle
+          reason: Packaging needs a longer timeout
+  - rule: markdown-structure-budget
+    scope: repository
+    options:
+      baselineFile: budget.json
+  - rule: package-json-registry-only
+    scope: repository
+    options:
+      lockfile: pnpm-lock.yaml
+  - rule: shellcheck-runner
+    scope: repository
+    options:
+      skillsLockfile: skills-lock.json
+  - rule: pnpm-overrides-ban
+    scope: repository
+  - rule: test-fixture-size-cap
+    scope: repository
+    include: [other.test.ts]
+    options:
+      threshold: 1000
+      scopes: {tests: ["*.test.ts"]}

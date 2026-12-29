@@ -15,6 +15,7 @@ pub struct PlaywrightTestFacts {
         BTreeMap<PlaywrightOccurrenceKey, Vec<TestOccurrence<PlaywrightSelector>>>,
     pub(crate) suite_uses: Vec<no_mistakes_playwright::playwright_urls::SuiteUse>,
     pub(crate) uncertain_visits: Vec<(u32, String)>,
+    factory_overrides: Vec<Vec<u32>>,
     suite_bases: Vec<suites::Base>,
     common: Arc<CommonOccurrences>,
     variants: BTreeMap<PlaywrightOccurrenceKey, Arc<VariantOccurrences>>,
@@ -30,8 +31,13 @@ impl PlaywrightTestFacts {
         planning: bool,
     ) -> Option<TestFileOccurrences> {
         let mut result = self.select(key)?;
+        self.apply_bases(&mut result, planning);
+        Some(result)
+    }
+
+    fn apply_bases(&self, result: &mut TestFileOccurrences, planning: bool) {
         if self.suite_bases.is_empty() {
-            return Some(result);
+            return;
         }
         let urls = &mut Arc::make_mut(&mut result.variant).urls;
         let mut resolved = Vec::new();
@@ -60,7 +66,7 @@ impl PlaywrightTestFacts {
             if !blocked {
                 candidates = candidates
                     .into_iter()
-                    .max_by_key(|base| base.path.len())
+                    .max_by_key(|base| (!base.registration, base.path.len()))
                     .into_iter()
                     .collect();
                 keep = candidates[0].retain_project;
@@ -79,7 +85,6 @@ impl PlaywrightTestFacts {
             planning && keep
         });
         urls.extend(resolved);
-        Some(result)
     }
 
     pub(crate) fn new(
@@ -90,6 +95,7 @@ impl PlaywrightTestFacts {
             common,
             variants,
             pending_ids: BTreeMap::new(),
+            factory_overrides: Vec::new(),
             suite_bases: Vec::new(),
             suite_uses: Vec::new(),
             uncertain_visits: Vec::new(),
@@ -101,6 +107,43 @@ impl PlaywrightTestFacts {
             common: Arc::clone(&self.common),
             variant: Arc::clone(variant),
         })
+    }
+
+    /// Each route group needs the shared text locators to resolve reachable
+    /// components. Independent selectors stay in the original group.
+    pub(crate) fn coverage(
+        &self,
+        key: &PlaywrightOccurrenceKey,
+    ) -> Option<Vec<(TestFileOccurrences, bool)>> {
+        let mut selected = self.select(key)?;
+        let mut groups = Vec::new();
+        if !self.factory_overrides.is_empty() {
+            let urls: Vec<_> = Arc::make_mut(&mut selected.variant)
+                .urls
+                .extract_if(.., |url| {
+                    no_mistakes_playwright::url::relative_goto(&url.value)
+                        && self
+                            .factory_overrides
+                            .iter()
+                            .any(|scope| url.suite_path.starts_with(scope))
+                })
+                .collect();
+            if !urls.is_empty() {
+                groups.push((
+                    TestFileOccurrences {
+                        variant: Arc::new(VariantOccurrences {
+                            urls,
+                            ..Default::default()
+                        }),
+                        common: Arc::clone(&selected.common),
+                    },
+                    true,
+                ));
+            }
+        }
+        self.apply_bases(&mut selected, false);
+        groups.push((selected, false));
+        Some(groups)
     }
 
     pub(crate) fn resolve_ids(

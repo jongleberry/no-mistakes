@@ -4,7 +4,8 @@
 /// trailing slash such as `gen/`, which means the same as `gen`.
 ///
 /// Built once per rule application.
-pub(crate) struct RuleSkipEntries<'a> {
+#[doc(hidden)]
+pub struct RuleSkipEntries<'a> {
     repo_root: &'a Path,
     paths: Option<PathEntries<'a>>,
     slashed: Option<(SkipDirMatcher, std::collections::HashSet<&'a str>)>,
@@ -20,7 +21,7 @@ struct PathEntries<'a> {
 }
 
 impl<'a> RuleSkipEntries<'a> {
-    pub(crate) fn new(
+    pub fn new(
         repo_root: &'a Path,
         include: &[String],
         targets: &'a [PathBuf],
@@ -64,7 +65,7 @@ impl<'a> RuleSkipEntries<'a> {
         }
     }
 
-    pub(crate) fn skips(&self, path: &Path) -> bool {
+    pub fn skips(&self, path: &Path) -> bool {
         let by_path = self.paths.as_ref().is_some_and(|entries| {
             let kept = entries.targets.iter().any(|(target, rebased)| {
                 path.starts_with(target) && !rebased.matches(target, path, false)

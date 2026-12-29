@@ -17,6 +17,7 @@ pub(super) fn embedded_call_facts_with_policy(
 ) -> Vec<SqlStatementFileFacts> {
     policy.sql_batch = true;
     let needs_statement_policy = policy.collect_plan_queries
+        || policy.collect_resolved_queries
         || policy.collect_grouping
         || policy.collect_duplicate_keyed_lookups;
     let needs_full_policy = needs_statement_policy

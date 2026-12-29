@@ -25,10 +25,13 @@ pub(super) fn collect(
         return (None, Reads::default());
     }
     let facts = match semantic {
-        Some(built) => {
-            module_facts::extract_from_semantic(&built.semantic, &built.diagnostics, arguments)
-        }
-        None => module_facts::extract_with_arguments(program, arguments),
+        Some(built) => module_facts::extract_selected(
+            &built.semantic,
+            &built.diagnostics,
+            arguments,
+            plan.source_facts && parsed,
+        ),
+        None => module_facts::extract_program(program, arguments, plan.source_facts && parsed),
     };
     let reads = if plan.module_reads {
         Reads {

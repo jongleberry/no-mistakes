@@ -25,6 +25,12 @@ another entry cannot be resolved. Filtering to a child file keeps the
 parent's mount evidence and warnings. A conditional return that leaves
 the owner uncertain contributes no speculative route.
 
+Saved and chained `router.route(["/users", path, "/accounts"])` registrations
+keep both literal paths. An unreadable entry produces a warning. When
+`app.use(require(process.env.PREFIX_MODULE), router)` might supply a prefix,
+the report omits routes through that mount and keeps other mounts of the
+same router. Middleware such as `require("cors")()` still allows a root mount.
+
 Express accepts middleware before a router in `app.use(middleware, router)`.
 Without evidence of a path, the inventory keeps that router at `/`. A
 computed value such as `config.apiPrefix` or `getPrefix()` can look identical

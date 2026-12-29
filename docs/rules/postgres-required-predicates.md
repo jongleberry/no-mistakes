@@ -13,6 +13,33 @@ unpublished rows, a required tenant column, or a partition key the planner
 must see) and every SELECT, UPDATE, DELETE, and INSERT…SELECT must constrain
 those columns.
 
+## Matching reads by key
+
+A lookup by ID can return a record that has no corresponding visibility row.
+A key match requirement checks the relation behind each alias and the columns
+on both sides of an equality. For example, the first query proves a match
+between `records.id` and `visibility.record_id`. The second can return records
+without a match.
+
+```sql
+SELECT r.id FROM records r
+WHERE EXISTS (SELECT 1 FROM visibility v WHERE v.record_id = r.id);
+
+SELECT r.id FROM records r LEFT JOIN visibility v ON v.record_id = r.id;
+```
+
+A mandatory inner join or WHERE equality also proves the match. Either operand
+order works. A comparison in the SELECT list, a negated EXISTS, or an optional
+branch of an OR leaves the read unguarded. Each alias and UNION branch needs
+its own proof. The rule follows referenced CTEs and reads in modifying CTEs,
+including INSERT inputs. Pure write targets are exempt.
+
+A bare table name matches a configured schema-qualified name and vice versa.
+Two explicit schemas must agree. A correlated EXISTS must need a matching
+input row. For example, `SELECT count(*)` without GROUP BY returns a row
+even for zero matches. The rule treats such proofs and incomplete queries
+as unanalyzable, including when the projection found no source table.
+
 ## Correlated subqueries on physical tables
 
 The rule can now report an unproven predicate on a physical table as well as

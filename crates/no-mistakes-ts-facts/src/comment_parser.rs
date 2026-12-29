@@ -12,3 +12,6 @@ pub fn rule_part_matches(rule_part: &str, rule_id: &str) -> bool {
         suffix.is_empty() || suffix.starts_with(':') || suffix.starts_with(char::is_whitespace)
     })
 }
+
+#[cfg(test)]
+mod line_tests;

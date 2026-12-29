@@ -14,6 +14,7 @@ pub fn skills(results: &CheckResults) -> Vec<SkillPointer> {
 
 pub fn json_value(results: &CheckResults) -> serde_json::Value {
     let CheckResults {
+        partial,
         baseline_ratchet,
         baseline_sites: _,
         incomplete_unused_directive_paths: _,
@@ -33,6 +34,7 @@ pub fn json_value(results: &CheckResults) -> serde_json::Value {
         sql_verdicts,
         sql_skipped_statements,
         include_sql_verdicts,
+        origins: _,
         suppressed,
         include_suppressed,
         timings,
@@ -87,7 +89,10 @@ pub fn json_value(results: &CheckResults) -> serde_json::Value {
         value["acceptedBounds"] = serde_json::to_value(accepted_bounds)
             .expect("accepted statement bounds contain only serializable fields");
     }
-    if !skipped_rules.is_empty() {
+    if *partial {
+        value["partial"] = true.into();
+    }
+    if *partial || !skipped_rules.is_empty() {
         value["skippedRules"] = serde_json::to_value(skipped_rules)
             .expect("skipped rules contain only serializable fields");
     }

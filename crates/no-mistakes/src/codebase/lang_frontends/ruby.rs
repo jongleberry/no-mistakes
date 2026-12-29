@@ -25,6 +25,12 @@ pub(crate) fn collect_ruby_facts(
         collect_with_details(files, SourceLanguage::Ruby, sources, |path, source| {
             parse_ruby_file(path, &roots, apps, source)
         });
+    sources.ruby_mixin_gaps.get_or_init(|| {
+        reads
+            .iter()
+            .filter_map(|(path, info)| Some((path.clone(), info.unresolved_mixin?)))
+            .collect()
+    });
     zeitwerk::attach_zeitwerk_refs(&mut facts, reads);
     facts
 }

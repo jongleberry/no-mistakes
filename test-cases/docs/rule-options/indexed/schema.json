@@ -1,0 +1,13 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "uploads": {
+      "columns": {
+        "id": { "dataType": "bigint" },
+        "batch_id": { "dataType": "bigint" }
+      },
+      "primaryKey": { "columns": ["id"] }
+    }
+  }
+}

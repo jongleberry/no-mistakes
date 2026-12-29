@@ -156,7 +156,7 @@ fn suite_warnings(
             r#type: "vitest-suite-unresolved".into(),
             file: file.clone(),
             line: None,
-            message: format!("Could not resolve all test.{name} patterns in {file}. Impact may miss or overselect files. Use static include and exclude arrays."),
+            message: format!("Could not resolve all test.{name} settings in {file}. Impact may miss or overselect files. Use a boolean for enabled and static arrays for include and exclude."),
         })
 }
 

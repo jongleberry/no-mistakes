@@ -5,6 +5,10 @@
 The CLI and Node API follow [component imports](graph-edges.md#component-imports)
 in test plans and count imports from reachable component scripts in dead-export reports.
 
+Vitest plans in the CLI and Node API include type tests enabled by the
+project configuration. Type tests that require a command-line flag and
+benchmarks stay outside plain runs.
+
 CLI and Node test plans recognize nested Vitest projects, inherited setup
 files and aliases, and configured Next.js proxy suffixes. Both check
 Playwright conditional retry counts against the same cap.

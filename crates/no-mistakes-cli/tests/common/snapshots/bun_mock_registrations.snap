@@ -7,12 +7,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [],
       "codebase": [],
-      "incomplete": [
-        {
-          "consumer": "test-no-live-repository-scan",
-          "message": "test-no-live-repository-scan: Vitest root matched no files"
-        }
-      ],
       "integration": [],
       "queues": [],
       "react": [],

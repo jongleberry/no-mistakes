@@ -1,4 +1,5 @@
-pub fn run(args: TraverseArgs, direction: Direction) -> Result<()> {
+pub fn run(mut args: TraverseArgs, direction: Direction) -> Result<()> {
+    args.canonicalize_dependents(direction);
     let _diagnostics = crate::diagnostics::LegacyDiagnosticsGuard::new(args.timings, false);
     let cwd_early = std::env::current_dir().context("reading current directory")?;
     let mut timings = crate::codebase::timing::PhaseTimings::start();
@@ -16,6 +17,7 @@ pub fn run(args: TraverseArgs, direction: Direction) -> Result<()> {
         if matches!(
             kind,
             crate::codebase::ts_resolver::TsConfigDiagnosticKind::DotnetMsbuildFallback
+                | crate::codebase::ts_resolver::TsConfigDiagnosticKind::IncompleteCheckout
                 | crate::codebase::ts_resolver::TsConfigDiagnosticKind::BuildOutputImportsSkipped
         ) {
             crate::diagnostics::print_stderr(format_args!("warning: {}", diagnostic.detail));
@@ -136,7 +138,8 @@ pub fn run(args: TraverseArgs, direction: Direction) -> Result<()> {
     Ok(())
 }
 
-pub fn run_json(args: TraverseArgs, direction: Direction) -> Result<String> {
+pub fn run_json(mut args: TraverseArgs, direction: Direction) -> Result<String> {
+    args.canonicalize_dependents(direction);
     let cwd_early = std::env::current_dir().context("reading current directory")?;
     let mut timings = crate::codebase::timing::PhaseTimings::start();
     let result = collect_and_filter_entries(&args, direction, &cwd_early, &mut timings)?;

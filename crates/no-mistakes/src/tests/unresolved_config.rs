@@ -27,6 +27,7 @@ pub(super) fn warning_type(kind: TsConfigDiagnosticKind) -> &'static str {
         TsConfigDiagnosticKind::SwiftXcodeIncomplete => "swift-xcode-incomplete",
         TsConfigDiagnosticKind::EmptyQueueGlob => super::queue_globs::WARNING_TYPE,
         TsConfigDiagnosticKind::UnreadableMarkdown => "unreadable-markdown",
+        TsConfigDiagnosticKind::IncompleteCheckout => "incomplete-checkout",
         TsConfigDiagnosticKind::BuildOutputImportsSkipped => "build-output-imports-skipped",
     }
 }

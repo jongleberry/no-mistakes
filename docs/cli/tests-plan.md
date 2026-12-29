@@ -4,6 +4,18 @@ An unfinished TypeScript or JavaScript edit can hide a path to a test.
 A `source-parse-error` warning names the file even when the selection is empty.
 Recovered imports still select tests. The warning alone never selects a full suite.
 
+An `incomplete-checkout` warning counts missing tracked JavaScript and
+TypeScript sources in the plan's ordinary discovery scope. The plan counts
+them as skipped. An empty selection can mean that Git left out a test or an
+intermediate import.
+
+In project mode the warning covers project seeds and matching runner tests.
+It can miss a shared module outside all project roots that only enters the
+plan through imports. The count also omits files under built-in exclusions
+such as `fixtures/` and build output, even with `filesystem.followBuildOutput`
+enabled. Directory membership alone cannot establish which omitted files the
+import graph would reach.
+
 Vitest commands run in a subshell when a config declares a working directory.
 The JSON target records that root-relative directory in `cwd`. Its config and
 test arguments are relative to that directory. Test identities stay relative
@@ -157,10 +169,17 @@ a Bun test imports Vitest.
 
 A change in a Go package's `testdata/` directory selects its tests even
 when code computes the file name. This selection is a precaution. Only
-literal reads add dependencies. A changed non-source file that no test accounts for
-in a detailed Go, Python, Java or PHP plan gets an `unaccounted-change` warning when
-fallback for unaccounted changes is off. Symfony treats YAML as a source input
-with its own service diagnostics. Rails plans give the same warning for an
+literal reads add dependencies.
+
+Detailed Go, Python and Java plans warn about unaccounted non-source changes
+when fallback for unaccounted changes is off. Detailed PHP plans give the same
+`unaccounted-change` warning for non-PHP files under a configured app's
+`tests/` directories, beside a discovered PHP test, or matched by the active
+environment's `include` patterns. A dynamic read can escape detection outside
+these locations. Symfony service containers and the YAML they import have
+their own diagnostics. Other YAML follows the same rules as other test data.
+
+Rails plans give the same warning for an
 unaccounted `Gemfile.lock` or `.gemspec` change because a gem can expose a
 different name to `require`. Compact plans omit this warning.
 

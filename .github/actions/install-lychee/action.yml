@@ -2,8 +2,8 @@ name: Install Lychee
 description: Install a pinned Lychee release with checksum verification and bounded download retries
 inputs:
   version:
-    description: Exact Lychee version, such as v0.24.2
-    required: true
+    description: Exact Lychee version
+    default: v0.25.0
 runs:
   using: composite
   steps:

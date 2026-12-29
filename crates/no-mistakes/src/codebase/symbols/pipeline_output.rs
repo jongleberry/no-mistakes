@@ -1,4 +1,13 @@
-pub fn run(args: SymbolsArgs) -> Result<()> {
+pub fn canonicalize_list_roots(args: &mut SymbolsArgs) {
+    if args.mode == SymbolsMode::List {
+        args.files
+            .sort_unstable_by(|a, b| a.as_os_str().cmp(b.as_os_str()));
+        args.files.dedup_by(|a, b| a.as_os_str() == b.as_os_str());
+    }
+}
+
+pub fn run(mut args: SymbolsArgs) -> Result<()> {
+    canonicalize_list_roots(&mut args);
     if crate::codebase::queries::lang_refs::requests_language_file(&args.files) {
         return crate::codebase::queries::lang_refs::run_symbols(args);
     }
@@ -47,7 +56,8 @@ pub fn run(args: SymbolsArgs) -> Result<()> {
     Ok(())
 }
 
-pub fn run_json(args: SymbolsArgs) -> Result<String> {
+pub fn run_json(mut args: SymbolsArgs) -> Result<String> {
+    canonicalize_list_roots(&mut args);
     if crate::codebase::queries::lang_refs::requests_language_file(&args.files) {
         return crate::codebase::queries::lang_refs::symbols_json(&args)?
             .context("language symbols JSON");

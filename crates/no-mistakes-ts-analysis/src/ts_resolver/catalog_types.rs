@@ -38,6 +38,7 @@ pub enum TsConfigDiagnosticKind {
     EmptyQueueGlob,
     UnreadableMarkdown,
     BuildOutputImportsSkipped,
+    IncompleteCheckout,
 }
 
 impl TsConfigDiagnostic {

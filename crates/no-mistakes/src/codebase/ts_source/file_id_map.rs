@@ -71,7 +71,8 @@ impl<T> FileIdMap<T> {
         self.overflow.get(path)
     }
 
-    pub(crate) fn get_mut(&mut self, path: &Path) -> Option<&mut T> {
+    #[doc(hidden)]
+    pub fn get_mut(&mut self, path: &Path) -> Option<&mut T> {
         if let Some(index) = self.slot_index(path) {
             if let Some(value) = self.slots[index].as_mut() {
                 return Some(value);
@@ -124,7 +125,8 @@ impl<T> FileIdMap<T> {
         self.get(path).is_some()
     }
 
-    pub(crate) fn is_empty(&self) -> bool {
+    #[doc(hidden)]
+    pub fn is_empty(&self) -> bool {
         self.len() == 0
     }
 
@@ -153,7 +155,8 @@ impl<T> FileIdMap<T> {
             .chain(self.overflow.values_mut())
     }
 
-    pub(crate) fn values(&self) -> impl Iterator<Item = &T> {
+    #[doc(hidden)]
+    pub fn values(&self) -> impl Iterator<Item = &T> {
         self.slots
             .iter()
             .filter_map(Option::as_ref)

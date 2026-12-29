@@ -1,6 +1,6 @@
 use anyhow::{Context, Result};
 use clap::Args;
-use no_mistakes::cli::{resolve_root, Format};
+use no_mistakes::cli::Format;
 use no_mistakes::data_pw_query::{self, DataPwInclude, DataPwReport};
 use std::io::{self, Write};
 use std::path::PathBuf;
@@ -49,9 +49,7 @@ pub(crate) fn run(args: DataPwArgs) -> Result<ExitCode> {
         format,
         json,
     } = args;
-    let effective_format = if json { Format::Json } else { format };
-    let cwd = std::env::current_dir().context("cwd must be accessible")?;
-    let root = resolve_root(&root, &cwd);
+    let (root, effective_format) = crate::query_render::query_inputs(&root, format, json)?;
     let include = DataPwInclude::parse(include.as_deref())?;
     let report = data_pw_query::run(
         &root,

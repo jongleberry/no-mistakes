@@ -10,7 +10,7 @@
 - `no-mistakes-rule-kernel` — findings, context, suppression, paths. `no-mistakes-config` — config (`ConfigValidationHooks`).
 - `no-mistakes-ts-facts` — OXC TS AST & value-flow (`hooks`). `no-mistakes-ts-analysis` — TS/JS graph & facts (`SourceAccess`, `hooks`).
 - `no-mistakes-postgres-rules`, `no-mistakes-register-postgres` (above core). `no-mistakes-queue-engine`, `no-mistakes-rules-queues`, `no-mistakes-rules-tsconfig-gate`. `no-mistakes-testing-engine`, `no-mistakes-rules-testing`.
-- `no-mistakes-playwright` — Playwright/Next.js. `no-mistakes-workflow-topology` — CI. `no-mistakes-dynamodb-engine`.
+- `no-mistakes-playwright` — Playwright/Next.js. `no-mistakes-workflow-topology` — CI. `no-mistakes-dynamodb-engine`. `no-mistakes-register-ops` (above core).
 - `no-mistakes-coverage` — LCOV. `no-mistakes-actions-engine` — workflows, Dockerfiles, shell. `no-mistakes-rules-actions`. `no-mistakes-metrics`. `no-mistakes-rules-quality`.
 ## Performance Guidelines
 [Core rules](no-mistakes/AGENTS.md). [Rust Markdown inputs](../docs/development/ci-builds.md#rust-markdown-inputs).

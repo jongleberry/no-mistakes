@@ -8,6 +8,11 @@ links from configured clients so their tests remain eligible. The
 The plan identifies tests relevant to a change. It records selection reasons and
 fallback decisions so reviewers can judge the scope of the proposed run.
 
+A Jest or Vitest configuration change can break tests without changing any
+import, for example when the runner stops providing globals. The plan selects
+tests that run with the changed configuration, even if it declares no setup
+files. Tests owned only by another configuration stay out of that selection.
+
 A wide plan recommends running the full suite when it selects more than
 half of the scoped test files, regardless of suite size. Selecting one of
 one or two of two files recommends the full suite. Selecting one of two

@@ -1,0 +1,7 @@
+version: 2
+unanalyzable: report
+rules:
+  - rule: test-no-live-repository-scan
+    scope: repository
+    options:
+      unresolvedRoot: advise

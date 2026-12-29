@@ -1,7 +1,9 @@
 //! Keep each Bun execution separate from Vitest setup and mock state.
+mod factories;
 mod gaps;
 pub(super) use gaps::evaluate_group;
 mod helpers;
+mod loads;
 mod mocks;
 mod preload;
 mod setup;

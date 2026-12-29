@@ -1477,7 +1477,7 @@ const entries = readdirSync(workflows).map((name) => readFileSync(join(workflows
 ```
 
 Reported at the `readdirSync` call: it enumerates a path under the test
-module's directory and a Vitest root reaches it.
+module's directory and a Bun or Vitest root reaches it.
 
 ## Fix
 

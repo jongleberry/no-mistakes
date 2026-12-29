@@ -19,6 +19,8 @@ impl Cuts {
                 cuts.gap = true;
                 continue;
             };
+            let modules = cuts.modules(path, setup, graph, &|names| resolve(names, path));
+            std::sync::Arc::make_mut(&mut cuts.setup).extend(modules);
             cuts.preloads.push(path.clone());
             let certain = resolve(&setup.bun.deferred(), path);
             let possible = resolve(&setup.bun.deferred_names(true), path);
@@ -30,15 +32,28 @@ impl Cuts {
                     cuts.gap = true;
                     continue;
                 };
-                if factory.exports.is_none()
-                    || factory.body.as_ref().is_some_and(|range| {
-                        graph.call_sites_in_file(path).iter().any(|site| {
-                            site.invocation == InvocationKind::Call && range.contains(&site.offset)
-                        })
+                let sources: Vec<_> = graph
+                    .call_sites_in_file(path)
+                    .iter()
+                    .filter(|site| {
+                        site.invocation == InvocationKind::Call
+                            && factory
+                                .body
+                                .as_ref()
+                                .is_some_and(|range| range.contains(&site.offset))
                     })
-                {
-                    cuts.opaque
-                        .extend(resolve(std::slice::from_ref(name), path));
+                    .map(no_mistakes_core::codebase::rules::call_policy::site_source_node)
+                    .collect();
+                if factory.exports.is_none() || !sources.is_empty() {
+                    for target in resolve(std::slice::from_ref(name), path) {
+                        cuts.opaque.insert(target.clone());
+                        if !sources.is_empty() {
+                            cuts.bodies
+                                .entry(target)
+                                .or_default()
+                                .extend_from_slice(&sources);
+                        }
+                    }
                 }
             }
             let windows = super::preload::Window::for_targets(

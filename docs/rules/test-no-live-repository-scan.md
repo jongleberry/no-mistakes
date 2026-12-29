@@ -322,7 +322,7 @@ const entries = readdirSync(workflows).map((name) => readFileSync(join(workflows
 ```
 
 Reported at the `readdirSync` call: it enumerates a path under the test
-module's directory and a Vitest root reaches it.
+module's directory and a Bun or Vitest root reaches it.
 
 A temporary directory can still expose a checkout through a symlink. The
 rule follows indexed link chains, including relative targets interpreted from

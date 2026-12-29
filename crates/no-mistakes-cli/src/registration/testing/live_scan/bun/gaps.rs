@@ -29,20 +29,32 @@ pub(in super::super) fn evaluate_group(
     callers: &mut CallerFindings,
     mut evaluate: impl FnMut(&Cuts, &mut CallerFindings) -> anyhow::Result<(AnalysisDiagnostics, bool)>,
 ) -> anyhow::Result<bool> {
-    let (certain, helper_gap) = evaluate(cuts, callers)?;
+    let mut group = CallerFindings::default();
+    let (certain, helper_gap) = evaluate(cuts, &mut group)?;
     let mut gap = cuts.gap;
-    if !gap && (helper_gap || !cuts.uncertain_sites.is_empty() || !cuts.conditional.is_empty()) {
+    if !gap
+        && (cuts.setup.uncertain()
+            || cuts
+                .local_modules
+                .as_ref()
+                .is_some_and(super::loads::Modules::uncertain)
+            || !cuts.bodies.is_empty()
+            || helper_gap
+            || !cuts.uncertain_sites.is_empty()
+            || !cuts.conditional.is_empty())
+    {
         let mut extra = CallerFindings::default();
         let (possible, _) = evaluate(&cuts.possible(), &mut extra)?;
         let known: std::collections::BTreeSet<_> =
             certain.findings.iter().chain(&certain.advisories).collect();
-        gap = extra.adds_sites(callers)
+        gap = extra.adds_sites(&group)
             || possible
                 .findings
                 .iter()
                 .chain(&possible.advisories)
                 .any(|f| !known.contains(f));
     }
+    callers.merge(group);
     diagnostics.append(certain);
     Ok(gap)
 }

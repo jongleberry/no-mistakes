@@ -1,6 +1,7 @@
 mod callbacks;
 mod execution;
 mod factory;
+mod loads;
 mod references;
 mod scope;
 mod wrappers;
@@ -13,12 +14,12 @@ use std::ops::Range;
 #[derive(Clone, Default)]
 pub struct Bun {
     pub imported: bool,
+    pub loads: Vec<(String, Vec<u32>, bool)>,
     pub isolated_exports: std::collections::BTreeMap<u32, String>,
     pub discarded: std::collections::HashSet<String>,
     pub unread: Vec<usize>,
     pub registrations: Vec<Registration>,
     pub factories: Vec<factory::Factory>,
-    pub uses: std::collections::BTreeMap<String, Vec<Vec<u32>>>,
     pub loader_calls: std::collections::BTreeMap<String, Vec<LoaderCall>>,
     pub direct: std::collections::BTreeMap<u32, Vec<Vec<u32>>>,
     pub(super) eager: std::collections::HashSet<u32>,

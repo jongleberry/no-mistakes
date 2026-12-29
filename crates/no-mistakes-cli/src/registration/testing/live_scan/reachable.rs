@@ -40,20 +40,28 @@ pub(super) fn sources(
     )?;
     // Each imported module runs its top level unless the root mocks it.
     let entries: Vec<_> = root_files.iter().map(NodeId::file).collect();
-    let mut test_modules: FxHashSet<_> = graph
-        .import_sources_excluding(
-            &entries,
-            None,
-            Some(runtime.unwrap_or_else(|| graph.test_runtime_overlay())),
-            &cuts.blocked,
-        )
-        .into_iter()
-        .collect();
+    let mut test_modules: FxHashSet<_> = if let Some(modules) = cuts.test_modules() {
+        modules.iter().cloned().collect()
+    } else {
+        graph
+            .import_sources_excluding(
+                &entries,
+                None,
+                Some(runtime.unwrap_or_else(|| graph.test_runtime_overlay())),
+                &cuts.blocked,
+            )
+            .into_iter()
+            .collect()
+    };
     for file in root_files {
         test_modules.remove(file);
     }
     let modules: Vec<CallRoot> = test_modules.iter().cloned().map(CallRoot::Module).collect();
-    let setup_modules = module_files(graph, runtime, &setup_files);
+    let setup_modules = if cuts.preloads.is_empty() {
+        module_files(graph, runtime, &setup_files)
+    } else {
+        cuts.setup_modules().iter().cloned().collect()
+    };
     let mut initializers = graph.expand_call_roots(&modules);
     initializers.extend(
         graph.expand_call_roots(
@@ -66,6 +74,7 @@ pub(super) fn sources(
     );
     let mut all = roots.to_vec();
     all.extend_from_slice(&initializers);
+    all.extend(cuts.factory_roots());
     all.sort();
     all.dedup();
     let mut gate_roots = root_files.to_vec();
@@ -73,17 +82,18 @@ pub(super) fn sources(
     if let Some(globals) = setups.global_setup_files() {
         gate_roots.extend(globals);
     }
-    let test_closure = if cuts.blocked.is_empty() {
-        module_files(graph, runtime, &gate_roots)
-    } else {
-        // A preload cuts the entire dependency subtree on the test side.
-        test_modules
-            .iter()
-            .chain(root_files)
-            .chain(&setup_modules)
-            .cloned()
-            .collect()
-    };
+    let test_closure =
+        if cuts.blocked.is_empty() && cuts.test_modules().is_none() && cuts.preloads.is_empty() {
+            module_files(graph, runtime, &gate_roots)
+        } else {
+            // Reuse the imports that survived registration at each load.
+            test_modules
+                .iter()
+                .chain(root_files)
+                .chain(&setup_modules)
+                .cloned()
+                .collect()
+        };
     let mut calls = runtime
         .unwrap_or_else(|| graph.test_runtime_overlay())
         .calls(graph, &test_closure, &all);
@@ -136,7 +146,7 @@ pub(super) struct Scope {
     /// Test execution sources before config evidence widens the env-write scope.
     pub(super) proof_files: FxHashSet<PathBuf>,
     pub(super) config_files: Option<FxHashSet<PathBuf>>,
-    /// Tests, setupFiles, globalSetup and their imports. Bun preload mocks cut only the test side.
+    /// Tests, setupFiles, globalSetup and their imports. Bun loads respect registration order.
     pub(super) test_closure: FxHashSet<PathBuf>,
     /// Those roots before `test_closure` follows their imports.
     pub(super) gate_roots: Vec<PathBuf>,

@@ -144,10 +144,11 @@ pub(super) fn positions<'a>(
     // positions, which may straddle the registration.
     let mut positions = test
         .bun
-        .uses
+        .loader_calls
         .get(specifier)
         .into_iter()
         .flatten()
+        .flat_map(|call| &call.positions)
         .filter(move |pos| pos.last() == Some(offset))
         .map(Vec::as_slice)
         .peekable();

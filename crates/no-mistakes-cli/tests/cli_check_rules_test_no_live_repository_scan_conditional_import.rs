@@ -156,3 +156,62 @@ fn bun_live_scan_gaps_preserve_independent_scans() {
         }
     }
 }
+
+#[test]
+fn bun_live_scan_loads_and_factory_users() {
+    let cases = [
+        "bun-load-order",
+        "bun-preload-factory",
+        "bun-helper-load",
+        "bun-phases",
+        "bun-import-order",
+        "bun-factory-helper",
+        "bun-group-order",
+        "bun-reverse-order",
+    ]
+    .map(|name| {
+        let root = crate::check_json_snapshot::rules_path("test-no-live-repository-scan", name, "");
+        (name, root.clone(), root.join(".no-mistakes.yml"))
+    });
+    let report = crate::check_json_snapshot::assert_saved_fixture_report(
+        "bun_live_scan_loads_and_factory_users",
+        &cases,
+        &[],
+        &[],
+    );
+    assert_eq!(
+        report["bun-preload-factory"]["report"]["rules"][0]["target"],
+        "unanalyzable"
+    );
+    assert_eq!(
+        report["bun-helper-load"]["report"]["rules"][0]["target"],
+        "unanalyzable"
+    );
+    assert_eq!(report["bun-load-order"]["exitCode"], 0);
+    for name in ["bun-phases", "bun-import-order"] {
+        let rows = report[name]["report"]["rules"].as_array().unwrap();
+        let live: Vec<_> = rows
+            .iter()
+            .filter(|r| r["target"] == "live repository scan")
+            .map(|r| r["file"].as_str().unwrap())
+            .collect();
+        assert_eq!(live, ["before.ts", "early.ts", "static.ts"]);
+        assert_eq!(
+            rows.iter()
+                .filter(|r| r["target"] == "unanalyzable")
+                .count(),
+            1
+        );
+    }
+    let users = report["bun-factory-helper"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert_eq!(users.len(), 4);
+    assert!(users.iter().all(|r| r["target"] == "unanalyzable"));
+    for name in ["bun-group-order", "bun-reverse-order"] {
+        let case = &report[name];
+        assert_eq!(case["exitCode"], 1);
+        assert_eq!(case["report"]["rules"][0]["target"], "unanalyzable");
+        assert_eq!(case["report"]["advisories"][0]["file"], "scanner.ts");
+    }
+}

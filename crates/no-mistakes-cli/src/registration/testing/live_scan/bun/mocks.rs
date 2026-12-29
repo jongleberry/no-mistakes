@@ -1,11 +1,13 @@
 use super::{DepGraph, Path, PathBuf};
-use no_mistakes_core::codebase::dependencies::extract::InvocationKind;
 use no_mistakes_core::codebase::dependencies::graph::ResolvedCallTarget;
 use no_mistakes_rules_testing::test_no_unmocked_dynamic_imports::TestFacts;
 use std::collections::{BTreeSet, HashSet};
 
 #[derive(Clone, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub(in super::super) struct Cuts {
+    pub(super) setup: std::sync::Arc<super::loads::Modules>,
+    pub(super) local_modules: Option<super::loads::Modules>,
+    pub(super) bodies: super::BTreeMap<PathBuf, Vec<super::NodeId>>,
     pub preloads: Vec<PathBuf>,
     pub blocked: Vec<PathBuf>,
     pub sites: Vec<u32>,
@@ -34,66 +36,12 @@ impl Cuts {
         if test.bun.factories.is_empty() && cuts.blocked.is_empty() {
             return cuts;
         }
+        if !test.bun.registrations.is_empty() {
+            cuts.local_modules =
+                Some(self.modules(file, test, graph, &|names| resolve(names, file)));
+        }
         cuts.local(file, test, graph, &|names| resolve(names, file));
         cuts
-    }
-
-    fn factory_bodies(
-        &mut self,
-        file: &Path,
-        test: &TestFacts,
-        graph: &DepGraph,
-        targets: &dyn Fn(&[String]) -> HashSet<PathBuf>,
-    ) -> Vec<(std::ops::Range<u32>, bool)> {
-        let loaded = if test.bun.factories.is_empty() {
-            Default::default()
-        } else {
-            graph.import_sources_with_projection(
-                &[super::NodeId::file(file)],
-                None,
-                Some(graph.test_runtime_overlay()),
-            )
-        };
-        let mut bodies = Vec::new();
-        for factory in &test.bun.factories {
-            let Some(name) = &factory.name else {
-                self.gap = true;
-                bodies.extend(factory.body.clone().map(|body| (body, false)));
-                continue;
-            };
-            let paths = targets(std::slice::from_ref(name));
-            if paths.iter().all(|path| !loaded.contains(path)) && !test.bun.uses.contains_key(name)
-            {
-                bodies.extend(factory.body.clone().map(|body| (body, false)));
-            } else if let Some(body) = &factory.body {
-                // A file root includes every nested callable. Registering an
-                // object of functions never invokes its unused exports.
-                let has_calls = graph.call_sites_in_file(file).iter().any(|site| {
-                    site.invocation == InvocationKind::Call && body.contains(&site.offset)
-                });
-                let unused = factory.exports.is_some()
-                    && !test.bun.uses.iter().any(|(specifier, uses)| {
-                        !uses.is_empty()
-                            && !paths.is_disjoint(&targets(std::slice::from_ref(specifier)))
-                    });
-                for path in paths {
-                    let replacement = self.replacements.entry(path).or_default();
-                    if !has_calls {
-                        replacement
-                            .exports
-                            .extend(factory.exports.iter().flatten().cloned());
-                    }
-                }
-                if unused || has_calls {
-                    bodies.push((body.clone(), !unused));
-                }
-            } else {
-                for path in paths {
-                    self.replacements.entry(path).or_default();
-                }
-            }
-        }
-        bodies
     }
 
     fn local(

@@ -47,6 +47,18 @@ fn intercepted_route_coverage_matches_snapshot() {
 }
 
 #[test]
+fn selector_coverage_without_next_routes() {
+    assert_saved_fixture(
+        "playwright_selector_only_coverage",
+        &[c(
+            "selector_only",
+            "playwright-coverage/fixture/selector-only",
+            ".no-mistakes.yml",
+        )],
+    );
+}
+
+#[test]
 fn playwright_coverage_json_matches_snapshot() {
     let dir = "playwright-coverage/fixture/effort-low";
     assert_saved_fixture(

@@ -7,10 +7,10 @@ use crate::codebase::rules::RuleFinding;
 use anyhow::Result;
 
 mod applications;
-pub(crate) use applications::{application_finding, Application, Probe};
+pub use applications::{application_finding, run_probe_finding, Application, Probe};
 
 /// Migrations were asked for, nothing declared a table, and the rule had something to judge.
-pub(crate) fn turned_off(
+pub fn turned_off(
     asked: bool,
     replayed: Option<&SchemaCatalog>,
     selected_declares_table: bool,
@@ -23,7 +23,7 @@ pub(crate) fn turned_off(
 }
 
 /// One finding for the whole rule, on its config entry: every table is equally unknown.
-pub(crate) fn finding(
+pub fn finding(
     anchor: &ConfigAnchor,
     rule_id: &str,
     unchecked: &str,

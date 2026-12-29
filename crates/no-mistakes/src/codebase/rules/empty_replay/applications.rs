@@ -5,9 +5,7 @@ use crate::codebase::postgres::{PostgresSchemaOptions, SchemaCatalog};
 use crate::codebase::rules::config_diagnostic::ConfigAnchor;
 use crate::codebase::rules::RuleFinding;
 use crate::codebase::rules::{
-    postgres_bounded_statements as bounded, postgres_explicit_columns as explicit,
     postgres_no_transformed_uuid_predicates as uuid, postgres_required_predicates as required,
-    postgres_sql_shape_policy as shape,
 };
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
@@ -15,26 +13,26 @@ use anyhow::Result;
 use std::path::{Path, PathBuf};
 
 #[derive(Clone, Copy)]
-pub(crate) struct Application<'a> {
-    pub(crate) root: &'a Path,
-    pub(crate) config: &'a NoMistakesConfig,
-    pub(crate) rule: &'a RuleDef,
-    pub(crate) files: &'a [PathBuf],
-    pub(crate) sources: &'a SourceStore,
-    pub(crate) facts: &'a CheckFactMap,
+pub struct Application<'a> {
+    pub root: &'a Path,
+    pub config: &'a NoMistakesConfig,
+    pub rule: &'a RuleDef,
+    pub files: &'a [PathBuf],
+    pub sources: &'a SourceStore,
+    pub facts: &'a CheckFactMap,
     /// The replayed catalog, or an empty one when no migration file matched.
-    pub(crate) catalog: &'a SchemaCatalog,
+    pub catalog: &'a SchemaCatalog,
 }
 
 /// What a rule would read: its selected SQL files, and whether table facts would matter.
-pub(crate) struct Probe {
-    pub(crate) sql_paths: Vec<PathBuf>,
-    pub(crate) judged: bool,
+pub struct Probe {
+    pub sql_paths: Vec<PathBuf>,
+    pub judged: bool,
 }
 
 impl<'a> Application<'a> {
     /// The facts view the rule's own scan reads for this application.
-    pub(crate) fn view(&self, index: usize) -> Result<SqlApplicationFacts<'a>> {
+    pub fn view(&self, index: usize) -> Result<SqlApplicationFacts<'a>> {
         let view = self
             .facts
             .for_sql_application_with_advice(index, self.rule.name.as_deref());
@@ -54,12 +52,12 @@ impl<'a> Application<'a> {
     }
 
     /// The files the rule selects before its own include and exclude options.
-    pub(crate) fn rule_files(&self) -> Result<Vec<PathBuf>> {
+    pub fn rule_files(&self) -> Result<Vec<PathBuf>> {
         crate::codebase::rules::selected_rule_files(self.root, self.config, self.rule, self.files)
     }
 
     /// The application and SQL files of a rule narrowed by `include` and `exclude` globs.
-    pub(crate) fn globbed_files(
+    pub fn globbed_files(
         &self,
         include: &[String],
         exclude: &[String],
@@ -77,25 +75,25 @@ impl<'a> Application<'a> {
     }
 }
 
-pub(crate) fn application_finding(
+pub fn application_finding(
     application: &Application<'_>,
     migrations: &[String],
 ) -> Result<Option<RuleFinding>> {
     type Run = fn(&Application<'_>, usize) -> Result<Probe>;
     let (run, unchecked): (Run, &str) = match application.rule.rule.as_str() {
-        bounded::RULE_ID => (bounded::replay_probe, "row bounds were not checked"),
-        explicit::RULE_ID => (
-            explicit::replay_probe,
-            "SELECT * and RETURNING * widths were not checked",
-        ),
         uuid::RULE_ID => (uuid::replay_probe, "UUID column types were not checked"),
         required::RULE_ID => (required::replay_probe, "partition keys were not checked"),
-        shape::RULE_ID => (
-            shape::replay_probe,
-            "table-dependent shapes were not checked",
-        ),
         _ => return Ok(None),
     };
+    run_probe_finding(application, migrations, run, unchecked)
+}
+
+pub fn run_probe_finding(
+    application: &Application<'_>,
+    migrations: &[String],
+    run: fn(&Application<'_>, usize) -> Result<Probe>,
+    unchecked: &str,
+) -> Result<Option<RuleFinding>> {
     let Application {
         root,
         config,

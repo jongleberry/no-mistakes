@@ -22,9 +22,6 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
     (rules::postgres_required_predicates::RULE_ID, |rule, _| {
         rules::postgres_required_predicates::compile_options(&rule.strict_rule_options()?).map(drop)
     }),
-    (rules::postgres_sql_shape_policy::RULE_ID, |rule, _| {
-        rules::postgres_sql_shape_policy::compile_options(&rule.strict_rule_options()?).map(drop)
-    }),
     (rules::postgres_sql_statement_policy::RULE_ID, |rule, _| {
         rules::postgres_sql_statement_policy::compile_options(&rule.strict_rule_options()?)
             .map(drop)

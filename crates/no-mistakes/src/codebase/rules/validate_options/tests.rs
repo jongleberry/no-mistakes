@@ -63,6 +63,7 @@ fn every_registered_configurable_rule_id_has_a_unique_option_validator() {
         crate::codebase::rules::VITEST_DEFAULT_EXCLUDES,
         crate::codebase::rules::POSTGRES_LOCK_REASON,
         crate::codebase::rules::POSTGRES_ARRAY_COLUMNS,
+        crate::codebase::rules::POSTGRES_BOUNDED_STATEMENTS,
         crate::codebase::rules::POSTGRES_CATALOG_COUNTS,
         crate::codebase::rules::POSTGRES_COLUMN_CHECK_CONSTRAINTS,
         crate::codebase::rules::POSTGRES_COLUMN_NAMING,
@@ -70,6 +71,7 @@ fn every_registered_configurable_rule_id_has_a_unique_option_validator() {
         crate::codebase::rules::POSTGRES_CONFLICT_ORDERING,
         crate::codebase::rules::POSTGRES_CONSTRAINT_VALIDATE,
         crate::codebase::rules::POSTGRES_DUPLICATE_FUNCTION_BODY,
+        crate::codebase::rules::POSTGRES_EXPLICIT_COLUMNS,
         crate::codebase::rules::POSTGRES_FINITE_TEXT_COLUMNS,
         crate::codebase::rules::POSTGRES_FK_INDEX,
         crate::codebase::rules::POSTGRES_GENERATED_COLUMN_PREDICATES,
@@ -95,6 +97,7 @@ fn every_registered_configurable_rule_id_has_a_unique_option_validator() {
         crate::codebase::rules::POSTGRES_REQUIRE_NAMED_CONSTRAINTS,
         crate::codebase::rules::POSTGRES_REQUIRE_QUERY_ANNOTATION,
         crate::codebase::rules::POSTGRES_REQUIRED_COMMENTS,
+        crate::codebase::rules::POSTGRES_SQL_SHAPE_POLICY,
         crate::codebase::rules::POSTGRES_STATUS_WITH_LIFECYCLE_TIMESTAMPS,
         crate::codebase::rules::POSTGRES_TABLE_SHAPE,
     ]

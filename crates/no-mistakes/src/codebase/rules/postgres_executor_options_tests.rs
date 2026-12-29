@@ -18,10 +18,7 @@ fn every_executor_rule_decodes_extensions_with_its_actual_option_type() {
             decode::<super::$module::Options>(&rule);
         }};
     }
-    check!(postgres_bounded_statements);
-    check!(postgres_explicit_columns);
     check!(postgres_required_predicates);
-    check!(postgres_sql_shape_policy);
     check!(postgres_no_transformed_uuid_predicates);
     check!(postgres_idempotent_insert);
     check!(postgres_sql_statement_policy);

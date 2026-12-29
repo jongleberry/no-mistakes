@@ -4,20 +4,10 @@ use serde_json::Value;
 
 type Check = fn(&Path, &NoMistakesConfig, &[PathBuf]) -> Result<Vec<RuleFinding>>;
 
-const CHECKS: &[(&str, Check)] = &[
-    (
-        "postgres-required-predicates",
-        rules::postgres_required_predicates::check_with_files,
-    ),
-    (
-        "postgres-sql-shape-policy",
-        rules::postgres_sql_shape_policy::check_with_files,
-    ),
-    (
-        "postgres-explicit-columns",
-        rules::postgres_explicit_columns::check_with_files,
-    ),
-];
+const CHECKS: &[(&str, Check)] = &[(
+    "postgres-required-predicates",
+    rules::postgres_required_predicates::check_with_files,
+)];
 
 #[test]
 fn standalone_sql_rules_match_prepared_check_reports_on_saved_counterexamples() {

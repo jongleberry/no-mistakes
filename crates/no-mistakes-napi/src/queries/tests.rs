@@ -1,3 +1,4 @@
+use super::{resolve_check_json_impl, string_literals::string_literals_json_impl};
 use serde_json::{json, Value};
 use std::path::PathBuf;
 
@@ -20,11 +21,11 @@ fn compact_json_napi_matches_v1_contract_and_keeps_defaults() {
     let plan_dir = compact_fixture("plan-warnings");
 
     let std_lit = call(
-        crate::queries::string_literals::string_literals_json_impl,
+        string_literals_json_impl,
         json!({ "root": basic, "files": ["a.mjs"] }),
     );
     let cmp_lit = call(
-        crate::queries::string_literals::string_literals_json_impl,
+        string_literals_json_impl,
         json!({ "root": basic, "files": ["a.mjs"], "format": "compact-json" }),
     );
     assert!(std_lit.get("compactVersion").is_none());
@@ -44,7 +45,7 @@ fn compact_json_napi_matches_v1_contract_and_keeps_defaults() {
     assert!(cmp_flow["edges"][0]["from"].is_u64());
 
     let cmp_res = call(
-        crate::queries::resolve_check_json_impl,
+        resolve_check_json_impl,
         json!({ "root": basic, "file": "c.mjs", "format": "compact-json" }),
     );
     assert_eq!(cmp_res["compactVersion"], 1);
@@ -52,7 +53,7 @@ fn compact_json_napi_matches_v1_contract_and_keeps_defaults() {
     assert!(cmp_res.get("unresolved").is_none());
 
     let cmp_res_batch = call(
-        crate::queries::resolve_check_json_impl,
+        resolve_check_json_impl,
         json!({ "root": basic, "files": ["c.mjs"], "format": "compact-json" }),
     );
     assert_eq!(cmp_res_batch["compactVersion"], 1);

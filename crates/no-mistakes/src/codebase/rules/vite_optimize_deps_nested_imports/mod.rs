@@ -140,5 +140,5 @@ mod closure_follow_tests;
 #[path = "closure_aliases_tests.rs"]
 mod closure_aliases_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-#[path = "closure_module_tests.rs"]
-mod closure_module_tests;
+#[path = "closure_tests.rs"]
+mod closure_tests;

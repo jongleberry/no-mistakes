@@ -47,5 +47,5 @@ impl CallerFindings {
 }
 
 #[cfg(test)]
-#[path = "findings/callers/tests.rs"]
+#[path = "callers/tests.rs"]
 mod tests;

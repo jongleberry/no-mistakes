@@ -135,6 +135,10 @@ function selectorValueNode(attribute) {
   return expression && expression.type !== "JSXEmptyExpression" ? expression : null;
 }
 
+function isTestFile(filename) {
+  return /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(filename);
+}
+
 function rule(meta, create) {
   return { meta, create };
 }
@@ -150,6 +154,7 @@ module.exports = {
   isFetchCall,
   isSelectorAttribute,
   isSelectorCall,
+  isTestFile,
   isStringLiteralNode,
   isStaticString,
   literalString,

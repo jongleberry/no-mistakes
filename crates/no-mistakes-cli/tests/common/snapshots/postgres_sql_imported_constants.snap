@@ -516,14 +516,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "issue-8583/origins.mts",
-          "line": 23,
-          "message": "issue-8583/origins.mts:23: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "export const relayUnproven = () => read(`SELECT * FROM (${relayed.map((t) => `SELECT id FROM ${t}`).join(' UNION ALL ')}) u`, [])",
-          "target": "unanalyzable-sql"
-        },
-        {
-          "file": "issue-8583/origins.mts",
           "line": 24,
           "message": "issue-8583/origins.mts:24: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
@@ -1073,6 +1065,36 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "span": [
             730,
             825
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "imported-constants"
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8583/origins.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor",
+              "TransactionQuery"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1915,
+            2009
           ],
           "status": "proven-clear",
           "subcheck": "statement:ALTER SYSTEM"
@@ -2306,39 +2328,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "span": [
             1785,
             1879
-          ],
-          "status": "abstain",
-          "subcheck": "statement:ALTER SYSTEM"
-        },
-        {
-          "advisory": false,
-          "application": {
-            "index": 0,
-            "name": "imported-constants"
-          },
-          "file": "issue-8583/origins.mts",
-          "knownPrefix": "SELECT * FROM (sql_placeholder_1) u",
-          "profile": {
-            "executorFactoryNames": [],
-            "executorNames": [
-              "query",
-              "read",
-              "write"
-            ],
-            "executorTypeNames": [
-              "QueryExecutor",
-              "TransactionQuery"
-            ],
-            "importSpecifier": "db",
-            "trustedSqlTags": []
-          },
-          "residualReasons": [
-            "opaque-sql-tail"
-          ],
-          "rule": "postgres-sql-statement-policy",
-          "span": [
-            1915,
-            2009
           ],
           "status": "abstain",
           "subcheck": "statement:ALTER SYSTEM"

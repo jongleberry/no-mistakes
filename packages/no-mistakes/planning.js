@@ -153,7 +153,9 @@ function createArtifactWriter(analyzeProject, binding) {
   function analyzeDetailed(request) {
     // Artifact consumers run the listed files and need every selected test.
     const reports = request.reports.map((report) =>
-      report.type === "testsPlan" ? { ...report, fullSuiteThreshold: "off" } : report,
+      report.type === "testsPlan"
+        ? { ...report, fullSuiteThreshold: "off", reportSizeLimit: "off" }
+        : report,
     );
     return analyzeProject({ ...request, reports });
   }

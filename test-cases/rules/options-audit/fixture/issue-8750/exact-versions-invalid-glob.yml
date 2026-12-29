@@ -1,0 +1,5 @@
+rules:
+  - rule: package-json-no-exact-versions
+    scope: repository
+    options:
+      excludePaths: ["["]

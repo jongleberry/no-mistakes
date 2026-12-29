@@ -60,7 +60,11 @@ impl Syntax {
                     if let Some(Expression::ArrowFunctionExpression(arrow)) =
                         declaration.init.as_ref().map(unwrap_ts_wrappers)
                     {
-                        if let Some(summary) = super::super::helper_records::arrow(arrow) {
+                        if let Some(summary) = super::super::helper_records::arrow(
+                            &mut self.fields,
+                            span(binding.span),
+                            arrow,
+                        ) {
                             self.record_returns.insert(span(binding.span), summary);
                         }
                     }

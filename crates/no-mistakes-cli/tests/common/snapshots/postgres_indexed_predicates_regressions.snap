@@ -2,6 +2,195 @@
 source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
 ---
 {
+  "having": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "check.sql",
+          "line": 11,
+          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "SELECT shade FROM (SELECT shade FROM pebbles) p GROUP BY shade HAVING shade = 8;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "check.sql",
+          "line": 12,
+          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "WITH p AS (SELECT shade FROM pebbles) SELECT shade FROM p GROUP BY shade HAVING shade = 8;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "check.sql",
+          "line": 14,
+          "message": "No usable index on pebbles leads with a required predicate (shade). Add a matching index or filter on an indexed key to avoid a full scan.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "SELECT shade FROM pebbles GROUP BY shade HAVING count(*) > 1 AND shade = 8;",
+          "target": "pebbles"
+        },
+        {
+          "file": "check.sql",
+          "line": 15,
+          "message": "No usable index on pebbles leads with a required predicate (shade). Add a matching index or filter on an indexed key to avoid a full scan.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "SELECT shade FROM pebbles GROUP BY GROUPING SETS ((ridge, shade), (shade)) HAVING shade = 8;",
+          "target": "pebbles"
+        },
+        {
+          "file": "check.sql",
+          "line": 18,
+          "message": "No usable index on pebbles leads with a required predicate (shade). Add a matching index or filter on an indexed key to avoid a full scan.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "SELECT shade FROM pebbles GROUP BY shade HAVING shade = 8 AND random() > 0.5;",
+          "target": "pebbles"
+        },
+        {
+          "file": "check.sql",
+          "line": 21,
+          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "SELECT shade FROM pebbles GROUP BY shade HAVING shade = (SELECT 8);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "check.sql",
+          "line": 22,
+          "message": "No usable index on pebbles leads with a required predicate (shade). Add a matching index or filter on an indexed key to avoid a full scan.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "SELECT p.shade FROM pebbles p GROUP BY (p.shade, p.ridge) HAVING p.shade = 8;",
+          "target": "pebbles"
+        },
+        {
+          "file": "check.sql",
+          "line": 23,
+          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "SELECT shade FROM pebbles GROUP BY 1 HAVING shade = 8;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "check.sql",
+          "line": 24,
+          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "SELECT shade FROM pebbles GROUP BY shade HAVING sqrt(shade) = 2;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "check.sql",
+          "line": 25,
+          "message": "No usable index on pebbles leads with a required predicate (abs(shade)). Add a matching index or filter on an indexed key to avoid a full scan.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "SELECT shade FROM pebbles GROUP BY shade HAVING abs(shade) = 2;",
+          "target": "pebbles"
+        },
+        {
+          "file": "check.sql",
+          "line": 26,
+          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "SELECT shade FROM pebbles GROUP BY 1, ROLLUP(ridge) HAVING shade = 8;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "check.sql",
+          "line": 27,
+          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "SELECT shade AS s FROM pebbles GROUP BY s, ROLLUP(ridge) HAVING shade = 8;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "check.sql",
+          "line": 28,
+          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "SELECT shade FROM pebbles GROUP BY 1, CUBE(ridge) HAVING shade = 8;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "check.sql",
+          "line": 29,
+          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "SELECT shade AS s FROM pebbles GROUP BY s, CUBE(ridge) HAVING shade = 8;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "check.sql",
+          "line": 30,
+          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "SELECT shade FROM pebbles GROUP BY 1, GROUPING SETS ((ridge), ()) HAVING shade = 8;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "check.sql",
+          "line": 31,
+          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "SELECT shade AS s FROM pebbles GROUP BY s, GROUPING SETS ((ridge), ()) HAVING shade = 8;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "check.sql",
+          "line": 4,
+          "message": "No usable index on pebbles leads with a required predicate (shade). Add a matching index or filter on an indexed key to avoid a full scan.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "SELECT shade FROM pebbles GROUP BY shade HAVING shade = 8;",
+          "target": "pebbles"
+        },
+        {
+          "file": "query.ts",
+          "line": 4,
+          "message": "No usable index on pebbles leads with a required predicate (shade). Add a matching index or filter on an indexed key to avoid a full scan.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "await query(sql`SELECT shade FROM pebbles GROUP BY shade HAVING shade = ${value}`);",
+          "target": "pebbles"
+        },
+        {
+          "file": "query.ts",
+          "line": 5,
+          "message": "No usable index on pebbles leads with a required predicate (shade). Add a matching index or filter on an indexed key to avoid a full scan.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "await query(sql`SELECT shade FROM pebbles GROUP BY GROUPING SETS ((ridge, shade), (shade)) HAVING shade = ${value}`);",
+          "target": "pebbles"
+        },
+        {
+          "file": "query.ts",
+          "line": 6,
+          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "await query(sql`SELECT shade FROM (SELECT shade, ridge FROM pebbles) p GROUP BY shade, ROLLUP(ridge) HAVING shade = ${value}`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "query.ts",
+          "line": 7,
+          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "await query(sql`WITH p AS (SELECT shade, ridge FROM pebbles) SELECT shade FROM p GROUP BY shade, CUBE(ridge) HAVING shade = ${value}`);",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-indexed-predicates"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "review": {
     "exitCode": 1,
     "report": {

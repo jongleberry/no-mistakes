@@ -112,8 +112,8 @@ A literal relative URL with a direct `import.meta.url` base is a `resource` edge
 file it names, for example a worker script or an image. `--relationship resource`
 selects it, and an unfiltered traversal includes it. A `.js` URL also has an edge to the
 TypeScript source that emits the file, whether or not the `.js` file exists. Write the
-URL in this form: `new globalThis.URL(...)`, a base stored in a variable, a computed path,
-and a worker path without its extension give no edge.
+URL as `new URL("./file", import.meta.url)`. `new globalThis.URL(...)`, a base stored
+in a variable, a computed path, and a worker path without its extension give no edge.
 
 A path without `./` or `../` is looked up beside the module, then through the tsconfig
 `paths` and `baseUrl` of the module, then as a workspace package. The first place that has
@@ -506,6 +506,9 @@ to audit local dependency license reports at `options.inputPath` (`options.input
 denied SPDX IDs/prefixes, `options.licenseAliases`, and reasoned
 `options.exceptions` with no network lookups. Missing or malformed JSON input
 follows `options.unanalyzable`.
+
+Use [`package-json-no-exact-versions`](rules/package-json-no-exact-versions.md)
+to audit package manifests without a lockfile or network lookup. A selected malformed or unreadable `package.json` follows `options.unanalyzable`; non-semver or non-registry specifiers are outside this rule rather than uncertain input.
 
 Use [`docker-build-secrets`](rules/docker-build-secrets.md)
 to report secrets reaching Docker image layers through `build-args:`,

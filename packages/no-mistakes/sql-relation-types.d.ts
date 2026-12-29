@@ -61,6 +61,14 @@ export interface SqlRelation {
   access: SqlRelationAccess;
 }
 
+/** A relation position whose runtime name remains unresolved. */
+export interface SqlDynamicRelation {
+  file: string;
+  line: number;
+  memberPath: string;
+  access: "read" | "write";
+}
+
 export interface SqlRelationQualifier {
   file: string;
   line: number;
@@ -90,6 +98,7 @@ export interface SqlRelationsUnresolved {
 
 export interface SqlRelationsResult {
   relations: SqlRelation[];
+  dynamicRelations?: SqlDynamicRelation[];
   qualifiers: SqlRelationQualifier[];
   /** SQL that may name relations missing from `relations`. */
   unresolved: SqlRelationsUnresolved[];

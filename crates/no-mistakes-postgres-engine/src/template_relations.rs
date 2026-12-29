@@ -49,6 +49,7 @@ impl Unresolved {
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct TemplateRelationFacts {
+    pub dynamic_relations: BTreeSet<(u32, String, SqlAccess)>,
     pub relations: BTreeSet<TemplateRelation>,
     /// Qualifiers of columns whose table the template does not name.
     pub qualifiers: BTreeSet<(u32, String)>,

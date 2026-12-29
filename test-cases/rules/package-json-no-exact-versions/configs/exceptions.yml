@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: package-json-no-exact-versions
+    scope: repository
+    options:
+      allowedPackages:
+        - manifest: package.json
+          packages: [aa-platform-package]
+      excludePaths:
+        - excluded-workspace/**

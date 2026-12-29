@@ -1,13 +1,9 @@
 //! An uncertain replacement matters only if restoring its original calls
 //! changes the rule result. Never publish the speculative findings.
-use super::{super::findings::CallerFindings, Cuts, Path};
+use super::{super::findings::CallerFindings, Cuts};
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 
 impl Cuts {
-    pub(super) fn unclear_preload(&self, path: &Path) -> bool {
-        self.conditional.contains(path) || self.opaque.contains(path)
-    }
-
     fn possible(&self) -> Self {
         let mut possible = self.clone();
         possible.probe = true;

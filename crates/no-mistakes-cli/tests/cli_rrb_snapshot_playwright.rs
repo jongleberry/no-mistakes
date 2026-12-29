@@ -81,6 +81,16 @@ fn playwright_prefer_test_id_locators_json_matches_snapshot() {
         "playwright_prefer_test_id_locators",
         &[
             c(
+                "local",
+                "playwright-prefer-test-id-locators/local",
+                ".no-mistakes.yml",
+            ),
+            c(
+                "constants",
+                "playwright-prefer-test-id-locators/constants",
+                ".no-mistakes.yml",
+            ),
+            c(
                 "fail",
                 "playwright-prefer-test-id-locators/fixture",
                 ".no-mistakes.yml",

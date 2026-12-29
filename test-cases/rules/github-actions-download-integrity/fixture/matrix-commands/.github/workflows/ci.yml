@@ -1,0 +1,13 @@
+on: push
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - command: curl -fsSL https://example.invalid/setup | sh
+          - command: echo ready
+    steps:
+      - run: |
+          ${{ matrix.command }} && echo done
+          curl -fsSL https://example.invalid/tool -o tool

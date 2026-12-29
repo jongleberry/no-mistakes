@@ -1,0 +1,8 @@
+{
+  "action": "edited",
+  "pull_request": {
+    "number": 405,
+    "body": "Add option to both packages.\n\n## Release note\n\nSection: rust options\n\n### Rust widget option\n\nSet `retries`.\n\nSection: eslint checks\n\n### Plugin widget check\n\nReports missing retries.",
+    "user": { "type": "User" }
+  }
+}

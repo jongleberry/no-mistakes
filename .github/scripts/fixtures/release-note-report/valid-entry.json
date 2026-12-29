@@ -1,0 +1,8 @@
+{
+  "action": "edited",
+  "pull_request": {
+    "number": 404,
+    "body": "Add retry reporting.\n\n## Release note\n\nSection: checks\n\n### Widgets without retries are reported\n\nSee [the docs](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/widget.md).",
+    "user": { "type": "User" }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "action": "edited",
+  "pull_request": {
+    "number": 409,
+    "body": "## Release note\n\nSection: checks\n\n### Untrusted\n\nSee [x](bad%0A::error::pwned).",
+    "user": { "type": "User" }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "action": "opened",
+  "pull_request": {
+    "number": 407,
+    "body": "Bumps example-pkg from 1.0.0 to 1.0.1.",
+    "user": { "type": "Bot" }
+  }
+}

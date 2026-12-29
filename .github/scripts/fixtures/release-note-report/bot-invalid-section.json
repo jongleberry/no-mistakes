@@ -1,0 +1,8 @@
+{
+  "action": "opened",
+  "pull_request": {
+    "number": 408,
+    "body": "Bumps example-pkg.\n\n## Release note\n\nSection: fixes\n\n### Bump\n",
+    "user": { "type": "Bot" }
+  }
+}

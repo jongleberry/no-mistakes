@@ -1,0 +1,8 @@
+{
+  "action": "edited",
+  "pull_request": {
+    "number": 406,
+    "body": "CI adjustment.\n\n## Release note\n\nNone. CI only.",
+    "user": { "type": "User" }
+  }
+}

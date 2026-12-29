@@ -1,0 +1,42 @@
+name: Release note
+
+on:
+  pull_request_target:
+    types:
+      - opened
+      - reopened
+      - synchronize
+      - edited
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  # Let checkout retry a stalled or crawling HTTP fetch before the step times out.
+  GIT_HTTP_LOW_SPEED_LIMIT: "170000"
+  GIT_HTTP_LOW_SPEED_TIME: "60"
+
+jobs:
+  report:
+    name: Release note
+    runs-on: ubuntu-slim
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout base branch
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Node.js and dependencies
+        timeout-minutes: 12
+        uses: ./.github/actions/setup-main-node
+
+      - name: Report release note
+        timeout-minutes: 2
+        run: node .github/scripts/release-note-report.mts

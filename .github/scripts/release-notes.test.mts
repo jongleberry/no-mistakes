@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { gitHubSource, releaseNotes } from "./release-notes.mts";
+import { gitHubSource, parseNote, releaseNotes } from "./release-notes.mts";
 
 const FIXTURES = join(import.meta.dirname, "fixtures/release-notes");
 const read = (name) => readFileSync(join(FIXTURES, name), "utf8");
@@ -189,4 +189,23 @@ test("plugin tags select plugin history and split mixed entries", (t) => {
   releaseNotes(["0.118.0", "0.119.0", file], saved(() => read("mixed.md")));
   assert.doesNotMatch(readFileSync(file, "utf8"), /Plugin entry/);
   assert.match(readFileSync(file, "utf8"), /CLI entry/);
+});
+
+test("parseNote validates every channel when tag is omitted", () => {
+  const entries = parseNote({ body: read("mixed.md"), bot: false }, 10, null);
+  assert.equal(entries.length, 2);
+  assert.deepEqual(
+    entries.map((entry) => entry.section),
+    ["checks", "options"],
+  );
+  assert.match(entries[0].text, /Plugin entry \(#10\)/);
+  assert.match(entries[1].text, /CLI entry \(#10\)/);
+
+  const relative = JSON.parse(
+    readFileSync(join(import.meta.dirname, "fixtures/release-note-report/eslint-relative-link.json"), "utf8"),
+  );
+  assert.throws(
+    () => parseNote({ body: relative.pull_request.body, bot: false }, relative.pull_request.number, null),
+    /use a full URL for the link to docs\/rules\/a\.md/,
+  );
 });

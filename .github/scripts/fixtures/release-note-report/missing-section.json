@@ -1,0 +1,8 @@
+{
+  "action": "opened",
+  "pull_request": {
+    "number": 402,
+    "body": "Summary without a release note section.",
+    "user": { "type": "User" }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "action": "opened",
+  "pull_request": {
+    "number": 403,
+    "body": null,
+    "user": { "type": "User" }
+  }
+}

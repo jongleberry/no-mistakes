@@ -1,0 +1,8 @@
+{
+  "action": "edited",
+  "pull_request": {
+    "number": 410,
+    "body": "## Release note\n\nsection: ```foo\n::error::injected\n",
+    "user": { "type": "User" }
+  }
+}

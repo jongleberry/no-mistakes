@@ -194,9 +194,10 @@ function render(nodes, { body, definitions, number, tag }) {
 
 /**
  * The entries of one pull request: none when its section says "None.", and null
- * for a bot's pull request without a section.
+ * for a bot's pull request without a section. When tag is null, entries from
+ * every channel are validated.
  */
-function parseNote({ body: description, bot }, number, tag) {
+function parseNote({ body: description, bot }, number, tag = null) {
   const body = description.replace(/\r\n?/g, "\n");
   const tree = fromMarkdown(body);
   const source = (node) => body.slice(node.position.start.offset, node.position.end.offset);
@@ -215,12 +216,13 @@ function parseNote({ body: description, bot }, number, tag) {
       definitions.set(node.identifier, node.url);
     }
   });
-  const channel = tag.startsWith("eslint-") ? "eslint" : "rust";
-  return groupBySection(nodes, source)
-    .filter((entry) => !entry.channel || entry.channel === channel)
+  const groups = groupBySection(nodes, source);
+  const channel = tag === null ? null : tag.startsWith("eslint-") ? "eslint" : "rust";
+  return groups
+    .filter((entry) => !channel || !entry.channel || entry.channel === channel)
     .map(({ section, nodes }) => ({
       section,
-      text: render(nodes, { body, definitions, number, tag }),
+      text: render(nodes, { body, definitions, number, tag: tag ?? "main" }),
     }));
 }
 
@@ -323,4 +325,4 @@ if (import.meta.main) {
   }
 }
 
-export { gitHubSource, releaseNotes };
+export { gitHubSource, parseNote, releaseNotes };

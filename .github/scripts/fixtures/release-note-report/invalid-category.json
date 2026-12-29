@@ -1,0 +1,8 @@
+{
+  "action": "opened",
+  "pull_request": {
+    "number": 401,
+    "body": "Summary of widget change.\n\n## Release note\n\nSection: fixes\n\n### Retry widgets\n\nRetried failed widgets.",
+    "user": { "type": "User" }
+  }
+}

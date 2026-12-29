@@ -1,0 +1,8 @@
+{
+  "action": "opened",
+  "pull_request": {
+    "number": 411,
+    "body": "## Release note\n\nSection: eslint checks\n\n### Plugin check\n\nSee [docs](docs/rules/a.md).",
+    "user": { "type": "User" }
+  }
+}

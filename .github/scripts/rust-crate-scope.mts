@@ -30,7 +30,7 @@ const CRATE_JOBS = [
       "no-mistakes-postgres-rules",
     ],
   ],
-  ["rule-kernel", ["no-mistakes-rule-kernel"]],
+  ["rule-kernel", ["no-mistakes-rule-kernel", "no-mistakes-config"]],
   ["queues-rules", ["no-mistakes-queue-engine", "no-mistakes-rules-queues"]],
   ["testing-rules", ["no-mistakes-testing-engine", "no-mistakes-rules-testing"]],
   ["playwright", ["no-mistakes-playwright"]],

@@ -133,7 +133,7 @@ fn build_scoped_graph(
                 graph_files: super::closure_edges::build_final_graph_files_excluding(
                     request,
                     std::mem::take(&mut files.paths),
-                    scope.lookup.emitted_outputs(),
+                    scope.lookup.unparsed_emitted_outputs(),
                 ),
                 visible_paths: None,
                 facts,

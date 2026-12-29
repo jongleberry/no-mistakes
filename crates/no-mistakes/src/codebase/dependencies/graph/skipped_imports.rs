@@ -44,8 +44,10 @@ impl GraphFiles {
     }
 
     /// Admit the files in built-in skipped folders that analyzed files import,
-    /// and then the ones those import, until nothing is added. `facts` must
-    /// cover this universe; `collect` parses each admitted indexable file once.
+    /// and then the ones those import, until nothing is added. Virtual or
+    /// withheld emitted outputs are admitted without being parsed. `facts`
+    /// must cover this universe; `collect` parses each admitted indexable file
+    /// once.
     pub(crate) fn admit_skipped_imports(
         &mut self,
         probe: SkippedImportProbe<'_>,
@@ -110,7 +112,7 @@ impl GraphFiles {
         let prefilter = SkippedPreFilter::new_with_emitted(
             self.skipped_root(),
             self.candidate_dir_mask(),
-            self.has_emitted_outputs(),
+            self.emitted_outputs(),
             probe.tsconfig,
             probe.tsconfig_catalog,
             probe.session,
@@ -153,7 +155,7 @@ impl GraphFiles {
                 .iter()
                 .filter(|path| {
                     super::is_indexable(path)
-                        && !self.is_virtual_emitted_output(path)
+                        && !self.is_unparsed_emitted_output(path)
                         && facts.get_ts_facts(path).is_none()
                 })
                 .cloned()
@@ -176,7 +178,7 @@ impl GraphFiles {
         let tiers = std::sync::Arc::clone(self.get_or_init_tiers(probe.session));
         *self = tiers
             .ordinary
-            .with_admitted_files(&admitted, |path| self.is_virtual_emitted_output(path));
+            .with_admitted_files(&admitted, |path| self.is_unparsed_emitted_output(path));
         self.mark_tiered(source, tiers);
         Ok(Some(parsed))
     }

@@ -23,7 +23,7 @@ struct SkippedFiles {
     /// True when at least one non-excluded `fixtures` file lies outside
     /// `build`, `coverage`, `dist`, and `target`.
     fixtures_outside_build_output: bool,
-    emitted_outputs: std::sync::Arc<Vec<PathBuf>>,
+    emitted: EmittedOutputsState,
     tiers: std::sync::OnceLock<std::sync::Arc<SkippedTiers>>,
     /// Importers retained by the combined fixture and build-output filter.
     build_importers: Option<Vec<PathBuf>>,
@@ -82,21 +82,17 @@ impl GraphFiles {
             follow_build_output,
             &visible_paths,
         );
-        self.skipped = if masks.admittable == 0 && masks.withheld_build_output == 0 {
-            SkippedFiles::default()
-        } else {
-            SkippedFiles {
-                root,
-                source: SkippedCandidateSource::Deferred {
-                    visible_paths,
-                    skip_directories: skip_directories.into(),
-                    follow_build_output,
-                },
-                candidate_dir_mask: masks.admittable,
-                withheld_build_output_mask: masks.withheld_build_output,
-                fixtures_outside_build_output: masks.fixtures_outside_build_output,
-                ..SkippedFiles::default()
-            }
+        self.skipped = SkippedFiles {
+            root,
+            source: SkippedCandidateSource::Deferred {
+                visible_paths,
+                skip_directories: skip_directories.into(),
+                follow_build_output,
+            },
+            candidate_dir_mask: masks.admittable,
+            withheld_build_output_mask: masks.withheld_build_output,
+            fixtures_outside_build_output: masks.fixtures_outside_build_output,
+            ..SkippedFiles::default()
         };
     }
 
@@ -117,7 +113,7 @@ impl GraphFiles {
                 )
             }
         };
-        candidates.extend(self.skipped.emitted_outputs.iter().cloned());
+        candidates.extend(self.skipped.emitted.outputs.iter().cloned());
         candidates
     }
 
@@ -175,10 +171,10 @@ impl GraphFiles {
         let candidate_dir_mask = self.skipped.candidate_dir_mask;
         let withheld_build_output_mask = self.skipped.withheld_build_output_mask;
         let fixtures_outside_build_output = self.skipped.fixtures_outside_build_output;
-        let emitted_outputs = std::sync::Arc::clone(&self.skipped.emitted_outputs);
+        let emitted = self.skipped.emitted.clone();
         self.skipped = SkippedFiles {
             root: self.skipped.root.clone(), source, candidate_dir_mask, withheld_build_output_mask,
-            fixtures_outside_build_output, emitted_outputs, tiers: std::sync::OnceLock::from(tiers),
+            fixtures_outside_build_output, emitted, tiers: std::sync::OnceLock::from(tiers),
             omitted_build_output_count: std::sync::OnceLock::new(), build_importers: None,
             tiered: true, probed: false,
         };

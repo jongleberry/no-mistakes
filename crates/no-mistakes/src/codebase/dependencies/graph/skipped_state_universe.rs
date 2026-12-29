@@ -12,7 +12,7 @@ impl GraphFiles {
             if !discovery.has_skipped_candidates()
                 || !self.iter_visible().any(|path| {
                     !discovery.contains_visible(path)
-                        && (discovery.is_virtual_emitted_output(path)
+                        && (discovery.is_emitted_output(path)
                             || crate::codebase::ts_source::build_output_source(
                                 discovery.skipped_root(),
                                 path,
@@ -40,7 +40,7 @@ impl GraphFiles {
         ordinary.canonical_visible.bump_universe();
         self.skipped.root = discovery.skipped.root.clone();
         self.skipped.candidate_dir_mask = discovery.candidate_dir_mask();
-        self.skipped.emitted_outputs = std::sync::Arc::clone(&discovery.skipped.emitted_outputs);
+        self.skipped.emitted = discovery.skipped.emitted.clone();
         let tiers = std::sync::Arc::new(SkippedTiers {
             ordinary,
             candidates: GraphFiles::from_visible_candidates(admitted),
@@ -71,7 +71,7 @@ impl GraphFiles {
                 candidate_dir_mask: self.skipped.candidate_dir_mask,
                 withheld_build_output_mask: self.skipped.withheld_build_output_mask,
                 fixtures_outside_build_output: self.skipped.fixtures_outside_build_output,
-                emitted_outputs: std::sync::Arc::clone(&self.skipped.emitted_outputs),
+                emitted: self.skipped.emitted.clone(),
                 ..SkippedFiles::default()
             },
         }

@@ -86,7 +86,7 @@ pub(super) fn collect_playwright_closure(
     let graph_files = super::closure_edges::build_final_graph_files_excluding(
         request,
         std::mem::take(&mut files.paths),
-        scope.lookup.emitted_outputs(),
+        scope.lookup.unparsed_emitted_outputs(),
     );
     let final_visible = request
         .visible_paths
@@ -119,7 +119,7 @@ pub(super) fn collect_playwright_closure(
             Vec::new(),
             graph_files
                 .iter_visible()
-                .filter(|path| !scope.lookup.is_virtual_emitted_output(path))
+                .filter(|path| !scope.lookup.is_unparsed_emitted_output(path))
                 .cloned()
                 .collect(),
         ),

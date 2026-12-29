@@ -81,12 +81,16 @@ impl EffectiveConfig {
             )?);
         }
         if let Some(root_dir) = compiler.get("rootDir") {
-            self.root_dir = Some(config_relative_path(
-                root_dir,
-                dir,
-                &self.config_dir,
-                "compilerOptions.rootDir",
-            )?);
+            self.root_dir = Some(if root_dir.is_null() {
+                None
+            } else {
+                Some(config_relative_path(
+                    root_dir,
+                    dir,
+                    &self.config_dir,
+                    "compilerOptions.rootDir",
+                )?)
+            });
         }
         if let Some(no_emit) = compiler.get("noEmit") {
             self.no_emit = Some(parse_optional_bool(no_emit, path, "noEmit")?);

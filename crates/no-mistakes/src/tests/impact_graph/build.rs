@@ -126,7 +126,9 @@ pub(super) fn finish(
         ),
       );
     }
-    graph_files.set_emitted_outputs(&catalog);
+    if graph_plan.emitted_outputs {
+        graph_files.set_emitted_outputs(&catalog);
+    }
     if let Some(admitted) = graph_files.admit_skipped_imports_with_jest(
         crate::codebase::dependencies::graph::SkippedImportProbe {
             tsconfig: &tsconfig,

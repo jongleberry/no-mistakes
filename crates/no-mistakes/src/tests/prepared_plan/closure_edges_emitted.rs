@@ -6,17 +6,12 @@ use crate::tests::prepared_plan::PreparedTestPlanRequest;
 use std::path::PathBuf;
 
 pub(in crate::tests::prepared_plan) fn emitted_source_map(
-    request: &PreparedTestPlanRequest,
+    _request: &PreparedTestPlanRequest,
     discovery_lookup: &GraphFiles,
 ) -> FxHashMap<PathBuf, Vec<PathBuf>> {
     let mut map: FxHashMap<PathBuf, Vec<PathBuf>> = fx_map();
-    if request.tsconfig_catalog.has_emit_layouts() {
-        for (source, emitted) in request
-            .tsconfig_catalog
-            .emitted_outputs(discovery_lookup.indexable().iter().map(PathBuf::as_path))
-        {
-            map.entry(emitted).or_default().push(source);
-        }
+    for (source, emitted) in discovery_lookup.emitted_pairs() {
+        map.entry(emitted.clone()).or_default().push(source.clone());
     }
     map
 }
@@ -27,7 +22,7 @@ pub(super) fn admit_with_emitted_sources(
     files: &mut ClosureFiles,
     next: &mut Vec<PathBuf>,
 ) {
-    let is_virtual = scope.lookup.is_virtual_emitted_output(&target);
+    let skip_frontier = scope.lookup.is_unparsed_emitted_output(&target);
     let mut push = |path: PathBuf, skip_frontier: bool| {
         if files.included.insert(path.clone()) {
             files.paths.push(path.clone());
@@ -41,7 +36,7 @@ pub(super) fn admit_with_emitted_sources(
         }
     };
     let sources = scope.emitted_sources.get(&target);
-    push(target, is_virtual);
+    push(target, skip_frontier);
     if let Some(sources) = sources {
         for source in sources {
             push(source.clone(), false);

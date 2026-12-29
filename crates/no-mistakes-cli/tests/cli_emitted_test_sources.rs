@@ -10,12 +10,16 @@ fn fixture(rel: &str) -> std::path::PathBuf {
         .join(rel)
 }
 
-fn run_cli(root: &Path, args: &[&str]) -> std::process::Output {
+fn run_cli(cwd: &Path, args: &[&str]) -> std::process::Output {
     Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
         .args(args)
-        .current_dir(root)
+        .current_dir(cwd)
         .output()
         .expect("run no-mistakes")
+}
+
+fn repo_root() -> std::path::PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
 #[test]
@@ -231,16 +235,18 @@ fn self_import_unbuilt_selects_vitest_root_test() {
 }
 
 #[test]
-fn self_import_built_selects_root_and_subpath_tests_without_warning() {
+fn self_import_built_selects_root_and_subpath_tests_and_warns_when_unfollowed() {
     let root = fixture("self-import-built");
+    let root_str = root.to_str().unwrap();
+    let ws_root = repo_root();
     let plan = run_cli(
-        &root,
+        &ws_root,
         &[
             "tests",
             "plan",
             "vitest",
             "--root",
-            ".",
+            root_str,
             "--changed-file",
             "src/pure.ts",
             "--full-suite-threshold",
@@ -265,7 +271,137 @@ fn self_import_built_selects_root_and_subpath_tests_without_warning() {
         vec!["test/pure.test.ts", "test/root.test.ts"],
         "{plan_json}"
     );
-    assert_eq!(plan_json["warnings"], serde_json::json!([]));
+    let warnings = plan_json["warnings"].as_array().unwrap();
+    assert!(
+        warnings
+            .iter()
+            .any(|w| w["type"].as_str() == Some("build-output-imports-skipped")),
+        "expected build-output-imports-skipped warning, got: {plan_json}"
+    );
+}
+
+#[test]
+fn follow_build_output_parses_tracked_output_and_keeps_emitted_edge() {
+    let root = fixture("follow-build-output");
+    let root_str = root.to_str().unwrap();
+    let ws_root = repo_root();
+    let helper_plan = run_cli(
+        &ws_root,
+        &[
+            "tests",
+            "plan",
+            "vitest",
+            "--root",
+            root_str,
+            "--config",
+            "no-mistakes.yml",
+            "--changed-file",
+            "dist/helper.js",
+            "--full-suite-threshold",
+            "off",
+            "--json",
+        ],
+    );
+    assert!(
+        helper_plan.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&helper_plan.stderr)
+    );
+    let helper_json: serde_json::Value = serde_json::from_slice(&helper_plan.stdout).unwrap();
+    let helper_selected: Vec<&str> = helper_json["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|item| item["test_file"].as_str())
+        .collect();
+    assert_eq!(helper_selected, vec!["test/root.test.ts"], "{helper_json}");
+    assert_eq!(helper_json["warnings"], serde_json::json!([]));
+
+    let src_plan = run_cli(
+        &ws_root,
+        &[
+            "tests",
+            "plan",
+            "vitest",
+            "--root",
+            root_str,
+            "--config",
+            "no-mistakes.yml",
+            "--changed-file",
+            "src/pure.ts",
+            "--full-suite-threshold",
+            "off",
+            "--json",
+        ],
+    );
+    assert!(src_plan.status.success());
+    let src_json: serde_json::Value = serde_json::from_slice(&src_plan.stdout).unwrap();
+    let src_selected: Vec<&str> = src_json["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|item| item["test_file"].as_str())
+        .collect();
+    assert_eq!(src_selected, vec!["test/root.test.ts"], "{src_json}");
+}
+
+#[test]
+fn skip_directories_excludes_emitted_output_links() {
+    let root = fixture("skip-dist");
+    let deps = run_cli(
+        &root,
+        &[
+            "dependents",
+            "--root",
+            ".",
+            "src/index.ts",
+            "--format",
+            "json",
+        ],
+    );
+    assert!(deps.status.success());
+    let deps_json: serde_json::Value = serde_json::from_slice(&deps.stdout).unwrap();
+    assert_eq!(deps_json["files"], serde_json::json!([]), "{deps_json}");
+}
+
+#[test]
+fn dual_emit_selects_tests_importing_both_emitted_outputs() {
+    let root = fixture("dual-emit");
+    let plan = run_cli(
+        &root,
+        &[
+            "tests",
+            "plan",
+            "node",
+            "--root",
+            ".",
+            "--config",
+            "no-mistakes.yml",
+            "--changed-file",
+            "src/calc.ts",
+            "--full-suite-threshold",
+            "off",
+            "--json",
+        ],
+    );
+    assert!(
+        plan.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&plan.stderr)
+    );
+    let plan_json: serde_json::Value = serde_json::from_slice(&plan.stdout).unwrap();
+    let mut selected: Vec<&str> = plan_json["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|item| item["test_file"].as_str())
+        .collect();
+    selected.sort();
+    assert_eq!(
+        selected,
+        vec!["test/cjs.test.js", "test/esm.test.js"],
+        "{plan_json}"
+    );
 }
 
 #[test]

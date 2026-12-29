@@ -59,7 +59,7 @@ pub enum EdgeKind {
     WorkspaceImport,
     /// Type-only cross-workspace package import.
     WorkspaceTypeImport,
-    /// Emitted JavaScript file -> TypeScript source file (via tsconfig rootDir/outDir).
+    /// Emitted JS file -> TS/JS source file (via tsconfig rootDir/outDir).
     EmittedOutput,
     /// Dependency declared in a package.json dependency field.
     PackageDependency,

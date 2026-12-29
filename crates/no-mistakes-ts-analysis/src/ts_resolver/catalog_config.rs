@@ -16,7 +16,7 @@ pub struct EffectiveConfig {
     pub allow_js: Option<bool>,
     default_allow_js: bool,
     pub out_dir: Option<PathBuf>,
-    pub root_dir: Option<PathBuf>,
+    pub root_dir: Option<Option<PathBuf>>,
     no_emit: Option<bool>,
     emit_declaration_only: Option<bool>,
     jsx_preserve: Option<bool>,
@@ -185,7 +185,7 @@ impl EffectiveConfig {
             }),
             excludes: excludes.into_iter().filter_map(|rule| GlobRule::new(&rule.base, &rule.value)).collect(),
             out_dir: self.out_dir.clone(),
-            root_dir: self.root_dir.clone(),
+            root_dir: self.root_dir.clone().flatten(),
             allow_js: self.allow_js.unwrap_or(self.default_allow_js),
         }
     }

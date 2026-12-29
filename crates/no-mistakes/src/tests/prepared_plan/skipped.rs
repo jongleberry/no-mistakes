@@ -38,7 +38,9 @@ pub(super) fn configure(request: &PreparedTestPlanRequest, files: &mut GraphFile
         request.config.filesystem.skip_directories.clone(),
         request.config.filesystem.follow_build_output,
     );
-    files.set_emitted_outputs(&request.tsconfig_catalog);
+    if request.graph_plan.emitted_outputs {
+        files.set_emitted_outputs(&request.tsconfig_catalog);
+    }
 }
 
 pub(super) fn warning(

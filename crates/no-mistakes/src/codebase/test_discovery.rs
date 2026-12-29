@@ -55,7 +55,7 @@ pub(crate) fn runner_candidate_filter(
     with_default_suite(project, runner_primary_filter(runner, project)?)
 }
 
-fn runner_primary_filter(
+pub(crate) fn runner_primary_filter(
     runner: TestRunner,
     project: &ConfigProject,
 ) -> anyhow::Result<ProjectTestFilter> {

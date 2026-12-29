@@ -133,3 +133,52 @@ fn vitest_typecheck_project_warns_on_unreadable_enabled() {
         );
     }
 }
+
+#[test]
+fn vitest_inline_enabled_only_resolves_the_inherited_flag() {
+    for (case, unresolved) in [("override", false), ("patterns", true)] {
+        let report = typecheck_report(
+            case,
+            &[
+                "plan",
+                "vitest",
+                "--changed-file",
+                "label.ts",
+                "--full-suite-threshold=off",
+            ],
+        );
+        let impact = typecheck_report(case, &["impact", "label.ts"]);
+        let warnings = impact["warnings"].as_array().unwrap();
+        assert_eq!(
+            warnings
+                .iter()
+                .any(|warning| warning["type"] == "vitest-suite-unresolved"),
+            unresolved,
+            "{report}"
+        );
+        let selected = report["selected_tests"].as_array().unwrap();
+        assert_eq!(selected.len(), usize::from(!unresolved), "{report}");
+        if !unresolved {
+            assert_eq!(selected[0]["test_file"], "label.test-d.ts");
+        }
+    }
+}
+
+#[test]
+fn vitest_setup_only_selects_runtime_tests() {
+    for case in ["setup", "setup-named"] {
+        let report = typecheck_report(
+            case,
+            &[
+                "plan",
+                "vitest",
+                "--changed-file",
+                "setup.ts",
+                "--full-suite-threshold=off",
+            ],
+        );
+        let selected = report["selected_tests"].as_array().unwrap();
+        assert_eq!(selected.len(), 1, "{case}: {report}");
+        assert_eq!(selected[0]["test_file"], "label.test.ts");
+    }
+}

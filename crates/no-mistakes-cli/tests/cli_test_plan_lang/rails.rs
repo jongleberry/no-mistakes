@@ -453,3 +453,24 @@ fn rails_test_helper_traces_requiring_tests_across_queries() {
         assert_eq!(selected_files(&result), expected, "{args:?}: {result}");
     }
 }
+
+#[test]
+fn minitest_suite_agrees_across_checks_impact_and_plan() {
+    let root = fixture("minitest-cross");
+    let mut config = no_mistakes::config::v2::NoMistakesConfig::default();
+    config.tests.rails.apps = vec![".".to_owned()];
+    let filter = no_mistakes::codebase::test_filter::TestFileFilter::new(&root, &config);
+    let file = "test/test_helpers/session_test_helper.rb";
+    assert!(filter.is_match_rel(file));
+    let impact = json_query(&[
+        "tests",
+        "impact",
+        file,
+        "--root",
+        root.to_str().unwrap(),
+        "--json",
+    ]);
+    assert_eq!(selected_files(&impact), [file], "{impact}");
+    let report = plan("rails", &root, file);
+    assert_eq!(selected_files(&report), [file], "{report}");
+}

@@ -68,7 +68,9 @@ fn classification_filters(runner: TestRunner, project: &ConfigProject) -> Vec<Pr
     } else {
         runner_primary_filter(runner, project)
     };
-    primary.into_iter().chain(project.additional_suites.iter().filter_map(|suite| {
-        ProjectTestFilter::vitest(&suite.include, &suite.exclude, &[]).ok()
-    })).collect()
+    let suites = project
+        .additional_suites
+        .iter()
+        .filter_map(|suite| suite_filter(runner, suite).ok());
+    primary.into_iter().chain(suites).collect()
 }

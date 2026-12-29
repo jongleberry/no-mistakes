@@ -586,7 +586,7 @@ jobs:
         if: ${{ env.COLD_BUILD != 'true' }}
         timeout-minutes: 3
         continue-on-error: true
-        uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
+        uses: Swatinem/rust-cache@40880b8e0c0c94957362ab1608d2c2b424e2f026 # v2
         with:
           shared-key: ${{ matrix.name == 'validation' && 'rust-quality-validation-v1' || 'linux-runtime-v1' }}
           cache-workspace-crates: false
@@ -706,7 +706,7 @@ jobs:
       - name: Cache Rust build artifacts
         if: ${{ needs.changes.outputs.rust == 'true' && env.COLD_BUILD != 'true' }}
         timeout-minutes: 5
-        uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
+        uses: Swatinem/rust-cache@40880b8e0c0c94957362ab1608d2c2b424e2f026 # v2
         with:
           cache-workspace-crates: false
           save-if: false
@@ -762,7 +762,7 @@ jobs:
       - name: Cache Linux runtime artifacts
         if: ${{ (env.COLD_BUILD != 'true') && steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 3
-        uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
+        uses: Swatinem/rust-cache@40880b8e0c0c94957362ab1608d2c2b424e2f026 # v2
         with:
           shared-key: linux-runtime-v1
           cache-workspace-crates: false
@@ -1186,7 +1186,7 @@ jobs:
         if: ${{ env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' }}
         continue-on-error: true
         timeout-minutes: 3
-        uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
+        uses: Swatinem/rust-cache@40880b8e0c0c94957362ab1608d2c2b424e2f026 # v2
         with:
           shared-key: native-rust-tests-v1-x86_64-pc-windows-msvc
           cache-targets: true
@@ -1422,7 +1422,7 @@ jobs:
         if: ${{ env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' }}
         continue-on-error: true
         timeout-minutes: 3
-        uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
+        uses: Swatinem/rust-cache@40880b8e0c0c94957362ab1608d2c2b424e2f026 # v2
         with:
           shared-key: native-rust-tests-v1-aarch64-apple-darwin
           cache-targets: true
@@ -1655,7 +1655,7 @@ jobs:
       - name: Cache Cargo registry sources
         if: ${{ env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 3
-        uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
+        uses: Swatinem/rust-cache@40880b8e0c0c94957362ab1608d2c2b424e2f026 # v2
         with:
           shared-key: cargo-registry-v1-${{ hashFiles('Cargo.lock') }}
           add-rust-environment-hash-key: false
@@ -1938,7 +1938,7 @@ jobs:
       - name: Cache Cargo registry sources
         if: ${{ env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 3
-        uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
+        uses: Swatinem/rust-cache@40880b8e0c0c94957362ab1608d2c2b424e2f026 # v2
         with:
           shared-key: cargo-registry-v1-${{ hashFiles('Cargo.lock') }}
           add-rust-environment-hash-key: false
@@ -2178,7 +2178,7 @@ jobs:
       - name: Cache Linux runtime artifacts
         if: ${{ env.COLD_BUILD != 'true' }}
         timeout-minutes: 3
-        uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
+        uses: Swatinem/rust-cache@40880b8e0c0c94957362ab1608d2c2b424e2f026 # v2
         with:
           shared-key: linux-runtime-v1
           cache-workspace-crates: false
@@ -2260,7 +2260,7 @@ jobs:
       - name: Cache Linux runtime artifacts
         if: ${{ env.COLD_BUILD != 'true' }}
         timeout-minutes: 3
-        uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
+        uses: Swatinem/rust-cache@40880b8e0c0c94957362ab1608d2c2b424e2f026 # v2
         with:
           shared-key: linux-runtime-v1
           cache-workspace-crates: false
@@ -2322,7 +2322,7 @@ jobs:
       - name: Cache Cargo registry sources
         if: ${{ env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 3
-        uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
+        uses: Swatinem/rust-cache@40880b8e0c0c94957362ab1608d2c2b424e2f026 # v2
         with: &coverage-registry
           shared-key: cargo-registry-v1-${{ hashFiles('Cargo.lock') }}
           add-rust-environment-hash-key: false
@@ -2558,7 +2558,7 @@ jobs:
       - name: Cache Cargo registry sources
         if: ${{ env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 3
-        uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
+        uses: Swatinem/rust-cache@40880b8e0c0c94957362ab1608d2c2b424e2f026 # v2
         with: *coverage-registry
       - *coverage-compiler
       - name: Cache coverage workspace artifacts by source
@@ -3034,7 +3034,7 @@ jobs:
       - name: Cache Rust doctest artifacts
         if: ${{ env.COLD_BUILD != 'true' }}
         timeout-minutes: 3
-        uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
+        uses: Swatinem/rust-cache@40880b8e0c0c94957362ab1608d2c2b424e2f026 # v2
         with:
           shared-key: rust-doctests-v1
           workspaces: . -> target/doctests
@@ -3101,7 +3101,7 @@ jobs:
       - name: Cache Cargo registry sources
         if: ${{ env.COLD_BUILD != 'true' }}
         timeout-minutes: 3
-        uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
+        uses: Swatinem/rust-cache@40880b8e0c0c94957362ab1608d2c2b424e2f026 # v2
         with: *coverage-registry
       - name: Cache merge-queue workspace artifacts by source
         id: merge-queue-workspace-cache
@@ -3227,7 +3227,7 @@ jobs:
       - name: Cache Cargo registry sources
         if: ${{ env.COLD_BUILD != 'true' }}
         timeout-minutes: 3
-        uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
+        uses: Swatinem/rust-cache@40880b8e0c0c94957362ab1608d2c2b424e2f026 # v2
         with: *coverage-registry
       - name: Cache merge-queue workspace artifacts by source
         id: merge-queue-workspace-cache

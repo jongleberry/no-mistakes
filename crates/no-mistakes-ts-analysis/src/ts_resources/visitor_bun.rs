@@ -6,24 +6,36 @@ use oxc_span::GetSpan;
 
 impl ResourceVisitor<'_> {
     pub(super) fn record_bun_resource(&mut self, call: &CallExpression<'_>) -> bool {
-        let Expression::StaticMemberExpression(member) = &call.callee else {
-            return false;
+        let method = match &call.callee {
+            Expression::Identifier(id) => match self.binding(id.name.as_str()) {
+                Some(Binding::BunFile) => "file",
+                Some(Binding::BunServe) => "serve",
+                _ => return false,
+            },
+            Expression::StaticMemberExpression(member)
+                if matches!(&member.object, Expression::Identifier(id) if id.name == "Bun")
+                    && !self.is_shadowed("Bun")
+                    && self.binding("Bun").is_none() =>
+            {
+                member.property.name.as_str()
+            }
+            _ => return false,
         };
-        if !matches!(&member.object, Expression::Identifier(id) if id.name == "Bun")
-            || self.is_shadowed("Bun")
-            || self.binding("Bun").is_some()
-        {
-            return false;
-        }
-        match member.property.name.as_str() {
+        match method {
             "file" => {
-                if let Some(arg) = call.arguments.first() {
-                    if let Some(path) = self.static_resource_path(arg) {
-                        if !path.value.contains("://") {
-                            self.read_argument = Some(arg.span());
-                            self.bun_resource(ResourceCallKind::ReadFile, path, call.span.start);
-                        }
+                let Some(arg) = call.arguments.first() else {
+                    return true;
+                };
+                if let Some(path) = self.static_resource_path(arg) {
+                    if !path.value.contains("://") {
+                        self.read_argument = Some(arg.span());
+                        self.bun_resource(ResourceCallKind::ReadFile, path, call.span.start);
                     }
+                } else {
+                    self.emit_diagnostic(
+                        super::ResourceDiagnosticKind::DynamicPath,
+                        call.span.start,
+                    );
                 }
             }
             "serve" if !self.html.is_empty() => self.bun_routes(call),

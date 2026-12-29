@@ -30,7 +30,7 @@ impl<'a> ModuleBindings<'a> {
                 Statement::ImportDeclaration(import) => {
                     for specifier in import.specifiers.iter().flatten() {
                         let name = specifier.local().name.as_str();
-                        if matches!(name, "Extract" | "Exclude") {
+                        if matches!(name, "Extract" | "Exclude" | "ReadonlyArray") {
                             bindings.aliases.insert(name, None);
                         }
                         // Only this name would otherwise look like a known non-string.

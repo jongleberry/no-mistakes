@@ -10,6 +10,8 @@ mod php;
 mod calls;
 #[path = "python_clients.rs"]
 mod python_clients;
+#[path = "python_exits.rs"]
+mod python_exits;
 #[path = "python_scope.rs"]
 mod scope;
 #[path = "python_templates.rs"]

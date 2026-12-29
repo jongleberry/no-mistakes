@@ -1,0 +1,4 @@
+tests:
+  bun:
+    projects:
+      unit: { include: ["*.test.ts"] }

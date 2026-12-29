@@ -175,7 +175,7 @@ pub(crate) fn check_with_source_store(
     check(root, config, all_files, &sources)
 }
 
-pub(crate) fn check_with_borrowed_source_store(
+pub fn check_with_borrowed_source_store(
     root: &Path,
     config: &NoMistakesConfig,
     all_files: &[PathBuf],

@@ -1,5 +1,6 @@
-//! Treat every load as a possible cursor read, including inside nested scopes.
-//! Overlapping names may cost precision, but cannot hide an escaping value.
+//! Count loads even in nested scopes as possible cursor reads. For an unread
+//! local generator, scan only the initial iterable if it is more than a name.
+//! Track standalone `list(name)` separately as a copy unless `list` is bound locally.
 use super::Writes;
 use ruff_python_ast::visitor::{self, Visitor};
 use ruff_python_ast::{Expr, ExprContext, Stmt, StmtFunctionDef};

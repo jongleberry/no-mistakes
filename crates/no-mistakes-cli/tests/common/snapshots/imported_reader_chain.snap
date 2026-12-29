@@ -1,0 +1,82 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "imported-reader-chain": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/read.mts",
+          "line": 21,
+          "message": "new PostgreSQL lock site (for-update, 0fd650fe39d44af01872a5bcb66b2330#4). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await query(filtered(options)); // LOCK",
+          "target": "for-update"
+        },
+        {
+          "file": "src/read.mts",
+          "line": 23,
+          "message": "new PostgreSQL lock site (for-update, 0fd650fe39d44af01872a5bcb66b2330#5). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await query(filtered(options)); // LOCK",
+          "target": "for-update"
+        },
+        {
+          "file": "src/read.mts",
+          "line": 36,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await query(memberFiltered(options)); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/read.mts",
+          "line": 37,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await query(filtered(options)); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/read.mts",
+          "line": 7,
+          "message": "new PostgreSQL lock site (for-update, 0fd650fe39d44af01872a5bcb66b2330#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await query(filtered(options)); // LOCK",
+          "target": "for-update"
+        },
+        {
+          "file": "src/read.mts",
+          "line": 8,
+          "message": "new PostgreSQL lock site (for-update, 0fd650fe39d44af01872a5bcb66b2330#2). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await query(memberFiltered(options)); // LOCK",
+          "target": "for-update"
+        },
+        {
+          "file": "src/read.mts",
+          "line": 9,
+          "message": "new PostgreSQL lock site (for-update, 0fd650fe39d44af01872a5bcb66b2330#3). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await query(filtered(options)); // LOCK",
+          "target": "for-update"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-inventory"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

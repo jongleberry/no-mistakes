@@ -1,8 +1,9 @@
 pub(crate) struct Base {
     pub path: Vec<u32>,
     pub url: Option<url::Url>,
-    pub retain_project: bool,
+    pub registration: bool,
     pub uncertain: bool,
+    pub retain_project: bool,
 }
 
 impl Base {
@@ -14,8 +15,9 @@ impl Base {
         Self {
             path: usage.suite_path.clone(),
             url,
-            retain_project,
+            registration: usage.registration,
             uncertain: false,
+            retain_project: retain_project && !usage.static_options && !usage.registration,
         }
     }
 }

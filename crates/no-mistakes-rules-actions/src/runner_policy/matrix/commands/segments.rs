@@ -30,6 +30,14 @@ pub(super) fn segments(script: &str) -> Option<Vec<Segment<'_>>> {
             // a literal beside a matrix command keeps its own attribution.
             if let Some(command) = node.parent().and_then(|name| name.parent()) {
                 command_end = command.end_byte();
+                // Redirects wrap the command but do not own its arguments.
+                let mut command = command;
+                while let Some(parent) = command
+                    .parent()
+                    .filter(|p| p.kind() == "redirected_statement")
+                {
+                    command = parent;
+                }
                 for separator in [command.prev_sibling(), command.next_sibling()]
                     .into_iter()
                     .flatten()

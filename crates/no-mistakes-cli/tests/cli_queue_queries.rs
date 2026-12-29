@@ -333,7 +333,12 @@ fn queue_processor_path_links_only_the_resolved_processor() {
         );
         let warnings = String::from_utf8_lossy(&output.stderr);
         assert!(warnings.contains("dye.ts:3 cannot resolve queue worker processor"));
-        for line in [4, 5, 16, 17, 19, 34] {
+        // Both barrels select factory.ts's iron-only processor. Neither
+        // local default can lend its dispatch to the selected export.
+        for line in [17, 19] {
+            assert!(!warnings.contains(&format!("dye.ts:{line} ")), "{warnings}");
+        }
+        for line in [4, 5, 16, 34] {
             assert!(warnings.contains(&format!("dye.ts:{line} cannot determine job dispatch")));
         }
         for line in [7, 15, 26, 31] {
@@ -377,7 +382,7 @@ fn queue_local_default_selects_only_the_exported_processor() {
             ]
         );
         let warnings = String::from_utf8_lossy(&output.stderr);
-        assert!(warnings.contains("worker.ts:5 cannot determine job dispatch"));
+        assert!(!warnings.contains("worker.ts:5 "), "{warnings}");
         assert!(!warnings.contains("worker.ts:4 "));
         assert!(!warnings.contains("worker.ts:7 "));
     }
@@ -386,9 +391,12 @@ fn queue_local_default_selects_only_the_exported_processor() {
     let output = run(&args);
     assert_eq!(output.status.code(), Some(1));
     let findings = json(&output);
-    assert_eq!(findings.as_array().unwrap().len(), 2);
+    assert_eq!(findings.as_array().unwrap().len(), 3);
     assert_eq!(findings[0]["kind"], "unmatched-producer");
     assert_eq!(findings[0]["job"], "wash");
     assert_eq!(findings[1]["kind"], "unmatched-worker");
-    assert_eq!(findings[1]["job"], "rinse");
+    assert_eq!(findings[1]["line"], 5);
+    assert_eq!(findings[1]["job"], "iron");
+    assert_eq!(findings[2]["kind"], "unmatched-worker");
+    assert_eq!(findings[2]["job"], "rinse");
 }

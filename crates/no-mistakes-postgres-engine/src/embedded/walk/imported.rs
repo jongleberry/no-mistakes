@@ -28,7 +28,11 @@ mod clause_args_test_counter;
 pub(super) mod constants;
 use args::classify;
 /// Local value imports, split into callable names and namespace constant owners.
-pub(super) fn value_import_names(program: &Program<'_>) -> (FxHashSet<String>, FxHashSet<String>) {
+pub(super) fn value_import_names(
+    program: &Program<'_>,
+    mut outputs: Option<&mut super::outputs::State>,
+    options: &crate::EmbeddedSqlOptions,
+) -> (FxHashSet<String>, FxHashSet<String>) {
     let mut names = FxHashSet::default();
     let mut namespaces = FxHashSet::default();
     for statement in &program.body {
@@ -39,6 +43,9 @@ pub(super) fn value_import_names(program: &Program<'_>) -> (FxHashSet<String>, F
             continue;
         }
         for specifier in import.specifiers.iter().flatten() {
+            if let Some(state) = outputs.as_deref_mut() {
+                state.import(import, specifier, options);
+            }
             match specifier {
                 ImportDeclarationSpecifier::ImportSpecifier(import_spec)
                     if import_spec.import_kind != ImportOrExportKind::Type =>

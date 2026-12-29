@@ -109,6 +109,7 @@ fn statement(
 /// Keep the annotation evaluator in the caller and project its recovered alternatives here.
 pub fn append_imported<'a, T: 'a>(
     out: &mut Vec<ExecutedPostgresSql>,
+    outputs: &mut Option<Box<crate::embedded::walk::outputs::Facts>>,
     source: &super::ExecutedPostgresSource,
     embedded: &crate::EmbeddedSqlFileFacts,
     lookup: impl Fn(&(std::path::PathBuf, (u32, u32))) -> Option<&'a Result<Vec<T>, &'static str>>,
@@ -166,6 +167,9 @@ pub fn append_imported<'a, T: 'a>(
                     );
                 }
             }
+        }
+        if let Some(facts) = outputs {
+            facts.execution(embedded.call_spans[index], &statements_for_call);
         }
         out.extend(statements_for_call);
     }

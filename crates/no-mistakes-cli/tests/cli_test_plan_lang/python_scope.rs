@@ -296,3 +296,19 @@ fn python_inheritance_checks_the_package_named_by_relative_imports() {
     assert_eq!(report["warnings"], json!([]), "{report}");
     assert!(!selected(&report).contains(&"tests/clean/child.py"), "{report}");
 }
+
+#[test]
+fn python_inheritance_checks_bindings_evaluated_at_definition_time() {
+    let root = fixture("python-definition-alias");
+    for package in ["body", "defaults"] {
+        let changed = format!("tests/{package}/alternate/inner.py");
+        let child = format!("tests/{package}/child.py");
+        super::assert_traced(&root, DEFAULT, &child, &[&child]);
+        let report = plan(&root, DEFAULT, &changed, &[]);
+        assert!(selected(&report).contains(&child.as_str()), "{report}");
+    }
+
+    // Neither a class-local assignment nor a deferred function writes to the package.
+    let report = plan(&root, DEFAULT, "tests/clean/sub/inner.py", &[]);
+    assert!(!selected(&report).contains(&"tests/clean/child.py"), "{report}");
+}

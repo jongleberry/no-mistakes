@@ -13,6 +13,23 @@ pub struct TypeScriptModulesOptions {
     #[serde(default)]
     pub root: Option<PathBuf>,
 }
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ModuleRequest {
+    pub files: Vec<PathBuf>,
+    pub root: Option<PathBuf>,
+    #[serde(default)]
+    pub sources: Vec<NamedSource>,
+    #[serde(default)]
+    pub source_facts: bool,
+}
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct NamedSource {
+    pub file_name: PathBuf,
+    pub text: String,
+}
+
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TypeScriptModule {
@@ -30,6 +47,15 @@ pub struct TypeScriptModulesReport {
 pub fn analyze_typescript_modules(
     options: &TypeScriptModulesOptions,
 ) -> anyhow::Result<TypeScriptModulesReport> {
+    analyze_module_request(&ModuleRequest {
+        root: options.root.clone(),
+        files: options.files.clone(),
+        sources: Vec::new(),
+        source_facts: false,
+    })
+}
+
+pub fn analyze_module_request(options: &ModuleRequest) -> anyhow::Result<TypeScriptModulesReport> {
     let root = crate::codebase::ts_resolver::normalize_path(
         &std::env::current_dir()?
             .join(options.root.as_deref().unwrap_or(std::path::Path::new("."))),
@@ -39,12 +65,19 @@ pub fn analyze_typescript_modules(
         "TypeScript module root must be an existing directory: {}",
         root.display()
     );
+    let normalize = |path: &std::path::Path| {
+        crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(&root, path))
+    };
+    let inputs = options
+        .sources
+        .iter()
+        .map(|source| (normalize(&source.file_name), &source.text))
+        .collect::<Vec<_>>();
     let files = options
         .files
         .iter()
-        .map(|path| {
-            crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(&root, path))
-        })
+        .map(|path| normalize(path))
+        .chain(inputs.iter().map(|(path, _)| path.clone()))
         .collect::<Vec<_>>();
     let files = crate::codebase::ts_source::deduplicate_analysis_paths(files.iter());
     let context = TsFactContext {
@@ -56,12 +89,16 @@ pub fn analyze_typescript_modules(
     let sources = session
         .visible_paths(&context.root)
         .source_store_for(&context.root);
+    for (path, text) in inputs {
+        sources.seed_module(&path, text)?;
+    }
     session.prepare_source_config(&context.root, None)?;
     let map = collect_ts_facts_with_context_sources_and_session(
         &session,
         &files,
         TsFactPlan {
             module_bindings: true,
+            source_facts: options.source_facts,
             ..TsFactPlan::default()
         },
         &context,

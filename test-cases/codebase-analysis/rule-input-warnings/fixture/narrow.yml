@@ -1,0 +1,23 @@
+filesystem:
+  skipDirectories: ["gen/"]
+rules:
+  - rule: complexity
+    scope: repository
+    include: ["**/a.ts"]
+    options: {max: 5}
+  - rule: complexity
+    scope: repository
+    include: ["src/**/*.ts"]
+    options: {max: 5}
+  - rule: postgres-no-test-state-mutation
+    scope: repository
+    include: ["src/next.config.mjs"]
+    options: &db
+      testGlobs: ["src/ok.ts"]
+      helperRoots: ["helpers/**"]
+      importSpecifier: "@example/db"
+      executorNames: [write]
+  - rule: postgres-no-test-state-mutation
+    scope: repository
+    include: ["src/ok.ts"]
+    options: *db

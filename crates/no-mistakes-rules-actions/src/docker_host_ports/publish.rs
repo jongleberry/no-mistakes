@@ -67,7 +67,7 @@ fn command_hits(words: &[Word], workspace_user: bool) -> (Vec<Hit>, Vec<Unanalyz
         let (mut hits, mut unknown) = if operand.dynamic {
             (Vec::new(), Vec::new())
         } else {
-            scan(&operand.text, workspace_user)
+            scan(&wrappers::script(words, index, operand), workspace_user)
         };
         hits.iter_mut().for_each(|h| h.line += base);
         unknown.iter_mut().for_each(|u| u.line += base);

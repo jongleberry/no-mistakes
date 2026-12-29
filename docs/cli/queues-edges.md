@@ -8,6 +8,11 @@ same-file processor can prove that directly. When the processor or its dispatch
 cannot be read, the CLI warns and adds no queue-wide worker edges; literal
 dispatch branches still keep their own edges without duplication.
 
+For imported processors, the analyzer follows the selected export through
+re-exports and tracks its first parameter regardless of its name. A filter in
+a sibling export cannot restrict that processor. A function expression on the
+left of `||` or `??` always wins, so only its dispatch counts.
+
 The analyzer treats `switch (job.name)` cases and `==` or `===` comparisons
 with known strings as filters. It also follows a simple name binding in a
 local processor parameter such as `({ name: kind }) => …`. Reading other

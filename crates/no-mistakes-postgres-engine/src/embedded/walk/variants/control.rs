@@ -17,6 +17,7 @@ pub(in crate::embedded::walk) use paths::branch_paths;
 /// What the walk knows before or after one arm of a branch.
 #[derive(Clone)]
 pub(super) struct Snapshot {
+    pub(super) outputs: Option<super::super::outputs::Bindings>,
     pub(super) scopes: Vec<FxHashMap<String, Option<Vec<Recovered>>>>,
     /// The plain texts that a call in the arm can change (`given_calls`).
     pub(super) given: super::given_calls::GivenTexts,
@@ -34,6 +35,7 @@ impl ScopeVisitor<'_> {
             })
             .collect();
         Snapshot {
+            outputs: self.output_snapshot(),
             scopes,
             given: self.given_texts(),
         }
@@ -44,6 +46,7 @@ impl ScopeVisitor<'_> {
                 state.variants = old.get(name).cloned().flatten();
             }
         }
+        self.restore_outputs(&snapshot.outputs);
         self.restore_given(&snapshot.given);
     }
     pub(in crate::embedded::walk::variants) fn join_variants(
@@ -53,6 +56,7 @@ impl ScopeVisitor<'_> {
         id: u64,
         arms: (u32, u32),
     ) {
+        self.join_outputs(&left.outputs, &right.outputs);
         self.join_scopes(left, right, id, arms, self.scopes.len());
     }
     /// Joins the bindings of the outermost `count` scopes.

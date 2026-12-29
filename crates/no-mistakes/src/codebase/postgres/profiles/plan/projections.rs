@@ -28,6 +28,7 @@ pub(super) fn configure(
         .rule_applications("postgres-bounded-statements")
         .is_empty();
     configure_body_bounds(config, plan);
+    plan.postgres_resolved_queries |= resolved_queries_requested(config);
     plan.postgres_index_probes |= !config
         .rule_applications("postgres-required-predicates")
         .is_empty();
@@ -157,4 +158,11 @@ pub(in crate::codebase::postgres::profiles) fn trigger_sql_patterns(
     config: &NoMistakesConfig,
 ) -> Result<Vec<String>> {
     super::super::sql_include::sql_patterns(config, &["postgres-lock-written-rows-only"])
+}
+
+pub(crate) fn resolved_queries_requested(config: &NoMistakesConfig) -> bool {
+    config
+        .rule_applications("postgres-required-predicates")
+        .iter()
+        .any(|rule| rule.options.get("requireMatches").is_some())
 }

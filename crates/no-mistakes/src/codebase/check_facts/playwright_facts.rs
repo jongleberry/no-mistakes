@@ -60,7 +60,7 @@ impl PlaywrightTestFacts {
             if !blocked {
                 candidates = candidates
                     .into_iter()
-                    .max_by_key(|base| base.path.len())
+                    .max_by_key(|base| (!base.registration, base.path.len()))
                     .into_iter()
                     .collect();
                 keep = candidates[0].retain_project;

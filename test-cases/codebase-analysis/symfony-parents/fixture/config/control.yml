@@ -1,0 +1,3 @@
+services:
+  valid: { abstract: true, class: App\Order }
+  concrete: { parent: valid }

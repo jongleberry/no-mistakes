@@ -367,7 +367,8 @@ imports select the owning tests through `vitest-setup`. A project with
 A built-in environment replaces an inherited custom one. Runner names
 such as `vitest`, `test`, `benchmark` and `default` resolve as packages.
 If a conditional spread could set a module option, the plan warns and
-selects the owner. Put a literal after the spread to settle that option.
+keeps literal module paths from the spread as possible dependencies, even
+when they point outside the project root. Put a literal after the spread to settle that option.
 
 For supported inline objects, nested `test` owns `setupFiles` and
 `globalSetup`; same-named outer fields are ignored regardless of direct or
@@ -569,6 +570,14 @@ Resolved setup edges use `via: ["vitest-setup"]`; optional aligned
 `via_details` records `{ type: "vitest-setup", field: "setupFiles" |
 "globalSetup" | "runner" | "environment" | "snapshotEnvironment" }`. `tests why` and `tests graph` expose the same structured
 `detail`.
+
+### Rails mixins
+
+`ruby-mixin-unresolved` points to the first computed `include` or `prepend`
+argument in each file, such as `include helper_for(:x)`. The plan keeps known
+dependencies and does not widen selection for this warning. It can miss tests
+that use constants supplied by the unknown module. Pass a module constant
+directly or run the affected app's tests.
 
 ### Symfony services
 
@@ -1031,8 +1040,9 @@ A setup-only `unittest.TestCase` counts as a helper. Plan a change to its
 module to find the subclasses that use it. A `test*` method, a `runTest` method
 or a base that may supply tests keeps the file in the plan. A case can define,
 assign or inherit `runTest`. If a helper only defines a plain zero-argument
-`runTest` or directly imports that function, `tests targets python --format
-commands` exits 2. Use `tests plan python --changed-file <helper>` to find
+`runTest` or directly imports that function, pass its path to
+`tests targets python <helper> --format commands`. It exits 2 and reports
+that the file holds no tests. Use `tests plan python --changed-file <helper>` to find
 tests that use it. Uncertain imports keep their command. Use a direct import
 for a shared base. If the project import is ambiguous or unreadable, the
 planner keeps the subclass as a possible test.

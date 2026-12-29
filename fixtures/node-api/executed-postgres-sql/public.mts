@@ -1,5 +1,13 @@
 import {
+  collectDiagnostics,
+  type DiagnosticsResult,
   extractExecutedPostgresSql,
+  type PostgresSqlHelper,
+  type PostgresSqlOutputOptions,
+  type PostgresSqlOutputRequest,
+  type PostgresSqlOutput,
+  type PostgresSqlOutputKind,
+  type PostgresSqlOutputReport,
   type ExecutedPostgresSql,
   type ExecutedPostgresSqlKind,
   type ExecutedPostgresSqlReport,
@@ -60,3 +68,17 @@ report.then((value) => {
 });
 void legacyArray;
 void dynamic;
+
+const sqlOutputs: PostgresSqlOutputOptions = { helpers: [] };
+const request: PostgresSqlOutputRequest = { ...options, sqlOutputs };
+const outputs: Promise<PostgresSqlOutputReport> = extractExecutedPostgresSql(request);
+outputs.then(({ sqlOutputs }) => {
+  const row: PostgresSqlOutput = sqlOutputs[0]!;
+  const kind: PostgresSqlOutputKind = row.kind;
+  const helpers: PostgresSqlHelper[] = row.helpers;
+  return [kind, helpers, row.start, row.end, row.sqlText, row.complete, row.incompleteReason];
+});
+
+const collected: Promise<DiagnosticsResult<PostgresSqlOutputReport>> =
+  collectDiagnostics("extractExecutedPostgresSql", request);
+void collected;

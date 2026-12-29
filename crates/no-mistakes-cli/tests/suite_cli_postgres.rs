@@ -3,6 +3,8 @@
 use no_mistakes::postgres_lock_inventory;
 
 include!("cli_postgres_part1.rs");
+#[path = "cli_postgres_snapshot_required_predicates/key_matches.rs"]
+mod key_matches;
 
 #[test]
 fn grouping_parameters_check_json_snapshot() {

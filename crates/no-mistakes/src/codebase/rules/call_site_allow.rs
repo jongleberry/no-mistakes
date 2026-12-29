@@ -6,7 +6,7 @@ use crate::codebase::rules::{
     RuleFinding,
 };
 use crate::codebase::ts_source::SourceStore;
-use no_mistakes_rules_quality::query_reached_per_item::Allowance;
+use no_mistakes_rule_kernel::effect_policy::Allowance;
 use std::path::Path;
 
 pub(super) fn matches(allow: &Allowance, file: &str, site: &ResolvedCallSite, line: u32) -> bool {

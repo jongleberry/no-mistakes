@@ -31,7 +31,8 @@ reach through `import` statements. Rendering `<Card />` with
 `const Card = lazy(() => import("./Card"))` also follows the fixed module.
 This includes `React.lazy` and named exports selected by
 `.then(m => ({ default: m.Card }))`. An imported JSX tag follows the named
-or default lazy export, including renamed imports and re-exports. The
+or default lazy export, including renamed imports, re-exports and direct
+namespace members such as `<Components.Chart />`. The
 loader's path resolves from its declaration file, and a `"use client"`
 boundary there applies to the component. An unused lazy binding or a computed
 import does not add the module. A route lists each call site once for each
@@ -41,9 +42,9 @@ both import it list that call once. A file with no directive runs on the side
 that imports it. When both a page and a client component import that file, the
 call is listed twice, once for each side.
 Two calls written in one file are both listed. The order in which routes are
-analyzed does not change the list. Barrel files
-(`export ... from`) are not followed: a call behind a component imported through
-one is not listed, so an empty result does not show that the page makes no call.
+analyzed does not change the list. A barrel (`export ... from`) can expose a
+lazy component as described above. For an ordinary component, the traversal
+stops at the barrel, so an empty result does not show that the page makes no call.
 Imports resolve as they do for `dependencies` and `dependents`: relative paths,
 `.js` names for TypeScript sources, tsconfig `paths` and `baseUrl`, and
 workspace package names, each with the tsconfig of the importing file. A dotted

@@ -45,6 +45,7 @@ pub struct SourceStore {
     skipped: Arc<OnceLock<DashMap<PathBuf, String>>>,
     policy: Arc<OnceLock<policy::ReadPolicy>>,
     python_diagnostics: python::Diagnostics,
+    pub(crate) ruby_mixin_gaps: OnceLock<Vec<(PathBuf, u32)>>,
     pub(crate) unread_sources: OnceLock<DashMap<(PathBuf, SourceLanguage), String>>,
     inventory: Arc<FileInventory>,
     complete_inventory: bool,
@@ -60,7 +61,7 @@ pub struct SourceStore {
     go: OnceLock<go::Slots>,
     python: OnceLock<python::Slots>,
     queue: OnceLock<go::Slots>,
-    native_dynamo: OnceLock<go::DynamoSlots>,
+    native_dynamo: OnceLock<go::NativeDynamoSlots>,
     rust_complexity: OnceLock<rust_complexity::Slots>,
     task_configs: OnceLock<json::TaskConfigSlots>,
     json_parses: JsonParseSlots,
@@ -99,6 +100,7 @@ impl SourceStore {
             reads: (0..inventory.len()).map(|_| OnceLock::new()).collect(),
             inventory,
             python_diagnostics: Default::default(),
+            ruby_mixin_gaps: Default::default(),
             unread_sources: OnceLock::new(),
             complete_inventory: false,
             inferred_roots: OnceLock::new(),
@@ -133,6 +135,13 @@ impl SourceStore {
             yaml_parse_count: AtomicUsize::new(0),
         }
     }
+    #[doc(hidden)]
+    pub fn ruby_mixin_gaps(&self) -> &[(PathBuf, u32)] {
+        self.ruby_mixin_gaps
+            .get()
+            .map(Vec::as_slice)
+            .unwrap_or_default()
+    }
     pub(crate) fn with_complete_inventory(mut self) -> Self {
         self.complete_inventory = true;
         self
@@ -144,7 +153,8 @@ impl SourceStore {
     pub fn inventory(&self) -> &Arc<FileInventory> {
         &self.inventory
     }
-    pub(crate) fn observer(&self) -> Option<&Arc<crate::diagnostics::InvocationObserver>> {
+    #[doc(hidden)]
+    pub fn observer(&self) -> Option<&Arc<crate::diagnostics::InvocationObserver>> {
         self.observer.as_ref()
     }
 }

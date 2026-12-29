@@ -142,26 +142,6 @@
       "max": 24
     },
     {
-      "file": "crates/no-mistakes/src/codebase/rules/complexity/options.rs",
-      "symbol": "crates/no-mistakes/src/codebase/rules/csp_allowed_origins/options.rs#291159f92980b136:7f69be7f10700975",
-      "max": 24
-    },
-    {
-      "file": "crates/no-mistakes/src/codebase/rules/dynamodb_access_budgets.rs",
-      "symbol": "crates/no-mistakes/src/codebase/rules/terraform_iam_no_undocumented_wildcards.rs#22943545d344706c:db8e80ada379346d",
-      "max": 20
-    },
-    {
-      "file": "crates/no-mistakes/src/codebase/rules/finite_set_consistency.rs",
-      "symbol": "crates/no-mistakes/src/codebase/rules/nextjs_redirect_destinations.rs#306f6b9ee095f58e:a44e10b1d0e174a6",
-      "max": 26
-    },
-    {
-      "file": "crates/no-mistakes/src/codebase/rules/package_json_registry_only/effort.rs",
-      "symbol": "crates/no-mistakes/src/codebase/rules/pnpm_overrides_ban/effort.rs#fef75ab605c5d94f:d4f4dd8753733027",
-      "max": 27
-    },
-    {
       "file": "crates/no-mistakes/src/codebase/rules/require_storybook_stories/config/story_patterns/export_config.rs",
       "symbol": "crates/no-mistakes/src/codebase/rules/vite_optimize_deps_nested_imports/config_object.rs#b4c72729cc0f812b:103f8c1852d3ba74",
       "max": 31

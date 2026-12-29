@@ -18,7 +18,7 @@ use no_mistakes_postgres_engine::executed_source::{
 };
 pub use no_mistakes_postgres_engine::executed_source::{
     ExecutedPostgresResolvedImport, ExecutedPostgresSource, ExecutedPostgresSql,
-    ExecutedPostgresSqlReport,
+    ExecutedPostgresSqlReport, SqlOutput, SqlOutputKind,
 };
 pub use report::extract_executed_postgres_sql_report;
 
@@ -59,18 +59,37 @@ pub fn extract_executed_postgres_sql_with_session(
                 let path = Path::new(&source.file_name);
                 session.with_program(path, &Arc::from(source.source.as_str()), |program, text| {
                     let facts = extract_embedded_sql_from_program(path, program, text, options);
+                    let mut outputs = facts.sql_outputs;
+                    let statements = if let Some(out) = &mut outputs {
+                        let mut statements = Vec::new();
+                        for (call, span) in facts.calls.into_iter().zip(facts.call_spans) {
+                            let batch = project_calls(&source.file_name, vec![call]);
+                            out.execution(span, &batch);
+                            statements.extend(batch);
+                        }
+                        statements
+                    } else {
+                        project_calls(&source.file_name, facts.calls)
+                    };
                     (
-                        project_calls(&source.file_name, facts.calls),
+                        statements,
                         facts.undeclared_executor_types,
+                        outputs.map(|out| out.finish(&source.file_name)),
                     )
                 })
             })
         })
         .collect();
-    let mut report = ExecutedPostgresSqlReport::default();
+    let mut report = ExecutedPostgresSqlReport {
+        sql_outputs: options.sql_output_helpers.as_ref().map(|_| Vec::new()),
+        ..Default::default()
+    };
     let mut undeclared = Vec::new();
     for batch in batches {
-        let (statements, occurrences) = batch?;
+        let (statements, occurrences, outputs) = batch?;
+        if let Some(all) = &mut report.sql_outputs {
+            all.extend(outputs.unwrap_or_default());
+        }
         report.statements.extend(statements);
         undeclared.extend(occurrences);
     }
@@ -99,7 +118,10 @@ pub fn extract_executed_postgres_sql_with_imports_and_session(
     imports::project_choices(&mut entries, &resolve);
     let mut files = FileIdMap::from_entries(entries);
     let projected_calls = super::query_annotation::project::project_executed(&mut files, resolve);
-    let mut report = ExecutedPostgresSqlReport::default();
+    let mut report = ExecutedPostgresSqlReport {
+        sql_outputs: options.sql_output_helpers.as_ref().map(|_| Vec::new()),
+        ..Default::default()
+    };
     let mut undeclared = Vec::new();
     for source in sources {
         let facts = files
@@ -107,8 +129,10 @@ pub fn extract_executed_postgres_sql_with_imports_and_session(
             .expect("supplied source");
         let embedded = &facts.postgres().embedded_sql[0].1;
         undeclared.extend(embedded.undeclared_executor_types.iter());
+        let mut outputs = embedded.sql_outputs.clone();
         append_imported(
             &mut report.statements,
+            &mut outputs,
             source,
             embedded,
             |key| projected_calls.get(key),
@@ -120,6 +144,9 @@ pub fn extract_executed_postgres_sql_with_imports_and_session(
                 )
             },
         );
+        if let (Some(all), Some(out)) = (&mut report.sql_outputs, outputs) {
+            all.extend(out.finish(&source.file_name));
+        }
     }
     report.undeclared_executor_types =
         super::summarize_undeclared_executor_types(undeclared.iter().copied());

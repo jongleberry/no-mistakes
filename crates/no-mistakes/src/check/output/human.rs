@@ -13,6 +13,9 @@ use no_mistakes::react_traits;
 mod parse_gaps;
 
 pub(super) fn print_check_human(results: &CheckResults) {
+    if results.partial {
+        diagnostic_line!("Partial check of named files only. Run the full check before merging.");
+    }
     let blocking = blocking_count(results);
     let advisories = results.advisories.len();
     let failed = blocking > 0
@@ -54,10 +57,25 @@ pub(super) fn print_check_human(results: &CheckResults) {
         &mut gaps,
         results.postgres_lock_inventory_configured_once,
     );
-    print_skipped_rules_human(&results.skipped_rules);
+    if results.partial {
+        for entry in &results.skipped_rules {
+            diagnostic_line!(
+                "skipped {} ({})",
+                super::text::skipped_rule_label(entry),
+                entry.selector
+            );
+        }
+    } else {
+        print_skipped_rules_human(&results.skipped_rules);
+    }
     print_skill_pointers(results);
     if failed || advisories > 0 || baseline_has_output || !results.skipped_rules.is_empty() {
-        diagnostic_line!("{}", outcome_summary("check", failed, blocking, advisories));
+        let label = if results.partial {
+            "partial check"
+        } else {
+            "check"
+        };
+        diagnostic_line!("{}", outcome_summary(label, failed, blocking, advisories));
     }
 }
 

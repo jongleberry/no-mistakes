@@ -6,7 +6,7 @@ use super::super::{
 use crate::codebase::ts_source::SourceStore;
 use std::path::Path;
 
-pub(crate) struct FileAllow {
+pub struct FileAllow {
     patterns: Vec<String>,
     matchers: Vec<GlobMatcher>,
     audit: Option<AllowAudit>,
@@ -14,7 +14,7 @@ pub(crate) struct FileAllow {
 }
 
 impl FileAllow {
-    pub(crate) fn new(patterns: &[String], context: &str) -> anyhow::Result<Self> {
+    pub fn new(patterns: &[String], context: &str) -> anyhow::Result<Self> {
         Ok(Self {
             patterns: patterns.to_vec(),
             matchers: patterns
@@ -26,7 +26,7 @@ impl FileAllow {
         })
     }
 
-    pub(crate) fn setup(
+    pub fn setup(
         &mut self,
         root: &Path,
         config: &crate::config::v2::NoMistakesConfig,
@@ -50,7 +50,7 @@ impl FileAllow {
         self.matchers.iter().any(|matcher| matcher.is_match(rel))
     }
 
-    pub(crate) fn suppress(&self, rel: &str, has_finding: bool) -> bool {
+    pub fn suppress(&self, rel: &str, has_finding: bool) -> bool {
         if has_finding {
             if let Some(audit) = &self.audit {
                 return audit
@@ -61,7 +61,7 @@ impl FileAllow {
         self.is_match(rel)
     }
 
-    pub(crate) fn checked(&self, path: &Path) {
+    pub fn checked(&self, path: &Path) {
         if self.audit.is_some() {
             self.checked.insert(path.to_path_buf());
         }
@@ -92,7 +92,7 @@ impl FileAllow {
         })
     }
 
-    pub(crate) fn finish(&self, root: &Path, sources: &SourceStore) -> Vec<RuleFinding> {
+    pub fn finish(&self, root: &Path, sources: &SourceStore) -> Vec<RuleFinding> {
         self.finish_selected(root, sources, |_| true)
     }
 

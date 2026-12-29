@@ -9,7 +9,9 @@ use oxc_ast::ast::{
     BindingPattern, Declaration, Expression, ObjectPropertyKind, Program, Statement,
     VariableDeclaration,
 };
+use std::path::Path;
 
+use super::layers::{LayerId, ObjectBinding};
 mod writes;
 
 pub(in super::super) type Bindings = std::collections::HashMap<String, Binding>;
@@ -17,14 +19,17 @@ pub(in super::super) type Bindings = std::collections::HashMap<String, Binding>;
 pub(in super::super) enum Binding {
     Local(String),
     Override,
-    Object(SuiteOptions),
-    Factory(String),
+    Object(ObjectBinding),
+    Factory(String, Option<Vec<String>>),
+    Extended(String, Vec<super::layers::LayerDefinition>),
+    ExtendedMember(String, String, Vec<super::layers::LayerDefinition>),
     Function(SuiteOptions),
 }
 
 pub(in super::super) fn bindings(
     program: &Program<'_>,
     scope: Option<&oxc_semantic::Scoping>,
+    path: &Path,
 ) -> Bindings {
     let key_values = key_values(program);
     let keys = |value: &Expression<'_>, preset: bool| match value.get_inner_expression() {
@@ -97,7 +102,7 @@ pub(in super::super) fn bindings(
             let (BindingPattern::BindingIdentifier(id), Some(init)) = (&var.id, &var.init) else {
                 continue;
             };
-            if let Some(value) = binding(init.get_inner_expression(), &keys) {
+            if let Some(value) = binding(init.get_inner_expression(), &keys, path) {
                 result.insert(id.name.to_string(), value);
             }
         }
@@ -108,7 +113,7 @@ pub(in super::super) fn bindings(
     result
 }
 
-fn binding(expr: &Expression<'_>, keys: &KeyStatus<'_>) -> Option<Binding> {
+fn binding(expr: &Expression<'_>, keys: &KeyStatus<'_>, path: &Path) -> Option<Binding> {
     match expr {
         Expression::Identifier(id) => Some(Binding::Local(id.name.to_string())),
         Expression::ObjectExpression(object) => {
@@ -132,22 +137,17 @@ fn binding(expr: &Expression<'_>, keys: &KeyStatus<'_>) -> Option<Binding> {
                 }
                 opaque = true;
             }
-            (!opaque).then_some(Binding::Object(options))
+            (!opaque).then_some(Binding::Object(ObjectBinding {
+                options,
+                id: Some(LayerId::new(path, object.span.start)),
+            }))
         }
-        Expression::CallExpression(call) => {
-            if let Expression::Identifier(id) = call.callee.get_inner_expression() {
-                return Some(Binding::Factory(id.name.to_string()));
-            }
-            let member = call.callee.get_inner_expression().as_member_expression()?;
-            let Expression::Identifier(id) = member.object().get_inner_expression() else {
-                return None;
-            };
-            (member.static_property_name()?.as_str()? == "extend")
-                .then(|| Binding::Local(id.name.to_string()))
-        }
+        Expression::CallExpression(call) => calls::binding(call, keys, path),
         Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_) => Some(
             Binding::Function(factory_options(expr, keys).unwrap_or(SuiteOptions::Unknown)),
         ),
         _ => None,
     }
 }
+
+mod calls;

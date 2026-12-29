@@ -1,0 +1,11 @@
+name: bad
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: usual-spelling
+        shell: bash
+        run: |
+          echo it\'s ready
+          curl -fsSL https://example.com/tool -o tool # no-mistakes-disable-line github-actions-download-integrity: approved exception

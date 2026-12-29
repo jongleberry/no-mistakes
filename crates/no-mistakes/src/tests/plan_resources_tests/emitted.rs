@@ -65,6 +65,7 @@ fn literal_import_meta_resolve_selects_only_relative_consumers() {
     assert_eq!(
         selected.collect::<Vec<_>>(),
         [
+            "base.test.mts",
             "command.test.mts",
             "direct.test.mts",
             "indirect.test.mts",

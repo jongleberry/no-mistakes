@@ -7,7 +7,8 @@ pub(crate) mod django_routes;
 mod elixir;
 mod facts;
 mod go;
-pub(crate) use go::folder_import_path as go_folder_import_path;
+#[doc(hidden)]
+pub use go::folder_import_path as go_folder_import_path;
 pub(crate) mod go_interfaces;
 pub(crate) mod go_packages;
 mod http_clients;
@@ -53,6 +54,11 @@ pub(crate) fn mask_rust_code(source: &str) -> String {
 }
 mod strip;
 pub(crate) use strip::{mask_strings, strip_comments_keep_strings};
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod correspondence_symbols_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod facts_tests;
 #[cfg(test)]
 mod test_support;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
@@ -78,11 +84,6 @@ mod tests_p3;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests_php_uses;
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod correspondence_symbols_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod facts_tests;
-
 use std::path::{Path, PathBuf};
 
 pub(crate) use cli::{
@@ -94,9 +95,8 @@ pub(crate) use correspondence_facts::CorrespondenceFacts;
 pub use correspondence_symbols::phpunit_classes;
 pub(crate) use dart::{collect_dart_facts, extract_http_call_facts};
 pub(crate) use elixir::collect_elixir_facts;
-pub(crate) use facts::{
-    configured_roots, module_from_path, LangFactMap, LangFileFacts, RustMembers, SubjectSymbols,
-};
+pub use facts::configured_roots;
+pub(crate) use facts::{module_from_path, LangFactMap, LangFileFacts, RustMembers, SubjectSymbols};
 pub(crate) use go::build::collect_go_facts;
 pub(crate) use http_clients::{extract_dotnet_facts, normalize_route_pattern};
 pub(crate) use http_evidence::{
@@ -114,7 +114,6 @@ pub(crate) use ruby::collect_ruby_facts;
 pub(crate) use rustlang::{
     collect_compiled_files, collect_rust_facts, extract_rust_routes_from_file,
 };
-
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub(crate) struct LangFrontendConfig {
     pub python_packages: Vec<String>,

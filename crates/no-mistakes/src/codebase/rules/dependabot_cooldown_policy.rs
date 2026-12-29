@@ -35,7 +35,8 @@ pub(crate) fn check_with_files(
     })
 }
 
-pub(crate) fn check_prepared(
+#[doc(hidden)]
+pub fn check_prepared(
     root: &Path,
     config: &NoMistakesConfig,
     files: &[PathBuf],

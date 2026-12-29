@@ -61,9 +61,21 @@ pub(super) fn link(
                         })
                     })
                 });
-            file.resolved_imports.extend(
-                super::imports::targets(&package, &registration.names, declarations).cloned(),
-            );
+            // Keep each name paired with its targets in the loading container.
+            // A shared template's directory alone cannot identify that container.
+            for name in &registration.names {
+                let targets = facts
+                    .resolved_references
+                    .entry(path.clone())
+                    .or_default()
+                    .entry(name.clone())
+                    .or_default();
+                for target in super::imports::targets(&package, [name], declarations) {
+                    if targets.insert(target.clone()) {
+                        file.resolved_imports.push(target.clone());
+                    }
+                }
+            }
             file.php_names
                 .get_or_insert_with(Default::default)
                 .php_imports

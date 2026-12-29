@@ -26,7 +26,7 @@ exclude = [
     "**/tests.rs",
     "**/snapshots/**",
     # These modules analyze users' tests or test configuration at runtime.
-    "!/src/codebase/rules/markdown_eval_tests.rs",
+    "!/src/codebase/rules/markdown_eval_tests/mod.rs",
     "!/src/codebase/testing_analysis/discovered_tests.rs",
     "!/src/integration_tests.rs",
     "!/src/playwright/playwright_tests.rs",
@@ -40,7 +40,9 @@ crate-type = ["rlib"]
 
 [features]
 default = ["mermaid-validation"]
-mermaid-validation = ["no-mistakes-rules-quality/mermaid-validation", "dep:merman-analysis", "serde_json/preserve_order"]
+# Compatibility feature retained for `.github/scripts/hosted-check-build.mts`;
+# Mermaid parsing lives in `no-mistakes` (`crates/no-mistakes-cli`).
+mermaid-validation = []
 test-support = []
 test-instrumentation = [
   "no-mistakes-invocation/test-instrumentation",
@@ -58,7 +60,6 @@ test-instrumentation = [
 no-mistakes-metrics.workspace = true
 no-mistakes-rule-kernel = { workspace = true, features = ["clap"] }
 no-mistakes-actions-engine.workspace = true
-no-mistakes-rules-quality.workspace = true
 no-mistakes-queue-engine.workspace = true
 no-mistakes-testing-engine.workspace = true
 no-mistakes-playwright.workspace = true
@@ -68,7 +69,6 @@ no-mistakes-impacted-checks.workspace = true
 no-mistakes-lockfile.workspace = true
 no-mistakes-postgres-engine.workspace = true
 no-mistakes-postgres-rules.workspace = true
-no-mistakes-dynamodb-engine.workspace = true
 no-mistakes-postgres-sql.workspace = true
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }
@@ -87,19 +87,17 @@ ignore = "0.4"
 is-terminal = "0.4"
 jsonc-parser = { version = "0.34", features = ["serde", "serde_json"] }
 memchr = "2"
-# Merman 0.8 requires explicit diagram selection; validation supports every family.
-merman-analysis = { version = "=0.13.1", optional = true, features = ["all-diagrams"] }
 no-mistakes-ts-facts = { workspace = true, features = ["keyset-sql"] }
 no-mistakes-ts-analysis = { workspace = true }
 num_cpus = "1.16"
 apple-plist = { version = "1.0", default-features = false, features = ["openstep", "xml", "serde"] }
 # Keep OXC crates aligned; the oxc-dependencies Dependabot group updates them together.
-oxc_allocator = "0.163.0"
-oxc_ast = "0.163.0"
-oxc_ast_visit = "0.163.0"
-oxc_parser = "0.163.0"
-oxc_span = "0.163.0"
-oxc_syntax = { version = "0.163.0", features = ["to_js_string"] }
+oxc_allocator = "0.164.0"
+oxc_ast = "0.164.0"
+oxc_ast_visit = "0.164.0"
+oxc_parser = "0.164.0"
+oxc_span = "0.164.0"
+oxc_syntax = { version = "0.164.0", features = ["to_js_string"] }
 proc-macro2 = { version = "1", default-features = false, features = ["span-locations"] }
 percent-encoding = "2.3"
 url = "2.5"
@@ -144,7 +142,7 @@ unicode-id-start = "1.4.0"
 wait-timeout = "0.2"
 tempfile = "3"
 # Keep aligned with the OXC group above; its AST/string types are shared.
-oxc_semantic = "0.163.0"
+oxc_semantic = "0.164.0"
 # npm version ranges. `semver` reads Cargo's range syntax only.
 nodejs-semver = "8.0.1"
 semver = { version = "1", default-features = false }

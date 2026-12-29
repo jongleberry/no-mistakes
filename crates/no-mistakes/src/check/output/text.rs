@@ -133,14 +133,16 @@ pub(super) fn print_skipped_rules_human(
     if skipped.is_empty() {
         return;
     }
+    use no_mistakes::codebase::rules::rule_selectors::SkippedRuleReason;
     let noun = if skipped.len() == 1 { "rule" } else { "rules" };
     let mut selectors = Vec::new();
     for entry in skipped {
         let kind = match entry.reason {
-            no_mistakes::codebase::rules::rule_selectors::SkippedRuleReason::MatchedSkip => "skip",
-            no_mistakes::codebase::rules::rule_selectors::SkippedRuleReason::ExcludedByOnly => {
-                "only"
+            SkippedRuleReason::RequiresFullCheck | SkippedRuleReason::OutsideFileSelection => {
+                "files"
             }
+            SkippedRuleReason::MatchedSkip => "skip",
+            SkippedRuleReason::ExcludedByOnly => "only",
         };
         let label = format!("{kind}: {}", entry.selector);
         if !selectors.contains(&label) {

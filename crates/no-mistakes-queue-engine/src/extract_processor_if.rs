@@ -78,6 +78,7 @@ fn global_error(visitor: &QueueVisitor<'_>, callee: &Expression<'_>) -> bool {
 fn processor_body(visitor: &QueueVisitor<'_>) -> bool {
     visitor.function_stack.len() == 1
         || visitor.active_processor == visitor.function_stack.last().copied()
+        || visitor.processor_consts.delegated == visitor.function_stack.last().copied()
 }
 
 fn message(visitor: &QueueVisitor<'_>, expr: &Expression<'_>) -> bool {

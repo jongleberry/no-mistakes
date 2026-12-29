@@ -112,3 +112,6 @@ fn compare_mentions(
         ));
     }
 }
+
+#[cfg(test)]
+mod tests;

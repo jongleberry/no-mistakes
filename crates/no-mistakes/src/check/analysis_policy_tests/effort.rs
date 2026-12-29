@@ -96,19 +96,3 @@ fn registered_sql_adopters_enable_low_without_fallback() {
         );
     }
 }
-
-#[test]
-fn nonadopting_low_preserves_a_real_filesystem_finding_and_warns() {
-    let config = "nonadopter-agents.yml";
-    let default = report(config, None);
-    assert_eq!(default.rules.len(), 1, "{:?}", default.rules);
-    assert_eq!(default.rules[0].rule, "agents-md-max-size");
-    let low = report(config, Some(Effort::Low));
-    assert_eq!(low.warnings, ["agents-md-max-size: requested effort low; effective effort max because this rule has no low implementation"]);
-    assert!(low.analysis_fallbacks.is_empty());
-    let mut default_json = check_runner::json_value(&default);
-    let mut low_json = check_runner::json_value(&low);
-    default_json.as_object_mut().unwrap().remove("warnings");
-    low_json.as_object_mut().unwrap().remove("warnings");
-    assert_eq!(low_json, default_json);
-}

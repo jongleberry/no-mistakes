@@ -15,10 +15,9 @@ impl<'a> Reader<'a> {
     fn for_loop(&mut self, block: &'a ruff_python_ast::StmtFor) {
         self.visit_expr(&block.iter);
         let runs = populated_iterable(&block.iter);
-        let repeats = may_repeat(&block.iter);
         self.loop_paths(
             runs,
-            repeats,
+            may_repeat(&block.iter),
             Some(&block.target),
             &block.body,
             &block.orelse,
@@ -138,7 +137,7 @@ impl Reader<'_> {
 
 // An exhaustive conditional stops the enclosing block only when every
 // reachable arm stops. The visitor has already recorded individual exits.
-fn terminates(stmt: &Stmt) -> bool {
+pub(in super::super) fn terminates(stmt: &Stmt) -> bool {
     match stmt {
         Stmt::Return(_) | Stmt::Raise(_) | Stmt::Break(_) | Stmt::Continue(_) => true,
         Stmt::If(branch) => {
@@ -168,7 +167,7 @@ fn terminates(stmt: &Stmt) -> bool {
     }
 }
 
-fn may_repeat(iter: &Expr) -> bool {
+pub(in super::super) fn may_repeat(iter: &Expr) -> bool {
     let items = match iter {
         Expr::List(list) => &list.elts,
         Expr::Tuple(tuple) => &tuple.elts,
@@ -183,7 +182,7 @@ fn may_repeat(iter: &Expr) -> bool {
     items.len() > 1 || matches!(items.first(), Some(Expr::Starred(_)))
 }
 
-fn populated_iterable(iter: &Expr) -> Option<bool> {
+pub(in super::super) fn populated_iterable(iter: &Expr) -> Option<bool> {
     match iter {
         Expr::Tuple(tuple) => populated(&tuple.elts),
         Expr::List(list) => populated(&list.elts),

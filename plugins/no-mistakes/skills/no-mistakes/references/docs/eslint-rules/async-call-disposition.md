@@ -247,6 +247,7 @@ an ordinary function return.
 ## Suppression
 
 ```ts
+import { enqueueEmail } from "@app/jobs";
 // no-mistakes-disable-next-line async-call-disposition -- queue is intentionally best effort
 enqueueEmail(user.id);
 ```

@@ -15,7 +15,8 @@ impl ConfigProvenance {
     pub(crate) fn is_empty(&self) -> bool {
         self.0.is_empty()
     }
-    pub(crate) fn insert(&mut self, global: ConfigPath, path: PathBuf, local: ConfigPath) {
+    #[doc(hidden)]
+    pub fn insert(&mut self, global: ConfigPath, path: PathBuf, local: ConfigPath) {
         self.0.insert(global, (path, local));
     }
     pub fn origin(&self, path: &ConfigPath) -> Option<(&Path, ConfigPath)> {

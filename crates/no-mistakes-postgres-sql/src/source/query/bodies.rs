@@ -82,7 +82,11 @@ impl Collector<'_, '_> {
                 | SelectItem::ExprWithAliases { expr, .. } => {
                     self.nonpredicate(expr, scope, PostgresSqlQueryClause::Projection, env);
                 }
-                SelectItem::Wildcard(_) | SelectItem::QualifiedWildcard(_, _) => {}
+                SelectItem::Wildcard(_) | SelectItem::QualifiedWildcard(_, _) => {
+                    if self.read_proofs {
+                        self.nested_reads(item, scope, PostgresSqlQueryClause::Projection, env);
+                    }
+                }
             }
         }
         if let Some(Distinct::On(expressions)) = &select.distinct {
@@ -116,8 +120,16 @@ impl Collector<'_, '_> {
                 select.span(),
             ),
         }
+        if self.read_proofs {
+            self.nested_reads(
+                &select.named_window,
+                scope,
+                PostgresSqlQueryClause::Other,
+                env,
+            );
+        }
         if [
-            !select.named_window.is_empty(),
+            !self.read_proofs && !select.named_window.is_empty(),
             select.qualify.is_some(),
             select.prewhere.is_some(),
             !select.lateral_views.is_empty(),

@@ -93,3 +93,22 @@ fn rails_sidekiq_fixture_projects_queue_edges() {
         .iter()
         .any(|edge| edge.kind == EdgeKind::QueueWorker));
 }
+
+#[test]
+fn sidekiq_iterable_and_inherited_workers_keep_their_own_classes() {
+    let report = analyze_project(&lang_fixture("rails-worker-subclasses"), None, &[]).unwrap();
+    assert_eq!(report.edges.len(), 8);
+    for (job, file) in [
+        ("Sweep", "sweep"),
+        ("Archive::Base", "archive/base"),
+        ("Archive::Rotate", "archive/rotate"),
+        ("Archive::Compact", "archive/compact"),
+    ] {
+        assert!(
+            report.edges.iter().any(|edge| {
+                edge.from == format!("default#{job}") && edge.to == format!("app/workers/{file}.rb")
+            }),
+            "{job}"
+        );
+    }
+}

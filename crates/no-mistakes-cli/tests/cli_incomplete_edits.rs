@@ -6,10 +6,11 @@ fn run(case: &str, args: &[&str], format: &str, code: i32) -> (Value, String) {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/codebase-analysis/incomplete-edits")
         .join(case);
+    let project = super::saved_fixture::materialize_path(&root);
     let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
         .args(args)
         .arg("--root")
-        .arg(root)
+        .arg(project.path())
         .args(["--format", format, "--lock-timeout", "0"])
         .output()
         .unwrap();
@@ -30,7 +31,8 @@ fn incomplete_edits_preserve_recovered_imports_and_warn_about_missing_edges() {
             let (report, stderr) = run(case, &args, "json", 0);
             assert_eq!(
                 report["files"].as_array().unwrap().is_empty(),
-                case == "broken"
+                case == "broken",
+                "{case} {args:?}: {report}"
             );
             if case == "clean" {
                 assert_eq!(report["diagnostics"], serde_json::json!([]));
@@ -48,7 +50,8 @@ fn incomplete_edits_preserve_recovered_imports_and_warn_about_missing_edges() {
             let (report, _) = run(case, args, "json", 0);
             assert_eq!(
                 report[field].as_array().unwrap().is_empty(),
-                case == "broken"
+                case == "broken",
+                "{case} {args:?}: {report}"
             );
             assert_eq!(report["fallback_triggered"], false);
             if case == "clean" {

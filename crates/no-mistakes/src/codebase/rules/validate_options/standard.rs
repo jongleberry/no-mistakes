@@ -32,7 +32,7 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         rules::forbidden_dependencies::validate_rule(rule, context.root)
     }),
     (rules::forbidden_workspace_closure::RULE_ID, |rule, _| {
-        rules::forbidden_workspace_closure::options::validate_rule(rule)
+        rules::forbidden_workspace_closure::validate_rule(rule)
     }),
     (
         rules::lockfile_allowlist::RULE_ID,

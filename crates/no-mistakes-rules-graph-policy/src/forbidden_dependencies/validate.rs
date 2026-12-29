@@ -39,6 +39,24 @@ pub fn dependencies(rule: &RuleDef, root: &Path) -> anyhow::Result<()> {
     Ok(())
 }
 
+pub fn workspace_closure(rule: &RuleDef) -> anyhow::Result<()> {
+    let options =
+        rule.strict_rule_options::<crate::forbidden_workspace_closure::options::Options>()?;
+    if options.lockfile_format.is_some() && (options.lockfile.is_none() || options.has_cargo()) {
+        return Err(invalid_option(
+            rule,
+            ConfigPath::default().key("options").key("lockfileFormat"),
+            format_args!("requires options.lockfile and cannot be used with options.cargo"),
+        ));
+    }
+    validate_globs(
+        rule,
+        ConfigPath::default().key("options").key("forbidden"),
+        &options.forbidden,
+        glob_syntax,
+    )
+}
+
 fn glob_syntax(raw: &str) -> Result<(), globset::Error> {
     globset::Glob::new(raw).map(drop)
 }

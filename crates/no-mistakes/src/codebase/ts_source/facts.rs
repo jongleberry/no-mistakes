@@ -145,7 +145,7 @@ pub struct TsFileFacts {
     pub(crate) inert_module_body: bool,
     pub(crate) has_goto_member: bool,
     pub symbols: Option<Arc<FileSymbols>>,
-    pub(crate) cross_module: Option<Arc<cross_module::FileFacts>>,
+    pub cross_module: Option<Arc<cross_module::FileFacts>>,
     pub route_refs: Vec<RouteRef>,
     pub route_helpers: Vec<RouteHelper>,
     pub route_helper_imports: Vec<RouteHelperImport>,

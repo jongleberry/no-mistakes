@@ -23,6 +23,7 @@ const NEXT_FILE_PATTERN = /(?:^|[/\\])(?:app|pages)(?:[/\\]|$)/;
 
 function isAllowedFile(filename) {
   const normalized = filename.replace(/\\/g, "/");
+  if (/(?:^|\/)app\/global-not-found\.[jt]sx?$/.test(normalized)) return true;
   return (
     (normalized.startsWith("app/") || normalized.includes("/app/")) &&
     ALLOWED_SUFFIXES.some((suffix) => normalized.endsWith(suffix))

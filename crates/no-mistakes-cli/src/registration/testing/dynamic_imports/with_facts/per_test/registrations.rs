@@ -4,6 +4,7 @@ use no_mistakes_ts_facts::extract::ImportKind;
 use std::collections::HashMap;
 
 pub(super) struct Registrations {
+    pub(super) bun: bool,
     pub(super) certain: HashSet<PathBuf>,
     pub(super) possible: Option<HashSet<PathBuf>>,
     pub(super) preloaded: HashSet<PathBuf>,
@@ -17,7 +18,7 @@ impl Registrations {
         offsets: &[Vec<u32>],
         resolve: impl Fn(&[String]) -> HashSet<PathBuf>,
     ) -> Option<Coverage> {
-        if !facts.bun.imported
+        if !self.bun
             && facts.bun.registrations.is_empty()
             && self.possible.as_ref() == Some(&self.certain)
         {
@@ -41,12 +42,13 @@ pub(super) fn collect(
     resolve: impl Fn(&[String], &Path) -> HashSet<PathBuf>,
 ) -> Registrations {
     let mut result = Registrations {
+        bun: request.bun,
         certain: mocks.clone(),
         possible: Some(mocks.clone()),
         before: HashMap::new(),
         preloaded: HashSet::new(),
     };
-    if !super::super::bun::imports_runner(request.shared, file) {
+    if !request.bun {
         result.possible = Some(super::super::bun::possible_preloads(
             request.shared,
             request.setup_files,

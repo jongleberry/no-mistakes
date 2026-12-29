@@ -91,9 +91,9 @@ pub(crate) fn check_with_prepared_facts_graph_and_session_with_suppression(
         projections: &projections,
         audit: &audit,
         root,
-        bun: &bun::projects(root, config, &files, tsconfig_catalog, session, shared)?,
+        bun: &bun::projects_for_rule(root, config, &files, tsconfig_catalog, session, shared)?,
         test_files,
-        setup_data: prepared.setup_data(),
+        prepared: &prepared,
         selected: config::SelectedRunners::for_config(config),
         resolver: &resolver,
         graph,
@@ -117,7 +117,8 @@ pub(crate) fn check_with_prepared_facts_graph_and_session_with_suppression(
                 .map(|test| {
                     test.contexts
                         .into_iter()
-                        .map(|execution| {
+                        .map(|run| {
+                            let execution = run.execution;
                             let projection = projections.select(
                                 graph,
                                 prepared.setup_data(),
@@ -134,6 +135,7 @@ pub(crate) fn check_with_prepared_facts_graph_and_session_with_suppression(
                             };
                             per_test::analyze(
                                 per_test::Request {
+                                    bun: run.bun,
                                     audit: &audit,
                                     root,
                                     config,

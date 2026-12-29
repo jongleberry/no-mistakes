@@ -24,7 +24,7 @@ use no_mistakes_rules_testing::test_no_unmocked_dynamic_imports::paths::{
 use std::path::{Path, PathBuf};
 
 pub(super) use filter::TestFilter;
-pub(super) use prepared::prepare_with_runner_facts;
+pub(super) use prepared::{prepare_with_runner_facts, PreparedConfig};
 pub(super) use project_setups::{executions, explicit_project_setup_data, SelectedRunners};
 
 pub(super) type ConfigSetupData =

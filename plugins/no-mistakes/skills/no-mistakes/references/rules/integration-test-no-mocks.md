@@ -12,7 +12,7 @@ retaining explicit allowlists.
 
 ## Options and defaults
 
-Target the rule with `scope: repository`, `projects`, `tests.vitest`, or
+Target the rule with `scope: repository`, `projects`, `tests.bun`, `tests.vitest`, or
 `tests.playwright`. The test selectors check the files of the named runner
 projects, and limit the files when `scope` or `projects` is also set. A name
 that neither `tests.<runner>.projects` nor a runner config declares selects no
@@ -128,3 +128,25 @@ a dedicated helper instead of disabling the whole file.
 ## Invalid UTF-8
 
 Invalid UTF-8 is decoded lossily and scanned, so a violation next to a stray byte is still reported and the file is not reported as unreadable. A file that cannot be read for any other reason follows `options.unanalyzable`.
+
+## Bun projects
+
+Select a named project with its own include and exclude patterns.
+
+```yaml
+tests:
+  bun:
+    projects:
+      unit:
+        include: ["**/*.test.ts"]
+        exclude: ["vendor/**"]
+rules:
+  - rule: integration-test-no-mocks
+    tests: { bun: [unit] }
+```
+
+The runner key resolves the project name even when Vitest also defines
+`unit`. A named, renamed or namespace import from `bun:test` and a global
+`test` all use the same file selection. If a declared project matches no
+files, check its include and exclude patterns. For an unknown project,
+correct the name or declare it under the selected runner.

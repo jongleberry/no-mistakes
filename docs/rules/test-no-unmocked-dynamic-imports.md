@@ -51,6 +51,10 @@ in that test module is then too late. When asynchronous evaluation makes
 that order uncertain, the rule uses the configured `unanalyzable` behavior;
 it cannot reconstruct arbitrary call order across modules.
 
+A named Bun project selects its own test files, including tests that use globals.
+A Vitest project with the same name can cover different files. For example,
+a Bun-only check skips a file that belongs only to Vitest.
+
 ## Why and when
 
 Use this rule when tests should not accidentally load real optional, network,

@@ -50,6 +50,7 @@ export type Relationship =
   | "elixir"
   | "dart"
   | "resource"
+  | "generated-source"
   | "trpc"
   | "all";
 

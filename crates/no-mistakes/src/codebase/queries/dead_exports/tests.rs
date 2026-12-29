@@ -415,3 +415,92 @@ fn jsdoc_imports_fixture_and_gaps() {
         ]
     );
 }
+
+fn generated_fixture(name: &str) -> PathBuf {
+    crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/generated-sources")
+            .join(name),
+    )
+}
+
+#[test]
+fn generated_sources_header_marker_marks_exports_and_preserves_exit_status() {
+    let report = compute(&DeadExportsArgs {
+        file: PathBuf::from("gen/cup_pb.ts"),
+        names: Vec::new(),
+        root: Some(generated_fixture("protobuf")),
+        tsconfig: None,
+        format: None,
+        json: false,
+    })
+    .unwrap();
+    assert!(report.generated);
+    assert!(report.any_dead);
+    assert_eq!(report.exit_code(), ExitCode::FAILURE);
+    assert!(report.results.iter().all(|row| row.generated));
+    let mut human = Vec::new();
+    render(&report, Format::Human, &mut human).unwrap();
+    let text = String::from_utf8(human).unwrap();
+    assert!(
+        text.contains("file_cup: DEAD (generated; edit generator inputs and regenerate"),
+        "{text}"
+    );
+    assert!(
+        text.contains("CupSchema: referenced (1) [generated]"),
+        "{text}"
+    );
+
+    let hand_written = compute(&DeadExportsArgs {
+        file: PathBuf::from("brew.ts"),
+        names: Vec::new(),
+        root: Some(generated_fixture("protobuf")),
+        tsconfig: None,
+        format: None,
+        json: false,
+    })
+    .unwrap();
+    assert!(!hand_written.generated);
+    assert!(hand_written.results.iter().all(|row| !row.generated));
+}
+
+#[test]
+fn generated_sources_declared_output_without_marker_marks_exports() {
+    let json = run_json(DeadExportsArgs {
+        file: PathBuf::from("types.ts"),
+        names: Vec::new(),
+        root: Some(generated_fixture("declared-no-marker")),
+        tsconfig: None,
+        format: None,
+        json: false,
+    })
+    .unwrap();
+    let value: serde_json::Value = serde_json::from_str(&json).unwrap();
+    assert_eq!(value["generated"], true);
+    assert_eq!(value["anyDead"], true);
+    for row in value["results"].as_array().unwrap() {
+        assert_eq!(row["generated"], true, "{row}");
+    }
+}
+
+#[test]
+fn generated_sources_invalid_config_fails_immediately() {
+    let err = run_json(DeadExportsArgs {
+        file: PathBuf::from("index.ts"),
+        names: Vec::new(),
+        root: Some(generated_fixture("invalid-config")),
+        tsconfig: None,
+        format: None,
+        json: false,
+    })
+    .unwrap_err()
+    .to_string();
+    assert!(
+        err.contains("generatedSources[0].inputs must list at least one"),
+        "{err}"
+    );
+    assert!(
+        err.contains("add the schema, spec, or generator config paths"),
+        "{err}"
+    );
+}

@@ -136,7 +136,22 @@ impl Reader<'_> {
             }
             reader.guarded = outer;
         }
-        for (owner, foreign) in owners.iter().zip(readers) {
+        self.imports = enclosing;
+        self.unittest = saved;
+        self.project_cases(lineage, classes, readers, start);
+    }
+
+    // Keep declaration diagnostics with their source, even when collection
+    // depends on an unresolved base in another module.
+    fn project_cases(
+        &mut self,
+        lineage: &Lineage<'_>,
+        classes: &mut Classes<'_>,
+        readers: Vec<Option<Reader<'_>>>,
+        start: (usize, usize),
+    ) {
+        let class = lineage.order[0].node;
+        for (owner, foreign) in lineage.order.iter().zip(readers) {
             if let Some(mut reader) = foreign {
                 if lineage.kind == Kind::Unknown {
                     reader.cases.uncertain_skips(0);
@@ -148,8 +163,6 @@ impl Reader<'_> {
                 classes.output.push((owner.path.clone(), reader.cases));
             }
         }
-        self.imports = enclosing;
-        self.unittest = saved;
         if lineage.kind == Kind::Unknown {
             self.cases.uncertain(start, self.line(&class.name), false);
         } else if lineage.incomplete {

@@ -53,6 +53,7 @@ fn tests_plan_json_reports_configured_swift_source_impact() {
     .display()
     .to_string();
     let options = json!({
+        "fullSuiteThreshold": "off",
         "framework": "swift",
         "root": swift_root,
         "changedFiles": ["swift-clients/core/Sources/ExampleCore/APIClient.swift"],
@@ -145,6 +146,7 @@ fn tests_plan_json_preserves_typed_package_manifest_diagnostics() {
 fn tests_plan_json_scopes_swift_accounting_and_execution_targets_with_include_glob() {
     let swift_root = fixture_root("swift-test-plan");
     let options = json!({
+        "fullSuiteThreshold": "off",
         "framework": "swift",
         "root": swift_root,
         "changedFiles": ["backend/api/feeds.mts"],
@@ -188,6 +190,7 @@ fn tests_plan_and_targets_json_use_declared_swift_base_commands() {
     );
     let config = root.join("runner-argv.no-mistakes.yml");
     let plan_options = json!({
+        "fullSuiteThreshold": "off",
         "framework": "swift",
         "root": root,
         "config": config,

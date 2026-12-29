@@ -14,10 +14,7 @@ pub(super) const RULE: CoveragePatchRule = CoveragePatchRule {
             &configured.lcov_providers,
             resolved.iter().map(|(name, _)| name.as_str()),
         )?;
-        if configured.require_records {
-            measure_files::require_records(&resolved, sources)?;
-        }
-        Ok(())
+        measure_files::require_records(&resolved, sources)
     },
     evaluate: |request| {
         let mut coverage = PatchCoverage::with_strip_prefixes(

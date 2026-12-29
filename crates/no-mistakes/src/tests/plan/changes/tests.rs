@@ -25,7 +25,7 @@ fn changes_matching_reuses_the_prepared_source_store() {
     let TestsCommand::Plan(args) = args.args.command else {
         unreachable!();
     };
-    let prepared = PreparedTestPlanRequest::prepare(&args).unwrap();
+    let prepared = PreparedTestPlanRequest::prepare(&args.args).unwrap();
     let input = prepared.changes_input().unwrap();
     let discovered = prepared.discover_tests(TestFramework::Vitest).unwrap();
     for path in &discovered.tests {
@@ -61,7 +61,7 @@ fn unplanned_changed_file_reason_catches_native_untraceable_warnings() {
     let TestsCommand::Plan(args) = args.args.command else {
         unreachable!();
     };
-    let prepared = PreparedTestPlanRequest::prepare(&args).unwrap();
+    let prepared = PreparedTestPlanRequest::prepare(&args.args).unwrap();
     for kind in [
         "swift-dependency-untraceable",
         "dotnet-dependency-untraceable",

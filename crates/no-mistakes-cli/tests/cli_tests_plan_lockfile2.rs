@@ -63,7 +63,7 @@ fn tests_plan_binary_lockfile_fallback_requires_explicit_opt_in() {
     let output = Command::new(bin())
         .args([
             "tests",
-            "plan",
+            "plan", "--full-suite-threshold=off",
             "--root",
             root.to_str().unwrap(),
             "--changed-file",
@@ -90,7 +90,7 @@ fn tests_plan_binary_lockfile_fallback_requires_explicit_opt_in() {
     let opted_in = Command::new(bin())
         .args([
             "tests",
-            "plan",
+            "plan", "--full-suite-threshold=off",
             "--root",
             root.to_str().unwrap(),
             "--changed-file",
@@ -133,7 +133,7 @@ fn tests_plan_workspace_package_bump_traces_consumers() {
     let output = Command::new(bin())
         .args([
             "tests",
-            "plan",
+            "plan", "--full-suite-threshold=off",
             "--root",
             root.to_str().unwrap(),
             "--changed-file",

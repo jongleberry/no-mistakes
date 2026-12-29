@@ -111,19 +111,9 @@ pub(crate) fn run_application(
         facts,
         RULE_ID,
         &options.lcov_providers,
-        options
-            .lcov_files
-            .iter()
-            .filter(|name| {
-                sources
-                    .validated_regular_path(
-                        root,
-                        &no_mistakes_core::config::resolve(root, Path::new(name)),
-                    )
-                    .is_some()
-            })
-            .map(String::as_str),
+        options.lcov_files.iter().map(String::as_str),
     )?;
+    // Resolve Go profile keys against the full inventory before selecting inputs.
     let mut coverage = go_profile::load(root, files, sources, &options.lcov_files, &reports);
     let mut paths = eligible_paths(files, &filter);
     let selection = Selection::prepare(root, &options.scope, &paths, session)?;
@@ -159,6 +149,7 @@ pub(crate) fn run_application(
         |file| file_disabled(root, file, RULE_ID, sources),
     );
     output.findings.extend(loaded.problem);
+    // The other scopes speak only for the files or lines they select.
     if matches!(options.scope, CrapScope::Project) {
         if let Some(deleted) = DeletedRows::new(root, config, rule, sources, session) {
             output.findings.extend(deleted.findings(

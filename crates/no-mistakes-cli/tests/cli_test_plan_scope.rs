@@ -210,8 +210,8 @@ fn playwright_baseline_and_narrowed_scope_shrink_graph_and_render_explain_invent
 
     let (baseline, baseline_err) = run_plan(&[
         "tests",
-        "plan",
-        "playwright",
+        "plan", "playwright",
+        "--full-suite-threshold=off",
         "--root",
         root_str,
         "--changed-file",
@@ -225,8 +225,8 @@ fn playwright_baseline_and_narrowed_scope_shrink_graph_and_render_explain_invent
 
     let (narrowed, narrowed_err) = run_plan(&[
         "tests",
-        "plan",
-        "playwright",
+        "plan", "playwright",
+        "--full-suite-threshold=off",
         "--root",
         root_str,
         "--config",
@@ -256,8 +256,8 @@ fn playwright_baseline_and_narrowed_scope_shrink_graph_and_render_explain_invent
 
     let explain = run(&[
         "tests",
-        "plan",
-        "vitest",
+        "plan", "vitest",
+        "--full-suite-threshold=off",
         "--root",
         root_str,
         "--changed-file",

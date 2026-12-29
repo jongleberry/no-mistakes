@@ -1,8 +1,8 @@
 use anyhow::Result;
 use no_mistakes_core::codebase::rules::{
-    allow_audit::AllowAudit, configured_root, selected_files, sort_by_file, source_store_for_files,
+    allow_audit::AllowAudit, configured_root, selected_files, sort_by_file,
 };
-use no_mistakes_core::codebase::ts_source::{discover_files, SourceStore};
+use no_mistakes_core::codebase::ts_source::SourceStore;
 use no_mistakes_core::config::v2::NoMistakesConfig;
 use no_mistakes_invocation::RepoPath;
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -12,12 +12,6 @@ use no_mistakes_rules_quality::file_extension_policy::{
 use rayon::prelude::*;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
-
-pub(crate) fn check(root: &Path, config: &NoMistakesConfig) -> Result<Vec<RuleFinding>> {
-    let files = discover_files(root, &config.filesystem.skip_directories);
-    let sources = source_store_for_files(&files);
-    check_with_files_and_sources(root, config, &files, &sources)
-}
 
 pub(crate) fn check_with_files_and_sources(
     root: &Path,

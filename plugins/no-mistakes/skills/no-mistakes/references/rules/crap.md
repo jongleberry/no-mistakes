@@ -216,3 +216,7 @@ globs or add the missing report to `lcovFiles`. Give each report one provider.
 Omit the mapping to keep the original union. Only Bun zeroes on proven
 structural TS/JS lines are removed. Unmapped reports, default expressions
 and conditional calls inside templates keep counting.
+
+Header filtering covers plain, named-exported and default-exported function
+declarations. Class methods, arrow functions and function expressions keep
+their header misses. A mapping does not require additional reports.

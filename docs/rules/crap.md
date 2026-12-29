@@ -10,6 +10,10 @@ A default parameter that calls a function or a conditional call inside a
 template still counts. Other reports retain their own evidence. Without
 the mapping, every report contributes its usual lines.
 
+Header filtering covers plain, named-exported and default-exported function
+declarations. Class methods, arrow functions and function expressions keep
+their header misses. A mapping does not require additional reports.
+
 ## Why and when
 
 CRAP (Change Risk Anti-Patterns) highlights functions with branching that tests

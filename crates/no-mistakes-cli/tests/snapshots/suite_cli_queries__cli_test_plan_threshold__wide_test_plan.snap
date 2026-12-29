@@ -1,0 +1,28 @@
+---
+source: crates/no-mistakes-cli/tests/cli_test_plan_threshold.rs
+expression: "serde_json::to_string_pretty(&result).unwrap()"
+---
+{
+  "changed_files": [
+    "shared.ts"
+  ],
+  "selected_tests": [],
+  "warnings": [],
+  "fallback_triggered": true,
+  "fallback_reason": "Run the full suite. Selected 21 of 21 tests, exceeding the threshold of 50%.",
+  "comment": "# 🧪 Test Impact Analysis\n\n⚠️ **Fallback Triggered**\n- **Reason**: Run the full suite. Selected 21 of 21 tests, exceeding the threshold of 50%.\n\n",
+  "inventory": {
+    "scope": "repository",
+    "total_files": 23,
+    "skipped_files": 0,
+    "sources": {
+      "repository": 23,
+      "projects": 0,
+      "runner_tests": 0,
+      "runner_setups": 0,
+      "framework_scope": 0,
+      "imports": 0,
+      "explicit_inputs": 0
+    }
+  }
+}

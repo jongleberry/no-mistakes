@@ -138,8 +138,8 @@ fn test_plan_vitest_project_excludes_are_applied() {
     let root = fixture("test-plan-project-discovery");
     let output = run(&[
         "test",
-        "plan",
-        "vitest",
+        "plan", "vitest",
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--changed-file",
@@ -172,8 +172,8 @@ fn test_plan_playwright_uses_project_match_and_targets() {
     let root = fixture("test-plan-project-discovery");
     let output = run(&[
         "test",
-        "plan",
-        "playwright",
+        "plan", "playwright",
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--changed-file",
@@ -231,8 +231,8 @@ fn test_plan_vitest_keeps_duplicate_project_targets_from_distinct_configs() {
     // different so both matching configs must survive replacement.
     let output = run(&[
         "test",
-        "plan",
-        "vitest",
+        "plan", "vitest",
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--changed-file",
@@ -269,8 +269,8 @@ fn test_plan_playwright_top_level_config_name_does_not_emit_project_arg() {
     let root = fixture("test-plan-playwright-root-name");
     let output = run(&[
         "test",
-        "plan",
-        "playwright",
+        "plan", "playwright",
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--changed-file",
@@ -308,8 +308,8 @@ fn test_plan_playwright_nested_configs_scope_targets_to_owning_config() {
     let root = fixture("test-plan-playwright-nested-configs");
     let output = run(&[
         "test",
-        "plan",
-        "playwright",
+        "plan", "playwright",
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--changed-file",
@@ -354,8 +354,8 @@ fn test_plan_swift_uses_packages_and_dependency_graph() {
     let root = fixture("swift-test-plan");
     let output = run(&[
         "test",
-        "plan",
-        "swift",
+        "plan", "swift",
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--changed-file",

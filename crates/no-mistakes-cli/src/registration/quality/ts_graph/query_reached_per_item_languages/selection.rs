@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 pub(crate) type Files = Vec<(PathBuf, &'static str)>;
 
 pub(crate) struct Selection {
+    // Keep evidence of populated roots before project or rule filters.
     pub(crate) rooted: Files,
     pub(crate) selected: Files,
 }

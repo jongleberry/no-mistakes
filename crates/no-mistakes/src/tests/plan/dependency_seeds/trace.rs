@@ -58,6 +58,13 @@ pub(super) fn trace_lockfile_seed(
     );
     for (test_node, edge_path) in reachable_tests {
         if let Some(test_path) = test_node.as_file().map(Path::to_path_buf) {
+            let file = relative_path(root, &test_path);
+            if reasons.count_only(&file) {
+                selected_map
+                    .entry(test_path)
+                    .or_insert_with(|| SelectedTest::without_reasons(file));
+                continue;
+            }
             let mut node_chain = vec![reasons.name(&test_node, root)];
             let mut current = test_node;
             while let Some((parent, _)) = path_parents.get(&current) {

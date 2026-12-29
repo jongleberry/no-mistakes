@@ -1,6 +1,7 @@
 //! Whole lines with no independent execution, collected on the shared AST.
 use oxc_ast::ast::{
-    BindingPattern, Declaration, Expression, Function, Program, Statement, TemplateLiteral,
+    BindingPattern, Declaration, ExportDefaultDeclarationKind, Expression, Function, Program,
+    Statement, TemplateLiteral,
 };
 use oxc_ast_visit::{walk, Visit};
 use std::collections::BTreeSet;
@@ -77,6 +78,11 @@ impl<'a> Visit<'a> for Structural<'_> {
             Statement::FunctionDeclaration(f) => self.header(f.span.start, f),
             Statement::ExportDeclaration(export) => {
                 if let Declaration::FunctionDeclaration(f) = &export.declaration {
+                    self.header(export.span.start, f);
+                }
+            }
+            Statement::ExportDefaultDeclaration(export) => {
+                if let ExportDefaultDeclarationKind::FunctionDeclaration(f) = &export.declaration {
                     self.header(export.span.start, f);
                 }
             }

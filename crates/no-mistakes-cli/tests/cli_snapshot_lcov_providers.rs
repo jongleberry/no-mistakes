@@ -15,6 +15,14 @@ fn lcov_providers_preserve_independent_misses() {
     git.commit(Some("HEAD"), &author, &author, "empty", &tree, &[])
         .unwrap();
     let cases = [
+        "missing",
+        "missing-plain",
+        "crap-missing",
+        "crap-missing-plain",
+        "empty",
+        "empty-plain",
+        "empty-glob",
+        "empty-unmatched",
         "v8",
         "mixed",
         "providers",
@@ -38,8 +46,21 @@ fn lcov_providers_preserve_independent_misses() {
     );
     assert_eq!(
         misses(&results["guards"]),
-        serde_json::json!([1, 2, 4, 5, 7, 9, 14, 16])
+        serde_json::json!([1, 2, 4, 5, 7, 9, 14, 16, 21])
     );
+    // CRAP anchors the diagnostic to the options line, which differs by fixture.
+    let message = &results["crap-missing"]["report"]["rules"][0]["message"];
+    assert!(message.as_str().unwrap().contains("no usable LCOV"));
+    assert_eq!(
+        message,
+        &results["crap-missing-plain"]["report"]["rules"][0]["message"]
+    );
+    for case in ["missing", "empty"] {
+        assert_eq!(results[case], results[format!("{case}-plain")]);
+    }
+    assert_eq!(results["empty"]["exitCode"], 0);
+    assert_eq!(results["empty-glob"], results["empty"]);
+    assert_ne!(results["empty-unmatched"]["exitCode"], 0);
     for case in ["conflict", "invalid", "unmatched", "crap-unmatched"] {
         assert_ne!(results[case]["exitCode"], 0);
     }

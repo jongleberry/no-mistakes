@@ -6,8 +6,8 @@ fn setup_plan(config: &str) -> Value {
     let root = fixture("tern-projects");
     let output = run(&[
         "tests",
-        "plan",
-        "playwright",
+        "plan", "playwright",
+        "--full-suite-threshold=off",
         "--changed-file",
         "beach/e2e/nest.setup.ts",
         "--root",
@@ -59,8 +59,8 @@ fn deleted_setups_in_distinct_directories_keep_their_own_consumers() {
     }
     let output = run(&[
         "tests",
-        "plan",
-        "playwright",
+        "plan", "playwright",
+        "--full-suite-threshold=off",
         "--diff",
         root.join("delete-both.diff").to_str().unwrap(),
         "--root",
@@ -99,7 +99,7 @@ fn computed_dependency_recovers_deleted_setup() {
 
 fn check_computed_dependency(root: &std::path::Path, changed: &str) {
     for mut args in [
-        vec!["tests", "plan", "--changed-file", changed],
+        vec!["tests", "plan", "--full-suite-threshold=off", "--changed-file", changed],
         vec!["tests", "impact", changed],
     ] {
         args.extend([
@@ -152,7 +152,7 @@ fn check_computed_dependency(root: &std::path::Path, changed: &str) {
 fn possible_consumers_continue_across_configs_at_low_confidence() {
     let root = fixture("tern-chain");
     for args in [
-        &["plan", "--changed-file", "e2e/seed.spec.ts"][..],
+        &["plan", "--full-suite-threshold=off", "--changed-file", "e2e/seed.spec.ts"][..],
         &["impact", "e2e/seed.spec.ts"],
     ] {
         let mut command = vec!["tests"];
@@ -197,8 +197,8 @@ fn shared_project_spec_connects_login_to_checkout_through_the_guest_project() {
     let root = fixture("shared-project-spec");
     let output = run(&[
         "tests",
-        "plan",
-        "playwright",
+        "plan", "playwright",
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--changed-file",

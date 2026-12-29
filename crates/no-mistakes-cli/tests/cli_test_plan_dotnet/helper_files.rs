@@ -108,8 +108,8 @@ fn static_helper_and_unreferenced_helper_never_emit_bare_dotnet_command() {
 
     let referenced = run(&[
         "tests",
-        "plan",
-        "dotnet",
+        "plan", "dotnet",
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--changed-file",
@@ -140,8 +140,8 @@ fn static_helper_and_unreferenced_helper_never_emit_bare_dotnet_command() {
         };
         let output = run(&[
             "tests",
-            "plan",
-            "dotnet",
+            "plan", "dotnet",
+            "--full-suite-threshold=off",
             "--root",
             root.to_str().unwrap(),
             "--changed-file",
@@ -215,8 +215,8 @@ fn verbatim_attribute_components_keep_tests_eligible_and_discoverable() {
     ];
     let mut args = vec![
         "tests",
-        "plan",
-        "dotnet",
+        "plan", "dotnet",
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--format",
@@ -305,8 +305,8 @@ fn linked_test_and_implicit_attribute_lookup_stay_eligible() {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/linked-attributes");
     let output = run(&[
         "tests",
-        "plan",
-        "dotnet",
+        "plan", "dotnet",
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--changed-file",
@@ -348,8 +348,8 @@ fn mixed_framework_discovery_and_project_edges_share_attribute_lookup() {
     for changes in [&["library/Clock.cs"][..], &expected[..]] {
         let mut args = vec![
             "tests",
-            "plan",
-            "dotnet",
+            "plan", "dotnet",
+            "--full-suite-threshold=off",
             "--root",
             root.to_str().unwrap(),
             "--format",
@@ -385,8 +385,8 @@ fn transitive_project_impact_and_linked_test_membership_preserve_selection() {
     let plan = |paths: &[&str], fallback: &str| {
         let mut args = vec![
             "tests",
-            "plan",
-            "dotnet",
+            "plan", "dotnet",
+            "--full-suite-threshold=off",
             "--root",
             root.to_str().unwrap(),
             "--format",
@@ -473,8 +473,8 @@ fn solution_matches_project_aliases_without_rewriting_runner_arguments() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/project-alias");
     let output = run(&[
         "tests",
-        "plan",
-        "dotnet",
+        "plan", "dotnet",
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--changed-file",

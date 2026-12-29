@@ -21,6 +21,7 @@ pub mod run;
 pub mod source_access;
 pub mod suppression;
 pub mod syntax;
+pub mod text;
 pub mod validate_options;
 
 pub mod allow_usage;

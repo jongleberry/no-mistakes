@@ -104,8 +104,8 @@ fn from_git_diff_three_dot_selects_impacted_test() {
     let output = Command::new(bin())
         .args([
             "tests",
-            "plan",
-            "vitest",
+            "plan", "vitest",
+            "--full-suite-threshold=off",
             "--root",
             root.to_str().unwrap(),
             "--from-git-diff",
@@ -186,8 +186,8 @@ fn from_git_diff_bare_base_defaults_head_to_head() {
     let output = Command::new(bin())
         .args([
             "tests",
-            "plan",
-            "vitest",
+            "plan", "vitest",
+            "--full-suite-threshold=off",
             "--root",
             root.to_str().unwrap(),
             "--from-git-diff",
@@ -288,7 +288,7 @@ fn from_git_diff_traces_lockfile_package_bump_like_base_head() {
     let output = Command::new(bin())
         .args([
             "tests",
-            "plan",
+            "plan", "--full-suite-threshold=off",
             "--root",
             root.to_str().unwrap(),
             "--changed-file",
@@ -366,7 +366,7 @@ fn from_git_diff_bare_base_traces_lockfile_from_head_not_working_tree() {
     let output = Command::new(bin())
         .args([
             "tests",
-            "plan",
+            "plan", "--full-suite-threshold=off",
             "--root",
             root.to_str().unwrap(),
             "--changed-file",

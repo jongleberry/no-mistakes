@@ -36,3 +36,25 @@ pub fn resolve<'a>(
     }
     Ok(result)
 }
+
+/// Validate a skipped patch without requiring coverage artifacts. A configured
+/// glob can select a more specific provider path even before the report exists.
+pub fn validate_configured(rule: &str, providers: &LcovProviders, files: &[String]) -> Result<()> {
+    let mut names = Vec::new();
+    for file in files {
+        let glob = relative_glob_path(rule, "options.lcovFiles", file)?;
+        let matcher = GlobBuilder::new(&glob)
+            .literal_separator(true)
+            .build()?
+            .compile_matcher();
+        names.push(file.as_str());
+        names.extend(
+            providers
+                .keys()
+                .filter(|name| matcher.is_match(name))
+                .map(String::as_str),
+        );
+    }
+    resolve(rule, providers, names.into_iter())?;
+    Ok(())
+}

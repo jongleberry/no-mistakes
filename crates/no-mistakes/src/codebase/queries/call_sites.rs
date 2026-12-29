@@ -49,7 +49,7 @@ struct CallSite {
     arg_count: usize,
     has_spread: bool,
     args: Vec<&'static str>,
-    /// Proven name reference. Argument fields are empty and are not a call shape.
+    /// Name reference, possibly uncertain. Argument fields are empty and are not a call shape.
     #[serde(skip_serializing_if = "is_false")]
     reference_only: bool,
 }

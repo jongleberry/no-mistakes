@@ -1,0 +1,11 @@
+version: 2
+rules:
+  - rule: rust-no-inline-tests
+    scope: repository
+    options: &limits {srcMax: 500, testMax: 500}
+  - rule: rust-no-inline-allows
+    scope: repository
+    options: *limits
+  - rule: rust-max-lines-per-file
+    scope: repository
+    options: *limits

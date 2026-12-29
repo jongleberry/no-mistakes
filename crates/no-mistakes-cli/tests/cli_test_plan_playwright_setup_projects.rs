@@ -9,8 +9,8 @@ fn changed_playwright_setup_outside_output_scope_reaches_consumers() {
     for changed in ["beach/e2e/nest.setup.ts", "beach/e2e/label.ts"] {
         let output = run(&[
             "tests",
-            "plan",
-            "playwright",
+            "plan", "playwright",
+            "--full-suite-threshold=off",
             "--changed-file",
             changed,
             "--include-glob",
@@ -71,8 +71,8 @@ fn assert_fallback_deletion(file: &str, diff: &str) {
     std::fs::remove_file(root.join(file)).unwrap();
     let output = run(&[
         "tests",
-        "plan",
-        "playwright",
+        "plan", "playwright",
+        "--full-suite-threshold=off",
         "--diff",
         root.join(diff).to_str().unwrap(),
         "--root",
@@ -95,13 +95,13 @@ fn changed_playwright_setup_uncertain_storage_reaches_leaf_with_low_confidence()
     for mut args in [
         vec![
             "tests",
-            "plan",
-            "playwright",
+            "plan", "playwright",
+            "--full-suite-threshold=off",
             "--changed-file",
             "state.json",
         ],
-        vec!["tests", "plan", "--changed-file", "state.json"],
-        vec!["tests", "plan", "--entrypoint", "state.json"],
+        vec!["tests", "plan", "--full-suite-threshold=off", "--changed-file", "state.json"],
+        vec!["tests", "plan", "--full-suite-threshold=off", "--entrypoint", "state.json"],
         vec!["tests", "impact", "state.json"],
     ] {
         args.extend([
@@ -141,8 +141,8 @@ fn changed_playwright_setup_selects_possible_directory_owners() {
     let root = fixture("avocet-projects");
     let output = run(&[
         "tests",
-        "plan",
-        "playwright",
+        "plan", "playwright",
+        "--full-suite-threshold=off",
         "--changed-file",
         "start/seed.spec.ts",
         "--root",
@@ -173,9 +173,9 @@ fn changed_playwright_setup_selects_possible_directory_owners() {
 fn changed_playwright_setup_reaches_a_leaf_through_an_empty_project() {
     let root = fixture("osprey-projects");
     for mut args in [
-        vec!["tests", "plan", "playwright", "--changed-file", "title.ts"],
-        vec!["tests", "plan", "--changed-file", "start/seed.spec.ts"],
-        vec!["tests", "plan", "--entrypoint", "start/seed.spec.ts"],
+        vec!["tests", "plan", "playwright", "--full-suite-threshold=off", "--changed-file", "title.ts"],
+        vec!["tests", "plan", "--full-suite-threshold=off", "--changed-file", "start/seed.spec.ts"],
+        vec!["tests", "plan", "--full-suite-threshold=off", "--entrypoint", "start/seed.spec.ts"],
         vec!["tests", "impact", "start/seed.spec.ts"],
     ] {
         args.extend([
@@ -205,7 +205,7 @@ fn changed_playwright_setup_with_an_unresolved_name_keeps_possible_consumers() {
     let root = fixture("osprey-projects");
     let input = "start/seed.spec.ts";
     for mut args in [
-        vec!["tests", "plan", "playwright", "--changed-file", input],
+        vec!["tests", "plan", "playwright", "--full-suite-threshold=off", "--changed-file", input],
         vec!["tests", "impact", input],
     ] {
         args.extend(["--root", root.to_str().unwrap(), "--format", "json"]);
@@ -265,8 +265,8 @@ fn changed_playwright_setup_helper_deletion_reaches_opaque_dependents() {
     std::fs::remove_file(root.join("beach/e2e/label.ts")).unwrap();
     let output = run(&[
         "tests",
-        "plan",
-        "playwright",
+        "plan", "playwright",
+        "--full-suite-threshold=off",
         "--diff",
         root.join("delete-label.diff").to_str().unwrap(),
         "--root",
@@ -291,8 +291,8 @@ fn changed_playwright_storage_and_helper_seeds_are_combined() {
     let root = fixture("siskin-projects");
     let output = run(&[
         "tests",
-        "plan",
-        "playwright",
+        "plan", "playwright",
+        "--full-suite-threshold=off",
         "--changed-file",
         "state.json",
         "--root",
@@ -312,8 +312,8 @@ fn changed_playwright_setup_retains_uncertain_matchers_for_tests_and_helpers() {
     for changed in ["start/seed.spec.ts", "label.ts"] {
         let output = run(&[
             "tests",
-            "plan",
-            "playwright",
+            "plan", "playwright",
+            "--full-suite-threshold=off",
             "--changed-file",
             changed,
             "--root",
@@ -341,7 +341,7 @@ fn changed_playwright_setup_project_impact_distinguishes_possible_consumers() {
     let root = fixture("tern-projects");
     for mut args in [
         vec!["tests", "impact", "beach/e2e/nest.setup.ts"],
-        vec!["tests", "plan", "--changed-file", "beach/e2e/nest.setup.ts"],
+        vec!["tests", "plan", "--full-suite-threshold=off", "--changed-file", "beach/e2e/nest.setup.ts"],
     ] {
         args.extend(["--root", root.to_str().unwrap(), "--format", "json"]);
         let output = run(&args);
@@ -372,8 +372,8 @@ fn changed_playwright_setup_helper_reaches_a_project_with_an_opaque_override() {
     let root = fixture("tern-projects");
     let output = run(&[
         "tests",
-        "plan",
-        "playwright",
+        "plan", "playwright",
+        "--full-suite-threshold=off",
         "--changed-file",
         "beach/e2e/label.ts",
         "--root",
@@ -395,8 +395,8 @@ fn changed_playwright_setup_project_follows_chains_in_its_config_only() {
     let root = fixture("tern-projects");
     let output = run(&[
         "tests",
-        "plan",
-        "playwright",
+        "plan", "playwright",
+        "--full-suite-threshold=off",
         "--changed-file",
         "beach/e2e/nest.setup.ts",
         "--root",
@@ -471,8 +471,8 @@ fn changed_playwright_storage_state_deletion_reaches_downstream_projects() {
 fn check_storage_deletion(root: &std::path::Path, flag: &str, input: &str) {
     let output = run(&[
         "tests",
-        "plan",
-        "playwright",
+        "plan", "playwright",
+        "--full-suite-threshold=off",
         "--config",
         "dependents.yml",
         flag,

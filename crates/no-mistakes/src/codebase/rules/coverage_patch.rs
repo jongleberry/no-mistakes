@@ -98,8 +98,14 @@ fn run_application(
     let hooks = &super::rule_set::testing().coverage_patch;
     let mut output = AnalysisDiagnostics::default();
     if !adds_lines {
-        if (options.require_records && !paths.is_empty()) || !options.lcov_providers.is_empty() {
+        if options.require_records && !paths.is_empty() {
             (hooks.require_records)(root, &options, sources)?;
+        } else if !options.lcov_providers.is_empty() {
+            no_mistakes_rule_kernel::lcov_providers::validate_configured(
+                RULE_ID,
+                &options.lcov_providers,
+                &options.lcov_files,
+            )?;
         }
         // A change that only deletes files leaves their rows behind.
         output.findings = allowances.findings(|_| false);

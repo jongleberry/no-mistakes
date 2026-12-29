@@ -15,3 +15,8 @@ function tail() {
     plain
   `.trim();
 }
+export default function example(
+  value: number,
+) {
+  return value;
+}

@@ -26,6 +26,9 @@ const resolveCheckFilesCollected = (
 ).result;
 const resolveCheckFilesVersion: 1 = resolveCheckFilesCollected.compactVersion;
 
+declare const batchedFlow: api.BatchedFlowOptions;
+const batchedFlowFull: api.FlowReport = await api.flow(batchedFlow);
+
 declare const flow: api.FlowOptions;
 const flowFull: api.FlowReport = await api.flow(flow);
 const flowReport: api.FlowReport = (await api.collectDiagnostics("flow", flow)).result;

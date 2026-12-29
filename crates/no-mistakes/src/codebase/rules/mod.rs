@@ -36,6 +36,8 @@ pub mod masked_source;
 mod native_sql_advice;
 pub mod path_filter;
 mod playwright_project_catalog;
+#[doc(hidden)]
+pub mod postgres_hooks;
 mod prepared_facts;
 mod prepared_postgres_scan;
 mod reexports;

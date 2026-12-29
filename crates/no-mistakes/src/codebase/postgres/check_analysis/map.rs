@@ -2,7 +2,7 @@ use super::super::{prepared::PreparedPostgresFacts, SchemaCatalog};
 use crate::codebase::check_facts::{CheckFactMap, CheckFactPlan};
 use crate::codebase::postgres_analysis::MapPayload;
 use crate::codebase::ts_source::SourceStore;
-use no_mistakes_postgres_rules::HistoryCache;
+use no_mistakes_postgres_engine::HistoryCache;
 use std::{
     collections::BTreeMap,
     path::Path,

@@ -7,10 +7,7 @@ use no_mistakes_postgres_sql::{
 impl MigrationHistory {
     /// The statements that leave the indexes of a table unproven, in migration order; `None`
     /// when no statement is on record.
-    pub(crate) fn index_doubts(
-        &self,
-        relation: &SchemaRelation,
-    ) -> Vec<Option<&OpaqueSchemaStatement>> {
+    pub fn index_doubts(&self, relation: &SchemaRelation) -> Vec<Option<&OpaqueSchemaStatement>> {
         if relation.coverage.indexes.is_proven() {
             return Vec::new();
         }
@@ -19,7 +16,7 @@ impl MigrationHistory {
 
     /// Whether `index` is still there after a statement: it removes nothing, it only drops
     /// indexes of other names, or it only drops indexes and ran before this one was made.
-    pub(crate) fn keeps(&self, statement: &OpaqueSchemaStatement, index: &SchemaIndex) -> bool {
+    pub fn keeps(&self, statement: &OpaqueSchemaStatement, index: &SchemaIndex) -> bool {
         let at = (statement.file.as_str(), statement.line);
         self.removes_nothing(statement)
             || self.statements.drop_other_index(statement, &index.name)
@@ -27,7 +24,7 @@ impl MigrationHistory {
     }
 
     /// The drop that may have removed `index` under a name that it was given since.
-    pub(crate) fn dropped_since(
+    pub fn dropped_since(
         &self,
         relation: &SchemaRelation,
         index: &SchemaIndex,
@@ -36,7 +33,7 @@ impl MigrationHistory {
     }
 
     /// The statement that puts the drop of `index` at `at` in doubt.
-    pub(crate) fn may_be_back<'a>(
+    pub fn may_be_back<'a>(
         &'a self,
         index: &SchemaIndex,
         at: &'a SchemaProvenance,
@@ -55,7 +52,7 @@ impl MigrationHistory {
     }
 
     /// Whether a statement can only take indexes away.
-    pub(crate) fn only_drops(&self, statement: &OpaqueSchemaStatement) -> bool {
+    pub fn only_drops(&self, statement: &OpaqueSchemaStatement) -> bool {
         self.statements.only_drop_indexes(statement)
     }
 }

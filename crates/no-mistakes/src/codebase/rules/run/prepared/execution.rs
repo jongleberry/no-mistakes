@@ -14,6 +14,7 @@ use crate::codebase::check_outcome::Prerequisite;
 use crate::diagnostics::{measure_if_enabled, TimingKind};
 
 mod graph_rules;
+pub(in crate::codebase::rules) use graph_rules::collect_postgres_graph_rules;
 #[cfg(feature = "test-support")]
 pub(crate) use graph_rules::graph_rule_findings_with_session;
 pub use graph_rules::GraphRuleRequest;

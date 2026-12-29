@@ -29,6 +29,18 @@ impl ProjectedGraph {
     }
 }
 
+pub(in crate::codebase::rules) fn projected_graph<'a>(
+    projection: &'a crate::codebase::rules::rule_set::PostgresGraphProjection,
+    root: &Path,
+    graph: &DepGraph,
+    facts: &CheckFactMap,
+) -> &'a ProjectedGraph {
+    projection
+        .get_or_init(|| Box::new(project_graph(root, graph, facts)))
+        .downcast_ref::<ProjectedGraph>()
+        .expect("Postgres projected graph")
+}
+
 pub(in crate::codebase::rules) fn project_graph(root: &Path, graph: &DepGraph, facts: &CheckFactMap) -> ProjectedGraph {
     let mut paths: Vec<PathBuf> = facts
         .graph_file_universe()

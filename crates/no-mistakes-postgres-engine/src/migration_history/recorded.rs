@@ -7,13 +7,13 @@ use std::collections::BTreeSet;
 
 /// A foreign key or check that the replay applied.
 #[derive(Clone, Copy)]
-pub(crate) struct Recorded<'a> {
-    pub(crate) table: (&'a str, &'a str),
-    pub(crate) name: &'a str,
+pub struct Recorded<'a> {
+    pub table: (&'a str, &'a str),
+    pub name: &'a str,
     /// The columns of a foreign key; empty for a check.
-    pub(crate) columns: &'a [String],
-    pub(crate) validated: bool,
-    pub(crate) declared: &'a SchemaProvenance,
+    pub columns: &'a [String],
+    pub validated: bool,
+    pub declared: &'a SchemaProvenance,
     end: End<'a>,
 }
 
@@ -23,7 +23,7 @@ enum End<'a> {
     Removed(&'a SchemaProvenance),
 }
 
-pub(crate) enum Fate<'a> {
+pub enum Fate<'a> {
     Live(&'a SchemaRelation, Recorded<'a>),
     /// A later migration removed it, with a statement on its own table.
     Removed,
@@ -33,7 +33,7 @@ pub(crate) enum Fate<'a> {
 }
 
 /// The place of one statement in a file.
-pub(crate) struct Statement {
+pub struct Statement {
     file: String,
     /// A constraint often starts on a later line than its `ALTER TABLE` or `CREATE TABLE`.
     lines: BTreeSet<usize>,
@@ -44,7 +44,7 @@ pub(crate) struct Statement {
 }
 
 impl Statement {
-    pub(crate) fn at(file: &str, facts: &SqlSchemaFileFacts, line: usize) -> Self {
+    pub fn at(file: &str, facts: &SqlSchemaFileFacts, line: usize) -> Self {
         let events = || {
             facts
                 .schema_events
@@ -72,7 +72,7 @@ impl Statement {
     }
 
     /// The foreign keys of one line, without the checks beside them.
-    pub(crate) fn of_keys(file: &str, line: usize, declares: usize) -> Self {
+    pub fn of_keys(file: &str, line: usize, declares: usize) -> Self {
         Self {
             file: file.to_owned(),
             lines: BTreeSet::from([line]),
@@ -81,7 +81,7 @@ impl Statement {
         }
     }
 
-    pub(crate) fn declares(&self, record: &Recorded<'_>) -> bool {
+    pub fn declares(&self, record: &Recorded<'_>) -> bool {
         let at = record.declared;
         let is_check = record.columns.is_empty();
         at.file == self.file && self.lines.contains(&at.line) && !(self.keys_only && is_check)
@@ -123,14 +123,14 @@ impl<'a> Recorded<'a> {
 
 impl MigrationHistory {
     /// Every foreign key and check that the replay applied, live or removed.
-    pub(crate) fn recorded(&self) -> impl Iterator<Item = Recorded<'_>> {
+    pub fn recorded(&self) -> impl Iterator<Item = Recorded<'_>> {
         let live = self.relations().flat_map(Recorded::live);
         live.chain(self.state.removed_constraints.iter().map(Recorded::removed))
     }
 
     /// What became of one declaration of `statement`. `is` finds it by its written name, and
     /// `written` tells whether a record has the written name of any declaration there.
-    pub(crate) fn fate(
+    pub fn fate(
         &self,
         statement: &Statement,
         is: impl Fn(&Recorded<'_>) -> bool,
@@ -163,11 +163,7 @@ impl MigrationHistory {
     /// Whether a migration dropped a validated constraint of the table and name that `added` is
     /// written with, so that no earlier validate counts for it. A later rename changes the
     /// names of `added`, not the written ones.
-    pub(crate) fn lost_validation(
-        &self,
-        added: &Recorded<'_>,
-        (table, name): (&str, &str),
-    ) -> bool {
+    pub fn lost_validation(&self, added: &Recorded<'_>, (table, name): (&str, &str)) -> bool {
         self.state.removed_constraints.iter().any(|gone| {
             let record = Recorded::removed(gone);
             // `revert/x.sql` can put back what `deploy/x.sql` drops.

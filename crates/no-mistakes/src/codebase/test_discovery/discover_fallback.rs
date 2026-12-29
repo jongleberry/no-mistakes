@@ -52,11 +52,12 @@ fn discover_with_fallback(
         }
     }
     if request.runner == TestRunner::Rails {
-        let roots = rails_roots(request.visible_paths);
+        let roots = lang_projects::rails_roots(request.visible_paths);
         used_fallback = false;
         targets_by_path.retain(|path, targets| {
             let rel = crate::codebase::ts_source::relative_slash_path(request.root, path);
-            let rails = path.ancestors().any(|dir| roots.contains(dir));
+            let normalized = crate::codebase::ts_resolver::normalize_path(path);
+            let rails = normalized.ancestors().any(|dir| roots.contains(dir));
             if !rel.ends_with("_spec.rb") {
                 if !rel.ends_with("_test.rb") && (rails || !filters::minitest_prefix(&rel)) {
                     return false;
@@ -113,16 +114,46 @@ fn to_discovered(
     }
 }
 
-// The Rails frontend also hosts standalone Minitest suites. Only Rails uses
-// the suffix-only default glob, even when both suites share a repository.
-fn rails_roots(visible: &[PathBuf]) -> BTreeSet<&Path> {
-    visible
+fn compile_discovery_projects(
+    runner: TestRunner,
+    projects: &[ConfigProject],
+) -> Result<Vec<(&ConfigProject, Vec<ProjectTestFilter>)>> {
+    projects
         .iter()
-        .filter(|path| {
-            path.ends_with("bin/rails")
-                || path.ends_with("config/application.rb")
-                || path.ends_with("config/routes.rb")
+        .map(|project| {
+            let mut project_filters = vec![runner_candidate_filter(runner, project)?];
+            if runner == TestRunner::Rails {
+                for suite in &project.additional_suites {
+                    project_filters
+                        .push(ProjectTestFilter::from_patterns(&suite.include, &suite.exclude)?);
+                }
+            }
+            Ok((project, project_filters))
         })
-        .filter_map(|path| path.parent()?.parent())
         .collect()
+}
+
+fn match_compiled_project(
+    runner: TestRunner,
+    project: &ConfigProject,
+    project_filters: &[ProjectTestFilter],
+    rel: &str,
+) -> (bool, bool, bool) {
+    let mut scoped = false;
+    for filter in project_filters {
+        if !filter.includes(rel) {
+            if runner == TestRunner::Swift && filters::swift_target_covers(project, filter, rel) {
+                scoped = true;
+            }
+            continue;
+        }
+        scoped = true;
+        if !filter.excludes(rel) {
+            let confirmed = runner == TestRunner::Jest
+                || (project.matcher_warnings.is_empty() && project.unproven_include.is_empty())
+                || filter.matches_after_fallback(rel);
+            return (true, true, confirmed);
+        }
+    }
+    (scoped, false, false)
 }

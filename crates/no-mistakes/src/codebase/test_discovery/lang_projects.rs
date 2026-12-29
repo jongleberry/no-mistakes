@@ -2,15 +2,19 @@ use crate::config::v2::schema::NoMistakesConfig;
 use crate::integration_tests::project_config::prefix_globs;
 use crate::integration_tests::types::ConfigProject;
 use regex::Regex;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 use super::types::TestRunner;
+
+mod rails;
+pub(super) use rails::rails_roots;
 
 pub(super) fn language_projects(
     root: &Path,
     config: &NoMistakesConfig,
     runner: TestRunner,
+    visible_paths: &[PathBuf],
 ) -> Vec<ConfigProject> {
     let (roots, includes, project_arg) = match runner {
         TestRunner::Python => (
@@ -43,9 +47,12 @@ pub(super) fn language_projects(
     if roots.is_empty() {
         return Vec::new();
     }
+    let rails_roots = (runner == TestRunner::Rails)
+        .then(|| rails::rails_roots(visible_paths))
+        .unwrap_or_default();
     roots
         .iter()
-        .map(|entry| project_for(root, runner, entry, includes, project_arg))
+        .map(|entry| project_for(root, runner, entry, includes, project_arg, &rails_roots))
         .collect()
 }
 
@@ -55,6 +62,7 @@ fn project_for(
     entry: &str,
     includes: &[String],
     project_arg: Option<&str>,
+    rails_roots: &std::collections::BTreeSet<PathBuf>,
 ) -> ConfigProject {
     let slash = entry.trim_end_matches('/');
     let package_root = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
@@ -82,7 +90,11 @@ fn project_for(
         any_folder: Default::default(),
         matcher_warnings: Vec::new(),
         runtime_aliases: Default::default(),
-        additional_suites: Vec::new(),
+        additional_suites: if runner == TestRunner::Rails {
+            rails::prefix_suites(root, &package_root, rails_roots)
+        } else {
+            Vec::new()
+        },
         vitest_concurrent: false,
         playwright_storage_state: None,
         playwright_patterns: None,

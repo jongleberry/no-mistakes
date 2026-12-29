@@ -143,9 +143,12 @@ fn resolve_exported_callable(
                     )
                 })
                 .unwrap_or_else(|| {
+                    // A local export establishes its origin even when value flow
+                    // omits the initializer. Never claim a failed import as local.
                     if file.values.factory_binding(0, &binding.local)
                         || indexes.value_imports
-                            && file.values.immutable_binding(0, &binding.local)
+                            && !file.imported.contains_key(&binding.local)
+                            && !file.type_imported.contains_key(&binding.local)
                     {
                         ExportedCallableResolution::Value(path.to_path_buf(), binding.local.clone())
                     } else {

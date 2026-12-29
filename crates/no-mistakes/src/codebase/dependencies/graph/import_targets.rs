@@ -12,6 +12,7 @@ include!("import_targets_dynamic.rs");
 #[derive(Default)]
 pub(crate) struct FileImportTargets {
     used_exports: Vec<Option<PathBuf>>,
+    ambiguous_exports: Box<[PathBuf]>,
     runtime_callbacks: FxHashMap<(u32, NodeId), RuntimeBodyCallbacks>,
     runtime_members: FxHashMap<String, FxHashMap<String, NodeId>>,
     // Lazy runner mappings need the emitted load after the resolver is gone.
@@ -192,9 +193,6 @@ pub(crate) fn merge_import_target_for_kind(
     include_in_aggregate: bool,
 ) {
     map.entry(importer.to_path_buf()).or_default().merge(
-        specifier.into(),
-        kind,
-        next.into(),
-        include_in_aggregate,
+        specifier.into(), kind, next.into(), include_in_aggregate,
     );
 }

@@ -19,6 +19,7 @@ fn resolve_star_export(
         let mut namespaces = Vec::new();
         let mut external_namespaces = Vec::new();
         let mut external = Vec::new();
+        let mut ambiguous = Vec::new();
         let mut has_unknown_candidate = false;
         for specifier in &file.stars {
             // An unresolved or excluded star source can still export this
@@ -52,6 +53,7 @@ fn resolve_star_export(
                 &mut branch_visited,
             ) {
                 ExportedCallableResolution::Absent => {}
+                ExportedCallableResolution::Ambiguous(paths) => ambiguous.extend(paths),
                 ExportedCallableResolution::Callable(path, scope, callable_id) => {
                     candidates.push((path, scope, callable_id));
                 }
@@ -75,10 +77,20 @@ fn resolve_star_export(
         namespaces.dedup();
         external_namespaces.sort();
         external_namespaces.dedup();
-        if has_unknown_candidate
-            || candidates.len() + values.len() + external.len() + namespaces.len() + external_namespaces.len() > 1
-        {
+        let count = candidates.len() + values.len() + external.len() + namespaces.len() + external_namespaces.len();
+        if has_unknown_candidate {
             ExportedCallableResolution::Unknown
+        } else if count > 1 || !ambiguous.is_empty() {
+            if !indexes.value_imports {
+                return ExportedCallableResolution::Unknown;
+            }
+            // Keep all possible project origins, including conflicts inside nested barrels.
+            ambiguous.extend(candidates.into_iter().map(|(path, ..)| path));
+            ambiguous.extend(values.into_iter().map(|(path, _)| path));
+            ambiguous.extend(namespaces);
+            ambiguous.sort();
+            ambiguous.dedup();
+            ExportedCallableResolution::Ambiguous(ambiguous)
         } else if let Some(module) = external_namespaces.pop() {
             ExportedCallableResolution::ExternalNamespace(module)
         } else if let Some((module, name)) = external.pop() {

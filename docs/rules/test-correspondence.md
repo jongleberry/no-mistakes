@@ -17,8 +17,13 @@ A TypeScript test can exercise its source through a package entry point.
 For example, `button.test.ts` can call `draw` from an index that re-exports
 `renderButton` from `button.ts` as `draw`. Named and star re-exports can
 span multiple files. Using only a sibling export or leaving `draw` unused
-doesn't count. If the graph cannot identify a unique source for the used
-export, the subject check reports the test as unanalyzable.
+doesn't count. A read of a re-exported mutable binding counts for the file
+that declares it, even when its value can change.
+
+If two star exports supply the same name and neither comes from the expected
+source, the subject check still reports the mismatch. An unresolved read
+makes the result unanalyzable only when the expected source remains possible
+or the graph cannot list the candidates and no other read proves a match.
 
 For Rust, Cargo's crate-root `tests/` directory contains integration tests.
 A production module like `src/tests/format.rs` remains eligible for the

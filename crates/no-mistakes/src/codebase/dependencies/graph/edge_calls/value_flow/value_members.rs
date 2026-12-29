@@ -112,7 +112,8 @@ impl ValueFlowResolution<'_, '_> {
                         return FlowValue::CallbackNamespace { file, specifier, export_path };
                     }
                     ExportedCallableResolution::Callable(file, scope, id) => (Some((file, scope)), id),
-                    ExportedCallableResolution::Unknown | ExportedCallableResolution::Absent => {
+                    ExportedCallableResolution::Ambiguous(_)
+                    | ExportedCallableResolution::Unknown | ExportedCallableResolution::Absent => {
                         return FlowValue::Unknown;
                     }
                     _ => (None, None),

@@ -31,7 +31,8 @@ fn resolve_exported_namespace_reexport_member(
             ExportedCallableResolution::ExternalNamespace(specifier) => {
                 ExportedCallableResolution::ExternalModuleExport(specifier, member.to_string())
             }
-            ExportedCallableResolution::Unknown => ExportedCallableResolution::Unknown,
+            ExportedCallableResolution::Ambiguous(_)
+            | ExportedCallableResolution::Unknown => ExportedCallableResolution::Unknown,
             _ if file.exported.contains_key(namespace) => ExportedCallableResolution::Absent,
             _ => resolve_star_export(
                 edge_inputs,

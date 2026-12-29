@@ -311,6 +311,15 @@ fn wrapped_playwright_registrations_keep_their_route_names_and_relative_url_diag
         ("tests/e2e/wrapped-fixture.spec.ts", "publish as editor"),
         ("tests/e2e/unresolved.spec.ts", "publish from package"),
         ("tests/e2e/unresolved.spec.ts", "publish with alias"),
+        (
+            "tests/e2e/unresolved.spec.ts",
+            "publish with custom fixture",
+        ),
+        ("tests/e2e/indirect.spec.ts", "publish with options"),
+        (
+            "tests/e2e/indirect.spec.ts",
+            "publish with wrapped callback",
+        ),
         ("tests/e2e/titled-wrapper.spec.ts", "publish with fixture"),
         ("tests/e2e/titled-wrapper.spec.ts", "publish natively"),
     ] {

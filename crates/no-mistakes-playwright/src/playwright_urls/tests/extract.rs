@@ -348,6 +348,11 @@ fn unresolved_fixture_preserves_standalone_test_and_hook_scope() {
             (TestOccurrenceScope::Hook, None),
             (TestOccurrenceScope::Test, Some("publish from package")),
             (TestOccurrenceScope::Test, Some("publish with alias")),
+            (TestOccurrenceScope::Hook, None),
+            (
+                TestOccurrenceScope::Test,
+                Some("publish with custom fixture")
+            ),
         ]
     );
 }

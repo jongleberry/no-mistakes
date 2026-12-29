@@ -8,6 +8,8 @@ use oxc_ast::ast::{
 #[derive(Default)]
 pub(in super::super::super) struct Targets {
     call: Option<String>,
+    runs_callback: bool,
+    returns_helper: bool,
     hooks: Vec<(String, String)>,
 }
 
@@ -15,7 +17,17 @@ impl Targets {
     pub(super) fn new(params: &FormalParameters<'_>, body: Option<&Expression<'_>>) -> Self {
         Self {
             call: body.and_then(|expr| forwarded(params, expr)),
+            runs_callback: body.is_some_and(|expr| runs_callback(params, expr)),
+            returns_helper: body.is_some_and(returns_helper),
             ..Self::default()
+        }
+    }
+
+    pub(in super::super) fn helper(&self, called: bool) -> bool {
+        if called {
+            self.returns_helper
+        } else {
+            self.runs_callback
         }
     }
 
@@ -31,7 +43,30 @@ impl Targets {
     }
 }
 
-fn forwarded(params: &FormalParameters<'_>, expr: &Expression<'_>) -> Option<String> {
+// A direct callback invocation is evidence of a helper. Failure to match
+// the forwarding pattern alone says nothing about a wrapper's identity.
+fn returns_helper(expr: &Expression<'_>) -> bool {
+    match expr.get_inner_expression() {
+        Expression::ArrowFunctionExpression(arrow) => super::receivers::arrow_body(arrow)
+            .is_some_and(|body| runs_callback(&arrow.params, body)),
+        Expression::FunctionExpression(function) => super::receivers::function_body(function)
+            .is_some_and(|body| runs_callback(&function.params, body)),
+        _ => false,
+    }
+}
+
+fn runs_callback(params: &FormalParameters<'_>, expr: &Expression<'_>) -> bool {
+    let Some((callee, _)) = invocation(expr) else {
+        return false;
+    };
+    params.items.last().is_some_and(|param| {
+        matches!(&param.pattern, BindingPattern::BindingIdentifier(id) if id.name == callee)
+    })
+}
+
+fn invocation<'a>(
+    expr: &'a Expression<'a>,
+) -> Option<(&'a str, &'a oxc_ast::ast::CallExpression<'a>)> {
     let expr = match expr.get_inner_expression() {
         Expression::AwaitExpression(wait) => wait.argument.get_inner_expression(),
         expr => expr,
@@ -42,6 +77,11 @@ fn forwarded(params: &FormalParameters<'_>, expr: &Expression<'_>) -> Option<Str
     let Expression::Identifier(callee) = call.callee.get_inner_expression() else {
         return None;
     };
+    Some((callee.name.as_str(), call))
+}
+
+fn forwarded(params: &FormalParameters<'_>, expr: &Expression<'_>) -> Option<String> {
+    let (callee, call) = invocation(expr)?;
     let count = params.items.len();
     if call.arguments.len() != count + usize::from(params.rest.is_some()) {
         return None;
@@ -50,7 +90,7 @@ fn forwarded(params: &FormalParameters<'_>, expr: &Expression<'_>) -> Option<Str
     let same = |pattern: &BindingPattern<'_>, value: &Expression<'_>| {
         matches!((pattern, value.get_inner_expression()),
             (BindingPattern::BindingIdentifier(id), Expression::Identifier(arg))
-                if id.name == arg.name && id.name != callee.name)
+                if id.name == arg.name && id.name != callee)
     };
     for (param, arg) in params.items.iter().zip(&call.arguments) {
         if !same(&param.pattern, arg.as_expression()?) {
@@ -67,7 +107,7 @@ fn forwarded(params: &FormalParameters<'_>, expr: &Expression<'_>) -> Option<Str
     } else if count < 2 {
         return None;
     }
-    Some(callee.name.to_string())
+    Some(callee.to_owned())
 }
 
 pub(super) fn hooks(program: &Program<'_>, bindings: &mut Bindings) {

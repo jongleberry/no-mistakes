@@ -172,15 +172,15 @@ fn resolve_leaf<'a>(
     lookup: Lookup<'_>,
     called: bool,
 ) -> ControlFlow<Option<Value>, &'a String> {
-    if called {
-        return Break(None);
-    }
     match binding {
+        Binding::Function { forwards, .. }
+            if lookup == Lookup::Owner(None) && forwards.helper(called) =>
+        {
+            Break(Some(Value::Other))
+        }
+        _ if called => Break(None),
         Binding::Function { forwards, options } => match lookup {
-            Lookup::Owner(hook) => match forwards.target(hook) {
-                Some(target) => Continue(target),
-                None => Break(Some(Value::Other)),
-            },
+            Lookup::Owner(hook) => forwards.target(hook).map_or(Break(None), Continue),
             _ => Break(Some(Value::Function(options.clone()))),
         },
         Binding::Override => Break(Some(Value::Override)),

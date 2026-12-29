@@ -11,8 +11,8 @@ struct Owner {
 pub struct RegistrationOwners(HashMap<u32, Owner>);
 
 impl RegistrationOwners {
-    /// An unreadable import keeps its syntactic test identity. Only a known
-    /// non-test overrides that identity and inherits its enclosing callback.
+    /// Unknown registrations keep their identity unless they are nested in
+    /// a test or hook. A proven helper always inherits its enclosing scope.
     pub fn new(uses: &[SuiteUse], mut resolve: impl FnMut(&SuiteUse) -> Option<bool>) -> Self {
         let mut receivers = HashMap::new();
         let mut owners = HashMap::new();
@@ -24,7 +24,8 @@ impl RegistrationOwners {
             let resolved = receivers
                 .entry((&usage.receiver, &usage.hook))
                 .or_insert_with(|| resolve(usage));
-            if resolved.unwrap_or(usage.fallback_test) {
+            let parent = usage.parent_registration.and_then(|id| owners.get(&id));
+            if resolved.unwrap_or(usage.fallback_test && parent.is_none()) {
                 owners.insert(
                     id,
                     Owner {
@@ -32,7 +33,7 @@ impl RegistrationOwners {
                         name: usage.test_name.clone(),
                     },
                 );
-            } else if let Some(parent) = usage.parent_registration.and_then(|id| owners.get(&id)) {
+            } else if let Some(parent) = parent {
                 owners.insert(id, parent.clone());
             }
         }

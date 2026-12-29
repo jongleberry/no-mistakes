@@ -3,8 +3,8 @@ use no_mistakes_playwright::playwright_urls::computed::{
     factory_options, function_options, KeyStatus, SuiteOptions,
 };
 use oxc_ast::ast::{
-    ArrowFunctionBody, Declaration, ExportDefaultDeclarationKind, Expression, Function,
-    FunctionBody, Program, Statement,
+    ArrowFunctionBody, ArrowFunctionExpression, Declaration, ExportDefaultDeclarationKind,
+    Expression, Function, FunctionBody, Program, Statement,
 };
 
 pub(in crate::codebase::check_facts) fn has_factory_declaration(program: &Program<'_>) -> bool {
@@ -39,10 +39,7 @@ pub(super) fn function_binding(
         .and_then(|value| output_binding(value, keys, path))
         .unwrap_or_else(|| Binding::Function {
             options: function_options(function, keys),
-            forwards: Targets::new(
-                &function.params,
-                function.body.as_deref().and_then(single_expression),
-            ),
+            forwards: Targets::new(&function.params, function_body(function)),
         })
 }
 
@@ -58,12 +55,9 @@ pub(super) fn expression_binding(
         .and_then(|value| output_binding(value, keys, path))
         .unwrap_or_else(|| {
             let forwards = match expr {
-                Expression::ArrowFunctionExpression(arrow) => Targets::new(
-                    &arrow.params,
-                    arrow
-                        .get_expression()
-                        .or_else(|| arrow.get_function_body().and_then(single_expression)),
-                ),
+                Expression::ArrowFunctionExpression(arrow) => {
+                    Targets::new(&arrow.params, arrow_body(arrow))
+                }
                 _ => Targets::default(),
             };
             Binding::Function {
@@ -71,6 +65,16 @@ pub(super) fn expression_binding(
                 forwards,
             }
         })
+}
+
+pub(super) fn function_body<'a>(function: &'a Function<'a>) -> Option<&'a Expression<'a>> {
+    function.body.as_deref().and_then(single_expression)
+}
+
+pub(super) fn arrow_body<'a>(arrow: &'a ArrowFunctionExpression<'a>) -> Option<&'a Expression<'a>> {
+    arrow
+        .get_expression()
+        .or_else(|| arrow.get_function_body().and_then(single_expression))
 }
 
 fn single_expression<'a>(body: &'a FunctionBody<'a>) -> Option<&'a Expression<'a>> {

@@ -7,7 +7,7 @@ use super::{
 mod collect;
 mod dynamic_execute;
 mod grouping;
-mod indirect;
+pub(super) mod indirect;
 mod inserts;
 mod lifecycle;
 pub(super) mod locations;

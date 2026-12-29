@@ -115,6 +115,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "check.sql",
+          "line": 12,
+          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "SELECT * FROM uploads WHERE unknown_name = $1;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "check.sql",
           "line": 2,
           "message": "No usable index on uploads leads with a required predicate (body). Add a matching index or filter on an indexed key to avoid a full scan.",
           "rule": "postgres-indexed-predicates",
@@ -144,6 +152,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "postgres-indexed-predicates",
           "sourceLine": "SELECT * FROM uploads WHERE code = 1;",
           "target": "uploads"
+        },
+        {
+          "file": "check.sql",
+          "line": 8,
+          "message": "No usable index on uploads leads with a required predicate (unique_name). Add a matching index or filter on an indexed key to avoid a full scan.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "SELECT * FROM uploads WHERE unique_name = $1;",
+          "target": "uploads"
+        },
+        {
+          "file": "check.sql",
+          "line": 9,
+          "message": "No usable index on uploads leads with a required predicate (hash_name). Add a matching index or filter on an indexed key to avoid a full scan.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "SELECT * FROM uploads WHERE hash_name = $1;",
+          "target": "uploads"
         }
       ],
       "skills": [
@@ -164,195 +188,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
   "missing": {
     "exitCode": 2,
     "stderr": "error: ../../configs/missing.yml:4: postgres-indexed-predicates: tables must contain at least one non-empty table name\n"
-  },
-  "review": {
-    "exitCode": 1,
-    "report": {
-      "advisories": [],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
-        {
-          "file": "check.sql",
-          "line": 13,
-          "message": "No usable index on uploads leads with a required predicate (batch_id). Add a matching index or filter on an indexed key to avoid a full scan.",
-          "rule": "postgres-indexed-predicates",
-          "sourceLine": "SELECT * FROM uploads WHERE batch_id = ANY($1::bigint[]);",
-          "target": "uploads"
-        },
-        {
-          "file": "check.sql",
-          "line": 14,
-          "message": "No usable index on uploads leads with a required predicate (batch_id). Add a matching index or filter on an indexed key to avoid a full scan.",
-          "rule": "postgres-indexed-predicates",
-          "sourceLine": "SELECT * FROM uploads WHERE batch_id = ANY(ARRAY[1, 2]);",
-          "target": "uploads"
-        },
-        {
-          "file": "check.sql",
-          "line": 17,
-          "message": "No usable index on uploads leads with a required predicate (batch_id). Add a matching index or filter on an indexed key to avoid a full scan.",
-          "rule": "postgres-indexed-predicates",
-          "sourceLine": "SELECT * FROM uploads WHERE batch_id = 1 AND archived_at IS NULL;",
-          "target": "uploads"
-        },
-        {
-          "file": "check.sql",
-          "line": 18,
-          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
-          "rule": "postgres-indexed-predicates",
-          "sourceLine": "SELECT * FROM (SELECT * FROM uploads) u WHERE u.batch_id = 1;",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "check.sql",
-          "line": 19,
-          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
-          "rule": "postgres-indexed-predicates",
-          "sourceLine": "WITH c AS (SELECT * FROM uploads) SELECT * FROM c WHERE batch_id = 1;",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "check.sql",
-          "line": 20,
-          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
-          "rule": "postgres-indexed-predicates",
-          "sourceLine": "UPDATE other SET id = 2 FROM (SELECT * FROM uploads) u WHERE u.batch_id = 1;",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "check.sql",
-          "line": 21,
-          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
-          "rule": "postgres-indexed-predicates",
-          "sourceLine": "WITH c AS (SELECT * FROM uploads) DELETE FROM other USING c WHERE c.batch_id = 1;",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "check.sql",
-          "line": 22,
-          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
-          "rule": "postgres-indexed-predicates",
-          "sourceLine": "SELECT * FROM (uploads u JOIN other o ON u.id = o.id);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "check.sql",
-          "line": 23,
-          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
-          "rule": "postgres-indexed-predicates",
-          "sourceLine": "SELECT * FROM (uploads u JOIN other o ON u.id = o.id) WHERE o.id = 1;",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "check.sql",
-          "line": 24,
-          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
-          "rule": "postgres-indexed-predicates",
-          "sourceLine": "SELECT * FROM uploads WHERE body > 'm';",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "check.sql",
-          "line": 26,
-          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
-          "rule": "postgres-indexed-predicates",
-          "sourceLine": "SELECT * FROM other a WHERE EXISTS (SELECT 1 FROM uploads u WHERE a.id = 1 AND u.batch_id = 3);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "check.sql",
-          "line": 28,
-          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
-          "rule": "postgres-indexed-predicates",
-          "sourceLine": "SELECT * FROM uploads WHERE batch_id = 1 AND body LIKE 'm%';",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "check.sql",
-          "line": 29,
-          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
-          "rule": "postgres-indexed-predicates",
-          "sourceLine": "WITH c AS (SELECT * FROM uploads), d AS (SELECT * FROM c) SELECT * FROM d WHERE batch_id = 1;",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "check.sql",
-          "line": 30,
-          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
-          "rule": "postgres-indexed-predicates",
-          "sourceLine": "SELECT * FROM (SELECT * FROM uploads UNION ALL SELECT * FROM uploads) d WHERE d.batch_id = 2;",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "check.sql",
-          "line": 32,
-          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
-          "rule": "postgres-indexed-predicates",
-          "sourceLine": "UPDATE other SET id = 1 FROM (uploads u JOIN other o ON u.id = o.id);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "check.sql",
-          "line": 33,
-          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
-          "rule": "postgres-indexed-predicates",
-          "sourceLine": "DELETE FROM other USING (uploads u JOIN other o ON u.id = o.id) WHERE o.id = 1;",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "check.sql",
-          "line": 34,
-          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
-          "rule": "postgres-indexed-predicates",
-          "sourceLine": "SELECT * FROM uploads u WHERE u.batch_id = ANY(ARRAY[u.id]);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "check.sql",
-          "line": 38,
-          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
-          "rule": "postgres-indexed-predicates",
-          "sourceLine": "WITH c AS (SELECT * FROM uploads) UPDATE other SET id = 3 FROM c;",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "check.sql",
-          "line": 39,
-          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
-          "rule": "postgres-indexed-predicates",
-          "sourceLine": "DELETE FROM other USING (SELECT * FROM uploads) u;",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "check.sql",
-          "line": 40,
-          "message": "No usable index on uploads leads with a required predicate (batch_id). Add a matching index or filter on an indexed key to avoid a full scan.",
-          "rule": "postgres-indexed-predicates",
-          "sourceLine": "SELECT * FROM uploads WHERE 1 = batch_id;",
-          "target": "uploads"
-        },
-        {
-          "file": "check.sql",
-          "line": 41,
-          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
-          "rule": "postgres-indexed-predicates",
-          "sourceLine": "SELECT * FROM uploads WHERE batch_id = id;",
-          "target": "unanalyzable"
-        }
-      ],
-      "skills": [
-        {
-          "name": "postgresql-rules",
-          "rules": [
-            "postgres-indexed-predicates"
-          ]
-        }
-      ],
-      "warnings": []
-    }
   },
   "stage1": {
     "exitCode": 1,

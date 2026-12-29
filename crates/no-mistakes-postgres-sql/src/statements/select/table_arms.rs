@@ -77,7 +77,7 @@ fn set_arms(
             let line = source.at.0.max(1);
             let relation = source.name;
             out.push(SqlSelectFact {
-                sql_position: (0, 0),
+                sql_position: super::super::facts::indirect::table_position(table),
                 line,
                 tables: vec![relation.clone()],
                 predicate_sql: String::new(),

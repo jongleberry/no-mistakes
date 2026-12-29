@@ -1,4 +1,6 @@
 //! Judge mandatory predicates using the shared final catalog.
+mod coverage;
+use coverage::coverage;
 mod options;
 use no_mistakes_postgres_engine::{CatalogTable, SchemaCatalog};
 use no_mistakes_postgres_sql::{
@@ -54,7 +56,7 @@ pub fn evaluate(
     if filter.indirect || !relation.column_aliases.is_empty() {
         return gap("dynamic predicate, unsupported expression or join-dependent lookup");
     }
-    let mut uncertain = filter.uncertain;
+    let mut uncertain = filter.uncertain || filter.outer_filter;
     for probe in &filter.probes {
         match coverage(table, filter, probe) {
             Some(true) => return None,
@@ -93,76 +95,4 @@ pub fn evaluate(
         .join(", ");
     let message = format!("No usable index on {name} leads with a required predicate ({keys}). Add a matching index or filter on an indexed key to avoid a full scan.");
     Some(finding(file, relation.line, name, message))
-}
-
-// A constraint alone proves a lookup only when its backing index is absent
-// from the inventory. Otherwise evaluate that index like any alternative.
-fn implicit_key(table: &CatalogTable, column: &str) -> bool {
-    let leads = |cols: &[String]| cols.first().is_some_and(|c| c == column);
-    if table.primary_key.as_deref().is_some_and(leads) && !table.indexes.iter().any(|i| i.primary) {
-        return true;
-    }
-    table.unique_constraints.iter().any(|c| {
-        leads(&c.columns)
-            && !table.indexes.iter().any(|i| {
-                i.name == c.name
-                    || (i.constraint_backed
-                        && i.unique
-                        && i.keys
-                            .iter()
-                            .map(|k| k.column.as_ref())
-                            .eq(c.columns.iter().map(Some)))
-            })
-    })
-}
-
-fn coverage(table: &CatalogTable, filter: &IndexFilter, probe: &Probe) -> Option<bool> {
-    if probe
-        .column
-        .as_ref()
-        .is_some_and(|col| implicit_key(table, col))
-    {
-        return Some(true);
-    }
-    let mut result = Some(false);
-    for index in &table.indexes {
-        if !(index.migration_lookup_proof || (index.valid && index.ready && index.live))
-            || !(index.access_method == "btree" || (!probe.range && index.access_method == "hash"))
-        {
-            continue;
-        }
-        let Some(key) = index.keys.first() else {
-            continue;
-        };
-        let matches = match &probe.column {
-            Some(column) => key.column.as_ref() == Some(column),
-            None => equivalent(&key.expression, &probe.key),
-        };
-        if !matches {
-            continue;
-        }
-        if index.predicate.is_some() {
-            let Some(terms) = &index.predicate_terms else {
-                result = None;
-                continue;
-            };
-            if !terms
-                .iter()
-                .all(|term| filter.conditions.iter().any(|c| equivalent(term, c)))
-            {
-                continue;
-            }
-        }
-        if probe.range && !key.lookup_ordering {
-            result = None;
-            continue;
-        }
-        return Some(true);
-    }
-    result
-}
-
-fn equivalent(a: &str, b: &str) -> bool {
-    use no_mistakes_postgres_sql::expression_index::tokens;
-    a == b || tokens(a).is_some_and(|left| tokens(b).as_ref() == Some(&left))
 }

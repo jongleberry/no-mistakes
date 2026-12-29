@@ -2,6 +2,8 @@
 use crate::idents::{ident_key, unwrap_expr};
 use crate::statements::value::{is_placeholder_ident_at, PlaceholderPositions};
 use sqlparser::ast::{BinaryOperator as Op, Expr, TableFactor, TableWithJoins};
+mod operand;
+pub use operand::Kind;
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct IndexFilter {
@@ -9,6 +11,7 @@ pub struct IndexFilter {
     pub conditions: Vec<String>,
     pub columns: Vec<String>,
     pub indirect: bool,
+    pub outer_filter: bool,
     pub uncertain: bool,
 }
 
@@ -16,7 +19,7 @@ pub struct IndexFilter {
 pub struct Probe {
     pub key: String,
     pub column: Option<String>,
-    pub range: bool,
+    pub kind: Kind,
 }
 
 impl IndexFilter {
@@ -73,53 +76,11 @@ impl IndexFilter {
         };
         self.conditions.push(condition.to_string());
         let expr = &condition;
-        let bound = |e: &Expr| match unwrap_expr(e) {
-            Expr::Value(_) | Expr::TypedString(_) => true,
-            Expr::Identifier(id) => is_placeholder_ident_at(id, positions),
-            Expr::Cast { expr, .. } => {
-                matches!(unwrap_expr(expr), Expr::Value(_))
-                    || matches!(unwrap_expr(expr),Expr::Identifier(id) if is_placeholder_ident_at(id,positions))
-            }
-            _ => false,
-        };
-        let (operand, range) = match expr {
-            Expr::BinaryOp {
-                left,
-                op: op @ (Op::Eq | Op::Lt | Op::LtEq | Op::Gt | Op::GtEq),
-                right,
-            } => match (bound(left), bound(right)) {
-                (true, false) => (right, *op != Op::Eq),
-                (false, true) => (left, *op != Op::Eq),
-                (true, true) => return,
-                _ => {
-                    self.uncertain = true;
-                    return;
-                }
-            },
-            Expr::AnyOp {
-                left,
-                compare_op: Op::Eq,
-                right,
-                ..
-            } if array_bound(right, positions) => (left, false),
-            Expr::In {
-                expr,
-                target: sqlparser::ast::InTarget::List(list),
-                negated: false,
-                ..
-            } if list.iter().all(bound) => (expr, false),
-            Expr::Between {
-                expr,
-                low,
-                high,
-                negated: false,
-            } if bound(low) && bound(high) => (expr, true),
-            Expr::IsNull(_) | Expr::IsNotNull(_) | Expr::IsTrue(_) | Expr::IsFalse(_) => return,
-            Expr::Identifier(id) if !is_placeholder_ident_at(id, positions) => return,
-            _ => {
+        let Some((operand, kind)) = operand::classify(expr, positions) else {
+            if !operand::constant(expr) {
                 self.uncertain = true;
-                return;
             }
+            return;
         };
         let operand = unwrap_expr(operand);
         let column = match operand {
@@ -131,7 +92,7 @@ impl IndexFilter {
             }
         };
         let key = operand.to_string();
-        self.probes.push(Probe { key, column, range });
+        self.probes.push(Probe { key, column, kind });
     }
 
     // The relation is known before evaluation. Strip its alias for comparing
@@ -162,15 +123,5 @@ impl IndexFilter {
             std::ops::ControlFlow::<()>::Continue(())
         });
         result.is_continue().then_some(expr)
-    }
-}
-
-fn array_bound(expr: &Expr, positions: PlaceholderPositions<'_>) -> bool {
-    match unwrap_expr(expr) {
-        Expr::Cast { expr, .. } => array_bound(expr, positions),
-        Expr::Array(array) => array.elem.iter().all(|v| array_bound(v, positions)),
-        Expr::Identifier(id) => is_placeholder_ident_at(id, positions),
-        Expr::Value(_) => true,
-        _ => false,
     }
 }

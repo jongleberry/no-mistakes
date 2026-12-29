@@ -88,7 +88,12 @@ SELECT id FROM uploads WHERE batch_id = $1 ORDER BY id;
 
 For `WHERE batch_id = $1`, add an index leading with `batch_id` or constrain
 another indexed key. A trailing column alone does not cover a lookup.
-Match the indexed expression and include any partial index condition.
+Match the indexed expression and include every AND term of a partial
+index condition. Check the leading key's collation and operator class
+against the query. Keep the column collation and index key metadata in
+the catalog so the check can distinguish an incompatible index from an
+unknown one. A local indexed lookup also counts inside a derived table
+or CTE. An outer filter alone cannot prove coverage of the base table.
 For an unanalyzable result, make the predicate static, separate a joined
 lookup or supply complete schema evidence.
 

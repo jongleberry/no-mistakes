@@ -17,6 +17,7 @@ pub(in crate::catalog) fn convert_column(
     schema: Option<&str>,
 ) -> SnapshotColumn {
     SnapshotColumn {
+        collation: col.collation.clone(),
         data_type: format_data_type(col.catalog_data_type(), col.enum_type.as_ref(), schema),
         authored_array_type: col.catalog_array.as_ref().map(|_| col.data_type.clone()),
         type_uncertainty: col.type_uncertainty.clone(),

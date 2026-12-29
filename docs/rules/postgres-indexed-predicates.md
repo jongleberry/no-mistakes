@@ -8,17 +8,27 @@ looks for a usable leading key on the tables the project names.
 
 ## What it catches
 
-The check considers mandatory equality, IN, bound `= ANY` and range filters
-in SELECT, UPDATE and DELETE. A usable leading key covers the lookup even
-when other AND conditions are complex. A partial index needs every part of
-its AND predicate in the query. An expression index needs the matching
-expression. Range filters need ordinary ordering. PostgreSQL may still
-choose a scan.
+A SELECT, UPDATE or DELETE needs just one mandatory filter with a usable
+leading key. Equality, IN, bound `= ANY`, ranges, null tests and boolean
+columns can qualify. A partial index needs every part of its AND predicate
+in the query. An expression index needs the matching expression.
 
-Primary and unique keys count when their backing indexes are usable.
-An observed index must be valid, ready and live. Unknown ordering, dynamic
-filters, joins and filters through a derived table or CTE can leave the
-lookup unanalyzable.
+A B-tree can support `deleted_at IS NULL` even if another column in the
+filter lacks an index. Equality on a B-tree or hash index needs a compatible
+collation. Ranges need ordinary ordering. Primary and unique keys count
+when their backing indexes are usable. An observed index must be valid,
+ready and live.
+
+The check recognizes common BRIN ranges, GIN array and JSONB operations
+and GiST network lookups. A matching key with unknown operator support
+or collation makes the result unanalyzable unless another probe covers
+the lookup. A comparison wrapped in a boolean test, a dynamic filter or
+a disjunction can also leave coverage uncertain.
+
+An outer filter or join preserves a covered lookup inside a derived table,
+CTE or UNION ALL arm, including sources of UPDATE FROM and DELETE USING.
+Without local proof, the check reports that uncertainty. This includes
+outer filters over TABLE arms. PostgreSQL may still choose a scan.
 
 ## Valid example
 

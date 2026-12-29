@@ -1,0 +1,12 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: ["check.sql"]
+rules:
+  - rule: postgres-indexed-predicates
+    scope: repository
+    options:
+      tables: [uploads, names, alternate]
+      sqlInclude: ["check.sql"]
+      importSpecifier: db
+      executorNames: [query]
+      trustedSqlTags: [{module: db, name: sql}]

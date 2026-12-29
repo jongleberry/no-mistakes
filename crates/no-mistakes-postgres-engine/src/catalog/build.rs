@@ -149,7 +149,10 @@ fn views(views: BTreeMap<String, super::snapshot::SnapshotView>) -> BTreeMap<Str
                 normalize_table_name(&name),
                 CatalogView {
                     columns: view.columns,
-                    indexes: view.indexes.as_ref().map(objects::indexes),
+                    indexes: view
+                        .indexes
+                        .as_ref()
+                        .map(|indexes| objects::indexes(indexes, None)),
                     name,
                     materialized: view.materialized,
                     definition: view.definition,
@@ -181,7 +184,7 @@ fn model_table(
         foreign_keys: objects::foreign_keys(table),
         check_constraints: objects::checks(table),
         unique_constraints: objects::uniques(table),
-        indexes: objects::indexes(&table.indexes),
+        indexes: objects::indexes(&table.indexes, table.columns.as_ref()),
         triggers: objects::triggers(path, name, table, identities)?,
         partition_key: objects::partition_key(path, name, table)?,
     })

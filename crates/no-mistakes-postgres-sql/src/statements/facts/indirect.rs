@@ -3,7 +3,7 @@
 use super::SqlSelectFact;
 use crate::erased_visit::{Flow, VisitErased};
 use crate::idents::{ident_key, object_name_key};
-use crate::statement_facts::index_filter::IndexFilter;
+use sqlparser::ast::Table;
 use sqlparser::ast::{
     Query, Select, SetExpr, Statement, TableFactor, TableWithJoins, UpdateTableFromKind, Visitor,
 };
@@ -37,7 +37,8 @@ pub(super) fn mark(statement: &Statement, selects: &mut [SqlSelectFact]) {
     for select in selects {
         if reached.contains(&select.sql_position) {
             for relation in &mut select.relations {
-                relation.index_filter = Some(IndexFilter::indirect().into());
+                let filter = relation.index_filter.get_or_insert_with(Default::default);
+                std::sync::Arc::make_mut(filter).outer_filter = true;
             }
         }
     }
@@ -48,9 +49,18 @@ fn position(select: &Select) -> Position {
     (start.line as usize, start.column as usize)
 }
 
+pub(in crate::statements) fn table_position(table: &Table) -> Position {
+    let Some(name) = &table.table_name else {
+        return (0, 0);
+    };
+    let at = name.span.start;
+    (at.line as usize, at.column as usize)
+}
+
 fn outputs(body: &SetExpr, out: &mut Vec<Position>) {
     match body {
         SetExpr::Select(select) => out.push(position(select)),
+        SetExpr::Table(table) => out.push(table_position(table)),
         SetExpr::Query(query) => outputs(&query.body, out),
         SetExpr::SetOperation { left, right, .. } => {
             outputs(left, out);

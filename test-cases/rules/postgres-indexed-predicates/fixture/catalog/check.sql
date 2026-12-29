@@ -5,3 +5,8 @@ SELECT * FROM uploads WHERE slug = 1;
 SELECT * FROM uploads WHERE code = 1;
 SELECT * FROM uploads WHERE batch_id > 3;
 SELECT * FROM uploads WHERE body = 'x' AND code IS NOT NULL AND id IS NOT NULL;
+SELECT * FROM uploads WHERE unique_name = $1;
+SELECT * FROM uploads WHERE hash_name = $1;
+SELECT * FROM uploads WHERE matching = $1;
+SELECT * FROM uploads WHERE hash_matching = $1;
+SELECT * FROM uploads WHERE unknown_name = $1;

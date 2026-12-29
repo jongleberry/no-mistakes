@@ -81,6 +81,7 @@ pub struct CatalogIndexInfo {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CatalogIndexKey {
     pub lookup_ordering: bool,
+    pub lookup_collation: Option<bool>,
     pub ordering_supported: bool,
     pub collation: Option<String>,
     pub opclass: Option<String>,

@@ -19,6 +19,25 @@
         },
         "code": {
           "dataType": "bigint"
+        },
+        "unique_name": {
+          "dataType": "text",
+          "collation": "pg_catalog.\"C\""
+        },
+        "hash_name": {
+          "dataType": "text",
+          "collation": "pg_catalog.\"C\""
+        },
+        "matching": {
+          "dataType": "text",
+          "collation": "pg_catalog.\"POSIX\""
+        },
+        "hash_matching": {
+          "dataType": "text",
+          "collation": "pg_catalog.\"POSIX\""
+        },
+        "unknown_name": {
+          "dataType": "text"
         }
       },
       "indexes": {
@@ -93,6 +112,73 @@
             }
           ],
           "predicate": "((id IS NOT NULL) AND (code IS NOT NULL))"
+        },
+        "unique_name_key": {
+          "accessMethod": "btree",
+          "valid": true,
+          "live": true,
+          "ready": true,
+          "keys": [
+            {
+              "column": "unique_name",
+              "expression": "unique_name",
+              "collation": "pg_catalog.\"POSIX\""
+            }
+          ],
+          "unique": true,
+          "constraintBacked": true
+        },
+        "hash_name_key": {
+          "accessMethod": "hash",
+          "valid": true,
+          "live": true,
+          "ready": true,
+          "keys": [
+            {
+              "column": "hash_name",
+              "expression": "hash_name",
+              "collation": "pg_catalog.\"POSIX\""
+            }
+          ]
+        },
+        "matching_key": {
+          "accessMethod": "btree",
+          "valid": true,
+          "live": true,
+          "ready": true,
+          "keys": [
+            {
+              "column": "matching",
+              "expression": "matching",
+              "collation": "pg_catalog.\"POSIX\""
+            }
+          ]
+        },
+        "hash_matching_key": {
+          "accessMethod": "hash",
+          "valid": true,
+          "live": true,
+          "ready": true,
+          "keys": [
+            {
+              "column": "hash_matching",
+              "expression": "hash_matching",
+              "collation": "pg_catalog.\"POSIX\""
+            }
+          ]
+        },
+        "unknown_name_key": {
+          "accessMethod": "hash",
+          "valid": true,
+          "live": true,
+          "ready": true,
+          "keys": [
+            {
+              "column": "unknown_name",
+              "expression": "unknown_name",
+              "collation": "pg_catalog.\"POSIX\""
+            }
+          ]
         }
       },
       "primaryKey": {
@@ -113,6 +199,12 @@
             "code"
           ],
           "definition": "UNIQUE (code)"
+        },
+        "unique_name_key": {
+          "columns": [
+            "unique_name"
+          ],
+          "definition": "UNIQUE (unique_name)"
         }
       }
     }

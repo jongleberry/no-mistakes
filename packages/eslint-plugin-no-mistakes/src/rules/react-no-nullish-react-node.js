@@ -28,6 +28,8 @@ module.exports = rule(
     },
   },
   (context) => {
+    const text = context.sourceCode?.text;
+    if (typeof text === "string" && !text.includes("??")) return {};
     const suppressed = ruleSuppression(context, "react-no-nullish-react-node");
     const state = createNullishReadings(context);
     return {

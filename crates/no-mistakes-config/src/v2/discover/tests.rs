@@ -468,6 +468,7 @@ fn invalid_config_globs_name_the_declaring_file_and_field() {
         ("selector", "tests.playwright.selectorExclude[0]"),
         ("runner", "tests.vitest.configs"),
         ("list", "tests.jest.configs[1]"),
+        ("bun", "tests.bun.configs"),
     ] {
         let dir = root.join(case);
         let config = if case == "project" {

@@ -10,6 +10,7 @@ pub(super) fn validate(config: &NoMistakesConfig) -> Result<()> {
         ("vitest", &config.tests.vitest.configs),
         ("jest", &config.tests.jest.configs),
         ("playwright", &config.tests.playwright.configs),
+        ("bun", &config.tests.bun.configs),
     ] {
         let field = ConfigPath::default()
             .key("tests")

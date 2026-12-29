@@ -143,3 +143,24 @@ fn a_template_under_another_folder_leaves_the_file_certain() {
     assert_eq!(report["incompleteFiles"], json!([]));
     assert_eq!(report["anyDead"], true);
 }
+
+#[test]
+fn traversal_explains_computed_imports_once_and_keeps_each_diagnostic() {
+    let fixture = gitignore_fixture::materialize_saved("../importers/computed-import/grouped");
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .current_dir(fixture.path())
+        .args(["dependents", "entry.mjs", "--root", ".", "--format", "json"])
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    assert_eq!(stderr.matches("This traversal is partial").count(), 1);
+    assert!(stderr.contains("\n  one.mjs\n  two.mjs\n"), "{stderr}");
+    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+    let diagnostics = report["diagnostics"].as_array().unwrap();
+    assert_eq!(diagnostics.len(), 2);
+    for (row, file) in diagnostics.iter().zip(["one.mjs", "two.mjs"]) {
+        assert_eq!(row["kind"], "computed-import");
+        assert_eq!(row["file"], file);
+    }
+}

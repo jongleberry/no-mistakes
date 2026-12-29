@@ -131,9 +131,30 @@ fn grouped_upgrade_honors_unaccounted_fallback() {
 
 #[test]
 fn mixed_project_checks_only_warn_for_missing_importers() {
-    for (lock, gaps) in [("composer.lock", 0), ("uv.lock", 2)] {
+    for (lock, expected, gaps) in [
+        (
+            "composer.lock",
+            &[
+                "tests/LegacyTest.php",
+                "tests/LitTest.php",
+                "tests/WickTest.php",
+            ][..],
+            0,
+        ),
+        (
+            "uv.lock",
+            &["tests/test_quill.py", "tests/test_span.py"][..],
+            2,
+        ),
+    ] {
         let report = upgrade("checks", lock, false);
-        assert_eq!(report["checks"].as_array().unwrap().len(), 2, "{report}");
+        let files: Vec<_> = report["checks"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|check| check["files"][0].as_str().unwrap())
+            .collect();
+        assert_eq!(files, expected, "{report}");
         assert_eq!(
             report["warnings"].as_array().unwrap().len(),
             gaps,

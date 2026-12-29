@@ -17,6 +17,7 @@ pub fn run(mut args: TraverseArgs, direction: Direction) -> Result<()> {
         if matches!(
             kind,
             crate::codebase::ts_resolver::TsConfigDiagnosticKind::DotnetMsbuildFallback
+                | crate::codebase::ts_resolver::TsConfigDiagnosticKind::IncompleteCheckout
                 | crate::codebase::ts_resolver::TsConfigDiagnosticKind::BuildOutputImportsSkipped
         ) {
             crate::diagnostics::print_stderr(format_args!("warning: {}", diagnostic.detail));

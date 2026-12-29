@@ -5,7 +5,7 @@ use crate::embedded::{
 };
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Text {
+pub struct NamedQueryText {
     object: Option<ObjectQuery>,
     fragments: Option<Vec<CallSqlFragment>>,
     starts: Option<Vec<QueryStart>>,
@@ -14,7 +14,7 @@ pub(crate) struct Text {
 
 pub(crate) fn defer(collected: &mut CollectedCalls) {
     for (&seq, (span, _)) in &collected.typed.named_calls {
-        let text = Text {
+        let text = NamedQueryText {
             object: collected.object_queries.remove(span),
             fragments: collected.call_fragments.remove(span),
             starts: collected.query_starts.remove(span),
@@ -33,7 +33,7 @@ pub(crate) fn defer(collected: &mut CollectedCalls) {
     }
 }
 
-impl Text {
+impl NamedQueryText {
     pub(crate) fn apply(
         self,
         facts: &mut EmbeddedSqlFileFacts,

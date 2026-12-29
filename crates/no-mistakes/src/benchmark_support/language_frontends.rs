@@ -100,6 +100,7 @@ pub fn language_frontend_fixture() -> LanguageFrontendFixture {
                 "go-asynq/worker".into(),
                 "go-http".into(),
             ],
+            rust_origins: false,
             rust_packages: vec![
                 "rust-mods".into(),
                 "rust-mods/src".into(),

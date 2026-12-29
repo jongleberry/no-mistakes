@@ -9,6 +9,7 @@ use std::sync::{Arc, OnceLock};
 #[test]
 fn swift_and_dotnet_do_not_use_the_shared_language_map() {
     let corpus = Corpus {
+        rust_origins: false,
         root: PathBuf::from("root"),
         files: Arc::new(Vec::new()),
         sources: Arc::new(SourceStore::new(Arc::new(FileInventory::from_paths(&[])))),

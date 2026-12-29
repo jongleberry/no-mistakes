@@ -1,4 +1,4 @@
-use super::load::{self, Corpus, PreparedLangContext};
+use super::load::{self, PreparedLangContext};
 use super::unread_uses::UnreadUses;
 use super::view::View;
 use crate::cli::Format;
@@ -42,18 +42,8 @@ fn collect_signature_impact(
             kind.label()
         );
     }
-    let view = match prepared {
-        Some(ctx) => {
-            let corpus = Corpus::from_prepared(ctx);
-            let abs =
-                crate::codebase::queries::shared::resolve_input_file_checked(file, &corpus.root)?;
-            load::prepare_file_in_corpus(&corpus, &abs, kind)?
-        }
-        None => load::prepare_file(file, args.root.as_deref(), args.config.as_deref())?
-            .ok_or_else(|| {
-                anyhow::anyhow!("pass only language files, or only TypeScript files, to symbols")
-            })?,
-    };
+    let view = super::reference_view(file, args.root.as_deref(), args.config.as_deref(), prepared)?
+        .expect("checked language above");
     if let Some(first) = view.unread_files().first() {
         bail!(
             "signature-impact could not analyze `{}`: could not read source file",

@@ -50,7 +50,7 @@ pub(crate) fn language_call_rows(
     root: Option<&Path>,
     config: Option<&Path>,
 ) -> Result<Option<CallSiteRows>> {
-    let Some(view) = load::prepare_file(file, root, config)? else {
+    let Some(view) = reference_view(file, root, config, None)? else {
         return Ok(None);
     };
     build_call_rows(&view, export_name).map(Some)
@@ -61,10 +61,31 @@ pub(crate) fn language_call_rows_with_prepared(
     export_name: &str,
     prepared: PreparedLangContext<'_>,
 ) -> Result<Option<CallSiteRows>> {
-    let Some(view) = load::prepare_file_with_prepared(file, prepared)? else {
+    let Some(view) = reference_view(file, None, None, Some(prepared))? else {
         return Ok(None);
     };
     build_call_rows(&view, export_name).map(Some)
+}
+
+fn reference_view(
+    file: &Path,
+    root: Option<&Path>,
+    config: Option<&Path>,
+    prepared: Option<PreparedLangContext<'_>>,
+) -> Result<Option<view::View>> {
+    let Some(kind) = load::frontend(file) else {
+        return Ok(None);
+    };
+    let (mut corpus, abs) = if let Some(ctx) = prepared {
+        let corpus = load::Corpus::from_prepared(ctx);
+        let abs = super::shared::resolve_input_file_checked(file, &corpus.root)?;
+        (corpus, abs)
+    } else {
+        let target = super::shared::resolve_target(file, root, None)?;
+        (load::open_corpus(&target, config)?, target.abs_file)
+    };
+    corpus.rust_origins = kind == kind::Frontend::Rust;
+    load::prepare_file_in_corpus(&corpus, &abs, kind).map(Some)
 }
 
 mod call_rows;

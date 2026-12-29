@@ -110,6 +110,7 @@ pub(crate) struct LangFactMap {
     /// Other packages in each proven Rust dependency closure.
     pub crate_reach: BTreeMap<String, BTreeSet<String>>,
     pub rust_exclusions: Vec<PathBuf>,
+    pub rust_origins: bool,
     pub rust_members: BTreeMap<PathBuf, RustMembers>,
 }
 

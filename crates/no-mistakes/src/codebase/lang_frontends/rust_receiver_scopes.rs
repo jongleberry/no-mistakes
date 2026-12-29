@@ -5,8 +5,10 @@ use syn::{Expr, Pat};
 impl Collector<'_> {
     pub(super) fn scoped(&mut self, visit: impl FnOnce(&mut Self)) {
         let saved = self.bindings.len();
+        let types = self.generics.len();
         visit(self);
         self.bindings.truncate(saved);
+        self.generics.truncate(types);
     }
 
     // Only a direct binding receives the whole value's type. Let syn walk
@@ -42,21 +44,59 @@ impl Collector<'_> {
                 return owner.clone();
             }
         }
-        Some(self.context.path(path))
+        Some(self.written(path))
     }
 
-    pub(super) fn record_path(&mut self, path: &syn::Path) {
-        let mut written = self.context.path(path);
+    pub(super) fn bind_generics(&mut self, generics: &syn::Generics) {
+        self.generics
+            .extend(generics.type_params().map(|p| name(&p.ident)));
+        self.bindings
+            .extend(generics.const_params().map(|p| (name(&p.ident), None)));
+    }
+
+    pub(super) fn written(&self, path: &syn::Path) -> Written {
+        let written = self.context.path(path);
+        if !written.absolute
+            && written
+                .segments
+                .first()
+                .is_some_and(|n| self.generics.contains(n))
+        {
+            return Written::default();
+        }
+        written
+    }
+
+    pub(super) fn record_path(&mut self, path: &syn::Path, expr: bool) {
+        // Value bindings shadow bare expressions but never type or module qualifiers.
+        let local = expr
+            && path.get_ident().is_some_and(|id| {
+                let key = name(id);
+                self.bindings.iter().any(|(n, _)| n == &key)
+            });
+        let mut written = if local {
+            Written::default()
+        } else {
+            self.written(path)
+        };
         if written.segments.first().is_some_and(|s| s == "Self") {
             if let Some((_, Some(owner))) = self.bindings.iter().rev().find(|(k, _)| k == "Self") {
                 let mut expanded = owner.clone();
-                expanded
-                    .segments
-                    .extend(written.segments.into_iter().skip(1));
+                // An unknown Self must not turn Self::member into a bare free name.
+                if !expanded.segments.is_empty() {
+                    expanded
+                        .segments
+                        .extend(written.segments.into_iter().skip(1));
+                }
                 written = expanded;
             }
         }
-        self.record(&path.segments.last().unwrap().ident, written);
+        let id = &path.segments.last().unwrap().ident;
+        if path.segments.len() > 1 && written.segments.is_empty() {
+            self.items.record(id, Form::GenericMember, written);
+        } else {
+            self.record(id, written);
+        }
     }
     pub(super) fn record(&mut self, id: &syn::Ident, written: Written) {
         let qualifier = written.segments.iter().rev().nth(1).cloned();

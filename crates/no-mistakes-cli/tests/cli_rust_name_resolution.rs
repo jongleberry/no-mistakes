@@ -420,3 +420,36 @@ fn rust_symbol_owner_requires_resolved_paths_for_certainty() {
     );
     assert_receiver_lines(&parse[1], "parse", &[19, 20], &[18, 21]);
 }
+
+#[test]
+fn rust_symbol_owner_bindings_and_reexports() {
+    let query = |name| fixture_candidates("rust-binding-paths", "src/parser.rs", name);
+    let mut parse = query("parse");
+    assert_receiver_lines(&parse[0], "Parser::parse", &[], &[60, 65]);
+    let refs = parse[1]["references"].as_array_mut().unwrap();
+    assert_eq!(
+        refs.remove(0),
+        serde_json::json!({"file":"src/barrel.rs","line":1,"uncertain":false})
+    );
+    assert_receiver_lines(
+        &parse[1],
+        "parse",
+        &[1, 2, 5, 26, 27, 46, 47],
+        &[7, 9, 12, 15, 17, 21, 24, 35, 39, 42, 43, 51],
+    );
+    let paint = query("paint");
+    assert_eq!(
+        paint[0]["references"],
+        serde_json::json!([{"file":"src/screen.rs","line":4,"uncertain":false}])
+    );
+    assert_eq!(query("Printer::paint"), paint);
+}
+
+#[test]
+fn rust_symbol_owner_generic_shadow_and_mixed_lines() {
+    let query = |name| fixture_candidates("rust-binding-paths", "src/parser.rs", name);
+    let read = query("read");
+    assert_receiver_lines(&read[0], "Parser::read", &[54, 55], &[30, 31, 56]);
+    assert_receiver_lines(&read[1], "Reader::read", &[], &[30, 31, 54, 55, 56]);
+    assert_eq!(query("Parser::read")[0], read[0]);
+}

@@ -41,18 +41,15 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use workspace_edges::{apply_workspace_facts, resolve_file_location, unread_paths};
 
-pub(crate) fn extract_rust_routes_from_file(
-    parsed: &syn::File,
-) -> Vec<super::http_evidence::NativeRouteFact> {
-    http::extract_from_file(parsed)
-}
+pub(crate) use http::extract_from_file as extract_rust_routes_from_file;
 
-pub(crate) fn collect_rust_facts(
+pub(super) fn collect(
     root: &Path,
     all_files: &[PathBuf],
-    packages: &[String],
+    config: &super::LangFrontendConfig,
     sources: &SourceStore,
 ) -> LangFactMap {
+    let packages = &config.rust_packages;
     let roots = configured_roots(root, packages);
     let workspace = ordinary_workspace(root, all_files, &roots, packages, sources);
     let files: Vec<PathBuf> = files_under(all_files, &roots, "rs")
@@ -82,6 +79,7 @@ pub(crate) fn collect_rust_facts(
         }
     }
     let mut facts = super::facts::index_parsed_files(file_facts);
+    facts.rust_origins = config.rust_origins;
     facts.scanned_files = scanned_files;
     facts.include_gaps = include_gaps;
     facts.rust_members = rust_members;

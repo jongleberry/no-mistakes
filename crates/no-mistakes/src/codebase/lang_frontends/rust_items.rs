@@ -9,6 +9,8 @@ pub(crate) use written::{Origin, Written};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct Items {
+    #[cfg(test)]
+    pub origin_traces: usize,
     pub definitions: Vec<Definition>,
     pub uses: Vec<Usage>,
 }
@@ -37,6 +39,7 @@ pub(crate) struct Usage {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Form {
+    GenericMember,
     Path(Option<String>),
     Method(Option<String>),
     Implementation(String),

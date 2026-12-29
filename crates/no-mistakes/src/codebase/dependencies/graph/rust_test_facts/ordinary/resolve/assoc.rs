@@ -107,7 +107,11 @@ pub(super) fn file_targets<'a>(
     let targets: BTreeSet<_> = trace.files.into_iter().filter(|f| *f != file).collect();
     Targets {
         mounted: true,
-        origins: super::origins::collect(names, file, parsed, facts),
+        origins: if facts.rust_origins {
+            super::origins::collect(names, file, parsed, facts)
+        } else {
+            Default::default()
+        },
         uncertain: trace
             .uncertain
             .into_iter()

@@ -8,6 +8,7 @@ mod scopes;
 pub(super) struct Collector<'a> {
     items: &'a mut Items,
     bindings: Vec<(String, Option<Written>)>,
+    generics: Vec<String>,
     context: Written,
 }
 
@@ -16,6 +17,7 @@ impl<'a> Collector<'a> {
         Self {
             items,
             bindings: Vec::new(),
+            generics: Vec::new(),
             context: Written::default(),
         }
     }
@@ -34,16 +36,21 @@ impl<'ast> Visit<'ast> for Collector<'_> {
         self.context.scope.pop();
     }
 
-    fn visit_item_fn(&mut self, f: &'ast syn::ItemFn) {
-        self.scoped(|this| visit::visit_item_fn(this, f));
+    fn visit_item(&mut self, item: &'ast syn::Item) {
+        self.scoped(|this| visit::visit_item(this, item));
     }
 
-    fn visit_impl_item_fn(&mut self, f: &'ast syn::ImplItemFn) {
-        self.scoped(|this| visit::visit_impl_item_fn(this, f));
+    fn visit_impl_item(&mut self, item: &'ast syn::ImplItem) {
+        self.scoped(|this| visit::visit_impl_item(this, item));
     }
 
-    fn visit_trait_item_fn(&mut self, f: &'ast syn::TraitItemFn) {
-        self.scoped(|this| visit::visit_trait_item_fn(this, f));
+    fn visit_trait_item(&mut self, item: &'ast syn::TraitItem) {
+        self.scoped(|this| visit::visit_trait_item(this, item));
+    }
+
+    fn visit_generics(&mut self, generics: &'ast syn::Generics) {
+        self.bind_generics(generics);
+        visit::visit_generics(self, generics);
     }
 
     fn visit_expr_closure(&mut self, closure: &'ast syn::ExprClosure) {
@@ -91,7 +98,7 @@ impl<'ast> Visit<'ast> for Collector<'_> {
 
     fn visit_pat_type(&mut self, pat: &'ast syn::PatType) {
         self.visit_type(&pat.ty);
-        self.bind(&pat.pat, type_path(&pat.ty).map(|p| self.context.path(p)));
+        self.bind(&pat.pat, type_path(&pat.ty).map(|p| self.written(p)));
     }
 
     fn visit_pat_ident(&mut self, pat: &'ast syn::PatIdent) {
@@ -99,6 +106,8 @@ impl<'ast> Visit<'ast> for Collector<'_> {
     }
 
     fn visit_item_impl(&mut self, i: &'ast syn::ItemImpl) {
+        // The impl header is collected before syn visits its generics.
+        self.bind_generics(&i.generics);
         if let Some((path, _)) = &i.trait_ {
             let owner = name(&path.segments.last().unwrap().ident);
             for member in &i.items {
@@ -108,38 +117,28 @@ impl<'ast> Visit<'ast> for Collector<'_> {
                     ImplItem::Type(t) => &t.ident,
                     _ => continue,
                 };
-                self.items.record(
-                    id,
-                    Form::Implementation(owner.clone()),
-                    self.context.path(path),
-                );
+                self.items
+                    .record(id, Form::Implementation(owner.clone()), self.written(path));
             }
         }
-        let saved = self.bindings.len();
-        self.bindings.push((
-            "self".into(),
-            type_path(&i.self_ty).map(|p| self.context.path(p)),
-        ));
-        self.bindings.push((
-            "Self".into(),
-            type_path(&i.self_ty).map(|p| self.context.path(p)),
-        ));
+        let owner = type_path(&i.self_ty).map(|p| self.written(p));
+        self.bindings.push(("self".into(), owner.clone()));
+        self.bindings.push(("Self".into(), owner));
         visit::visit_item_impl(self, i);
-        self.bindings.truncate(saved);
     }
 
     fn visit_type_path(&mut self, ty: &'ast syn::TypePath) {
-        self.record_path(&ty.path);
+        self.record_path(&ty.path, false);
         visit::visit_type_path(self, ty);
     }
     fn visit_expr_path(&mut self, p: &'ast syn::ExprPath) {
-        self.record_path(&p.path);
+        self.record_path(&p.path, true);
         visit::visit_expr_path(self, p);
     }
     fn visit_expr_method_call(&mut self, call: &'ast syn::ExprMethodCall) {
         let written = match call.receiver.as_ref() {
             Expr::Path(p) => self.receiver(&p.path),
-            Expr::Struct(s) => Some(self.context.path(&s.path)),
+            Expr::Struct(s) => Some(self.written(&s.path)),
             _ => None,
         }
         .unwrap_or_default();

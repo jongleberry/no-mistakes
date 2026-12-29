@@ -8,10 +8,7 @@ use crate::codebase::lang_frontends::rust_members::items::{Origin, Usage};
 mod matching;
 use matching::targets;
 use serde::Serialize;
-use std::{
-    collections::{BTreeMap, BTreeSet},
-    path::PathBuf,
-};
+use std::{collections::BTreeMap, path::PathBuf};
 
 #[derive(Debug, Default, Serialize)]
 pub(crate) struct Selection {
@@ -30,15 +27,12 @@ pub(crate) struct Candidate {
     pub symbol: String,
     pub line: u32,
     pub kind: &'static str,
-    references: BTreeSet<Reference>,
+    references: references::References,
 }
 
-#[derive(Debug, Serialize, Eq, PartialEq, Ord, PartialOrd)]
-struct Reference {
-    file: String,
-    line: u32,
-    uncertain: bool,
-}
+#[path = "rust_references.rs"]
+mod references;
+use references::Reference;
 
 impl Selection {
     pub fn write(&self, out: &mut dyn std::io::Write) -> std::io::Result<()> {
@@ -47,7 +41,7 @@ impl Selection {
         }
         for item in &self.candidates {
             writeln!(out, "  {} (line {})", item.symbol, item.line)?;
-            for r in &item.references {
+            for r in item.references.values() {
                 let label = if r.uncertain { " (uncertain)" } else { "" };
                 writeln!(out, "    {}:{}{label}", r.file, r.line)?;
             }
@@ -118,6 +112,19 @@ impl Selection {
         let direct = view.reference_files(name);
         let mut paths = direct.clone();
         paths.insert(view.abs_file.clone());
+        if defs.iter().any(|d| d.trait_member) {
+            paths.extend(
+                map.rust_members
+                    .iter()
+                    .filter(|(_, m)| {
+                        m.items
+                            .uses
+                            .iter()
+                            .any(|u| u.name == name && matching::implementation(&defs, u))
+                    })
+                    .map(|(path, _)| path.clone()),
+            );
+        }
         for d in &defs {
             if let Some(o) = &d.owner {
                 paths.extend(view.reference_files(o));
@@ -130,7 +137,7 @@ impl Selection {
                     .map_or_else(|| name.to_string(), |o| format!("{o}::{name}")),
                 kind: d.kind,
                 line: d.line,
-                references: BTreeSet::new(),
+                references: references::References::default(),
             });
         }
         for path in paths {
@@ -146,7 +153,7 @@ impl Selection {
                 .filter(|u| u.name == name || m.renamed_to(name).any(|a| a == u.name))
             {
                 let (indices, uncertain) =
-                    targets(&defs, &usage.form, |o, n| m.renamed_to(o).any(|a| a == n));
+                    targets(&defs, usage, |o, n| m.renamed_to(o).any(|a| a == n));
                 placed |= !indices.is_empty();
                 for index in indices {
                     result.candidates[index].references.insert(Reference {
@@ -174,7 +181,7 @@ impl Selection {
             .retain(|c| owner.is_none() || c.symbol == query);
         result.ambiguous = result.candidates.len() > 1;
         for c in &result.candidates {
-            for r in &c.references {
+            for r in c.references.values() {
                 result
                     .paths
                     .entry(view.root.join(&r.file))

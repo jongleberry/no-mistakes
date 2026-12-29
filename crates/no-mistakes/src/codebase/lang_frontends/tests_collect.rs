@@ -12,6 +12,7 @@ fn collect_all_lang_facts_matches_independent_language_collectors() {
         python_packages: vec!["python-celery-django/app".into()],
         go_build: None,
         go_modules: vec!["go-asynq".into(), "go-asynq/worker".into()],
+        rust_origins: false,
         rust_packages: vec!["rust-mods".into(), "rust-mods/src".into()],
         rails_apps: vec!["rails-jobs".into()],
         php_apps: vec!["php-laravel".into()],

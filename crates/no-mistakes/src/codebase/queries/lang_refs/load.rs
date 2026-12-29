@@ -27,6 +27,7 @@ pub(super) struct Corpus {
     pub sources: Arc<SourceStore>,
     pub config: NoMistakesConfig,
     pub session: Arc<AnalysisSession>,
+    pub(super) rust_origins: bool,
     collected: OnceLock<Arc<CollectedLangFacts>>,
 }
 
@@ -45,18 +46,17 @@ impl Corpus {
             sources: Arc::clone(prepared.sources),
             config: prepared.config.clone(),
             session: Arc::clone(prepared.session),
+            rust_origins: false,
             collected: OnceLock::new(),
         }
     }
 
     pub(super) fn collected(&self) -> &Arc<CollectedLangFacts> {
         self.collected.get_or_init(|| {
-            self.session.lang_frontend_facts(
-                &self.root,
-                &self.files,
-                &lang_config_from_v2(&self.config),
-                &self.sources,
-            )
+            let mut config = lang_config_from_v2(&self.config);
+            config.rust_origins = self.rust_origins;
+            self.session
+                .lang_frontend_facts(&self.root, &self.files, &config, &self.sources)
         })
     }
 }

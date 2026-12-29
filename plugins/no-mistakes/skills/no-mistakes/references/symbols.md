@@ -135,3 +135,8 @@ Pass `Type::method` or `Trait::method` in either command or in the Node
 `candidates[].symbol`, declaration `line` and `references` entry. Keep
 references marked `uncertain` when planning a change. Top-level callers
 combine matches and the legacy `definition` shows just one declaration.
+
+Read each Rust candidate's references by file and line. A line appears
+once per candidate. If any occurrence on that line is confirmed for that
+candidate, the entry has `uncertain: false`. Other occurrences on the same
+line may still need inspection.

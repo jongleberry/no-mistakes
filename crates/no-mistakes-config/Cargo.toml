@@ -30,7 +30,7 @@ clap = { version = "4", features = ["derive"] }
 globset = "0.4"
 granit-parser = "=3.1.1"
 jsonc-parser = { version = "0.34", features = ["serde"] }
-konomanoasa-tree-sitter-gowork = "=0.2.0"
+konomanoasa-tree-sitter-gowork = "=0.4.1"
 no-mistakes-invocation.workspace = true
 no-mistakes-rule-kernel = { workspace = true, features = ["clap"] }
 regex = "1"

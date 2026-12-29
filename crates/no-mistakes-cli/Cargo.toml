@@ -26,6 +26,7 @@ test-instrumentation = ["no-mistakes-core/test-instrumentation"]
 [dependencies]
 no-mistakes-rules-quality.workspace = true
 no-mistakes-rules-testing.workspace = true
+no-mistakes-rules-web.workspace = true
 no-mistakes-register-postgres.workspace = true
 no-mistakes-register-ops.workspace = true
 # Merman 0.8 requires explicit diagram selection; validation supports every family.

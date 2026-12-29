@@ -47,7 +47,7 @@ impl DepGraph {
 
     /// Every file whose facts could not be collected, with the reason. The
     /// order is unspecified, so a caller that reports these must sort.
-    pub(crate) fn parse_errors(&self) -> impl Iterator<Item = (&Path, &str)> {
+    pub fn parse_errors(&self) -> impl Iterator<Item = (&Path, &str)> {
         self.parse_errors
             .iter()
             .map(|(path, error)| (path.as_path(), error.as_str()))

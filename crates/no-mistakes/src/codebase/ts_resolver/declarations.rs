@@ -11,7 +11,8 @@ mod ambient;
 #[path = "declarations/package.rs"]
 pub(crate) mod package;
 pub(crate) use package::lookup_context as package_import_context;
-pub(crate) use package::matches_runtime_export as package_matches_runtime_export;
+#[doc(hidden)]
+pub use package::matches_runtime_export as package_matches_runtime_export;
 pub(crate) use package::resolve_source as resolve_package_export_source;
 #[path = "declarations/type_entries.rs"]
 mod type_entries;

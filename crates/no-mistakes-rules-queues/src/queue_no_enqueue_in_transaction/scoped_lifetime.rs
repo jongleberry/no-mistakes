@@ -24,9 +24,10 @@ pub(in super::super) fn collect_lifetimes<'a>(
         None if !handle.excluded.is_empty() => return Err(ESCAPE),
         None => return Err("transaction handle has no proven commit or rollback before this scope ends; await commit or rollback directly or use await using"),
     };
-    scoped_callbacks::validate_captures(handle, end, synchronous_callbacks)?;
     let mut start = handle.after_begin;
     let mut excluded = handle.excluded.clone();
+    scoped_callbacks::exclude_deferred_captures(handle, end, synchronous_callbacks, &mut excluded);
+    let escaped = !excluded.is_empty();
     excluded.sort_unstable_by_key(|range| range.start);
     for range in excluded {
         if start < range.start {
@@ -47,7 +48,7 @@ pub(in super::super) fn collect_lifetimes<'a>(
             method_calls: &handle.method_calls,
         });
     }
-    if !handle.excluded.is_empty() {
+    if escaped {
         return Err(ESCAPE);
     }
     Ok(())

@@ -1,5 +1,6 @@
-//! Reduced extension syntax is only a possible reference. Keep it out of the
-//! confirmed call graph and of other symbol queries.
+//! Keep speculative signature-impact callers separate from bound uses.
+mod usage;
+pub(crate) use usage::extension_usage;
 mod owners;
 mod receiver;
 mod shape;
@@ -30,7 +31,7 @@ pub(crate) fn extension_callers(
     if extensions.is_empty() {
         return BTreeSet::new();
     }
-    let index = Index::new(facts, name);
+    let index = Index::new(facts, |method| method == name);
     let mut paths = BTreeSet::new();
     for file in facts.files.values().filter(|f| f.path != target) {
         let invs = &file.invocations;
@@ -60,17 +61,7 @@ pub(crate) fn extension_callers(
             }) {
                 break;
             }
-            let receiver = bindings
-                .known_receiver(call)
-                .and_then(|ty| index.receiver_owner(facts, file, call, ty, allowed));
-            if receiver.is_some_and(|ty| {
-                index.candidates(ty).any(|(owner, d)| {
-                    owner.project.as_ref().is_some_and(|p| allowed.contains(p))
-                        && d.shape.fits(count)
-                        && bindings.arguments_match(call, d)
-                        && accessible_from(owner.project == file.project, d, call) == Some(true)
-                })
-            }) {
+            if index.instance_wins(facts, file, call, &bindings, allowed) {
                 continue;
             }
             paths.insert(file.path.clone());
@@ -89,7 +80,7 @@ struct Index<'a> {
 }
 
 impl<'a> Index<'a> {
-    fn new(facts: &'a DotnetFactMap, name: &str) -> Self {
+    fn new(facts: &'a DotnetFactMap, wanted: impl Fn(&str) -> bool) -> Self {
         let mut owners = owners::Owners::default();
         let mut globals = HashMap::<_, BTreeSet<(&str, bool)>>::new();
         let mut instances: FxHashMap<_, Vec<_>> = fx_map();
@@ -105,7 +96,7 @@ impl<'a> Index<'a> {
                 );
             }
             for decl in &file.invocations.decls {
-                if decl.name != name || !decl.shape.instance || decl.conditional {
+                if !wanted(&decl.name) || !decl.shape.instance || decl.conditional {
                     continue;
                 }
                 if let Some((owner, _)) = decl.base_scope.rsplit_once('.') {
@@ -150,5 +141,29 @@ impl<'a> Index<'a> {
                         )
                 })
             })
+    }
+}
+
+impl Index<'_> {
+    fn instance_wins<'b>(
+        &self,
+        facts: &DotnetFactMap,
+        file: &DotnetFileFacts,
+        call: &'b CSharpInvocation,
+        bindings: &Bindings<'b>,
+        allowed: &BTreeSet<PathBuf>,
+    ) -> bool {
+        let receiver = bindings
+            .known_receiver(call)
+            .and_then(|ty| self.receiver_owner(facts, file, call, ty, allowed));
+        receiver.is_some_and(|ty| {
+            self.candidates(ty).any(|(owner, d)| {
+                matches!(&call.kind, CSharpCallKind::Member { member, .. } if *member == d.name)
+                    && owner.project.as_ref().is_some_and(|p| allowed.contains(p))
+                    && d.shape.fits(call.arguments.len())
+                    && bindings.arguments_match(call, d)
+                    && accessible_from(owner.project == file.project, d, call) == Some(true)
+            })
+        })
     }
 }

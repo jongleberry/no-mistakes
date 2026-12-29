@@ -60,6 +60,7 @@ pub struct CatalogUnique {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CatalogIndexInfo {
     pub state_unobserved: bool,
+    pub migration_lookup_proof: bool,
     pub static_uniqueness: bool,
     pub immediate: bool,
     pub valid: bool,
@@ -73,11 +74,15 @@ pub struct CatalogIndexInfo {
     pub access_method: String,
     pub keys: Vec<CatalogIndexKey>,
     pub predicate: Option<String>,
+    pub predicate_terms: Option<Vec<sqlparser::ast::Expr>>,
     pub definition: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CatalogIndexKey {
+    pub expression_ast: Option<Box<sqlparser::ast::Expr>>,
+    pub lookup_ordering: bool,
+    pub lookup_collation: Option<bool>,
     pub ordering_supported: bool,
     pub collation: Option<String>,
     pub opclass: Option<String>,

@@ -2,6 +2,12 @@ mod arbiter;
 mod columns;
 mod objects;
 
+fn predicate_terms(expr: &sqlparser::ast::Expr) -> Vec<sqlparser::ast::Expr> {
+    let mut terms = Vec::new();
+    no_mistakes_postgres_sql::bound_expr::conjuncts_of(expr, &mut terms);
+    terms
+}
+
 use super::function::function_from_definition;
 use super::model::{CatalogEnum, CatalogFunction, CatalogTable, CatalogView};
 use super::names::normalize_table_name;
@@ -17,7 +23,18 @@ pub(super) fn from_snapshot(path: &str, snapshot: Snapshot) -> Result<SchemaCata
     let mut row_security = BTreeMap::new();
     let mut descendant_presence = BTreeMap::new();
     let mut trigger_function_identities = BTreeMap::new();
-    for (name, table) in snapshot.tables {
+    for (name, mut table) in snapshot.tables {
+        // Share one predicate AST between conflict resolution and lookup evidence.
+        // Migrations already supply it. External catalogs supply only SQL text.
+        for index in table.indexes.values_mut() {
+            if index.predicate_ast.is_none() {
+                if let Some(text) = &index.predicate {
+                    let sql = no_mistakes_postgres_sql::separate_trailing_sign_operators(text);
+                    index.predicate_ast =
+                        no_mistakes_postgres_sql::parse_postgres_expression(&sql).map(Box::new);
+                }
+            }
+        }
         let key = normalize_table_name(&name);
         anyhow::ensure!(
             !model_tables.contains_key(&key),
@@ -132,7 +149,10 @@ fn views(views: BTreeMap<String, super::snapshot::SnapshotView>) -> BTreeMap<Str
                 normalize_table_name(&name),
                 CatalogView {
                     columns: view.columns,
-                    indexes: view.indexes.as_ref().map(objects::indexes),
+                    indexes: view
+                        .indexes
+                        .as_ref()
+                        .map(|indexes| objects::indexes(indexes, None)),
                     name,
                     materialized: view.materialized,
                     definition: view.definition,
@@ -164,7 +184,7 @@ fn model_table(
         foreign_keys: objects::foreign_keys(table),
         check_constraints: objects::checks(table),
         unique_constraints: objects::uniques(table),
-        indexes: objects::indexes(&table.indexes),
+        indexes: objects::indexes(&table.indexes, table.columns.as_ref()),
         triggers: objects::triggers(path, name, table, identities)?,
         partition_key: objects::partition_key(path, name, table)?,
     })

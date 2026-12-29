@@ -977,6 +977,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "sql/001.sql",
           "line": 3,
+          "message": "Cannot determine index coverage (invalid SQL). Use static predicates and provide the complete table and index definitions.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "EXECUTE 'INSERT INTO quiet_items (id, label) VALUES (''018f1234-5678-7000-8000-000000000001'', ''alpha'') ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id';",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "sql/001.sql",
+          "line": 3,
           "message": "incomplete PostgreSQL lock inventory (SQL could not be parsed completely). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "EXECUTE 'INSERT INTO quiet_items (id, label) VALUES (''018f1234-5678-7000-8000-000000000001'', ''alpha'') ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id';",
@@ -1137,6 +1145,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 8,
+          "message": "Cannot determine index coverage (invalid SQL). Use static predicates and provide the complete table and index definitions.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "EXECUTE 'INSERT INTO quiet_items (id, label) VALUES (''018f1234-5678-7000-8000-000000000001'', ''alpha'') ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id';",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 8,
           "message": "incomplete PostgreSQL lock inventory (SQL could not be parsed completely). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "EXECUTE 'INSERT INTO quiet_items (id, label) VALUES (''018f1234-5678-7000-8000-000000000001'', ''alpha'') ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id';",
@@ -1226,6 +1242,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
             "postgres-fk-index",
             "postgres-idempotent-insert",
             "postgres-identifier-length",
+            "postgres-indexed-predicates",
             "postgres-lock-inventory",
             "postgres-lock-reason",
             "postgres-lock-written-rows-only",

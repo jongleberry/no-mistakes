@@ -1,0 +1,73 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "ordered": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "initialized.ts",
+          "import": "readdirSync",
+          "line": 2,
+          "message": "live repository scan: `readdirSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "export function scan() { return readdirSync(process.cwd()); }",
+          "target": "live repository scan"
+        },
+        {
+          "file": "scan.ts",
+          "import": "readdirSync",
+          "line": 2,
+          "message": "live repository scan: `readdirSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "export function scan() { return readdirSync(process.cwd()); }",
+          "target": "live repository scan"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unknown": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "scan.test.ts",
+          "line": 1,
+          "message": "Cannot determine which repository scans run because a Bun preload, mock factory or registration order is unresolved. Use a literal preload path and an unconditional mock.module with a literal replacement before calling the import.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "import { test } from \"bun:test\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

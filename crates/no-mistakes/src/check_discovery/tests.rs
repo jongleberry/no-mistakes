@@ -283,7 +283,9 @@ fn repository_inventory_retains_files_pruned_from_source_views() {
     crate::test_support::git_init(fixture.path());
     crate::test_support::git_add_all(fixture.path());
     let root = no_mistakes::codebase::ts_resolver::normalize_path(fixture.path());
-    let config = load_config(&root);
+    let config: NoMistakesConfig =
+        serde_yaml::from_str(&std::fs::read_to_string(root.join(".no-mistakes.yml")).unwrap())
+            .unwrap();
     let snapshot = no_mistakes::codebase::ts_source::VisiblePathSnapshot::new(&root);
     let inventory = snapshot.paths_for(&root);
     let views = discover_check_file_views_from_snapshot(

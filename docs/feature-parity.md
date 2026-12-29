@@ -2,6 +2,9 @@
 
 # Feature Parity
 
+Rust signature impact and call sites expose the same declaration candidates,
+uncertain references and qualified member selection in the CLI and Node API.
+
 [`forbidden-calls`](rules/forbidden-calls.md) supports direct and transitive
 Rust, C# and Swift function targets in the CLI and async Node checks.
 JavaScript and TypeScript retain their spelling, argument and runner selectors.
@@ -2105,6 +2108,11 @@ loop whose only statement fetches the next page. Other loops and wrappers
 do not establish safety. Other native SDKs remain unsupported.
 
 The opt-in [`dynamodb-access-budgets`](rules/dynamodb-access-budgets.md) rule, [`dynamodb budgets`](cli/dynamodb-budgets.md), and async `dynamodbBudgets()` evaluate sanitized synthetic and runtime metrics against cost, amplification, capacity, and fault-resilience budgets without live AWS credentials.
+
+## PostgreSQL predicate indexes
+
+[`postgres-indexed-predicates`](rules/postgres-indexed-predicates.md)
+The CLI and Node check API share PostgreSQL migration and external catalog evidence.
 
 ## Bun test projects
 

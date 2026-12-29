@@ -1,5 +1,5 @@
 export interface QueryFileOptions {
-  /** The TS/JS file to query (relative to `root` or absolute). */
+  /** File to query, relative to `root` or absolute. */
   file: string;
   /** Project root. Defaults to the current working directory. */
   root?: string;
@@ -121,21 +121,18 @@ export interface CallSite {
   argCount: number;
   hasSpread: boolean;
   args: ArgShape[];
-  /**
-   * True when the row is a proven name reference and the extractor did not
-   * record a call shape. `argCount`, `hasSpread`, and `args` are then empty
-   * and are not a proven zero-argument call.
-   */
+  /** A name reference with empty argument fields gives no evidence about call arity. */
   referenceOnly?: boolean;
 }
 
 export interface CallSitesResult extends QueryDiagnostics {
+  ambiguous?: boolean;
+  candidates?: import("./signature-impact-types").RustSymbolCandidate[];
   file: string;
   export: string;
   callSites: CallSite[];
 }
 
-/** Single-file form of `resolveCheck`; cannot be combined with `files`. */
 export type ResolveCheckOptions = QueryFileOptions & {
   files?: never;
 };

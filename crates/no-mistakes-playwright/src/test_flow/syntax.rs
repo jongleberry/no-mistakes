@@ -14,6 +14,7 @@ mod lower;
 mod patterns;
 mod record;
 mod registrar;
+mod rest;
 pub(super) use patterns::collect_all_for_of_symbols;
 use record::literal;
 pub(super) use record::static_key;
@@ -134,6 +135,9 @@ impl Syntax<'_, '_> {
                     .loop_head_symbol(id)
                     .map_or(Value::Other, Value::Binding),
             },
+            Expression::ComputedMemberExpression(member) if !member.optional => self
+                .rest_item(member)
+                .ok_or_else(|| self.lower_err_for_expr(expression))?,
             Expression::ThisExpression(_) => Value::This,
             Expression::StaticMemberExpression(member) if !member.optional => Value::Member(
                 Box::new(self.value(&member.object)?),

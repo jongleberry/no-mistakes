@@ -1,15 +1,11 @@
-use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
-use crate::codebase::ts_source::relative_slash_path;
+use super::rule_set;
+use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
-
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use std::path::{Path, PathBuf};
 
-mod scan;
-use super::allow_audit::ExceptionAudit;
-
-pub(crate) use no_mistakes_rules_quality::package_json_required_fields::Options;
-pub use no_mistakes_rules_quality::package_json_required_fields::RULE_ID;
+pub const RULE_ID: &str = "package-json-required-fields";
 
 super::diagnostic_source_rule_entrypoints!();
 
@@ -18,54 +14,15 @@ pub fn diagnostics_with_files_and_sources(
     root: &Path,
     config: &NoMistakesConfig,
     all_files: &[PathBuf],
-    sources: &crate::codebase::ts_source::SourceStore,
+    sources: &SourceStore,
     defer_suppression: bool,
-) -> Result<no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics> {
-    let mut diagnostics = no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics::default();
-    for rule in config.rule_applications(RULE_ID) {
-        let opts: Options = rule.try_rule_options()?;
-        let (in_scope, _) =
-            super::selected_files::rule_scope_files_with_roots(root, config, rule, all_files);
-        let manifests = super::path_filter::filter_rule_files(root, config, rule, &in_scope)?;
-        let policy = config.effective_rule_analysis(rule)?.unanalyzable;
-        let audit = ExceptionAudit::new(
-            root,
-            config,
-            rule,
-            sources,
-            "unscopedNameExceptions",
-            &opts.unscoped_name_exceptions,
-        );
-        let mut findings = scan::scan(root, &opts, &manifests, &in_scope, sources, Some(&audit));
-        findings.extend(audit.finish(sources, |path| {
-            path.file_name().is_some_and(|name| name == "package.json")
-        }));
-        if !defer_suppression {
-            super::suppress_rule_findings_with_sources(root, &mut findings, sources);
-        }
-        for mut finding in findings {
-            if finding.rule == super::allow_audit::RULE_ID {
-                diagnostics.findings.push(finding);
-                continue;
-            }
-            if let Some(message) = &rule.message {
-                finding.message = with_message(Some(message), std::mem::take(&mut finding.message));
-            }
-            if finding.target.as_deref() == Some("unanalyzable") {
-                diagnostics.unanalyzable(policy, finding);
-            } else {
-                diagnostics.findings.push(finding);
-            }
-        }
+) -> Result<AnalysisDiagnostics> {
+    if config.rule_applications(RULE_ID).is_empty() {
+        return Ok(AnalysisDiagnostics::default());
     }
-    super::sort_findings(&mut diagnostics.findings);
-    super::sort_findings(&mut diagnostics.advisories);
-    Ok(diagnostics)
+    (rule_set::quality()
+        .rust_manifest
+        .package_json_required_fields_diagnostics)(
+        root, config, all_files, sources, defer_suppression
+    )
 }
-
-fn pkg_rel(root: &Path, path: &Path) -> String {
-    relative_slash_path(root, path)
-}
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod tests;

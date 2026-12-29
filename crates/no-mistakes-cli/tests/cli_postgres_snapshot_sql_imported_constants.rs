@@ -38,7 +38,7 @@ fn postgres_sql_imported_constants_check_json_snapshot() {
         ("barrel-writes/clean-queries.mts", (2, 0)),
         ("issue-8583/demo.mts", (1, 0)),
         ("issue-8583/forms.mts", (1, 7)),
-        ("issue-8583/origins.mts", (2, 13)),
+        ("issue-8583/origins.mts", (3, 12)),
         ("issue-8584/demo.mts", (1, 0)),
         ("issue-8584/chains.mts", (0, 3)),
         ("issue-8584/origins.mts", (2, 7)),

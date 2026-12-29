@@ -1,6 +1,8 @@
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SignatureImpactReport {
+    #[serde(flatten)]
+    pub(crate) selection: crate::codebase::queries::lang_refs::rust_selection::Selection,
     pub(crate) roots: Vec<String>,
     pub(crate) symbol: String,
     pub(crate) definition: SymbolLocation,

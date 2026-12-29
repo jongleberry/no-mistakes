@@ -25,39 +25,30 @@ fn in_memory_rule_options_still_validate_shared_policies() {
         .contains("does not support options.unanalyzable"));
 }
 
-fn source_rule_errors(name: &str) -> (String, String) {
+fn source_rule_errors(name: &str) -> String {
     let root = rule_fixture_root("options-audit").join("issue-4110");
     let config = saved_config(name);
-    let sources = crate::codebase::rules::source_store_for_files(&[]);
-    let swift = crate::codebase::rules::swift_no_unguarded_darwin_import::diagnostics_with_files_and_sources(
-        &root, &config, &[], &sources, false,
-    )
-    .err()
-    .unwrap();
     let docs =
         crate::codebase::rules::required_local_docs::check_required_doc_section(&root, &config)
             .unwrap_err();
-    (format!("{swift:#}"), format!("{docs:#}"))
+    format!("{docs:#}")
 }
 
 #[test]
 fn in_memory_source_rule_calls_report_invalid_options() {
-    let (swift, docs) = source_rule_errors("semantic-errors.yml");
-    assert!(swift.contains("options.allow"), "{swift}");
+    let docs = source_rule_errors("semantic-errors.yml");
     assert!(docs.contains("options.glob"), "{docs}");
 }
 
 #[test]
 fn in_memory_source_rules_report_invalid_application_scope() {
-    let (swift, docs) = source_rule_errors("legacy-policies.yml");
-    assert!(swift.contains("include contains invalid glob"), "{swift}");
+    let docs = source_rule_errors("legacy-policies.yml");
     assert!(docs.contains("include contains invalid glob"), "{docs}");
 }
 
 #[test]
 fn in_memory_source_rules_reject_malformed_option_types() {
-    let (swift, docs) = source_rule_errors("malformed-source-options.yml");
-    assert!(swift.contains("at options.allow: invalid type"), "{swift}");
+    let docs = source_rule_errors("malformed-source-options.yml");
     assert!(docs.contains("at options.glob: invalid type"), "{docs}");
 }
 

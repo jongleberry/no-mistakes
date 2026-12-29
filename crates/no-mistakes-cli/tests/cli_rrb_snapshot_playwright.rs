@@ -11,6 +11,18 @@ fn c(label: &'static str, dir: &str, config: &str) -> Case {
 }
 
 #[test]
+fn forwarded_rest_page_assertions() {
+    assert_saved_fixture(
+        "playwright_test_flow_rest_index",
+        &[c(
+            "rest_index",
+            "playwright-test-flow/rest-index",
+            ".no-mistakes.yml",
+        )],
+    );
+}
+
+#[test]
 fn chained_playwright_ids_keep_members_after_accessors() {
     assert_saved_fixture(
         "playwright_chained_ids",

@@ -20,8 +20,7 @@ use super::{
     github_actions_script_expressions, github_actions_secret_allowlist,
     github_actions_step_timeouts, github_actions_test_timeout_literals,
     github_actions_vitest_project_selection, integration_test_no_mocks, lint_rule_enforcement,
-    lockfile_allowlist, markdown_child_links, markdown_eval_tests, markdown_link_display_text,
-    markdown_mermaid_validation, markdown_reachability, markdown_structure_budget, nested_controls,
+    lockfile_allowlist, markdown_eval_tests, markdown_link_display_text, nested_controls,
     nextjs_redirect_destinations, no_empty_or_comments_only_files, no_git_identity_mutation,
     no_mistakes_config, no_raw_ephemeral_port, no_sparse_checkout, no_test_git_sha,
     package_json_export_target_prefix, package_json_nested_workspace_coverage,
@@ -32,10 +31,10 @@ use super::{
     postgres_constraint_validate, postgres_duplicate_function_body,
     postgres_explain_write_rollback, postgres_explicit_columns, postgres_finite_text_columns,
     postgres_fk_index, postgres_generated_column_predicates, postgres_grouping_not_aggregation,
-    postgres_idempotent_insert, postgres_identifier_length, postgres_json_relation_ids,
-    postgres_key_column_types, postgres_lock_inventory, postgres_lock_ordering,
-    postgres_lock_reason, postgres_lock_written_rows_only, postgres_materialized_view_shape,
-    postgres_no_add_column, postgres_no_duplicate_keyed_lookups,
+    postgres_idempotent_insert, postgres_identifier_length, postgres_indexed_predicates,
+    postgres_json_relation_ids, postgres_key_column_types, postgres_lock_inventory,
+    postgres_lock_ordering, postgres_lock_reason, postgres_lock_written_rows_only,
+    postgres_materialized_view_shape, postgres_no_add_column, postgres_no_duplicate_keyed_lookups,
     postgres_no_generated_column_writes, postgres_no_offset, postgres_no_test_state_mutation,
     postgres_no_transformed_uuid_predicates, postgres_object_naming, postgres_polymorphic_target,
     postgres_redundant_index, postgres_relational_storage, postgres_require_fk_on_delete,
@@ -72,6 +71,7 @@ use actions_ids::{
 mod call_site_facts;
 mod candidate_helpers;
 mod candidate_index;
+mod candidate_inventory;
 pub(in crate::codebase::rules) use super::dependabot_cooldown_policy;
 mod entrypoints;
 mod execute;
@@ -109,10 +109,10 @@ use super::{
     POSTGRES_CONSTRAINT_VALIDATE, POSTGRES_DUPLICATE_FUNCTION_BODY,
     POSTGRES_EXPLAIN_WRITE_ROLLBACK, POSTGRES_EXPLICIT_COLUMNS, POSTGRES_FINITE_TEXT_COLUMNS,
     POSTGRES_FK_INDEX, POSTGRES_GENERATED_COLUMN_PREDICATES, POSTGRES_GROUPING_NOT_AGGREGATION,
-    POSTGRES_IDEMPOTENT_INSERT, POSTGRES_IDENTIFIER_LENGTH, POSTGRES_JSON_RELATION_IDS,
-    POSTGRES_KEY_COLUMN_TYPES, POSTGRES_LOCK_INVENTORY, POSTGRES_LOCK_ORDERING,
-    POSTGRES_LOCK_REASON, POSTGRES_LOCK_WRITTEN_ROWS_ONLY, POSTGRES_MATERIALIZED_VIEW_SHAPE,
-    POSTGRES_NO_ADD_COLUMN, POSTGRES_NO_DUPLICATE_KEYED_LOOKUPS,
+    POSTGRES_IDEMPOTENT_INSERT, POSTGRES_IDENTIFIER_LENGTH, POSTGRES_INDEXED_PREDICATES,
+    POSTGRES_JSON_RELATION_IDS, POSTGRES_KEY_COLUMN_TYPES, POSTGRES_LOCK_INVENTORY,
+    POSTGRES_LOCK_ORDERING, POSTGRES_LOCK_REASON, POSTGRES_LOCK_WRITTEN_ROWS_ONLY,
+    POSTGRES_MATERIALIZED_VIEW_SHAPE, POSTGRES_NO_ADD_COLUMN, POSTGRES_NO_DUPLICATE_KEYED_LOOKUPS,
     POSTGRES_NO_GENERATED_COLUMN_WRITES, POSTGRES_NO_OFFSET, POSTGRES_NO_TEST_STATE_MUTATION,
     POSTGRES_NO_TRANSFORMED_UUID_PREDICATES, POSTGRES_OBJECT_NAMING, POSTGRES_POLYMORPHIC_TARGET,
     POSTGRES_REDUNDANT_INDEX, POSTGRES_RELATIONAL_STORAGE, POSTGRES_REQUIRED_COMMENTS,

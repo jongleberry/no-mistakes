@@ -110,6 +110,8 @@ pub(crate) struct LangFactMap {
     /// Other packages in each proven Rust dependency closure.
     pub crate_reach: BTreeMap<String, BTreeSet<String>>,
     pub rust_exclusions: Vec<PathBuf>,
+    pub rust_origins: bool,
+    pub rust_origin_traces: usize,
     pub rust_members: BTreeMap<PathBuf, RustMembers>,
 }
 
@@ -146,7 +148,7 @@ impl LangFactMap {
     }
 }
 
-pub(crate) fn configured_roots(root: &Path, entries: &[String]) -> Vec<PathBuf> {
+pub fn configured_roots(root: &Path, entries: &[String]) -> Vec<PathBuf> {
     entries
         .iter()
         .map(|entry| {

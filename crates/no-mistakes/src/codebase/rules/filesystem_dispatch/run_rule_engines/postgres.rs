@@ -8,8 +8,10 @@ use std::{
 mod duplicate_keyed_lookups;
 mod generated_predicates;
 mod grouping;
+mod indexed_predicates;
 mod lock_inventory;
 mod no_offset;
+mod no_transformed_uuid_predicates;
 mod prepared_schema;
 mod schema;
 mod shapes;
@@ -151,16 +153,12 @@ fn run_naming_and_query_rules(
         rules::POSTGRES_NO_DUPLICATE_KEYED_LOOKUPS => {
             duplicate_keyed_lookups::run(root, config, files, sources, facts)
         }
-        rules::POSTGRES_NO_TRANSFORMED_UUID_PREDICATES => match facts {
-            Some(facts) => {
-                rules::postgres_no_transformed_uuid_predicates::check_with_files_sources_and_facts(
-                    root, config, files, sources, facts,
-                )
-            }
-            None => rules::postgres_no_transformed_uuid_predicates::check_with_files_and_sources(
-                root, config, files, sources,
-            ),
-        },
+        rules::POSTGRES_INDEXED_PREDICATES => {
+            indexed_predicates::run(root, config, files, sources, facts)
+        }
+        rules::POSTGRES_NO_TRANSFORMED_UUID_PREDICATES => {
+            no_transformed_uuid_predicates::run(root, config, files, sources, facts)
+        }
         rules::POSTGRES_ARRAY_COLUMNS => array_columns(root, config, files, sources, facts),
         rules::POSTGRES_FINITE_TEXT_COLUMNS => finite_text(root, config, files, sources, facts),
         rules::POSTGRES_COLUMN_NAMING => column_naming(root, config, files, sources, facts),

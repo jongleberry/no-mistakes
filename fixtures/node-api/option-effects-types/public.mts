@@ -34,6 +34,7 @@ export function accepted(options: SymbolsOptions) {
   return [
     resolveConfig({ ...project, view: "resolved" }),
     check({ ...project }),
+    check({ ...project, files }),
     reactAnalyze({ ...project }),
     symbols({ ...project, files }),
     queues({ config, filters: ["api/**"], timeout: 10 }),
@@ -104,8 +105,8 @@ export function rejected(plan: SavedPlanInput) {
     reactUsages({ target: "web/button.tsx", effort: "low" }),
     // @ts-expect-error `queueEdges` has no `includeDiagnostics`.
     queueEdges({ includeDiagnostics: true }),
-    // @ts-expect-error `check` runs on the whole project.
-    check({ files }),
+    // @ts-expect-error `check` selects paths with files.
+    check({ targets: files }),
     // @ts-expect-error The configuration does not depend on an effort.
     resolveConfig({ effort: "low" }),
     // @ts-expect-error `playwrightCheck` covers the whole project.

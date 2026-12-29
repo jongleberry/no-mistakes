@@ -1,0 +1,12 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: ["00[1-1].sql"]
+rules:
+  - rule: postgres-indexed-predicates
+    scope: repository
+    options:
+      tables: [uploads]
+      sqlInclude: ["00[1-1].sql"]
+      importSpecifier: db
+      executorNames: [query]
+      trustedSqlTags: [{module: db, name: sql}]

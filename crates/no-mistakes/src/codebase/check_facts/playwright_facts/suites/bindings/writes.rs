@@ -68,5 +68,7 @@ pub(super) fn initializer(expr: &Expression<'_>) -> SuiteOptions {
             return SuiteOptions::InitialBase(value.to_owned());
         }
     }
-    SuiteOptions::Unreadable(Vec::new())
+    // The property is known. A later baseURL can overwrite its value,
+    // unlike an opaque object mutation that could replace the page.
+    SuiteOptions::UnknownBase
 }

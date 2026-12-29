@@ -12,6 +12,11 @@ methods return arrays by default. If the resource address is unknown,
 `infraResourceRefs()` rejects with an error naming any skipped Terraform files
 that could contain its declaration.
 
+Async `check({ files })` gives the same partial result as `check --files`.
+A clean `CheckReport` with `partial: true` covers only named files and eligible
+one-file rules. `skippedRules` explains omissions. Baseline writes require the
+full scope.
+
 Async `check()` and the `check` report in `analyzeProject()` enforce
 `postgres-required-predicates` key matches on SQL files and recovered executor
 SQL. Configuration authors can use `PostgresRequiredPredicatesOptions` and
@@ -24,6 +29,12 @@ Bun retry defaults at the setting in `bunfig.toml` for
 The async [`fetches()`](cli/fetches.md) report includes calls behind rendered
 React lazy components with fixed imports. For a proven string constant, the
 call keeps the argument in `rawPath` and the resolved URL in `path`.
+
+Async [`symbols()`](cli/symbols.md) in signature-impact mode and
+[`callSites()`](cli/call-sites.md) accept Rust member names such as
+`Parser::parse`. When a bare name is ambiguous, both return `ambiguous: true`
+and `candidates` with per-declaration references. The existing `definition`
+is a compatibility summary and cannot identify every match.
 
 The async `importers()` result counts literal loads and TypeScript import type
 expressions in `directImporters`. Computed paths can leave `partial` true.
@@ -176,6 +187,11 @@ and JSON Lines storage. `check({ base })` compares shrink-only allow lists
 with that ref's merge base, the same way as `check --base`. An application
 outside the loaded file fails the call, and the error names that file. Batched check
 reports that differ only by `base` each use their own ref.
+
+Async `check()` and the check report in `analyzeProject()` run
+[`postgres-indexed-predicates`](rules/postgres-indexed-predicates.md) with the
+same table selection and index evidence as `no-mistakes check`. The package
+exports `PostgresIndexedPredicatesOptions` for its configuration.
 
 Standalone and batched checks retain PostgreSQL migration evidence when
 an optional catalog is absent. Both reports identify the missing file.

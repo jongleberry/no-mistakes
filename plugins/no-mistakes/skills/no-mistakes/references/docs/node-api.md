@@ -1,5 +1,12 @@
 # Node/N-API Guide
 
+Use `await check({ root, files: ["src/a.ts"] })` for a partial check.
+The array must be nonempty. Read `partial` and `skippedRules` even on a
+clean report. Omit `files` for the full check. File selection is unavailable
+for baseline writes and batched reports. A `CheckOptions` value can be passed to
+`writeCheckBaseline`, which rejects `files` at runtime. Named files excluded by
+discovery cause the check to fail with the excluded paths.
+
 The `no-mistakes` npm package exposes async functions backed by the same Rust
 analysis as the CLI. Use it for repeated structured queries without subprocess overhead.
 
@@ -2009,3 +2016,10 @@ selection used the same whole-file tests as the policy-disabled plan. Key
 selection can only narrow that plan. Multiple potential ID levels or competing matches
 produce the same warning and keep the ordinary tests. See
 [JSON asset configuration](configuration/test-plan.md#json-assets).
+
+## PostgreSQL predicate indexes
+
+Use [`postgres-indexed-predicates`](../rules/postgres-indexed-predicates.md)
+with async `check()` or a `check` report in `analyzeProject()`. Import
+`PostgresIndexedPredicatesOptions` from the package root to type the required
+nonempty `tables` list and optional `schemaCatalogPath`.

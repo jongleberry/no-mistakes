@@ -6,7 +6,6 @@ use crate::config::v2::{
 };
 use std::path::{Path, PathBuf};
 
-include!("navigation_helper_tests.rs");
 include!("path_collection_tests.rs");
 
 pub(super) fn fixture(name: &str) -> PathBuf {

@@ -1,3 +1,4 @@
+require("./api-tests/declarations-indexed-predicates");
 require("./api-tests/declarations-enqueue-patterns");
 require("./api-tests/declarations-download-integrity");
 require("./api-tests/declarations-pnpm-release-age");
@@ -8,6 +9,7 @@ require("./api-tests/planning");
 require("./api-tests/exports");
 require("./api-tests/invocation-errors");
 require("./api-tests/declarations-core");
+require("./api-tests/declarations-rust");
 require("./api-tests/option-effects");
 require("./api-tests/declarations-finite-set");
 require("./api-tests/declarations-lockfile");
@@ -870,6 +872,7 @@ test("PostgreSQL executor options expose additive selection and final exclusions
     "postgres-grouping-not-aggregation-types.d.ts",
     "postgres-duplicate-keyed-lookups-types.d.ts",
     "postgres-idempotent-insert-types.d.ts",
+    "postgres-indexed-predicates-types.d.ts",
     "postgres-uuid-predicate-types.d.ts",
     "postgres-unbounded-identifier-types.d.ts",
   ]) {
@@ -1393,9 +1396,16 @@ test("check rule selectors and skippedRules report types are publicly exported",
     /export interface CheckOptions extends ProjectScopeOptions \{[\s\S]*?base\?: string;[\s\S]*?only\?: CheckRuleSelector\[\];[\s\S]*?skip\?: CheckRuleSelector\[\];/,
   );
   const report = readFileSync(join(packageRoot, "check-report-types.d.ts"), "utf8");
-  assert.match(report, /export type SkippedRuleReason = "matched-skip" \| "excluded-by-only";/);
+  assert.match(traversal, /export interface CheckOptions [^{]+\{[^}]*?files\?: string\[\];/);
+  assert.match(report, /export interface CheckReport \{[^}]*?partial\?: true;/);
+  const selection = readFileSync(join(packageRoot, "check-selection-types.d.ts"), "utf8");
+  assert.ok(report.includes('export * from "./check-selection-types";'));
   assert.match(
-    report,
+    selection,
+    /export type SkippedRuleReason =[\s\S]*?"matched-skip"[\s\S]*?"excluded-by-only"[\s\S]*?"requires-full-check"[\s\S]*?"outside-file-selection";/,
+  );
+  assert.match(
+    selection,
     /export interface SkippedRule \{[\s\S]*?rule: string;[\s\S]*?reason: SkippedRuleReason;[\s\S]*?selector: string;[\s\S]*?applicationIndex\?: number;/,
   );
   assert.match(report, /skippedRules\?: SkippedRule\[\];/);

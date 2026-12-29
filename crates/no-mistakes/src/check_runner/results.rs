@@ -1,8 +1,8 @@
-use crate::check_parallel::DomainResults;
-use no_mistakes::codebase::dotnet;
+use anyhow::Result;
+use no_mistakes::codebase::dotnet::msbuild_failures;
 use no_mistakes::codebase::rules::{allow_audit, RuleFinding, SuppressedFinding};
 use no_mistakes::config::v2::DisableDirectivePolicy;
-pub(crate) mod advisories;
+pub mod advisories;
 mod partial;
 pub use partial::retain_domain_checks;
 mod empty;
@@ -16,7 +16,7 @@ pub mod suppression;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod suppression_tests;
 mod warnings;
-pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> anyhow::Result<CheckResults> {
+pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> {
     let FinalizeInput {
         root,
         facts,
@@ -52,7 +52,7 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> anyhow::Result<CheckR
         mut filesystem_rules,
     } = completed;
     warnings::record_inferred_root_failures(root, sources, session);
-    if session.check_failures().is_empty() {
+    if config.partial_files.is_empty() && session.check_failures().is_empty() {
         rules.findings.extend(allow_audit::unused_exclusions(
             root, config, sources, session,
         )?);
@@ -124,7 +124,6 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> anyhow::Result<CheckR
     } else {
         advisories.extend(directive_audit.findings);
     }
-    // Preserve adapter identities until suppression, then keep public domain order.
     rules.findings.extend(filesystem_rules.findings);
     advisories::demote(
         config,
@@ -155,10 +154,11 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> anyhow::Result<CheckR
                 (sites, failures)
             });
     let (suppressed, origins) = accounting.into_public(include_suppressed);
-    for failure in dotnet::msbuild_failures(root, config, graph_plan, facts, sources) {
+    for failure in msbuild_failures(root, config, graph_plan, facts, sources) {
         session.record_check_failure(failure);
     }
     Ok(CheckResults {
+        partial: !config.partial_files.is_empty(),
         baseline_ratchet: None,
         baseline_sites,
         incomplete_unused_directive_paths: directive_audit.incomplete_unused_paths,

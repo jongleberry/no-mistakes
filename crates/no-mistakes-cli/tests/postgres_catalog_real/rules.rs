@@ -251,6 +251,23 @@ fn an_ordering_catalog_is_rejected_by_every_rule_that_needs_complete_facts() {
         std::fs::write(&path, serde_yaml::to_string(&single).unwrap()).unwrap();
         let (output, findings) = check(Path::new(project.path()), &path);
         let stderr = String::from_utf8_lossy(&output.stderr);
+        if *rule == "postgres-indexed-predicates" {
+            // An ordering catalog cannot establish the absence of a lookup index.
+            // The rule must still surface the selected query as unanalyzable.
+            assert_eq!(output.status.code(), Some(1), "{stderr}");
+            let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+            let rows = report["rules"].as_array().unwrap();
+            assert!(
+                rows.iter()
+                    .any(|row| row["file"] == "sql/queries.sql" && row["line"] == 5),
+                "{rows:?}"
+            );
+            assert!(
+                rows.iter().all(|row| row["target"] == "unanalyzable"),
+                "{rows:?}"
+            );
+            continue;
+        }
         if matches!(
             *rule,
             "postgres-conflict-ordering"

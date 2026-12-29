@@ -20,7 +20,7 @@ static IMPORT_EVENTS: LazyLock<Regex> = LazyLock::new(|| {
 });
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum SwiftImportEvent<'a> {
+pub enum SwiftImportEvent<'a> {
     Directive {
         directive: &'a str,
         tail: &'a str,
@@ -32,14 +32,14 @@ pub(crate) enum SwiftImportEvent<'a> {
     },
 }
 
-pub(crate) fn valid_swift_module_name(name: &str) -> bool {
+pub fn valid_swift_module_name(name: &str) -> bool {
     MODULE_NAME.is_match(name)
 }
 
 /// Scans `masked_source` (produced by `swift_declaration_mask`) in one pass,
 /// emitting conditional-compilation directives and imported module names with
 /// 1-based line numbers.
-pub(crate) fn visit_swift_import_events(
+pub fn visit_swift_import_events(
     masked_source: &str,
 ) -> impl Iterator<Item = SwiftImportEvent<'_>> + '_ {
     let mut previous_offset = 0;

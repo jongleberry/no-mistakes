@@ -3,7 +3,7 @@
 use super::Shared;
 use crate::codebase::postgres::{
     run_helper_program, CallArg, Callee, Callees, EmbeddedSqlFileFacts, EmbeddedSqlOptions,
-    HelperProgram, SiteArg, MAX_CALL_DEPTH,
+    HelperProgram, RecoveredSql, SiteArg, MAX_CALL_DEPTH,
 };
 use std::path::{Path, PathBuf};
 
@@ -46,10 +46,9 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Callees for Frame<'_, '_, '_, R> 
         let Some((origin, local)) = self.shared.find(&self.file, name, None) else {
             return Callee::Unresolved;
         };
-        let collapse = origin != self.file && args.iter().any(SiteArg::holds_choice);
         let resolved;
-        let args = if collapse || args.iter().any(SiteArg::holds_imported) {
-            resolved = self.resolve_imports(args, collapse);
+        let args = if args.iter().any(SiteArg::holds_imported) {
+            resolved = self.resolve_imports(args, false);
             &resolved
         } else {
             args
@@ -143,6 +142,10 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Callees for Frame<'_, '_, '_, R> 
 
     fn scalar_member_constant(&mut self, name: &str, member: &str) -> bool {
         self.constant_is_scalar(name, Some(member))
+    }
+
+    fn constant_fragment(&mut self, name: &str, member: Option<&str>) -> Option<RecoveredSql> {
+        self.exported_constant_fragment(name, member)
     }
 
     fn keeps_builders(&mut self, name: &str, args: &[CallArg]) -> bool {

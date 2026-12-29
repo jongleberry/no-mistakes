@@ -29,8 +29,12 @@ Two tests can each register a replacement before calling the same loader.
 When a module exports independent loaders, each import needs coverage
 only at calls that can reach it. Mocking A before calling `loadA` and B
 before calling `loadB` covers both. A computed lookup can still reach
-either loader. A mocked dynamic import skips the original initializer
-unless another path reaches it.
+either loader. The rule skips the original module and its own imports when
+every reachable load is a mocked `import()`, whether written in the test
+or in a loader in another module. For example, registering a mock for
+`./a` before calling `loadA()` covers the loader’s `import("./a")`.
+A static import, an earlier call to `loadA()`, or a load whose coverage
+cannot be established keeps the original module in the scan.
 
 A static setup import in a test or preload registers its top-level mocks
 before the importer runs. Earlier dependencies can still load real code.

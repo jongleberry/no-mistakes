@@ -261,3 +261,107 @@ fn coverage_patch_skips_unchanged_directives_in_glob_without_reading_unselected_
         ]
     );
 }
+
+#[test]
+fn repository_coverage_patch_config_scopes_src_tests_production_files() {
+    let repo_root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .canonicalize()
+        .unwrap();
+    let config = crate::config::v2::load_v2_config(
+        &repo_root,
+        Some(&repo_root.join(".github/coverage-patch.yml")),
+    )
+    .unwrap();
+    let rule = config
+        .rule_applications(crate::codebase::rules::coverage_patch::RULE_ID)
+        .into_iter()
+        .next()
+        .unwrap();
+    let filter =
+        crate::codebase::rules::path_filter::RulePathFilter::new(&repo_root, &config, rule)
+            .unwrap();
+
+    for included in [
+        "crates/no-mistakes/src/tests/mod.rs",
+        "crates/no-mistakes/src/tests/plan.rs",
+        "crates/no-mistakes/src/tests/impact.rs",
+        "crates/no-mistakes/src/tests/graph.rs",
+        "crates/no-mistakes/src/tests/plan/generate.rs",
+    ] {
+        assert!(
+            filter.is_match(&repo_root.join(included)),
+            "{included} must stay in coverage-patch scope"
+        );
+    }
+
+    for excluded in [
+        "crates/no-mistakes/src/tests/why_tests.rs",
+        "crates/no-mistakes/src/tests/args/tests.rs",
+        "crates/no-mistakes/src/tests/configured_plan/tests/changed_test_policy.rs",
+        "crates/no-mistakes/src/ci/tests/foo.rs",
+        "crates/no-mistakes/src/codebase/rules/coverage_patch/tests/foo.rs",
+        "crates/no-mistakes-napi/src/tests/check.rs",
+        "crates/no-mistakes/src/tests.rs",
+    ] {
+        assert!(
+            !filter.is_match(&repo_root.join(excluded)),
+            "{excluded} must stay outside coverage-patch scope"
+        );
+    }
+}
+
+#[test]
+fn repository_coverage_patch_config_scopes_js_package_sources() {
+    let repo_root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .canonicalize()
+        .unwrap();
+    let config = crate::config::v2::load_v2_config(
+        &repo_root,
+        Some(&repo_root.join(".github/coverage-patch.yml")),
+    )
+    .unwrap();
+    let rule = config
+        .rule_applications(crate::codebase::rules::coverage_patch::RULE_ID)
+        .into_iter()
+        .next()
+        .unwrap();
+    let filter =
+        crate::codebase::rules::path_filter::RulePathFilter::new(&repo_root, &config, rule)
+            .unwrap();
+
+    for included in [
+        "packages/no-mistakes/index.js",
+        "packages/no-mistakes/index.mjs",
+        "packages/no-mistakes/planning.js",
+        "packages/no-mistakes/diagnostics.js",
+        "packages/no-mistakes/scripts/stage-native.js",
+        "packages/eslint-plugin-no-mistakes/src/index.js",
+        "packages/no-mistakes/test-timeout-policy/plugin.mjs",
+        "packages/no-mistakes/sample.cjs",
+    ] {
+        assert!(
+            filter.is_match(&repo_root.join(included)),
+            "{included} must stay in coverage-patch scope"
+        );
+    }
+
+    for excluded in [
+        "packages/no-mistakes/scripts/api-tests/context.js",
+        "packages/eslint-plugin-no-mistakes/bench/source-proof.mjs",
+        "packages/no-mistakes/test-timeout-policy/plugin.test.mjs",
+        "packages/no-mistakes/scripts/api.test.js",
+        "packages/no-mistakes/scripts/api.test.cjs",
+        "packages/eslint-plugin-no-mistakes/test/helpers.mjs",
+        "packages/no-mistakes/fixtures/sample.js",
+        "packages/no-mistakes/scripts/check-policy-test-helpers.js",
+        "packages/no-mistakes/scripts/fixture-relative-path.js",
+        "packages/eslint-plugin-no-mistakes/vitest.config.js",
+    ] {
+        assert!(
+            !filter.is_match(&repo_root.join(excluded)),
+            "{excluded} must stay outside coverage-patch scope"
+        );
+    }
+}

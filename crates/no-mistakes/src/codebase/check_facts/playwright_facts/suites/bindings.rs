@@ -1,9 +1,7 @@
-use no_mistakes_playwright::playwright_urls::computed::{
-    factory_options, function_options, KeyStatus, SuiteOptions,
-};
+use no_mistakes_playwright::playwright_urls::computed::{KeyStatus, SuiteOptions};
 use no_mistakes_playwright::playwright_urls::overrides_project_page;
 mod keys;
-pub(in crate::codebase::check_facts) use keys::has_options;
+mod receivers;
 use keys::key_values;
 use oxc_ast::ast::{
     BindingPattern, Declaration, Expression, ObjectPropertyKind, Program, Statement,
@@ -60,18 +58,24 @@ pub(in super::super) fn bindings(
             Statement::ExportDefaultDeclaration(export) => {
                 match &export.declaration {
                     oxc_ast::ast::ExportDefaultDeclarationKind::FunctionDeclaration(f) => {
-                        let name = f.id.as_ref().map_or("default", |id| id.name.as_str());
-                        result.insert(
-                            name.to_owned(),
-                            Binding::Function(function_options(f, &keys)),
-                        );
+                        if f.id.is_none() || valid_function(f, scope) {
+                            let name = f.id.as_ref().map_or("default", |id| id.name.as_str());
+                            result.insert(
+                                name.to_owned(),
+                                receivers::function_binding(f, &keys, path),
+                            );
+                        }
                     }
                     expr => {
-                        if let Some(options) = expr
-                            .as_expression()
-                            .and_then(|value| factory_options(value, &keys))
+                        if let Some(
+                            value @ (Expression::ArrowFunctionExpression(_)
+                            | Expression::FunctionExpression(_)),
+                        ) = expr.as_expression().map(Expression::get_inner_expression)
                         {
-                            result.insert("default".to_owned(), Binding::Function(options));
+                            result.insert(
+                                "default".to_owned(),
+                                receivers::expression_binding(value, &keys, path),
+                            );
                         }
                     }
                 }
@@ -86,10 +90,12 @@ pub(in super::super) fn bindings(
         };
         if let Declaration::FunctionDeclaration(f) = decl {
             if let Some(id) = &f.id {
-                result.insert(
-                    id.name.to_string(),
-                    Binding::Function(function_options(f, &keys)),
-                );
+                if valid_function(f, scope) {
+                    result.insert(
+                        id.name.to_string(),
+                        receivers::function_binding(f, &keys, path),
+                    );
+                }
             }
         }
         let Declaration::VariableDeclaration(vars) = decl else {
@@ -111,6 +117,22 @@ pub(in super::super) fn bindings(
         writes::apply(program, &mut result, scope);
     }
     result
+}
+
+fn valid_function(
+    function: &oxc_ast::ast::Function<'_>,
+    scope: Option<&oxc_semantic::Scoping>,
+) -> bool {
+    if !receivers::is_receiver_factory(function) {
+        return true;
+    }
+    let Some((id, scope)) = function.id.as_ref().zip(scope) else {
+        return false;
+    };
+    let Some(symbol) = id.symbol_id.get() else {
+        return false;
+    };
+    !scope.symbol_is_mutated(symbol) && scope.symbol_redeclarations(symbol).is_empty()
 }
 
 fn binding(expr: &Expression<'_>, keys: &KeyStatus<'_>, path: &Path) -> Option<Binding> {
@@ -143,11 +165,14 @@ fn binding(expr: &Expression<'_>, keys: &KeyStatus<'_>, path: &Path) -> Option<B
             }))
         }
         Expression::CallExpression(call) => calls::binding(call, keys, path),
-        Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_) => Some(
-            Binding::Function(factory_options(expr, keys).unwrap_or(SuiteOptions::Unknown)),
-        ),
+        Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_) => {
+            Some(receivers::expression_binding(expr, keys, path))
+        }
         _ => None,
     }
 }
 
+pub(in crate::codebase::check_facts) fn has_options(program: &Program<'_>) -> bool {
+    keys::has_options(program) || receivers::has_factory_declaration(program)
+}
 mod calls;

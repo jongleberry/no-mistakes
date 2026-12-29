@@ -86,6 +86,17 @@ pub(in crate::test_flow::evaluate) fn bind<T: HelperValue>(
     Ok(bindings)
 }
 
+pub(in crate::test_flow::evaluate) fn rest_item<T: HelperValue>(
+    binding: Option<&T>,
+    index: usize,
+) -> Result<T, &'static str> {
+    binding
+        .and_then(HelperValue::as_sequence)
+        .and_then(|items| items.get(index))
+        .cloned()
+        .ok_or("could not resolve the rest argument at this index")
+}
+
 fn reject_opaque_destructure<T: HelperValue>(value: &T) -> Result<(), &'static str> {
     if value.carries() {
         Err("could not follow destructuring of a value holding a Playwright fixture")

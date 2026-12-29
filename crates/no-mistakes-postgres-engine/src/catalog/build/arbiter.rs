@@ -1,4 +1,6 @@
-use super::super::expressions::normalize_expression;
+use super::super::expressions::{
+    normalize_expression, normalize_parsed_expression, normalize_sql_display,
+};
 use super::super::names::normalize_identifier;
 use super::super::snapshot::SnapshotTable;
 use super::super::{ArbiterTable, CanonicalIndex, CanonicalOrderKey};
@@ -23,10 +25,16 @@ pub(super) fn arbiter_table(table: &SnapshotTable) -> ArbiterTable {
             immediate: index.immediate.unwrap_or(true),
             name: name.clone(),
             constraint_backed: index.constraint_backed,
-            predicate: index
-                .predicate
-                .as_ref()
-                .map(|value| normalize_expression(value)),
+            predicate: index.predicate.as_ref().map(|value| {
+                index.predicate_ast.as_deref().map_or_else(
+                    || {
+                        normalize_sql_display(
+                            &no_mistakes_postgres_sql::separate_trailing_sign_operators(value),
+                        )
+                    },
+                    |expr| normalize_parsed_expression(expr.clone()),
+                )
+            }),
             keys: index
                 .keys
                 .iter()

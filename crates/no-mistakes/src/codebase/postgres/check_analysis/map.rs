@@ -36,8 +36,30 @@ impl CheckFactMap {
         &self.postgres_map().prepared
     }
 
-    pub(crate) fn migration_histories(&self) -> &HistoryCache {
+    #[doc(hidden)]
+    pub fn migration_histories(&self) -> &HistoryCache {
         &self.postgres_map().migration_histories
+    }
+
+    #[cfg(feature = "test-support")]
+    #[doc(hidden)]
+    pub fn insert_postgres_schema_file(
+        &mut self,
+        path: std::path::PathBuf,
+        schema: Arc<crate::codebase::postgres::SqlSchemaFileFacts>,
+    ) {
+        let needs_owned = self
+            .postgres_payload
+            .as_ref()
+            .is_none_or(|facts| Arc::strong_count(facts) != 1);
+        if needs_owned {
+            self.postgres_payload = Some(Arc::new(self.postgres_map().clone()));
+        }
+        let map: &mut PostgresMapFacts = Arc::get_mut(self.postgres_payload.as_mut().unwrap())
+            .unwrap()
+            .downcast_mut()
+            .expect("Postgres request fact payload");
+        map.prepared.schema.insert(path, Ok(schema));
     }
 
     fn postgres_map(&self) -> &PostgresMapFacts {

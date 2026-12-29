@@ -97,8 +97,13 @@ pub(super) fn record_native_ratchet_scopes(
     for id in ids {
         for rule in config.rule_applications(id) {
             if id == "postgres-redundant-index" {
-                let options: crate::codebase::rules::postgres_redundant_index::Options =
-                    rule.try_rule_options()?;
+                #[derive(Default, serde::Deserialize)]
+                #[serde(default, rename_all = "camelCase")]
+                struct RedundantIndexSqlOptions {
+                    use_schema_catalog: bool,
+                    advise_narrower_partial_twins: bool,
+                }
+                let options: RedundantIndexSqlOptions = rule.try_rule_options()?;
                 if options.use_schema_catalog && !options.advise_narrower_partial_twins {
                     continue;
                 }

@@ -1,7 +1,8 @@
 use crate::codebase::check_facts::CheckFactMap;
 
 impl CheckFactMap {
-    pub(crate) fn report_deferred_type(
+    #[doc(hidden)]
+    pub fn report_deferred_type(
         &self,
         rule: &str,
         catalog: &crate::codebase::postgres::SchemaCatalog,
@@ -39,7 +40,8 @@ impl CheckFactMap {
         Ok(())
     }
 
-    pub(crate) fn postgres_schema_catalog(
+    #[doc(hidden)]
+    pub fn postgres_schema_catalog(
         &self,
         path: &str,
     ) -> anyhow::Result<&crate::codebase::postgres::SchemaCatalog> {
@@ -74,19 +76,22 @@ impl CheckFactMap {
         !self.postgres_map().catalog_projection_paths.is_empty()
     }
 
-    pub(crate) fn catalog_projection_path(&self, alias: &str) -> Option<Option<&str>> {
+    #[doc(hidden)]
+    pub fn catalog_projection_path(&self, alias: &str) -> Option<Option<&str>> {
         self.postgres_map()
             .catalog_projection_paths
             .get(alias)
             .map(Option::as_deref)
     }
 
-    pub(crate) fn catalog_report_path<'a>(&'a self, alias: &'a str) -> &'a str {
+    #[doc(hidden)]
+    pub fn catalog_report_path<'a>(&'a self, alias: &'a str) -> &'a str {
         self.catalog_projection_path(alias)
             .map_or(alias, |origin| origin.unwrap_or("<postgres-schema>"))
     }
 
-    pub(crate) fn catalog_matches_path(
+    #[doc(hidden)]
+    pub fn catalog_matches_path(
         &self,
         alias: &str,
         matches: impl FnOnce(&std::path::Path) -> bool,
@@ -96,7 +101,8 @@ impl CheckFactMap {
             .is_none_or(|path| matches(std::path::Path::new(path)))
     }
 
-    pub(crate) fn with_catalog_projections(
+    #[doc(hidden)]
+    pub fn with_catalog_projections(
         &self,
         partial_catalogs: &std::collections::BTreeSet<String>,
         projection_paths: &std::collections::BTreeMap<String, Option<String>>,

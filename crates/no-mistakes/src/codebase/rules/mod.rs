@@ -3,7 +3,8 @@ pub mod allow_audit;
 mod byte_prefilter;
 #[doc(hidden)]
 pub mod call_policy;
-pub(in crate::codebase) mod catalog_rule;
+#[doc(hidden)]
+pub mod catalog_rule;
 #[doc(hidden)]
 pub mod config_diagnostic;
 #[doc(hidden)]
@@ -38,7 +39,8 @@ pub mod path_filter;
 mod playwright_project_catalog;
 #[doc(hidden)]
 pub mod postgres_hooks;
-mod prepared_facts;
+#[doc(hidden)]
+pub mod prepared_facts;
 mod prepared_postgres_scan;
 mod reexports;
 mod rule_context;
@@ -56,13 +58,13 @@ pub(crate) use run::graph_rule_findings_with_session;
 mod runner_project_catalog;
 #[doc(hidden)]
 pub mod selected_files;
-mod simple_schema_rule;
 #[doc(hidden)]
 pub mod sort_findings;
 #[doc(hidden)]
 pub mod source_access;
 mod sql_glob_rules;
-mod standalone_migration;
+#[doc(hidden)]
+pub mod standalone_migration;
 #[doc(hidden)]
 pub mod suppression;
 #[doc(hidden)]

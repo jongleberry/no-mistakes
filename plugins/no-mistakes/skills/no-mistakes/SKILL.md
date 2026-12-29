@@ -80,8 +80,10 @@ context, option propagation, and safe command execution.
   valid ancestor config is used. Other analyses keep their command-specific
   resolver scope. Pass a package tsconfig only to force one resolver for
   debugging or a deliberately scoped request.
-- On `not a file: <path>` or an `unknown-changed-file` warning, correct the path;
-  see [paths that do not exist](references/docs/cli/README.md#paths-that-do-not-exist).
+- On `not a file: <path>` or an `unknown-changed-file` warning, check the spelling.
+  For a committed rename, pass the new path to `tests plan --changed-file` or
+  supply the rename with `--base <revision-before-rename>` or `--diff <file>`.
+  Treat an empty plan with this warning as incomplete. See [paths that do not exist](references/docs/cli/README.md#paths-that-do-not-exist).
 - Static literals produce the strongest results. `no-mistakes resolve-check` reports computed
   `import()` / `require()` specifiers as unresolved; graph traversal still skips
   them. Route paths, selectors, queue names, fetch URLs, and process commands

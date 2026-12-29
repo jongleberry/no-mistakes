@@ -35,6 +35,7 @@ pub(crate) fn collect_file_facts_from_program(
     owned_source: Option<Arc<str>>,
 ) -> CheckFileFacts {
     file_program_with_discovery(
+        None,
         &CheckFactVariant {
             root,
             plan,

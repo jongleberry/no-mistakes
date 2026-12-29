@@ -39,6 +39,14 @@ configured names no scanned file imports; it appears in `check()` results like a
 other finding. See the
 [executor migration notes](../migrations/explicit-postgres-executors.md).
 
+Moving a fixed query into a sibling `.sql` file can preserve the connection
+between the statement and its executor. The CLI and Node `check()` can recover
+the text when the same module loads it into a top-level `const` using
+`readFileSync(new URL('./orders.sql', import.meta.url), 'utf8')` and passes
+that constant to a configured executor. A computed filename leaves the
+statement unknown. The source-only `extractExecutedPostgresSql()` API
+does not read files from disk.
+
 Low-effort `check()` and `analyzeProject()` checks can replay configured factory
 initializers before local SQL-builder appends, including bind-only VALUES-list
 loops. Factory argument effects remain checked; opaque arguments and escaping

@@ -5,8 +5,6 @@ const addonPath = process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH || resolveNativeP
 const native = require(addonPath);
 const planning = require("./planning");
 const { callJson, collectDiagnostics } = require("./diagnostics");
-const { writePlanningImpactArtifacts: writeArtifacts } = require("./planning-impact-artifacts");
-const { createPlanningArtifactLock } = require("./planning-impact-artifacts-lock");
 const { createWorkflowTopologyIndex } = require("./workflow-topology-index");
 const path = require("node:path");
 
@@ -84,7 +82,7 @@ const CAMELIZE_REPORTS = new Set([
   "testsTargets",
   "testsGraph",
 ]);
-const acquirePlanningArtifactLock = createPlanningArtifactLock(native);
+const writePlanningImpactArtifacts = planning.createArtifactWriter(analyzeProject, native);
 
 async function analyzeProject(options = {}) {
   const request = { ...options };
@@ -105,20 +103,6 @@ async function analyzeProject(options = {}) {
   } finally {
     await Promise.all(generatedDirs.map((dir) => planning.removeGeneratedDir(dir)));
   }
-}
-
-async function writePlanningImpactArtifacts(options) {
-  return writeArtifacts(
-    options,
-    analyzeProject,
-    async (from, to) => {
-      if (await native.renameNoReplace(from, to)) return true;
-      const error = new Error("output directory path changed during planning artifact generation");
-      error.code = "EEXIST";
-      throw error;
-    },
-    acquirePlanningArtifactLock,
-  );
 }
 
 async function ciTopology(options = {}) {

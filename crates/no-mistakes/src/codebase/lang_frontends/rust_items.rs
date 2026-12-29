@@ -37,7 +37,7 @@ pub(crate) struct Usage {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Form {
-    GenericMember,
+    Qualified(Option<String>),
     Path(Option<String>),
     Method(Option<String>),
     Implementation(String),

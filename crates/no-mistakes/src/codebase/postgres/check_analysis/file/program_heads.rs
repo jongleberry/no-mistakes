@@ -54,6 +54,7 @@ pub(super) fn call_spans(
     plan: &CheckFactPlan,
     embedded: &[(EmbeddedSqlOptions, EmbeddedSqlFileFacts)],
     forwarded_sql_slots: crate::fx::FxHashMap<(u32, u32), usize>,
+    file_queries: Vec<((u32, u32), std::sync::Arc<str>)>,
 ) -> crate::codebase::postgres::query_annotation::heads::HeadCallSpans {
     let confirmed = embedded
         .iter()
@@ -75,6 +76,7 @@ pub(super) fn call_spans(
     crate::codebase::postgres::query_annotation::heads::HeadCallSpans {
         confirmed,
         pending,
+        file_queries,
         forwarded_sql_slots,
     }
 }

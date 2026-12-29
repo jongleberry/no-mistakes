@@ -5,7 +5,14 @@ fn plan(changed: &[&str], format: &str) -> String {
 }
 
 fn plan_in(root: &std::path::Path, changed: &[&str], format: &str) -> String {
-    let mut args = vec!["tests", "plan", "go", "--root", root.to_str().unwrap()];
+    let mut args = vec![
+        "tests",
+        "plan",
+        "go",
+        "--full-suite-threshold=off",
+        "--root",
+        root.to_str().unwrap(),
+    ];
     for file in changed {
         args.extend(["--changed-file", file]);
     }
@@ -89,6 +96,7 @@ fn go_full_suite_fallback_asks_only_the_module_of_the_changed_file() {
             "tests",
             "plan",
             "go",
+            "--full-suite-threshold=off",
             "--root",
             root.to_str().unwrap(),
             "--changed-file",
@@ -290,6 +298,7 @@ fn go_embed_and_directory_read_follow_deleted_inputs() {
             "tests",
             "plan",
             "go",
+            "--full-suite-threshold=off",
             "--root",
             root.to_str().unwrap(),
             "--diff",

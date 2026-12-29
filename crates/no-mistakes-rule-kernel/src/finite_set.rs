@@ -25,6 +25,7 @@ pub struct SetSpec {
     pub target: String,
     pub property: String,
     pub ignore_null: bool,
+    pub ignore_undefined: bool,
     pub variant: Option<Variant>,
     pub pattern: String,
     pub key: String,

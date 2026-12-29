@@ -1,0 +1,366 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "checks": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "calls.ts",
+          "line": 14,
+          "message": "calls.ts:14: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "direct(\"SELECT id FROM lamps WHERE id IN (1, 2) FOR UPDATE\");",
+          "target": "for-update"
+        },
+        {
+          "file": "calls.ts",
+          "line": 15,
+          "message": "calls.ts:15: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "named(\"SELECT id FROM lamps WHERE id IN (1, 2) FOR UPDATE\");",
+          "target": "for-update"
+        },
+        {
+          "file": "calls.ts",
+          "line": 16,
+          "message": "calls.ts:16: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "chain(\"SELECT id FROM lamps WHERE id IN (1, 2) FOR UPDATE\");",
+          "target": "for-update"
+        },
+        {
+          "file": "calls.ts",
+          "line": 17,
+          "message": "calls.ts:17: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "alias(\"SELECT id FROM lamps WHERE id IN (1, 2) FOR UPDATE\");",
+          "target": "for-update"
+        },
+        {
+          "file": "calls.ts",
+          "line": 18,
+          "message": "calls.ts:18: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "split(\"SELECT id FROM lamps WHERE id IN (1, 2) FOR UPDATE\");",
+          "target": "for-update"
+        },
+        {
+          "file": "calls.ts",
+          "line": 19,
+          "message": "calls.ts:19: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "unique(\"SELECT id FROM lamps WHERE id IN (1, 2) FOR UPDATE\");",
+          "target": "for-update"
+        },
+        {
+          "file": "calls.ts",
+          "line": 20,
+          "message": "calls.ts:20: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "uncertain(\"SELECT id FROM lamps WHERE id IN (1, 2) FOR UPDATE\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "calls.ts",
+          "line": 24,
+          "message": "calls.ts:24: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "fetchRows(\"SELECT id FROM lamps WHERE id IN (1, 2) FOR UPDATE\");",
+          "target": "for-update"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "calls.ts",
+          "line": 14,
+          "message": "calls.ts:14: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "direct(\"SELECT id FROM lamps WHERE id IN (1, 2) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "calls.ts",
+          "line": 14,
+          "message": "new PostgreSQL lock site (for-update, 5b0f5efd8e20056cd6cf4bb3699a62f9#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "direct(\"SELECT id FROM lamps WHERE id IN (1, 2) FOR UPDATE\");",
+          "target": "for-update"
+        },
+        {
+          "file": "calls.ts",
+          "line": 15,
+          "message": "calls.ts:15: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "named(\"SELECT id FROM lamps WHERE id IN (1, 2) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "calls.ts",
+          "line": 15,
+          "message": "new PostgreSQL lock site (for-update, 5b0f5efd8e20056cd6cf4bb3699a62f9#2). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "named(\"SELECT id FROM lamps WHERE id IN (1, 2) FOR UPDATE\");",
+          "target": "for-update"
+        },
+        {
+          "file": "calls.ts",
+          "line": 16,
+          "message": "calls.ts:16: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "chain(\"SELECT id FROM lamps WHERE id IN (1, 2) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "calls.ts",
+          "line": 16,
+          "message": "new PostgreSQL lock site (for-update, 5b0f5efd8e20056cd6cf4bb3699a62f9#3). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "chain(\"SELECT id FROM lamps WHERE id IN (1, 2) FOR UPDATE\");",
+          "target": "for-update"
+        },
+        {
+          "file": "calls.ts",
+          "line": 17,
+          "message": "calls.ts:17: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "alias(\"SELECT id FROM lamps WHERE id IN (1, 2) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "calls.ts",
+          "line": 17,
+          "message": "new PostgreSQL lock site (for-update, 5b0f5efd8e20056cd6cf4bb3699a62f9#4). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "alias(\"SELECT id FROM lamps WHERE id IN (1, 2) FOR UPDATE\");",
+          "target": "for-update"
+        },
+        {
+          "file": "calls.ts",
+          "line": 18,
+          "message": "calls.ts:18: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "split(\"SELECT id FROM lamps WHERE id IN (1, 2) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "calls.ts",
+          "line": 18,
+          "message": "new PostgreSQL lock site (for-update, 5b0f5efd8e20056cd6cf4bb3699a62f9#5). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "split(\"SELECT id FROM lamps WHERE id IN (1, 2) FOR UPDATE\");",
+          "target": "for-update"
+        },
+        {
+          "file": "calls.ts",
+          "line": 19,
+          "message": "calls.ts:19: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "unique(\"SELECT id FROM lamps WHERE id IN (1, 2) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "calls.ts",
+          "line": 19,
+          "message": "new PostgreSQL lock site (for-update, 5b0f5efd8e20056cd6cf4bb3699a62f9#6). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "unique(\"SELECT id FROM lamps WHERE id IN (1, 2) FOR UPDATE\");",
+          "target": "for-update"
+        },
+        {
+          "file": "calls.ts",
+          "line": 20,
+          "message": "calls.ts:20: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, add a `deadlock-safe` comment, or set unanalyzableSql: ignore",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "uncertain(\"SELECT id FROM lamps WHERE id IN (1, 2) FOR UPDATE\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "calls.ts",
+          "line": 20,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "uncertain(\"SELECT id FROM lamps WHERE id IN (1, 2) FOR UPDATE\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "calls.ts",
+          "line": 24,
+          "message": "calls.ts:24: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "fetchRows(\"SELECT id FROM lamps WHERE id IN (1, 2) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "calls.ts",
+          "line": 24,
+          "message": "new PostgreSQL lock site (for-update, 5b0f5efd8e20056cd6cf4bb3699a62f9#7). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "fetchRows(\"SELECT id FROM lamps WHERE id IN (1, 2) FOR UPDATE\");",
+          "target": "for-update"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-inventory",
+            "postgres-lock-ordering",
+            "postgres-lock-reason"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "low": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "page.ts",
+          "line": 4,
+          "message": "page.ts:4: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "fetchRows(\"SELECT id FROM lamps OFFSET 10\");",
+          "target": "offset"
+        },
+        {
+          "file": "page.ts",
+          "line": 4,
+          "message": "page.ts:4: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "fetchRows(\"SELECT id FROM lamps OFFSET 10\");",
+          "target": "annotation"
+        },
+        {
+          "file": "page.ts",
+          "line": 5,
+          "message": "page.ts:5: SQL is unanalyzable at effort low, so an OFFSET cannot be ruled out; pass valid SQL as a literal string or interpolation-free template directly to the imported executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(\"SELECT id FROM lamps OFFSET 10\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.ts",
+          "line": 5,
+          "message": "page.ts:5: query annotation is unanalyzable at effort low; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "query(\"SELECT id FROM lamps OFFSET 10\");",
+          "target": "annotation"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset",
+            "postgres-require-query-annotation"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "max": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "page.ts",
+          "line": 4,
+          "message": "page.ts:4: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "fetchRows(\"SELECT id FROM lamps OFFSET 10\");",
+          "target": "offset"
+        },
+        {
+          "file": "page.ts",
+          "line": 4,
+          "message": "page.ts:4: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "fetchRows(\"SELECT id FROM lamps OFFSET 10\");",
+          "target": "annotation"
+        },
+        {
+          "file": "page.ts",
+          "line": 5,
+          "message": "page.ts:5: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(\"SELECT id FROM lamps OFFSET 10\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.ts",
+          "line": 5,
+          "message": "page.ts:5: query annotation cannot be verified because the leading SQL is unanalyzable; make the prefix static or add a leading /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "query(\"SELECT id FROM lamps OFFSET 10\");",
+          "target": "annotation"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset",
+            "postgres-require-query-annotation"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "offset": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "page.ts",
+          "line": 4,
+          "message": "page.ts:4: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "fetchRows(\"SELECT id FROM lamps OFFSET 10\");",
+          "target": "offset"
+        },
+        {
+          "file": "page.ts",
+          "line": 5,
+          "message": "page.ts:5: SQL is unanalyzable at effort low, so an OFFSET cannot be ruled out; pass valid SQL as a literal string or interpolation-free template directly to the imported executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(\"SELECT id FROM lamps OFFSET 10\");",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

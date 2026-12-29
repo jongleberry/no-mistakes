@@ -8,7 +8,7 @@ fn run_plan(case: &str, config: Option<&str>, changed: &str) -> serde_json::Valu
         .join(case);
     let mut command = Command::new(env!("CARGO_BIN_EXE_no-mistakes"));
     command
-        .args(["tests", "plan", "jest", "--json", "--changed-file", changed])
+        .args(["tests", "plan", "jest", "--full-suite-threshold=off", "--json", "--changed-file", changed])
         .arg("--root")
         .arg(&root);
     if let Some(config) = config {

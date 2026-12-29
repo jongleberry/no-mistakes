@@ -453,13 +453,11 @@ fn configured_vitest_and_playwright_plans_keep_resource_impact_scoped_to_the_run
     ] {
         let mut args = resource_plan_args(&root, root.join(changed));
         args.framework = Some(framework);
-        let plan = generate_plan(&args).unwrap();
+        let plan = detailed_plan(&args).unwrap();
+        assert_eq!(plan.selected_tests.len(), 1, "{framework:?}");
         assert_eq!(
-            plan.selected_tests
-                .iter()
-                .map(|test| test.test_file.as_str())
-                .collect::<Vec<_>>(),
-            [expected_test],
+            plan.selected_tests[0].test_file,
+            expected_test,
             "{framework:?} should apply its own discovered-test filter"
         );
         assert_eq!(plan.selected_tests[0].reasons[0].via[0], "resource");

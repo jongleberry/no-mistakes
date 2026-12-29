@@ -30,10 +30,7 @@ pub(crate) fn collect_playwright_facts(
     let static_templates =
         crate::playwright::playwright_urls::static_templates_from_semantic(semantic);
     let common = Arc::new(CommonOccurrences {
-        text_locators:
-            crate::playwright::selectors::extract_playwright_text_locator_occurrences_from_program(
-                program, source,
-            ),
+        text_locators: crate::playwright::selectors::text_locators_with_semantic(program, semantic),
     });
     let mut uses = Vec::new();
     let mut pending = BTreeMap::new();

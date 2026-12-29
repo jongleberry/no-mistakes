@@ -86,8 +86,8 @@ fn symfony_unreadable_registration_respects_resource_exclusions() {
             let file = format!("registrations/config/{stem}.yml");
             let output = run(&[
                 "tests",
-                "plan",
-                "php",
+                "plan", "php",
+                "--full-suite-threshold=off",
                 "--root",
                 copy.path().to_str().unwrap(),
                 "--environment",
@@ -185,8 +185,8 @@ fn symfony_parent_gaps_keep_known_tests_and_report_every_supplier() {
             } else {
                 let args = [
                     "tests",
-                    "plan",
-                    "php",
+                    "plan", "php",
+                    "--full-suite-threshold=off",
                     "--changed-file",
                     file,
                     "--format",

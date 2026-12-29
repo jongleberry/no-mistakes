@@ -5,7 +5,7 @@ fn direct_helpers(runner: &str, helpers: &[(&str, &str)]) -> serde_json::Value {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/implicit-support");
     let mut args = vec![
         "tests",
-        "plan",
+        "plan", "--full-suite-threshold=off",
         runner,
         "--root",
         root.to_str().unwrap(),
@@ -79,7 +79,7 @@ fn member_plan(fixture: &str, runner: Option<&str>, files: &[&str]) -> serde_jso
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/test-plan")
         .join(fixture);
-    let mut args = vec!["tests", "plan"];
+    let mut args = vec!["tests", "plan", "--full-suite-threshold=off"];
     args.extend(runner);
     args.extend(["--root", root.to_str().unwrap(), "--format", "json"]);
     for file in files {

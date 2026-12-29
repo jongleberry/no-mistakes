@@ -73,6 +73,14 @@ async function buildRequest(root, changedFiles, broad) {
 }
 
 function completeResult(result, requestedReports) {
+  const plan = result.reports.find((report) => report.id === "plan")?.result;
+  if (
+    plan?.fallbackTriggered &&
+    !plan.selectedTests?.length &&
+    plan.fallbackReason?.startsWith("Run the full suite. Selected ")
+  ) {
+    throw new Error(`${plan.fallbackReason} Planning artifacts require fullSuiteThreshold: "off".`);
+  }
   const requested = new Set(requestedReports.map((report) => report.id));
   const traversal = { roots: [], files: [], diagnostics: [], tsconfig_provenance: [] };
   const omitted = [

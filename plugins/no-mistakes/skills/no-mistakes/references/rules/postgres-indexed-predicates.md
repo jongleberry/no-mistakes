@@ -2,6 +2,17 @@
 
 ## Options and defaults
 
+To keep the default executors (`query`, `read`, `write`) and add a pool,
+use `extraExecutorNames: [readPool]`. To replace the defaults, use
+`executorNames` instead. Choose only one. `excludeExecutorNames: [query]`
+removes a name from the resulting selection. By default there are no
+additions or exclusions.
+
+For clients created by an imported factory, set `executorFactoryNames: [connect]`
+to check calls such as `const client = connect()` followed by `client.query(...)`.
+Set `executorTypeNames: [Client]` to check `tx.query(...)` on a parameter
+declared as `tx: Client` with an imported type. Both lists default to empty.
+
 Enable this rule for large tables where a full scan is a problem.
 
 ```yaml

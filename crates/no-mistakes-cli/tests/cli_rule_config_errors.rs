@@ -33,6 +33,32 @@ fn assert_rejected(config: &str, extra: &[&str], line: usize, detail: &str) {
 }
 
 #[test]
+fn missing_kind_names_the_supplied_keys_at_the_failing_mapping() {
+    for (config, line, rule, path, sibling) in [
+        ("scope-kind.yml", 5, "crap", "scope", "paths"),
+        (
+            "select-kind.yml",
+            7,
+            "postgres-catalog-counts",
+            "shapes[0].select",
+            "shape",
+        ),
+        (
+            "proof-kind.yml",
+            8,
+            "postgres-bounded-statements",
+            "columnBounds.tasks.owner_id.proof",
+            "name",
+        ),
+    ] {
+        let detail = format!(
+            "invalid options for rule `{rule}` at options.{path}: missing field `kind`. Supplied keys: [\"knid\", \"{sibling}\"]"
+        );
+        assert_rejected(config, &[], line, &detail);
+    }
+}
+
+#[test]
 fn unknown_nested_keys_stop_the_run() {
     for (config, line, detail) in [
         (

@@ -66,6 +66,9 @@ impl Paths {
         paths
     }
 
+    // An ancestor manifest can disprove uniqueness, but must never turn a
+    // suffix-only match into credited coverage. Only inspect ancestors whose
+    // intervening directory names agree with the import path.
     fn add_outer_collisions(&mut self, root: &Path, sources: &SourceStore) {
         if self.unresolved.is_empty() {
             return;
@@ -98,6 +101,7 @@ impl Paths {
             unusable.extend(locals.iter().cloned());
             return None;
         }
+        // Without a known match, suffixes flag unusable coverage as before.
         for (offset, _) in file.match_indices('/') {
             if let Some(local) = self.unresolved.get(&file[offset + 1..]) {
                 unusable.insert(local.clone());
@@ -107,6 +111,7 @@ impl Paths {
     }
 }
 
+// Leave at least one component for the module declaration.
 fn module_boundary<'a>(root: &'a Path, mut package: &str) -> Option<&'a Path> {
     let mut boundary = root;
     while let Some((rest, name)) = package.rsplit_once('/') {
@@ -119,6 +124,7 @@ fn module_boundary<'a>(root: &'a Path, mut package: &str) -> Option<&'a Path> {
     (boundary != root).then_some(boundary)
 }
 
+/// Invalid UTF-8 is tolerated (the parser reports it); any other read failure is `None`.
 fn read_lcov(
     root: &Path,
     file: &str,

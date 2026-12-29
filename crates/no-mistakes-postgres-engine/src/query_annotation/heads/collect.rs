@@ -30,6 +30,7 @@ pub fn collect_prepared(
             &executor_calls.forwarded_sql_slots,
         )
     });
+    syntax.file_queries(executor_calls.file_queries);
     syntax.helper_arguments.retain(|call, _| {
         executor_calls.confirmed.contains(call) || executor_calls.pending.contains(call)
     });

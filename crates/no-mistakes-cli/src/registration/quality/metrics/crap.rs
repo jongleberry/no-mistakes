@@ -105,6 +105,8 @@ pub(crate) fn run_application(
     limits.config = config_entries(root, config, sources, rule);
     limits.baseline_rows = super::baseline_rows(root, limits.baseline_file.as_deref(), sources);
     let filter = RulePathFilter::new(root, config, rule)?;
+    // A module outside the rule's scope can claim the same profile key.
+    // Resolve against the inventory, then score only the selected inputs.
     let mut coverage = go_profile::load(root, files, sources, &options.lcov_files);
     let mut paths = eligible_paths(files, &filter);
     let selection = Selection::prepare(root, &options.scope, &paths, session)?;
@@ -140,6 +142,7 @@ pub(crate) fn run_application(
         |file| file_disabled(root, file, RULE_ID, sources),
     );
     output.findings.extend(loaded.problem);
+    // The other scopes speak only for the files or lines they select.
     if matches!(options.scope, CrapScope::Project) {
         if let Some(deleted) = DeletedRows::new(root, config, rule, sources, session) {
             output.findings.extend(deleted.findings(

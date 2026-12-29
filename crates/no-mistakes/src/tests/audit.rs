@@ -19,6 +19,7 @@ pub fn audit_test_selection(
     plan: &TestAuditPlanArtifact,
     observations: &TestAuditObservationsArtifact,
 ) -> Result<TestAuditReport> {
+    plan.plan.require_test_details()?;
     validate::artifacts(plan, observations)?;
     let selected: BTreeMap<_, _> = plan
         .plan

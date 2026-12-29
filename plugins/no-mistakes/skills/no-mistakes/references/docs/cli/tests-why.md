@@ -4,6 +4,7 @@ Explain the dependency path from a changed file to a selected or skipped test.
 
 ```sh
 no-mistakes tests why tests/probe.rs --framework cargo --changed src/lib.rs --format json
+no-mistakes tests plan vitest --changed-file src/api.mts --full-suite-threshold off --format json > plan.json
 no-mistakes tests why tests/users.test.mts --plan plan.json
 no-mistakes tests why tests/users.test.mts --changed src/api.mts --format json
 ```

@@ -1,5 +1,5 @@
 use super::super::tests::vitest_setup_args;
-use crate::tests::{plan::generate_plan, plan_output, PlanFormat, TestPlanGroupResult};
+use crate::tests::{plan::detailed_plan, plan_output, PlanFormat, TestPlanGroupResult};
 use crate::tests::{TestFramework, TestPlan};
 use std::path::PathBuf;
 
@@ -11,7 +11,7 @@ fn plan(environment: &str) -> TestPlan {
     let mut args = vitest_setup_args(root.clone(), vec![root.join("src/Clock.cs")]);
     args.framework = Some(TestFramework::Dotnet);
     args.environment = environment.to_owned();
-    generate_plan(&args).unwrap()
+    detailed_plan(&args).unwrap()
 }
 
 #[test]

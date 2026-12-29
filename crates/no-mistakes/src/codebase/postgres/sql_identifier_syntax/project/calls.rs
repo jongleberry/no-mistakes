@@ -6,6 +6,7 @@ use crate::codebase::ts_source::module_facts::{ModuleBinding, TypeScriptModuleFa
 
 type Owners<'a> = FxHashMap<Span, &'a ModuleBinding>;
 mod member;
+pub(super) mod named;
 mod receiver;
 pub(super) fn project(
     profile: &EmbeddedSqlOptions,

@@ -24,7 +24,13 @@ pub(super) fn parse(path: &Path, source: &str) -> Result<Vec<Layer>> {
                 let Value::Object(value) = literal(expression, 0)? else {
                     bail!("expected config object");
                 };
-                allowed_keys(&value, &["name", "files", "rules"])?;
+                allowed_keys(&value, &["name", "files", "rules", "languageOptions"])?;
+                if let Some(language) = value.get("languageOptions") {
+                    allowed_keys(
+                        language.as_object().context("expected language options")?,
+                        &["globals"],
+                    )?;
+                }
                 layer(&value, true)
             })
             .collect()

@@ -23,6 +23,11 @@ unanalyzed entry. Keep its baseline entry with `baselineUnanalyzed` enabled.
 A tag that binds a string as a parameter does not insert it as SQL. Use
 `.append()` for SQL text when building a statement with that tag.
 
+For TypeScript and JavaScript, `importSpecifier` follows named executor
+re-exports by default, including renames and chains. Use the original export
+name in `executorNames`. If `export *` leaves the configured origin ambiguous,
+the call is unanalyzable. Re-export the name explicitly to disambiguate.
+
 ## Setup
 
 Enable `postgres-lock-inventory` only for explicitly selected executors, helper
@@ -427,6 +432,12 @@ values, as in `log(id)`. A statement that is written beside the query itself
 leaves the query unresolved.
 
 ## Options and defaults
+
+To keep the default executors (`query`, `read`, `write`) and add a pool,
+use `extraExecutorNames: [readPool]`. To replace the defaults, use
+`executorNames` instead. Choose only one. `excludeExecutorNames: [query]`
+removes a name from the resulting selection. By default there are no
+additions or exclusions.
 
 `baselineFile` selects the JSON Lines baseline and defaults to
 `.no-mistakes/postgres-locks.json`; `baseline` is its alias. Automatic

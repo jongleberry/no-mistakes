@@ -250,7 +250,7 @@ fn mixed_effort_reuses_one_scoped_collection_per_profile() {
             collect_tests: false,
         };
         let file = with_observer(Some(Arc::clone(&observer)), || {
-            file_program_with_discovery(&variant, &path, &source, program, None)
+            file_program_with_discovery(None, &variant, &path, &source, program, None)
         });
         assert_eq!(file.postgres().embedded_sql[0].1.calls.len(), 3);
         let calls = &file.postgres().sql_identifier_syntax.profiles[0].1;
@@ -310,7 +310,7 @@ fn low_scoped_preflight_skips_files_without_types_or_delayed_bindings() {
                 collect_tests: false,
             };
             let file = with_observer(Some(Arc::clone(&observer)), || {
-                file_program_with_discovery(&variant, &path, &source, program, None)
+                file_program_with_discovery(None, &variant, &path, &source, program, None)
             });
             assert_eq!(
                 file.postgres().sql_identifier_syntax.profiles[0].1.len(),

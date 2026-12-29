@@ -90,7 +90,7 @@ pub(super) fn stable_symbol(value: &Expression<'_>, scope: &Scoping) -> Option<S
     (!scope.symbol_is_mutated(symbol)).then_some(symbol)
 }
 
-pub(super) fn project_test(
+pub(crate) fn project_test(
     call: &CallExpression<'_>,
     bindings: &Receivers,
     scope: &Scoping,

@@ -57,6 +57,7 @@ fn a_unit_test_does_not_take_the_end_to_end_test_out_of_a_native_plan() {
         let output = run(&[
             "tests",
             "plan",
+            "--full-suite-threshold=off",
             framework,
             "--root",
             root.to_str().unwrap(),

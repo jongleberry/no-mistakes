@@ -53,6 +53,12 @@ overflow, so the recommendation reports a lower bound and can itself exceed
 the budget. Disable both limits with `--full-suite-threshold off --report-size-limit off`
 or `fullSuiteThreshold: "off", reportSizeLimit: "off"` to require details.
 
+Pass the generated runner arguments through unchanged. A file in
+`checks[].files` can have a different spelling in `command` because a runner
+interprets its argument as a glob or regular expression. Check warnings for
+`vitest-substring-filter` (stderr with `--format commands`). Vitest can run
+additional files whose paths contain the selected path.
+
 For scripts using Node’s `execFile` or `execFileSync`, the default
 `maxBuffer` is 1,048,576 bytes. Raise it or leave room for multibyte text.
 For `--format commands` and paths passed to runners, check `getconf ARG_MAX`
@@ -243,6 +249,13 @@ testPlan:
           paths: ["migrations/**/*.sql", "!migrations/archive/**"]
           targets: [database]
 ```
+
+For an `unaccounted-change` warning about a Prisma schema, SQL migration or
+package test script, add the relevant paths to the owning project's trigger.
+For example, use `paths: ["db/**/*.prisma", "db/migrations/**/*.sql", "package.json"]`
+only if that project uses all three inputs. Supply `--base HEAD` for a working
+tree edit to compare `scripts.test`. The trigger matches the manifest path,
+so it can also select tests for other manifest edits.
 
 Here `database` is a Vitest project name. A match selects only tests owned by
 that target, reports `configured-trigger`, and does not mark the plan as a

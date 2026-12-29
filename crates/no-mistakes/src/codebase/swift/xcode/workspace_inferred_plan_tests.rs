@@ -23,7 +23,7 @@ fn workspace_plan_is_inferred_once_for_all_members_and_never_guesses_on_ambiguit
     );
 
     let alpha_plan =
-        crate::tests::plan::generate_plan(&plan_args(&root, "ios/AlphaSources/Alpha.swift"))
+        crate::tests::plan::detailed_plan(&plan_args(&root, "ios/AlphaSources/Alpha.swift"))
             .expect("generate alpha plan");
     assert_eq!(alpha_plan.selected_tests.len(), 1, "{alpha_plan:?}");
     assert_eq!(
@@ -39,7 +39,7 @@ fn workspace_plan_is_inferred_once_for_all_members_and_never_guesses_on_ambiguit
         ]
     );
     let beta_plan =
-        crate::tests::plan::generate_plan(&plan_args(&root, "ios/BetaSources/Beta.swift"))
+        crate::tests::plan::detailed_plan(&plan_args(&root, "ios/BetaSources/Beta.swift"))
             .expect("generate beta plan");
     assert!(
         beta_plan.selected_tests.is_empty(),

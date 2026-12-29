@@ -23,7 +23,7 @@ fn applies_only_selected_test_plan_and_reports_ambiguous_unnamed_plans() {
         "xcodebuild test -project 'ios/App.xcodeproj' -scheme 'App' -testPlan 'Fast' '-only-testing:FastTests'"
     );
 
-    let plan = crate::tests::plan::generate_plan(&plan_args(&root, "ios/Sources/Router.swift"))
+    let plan = crate::tests::plan::detailed_plan(&plan_args(&root, "ios/Sources/Router.swift"))
         .expect("generate multi-plan test plan");
     let selected: Vec<&str> = plan
         .selected_tests
@@ -128,7 +128,7 @@ fn retains_sync_group_membership_and_scopes_exclusions_per_root() {
     assert_eq!(shared_b_targets.len(), 1, "{shared_b_targets:?}");
     assert_eq!(shared_b_targets[0].target, "SyncAppTests");
 
-    let dual_plan = crate::tests::plan::generate_plan(&plan_args(&root, "ios/SyncA/Dual.swift"))
+    let dual_plan = crate::tests::plan::detailed_plan(&plan_args(&root, "ios/SyncA/Dual.swift"))
         .expect("generate plan for dual file");
     assert_eq!(dual_plan.selected_tests.len(), 1, "{dual_plan:?}");
     assert_eq!(
@@ -137,7 +137,7 @@ fn retains_sync_group_membership_and_scopes_exclusions_per_root() {
     );
 
     let shared_b_plan =
-        crate::tests::plan::generate_plan(&plan_args(&root, "ios/SyncB/Shared.swift"))
+        crate::tests::plan::detailed_plan(&plan_args(&root, "ios/SyncB/Shared.swift"))
             .expect("generate plan for SyncB/Shared.swift");
     assert_eq!(shared_b_plan.selected_tests.len(), 1, "{shared_b_plan:?}");
     assert_eq!(

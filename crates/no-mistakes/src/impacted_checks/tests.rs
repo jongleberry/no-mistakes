@@ -376,7 +376,7 @@ fn multi_framework_fanout_matches_direct_framework_plans() {
         .collect();
     let mut direct = BTreeSet::new();
     for framework in [TestFramework::Vitest, TestFramework::Playwright] {
-        let plan = crate::tests::plan::generate_plan(&plan_args_for(&args, Some(framework)))
+        let plan = crate::tests::plan::detailed_plan(&plan_args_for(&args, Some(framework)))
             .expect("direct framework plan should succeed");
         for selected in plan.selected_tests {
             for target in selected.targets {

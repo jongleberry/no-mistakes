@@ -2,6 +2,11 @@ pub fn generate_plan(args: &PlanArgs) -> Result<TestPlan> {
     generate_plan_with_threshold(args, FullSuiteThreshold::default())
 }
 
+#[cfg(test)]
+pub(crate) fn detailed_plan(args: &PlanArgs) -> Result<TestPlan> {
+    generate_plan_with_threshold(args, FullSuiteThreshold::Off)
+}
+
 pub fn generate_plan_with_threshold(
     args: &PlanArgs,
     threshold: FullSuiteThreshold,

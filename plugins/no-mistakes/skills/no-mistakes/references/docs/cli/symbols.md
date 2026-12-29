@@ -53,6 +53,12 @@ alias in retained source. Imports or re-exports of these names through an opaque
 also fail conservatively, even when that module's link to the target is unknown.
 Failures without retained source also fail conservatively: missing import edges
 cannot establish independence when the file could not be read.
+For a C# extension method, check callers marked `possible: true` in JSON
+or `(possible)` in text. Keep them in the review set. The method name and
+argument count match a visible extension overload through a namespace import,
+global using or the same namespace. Check the receiver before editing.
+Known matching instance methods are excluded. Confirmed callers omit the flag.
+
 The default `symbols` output is unchanged unless `--mode signature-impact` is set.
 Unrelated failures return exit 0; potentially relevant failures return exit 2.
 Use JSON or YAML to inspect completeness before consuming `--format paths`.

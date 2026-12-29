@@ -30,6 +30,11 @@ The async [`fetches()`](cli/fetches.md) report includes calls behind rendered
 React lazy components with fixed imports. For a proven string constant, the
 call keeps the argument in `rawPath` and the resolved URL in `path`.
 
+For C# signature impact, async `symbols()` marks a `SignatureImpactCaller`
+with `possible: true` when only a possible extension call connects the file
+to the declaration. This applies to both `productionCallers` and `testCallers`.
+Other callers omit the field.
+
 Async [`symbols()`](cli/symbols.md) in signature-impact mode and
 [`callSites()`](cli/call-sites.md) accept Rust member names such as
 `Parser::parse`. When a bare name is ambiguous, both return `ambiguous: true`

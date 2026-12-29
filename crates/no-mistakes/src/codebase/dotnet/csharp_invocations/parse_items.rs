@@ -82,7 +82,6 @@ impl WalkCtx<'_> {
         if name.is_empty() {
             return;
         }
-        let is_ctor = node.kind() == "constructor_declaration";
         let member = super::access::member_name(node, self.source, &name);
         let scope = self.canonical_scope(&member);
         let decl_idx = self.out.decls.len();
@@ -114,7 +113,8 @@ impl WalkCtx<'_> {
             canonical_scope: scope.clone(),
             type_arity: callable_type_arity(node),
             parameters: parameters(node, self.source),
-            is_ctor,
+            shape: super::extensions::MethodShape::parse(node, self.source),
+            is_ctor: node.kind() == "constructor_declaration",
             conditional: self.conditional,
             access: super::access::accessibility(node, self.source),
             constrained: node

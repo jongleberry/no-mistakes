@@ -73,6 +73,16 @@ fn reference_view(
     config: Option<&Path>,
     prepared: Option<PreparedLangContext<'_>>,
 ) -> Result<Option<view::View>> {
+    reference_view_with_options(file, root, config, prepared, false)
+}
+
+fn reference_view_with_options(
+    file: &Path,
+    root: Option<&Path>,
+    config: Option<&Path>,
+    prepared: Option<PreparedLangContext<'_>>,
+    signature_impact: bool,
+) -> Result<Option<view::View>> {
     let Some(kind) = load::frontend(file) else {
         return Ok(None);
     };
@@ -86,6 +96,12 @@ fn reference_view(
     };
     if kind == kind::Frontend::Rust {
         corpus.sources.request_rust_origins();
+    }
+    if signature_impact
+        && kind == kind::Frontend::Dotnet
+        && native::configured(&corpus.config, kind)
+    {
+        return native::dotnet_view(&corpus, &abs, true).map(Some);
     }
     load::prepare_file_in_corpus(&corpus, &abs, kind).map(Some)
 }

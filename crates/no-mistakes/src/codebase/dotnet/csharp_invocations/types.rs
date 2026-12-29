@@ -13,6 +13,7 @@ pub(crate) struct CSharpCallableDecl {
     pub canonical_scope: String,
     pub type_arity: usize,
     pub parameters: Vec<Parameter>,
+    pub shape: super::extensions::MethodShape,
     pub is_ctor: bool,
     pub conditional: bool,
     pub access: super::access::Access,

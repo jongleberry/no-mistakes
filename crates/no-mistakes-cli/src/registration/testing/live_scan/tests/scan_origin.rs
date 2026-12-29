@@ -214,7 +214,7 @@ fn wildcard_asset_must_also_cover_literal_directory_reads() {
         ..Default::default()
     };
     let files = Files(facts);
-    let mut paths = super::super::assets::AssetPaths::new(&root);
+    let paths = super::super::assets::AssetPaths::new(&root);
     paths.prepare(std::iter::once(&site), &files, &options);
     assert!(super::super::enumerators::is_glob(&site));
     assert!(!uses_glob_cwd(&site));

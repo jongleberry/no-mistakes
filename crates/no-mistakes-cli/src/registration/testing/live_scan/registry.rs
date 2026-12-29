@@ -10,8 +10,6 @@ use super::config::Enumerator;
 use super::owned::path_provenance;
 use no_mistakes_core::codebase::dependencies::extract::InvocationKind;
 use no_mistakes_core::codebase::dependencies::graph::{DepGraph, ResolvedCallSite, TsFactLookup};
-use no_mistakes_core::codebase::rules::call_policy::site_source_node;
-use no_mistakes_core::codebase::rules::path_filter::RulePathFilter;
 use no_mistakes_core::codebase::ts_source::module_facts::arguments::is_name;
 use no_mistakes_core::fx::PathSet;
 use no_mistakes_core::perf_trace::trace;
@@ -22,33 +20,27 @@ pub(super) fn apply<'a>(
     graph: &'a DepGraph,
     facts: &dyn TsFactLookup,
     scope: &mut super::reachable::Scope,
-    filter: &RulePathFilter,
+    active: &mut super::sources::Active<'_>,
     enumerators: &[Enumerator],
     resolution: &super::Resolution<'_>,
     graph_files: &[PathBuf],
 ) -> Vec<(&'a ResolvedCallSite, String)> {
-    let callers = OnceCell::new();
     let reach = OnceCell::new();
     let files = OnceCell::new();
     let locate = OnceCell::new();
     let mut reached = Vec::new();
     let mut unresolved = Vec::new();
-    for site in graph.resolved_call_sites() {
-        if site.invocation != InvocationKind::Call
+    for (index, site) in graph.resolved_call_sites().iter().enumerate() {
+        if !active.selected(index)
+            || site.invocation != InvocationKind::Call
             || site.target_node.is_some()
-            || !scope.sources.contains(&site_source_node(site))
-            || !filter.is_match(&site.file)
         {
             continue;
         }
         let Some((object, key, label)) = dispatch(facts, site) else {
             continue;
         };
-        let callers = callers.get_or_init(|| {
-            trace("test-no-live-repository-scan.registry.caller-index", || {
-                alias::caller_nodes(graph)
-            })
-        });
+        let callers = active.callers(graph.resolved_call_sites());
         let locate = locate.get_or_init(|| {
             let files = files.get_or_init(|| graph_files.iter().cloned().collect::<PathSet>());
             home::Locate {
@@ -79,6 +71,7 @@ pub(super) fn apply<'a>(
     }
     if !reached.is_empty() {
         let extra = scope.calls.sources(graph, &reached);
+        active.extend(&extra);
         scope.sources.extend(extra);
     }
     unresolved

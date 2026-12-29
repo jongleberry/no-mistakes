@@ -82,11 +82,15 @@ export interface DeadExportsOptions extends QueryFileOptions {
   names?: string[];
 }
 
+export type DeadExportReason = "next-page" | "next-config" | "go-interface" | "csharp-extension";
+
 export interface DeadExportResult {
   name: string;
   referenced: boolean;
   importerCount: number;
-  /** Set when no use is known, but unread code or an incomplete export index prevents ruling one out. Not counted in anyDead. */
+  /** Implicit use, or a possible use when uncertain. Excluded from anyDead. */
+  reason?: DeadExportReason;
+  /** A use cannot be ruled out. Excluded from anyDead. */
   uncertain?: boolean;
 }
 

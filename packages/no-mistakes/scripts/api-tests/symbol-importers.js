@@ -192,3 +192,34 @@ test("compiled JSDoc gaps leave type results partial", { skip: !compiled }, asyn
   const runtime = await api.dependents({ root, files: [file], relationships: ["import-static"] });
   assert.deepEqual(runtime.diagnostics, []);
 });
+
+test(
+  "compiled retained exports agree in direct and prepared reports",
+  { skip: !compiled },
+  async () => {
+    const api = require("../../index.js");
+    const base = resolve(__dirname, "../../../../fixtures/retained-exports");
+    for (const [project, file, name, reason, importerCount, uncertain] of require(
+      resolve(base, "cases.json"),
+    )) {
+      const root = resolve(base, project);
+      const options = { file, names: [name] };
+      const direct = await api.deadExports({ root, ...options });
+      const batch = await api.analyzeProject({
+        root,
+        reports: [{ type: "deadExports", ...options }],
+      });
+      assert.deepEqual(batch.reports[0].result.results, direct.results);
+      assert.equal(direct.anyDead, !reason);
+      assert.deepEqual(direct.results, [
+        {
+          name,
+          importerCount,
+          referenced: importerCount > 0,
+          ...(reason && { reason }),
+          ...(uncertain && { uncertain }),
+        },
+      ]);
+    }
+  },
+);

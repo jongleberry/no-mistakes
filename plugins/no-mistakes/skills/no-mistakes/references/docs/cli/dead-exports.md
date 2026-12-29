@@ -22,6 +22,25 @@ module assignments or Rust syntax outside the complete item-level index) leaves
 a name unresolved, the result sets `uncertain: true`, does not count toward
 `anyDead`, and exits 0.
 
+`importerCount` counts distinct other files, and `referenced` indicates a
+nonzero count. A `reason` explains why an export stays out of the dead set
+even when the count is zero. With `uncertain: true`, that reason identifies a
+possible use. Neither case sets `anyDead` or contributes a name to paths output.
+
+- In a package that declares Next.js, an App Router page default
+  (`next-page`) or package-level Next config default (`next-config`) has a
+  framework consumer. A named helper in the same file gets no exemption.
+- Go methods in a complete local interface implementation or a method set
+  passed to `sort.Sort` in the same package have reason `go-interface`.
+  When a local interface signature cannot be checked, a method with the
+  required name stays uncertain. An unresolved or interface-typed sort
+  argument leaves matching method sets uncertain. A method named `Less` alone
+  is insufficient.
+- A bound C# extension call counts its file once for the method and the
+  declaring static class (`csharp-extension`). A call on an integer cannot keep
+  a string extension alive. Unresolved receivers, conversions and competing
+  viable overloads can leave a candidate uncertain.
+
 For a known export, `referenced` and `importerCount` describe its consumers.
 Exit 1 means at least one checked export is dead; exit 0 means no checked
 export is dead (including when rows are `uncertain: true`); exit 2 means an

@@ -28,9 +28,21 @@ For nested Vitest tests use `src/**/*.test.ts`. A single `*` stays in one
 directory in test planning even when a rule accepts nested files. If the
 pattern could not be read, check for unclosed groups.
 
-In top-level `projects` and `checks.commands`, move `!**/*.spec.ts` from
-`include` to `exclude` as `**/*.spec.ts`. Use `src/**` to exclude a subtree.
-Here `src/*.ts` includes nested files too.
+In runner projects and `checks.commands`, move `!**/*.spec.ts` from
+`include` to `exclude` as `**/*.spec.ts` to exclude specs. Test discovery
+reads the leading `!` literally. Vitest CI path coverage treats it as
+subtraction and also honors runner excludes. Runner warnings leave
+`!(...)` alone.
+
+For top-level `projects`, check `testPlan.*.fullSuiteTriggers.projects`
+first. A `true` entry inherits the project's ordered includes. Keep the
+leading `!` there to subtract files from triggers and Vitest CI path
+coverage. Moving it to `exclude` would lose that subtraction. Rule scoping
+reads `!` literally, so add a separate exclude for rules if needed.
+
+Use `src/**` to exclude a subtree. In project rule scopes and check
+commands, `src/*.ts` includes nested files too. Commands normalize
+`dist/**/` to `dist/**`. Project rule scopes keep the trailing slash.
 
 A leading `./` is ignored, so `./tests/**` matches the same files as `tests/**`,
 in the globs of runner projects and `configs`, `testPlan` environments,

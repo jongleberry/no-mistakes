@@ -2,12 +2,21 @@ projects:
   app:
     include: ["src/*.ts", "!**/*.spec.ts"]
     exclude: ["src/"]
+  triggered:
+    root: "."
+    include: ["src/**/*.ts", "!**/*.spec.ts"]
+    exclude: ["dist/**/"]
+testPlan:
+  vitest:
+    fullSuiteTriggers:
+      projects:
+        triggered: true
 checks:
   commands:
     - name: verify
       command: ["verify"]
       include: ["src/*.ts", "!**/*.spec.ts"]
-      exclude: ["src/"]
+      exclude: ["src/", "dist/**/", "src/*/", "**/"]
 tests:
   vitest:
     projects:
@@ -17,7 +26,7 @@ tests:
   bun:
     projects:
       unit:
-        include: ["src/*.test.ts"]
+        include: ["src/*.test.ts", "!**/skip.test.ts"]
         exclude: ["src/**"]
   dotnet:
     projects:

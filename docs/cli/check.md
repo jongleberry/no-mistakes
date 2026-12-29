@@ -58,11 +58,23 @@ A leading `!` is literal in `tests.impact.alwaysIncludeTests`,
 `changes.categories.*.tests` and `tests.playwright.testInclude`. A warning
 explains why the entry cannot remove files.
 
-In top-level `projects` and `checks.commands`, a leading `!` is literal and
-a directory exclude like `src/` leaves descendants visible. A full check
-warns about both spellings. A single `*` crosses directory separators here,
-so `src/*.ts` matches `src/nested/a.ts` without a warning. These diagnostics
-leave file selection unchanged.
+Test discovery reads a leading `!` in runner project includes literally.
+For example, `!**/*.spec.ts` does not remove specs from discovery. Vitest
+CI path coverage reads that entry as a subtraction. Both consumers honor
+a separate runner exclude. The warning leaves `!(...)` patterns alone.
+
+Top-level project rule scopes and check commands also read `!` literally.
+When `testPlan.<framework>.fullSuiteTriggers.projects.<name>` is `true`,
+the trigger inherits the project's ordered includes. A leading `!` then
+subtracts files, and the trigger ignores the project's excludes. Vitest CI
+path coverage uses the same trigger patterns. A full check skips the
+include warning for these projects.
+
+A directory exclude like `src/` leaves descendants visible. Commands drop
+the trailing slash, so `dist/**/` still excludes descendants there. Project
+rule scopes keep the slash. In both scopes a single `*` crosses directory
+separators, so `src/*.ts` matches `src/nested/a.ts` without a warning.
+These diagnostics leave file selection unchanged.
 
 An explicit file selector can leave a rule with no input. A full check warns
 once per affected application of `complexity`, `crap`, `duplication`,

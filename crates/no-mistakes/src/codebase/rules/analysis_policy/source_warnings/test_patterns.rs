@@ -1,4 +1,4 @@
-use super::dialect::warn_dialect;
+use super::dialect;
 use super::{relative_slash_path, NoMistakesConfig, Path, PathBuf};
 use globset::{Glob, GlobSetBuilder};
 use no_mistakes_rule_kernel::{
@@ -19,6 +19,7 @@ enum Matcher {
     General(Glob),
     Vitest(VitestGlobSet),
     LiteralBang,
+    RunnerBang,
     Invalid,
 }
 
@@ -29,22 +30,7 @@ pub(super) fn unmatched(
     warnings: &mut Vec<String>,
 ) -> BTreeMap<String, usize> {
     let mut diagnosed = BTreeMap::new();
-    for (name, project) in &config.projects {
-        warn_dialect(
-            warnings,
-            &format!("projects.{name}"),
-            &project.include,
-            &project.exclude,
-        );
-    }
-    for (index, command) in config.checks.commands.iter().enumerate() {
-        warn_dialect(
-            warnings,
-            &format!("checks.commands[{index}]"),
-            &command.include,
-            &command.exclude,
-        );
-    }
+    dialect::warn(config, warnings);
     let patterns = configured(config);
     if patterns.is_empty() {
         return diagnosed;
@@ -59,7 +45,7 @@ pub(super) fn unmatched(
                 general.push(index);
             }
             Matcher::Vitest(set) => vitest.push((index, set)),
-            Matcher::Invalid | Matcher::LiteralBang => {}
+            Matcher::Invalid | Matcher::LiteralBang | Matcher::RunnerBang => {}
         }
     }
     // A combined set can exceed its size limit even for valid patterns.
@@ -90,6 +76,7 @@ pub(super) fn unmatched(
             matcher,
         } = pattern;
         let reason = match matcher {
+            Matcher::RunnerBang => "treats `!` literally in test discovery. To exclude files, move the pattern without `!` to exclude.",
             Matcher::LiteralBang => "treats `!` literally. This pattern does not subtract files.",
             Matcher::Invalid => "could not be read. Check the pattern syntax.",
             Matcher::Vitest(_) => "matches no visible files in Vitest test planning. Check the pattern if you expected a match.",
@@ -168,12 +155,10 @@ fn configured(config: &NoMistakesConfig) -> Vec<Pattern<'_>> {
 fn add<'a>(patterns: &mut Vec<Pattern<'a>>, field: String, values: &'a [String], dialect: Dialect) {
     for (index, raw) in values.iter().enumerate() {
         let path = without_dot_slash(raw);
-        if !matches!(dialect, Dialect::Paths) && path.starts_with('!') && !path.starts_with("!(") {
-            continue;
-        }
         let matcher = match dialect {
-            Dialect::Runner => runner_glob(path).map(Matcher::General).ok(),
             Dialect::Paths if path.starts_with('!') => Some(Matcher::LiteralBang),
+            _ if path.starts_with('!') && !path.starts_with("!(") => Some(Matcher::RunnerBang),
+            Dialect::Runner => runner_glob(path).map(Matcher::General).ok(),
             Dialect::Paths => Glob::new(path).map(Matcher::General).ok(),
             Dialect::Vitest => VitestGlobSet::build(std::slice::from_ref(raw))
                 .map(Matcher::Vitest)

@@ -261,11 +261,55 @@ fn third_module_writes_keep_imported_fixture_specs_without_route_credit() {
         &uncertain,
     );
     let plan = check_route_and_plan(case, &check, "cart", &[], &uncertain);
-    let selected: Vec<_> = plan["selected_tests"]
+    assert_selection(&plan, &["changed", "photo"]);
+}
+
+fn assert_selection(plan: &serde_json::Value, names: &[&str]) {
+    let mut selected: Vec<_> = plan["selected_tests"]
         .as_array()
         .unwrap()
         .iter()
         .map(|test| test["test_file"].as_str().unwrap())
         .collect();
-    assert_eq!(selected, ["specs/changed.spec.ts", "specs/photo.spec.ts"]);
+    selected.sort_unstable();
+    let expected: Vec<_> = names
+        .iter()
+        .map(|name| format!("specs/{name}.spec.ts"))
+        .collect();
+    assert_eq!(selected, expected, "{plan}");
+}
+
+#[test]
+fn third_module_writes_preserve_layer_candidates_until_a_literal_settles_the_base() {
+    let case = "playwright-written-layers";
+    let check = report_status(case, &["playwright", "check", "--json"], 1);
+    let uncertain = ["bothWritten", "mergedWrittenLast", "writtenLast"];
+    let settled = ["literalLast", "mergedLiteralLast"];
+    let warnings = check["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), uncertain.len(), "{check}");
+    for name in uncertain {
+        assert!(
+            warnings.iter().any(|warning| warning
+                .as_str()
+                .unwrap()
+                .starts_with(&format!("specs/{name}.spec.ts:"))),
+            "{warnings:?}"
+        );
+    }
+    for (base, selected) in [
+        ("home", &uncertain[1..]),
+        ("photo", &uncertain[..]),
+        ("cart", &uncertain[..]),
+        ("account", &uncertain[..1]),
+        ("orders", &uncertain[..1]),
+        ("checkout", &settled[..]),
+    ] {
+        let covered = if base == "checkout" {
+            &settled[..]
+        } else {
+            &[]
+        };
+        let plan = check_route_and_plan(case, &check, base, covered, &uncertain);
+        assert_selection(&plan, selected);
+    }
 }

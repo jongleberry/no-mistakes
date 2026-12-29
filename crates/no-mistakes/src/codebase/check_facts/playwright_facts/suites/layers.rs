@@ -131,15 +131,24 @@ pub(super) fn append_merged(layers: &mut Vec<ResolvedLayer>, chain: &[ResolvedLa
     }
 }
 
-// Apply layers from the root to the newest. A newer base wins, but
-// it cannot establish the origin of a page supplied by another fixture.
-// UnknownBase is uncertainty only about the base value, so a literal base can
-// settle it without erasing page-ownership uncertainty.
+// Apply layers from the root to the newest.
+// Keep candidate bases while the URL is uncertain. A later literal settles
+// the URL, but an actual page replacement still prevents route credit.
 fn inherit(newer: SuiteOptions, older: SuiteOptions) -> SuiteOptions {
-    use SuiteOptions::{Base, Inherit, Replace, UnknownBase};
+    use SuiteOptions::{Base, Inherit, Replace, UnknownBase, Unreadable};
     match (newer, older) {
         (Inherit, layer) | (layer, Inherit) => layer,
-        (base @ (Base(_) | UnknownBase), Base(_) | UnknownBase) => base,
+        (base @ Base(_), Base(_) | UnknownBase | Unreadable(_)) => base,
+        (UnknownBase, Base(_) | UnknownBase) => UnknownBase,
+        (Unreadable(mut bases), Base(older)) => {
+            bases.push(older);
+            Unreadable(bases)
+        }
+        (Unreadable(newer), Unreadable(mut older)) => {
+            older.extend(newer);
+            Unreadable(older)
+        }
+        (layer @ Unreadable(_), UnknownBase) | (UnknownBase, layer @ Unreadable(_)) => layer,
         _ => Replace,
     }
 }

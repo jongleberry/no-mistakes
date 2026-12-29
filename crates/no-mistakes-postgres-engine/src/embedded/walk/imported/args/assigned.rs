@@ -7,6 +7,7 @@ use crate::embedded::walk::const_literals::Holder;
 use crate::embedded::walk::ScopeVisitor;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::Expression;
+use oxc_span::GetSpan;
 
 /// One assignment merged into the variable's record. Inside a branch the
 /// variable may hold either value, so the records merge; straight-line code
@@ -72,9 +73,11 @@ pub(in crate::embedded::walk) fn merge_assigned(
         && visitor.caught_effect_depth == 0
         && !visitor.append_crosses_function(name);
     let control_choice = matches!(operator, oxc_ast::ast::AssignmentOperator::Assign)
-        && !overwrite
+        && visitor.control_depth == 1
+        && visitor.loop_depth == 0
+        && visitor.caught_effect_depth == 0
         && !visitor.append_crosses_function(name)
-        && (visitor.control_depth > 0 || visitor.caught_effect_depth > 0);
+        && visitor.optional_write == Some(right.span());
     let merge = |current, new| {
         if control_choice {
             merge_sql_choice(current, new)

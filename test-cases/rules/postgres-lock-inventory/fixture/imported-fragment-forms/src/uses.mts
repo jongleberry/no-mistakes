@@ -14,18 +14,18 @@ export async function fragmentForms() {
   if (on) {
     reassigned = SECOND_LOCKED;
   }
-  await query(filtered({ filter: reassigned })); // LOCK
+  await query(filtered({ filter: reassigned })); // TWO LOCKS
 
   const chosen = on ? ACTIVE_LOCKED : SECOND_LOCKED;
-  await query(filtered({ filter: chosen })); // LOCK
+  await query(filtered({ filter: chosen })); // TWO LOCKS
 
   const conditionalValue = { filter: on ? ACTIVE_LOCKED : SECOND_LOCKED };
-  await query(filtered(conditionalValue)); // LOCK
+  await query(filtered(conditionalValue)); // TWO LOCKS
 
   const conditionalObject = on ? { filter: ACTIVE_LOCKED } : { filter: SECOND_LOCKED };
   const copied = conditionalObject;
-  await query(filtered(copied)); // LOCK
+  await query(filtered(copied)); // TWO LOCKS
   const destructuredObject = on ? { filter: ACTIVE_LOCKED } : { filter: SECOND_LOCKED };
   const { filter } = destructuredObject;
-  await query(filtered({ filter })); // LOCK
+  await query(filtered({ filter })); // TWO LOCKS
 }

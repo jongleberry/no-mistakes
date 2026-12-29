@@ -13,7 +13,7 @@ impl Machine<'_> {
         path: Path,
     ) -> Option<Vec<(Path, Val)>> {
         let imported_name = match object {
-            Expr::Ident(name) => Some(name),
+            Expr::Ident(name) if path.lookup(name).is_none() => Some(name),
             _ => None,
         };
         let mut out = Vec::new();

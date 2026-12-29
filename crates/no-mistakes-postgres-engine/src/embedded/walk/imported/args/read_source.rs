@@ -11,8 +11,8 @@ use crate::fx::FxHashMap;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::Expression;
 
-/// What the source resolves to before any key is read. Only `Keyed` answers
-/// per key; the rest settle every binding the same way.
+/// What the source resolves to before any key is read. `Keyed` and `Choice`
+/// answer per key. The rest settle every binding the same way.
 enum Resolution {
     Unproven,
     Unreadable,

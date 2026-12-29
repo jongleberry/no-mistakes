@@ -1,24 +1,31 @@
-//! Ordinary imported SQL fragment forms that used to fall out of the walk.
+//! Each reachable lock contributes a site. Unproven calls contribute a gap.
 
 use super::super::check_json_snapshot::rules_path;
 use no_mistakes::postgres_lock_inventory::{run, PostgresLockInventoryOptions};
-use std::collections::BTreeSet;
 use std::path::Path;
 
-type Marks = BTreeSet<(String, usize)>;
+type Marks = Vec<(String, usize)>;
 
-fn marked(root: &Path, file: &str, mark: &str) -> Marks {
-    std::fs::read_to_string(root.join(file))
-        .unwrap()
-        .lines()
-        .enumerate()
-        .filter(|(_, line)| line.trim_end().ends_with(mark))
-        .map(|(index, _)| (file.to_string(), index + 1))
-        .collect()
+fn marked(root: &Path, mark: &str) -> Marks {
+    let mut expected = Vec::new();
+    for file in ["src/control.mts", "src/uses.mts"] {
+        let source = std::fs::read_to_string(root.join(file)).unwrap();
+        for (index, line) in source.lines().enumerate() {
+            let location = (file.to_string(), index + 1);
+            if line.ends_with(mark) {
+                expected.push(location);
+            } else if mark == "// LOCK" && line.ends_with("// TWO LOCKS") {
+                expected.extend([location.clone(), location]);
+            }
+        }
+    }
+    expected
 }
 
 fn lines(entries: impl IntoIterator<Item = (String, usize)>) -> Marks {
-    entries.into_iter().collect()
+    let mut actual: Marks = entries.into_iter().collect();
+    actual.sort();
+    actual
 }
 
 #[test]
@@ -41,7 +48,7 @@ fn ordinary_imported_fragment_forms_are_read() {
                 .iter()
                 .map(|site| (site.file.clone(), site.line))
         ),
-        marked(&root, "src/uses.mts", "// LOCK")
+        marked(&root, "// LOCK")
     );
     assert_eq!(
         lines(
@@ -50,6 +57,6 @@ fn ordinary_imported_fragment_forms_are_read() {
                 .iter()
                 .map(|gap| (gap.file.clone(), gap.line))
         ),
-        marked(&root, "src/uses.mts", "// GAP")
+        marked(&root, "// GAP")
     );
 }

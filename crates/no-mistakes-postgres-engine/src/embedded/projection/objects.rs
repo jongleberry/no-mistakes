@@ -30,7 +30,13 @@ pub(super) fn settle(
     let pending = (collected.pending_calls.iter_mut())
         .filter_map(|call| Some((collected.pending_spans.get(&call.seq)?, &mut call.call)));
     let confirmed = collected.call_spans.iter().zip(&mut collected.calls);
-    for (span, call) in confirmed.chain(pending) {
+    // Named calls keep the recovered text private until their export is proven.
+    let named = collected
+        .typed
+        .named_calls
+        .values_mut()
+        .map(|(span, call)| (&*span, call));
+    for (span, call) in confirmed.chain(pending).chain(named) {
         let Some(query) = queries.get_mut(span) else {
             continue;
         };

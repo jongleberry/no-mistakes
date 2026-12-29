@@ -175,8 +175,9 @@ impl DepGraph {
     pub fn script_parse_errors(&self) -> Vec<(&Path, &str)> {
         let mut errors: Vec<_> = self.parse_errors()
             .filter(|(path, _)| is_indexable(path))
-            .map(|(path, error)| {
-                (path, no_mistakes_ts_facts::syntax_error::unlocated(error).unwrap_or(error))
+            .filter_map(|(path, error)| {
+                // The graph also records operational failures, including missing files.
+                Some((path, no_mistakes_ts_facts::syntax_error::unlocated(error)?))
             })
             .collect();
         errors.sort_unstable();

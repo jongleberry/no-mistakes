@@ -1,5 +1,5 @@
 // Only a node that traversal expands can contribute an unknown edge.
-fn computed_import_diagnostics(
+fn import_source_diagnostics(
     args: &TraverseArgs,
     shared: &SharedTraversalContext,
     allowed: Option<&std::collections::HashSet<EdgeKind>>,
@@ -8,11 +8,12 @@ fn computed_import_diagnostics(
     entries: &[graph::NodeEntry],
 ) -> Vec<crate::codebase::ts_resolver::TsConfigDiagnostic> {
     let wants = |kind| allowed.is_none_or(|kinds| kinds.contains(&kind));
-    let wants_any = wants(EdgeKind::DynamicImport)
+    let computed = wants(EdgeKind::DynamicImport)
         || wants(EdgeKind::Require)
         || wants(EdgeKind::WorkspaceImport)
         || wants(EdgeKind::RouteImport);
-    if args.depth == Some(0) || !wants_any {
+    let imports = graph::GraphBuildPlan::from_allowed(allowed).imports;
+    if args.depth == Some(0) || !(computed || imports) {
         return Vec::new();
     }
     let expanded = roots
@@ -44,6 +45,23 @@ fn computed_import_diagnostics(
         else {
             continue;
         };
+        if let Some(detail) = facts.parse_error.as_deref()
+            .filter(|_| imports)
+            .and_then(no_mistakes_ts_facts::syntax_error::unlocated)
+        {
+            use crate::codebase::ts_resolver::{TsConfigDiagnostic, TsConfigDiagnosticKind};
+            gaps.push(TsConfigDiagnostic {
+                kind: TsConfigDiagnosticKind::SourceParseError,
+                file: Some(file.to_owned()),
+                detail: format!("{detail}. Dependencies may be missing"),
+                config: None,
+                line: None,
+                candidates: Vec::new(),
+            });
+        }
+        if !computed {
+            continue;
+        }
         if let Some(gap) = file_computed_diagnostic(file, facts, direction, &expanded, &wants) {
             gaps.push(gap);
         }

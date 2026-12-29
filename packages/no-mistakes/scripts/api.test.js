@@ -1681,3 +1681,31 @@ test(
     }
   },
 );
+
+test(
+  "incomplete edits use the import-only graph in both async APIs",
+  {
+    skip: !process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH?.endsWith(".node"),
+  },
+  async () => {
+    const api = require("../index.js");
+    for (const folder of ["clean", "broken", "recovered"]) {
+      const root = join(packageRoot, "../../test-cases/codebase-analysis/incomplete-edits", folder);
+      const options = { files: ["mix.ts"], relationships: ["import"] };
+      const result = await api.dependencies({ root, ...options });
+      const batch = await api.analyzeProject({
+        root,
+        reports: [{ type: "dependencies", id: "deps", ...options }],
+      });
+      assert.deepEqual(batch.reports[0].result, result);
+      assert.deepEqual(
+        result.files.map((file) => file.path),
+        folder === "broken" ? [] : ["hue.ts"],
+      );
+      assert.deepEqual(
+        result.diagnostics.map((item) => item.file),
+        folder === "clean" ? [] : ["mix.ts"],
+      );
+    }
+  },
+);

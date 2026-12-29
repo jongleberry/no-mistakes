@@ -312,14 +312,15 @@ fn a_helper_that_does_not_parse_is_reported_with_the_spec_that_uses_it() {
         "app/home/page.tsx",
     );
     assert_eq!(selected(&report), ["e2e/home.spec.ts"]);
-    assert_eq!(
-        report["warnings"],
-        json!([{
-            "type": "playwright-navigation-unresolved",
-            "message": "This file does not parse, so the pages it opens are not known and the plan may be missing `e2e/unfinished.spec.ts`. Fix the syntax error.",
-            "file": "e2e/support/unfinished.ts",
-        }])
-    );
+    let warnings = json!([{
+        "type": "playwright-navigation-unresolved",
+        "message": "This file does not parse, so the pages it opens are not known and the plan may be missing `e2e/unfinished.spec.ts`. Fix the syntax error.",
+        "file": "e2e/support/unfinished.ts",
+    }, {
+        "type": "source-parse-error", "file": "e2e/support/unfinished.ts",
+        "message": "3:43: syntax error: Expected `,` or `)` but found `{` (Opened here: 3:31). Test selection may be incomplete.",
+    }]);
+    assert_eq!(report["warnings"], warnings);
 }
 
 #[test]

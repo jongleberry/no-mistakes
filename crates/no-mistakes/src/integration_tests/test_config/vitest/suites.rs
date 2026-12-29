@@ -50,6 +50,13 @@ impl Suites {
         self.benchmark = next.benchmark.or(self.benchmark.take());
     }
 
+    pub fn merged_project(mut self, next: Self, may_inherit: bool) -> Self {
+        if !may_inherit {
+            self.typecheck = None;
+        }
+        self.merged(next)
+    }
+
     pub fn merged(mut self, next: Self) -> Self {
         self.in_source.extend(next.in_source);
         for (base, next) in [

@@ -108,7 +108,11 @@ For Vitest 4 and 5, `test.typecheck.enabled: true` adds the project's
 `typecheck.include` matches to ordinary targets after `typecheck.exclude`.
 The defaults match `**/*.{test,spec}-d.?(c|m)[jt]s?(x)` and exclude
 `**/node_modules/**` and `**/.git/**`. Specifying patterns alone leaves
-type checking opt-in.
+type checking opt-in. Inline projects inherit root type checking with
+`extends: true` or by default in Vitest 5. Set `extends: false` to opt out.
+Policy `include` replaces runtime patterns only. Policy `exclude` also filters
+type tests. Use a literal boolean for `typecheck.enabled` to avoid a
+`vitest-suite-unresolved` warning.
 
 Runner selection is applied to test endpoints before impact traversal:
 Vitest plans terminate only at Vitest-owned tests and Playwright plans only at

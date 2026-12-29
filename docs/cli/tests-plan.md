@@ -32,7 +32,9 @@ fallback decisions so reviewers can judge the scope of the proposed run.
 A Vitest project with `test.typecheck.enabled: true` runs type tests during
 a plain run. Changing an exported type can therefore select a file such as
 `count.test-d.ts` even when the runtime test patterns exclude it. Each suite
-applies its own include and exclude patterns within the project.
+applies its own include and exclude patterns within the project. Project
+policy exclusions apply to both suites. Inline projects inherit root type
+checking by default in Vitest 5 and opt in with `extends: true` in Vitest 4.
 
 A Jest or Vitest configuration change can break tests without changing any
 import, for example when the runner stops providing globals. The plan selects

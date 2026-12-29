@@ -72,3 +72,64 @@ fn vitest_typecheck_targets_keep_project_and_independent_exclusions() {
         assert_eq!(test["targets"][0]["project"], "contracts");
     }
 }
+
+fn typecheck_report(fixture: &str, args: &[&str]) -> serde_json::Value {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan")
+        .join(format!("vitest-type-{fixture}"));
+    let mut command = vec!["tests"];
+    command.extend_from_slice(args);
+    command.extend(["--root", root.to_str().unwrap(), "--format", "json"]);
+    let output = run(&command);
+    assert!(output.status.success(), "{output:?}");
+    serde_json::from_str(&stdout(&output)).unwrap()
+}
+
+#[test]
+fn vitest_typecheck_project_inheritance() {
+    for (fixture, file, expected) in [
+        ("legacy", "src/value.test-d.ts", "shared"),
+        ("modern", "pkg/src/value.test-d.ts", "group (shared)"),
+    ] {
+        let report = typecheck_report(fixture, &["targets", "vitest", file]);
+        let targets = &report["tests"][0]["targets"];
+        assert_eq!(targets.as_array().unwrap().len(), 1, "{report:#}");
+        assert_eq!(targets[0]["project"], expected, "{report:#}");
+    }
+}
+
+#[test]
+fn vitest_typecheck_project_policy_excludes_generated_files() {
+    let report = typecheck_report(
+        "policy",
+        &[
+            "targets",
+            "vitest",
+            "src/value.test-d.ts",
+            "src/generated/skip.test-d.ts",
+        ],
+    );
+    assert_eq!(report["tests"].as_array().unwrap().len(), 1, "{report:#}");
+    assert_eq!(report["tests"][0]["testFile"], "src/value.test-d.ts");
+}
+
+#[test]
+fn vitest_typecheck_project_warns_on_unreadable_enabled() {
+    for fixture in ["computed", "json"] {
+        let report = typecheck_report(fixture, &["impact", "src/value.ts"]);
+        assert!(
+            report["warnings"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|warning| {
+                    warning["type"] == "vitest-suite-unresolved"
+                        && warning["message"]
+                            .as_str()
+                            .unwrap()
+                            .contains("test.typecheck")
+                }),
+            "{fixture}: {report:#}"
+        );
+    }
+}

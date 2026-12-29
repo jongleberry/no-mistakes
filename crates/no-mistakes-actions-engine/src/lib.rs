@@ -25,7 +25,6 @@ pub mod yaml_traversal;
 pub mod download_integrity {
     pub mod words;
 }
-mod application_origin;
 pub mod mask;
 pub mod redirect_words;
 pub mod shell_commands;

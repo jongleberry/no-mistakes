@@ -1,4 +1,5 @@
 //! Keep each Bun execution separate from Vitest setup and mock state.
+mod coverage;
 mod factories;
 mod gaps;
 pub(super) use gaps::evaluate_group;

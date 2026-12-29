@@ -31,6 +31,7 @@ pub struct Bun {
 
 #[derive(Clone)]
 pub struct Registration {
+    factory: usize,
     pub name: Option<String>,
     collection: bool,
     uncertain: bool,
@@ -121,9 +122,11 @@ impl Bun {
                 return;
             }
         }
+        let factory = self.factories.len();
         self.factories.push(factory::inspect(call, name.clone()));
         for site in execution::sites(semantic, call.node_id.get(), call.span.end) {
             self.registrations.push(Registration {
+                factory,
                 name: name.clone(),
                 after: site.position,
                 expanded: site.expanded,
@@ -133,5 +136,36 @@ impl Bun {
                 hook: None,
             });
         }
+    }
+}
+
+#[derive(PartialEq, Eq, PartialOrd, Ord)]
+enum Phase {
+    Module,
+    Collection,
+    BeforeAll,
+    BeforeEach,
+    Test,
+}
+
+impl Registration {
+    fn phase(&self) -> Phase {
+        match &self.hook {
+            Some((_, true, _)) => Phase::BeforeEach,
+            Some(_) => Phase::BeforeAll,
+            None if self.collection => Phase::Collection,
+            None if self.scope.is_none() => Phase::Module,
+            None => Phase::Test,
+        }
+    }
+
+    /// Compare execution paths only within one callback placement. Source
+    /// offsets in distinct hooks or suites cannot establish execution order.
+    pub fn certainly_follows(&self, earlier: &Self) -> bool {
+        !self.uncertain
+            && (self.phase() > earlier.phase()
+                || (self.scope == earlier.scope
+                    && self.hook == earlier.hook
+                    && self.after > earlier.after))
     }
 }

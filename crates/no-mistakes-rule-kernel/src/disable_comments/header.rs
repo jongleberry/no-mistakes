@@ -87,6 +87,8 @@ impl DocumentMarker {
     fn skips(&mut self, line: &str) -> bool {
         let (next, skip) = match (*self, line) {
             (state, "") => (state, true),
+            // A PHP comment must follow the opening tag. Anything before it is output.
+            (Self::FirstLine, tag) if tag.eq_ignore_ascii_case("<?php") => (Self::Absent, true),
             (Self::FirstLine, "---") => (Self::Opened { front_matter: true }, true),
             (Self::AfterComment, "---") => (
                 Self::Opened {

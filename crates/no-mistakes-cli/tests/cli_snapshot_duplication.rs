@@ -163,11 +163,12 @@ fn duplication_languages_suppression_json_matches_snapshot() {
         &[
             ("rust", base.join("rust"), base.join("rust/suppression.yml")),
             ("ruby", base.join("ruby"), base.join("ruby/suppression.yml")),
+            ("php", base.join("php"), base.join("php/suppression.yml")),
         ],
         &[],
         &["--include-suppressed"],
     );
-    for key in ["rust", "ruby"] {
+    for key in ["rust", "ruby", "php"] {
         assert_eq!(result[key]["exitCode"], 0, "{key}: {:#}", result[key]);
         assert!(result[key]["report"]["rules"]
             .as_array()

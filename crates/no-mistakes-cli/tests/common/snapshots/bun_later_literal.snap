@@ -1,0 +1,86 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "bun-later-literal": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "conditional.test.ts",
+          "line": 1,
+          "message": "Cannot determine which repository scans run because a Bun preload, mock factory or registration order is unresolved. Use a literal preload path and an unconditional mock.module with a literal replacement before calling the import.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "import { mock, test } from \"bun:test\";",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "hooks.test.ts",
+          "line": 1,
+          "message": "Cannot determine which repository scans run because a Bun preload, mock factory or registration order is unresolved. Use a literal preload path and an unconditional mock.module with a literal replacement before calling the import.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "import { beforeAll, beforeEach, mock, test } from \"bun:test\";",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "other.test.ts",
+          "line": 1,
+          "message": "Cannot determine which repository scans run because a Bun preload, mock factory or registration order is unresolved. Use a literal preload path and an unconditional mock.module with a literal replacement before calling the import.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "import { mock, test } from \"bun:test\";",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "repeated.test.ts",
+          "line": 1,
+          "message": "Cannot determine which repository scans run because a Bun preload, mock factory or registration order is unresolved. Use a literal preload path and an unconditional mock.module with a literal replacement before calling the import.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "import { mock, test } from \"bun:test\";",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "shared-hook.test.ts",
+          "line": 1,
+          "message": "Cannot determine which repository scans run because a Bun preload, mock factory or registration order is unresolved. Use a literal preload path and an unconditional mock.module with a literal replacement before calling the import.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "import { beforeEach, describe, mock, test } from \"bun:test\";",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "suites.test.ts",
+          "line": 1,
+          "message": "Cannot determine which repository scans run because a Bun preload, mock factory or registration order is unresolved. Use a literal preload path and an unconditional mock.module with a literal replacement before calling the import.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "import { describe, mock, test } from \"bun:test\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "bun-later-literal-preload": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

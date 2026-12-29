@@ -63,6 +63,7 @@ pub(crate) fn resolve_config_json_impl(options: serde_json::Value) -> napi::Resu
 
 pub(crate) fn tests_plan_json_impl(options: serde_json::Value) -> napi::Result<String> {
     let mut options = parse_options_value::<TestsPlanOptions>(options)?;
+    let size = options.report_limit()?;
     let threshold = options
         .full_suite_threshold
         .take()
@@ -73,7 +74,9 @@ pub(crate) fn tests_plan_json_impl(options: serde_json::Value) -> napi::Result<S
     let args = build_plan_args(options).map_err(to_napi_error)?;
     let plan = no_mistakes::tests::plan::generate_plan_with_threshold(&args, threshold)
         .map_err(to_napi_error)?;
-    no_mistakes::perf_trace::trace("tests_plan.render", || to_pretty_json(&plan))
+    no_mistakes::perf_trace::trace("tests_plan.render", || {
+        size.node_json(plan).map_err(to_napi_error)
+    })
 }
 
 pub(crate) fn tests_impact_json_impl(options: serde_json::Value) -> napi::Result<String> {

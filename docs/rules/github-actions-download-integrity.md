@@ -1,5 +1,10 @@
 # `github-actions-download-integrity`
 
+When a step runs `${{ matrix.command }}`, the rule checks each distinct
+literal command in the matrix, including `include` rows. For example, a row
+that pipes `curl` into `sh` needs the same integrity check as an inline
+pipeline. A literal download beside the command is reported once across rows.
+
 A standalone `curl` request that sends data to an API and leaves the response
 on standard output needs no checksum. This covers POST, PUT, PATCH and DELETE,
 including requests implied by `--data`, `--form` or `--upload-file`. A GET

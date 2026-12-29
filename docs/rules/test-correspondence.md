@@ -13,6 +13,13 @@ The location check reports tests without a matching source and can also report
 sources without tests. The subject check reports tests that reference a
 different module or only reference sources in another crate or package.
 
+A TypeScript test can exercise its source through a package entry point.
+For example, `button.test.ts` can call `draw` from an index that re-exports
+`renderButton` from `button.ts` as `draw`. Named and star re-exports can
+span multiple files. Using only a sibling export or leaving `draw` unused
+doesn't count. If the graph cannot identify a unique source for the used
+export, the subject check reports the test as unanalyzable.
+
 For Rust, Cargo's crate-root `tests/` directory contains integration tests.
 A production module like `src/tests/format.rs` remains eligible for the
 source-to-test check. A `tests/mod.rs` sidecar qualifies when its declaration

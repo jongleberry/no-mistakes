@@ -286,3 +286,59 @@ fn binding_imported_lazy_wrappers_keep_their_own_route_and_client_side() {
     assert_eq!(filtered["routes"][0]["route"], "/metrics");
     assert_eq!(filtered["routes"][0]["apiCalls"][0]["path"], "/api/Chart");
 }
+
+fn framework_query(case: &str, args: &[&str]) -> serde_json::Value {
+    let root = fixture(case);
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_no-mistakes"));
+    cmd.env(
+        "CARGO_BIN_EXE_no-mistakes",
+        env!("CARGO_BIN_EXE_no-mistakes"),
+    );
+    let output = cmd
+        .args(args)
+        .arg("--root")
+        .arg(root)
+        .args(["--format", "json"])
+        .output()
+        .unwrap();
+    assert_success(&output);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        !stderr.contains("Cannot resolve Express child router"),
+        "{stderr}"
+    );
+    serde_json::from_slice(&output.stdout).unwrap()
+}
+
+#[test]
+fn awaited_bindings_keep_page_requests_and_express_mounts() {
+    let fetches = framework_query("awaited-bindings", &["fetches"]);
+    assert_eq!(fetches["summary"]["totalApiCalls"], 1);
+    let request = &fetches["routes"][0]["apiCalls"][0];
+    assert_eq!(request["path"], "/api/items");
+    assert_eq!(request["method"], "POST");
+    assert_eq!(request["file"], "data.ts");
+
+    let routes = framework_query("awaited-bindings", &["server", "routes"]);
+    assert_eq!(routes.as_array().unwrap().len(), 1);
+    assert_eq!(routes[0]["route"], "/api/items");
+    assert_eq!(routes[0]["file"], "items.ts");
+}
+
+#[test]
+fn awaited_bindings_respect_lexical_scopes() {
+    let case = "awaited-bindings-scopes";
+    let fetches = framework_query(case, &["fetches"]);
+    assert_eq!(fetches["summary"]["totalRoutes"], 1);
+    assert_eq!(fetches["summary"]["totalApiCalls"], 0);
+
+    let routes = framework_query(case, &["server", "routes"]);
+    let mut paths: Vec<_> = routes
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| row["route"].as_str().unwrap())
+        .collect();
+    paths.sort_unstable();
+    assert_eq!(paths, ["/one/first", "/two/second"]);
+}

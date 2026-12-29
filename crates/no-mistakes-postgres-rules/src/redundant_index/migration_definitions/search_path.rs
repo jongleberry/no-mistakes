@@ -1,6 +1,7 @@
 #[derive(Clone)]
 pub(super) struct SearchPath {
     known: bool,
+    pub(super) lost_at: Option<super::Site>,
     transaction: Option<Transaction>,
     file_local: Option<bool>,
 }
@@ -15,6 +16,7 @@ impl Default for SearchPath {
     fn default() -> Self {
         Self {
             known: true,
+            lost_at: None,
             transaction: None,
             file_local: None,
         }
@@ -47,6 +49,9 @@ impl SearchPath {
                 transaction.session_override = Some(default);
             }
             self.known = default;
+            if default {
+                self.lost_at = None;
+            }
         }
     }
 

@@ -1,0 +1,10 @@
+BEGIN;
+SELECT wind();
+ROLLBACK;
+CALL migrate();
+DISCARD TEMP;
+CREATE TABLE reels (slot int UNIQUE);
+CREATE INDEX reel_slot ON reels (slot);
+CREATE TABLE public.spools (slot int UNIQUE);
+CREATE INDEX spool_slot ON public.spools (slot);
+ROLLBACK;

@@ -15,11 +15,4 @@ fn every_executor_rule_decodes_extensions_with_its_actual_option_type() {
     rule.rule = "postgres-require-query-annotation".into();
     decode::<super::postgres_unmatched_executors::Options>(&rule);
     decode::<super::postgres_undeclared_executors::Options>(&rule);
-    for id in [
-        "postgres-no-mutable-sql-registry",
-        "postgres-no-unbounded-sql-identifier",
-    ] {
-        rule.rule = id.into();
-        decode::<super::postgres_sql_cross_file::Options>(&rule);
-    }
 }

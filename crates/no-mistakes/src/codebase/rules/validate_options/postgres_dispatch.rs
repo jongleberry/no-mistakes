@@ -1,13 +1,10 @@
-use super::{postgres, postgres_compiled, postgres_sql, RuleValidator, ValidationContext};
+use super::{postgres, postgres_compiled, RuleValidator, ValidationContext};
 use crate::config::v2::schema::RuleDef;
 use anyhow::Result;
 use std::collections::BTreeSet;
 
-pub(super) const POSTGRES_VALIDATORS: &[&[RuleValidator]] = &[
-    postgres::VALIDATORS,
-    postgres_compiled::VALIDATORS,
-    postgres_sql::VALIDATORS,
-];
+pub(super) const POSTGRES_VALIDATORS: &[&[RuleValidator]] =
+    &[postgres::VALIDATORS, postgres_compiled::VALIDATORS];
 
 pub(in crate::codebase::rules) fn validate_postgres_rule(
     rule: &RuleDef,

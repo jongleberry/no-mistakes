@@ -1,6 +1,5 @@
 //! PostgreSQL rule registration above `no-mistakes-core`.
 
-use no_mistakes_core::codebase::rules::postgres_hooks;
 use no_mistakes_core::codebase::rules::rule_set::{
     PostgresLockInventoryHooks, PostgresRules, PostgresSqlShapePolicyHooks,
 };
@@ -9,6 +8,7 @@ mod catalog_incomplete;
 mod embedded_rules;
 mod empty_replay;
 mod entrypoints;
+mod graph_rules;
 mod native_sql_advice;
 mod schema_rules;
 mod simple_schema_rule;
@@ -64,6 +64,9 @@ pub mod postgres_required_predicates;
 pub mod postgres_sql_shape_policy;
 
 // Graph, cross-file, diagnostic, and executor rules
+pub mod postgres_no_mutable_sql_registry;
+pub mod postgres_no_unbounded_sql_identifier;
+pub mod postgres_sql_cross_file;
 pub mod postgres_sql_statement_policy;
 
 pub(crate) use entrypoints::{prepared_rule_entrypoints, schema_rule_with_config_entries};
@@ -88,7 +91,7 @@ pub static RULES: PostgresRules = PostgresRules {
     validate: validate::validate,
     run_filesystem: schema_rules::run_filesystem,
     run_diagnostics: embedded_rules::run_diagnostics,
-    run_graph: postgres_hooks::run_graph,
+    run_graph: graph_rules::collect,
     catalog_incomplete_warnings: catalog_incomplete::HOOKS,
     lock_inventory: PostgresLockInventoryHooks {
         require_standalone_application: embedded_rules::require_standalone_lock_inventory,

@@ -24,6 +24,11 @@ NULL placement, predicate and included columns, keep an index attached to a
 partitioned parent if present. Otherwise keep the first index by name. The
 finding names the covering index so a group of duplicates keeps one copy.
 
+When SQL replay cannot establish that both indexes survive on the same
+table, the finding stays on the index declaration. Its message names the
+first blocking statement by file and line. For example, a call that could
+drop several indexes gives each affected pair the same location.
+
 A unique index or primary key also covers a plain index with matching keys
 and predicate if it provides all the included columns. For a single key,
 a backward scan can reverse the direction and NULL placement together.

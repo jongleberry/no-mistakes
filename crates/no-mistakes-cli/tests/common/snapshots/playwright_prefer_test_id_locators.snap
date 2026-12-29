@@ -2,6 +2,67 @@
 source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
 ---
 {
+  "constants": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tests/e2e/alias.spec.ts",
+          "line": 5,
+          "message": "Prefer getByTestId('save') over copy-coupled role locator getByRole(button, name: Save); matched app element exposes data-pw=\"save\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByRole(\"button\", { name: \"Save\" }).click();",
+          "target": "data-pw=save"
+        },
+        {
+          "file": "tests/e2e/home.spec.ts",
+          "line": 7,
+          "message": "Prefer getByTestId('save') over copy-coupled role locator getByRole(button, name: Save); matched app element exposes data-pw=\"save\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByRole(\"button\", { name }).click();",
+          "target": "data-pw=save"
+        },
+        {
+          "file": "tests/e2e/home.spec.ts",
+          "line": 9,
+          "message": "Prefer getByTestId('save') over copy-coupled text locator getByText(Save); matched app element exposes data-pw=\"save\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(label).click();",
+          "target": "data-pw=save"
+        },
+        {
+          "file": "tests/e2e/namespace.spec.ts",
+          "line": 5,
+          "message": "Prefer getByTestId('save') over copy-coupled role locator getByRole(button, name: Save); matched app element exposes data-pw=\"save\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByRole(\"button\", { name: \"Save\" }).click();",
+          "target": "data-pw=save"
+        },
+        {
+          "file": "tests/e2e/shared.spec.ts",
+          "line": 5,
+          "message": "Prefer getByTestId('save') over copy-coupled role locator getByRole(button, name: Save); matched app element exposes data-pw=\"save\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByRole(\"button\", { name: \"Save\" }).click();",
+          "target": "data-pw=save"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-prefer-test-id-locators"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "fail": {
     "exitCode": 1,
     "report": {

@@ -75,6 +75,11 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
                 .validate_nested_workspace_coverage)(rule)
         },
     ),
+    (rules::package_json_no_exact_versions::RULE_ID, |rule, _| {
+        (rules::rule_set::quality()
+            .package_config
+            .validate_no_exact_versions)(rule)
+    }),
     (rules::package_json_registry_only::RULE_ID, |rule, _| {
         (rules::rule_set::quality()
             .package_config

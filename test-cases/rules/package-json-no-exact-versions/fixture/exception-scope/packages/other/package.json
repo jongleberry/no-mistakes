@@ -1,0 +1,7 @@
+{
+  "name": "exact-version-exception-scope-other-fixture",
+  "version": "1.0.0",
+  "dependencies": {
+    "aa-platform-package": "1.2.3"
+  }
+}

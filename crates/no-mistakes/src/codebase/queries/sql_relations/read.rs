@@ -59,6 +59,7 @@ impl PreparedSqlRelations {
                 }),
             }
         }
+        report.dynamic_relations.sort();
         report.relations.sort();
         report.relations.dedup();
         report.qualifiers.sort();
@@ -100,6 +101,19 @@ impl PreparedSqlRelations {
 
     fn rows(&self, report: &mut SqlRelationsReport, file: &str, facts: TemplateRelationFacts) {
         let file = || file.to_string();
+        report
+            .dynamic_relations
+            .extend(
+                facts
+                    .dynamic_relations
+                    .into_iter()
+                    .map(|(line, member_path, access)| super::DynamicRelationRow {
+                        file: file(),
+                        line,
+                        member_path,
+                        access,
+                    }),
+            );
         report.relations.extend(
             facts
                 .relations

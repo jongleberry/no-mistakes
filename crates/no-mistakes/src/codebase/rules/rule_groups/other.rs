@@ -52,6 +52,7 @@ const GROUPS: &[(RuleGroup, &[&str])] = &[
             "no-cross-package-relative-imports",
             "package-json-export-target-prefix",
             "package-json-nested-workspace-coverage",
+            "package-json-no-exact-versions",
             "package-json-registry-only",
             "package-json-required-fields",
             "package-json-workspace-coverage",

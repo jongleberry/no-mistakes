@@ -140,6 +140,13 @@ evaluates local dependency license reports (`pnpm licenses list --json`,
 `inputFormat`) against denied SPDX license IDs/prefixes, aliases, and reasoned
 exceptions across Rust, CLI `check`, async Node `check()`, and
 `analyzeProject()` check reports with no network lookups.
+
+The opt-in [`package-json-no-exact-versions`](rules/package-json-no-exact-versions.md)
+reports exact dependency versions across Rust, CLI `check`, async Node `check()`,
+and `analyzeProject()` check reports. Its evaluation is manifest-local, but
+`package.json` remains a repository configuration input, so named-file checks
+cannot select it.
+
 [`package-json-registry-only`](rules/package-json-registry-only.md) and
 [`forbidden-workspace-closure`](rules/forbidden-workspace-closure.md) also
 support configured `pnpm`, `npm`, `yarn`, and text `bun.lock` lockfiles

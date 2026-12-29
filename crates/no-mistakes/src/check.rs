@@ -184,6 +184,3 @@ fn timing_metadata(
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod analysis_policy_tests;

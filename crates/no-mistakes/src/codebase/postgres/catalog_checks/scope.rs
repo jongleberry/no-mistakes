@@ -76,12 +76,12 @@ impl RuleInput {
                             .is_some_and(|relations| !relations.is_empty()))
             }
             "postgres-sql-shape-policy" => {
-                use crate::codebase::rules::postgres_sql_shape_policy as policy;
+                let policy = &crate::codebase::rules::rule_set::postgres().sql_shape_policy;
                 !self.schema_catalog_path.trim().is_empty()
                     || if migrations || live {
-                        policy::uses_schema_evidence(&self.banned_shapes)
+                        (policy.uses_schema_evidence)(&self.banned_shapes)
                     } else {
-                        policy::catalog_shapes_configured(&self.banned_shapes)
+                        (policy.catalog_shapes_configured)(&self.banned_shapes)
                     }
             }
             "postgres-no-duplicate-keyed-lookups" => {
@@ -118,11 +118,11 @@ pub(super) fn needs_saved_catalog(
     files: &[std::path::PathBuf],
 ) -> Result<bool> {
     if rule.rule == "postgres-lock-written-rows-only" {
-        use crate::codebase::rules::postgres_lock_written_rows_only as lock;
+        let hooks = crate::codebase::rules::rule_set::postgres();
         return if has_migration_scope(config, rule) {
-            lock::uses_migration_evidence(root, config, rule, files)
+            (hooks.lock_written_rows_only_uses_migration_evidence)(root, config, rule, files)
         } else {
-            lock::requires_schema_catalog(root, config, rule, files)
+            (hooks.lock_written_rows_only_requires_catalog)(root, config, rule, files)
         };
     }
     Ok(true)

@@ -1,6 +1,7 @@
 //! The published library links the core engine with all rule implementations.
 
 pub use no_mistakes_core::*;
+pub use no_mistakes_register_postgres::postgres_idempotent_insert;
 pub use registration::dynamodb::api as dynamodb_api;
 
 #[cfg(feature = "mermaid-validation")]

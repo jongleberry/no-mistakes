@@ -5,14 +5,14 @@ use crate::codebase::postgres::{
 };
 use std::path::{Path, PathBuf};
 
-pub(crate) struct PreparedSqlInputs<'a> {
-    pub(crate) catalog: &'a SchemaCatalog,
-    pub(crate) native_statement_count: usize,
-    pub(crate) statements: Vec<&'a SqlStatementFileFacts>,
-    pub(crate) embedded: Vec<&'a EmbeddedSqlFileFacts>,
+pub struct PreparedSqlInputs<'a> {
+    pub catalog: &'a SchemaCatalog,
+    pub native_statement_count: usize,
+    pub statements: Vec<&'a SqlStatementFileFacts>,
+    pub embedded: Vec<&'a EmbeddedSqlFileFacts>,
 }
 
-pub(crate) fn collect_prepared_sql_inputs<'a>(
+pub fn collect_prepared_sql_inputs<'a>(
     root: &Path,
     files: &[PathBuf],
     schema: &PostgresSchemaOptions,
@@ -37,14 +37,14 @@ pub(crate) fn collect_prepared_sql_inputs<'a>(
     })
 }
 
-pub(crate) struct PreparedStatements<'a> {
-    pub(crate) native_statement_count: usize,
-    pub(crate) statements: Vec<&'a SqlStatementFileFacts>,
-    pub(crate) embedded: Vec<&'a EmbeddedSqlFileFacts>,
+pub struct PreparedStatements<'a> {
+    pub native_statement_count: usize,
+    pub statements: Vec<&'a SqlStatementFileFacts>,
+    pub embedded: Vec<&'a EmbeddedSqlFileFacts>,
 }
 
 /// The statements of the selected SQL files, then those embedded in application files.
-pub(crate) fn prepared_statements<'a>(
+pub fn prepared_statements<'a>(
     files: &[PathBuf],
     sql_paths: &[PathBuf],
     embedded_options: &EmbeddedSqlOptions,
@@ -76,7 +76,7 @@ pub(crate) fn prepared_statements<'a>(
 }
 
 /// The application files a rule reads when it supports TypeScript and Rust SQLx only.
-pub(crate) fn ts_and_rust_sql_files(
+pub fn ts_and_rust_sql_files(
     files: Vec<PathBuf>,
     embedded_options: &EmbeddedSqlOptions,
     prepared: &dyn SqlFactContext,

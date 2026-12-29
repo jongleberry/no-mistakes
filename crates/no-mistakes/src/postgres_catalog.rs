@@ -6,7 +6,8 @@ pub use publication::{generate_markdown, generate_to};
 mod sql;
 
 use anyhow::{bail, Context, Result};
-pub(crate) use connection::connection_environment;
+#[doc(hidden)]
+pub use connection::connection_environment;
 use serde::{Deserialize, Serialize};
 use std::process::Command;
 

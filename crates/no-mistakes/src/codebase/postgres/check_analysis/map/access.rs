@@ -1,7 +1,7 @@
 use crate::codebase::check_facts::CheckFactMap;
 
 impl CheckFactMap {
-    pub(crate) fn query_annotation_prefix(
+    pub fn query_annotation_prefix(
         &self,
         path: &std::path::Path,
         options: &crate::codebase::postgres::EmbeddedSqlOptions,
@@ -17,7 +17,7 @@ impl CheckFactMap {
             .calls
             .get(&span)
     }
-    pub(crate) fn proven_query_annotation_prefix(
+    pub fn proven_query_annotation_prefix(
         &self,
         path: &std::path::Path,
         options: &crate::codebase::postgres::EmbeddedSqlOptions,
@@ -44,14 +44,14 @@ impl CheckFactMap {
     ) -> anyhow::Result<&crate::codebase::postgres::SqlSchemaFileFacts> {
         self.postgres().schema(path)
     }
-    pub(crate) fn postgres_statements(
+    pub fn postgres_statements(
         &self,
         path: &std::path::Path,
         profile: Option<&crate::codebase::postgres::EmbeddedSqlOptions>,
     ) -> anyhow::Result<&[crate::codebase::postgres::SqlStatementFileFacts]> {
         self.postgres().statements(path, profile)
     }
-    pub(crate) fn embedded_sql(
+    pub fn embedded_sql(
         &self,
         path: &std::path::Path,
         options: &crate::codebase::postgres::EmbeddedSqlOptions,

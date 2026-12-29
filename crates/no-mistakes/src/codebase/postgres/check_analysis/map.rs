@@ -15,7 +15,7 @@ mod postgres_catalog;
 mod postgres_readable;
 mod sql_locations;
 mod sql_verdicts;
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 mod test_accessors;
 pub use sql_verdicts::{SqlApplicationFacts, SqlFactContext};
 
@@ -32,7 +32,8 @@ pub(crate) struct PostgresMapFacts {
 static EMPTY: LazyLock<PostgresMapFacts> = LazyLock::new(PostgresMapFacts::default);
 
 impl CheckFactMap {
-    pub(crate) fn postgres(&self) -> &PreparedPostgresFacts {
+    #[doc(hidden)]
+    pub fn postgres(&self) -> &PreparedPostgresFacts {
         &self.postgres_map().prepared
     }
 
@@ -60,6 +61,36 @@ impl CheckFactMap {
             .downcast_mut()
             .expect("Postgres request fact payload");
         map.prepared.schema.insert(path, Ok(schema));
+    }
+
+    #[cfg(feature = "test-support")]
+    #[doc(hidden)]
+    pub fn has_transformed_literal_parse_error(&self, path: &Path) -> bool {
+        use super::super::sql_identifier_syntax::literal_projection::ProjectedLiteral;
+        self.ts
+            .get(path)
+            .and_then(|file| {
+                file.postgres()
+                    .sql_identifier_syntax
+                    .transformed_literals
+                    .get()
+            })
+            .is_some_and(|map| {
+                map.values()
+                    .any(|lit| matches!(lit, ProjectedLiteral::Direct(Err(()))))
+            })
+    }
+
+    #[cfg(feature = "test-support")]
+    #[doc(hidden)]
+    pub fn file_direct_sql_state(&self, path: &Path) -> Option<(bool, bool)> {
+        self.ts.get(path).map(|file| {
+            let pg = file.postgres();
+            (
+                pg.embedded_sql.is_empty(),
+                pg.sql_identifier_syntax.policy_direct.get().is_some(),
+            )
+        })
     }
 
     fn postgres_map(&self) -> &PostgresMapFacts {

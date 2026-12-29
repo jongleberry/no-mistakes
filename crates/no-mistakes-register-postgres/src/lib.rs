@@ -1,11 +1,22 @@
 //! PostgreSQL rule registration above `no-mistakes-core`.
 
 use no_mistakes_core::codebase::rules::postgres_hooks;
-use no_mistakes_core::codebase::rules::rule_set::{PostgresLockInventoryHooks, PostgresRules};
+use no_mistakes_core::codebase::rules::rule_set::{
+    PostgresLockInventoryHooks, PostgresRules, PostgresSqlShapePolicyHooks,
+};
 
 mod catalog_incomplete;
+mod embedded_rules;
+mod empty_replay;
 mod entrypoints;
 mod native_sql_advice;
+mod schema_rules;
+mod simple_schema_rule;
+mod sql_glob_rules;
+mod validate;
+mod validate_embedded;
+
+// Schema and catalog rules
 pub mod postgres_array_columns;
 pub mod postgres_catalog_counts;
 pub mod postgres_column_check_constraints;
@@ -28,31 +39,71 @@ pub mod postgres_require_named_constraints;
 pub mod postgres_required_comments;
 pub mod postgres_status_with_lifecycle_timestamps;
 pub mod postgres_table_shape;
-mod schema_rules;
-mod simple_schema_rule;
-mod validate;
+
+// Embedded-SQL rules
+pub mod postgres_bounded_statements;
+pub mod postgres_conflict_ordering;
+pub mod postgres_explicit_columns;
+pub mod postgres_generated_column_predicates;
+pub mod postgres_grouping_not_aggregation;
+pub mod postgres_idempotent_insert;
+pub mod postgres_indexed_predicates;
+pub mod postgres_json_relation_ids;
+pub mod postgres_lock_inventory;
+pub mod postgres_lock_ordering;
+pub mod postgres_lock_reason;
+pub mod postgres_lock_written_rows_only;
+pub mod postgres_no_duplicate_keyed_lookups;
+pub mod postgres_no_generated_column_writes;
+pub mod postgres_no_offset;
+pub mod postgres_no_test_state_mutation;
+pub mod postgres_no_transformed_uuid_predicates;
+pub mod postgres_require_query_annotation;
+pub mod postgres_required_predicates;
+pub mod postgres_sql_shape_policy;
 
 pub(crate) use entrypoints::{prepared_rule_entrypoints, schema_rule_with_config_entries};
+pub(crate) use no_mistakes_core::codebase::rules::selected_files::{
+    selected_rule_files, RuleGlobFilter,
+};
 pub(crate) use no_mistakes_core::codebase::rules::{
     allow_audit, catalog_rule, check_prepared_schema_rule, check_prepared_sql_rule,
-    check_with_source_store, config_diagnostic, file_allowed_by_roots_and_skip, path_filter,
-    run_catalog_rule, run_prepared_file_rule, run_rule_applications,
+    check_with_source_store, collect_prepared_sql_inputs, config_diagnostic,
+    file_allowed_by_roots_and_skip, path_filter, postgres_unanalyzable_schema, run_catalog_rule,
+    run_included_postgres_rule, run_prepared_file_rule, run_rule_applications,
     selected_rule_files_with_sources, selected_schema_catalog, skip_dir_set, sort_findings,
-    source_store_for_files, standalone_migration, target_roots, PreparedRuleContext, RuleFinding,
+    source_store_for_files, standalone_migration, target_roots, PostgresFindings,
+    PreparedRuleContext, RuleFinding,
 };
 pub(crate) use simple_schema_rule::{
     collect_schema_facts_with_stale_audit, run_simple_schema_rule,
 };
+pub(crate) use sql_glob_rules::run_sql_rule_with_glob_filters;
 
 pub static RULES: PostgresRules = PostgresRules {
     validate: validate::validate,
     run_filesystem: schema_rules::run_filesystem,
+    run_diagnostics: embedded_rules::run_diagnostics,
     run_graph: postgres_hooks::run_graph,
     catalog_incomplete_warnings: catalog_incomplete::HOOKS,
     lock_inventory: PostgresLockInventoryHooks {
-        require_standalone_application: postgres_hooks::require_standalone_lock_inventory,
-        collect_inventory: postgres_hooks::collect_lock_inventory,
+        require_standalone_application: embedded_rules::require_standalone_lock_inventory,
+        collect_inventory: postgres_lock_inventory::inventory_with_files_sources_and_facts,
     },
+    sql_shape_policy: PostgresSqlShapePolicyHooks {
+        requires_schema_catalog: postgres_sql_shape_policy::requires_schema_catalog,
+        uses_schema_evidence: postgres_sql_shape_policy::uses_schema_evidence,
+        catalog_shapes_configured: postgres_sql_shape_policy::catalog_shapes_configured,
+        configure_embedded_profile: postgres_sql_shape_policy::configure_embedded_profile,
+        run_prepared: postgres_sql_shape_policy::check_with_files_sources_and_facts,
+    },
+    lock_written_rows_only_requires_catalog:
+        postgres_lock_written_rows_only::requires_schema_catalog,
+    lock_written_rows_only_uses_migration_evidence:
+        postgres_lock_written_rows_only::uses_migration_evidence,
+    empty_replay_finding: embedded_rules::empty_replay_finding,
+    test_state_mutation_matcher: embedded_rules::test_state_mutation_matcher,
+    benchmark_bounds: postgres_bounded_statements::benchmark_offenders,
 };
 
 #[cfg(test)]

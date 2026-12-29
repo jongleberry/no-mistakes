@@ -1,11 +1,10 @@
 use super::run_rule::RunRuleRequest;
 use super::{
     complexity, coverage_patch, crap, csp_allowed_origins, duplication, dynamodb_access_safety,
-    nested_controls, postgres_explain_write_rollback, postgres_lock_reason,
-    vitest_default_excludes, vitest_project_policy, Result, RuleFinding, COMPLEXITY,
-    COVERAGE_PATCH, CRAP, CSP_ALLOWED_ORIGINS, DUPLICATION, DYNAMODB_ACCESS_SAFETY,
-    POSTGRES_EXPLAIN_WRITE_ROLLBACK, POSTGRES_LOCK_REASON, REACT_NO_NESTED_BUTTONS_AND_LINKS,
-    VITEST_DEFAULT_EXCLUDES, VITEST_PROJECT_POLICY,
+    nested_controls, postgres_explain_write_rollback, vitest_default_excludes,
+    vitest_project_policy, Result, RuleFinding, COMPLEXITY, COVERAGE_PATCH, CRAP,
+    CSP_ALLOWED_ORIGINS, DUPLICATION, DYNAMODB_ACCESS_SAFETY, POSTGRES_EXPLAIN_WRITE_ROLLBACK,
+    REACT_NO_NESTED_BUTTONS_AND_LINKS, VITEST_DEFAULT_EXCLUDES, VITEST_PROJECT_POLICY,
 };
 use crate::codebase::rules::rule_set::PostgresFilesystemRequest;
 use crate::codebase::rules::{

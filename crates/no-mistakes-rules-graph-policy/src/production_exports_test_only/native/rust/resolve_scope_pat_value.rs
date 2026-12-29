@@ -59,6 +59,57 @@ fn check_explicit_pat_value(
     entries.iter().any(|e| !e.is_cfg_gated).then_some(false)
 }
 
+fn check_same_module_pat_value(cur_mod: &ModKey, name: &str, idx: &ModIndex) -> Option<bool> {
+    let same = DeclKey {
+        module: cur_mod.clone(),
+        name: name.to_owned(),
+    };
+    let (_, d) = idx.decls.get(&same)?;
+    if !d.ns.intersects(RustNs::VALUE) {
+        return None;
+    }
+    if d.is_pat_value {
+        return Some(true);
+    }
+    (!d.is_cfg_gated).then_some(false)
+}
+
+fn check_glob_pat_value(
+    level_globs: &GlobLevel,
+    name: &str,
+    cur_mod: &ModKey,
+    is_test: bool,
+    idx: &ModIndex,
+) -> Option<bool> {
+    let ns_key = (name.to_owned(), RustNs::VALUE);
+    let mut has_uncond_val = false;
+    for (glob_is_test, glob_is_cfg, exports) in level_globs {
+        if *glob_is_test && !is_test {
+            continue;
+        }
+        if exports.variant_in(name, RustNs::VALUE, is_test)
+            || exports.external_names.contains_key(name)
+        {
+            return Some(true);
+        }
+        for (dk, export_cfg) in exports.by_ns.get(&ns_key).into_iter().flatten() {
+            let Some((_, d)) = idx.decls.get(dk) else {
+                continue;
+            };
+            if !can_see(cur_mod, &dk.module, &d.vis) {
+                continue;
+            }
+            if d.is_pat_value {
+                return Some(true);
+            }
+            if !*glob_is_cfg && !*export_cfg && !d.is_cfg_gated {
+                has_uncond_val = true;
+            }
+        }
+    }
+    has_uncond_val.then_some(false)
+}
+
 impl FileScopes {
     /// True if a plain `Pat::Ident` of `iref.name` could resolve to a pattern value instead of
     /// introducing a fresh local binding. Uses the same level-stopping order as `resolve_pat_ident`.
@@ -93,52 +144,18 @@ impl FileScopes {
                 }
             }
             if len == 0 {
-                let same = DeclKey {
-                    module: cur_mod.clone(),
-                    name: iref.name.clone(),
-                };
-                if let Some((_, d)) = idx.decls.get(&same) {
-                    if d.ns.intersects(RustNs::VALUE) {
-                        if d.is_pat_value {
-                            return true;
-                        }
-                        if !d.is_cfg_gated {
-                            return false;
-                        }
-                    }
+                if let Some(res) = check_same_module_pat_value(cur_mod, &iref.name, idx) {
+                    return res;
                 }
             }
             if let Some(res) = check_explicit_pat_value(&self.prod_explicit, &key, idx) {
                 return res;
             }
             if let Some(level_globs) = self.globs.get(&(iref.mod_path.clone(), scope_prefix)) {
-                let ns_key = (iref.name.clone(), RustNs::VALUE);
-                let mut has_uncond_val = false;
-                for (glob_is_test, glob_is_cfg, exports) in level_globs {
-                    if *glob_is_test && !is_test {
-                        continue;
-                    }
-                    if exports.variant_in(&iref.name, RustNs::VALUE, is_test) {
-                        return true;
-                    }
-                    if exports.external_names.contains_key(&iref.name) {
-                        return true;
-                    }
-                    for (dk, export_cfg) in exports.by_ns.get(&ns_key).into_iter().flatten() {
-                        if let Some((_, d)) = idx.decls.get(dk) {
-                            if can_see(cur_mod, &dk.module, &d.vis) {
-                                if d.is_pat_value {
-                                    return true;
-                                }
-                                if !*glob_is_cfg && !*export_cfg && !d.is_cfg_gated {
-                                    has_uncond_val = true;
-                                }
-                            }
-                        }
-                    }
-                }
-                if has_uncond_val {
-                    return false;
+                if let Some(res) =
+                    check_glob_pat_value(level_globs, &iref.name, cur_mod, is_test, idx)
+                {
+                    return res;
                 }
             }
         }

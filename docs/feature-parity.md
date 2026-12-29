@@ -2,6 +2,10 @@
 
 # Feature Parity
 
+CLI and Node test plans recognize nested Vitest projects, inherited setup
+files and aliases, and configured Next.js proxy suffixes. Both check
+Playwright conditional retry counts against the same cap.
+
 The CLI and Node API use the consuming TypeScript version for workspace
 `types@` conditions in package exports and internal imports.
 
@@ -645,7 +649,7 @@ per-language surface when those stacks are configured.
 | Kafka                   | n/a                                            | n/a                                                                      | n/a                                                                                     | static topic produce/consume                                                      | shipped (v1 extractors)          |
 | Rust                    | `rust-use`, `rust-mod`, `rust-package`          | `tests plan cargo`                                                       | Axum `.nest`/`.merge`, Actix `web::scope`, Rocket `.mount` AST + `reqwest` AST          | declined: no Rust job facts; Kafka static topics                                  | shipped (v1 + HTTP + test lint)  |
 | Ruby on Rails           | `ruby-require`, `ruby-ref`                     | `tests plan rails`                                                       | `routes.rb` `to:` / `resources`                                                         | Active Job `perform_later`, Sidekiq `perform_async`; Kafka static topics          | shipped (v1 extractors + plan)   |
-| PHP                     | `php-use`, `php-ref`, `php-package`            | `tests plan php`                                                         | Laravel `Route::` / static resource and `apiResources` forms, or Symfony attribute/YAML | Laravel `::dispatch` / `ShouldQueue` or Symfony Messenger; Kafka static topics    | shipped (v1 extractors + plan)   |
+| PHP                     | `php-use`, `php-ref`, `php-package`            | `tests plan php`                                                         | Laravel `Route::` / static resource and `apiResources` forms, or Symfony attribute/YAML | Laravel `::dispatch` / `ShouldQueue` or `ShouldQueueAfterCommit` or Symfony Messenger; Kafka static topics    | shipped (v1 extractors + plan)   |
 | Java, Spring            | `java-import`, `java-ref`                      | `tests plan java`                                                        | Spring `@RequestMapping` / `@GetMapping` literals                                       | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 extractors + plan)   |
 | Kotlin, Spring          | `kotlin-import`, `kotlin-ref`                  | `tests plan kotlin`, Multiplatform JVM task selection                    | Spring `@RequestMapping` / `@GetMapping` literals on `.kt`                              | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 extractors + plan)   |
 | Elixir, Phoenix         | `elixir-import`, `elixir-ref`                  | `tests plan elixir`                                                      | Phoenix verb literals, literal `scope` prefixes, and static `resources`                 | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 extractors + plan)   |
@@ -1374,7 +1378,7 @@ framework from files, and do not enable both extractors from a missing value.
 | Tests            | `tests plan vitest` | `tests plan php` over PHPUnit / Pest files                                                                                              |
 | HTTP routes      | `server routes`     | configured Laravel `Route::` / static `Route::resource` / `Route::apiResource` / `Route::apiResources` or Symfony attribute/YAML routes |
 | HTTP clients     | `fetch` `http` edge | Laravel `Http::get` or `->request("GET", ...)` static literals; computed URLs are non-edges                                             |
-| Queues           | BullMQ              | Laravel `SomeJob::dispatch()` / `ShouldQueue`, or Symfony Messenger handlers; Kafka static topics                                       |
+| Queues           | BullMQ              | Laravel `SomeJob::dispatch()` / `ShouldQueue` or `ShouldQueueAfterCommit`, or Symfony Messenger handlers; Kafka static topics                                       |
 | Lockfile         | npm-family          | `composer.lock` packages (`lockfile diff`)                                                                                              |
 
 ```php

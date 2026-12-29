@@ -31,15 +31,21 @@ fn laravel_dispatches_resolve_aliases_and_namespaces() {
 }
 
 #[test]
-fn laravel_queue_identities_prefer_qualified_names() {
+fn laravel_dispatch_distinguishes_after_commit_jobs_from_events() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/server-queues-lang/laravel-dispatch");
+    let report = crate::queue::analyze_project(&root, None, &[]).unwrap();
     assert_eq!(
-        laravel_queue_identities(&["SendMail".into()]),
-        vec!["SendMail".to_string()]
+        report
+            .producers
+            .iter()
+            .map(|site| site.raw_job.as_deref())
+            .collect::<Vec<_>>(),
+        [Some("Demo.Archive"), Some("Flush")]
     );
-    assert_eq!(
-        laravel_queue_identities(&["App.Jobs.SendMail".into(), "Other".into()]),
-        vec!["App.Jobs.SendMail".to_string()]
-    );
+    assert_eq!(report.workers.len(), 2);
+    assert_eq!(report.edges.len(), 4);
+    assert!(report.check.is_empty());
 }
 
 #[test]
@@ -57,7 +63,6 @@ fn messenger_extractors_cover_dispatch_handler_and_invoke_shapes() {
     let workers = extract_messenger_workers(source);
     assert!(workers.iter().any(|name| name == "PingHandler"));
     assert!(workers.iter().any(|name| name == "OtherHandler"));
-    assert!(php_should_queue_re().is_match("class Job implements ShouldQueue {}"));
 }
 
 #[test]
@@ -66,11 +71,29 @@ fn laravel_dispatch_in_the_job_namespace_has_one_producer() {
         .join("../../fixtures/server-queues-lang/laravel-job-identity");
     let report = crate::queue::analyze_project(&root, None, &[]).unwrap();
     assert_eq!(report.producers.len(), 1);
+    assert_eq!(report.workers.len(), 1);
     assert_eq!(
         report.producers[0].raw_job.as_deref(),
         Some("App.Jobs.Work")
     );
     assert_eq!(report.edges.len(), 2);
+}
+
+#[test]
+fn laravel_dispatch_keeps_unresolved_and_same_named_bus_producers() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/server-queues-lang/laravel-dispatch-controls");
+    let report = crate::queue::analyze_project(&root, None, &[]).unwrap();
+    assert_eq!(
+        report
+            .producers
+            .iter()
+            .map(|site| site.raw_job.as_deref())
+            .collect::<Vec<_>>(),
+        [Some("Tasks.Missing"), Some("Tasks.Ping")]
+    );
+    assert_eq!(report.check.len(), 2);
+    assert!(report.edges.is_empty());
 }
 
 #[test]

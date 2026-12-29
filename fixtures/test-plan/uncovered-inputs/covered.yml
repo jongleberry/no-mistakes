@@ -1,0 +1,13 @@
+projects:
+  storage:
+    root: .
+tests:
+  vitest:
+    configs: vitest.config.mts
+testPlan:
+  vitest:
+    fullSuiteTriggers:
+      projects:
+        storage:
+          paths: ["db/**/*.prisma", "db/migrations/**/*.sql", package.json]
+          targets: [storage]

@@ -1,5 +1,6 @@
 use super::extract_named;
 use regex::Regex;
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::OnceLock;
 
@@ -32,22 +33,27 @@ pub(super) fn laravel_jobs(names: Option<&super::super::facts::SubjectSymbols>) 
         .collect()
 }
 
-pub(super) fn laravel_queue_identities(classes: &[String]) -> Vec<String> {
-    let qualified: Vec<String> = classes
-        .iter()
-        .filter(|name| name.contains('.'))
-        .cloned()
-        .collect();
-    if qualified.is_empty() {
-        classes.to_vec()
-    } else {
-        qualified
+pub(super) fn link_laravel(facts: &mut super::LangFactMap) {
+    // Only a declared Events trait use proves that a dispatch is not a job.
+    // Keep unresolved dispatches visible to the unmatched-producer check.
+    let mut events = BTreeMap::new();
+    for file in facts.files.values_mut() {
+        if let Some(names) = &mut file.php_names {
+            file.queue_workers = std::mem::take(&mut names.laravel_workers);
+            if !names.laravel_events.is_empty() {
+                events
+                    .entry(file.package.clone())
+                    .or_insert_with(std::collections::BTreeSet::new)
+                    .append(&mut names.laravel_events);
+            }
+        }
     }
-}
-
-pub(super) fn php_should_queue_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r"\bimplements\s+[^{;]*\bShouldQueue\b").expect("shouldqueue"))
+    for file in facts.files.values_mut() {
+        if let Some(local) = events.get(&file.package) {
+            file.queue_enqueues
+                .retain(|job| !local.contains(&job.to_ascii_lowercase()));
+        }
+    }
 }
 
 pub(super) fn messenger_jobs(names: Option<&super::super::facts::SubjectSymbols>) -> Vec<String> {

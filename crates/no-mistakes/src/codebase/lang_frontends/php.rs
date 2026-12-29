@@ -36,6 +36,9 @@ pub(crate) fn collect_php_facts(
     });
     let declarations = imports::declarations(&facts);
     imports::link(&mut facts, &declarations);
+    if laravel {
+        queue::link_laravel(&mut facts);
+    }
     if symfony {
         services::link(&mut facts, &roots, apps, sources, &declarations);
     }
@@ -60,9 +63,7 @@ fn parse_php_file(
     let php_names = imports::parse(path, source);
     let declaration_lines = php_classes(&super::syntax_mask::php(source));
     let (classes, declaration_lines): (Vec<_>, _) = declaration_lines.into_iter().unzip();
-    let queue_workers = if laravel && queue::php_should_queue_re().is_match(&text) {
-        queue::laravel_queue_identities(&classes)
-    } else if symfony {
+    let queue_workers = if symfony {
         queue::extract_messenger_workers(&text)
     } else {
         Vec::new()

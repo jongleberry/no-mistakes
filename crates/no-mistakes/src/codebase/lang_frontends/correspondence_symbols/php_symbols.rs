@@ -62,6 +62,7 @@ fn collect_namespace(
             continue;
         }
         if node.kind() == "class_declaration" {
+            laravel::record(node, namespace, source, &imported, symbols);
             if let Some(class) = phpunit::class(node, namespace, source, &imported) {
                 symbols.php_classes.push(class);
             }

@@ -2,9 +2,11 @@ use super::ValidateRuleOptions;
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::{CheckFactMap, PreparedCompanionImportPlan};
 use crate::codebase::dependencies::graph::TsFactLookup;
+use crate::codebase::rules::allow_audit::AllowAudit;
 use crate::codebase::ts_source::SourceStore;
-use crate::config::v2::NoMistakesConfig;
+use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use anyhow::Result;
+use no_mistakes_rule_kernel::effect_policy::QueryReachedPerItemOptions;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::any::Any;
@@ -31,10 +33,21 @@ pub type CspDiagnosticsPrepared = fn(
 pub type RequiredCompanionImportsFindings =
     fn(&PreparedCompanionImportPlan, &dyn TsFactLookup, &SourceStore) -> Result<Vec<RuleFinding>>;
 
+pub type QueryReachedPerItemLanguages = fn(
+    &Path,
+    &NoMistakesConfig,
+    &RuleDef,
+    &QueryReachedPerItemOptions,
+    &AllowAudit,
+    &[PathBuf],
+    &SourceStore,
+) -> Result<Vec<RuleFinding>>;
+
 pub struct TsGraphQualityRules {
     pub validate_csp_allowed_origins: ValidateRuleOptions,
     pub csp_collect_for_plan: CspCollectForPlan,
     pub csp_required_files: CspRequiredFiles,
     pub csp_diagnostics_prepared: CspDiagnosticsPrepared,
     pub required_companion_imports_findings: RequiredCompanionImportsFindings,
+    pub query_reached_per_item_languages: QueryReachedPerItemLanguages,
 }

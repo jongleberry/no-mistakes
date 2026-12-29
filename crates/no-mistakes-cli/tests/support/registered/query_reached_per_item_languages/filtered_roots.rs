@@ -1,10 +1,13 @@
-use super::super::selection::{filtered, rooted_files};
-use super::{ctx, sinks};
+use super::{ctx, sinks, DotnetProjectConfig};
 use crate::codebase::rules::path_filter::RulePathFilter;
 use crate::config::v2::{
     schema::{RuleDef, RuleScope},
     NoMistakesConfig, Unanalyzable,
 };
+use crate::registration::quality::ts_graph::query_reached_per_item_languages::selection::{
+    filtered, rooted_files,
+};
+use no_mistakes_rules_quality::query_reached_per_item::empty_roots;
 use std::path::PathBuf;
 
 #[test]
@@ -25,7 +28,7 @@ fn a_path_filter_that_excludes_every_file_of_a_language_is_not_an_empty_root() {
     assert!(filtered(&rooted.selected, &filter).is_empty());
     let sinks = sinks();
     let ctx = ctx(&sinks, Unanalyzable::Report);
-    let findings = super::super::empty_roots::unmatched(&languages, &rooted.rooted, &ctx);
+    let findings = empty_roots::unmatched(&languages, &rooted.rooted, &ctx);
     assert!(findings.is_empty(), "{findings:#?}");
 }
 
@@ -35,7 +38,7 @@ fn project_exclusions_do_not_turn_a_dotnet_root_into_a_missing_root() {
     let mut config = NoMistakesConfig::default();
     config.tests.dotnet.projects.insert(
         "api".into(),
-        super::DotnetProjectConfig {
+        DotnetProjectConfig {
             project: "csharp/api.csproj".into(),
             include: Vec::new(),
             exclude: vec!["csharp/**".into()],

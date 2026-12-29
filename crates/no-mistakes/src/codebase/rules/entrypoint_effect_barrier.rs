@@ -10,6 +10,7 @@ use std::path::Path;
 mod analysis;
 mod callbacks;
 mod config;
+mod options;
 mod prerequisites;
 mod trace;
 
@@ -17,8 +18,8 @@ mod trace;
 mod tests;
 
 pub(crate) use config::{graph_plan, validate};
-pub use no_mistakes_rules_quality::entrypoint_effect_barrier::RULE_ID;
-use no_mistakes_rules_quality::entrypoint_effect_barrier::Options;
+pub use options::RULE_ID;
+use options::Options;
 
 pub(crate) fn check_with_graph_and_session(
     root: &Path,

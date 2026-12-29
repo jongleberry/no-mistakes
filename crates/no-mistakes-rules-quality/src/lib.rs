@@ -13,7 +13,6 @@ pub mod config_path_references;
 pub mod crap;
 pub mod csp_allowed_origins;
 pub mod duplication;
-pub mod entrypoint_effect_barrier;
 pub mod file_extension_policy;
 pub mod finite_set_consistency;
 mod markdown_baseline;

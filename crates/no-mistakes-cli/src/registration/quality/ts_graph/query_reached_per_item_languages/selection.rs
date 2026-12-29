@@ -1,22 +1,23 @@
 use super::{root_entries, LANGUAGES};
-use crate::codebase::rules::path_filter::RulePathFilter;
-use crate::config::v2::NoMistakesConfig;
+use anyhow::Result;
+use no_mistakes_core::codebase::rules::path_filter::{retain_scoped, RulePathFilter};
+use no_mistakes_core::codebase::ts_resolver::normalize_path;
+use no_mistakes_core::config::v2::NoMistakesConfig;
 use std::path::{Path, PathBuf};
 
-pub(super) type Files = Vec<(PathBuf, &'static str)>;
+pub(crate) type Files = Vec<(PathBuf, &'static str)>;
 
-pub(super) struct Selection {
-    // Keep evidence of populated roots before project or rule filters.
-    pub(super) rooted: Files,
-    pub(super) selected: Files,
+pub(crate) struct Selection {
+    pub(crate) rooted: Files,
+    pub(crate) selected: Files,
 }
 
-pub(super) fn rooted_files(
+pub(crate) fn rooted_files(
     root: &Path,
     config: &NoMistakesConfig,
     languages: &[String],
     visible: &[PathBuf],
-) -> anyhow::Result<Selection> {
+) -> Result<Selection> {
     let mut rooted = Vec::new();
     let mut files = Vec::new();
     for language in languages {
@@ -40,7 +41,7 @@ pub(super) fn rooted_files(
                     .cloned()
                     .collect();
                 rooted.extend(paths.first().cloned().map(|path| (path, "cs")));
-                crate::codebase::rules::path_filter::retain_scoped(
+                retain_scoped(
                     root,
                     &project.project,
                     &project.include,
@@ -51,7 +52,7 @@ pub(super) fn rooted_files(
             }
             continue;
         }
-        let roots = crate::codebase::lang_frontends::configured_roots(
+        let roots = no_mistakes_core::codebase::lang_frontends::configured_roots(
             root,
             &root_entries(config, language),
         );
@@ -84,7 +85,7 @@ pub(super) fn rooted_files(
     })
 }
 
-pub(super) fn filtered(rooted: &Files, filter: &RulePathFilter) -> Files {
+pub(crate) fn filtered(rooted: &Files, filter: &RulePathFilter) -> Files {
     rooted
         .iter()
         .filter(|(path, _)| filter.is_match(path))
@@ -93,7 +94,7 @@ pub(super) fn filtered(rooted: &Files, filter: &RulePathFilter) -> Files {
 }
 
 fn project_dir(root: &Path, entry: &str) -> PathBuf {
-    let mut path = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
+    let mut path = normalize_path(&no_mistakes_core::config::resolve(
         root,
         Path::new(entry.trim_end_matches('/')),
     ));

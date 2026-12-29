@@ -8,6 +8,7 @@ pub mod config;
 pub mod config_entries;
 pub mod diagnostics;
 pub mod disable_comments;
+pub mod effect_policy;
 pub mod file_diagnostics;
 pub mod finding;
 pub mod md_links;

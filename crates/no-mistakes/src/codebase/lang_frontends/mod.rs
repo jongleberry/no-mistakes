@@ -95,9 +95,8 @@ pub(crate) use correspondence_facts::CorrespondenceFacts;
 pub use correspondence_symbols::phpunit_classes;
 pub(crate) use dart::{collect_dart_facts, extract_http_call_facts};
 pub(crate) use elixir::collect_elixir_facts;
-pub(crate) use facts::{
-    configured_roots, module_from_path, LangFactMap, LangFileFacts, RustMembers, SubjectSymbols,
-};
+pub use facts::configured_roots;
+pub(crate) use facts::{module_from_path, LangFactMap, LangFileFacts, RustMembers, SubjectSymbols};
 pub(crate) use go::build::collect_go_facts;
 pub(crate) use http_clients::{extract_dotnet_facts, normalize_route_pattern};
 pub(crate) use http_evidence::{
@@ -115,7 +114,6 @@ pub(crate) use ruby::collect_ruby_facts;
 pub(crate) use rustlang::{
     collect_compiled_files, collect_rust_facts, extract_rust_routes_from_file,
 };
-
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub(crate) struct LangFrontendConfig {
     pub python_packages: Vec<String>,

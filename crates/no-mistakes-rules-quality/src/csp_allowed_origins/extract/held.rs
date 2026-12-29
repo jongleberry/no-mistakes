@@ -15,6 +15,7 @@ use super::scopes::LexicalScopes;
 use super::OriginVisitor;
 use flow::Flow;
 use no_mistakes_ts_analysis::text::line_number;
+use no_mistakes_ts_facts::fx::FxHashMap;
 use no_mistakes_ts_facts::syntax_helpers::{static_property_key_name, unwrap_ts_wrappers};
 use oxc_ast::ast::{ArrayExpression, BindingPattern, Expression, ObjectPropertyKind, Program};
 use oxc_ast::AstKind;
@@ -23,13 +24,12 @@ use oxc_semantic::SemanticBuilder;
 use oxc_span::{GetSpan, Span};
 use oxc_syntax::symbol::SymbolId;
 use places::Places;
-use std::collections::HashMap;
 use std::sync::Arc;
 use taker::assigned_symbol;
 
 /// The expressions and functions whose policies are held, with their sender.
 #[derive(Default)]
-pub(super) struct Held(HashMap<Span, Sender>);
+pub(super) struct Held(FxHashMap<Span, Sender>);
 
 impl Held {
     pub(super) fn build(program: &Program<'_>, source: &str, module: &LexicalScopes) -> Self {
@@ -64,7 +64,7 @@ impl Held {
     }
 
     fn add(&mut self, span: Span, sender: Option<Sender>, places: &Places) {
-        // A value that sets an enforced header itself is judged as before.
+        // A value that sets an enforced header itself is left unheld and enforced directly.
         if let Some(sender) = sender.filter(|_| !places.enforces_within(span)) {
             self.0.insert(span, sender);
         }

@@ -35,9 +35,7 @@ pub(super) fn handle_call(
         let Some(recv) = func.child_by_field_name("operand") else {
             return;
         };
-        let owner = (recv.kind() == "identifier")
-            .then(|| source.get(recv.byte_range()).map(str::to_string))
-            .flatten();
+        let owner = super::constructors::router_owner(recv, source, env).map(str::to_owned);
         if matches!(field, "HandleFunc" | "Handle") {
             // A receiver's struct may be declared in another file. Preserve the
             // net/http registration shape unless a local field type contradicts it.
@@ -68,12 +66,16 @@ pub(super) fn handle_call(
             return;
         }
         if let Some(method) = mux_verb(field) {
-            if let (RouterState::Prefix(base), Some(raw), Some(h)) = (
+            if let (state, Some(raw), Some(h)) = (
                 eval_receiver(recv, source, env),
                 args.first().and_then(|a| string_literal(*a, source)),
                 args.get(1).and_then(|a| handler_name(*a, source)),
             ) {
-                if raw.starts_with('/') {
+                let accept_empty = matches!(&state, RouterState::Prefix(base) if !base.is_empty());
+                let (RouterState::Prefix(base) | RouterState::PartialGroup(base)) = state else {
+                    return;
+                };
+                if raw.starts_with('/') || (accept_empty && raw.is_empty()) {
                     out.push(NativeRouteFact {
                         method: method.to_string(),
                         path: join_if(&base, &raw),
@@ -87,7 +89,11 @@ pub(super) fn handle_call(
             return;
         }
         if field == "Route" && depth < 4 {
-            if let (RouterState::Prefix(base), Some(prefix), Some(cb)) = (
+            if let (
+                parent @ (RouterState::Prefix(_) | RouterState::PartialGroup(_)),
+                Some(prefix),
+                Some(cb),
+            ) = (
                 eval_receiver(recv, source, env),
                 args.first().and_then(|a| string_literal(*a, source)),
                 args.get(1).filter(|a| a.kind() == "func_literal"),
@@ -95,7 +101,7 @@ pub(super) fn handle_call(
                 if prefix.starts_with('/') {
                     let mut sub_env = seed_params(*cb, source);
                     if let Some(first_param) = first_param_name(*cb, source) {
-                        sub_env.insert(first_param, RouterState::Prefix(join_if(&base, &prefix)));
+                        sub_env.insert(first_param, parent.nested(&prefix));
                     }
                     if let Some(body) = cb.child_by_field_name("body") {
                         let mut nested = Vec::new();
@@ -109,7 +115,7 @@ pub(super) fn handle_call(
                             &mut Vec::new(),
                             &mut nested,
                         );
-                        owners.resize(out.len() + nested.len(), None);
+                        owners.resize(out.len() + nested.len(), owner);
                         out.extend(nested);
                     }
                 }
@@ -128,13 +134,13 @@ pub(super) fn handle_call(
     }
     if let Some(helper) = source.get(func.byte_range()).and_then(|n| helpers.get(n)) {
         if !helper.param_name.is_empty() {
-            if let Some(RouterState::Prefix(prefix)) = args
+            if let Some(state @ (RouterState::Prefix(_) | RouterState::PartialGroup(_))) = args
                 .get(helper.param_index)
                 .map(|a| eval_receiver(*a, source, env))
             {
                 mounted.insert(source[func.byte_range()].to_owned());
                 let mut sub_env = HashMap::new();
-                sub_env.insert(helper.param_name.clone(), RouterState::Prefix(prefix));
+                sub_env.insert(helper.param_name.clone(), state);
                 let mut nested = Vec::new();
                 visit_node(
                     helper.body,

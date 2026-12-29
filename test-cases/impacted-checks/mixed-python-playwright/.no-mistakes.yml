@@ -1,0 +1,5 @@
+tests:
+  python:
+    packages: [mill]
+  playwright:
+    configs: [web/playwright.config.ts]

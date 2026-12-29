@@ -7,7 +7,7 @@ let extra: [Target] = names.map { .target(name: $0) }
 let isEmpty = names.isEmpty
 let optional: [Target]? = extra
 
-// Each function has a literal target and one more that cannot be read.
+// Each function has a target that cannot be read, most beside a literal one.
 func looped() -> [Target] {
     var targets: [Target] = [.testTarget(name: "CoreTests", dependencies: ["Core"])]
     for name in names {

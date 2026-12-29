@@ -100,7 +100,7 @@ fn load_base(
             path.display()
         ),
         None => eprintln!(
-            "warning: {} extends npm package '{raw}', which is not installed; \
+            "warning: {} extends npm package '{raw}', which was not found in node_modules; \
              path aliases from that package cannot be resolved",
             path.display()
         ),

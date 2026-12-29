@@ -96,7 +96,8 @@ function run(
   );
   const lockLog = path.resolve("target/native-api-lock-events.jsonl");
   fs.rmSync(lockLog, { force: true });
-  // Vitest's forks pool terminates workers before LLVM's exit-time .profraw flush; see docs/development/ci-builds.md.
+  // Use threads for platform coverage so LLVM can flush .profraw files at
+  // process exit. Vitest terminates forked workers before that flush.
   const coveragePoolArgs =
     suite === "platform" && process.env.LLVM_PROFILE_FILE ? ["--pool=threads"] : [];
   invoke(

@@ -18,7 +18,8 @@ pub struct Word {
 impl Word {
     /// The script a shell receives when it is handed this word to run. `text`
     /// keeps the backslashes that Bash removes inside `"…"`, except in words
-    /// read along with their nested commands, which already lack them. They are
+    /// read along with their nested commands, which already lack them (and the
+    /// backslash before `$`, `\`, and a backtick `` ` ``). They are
     /// removed here only when the word holds a `\"`.
     pub fn script(&self) -> Cow<'_, str> {
         self.quotes.unescape(&self.text)

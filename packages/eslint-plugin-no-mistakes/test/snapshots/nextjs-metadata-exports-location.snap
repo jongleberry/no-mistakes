@@ -1,6 +1,18 @@
 {
   "nextjs-metadata-exports-location": [
     {
+      "file": "app/global-not-found.jsx",
+      "findings": [],
+      "kind": "valid",
+      "options": null
+    },
+    {
+      "file": "src/app/global-not-found.tsx",
+      "findings": [],
+      "kind": "valid",
+      "options": null
+    },
+    {
       "file": "app/not-found.js",
       "findings": [],
       "kind": "valid",
@@ -58,6 +70,24 @@
       "file": "app/cards/page.js",
       "findings": [],
       "kind": "valid",
+      "options": null
+    },
+    {
+      "file": "app/shop/global-not-found.jsx",
+      "findings": [
+        {
+          "column": 1,
+          "endColumn": 55,
+          "endLine": 1,
+          "file": "app/shop/global-not-found.jsx",
+          "line": 1,
+          "message": "metadata and generateMetadata exports are only allowed in Next.js route segment files.",
+          "messageId": "location",
+          "ruleId": "no-mistakes/nextjs-metadata-exports-location",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
       "options": null
     },
     {

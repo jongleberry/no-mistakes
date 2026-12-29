@@ -1,0 +1,14 @@
+version: 2
+tests:
+  vitest:
+    configs: group.config.ts
+rules:
+  - rule: vitest-ci-path-coverage
+    scope: repository
+    options:
+      projectFilters:
+        local: [backend]
+      workflows:
+        - path: .github/workflows/ci.yml
+          job: detect-changes
+          stepId: filter

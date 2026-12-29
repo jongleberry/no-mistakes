@@ -13,7 +13,7 @@ fn conditional_spread_omits_key_rejects_reassigned_bindings_and_computed_values(
         let path = root.join(format!("conditional-spread-{value}.config.mts"));
         let source = std::fs::read_to_string(&path).unwrap();
         let projects = crate::ast::with_program(&path, &source, |program, source| {
-            parse_program_with_resolver(program, source, &path, &root, &root, &resolver)
+            parse_program_with_resolver(program, source, &path, &root, &root, &resolver, None)
         })
         .unwrap()
         .unwrap();

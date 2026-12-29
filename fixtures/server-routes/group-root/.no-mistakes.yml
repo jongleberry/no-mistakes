@@ -1,0 +1,5 @@
+tests:
+  go:
+    modules: [go]
+  rust:
+    packages: [rust]

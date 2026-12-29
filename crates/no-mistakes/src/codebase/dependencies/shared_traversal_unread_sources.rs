@@ -7,9 +7,9 @@ fn frontend_diagnostics(
 }
 
 /// Files a language frontend could not read, when the traversal follows edges
-/// of that language. For `GoImplements` the graph's parse errors already name
-/// each `.go` file, but not a `go.mod`. Every skipped source is reported
-/// regardless of language or edge kind.
+/// of that language. For `GoImplements`, `native_gaps` filters parse errors to
+/// `.go` files, so `.go` files are skipped here while `go.mod` is still reported.
+/// Every skipped source is reported regardless of language or edge kind.
 fn unread_source_diagnostics(
     sources: &crate::codebase::ts_source::SourceStore,
     allowed: Option<&std::collections::HashSet<EdgeKind>>,

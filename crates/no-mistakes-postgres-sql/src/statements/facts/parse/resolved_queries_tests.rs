@@ -1,4 +1,4 @@
-use super::extract_sql_statement_facts_with_policy;
+use super::*;
 use crate::statement_facts::SqlLocationDemand;
 use crate::statements::{SqlStatementFileFacts, StatementPolicySources};
 

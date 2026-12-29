@@ -31,13 +31,13 @@ enum Value<'a> {
 type Values<'a> = Vec<(Value<'a>, Path<'a>)>;
 
 impl<'a> Collector<'_, 'a> {
-    pub(in super::super) fn vitest_value(
+    pub(in super::super::super) fn vitest_value(
         &self,
+        target: &'static str,
         value: Option<&'a Expression<'a>>,
         choices: &Choices<'a>,
         certain: bool,
     ) -> Shape {
-        let target = "Vitest test.retry";
         let Some(value) = value else {
             return Shape::Retry(target, None);
         };

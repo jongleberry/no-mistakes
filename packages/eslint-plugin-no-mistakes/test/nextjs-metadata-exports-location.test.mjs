@@ -35,6 +35,8 @@ it("snapshots metadata export forms", async () => {
           valid: [
             row("app/global-not-found.jsx", "app/global-not-found.jsx"),
             row("app/global-not-found.jsx", "src/app/global-not-found.tsx", true),
+            row("app/not-found.js", "app/not-found.js"),
+            row("app/not-found.js", "app/not-found.ts", true),
             row("app/not-found.jsx", "app/not-found.jsx"),
             row("app/not-found.jsx", "src/app/cards/not-found.tsx", true),
             row("card-page.tsx", "app/cards/page.tsx", true),

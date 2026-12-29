@@ -123,6 +123,8 @@ fn tsconfig_gate_coverage_json_matches_snapshot() {
         ("sourced_lantern", "sourced-lantern"),
         ("sourced_effects", "sourced-effects"),
         ("retried_checkout", "retried-checkout"),
+        ("step_exit", "step-exit"),
+        ("step_exit_controls", "step-exit-controls"),
     ] {
         let (root, config) = in_fixture(name);
         cases.push((label, root, config));

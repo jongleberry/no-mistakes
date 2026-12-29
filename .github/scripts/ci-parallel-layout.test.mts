@@ -1,3 +1,4 @@
+import { runAggregateCase } from "./fixtures/run-tests-gate.mts";
 import { readWorkflow, workflowJob, workflowGateCommand } from "./workflow-contract.mts";
 import assert from "node:assert/strict";
 import { docsOnly, isDocsOnlyPath } from "./docs-only-scope.mts";
@@ -112,9 +113,10 @@ for (const name of ["quality", "tests-gate"]) {
       for (const fixture of results) {
         const input = Object.fromEntries(needs.map((id) => [id, { result: "success" }]));
         input[dependency].result = fixture.result;
-        const child = spawnSync(command, args, {
-          encoding: "utf8",
-          env: {
+        const child = runAggregateCase(
+          command,
+          args,
+          {
             ...process.env,
             MACOS_REQUIRED: "",
             MACOS_EVENT:
@@ -125,7 +127,8 @@ for (const name of ["quality", "tests-gate"]) {
                   : "push",
             RESULTS: JSON.stringify(input),
           },
-        });
+          dependency === needs[0],
+        );
         assert.equal(
           child.status,
           fixture.exit,

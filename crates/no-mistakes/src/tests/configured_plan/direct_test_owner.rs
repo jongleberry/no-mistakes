@@ -55,7 +55,7 @@ pub(crate) fn generate_direct_test_owner_plan_with_prepared(
         let discovered_set: HashSet<PathBuf> = discovered_tests.tests.iter().cloned().collect();
         let mut selected = BTreeMap::<PathBuf, SelectedTest>::new();
         // A tracked manual deletion can still have a canonical direct owner.
-        let removed = (framework == TestFramework::Playwright)
+        let removed = matches!(framework, TestFramework::Playwright | TestFramework::Swift)
             .then(|| crate::tests::plan::import_deletions(prepared));
         let deleted = removed.as_ref().unwrap_or(&prepared.collected.deleted);
         let changed_files = prepared

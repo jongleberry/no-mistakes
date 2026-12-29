@@ -13,6 +13,18 @@
       "options": null
     },
     {
+      "file": "app/not-found.js",
+      "findings": [],
+      "kind": "valid",
+      "options": null
+    },
+    {
+      "file": "app/not-found.ts",
+      "findings": [],
+      "kind": "valid",
+      "options": null
+    },
+    {
       "file": "app/not-found.jsx",
       "findings": [],
       "kind": "valid",

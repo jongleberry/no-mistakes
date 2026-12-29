@@ -29,7 +29,7 @@ pub(super) struct Evaluation<'a> {
 
 pub(super) struct EvalState<'a, 'b, 'p, 'g> {
     pub analyzers: &'a subprocess::Gate<'b>,
-    pub asset_paths: &'a mut assets::AssetPaths<'p>,
+    pub asset_paths: &'a assets::AssetPaths<'p>,
     pub sites: &'a mut requires::Sites,
     pub owners: &'a OnceCell<owned::Owners<'g>>,
     pub callers: &'a mut findings::CallerFindings,
@@ -50,7 +50,7 @@ pub(super) fn evaluate_sites<'a, 'g>(
         diagnostics,
     } = state;
     let (asset_paths, sites, callers, diagnostics) = (
-        &mut **asset_paths,
+        *asset_paths,
         &mut **sites,
         &mut **callers,
         &mut **diagnostics,

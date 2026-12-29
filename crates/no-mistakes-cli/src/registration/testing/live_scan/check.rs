@@ -1,6 +1,6 @@
 use super::{
-    assets, bun, config, evaluate, findings, links, path_filter, reachable, registry, requires,
-    site_source_node, sources, subprocess, target_roots, trace, AnalysisDiagnostics,
+    assets, bun, config, evaluate, findings, groups, links, path_filter, reachable, registry,
+    requires, site_source_node, sources, subprocess, target_roots, trace, AnalysisDiagnostics,
     InvocationKind, LiveScanGraphRequest, Options, Resolution, Result, SharedRoots, RULE_ID,
 };
 
@@ -19,7 +19,7 @@ pub(super) fn collect(request: LiveScanGraphRequest<'_>) -> Result<AnalysisDiagn
     let resolution = Resolution::new(tsconfig_catalog, prepared_graph).with_session(session);
     let root = no_mistakes_core::codebase::ts_resolver::normalize_path(root);
     let mut diagnostics = AnalysisDiagnostics::default();
-    let mut asset_paths = assets::AssetPaths::new(&root);
+    let asset_paths = assets::AssetPaths::new(&root);
     let mut bun = None;
     let empty = bun::Catalog::default();
     for application in config.rule_applications(RULE_ID) {
@@ -56,22 +56,23 @@ pub(super) fn collect(request: LiveScanGraphRequest<'_>) -> Result<AnalysisDiagn
         }
         .with_default_files(&catalog.files)?;
         let policy = config.effective_rule_analysis(application)?.unanalyzable;
-
-        let mut callers = findings::CallerFindings::default();
-        let source_index = std::cell::OnceCell::new();
-        for (setups, roots, root_files, cuts) in catalog.groups(
+        let source_index = std::sync::OnceLock::new();
+        let groups = catalog.groups(
             &root,
             vitest,
             graph,
             &resolution,
             graph_files,
             (roots, root_files),
-        ) {
+        );
+        let results = groups::scan(&groups, |(setups, roots, root_files, cuts)| {
+            let mut diagnostics = AnalysisDiagnostics::default();
+            let mut callers = findings::CallerFindings::default();
             let gap =
-                bun::evaluate_group(&cuts, &mut diagnostics, &mut callers, |cuts, callers| {
+                bun::evaluate_group(cuts, &mut diagnostics, &mut callers, |cuts, callers| {
                     let mut diagnostics = AnalysisDiagnostics::default();
                     let mut scope = trace("test-no-live-repository-scan.reachability", || {
-                        reachable::sources(graph, &roots, &root_files, graph_files, &setups, cuts)
+                        reachable::sources(graph, roots, root_files, graph_files, setups, cuts)
                     })?;
                     setups.report_gaps(&scope.files, &mut diagnostics, policy);
                     let filter = path_filter::RulePathFilter::new(&root, config, application)?;
@@ -138,13 +139,13 @@ pub(super) fn collect(request: LiveScanGraphRequest<'_>) -> Result<AnalysisDiagn
                         facts,
                         graph_files,
                         resolution: &resolution,
-                        setups: &setups,
+                        setups,
                         fixture_dirs: &fixture_dirs,
                         policy,
                     };
                     let mut state = evaluate::EvalState {
                         analyzers: &analyzers,
-                        asset_paths: &mut asset_paths,
+                        asset_paths: &asset_paths,
                         sites: &mut sites,
                         owners: &owners,
                         callers,
@@ -163,10 +164,16 @@ pub(super) fn collect(request: LiveScanGraphRequest<'_>) -> Result<AnalysisDiagn
                     Ok((diagnostics, scope.gap))
                 })?;
             if gap {
-                for file in &root_files {
+                for file in root_files {
                     diagnostics.unanalyzable(policy, bun::gap(&root, file, application));
                 }
             }
+            Ok((diagnostics, callers))
+        })?;
+        let mut callers = findings::CallerFindings::default();
+        for (group, evidence) in results {
+            diagnostics.append(group);
+            callers.merge(evidence);
         }
         findings::unresolved_findings(&mut diagnostics, options.unresolved_root)
             .extend(callers.into_findings());

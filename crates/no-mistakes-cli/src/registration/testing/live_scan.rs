@@ -4,6 +4,7 @@ mod bun;
 mod enumerators;
 mod evaluate;
 mod findings;
+mod groups;
 mod links;
 mod node_loaders;
 mod owned;

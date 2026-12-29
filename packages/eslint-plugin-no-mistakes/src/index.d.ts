@@ -1,12 +1,8 @@
 import type * as Policy from "./local-policy-options";
 import type { ESLint } from "eslint";
 import type { OpenAiNoChatCompletionsOptions as OpenAiChatOptions } from "./openai-no-chat-completions-options";
-import type {
-  PaginationNoExactLimitHasNextOptions as PaginationOptions,
-  PaginationUnverifiedLength as PaginationLength,
-  PaginationUnverifiedLengthScope as PaginationLengthScope,
-  PaginationUnverifiedLengthTarget as PaginationLengthTarget,
-} from "./pagination-options";
+import type { PaginationNoExactLimitHasNextOptions as PaginationOptions } from "./pagination-options";
+import type * as Pagination from "./pagination-options";
 import type * as PgOptions from "./postgres-options";
 import type { TestNoUnfailableAssertionCode as UnfailableAssertionCode } from "./unfailable-assertion-options";
 
@@ -37,9 +33,9 @@ declare namespace plugin {
     extends Policy.NoSequentialIndependentAwaitsOptions {}
 
   export type PaginationNoExactLimitHasNextOptions = PaginationOptions;
-  export type PaginationUnverifiedLength = PaginationLength;
-  export type PaginationUnverifiedLengthScope = PaginationLengthScope;
-  export type PaginationUnverifiedLengthTarget = PaginationLengthTarget;
+  export type PaginationUnverifiedLength = Pagination.PaginationUnverifiedLength;
+  export type PaginationUnverifiedLengthScope = Pagination.PaginationUnverifiedLengthScope;
+  export type PaginationUnverifiedLengthTarget = Pagination.PaginationUnverifiedLengthTarget;
 
   export interface NoTopLevelAwaitOptions extends Policy.NoTopLevelAwaitOptions {}
 
@@ -64,7 +60,7 @@ declare namespace plugin {
   /** @deprecated Use PlaywrightRuleUnanalyzable. Removed in 0.111.0. */
   export type PlaywrightNoBrowserNewPageUnanalyzable = PlaywrightRuleUnanalyzable;
 
-  export type RuleUnanalyzable = "finding" | "ignore";
+  export type RuleUnanalyzable = Policy.RuleUnanalyzable;
 
   export interface PlaywrightNoAbsenceOnlyAssertionsOptions {
     registrationPackages?: string[];
@@ -108,13 +104,9 @@ declare namespace plugin {
     sentinelTestIds?: string[];
   }
 
-  export interface NoVitestSequentialOptions {
-    unanalyzable?: RuleUnanalyzable;
-  }
+  export interface NoVitestSequentialOptions extends Policy.NoVitestSequentialOptions {}
 
-  export interface VitestMockTestFileNamingOptions {
-    unanalyzable?: RuleUnanalyzable;
-  }
+  export interface VitestMockTestFileNamingOptions extends Policy.VitestMockTestFileNamingOptions {}
 
   export interface ModuleMockIntegrationExports {
     specifiers?: string[];

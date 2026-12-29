@@ -53,6 +53,16 @@ export interface ReactNoUsePromiseResolveOptions {
   unanalyzable?: "finding" | "ignore";
 }
 
+export type RuleUnanalyzable = "finding" | "ignore";
+
+export interface NoVitestSequentialOptions {
+  unanalyzable?: RuleUnanalyzable;
+}
+
+export interface VitestMockTestFileNamingOptions {
+  unanalyzable?: RuleUnanalyzable;
+}
+
 export type RestrictedApiTarget = RestrictedApiTargetFields &
   (
     | { source?: string; sourcePattern?: never }

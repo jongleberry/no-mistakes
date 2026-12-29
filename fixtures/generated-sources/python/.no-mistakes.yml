@@ -1,0 +1,6 @@
+generatedSources:
+  - inputs: [schema.json]
+    outputs: [model.py]
+tests:
+  python:
+    packages: ["."]

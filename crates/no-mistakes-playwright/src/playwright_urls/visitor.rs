@@ -150,6 +150,10 @@ pub fn extract_playwright_url_occurrences_from_program(
                 .iter()
                 .any(|u| u.withheld && url.suite_path.starts_with(&u.suite_path))
     });
+    let owners = super::RegistrationOwners::new(&uses, |_| None);
+    for url in &mut urls {
+        owners.apply(url);
+    }
     urls
 }
 

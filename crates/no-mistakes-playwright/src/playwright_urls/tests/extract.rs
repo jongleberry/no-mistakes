@@ -328,3 +328,26 @@ fn navigation_helper_binary_falls_back_to_default_extraction() {
     );
     assert!(arithmetic.is_empty());
 }
+
+#[test]
+fn unresolved_fixture_preserves_standalone_test_and_hook_scope() {
+    let source = include_str!("../../../../../test-cases/check-runner/playwright-prefer-test-id-locators/local/tests/e2e/unresolved.spec.ts");
+    let urls = crate::ast::with_program(
+        Path::new("unresolved.spec.ts"),
+        source,
+        |program, source| extract_playwright_url_occurrences_from_program(program, source, &[]),
+    )
+    .expect("fixture parses");
+    let scopes: Vec<_> = urls
+        .iter()
+        .map(|url| (url.scope, url.test_name.as_deref()))
+        .collect();
+    assert_eq!(
+        scopes,
+        [
+            (TestOccurrenceScope::Hook, None),
+            (TestOccurrenceScope::Test, Some("publish from package")),
+            (TestOccurrenceScope::Test, Some("publish with alias")),
+        ]
+    );
+}

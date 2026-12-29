@@ -286,6 +286,30 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "data-pw=publish-entry"
         },
         {
+          "file": "tests/e2e/unresolved.spec.ts",
+          "line": 10,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/unresolved.spec.ts",
+          "line": 15,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/unresolved.spec.ts",
+          "line": 5,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
           "file": "tests/e2e/wrapped-fixture.spec.ts",
           "line": 12,
           "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",

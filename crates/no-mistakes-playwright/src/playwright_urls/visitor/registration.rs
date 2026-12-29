@@ -63,6 +63,7 @@ impl UrlVisitor<'_, '_> {
         self.test_bindings.uses.push(SuiteUse {
             receiver: self.scope.symbol_name(id).to_owned(),
             registration: true,
+            fallback_test: project_base::project_test(call, &self.test_bindings, self.scope),
             parent_registration,
             callback_scope,
             test_name: (callback_scope == TestOccurrenceScope::Test)

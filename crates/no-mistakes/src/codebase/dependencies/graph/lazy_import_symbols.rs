@@ -63,9 +63,9 @@ fn bfs_skipping_symbol_owner_files_excluding_files(
         }
 
         if let Some(neighbors) = edges.reverse_neighbors(&node) {
-            let types_only = type_only.contains(&node);
+            let restrict_to_type_edges = type_only.contains(&node);
             for (neighbor, kind) in neighbors {
-                if types_only && !matches!(kind, EdgeKind::TypeImport | EdgeKind::WorkspaceTypeImport) {
+                if restrict_to_type_edges && !matches!(kind, EdgeKind::TypeImport | EdgeKind::WorkspaceTypeImport) {
                     continue;
                 }
                 if let (

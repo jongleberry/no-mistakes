@@ -16,7 +16,7 @@ type AssignmentIndex<'a> = FxHashMap<(&'a Path, usize, &'a str), Vec<&'a Identif
 type HelperProof<'a> = dyn Fn(&Bindings<'_>, &Path, &ValueExpression) -> bool + 'a;
 /// Borrowed syntactic indexes; neither value resolution nor another graph.
 pub struct Bindings<'a> {
-    helper_proof: Option<Box<HelperProof<'a>>>,
+    helper_proof: Option<&'a HelperProof<'a>>,
     pub(super) identifier_returns: Option<&'a super::IdentifierReturns>,
     pub(super) numeric_parameter_bounds_only: bool,
     pub(super) collection_safety: std::cell::RefCell<FxHashMap<(std::path::PathBuf, String), bool>>,
@@ -37,17 +37,13 @@ pub struct Bindings<'a> {
     identifier_locals: FxHashSet<(&'a Path, usize, &'a str, u32)>,
 }
 impl<'a> Bindings<'a> {
-    pub fn with_helper_proof(
-        mut self,
-        proof: impl Fn(&Bindings<'_>, &Path, &ValueExpression) -> bool + 'a,
-    ) -> Self {
-        self.helper_proof = Some(Box::new(proof));
+    pub fn with_helper_proof(mut self, proof: &'a HelperProof<'a>) -> Self {
+        self.helper_proof = Some(proof);
         self
     }
 
     pub(super) fn helper_proven(&self, file: &Path, value: &ValueExpression) -> bool {
         self.helper_proof
-            .as_ref()
             .is_some_and(|proof| proof(self, file, value))
     }
 

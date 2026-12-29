@@ -80,7 +80,7 @@ fn prepare_source_group(
             reports,
         };
         let mut sibling_key = key.clone();
-        sibling_key.covering_ownership = false;
+        sibling_key.projection = GraphProjection::default();
         let demand_options = AnalyzeProjectOptions {
             root: scoped_options.root.clone(),
             tsconfig: scoped_options.tsconfig.clone(),
@@ -104,7 +104,7 @@ fn prepare_source_group(
     let mut sibling_scope_indexes = HashMap::<EffectiveScopeKey, usize>::new();
     for index in 0..scope_plans.len() {
         let mut sibling_key = scope_plans[index].0.clone();
-        sibling_key.covering_ownership = false;
+        sibling_key.projection = GraphProjection::default();
         let Some(&sibling_index) = sibling_scope_indexes.get(&sibling_key) else {
             sibling_scope_indexes.insert(sibling_key, index);
             continue;

@@ -54,7 +54,7 @@ pub(super) fn version_warnings(root: &Path, graph: &DepGraph) -> Vec<super::Warn
                 gap.reader.strip_prefix(root).unwrap_or(&gap.reader),
             ),
             line: None,
-            message: format!("The compiler version is unknown. The plan includes possible typesVersions targets of '{}'.", gap.specifier),
+            message: format!("The compiler version is unknown. The plan includes possible targets from typesVersions or types@ conditions of '{}'.", gap.specifier),
         });
     }
     warnings

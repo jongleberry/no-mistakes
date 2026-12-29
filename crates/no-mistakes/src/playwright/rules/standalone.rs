@@ -60,7 +60,7 @@ pub fn check(
             unique_ids.low,
             html_ids.low,
         );
-        let analysis = if selection.coverage {
+        let analysis = if selection.coverage && selection.cover_routes {
             analyze_with_policy_from_snapshot(
                 root,
                 &settings,

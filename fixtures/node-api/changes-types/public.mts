@@ -1,5 +1,9 @@
 import { changesDiff, testsPlan } from "../../../packages/no-mistakes/index.js";
-import type { ChangesConfig, ChangesInputReport, ChangesReport } from "../../../packages/no-mistakes/index.js";
+import type {
+  ChangesConfig,
+  ChangesInputReport,
+  ChangesReport,
+} from "../../../packages/no-mistakes/index.js";
 
 const config: ChangesConfig = {
   categories: {
@@ -12,6 +16,8 @@ const config: ChangesConfig = {
     },
     lockfiles: {
       rules: [
+        { paths: ["pnpm-lock.yaml"], id: { keysOf: "pnpm-lock" } },
+        { paths: ["package-lock.json"], id: { keysOf: { format: "package-lock" } } },
         { paths: ["Cargo.lock"], id: { keysOf: "cargo" } },
         { paths: ["yarn.lock"], id: { keysOf: "yarn" } },
         { paths: ["bun.lock"], id: { keysOf: "bun" } },
@@ -27,10 +33,16 @@ const config: ChangesConfig = {
 };
 void config;
 const input: ChangesInputReport<"fixtures"> = {
-  schemaVersion: 1, complete: true, unclassified: [], fixtures: { changed: ["example"] },
+  schemaVersion: 1,
+  complete: true,
+  unclassified: [],
+  fixtures: { changed: ["example"] },
 };
 void input;
-const pending: Promise<ChangesReport<"fixtures">> = changesDiff<"fixtures">({ baseRoot: "before", headRoot: "after" });
+const pending: Promise<ChangesReport<"fixtures">> = changesDiff<"fixtures">({
+  baseRoot: "before",
+  headRoot: "after",
+});
 const report = await pending;
 const ids: string[] | undefined = report.fixtures?.changed;
 void ids;

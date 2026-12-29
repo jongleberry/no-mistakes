@@ -4,7 +4,7 @@ use anyhow::{bail, Context, Result};
 use no_mistakes::codebase::analysis_session::AnalysisSession;
 use no_mistakes::codebase::test_discovery::{discover_tests_with_snapshot, TestExecutionTarget};
 use serde::Serialize;
-use std::collections::BTreeMap;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 use std::path::PathBuf;
 use std::process::ExitCode;
 
@@ -77,15 +77,12 @@ pub fn generate_targets(args: &TargetsArgs) -> Result<TestsTargetsReport> {
     let root = root.canonicalize().unwrap_or(root);
     let session = AnalysisSession::new(crate::diagnostics::current());
     // Keep runner metadata and support files readable regardless of filesystem limits.
-    let config = session
-        .dataset(&root)
-        .source_config(args.config.as_deref())?;
+    let dataset = session.dataset(&root);
+    let config = dataset.source_config(args.config.as_deref())?;
     let runner = runner_for(args.framework);
-    let discovered =
-        discover_tests_with_snapshot(&root, &config, runner, &session.visible_paths(&root))?;
-
-    let by_path: BTreeMap<PathBuf, Vec<TestExecutionTarget>> =
-        discovered.targets_by_path.into_iter().collect();
+    let snapshot = session.visible_paths(&root);
+    let discovered = discover_tests_with_snapshot(&root, &config, runner, &snapshot)?;
+    let by_path = discovered.targets_by_path;
     let mut tests = Vec::new();
     let mut warnings: Vec<TargetWarning> = discovered
         .warnings
@@ -170,6 +167,10 @@ pub fn generate_targets(args: &TargetsArgs) -> Result<TestsTargetsReport> {
             runner.as_str()
         );
     }
+    let directories = &config.tests.vitest.working_directories;
+    for row in &mut tests {
+        directory::apply_directory(&root, &mut row.targets, directories);
+    }
     tests.sort_by(|a, b| a.test_file.cmp(&b.test_file));
     warnings
         .sort_by(|a, b| (&a.file, &a.r#type, &a.message).cmp(&(&b.file, &b.r#type, &b.message)));
@@ -181,6 +182,7 @@ pub fn generate_targets(args: &TargetsArgs) -> Result<TestsTargetsReport> {
 }
 
 mod commands;
+pub(super) mod directory;
 pub(crate) use commands::command_list_size_exceeds;
 pub(super) use commands::fits_cargo_command;
 use commands::render_targets;

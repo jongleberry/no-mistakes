@@ -1,0 +1,16 @@
+---
+source: crates/no-mistakes/src/codebase/lang_frontends/kotlin_symbols_tests.rs
+expression: "(symbols.namespace, symbols.imports, symbols.star_imports)"
+---
+(
+    "labels",
+    {
+        "clean": (
+            "kotlin.text",
+            "trim",
+        ),
+    },
+    {
+        "kotlin.collections",
+    },
+)

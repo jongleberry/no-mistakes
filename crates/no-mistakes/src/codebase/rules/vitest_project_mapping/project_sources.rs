@@ -22,10 +22,11 @@ pub(super) fn vitest_projects(
         return catalog.merged_projects();
     }
     let projects = if super::super::vitest_project_catalog::config_projects_required(root, config) {
-        project_config::load_projects(
+        project_config::load_projects_with_directories(
             root,
             Framework::Vitest,
             config.tests.vitest.configs.as_ref(),
+            &config.tests.vitest.working_directories,
         )?
     } else {
         Vec::new()

@@ -35,9 +35,20 @@ pub fn collect_imports_with_sources(
 #[derive(Default)]
 pub struct IdentifierReferenceCollector {
     pub identifiers: HashSet<String>,
+    pub has_awaited_import: bool,
 }
 
 impl<'a> Visit<'a> for IdentifierReferenceCollector {
+    fn visit_await_expression(&mut self, expr: &oxc_ast::ast::AwaitExpression<'a>) {
+        // The fetch binding pass follows destructured awaited imports. An
+        // unrelated await in a module with static imports needs no such pass.
+        self.has_awaited_import |= matches!(
+            expr.argument.get_inner_expression(),
+            oxc_ast::ast::Expression::ImportExpression(_)
+        );
+        walk::walk_await_expression(self, expr);
+    }
+
     fn visit_identifier_reference(&mut self, it: &oxc_ast::ast::IdentifierReference<'a>) {
         self.identifiers.insert(it.name.to_string());
         walk::walk_identifier_reference(self, it);
@@ -109,3 +120,6 @@ pub fn is_import_used(
 }
 
 include!("imports/program.rs");
+
+#[cfg(test)]
+mod tests;

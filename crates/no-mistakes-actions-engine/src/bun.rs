@@ -42,6 +42,7 @@ pub fn bun_input<'a>(args: impl Iterator<Item = &'a str>) -> Result<Option<BunIn
                 entries.extend(args.map(|(offset, _)| offset));
                 break;
             }
+            "--" if !entries.is_empty() => break,
             "--" => args.next().map(|(offset, _)| offset),
             _ if takes_value(command, flag) => {
                 filtered |= flag == "--filter";
@@ -54,7 +55,9 @@ pub fn bun_input<'a>(args: impl Iterator<Item = &'a str>) -> Result<Option<BunIn
             _ if arg.starts_with('-') && !entries.is_empty() => {
                 // Its next word might be an option value, not another entry.
                 let mut rest = args.map(|(_, word)| word).peekable();
-                unsupported = rest.peek().map(|_| index);
+                if command == "build" {
+                    unsupported = rest.peek().map(|_| index);
+                }
                 // A later directory change could also rebase the earlier entries.
                 if rest
                     .take_while(|word| *word != "--")
@@ -75,6 +78,14 @@ pub fn bun_input<'a>(args: impl Iterator<Item = &'a str>) -> Result<Option<BunIn
                 entries.push(index);
                 continue;
             }
+            // Bun parses runner flags after test filters. Only the first filter
+            // is a tracked input, unlike build entrypoints.
+            _ if command == "test" => {
+                if entries.is_empty() {
+                    entries.push(index);
+                }
+                continue;
+            }
             _ => Some(index),
         };
         return Ok(input.map(|index| BunInput {
@@ -91,7 +102,7 @@ pub fn bun_input<'a>(args: impl Iterator<Item = &'a str>) -> Result<Option<BunIn
     Ok(inputs.next().map(|index| BunInput {
         index,
         additional: inputs.collect(),
-        build: true,
+        build: command == "build",
         unsupported,
         cwd,
         run: false,

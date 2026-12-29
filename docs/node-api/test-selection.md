@@ -2,6 +2,8 @@
 
 Vitest targets use a root-relative `cwd` when a config declares a working
 directory. Both `config` and paths in `runnerArgs` use that directory.
+`impactedChecks()` includes the same `cwd` on each mapped `CheckCommand`. Its
+`command` runs in that directory, while `files` stays repository-relative.
 Grouped `executionTargets` also use it for `testFiles`. The selected test's
 `testFile` remains repository-relative. Absent `cwd` means the repository root.
 

@@ -1,6 +1,7 @@
 use super::VitestConfig;
 use anyhow::{ensure, Result};
 use no_mistakes_invocation::RepoPath;
+use std::collections::BTreeSet;
 use std::path::Path;
 
 impl VitestConfig {
@@ -13,11 +14,19 @@ impl VitestConfig {
             .configs
             .as_ref()
             .map(|paths| paths.values())
-            .unwrap_or_default();
+            .unwrap_or_default()
+            .into_iter()
+            .map(|path| RepoPath::relative_os_display(&root, &root.join(path)))
+            .collect::<BTreeSet<_>>();
         for (key, value) in std::mem::take(&mut self.working_directories) {
             let field = format!("tests.vitest.workingDirectories[{key:?}]");
             ensure!(
-                configs.contains(&key),
+                !key.contains(['*', '?', '[', '{']),
+                "{field}: list each explicit config path in tests.vitest.configs and workingDirectories instead of mapping a glob"
+            );
+            let config = RepoPath::relative_os_display(&root, &root.join(&key));
+            ensure!(
+                configs.contains(&config),
                 "{field}: use a path listed in tests.vitest.configs"
             );
             let directory = root.join(&value);
@@ -26,7 +35,6 @@ impl VitestConfig {
                 && resolved.is_dir() && resolved.starts_with(&root),
                 "{field}: {value:?} must be an existing directory inside the repository root. Set a root-relative directory or remove this entry to run from the root.");
             let cwd = RepoPath::relative_os_display(&root, &resolved);
-            let config = RepoPath::relative_os_display(&root, &root.join(&key));
             ensure!(
                 self.working_directories
                     .insert(config, if cwd.is_empty() { ".".into() } else { cwd })

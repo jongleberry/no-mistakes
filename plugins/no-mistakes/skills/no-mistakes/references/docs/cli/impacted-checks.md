@@ -5,6 +5,10 @@ files: test commands derived from the [`tests plan`](tests-plan.md) engine plus
 generic checks (lint, typecheck, …) from the [`checks`](../configuration/checks.md)
 config block.
 
+Run each `command` in `cwd` relative to the repository root, defaulting to the
+root when omitted. Keep `files` repository-relative. Identical argument lists
+in different directories are separate checks.
+
 When a test plan limit excludes eligible tests, each affected framework
 reports its own `test-plan-group-truncated` warning. The warning's `file`
 identifies the framework and zero-based group, such as `vitest.groups[0]`.

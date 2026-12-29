@@ -1,7 +1,7 @@
 use super::{TargetsFormat, TestExecutionTarget, TestsTargetsReport};
 use crate::tests::TestPlan;
 use anyhow::{bail, Result};
-use no_mistakes_impacted_checks::{SelectedTestTarget, TestTarget};
+use no_mistakes_impacted_checks::{render::render_command, SelectedTestTarget, TestTarget};
 
 pub(super) fn render_targets(report: &TestsTargetsReport, format: TargetsFormat) -> Result<String> {
     Ok(match format {
@@ -47,14 +47,6 @@ pub(super) fn render_targets(report: &TestsTargetsReport, format: TargetsFormat)
     })
 }
 
-fn render_command(cwd: Option<&str>, argv: &[String]) -> String {
-    let command = shell_join(argv);
-    match cwd {
-        Some(dir) => format!("(cd {} && {command})", shell_quote(&format!("./{dir}"))),
-        None => command,
-    }
-}
-
 pub fn commands_for_plan(plan: &TestPlan) -> Vec<String> {
     let mut commands = Vec::new();
     // Cargo has already merged module filters. Native runners use the grouped
@@ -69,13 +61,13 @@ pub fn commands_for_plan(plan: &TestPlan) -> Vec<String> {
         commands.push(shell_join(&command));
     }
     let merged_cargo = !commands.is_empty();
-    for (row, cwd) in plan.rows_with_directory() {
+    for row in plan.execution_rows() {
         if merged_cargo && row.target.runner == "cargo" {
             continue;
         }
         let mut command = row.target.base_command.to_vec();
         command.extend_from_slice(row.target.runner_args);
-        commands.push(render_command(cwd, &command));
+        commands.push(render_command(row.cwd, &command));
     }
     commands.sort();
     commands.dedup();
@@ -101,13 +93,7 @@ pub(super) fn target_command(target: &TestExecutionTarget) -> Vec<String> {
     command
 }
 
-pub fn shell_join(command: &[String]) -> String {
-    command
-        .iter()
-        .map(|token| shell_quote(token))
-        .collect::<Vec<_>>()
-        .join(" ")
-}
+pub use no_mistakes_impacted_checks::render::shell_join;
 
 pub(in crate::tests) fn fits_cargo_command(
     base_command: &[String],
@@ -122,44 +108,23 @@ pub(in crate::tests) fn fits_cargo_command(
         <= MAX_COMMAND_UNITS
 }
 
-fn shell_quote(token: &str) -> String {
-    let safe = !token.is_empty()
-        && token.chars().all(|c| {
-            c.is_ascii_alphanumeric()
-                || matches!(c, '_' | '-' | '.' | '/' | ':' | '=' | '@' | ',' | '+')
-        });
-    if safe {
-        token.to_string()
-    } else {
-        format!("'{}'", token.replace('\'', "'\\''"))
-    }
-}
-
 impl TestPlan {
     pub(crate) fn execution_rows(&self) -> impl Iterator<Item = SelectedTestTarget<'_>> {
-        self.rows_with_directory().map(|(row, _)| row)
-    }
-
-    fn rows_with_directory(&self) -> impl Iterator<Item = (SelectedTestTarget<'_>, Option<&str>)> {
         let individual = self
             .selected_tests
             .iter()
             .filter(|test| test.native_scope.full_suite.is_none())
             .flat_map(|test| {
-                test.targets.iter().map(move |target| {
-                    (
-                        SelectedTestTarget {
-                            test_file: &test.test_file,
-                            target: TestTarget {
-                                runner: &target.runner,
-                                config: target.config.as_deref(),
-                                project: target.project.as_deref(),
-                                base_command: &target.base_command,
-                                runner_args: &target.runner_args,
-                            },
-                        },
-                        target.cwd.as_deref(),
-                    )
+                test.targets.iter().map(move |target| SelectedTestTarget {
+                    cwd: target.cwd.as_deref(),
+                    test_file: &test.test_file,
+                    target: TestTarget {
+                        runner: &target.runner,
+                        config: target.config.as_deref(),
+                        project: target.project.as_deref(),
+                        base_command: &target.base_command,
+                        runner_args: &target.runner_args,
+                    },
                 })
             });
         let native = self
@@ -167,20 +132,16 @@ impl TestPlan {
             .iter()
             .filter(|group| matches!(group.runner.as_str(), "swift" | "dotnet"))
             .flat_map(|group| {
-                group.test_files.iter().map(move |file| {
-                    (
-                        SelectedTestTarget {
-                            test_file: file,
-                            target: TestTarget {
-                                runner: &group.runner,
-                                config: group.config.as_deref(),
-                                project: group.project.as_deref(),
-                                base_command: &group.base_command,
-                                runner_args: &group.runner_args,
-                            },
-                        },
-                        None,
-                    )
+                group.test_files.iter().map(move |file| SelectedTestTarget {
+                    cwd: group.cwd.as_deref(),
+                    test_file: file,
+                    target: TestTarget {
+                        runner: &group.runner,
+                        config: group.config.as_deref(),
+                        project: group.project.as_deref(),
+                        base_command: &group.base_command,
+                        runner_args: &group.runner_args,
+                    },
                 })
             });
         individual.chain(native)

@@ -1,4 +1,5 @@
 const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const test = globalThis.test || require("node:test").test;
 const compiled = process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH?.endsWith(".node");
@@ -30,5 +31,21 @@ test(
     assert.equal(group.cwd, target.cwd);
     assert.equal(group.config, target.config);
     assert.deepEqual([...group.runnerArgs, ...group.testFiles], target.runnerArgs);
+  },
+);
+
+test(
+  "Vitest impacted checks keep identical package commands separate",
+  { skip: !compiled },
+  async () => {
+    const api = require("../../index.js");
+    const root = join(
+      __dirname,
+      "../../../../test-cases/codebase-analysis/vitest-twin-directories/fixture",
+    );
+    const expected = JSON.parse(readFileSync(join(root, "../checks.json"), "utf8"));
+    const changedFiles = ["one/src/count.test.ts", "two/src/count.test.ts"];
+    const report = await api.impactedChecks({ root, changedFiles });
+    assert.deepEqual(report.checks, expected.checks);
   },
 );

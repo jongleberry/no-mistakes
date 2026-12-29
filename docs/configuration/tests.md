@@ -2,7 +2,9 @@
 
 A Vitest config can run from a package directory even when the plan starts at
 the repository root. `tests.vitest.workingDirectories` maps listed config paths to
-existing folders inside the root. Unmapped configs keep running from the root.
+existing folders inside the root. A leading `./` has no effect. Mappings require
+explicit paths because a glob can select configs in different packages.
+Comparisons with earlier revisions do not require old folders to exist today. Unmapped configs keep running from the root.
 
 Runner and project boundaries give each test a context. Selectors connect tests
 to source changes even when imports alone cannot explain the relationship.

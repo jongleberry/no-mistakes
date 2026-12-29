@@ -78,11 +78,12 @@ pub fn merge_generic_checks(
     dedupe_checks(preferred.into_iter().chain(test_checks).chain(ordinary))
 }
 
-/// Deduplicate commands by argv, preserving `Test` kind and merging sorted files.
+/// Deduplicate commands by argv and directory, preserving `Test` kind and merging sorted files.
 pub fn dedupe_checks(checks: impl IntoIterator<Item = CheckCommand>) -> Vec<CheckCommand> {
-    let mut by_command: BTreeMap<Vec<String>, CheckCommand> = BTreeMap::new();
+    let mut by_command = BTreeMap::<_, CheckCommand>::new();
     for mut check in checks {
-        match by_command.get_mut(&check.command) {
+        let key = (check.command.clone(), check.cwd.clone());
+        match by_command.get_mut(&key) {
             Some(existing) => {
                 if check.kind == CheckKind::Test {
                     existing.kind = CheckKind::Test;
@@ -90,7 +91,7 @@ pub fn dedupe_checks(checks: impl IntoIterator<Item = CheckCommand>) -> Vec<Chec
                 existing.files.append(&mut check.files);
             }
             None => {
-                by_command.insert(check.command.clone(), check);
+                by_command.insert(key, check);
             }
         }
     }
@@ -99,7 +100,6 @@ pub fn dedupe_checks(checks: impl IntoIterator<Item = CheckCommand>) -> Vec<Chec
         check.files.sort();
         check.files.dedup();
     }
-    unique.sort_by(|a, b| a.command.cmp(&b.command));
     unique
 }
 

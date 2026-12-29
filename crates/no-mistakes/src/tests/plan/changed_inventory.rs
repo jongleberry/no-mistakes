@@ -99,6 +99,7 @@ pub(crate) fn generate_plan_with_prepared(
         resolve_kotlin_tasks(prepared, &mut plan);
         for test in &mut plan.selected_tests {
             crate::tests::targets::directory::apply_directory(
+                &prepared.root,
                 &mut test.targets,
                 &prepared.config.tests.vitest.working_directories,
             );

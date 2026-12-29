@@ -267,3 +267,93 @@ fn vitest_working_directory_commands() {
         );
     }
 }
+
+#[test]
+fn vitest_working_directory_config_spellings() {
+    let root = crate::common::fixture("vitest-working-directory");
+    for config in ["dot.yml", "policy.yml", "glob.yml"] {
+        let config_path = root.join(config);
+        let common = [
+            "--root",
+            root.to_str().unwrap(),
+            "--config",
+            config_path.to_str().unwrap(),
+            "--format",
+            "commands",
+        ];
+        for mut args in [
+            vec!["tests", "targets", "vitest", "pkg/src/count.test.ts"],
+            vec![
+                "tests",
+                "plan",
+                "vitest",
+                "--full-suite-threshold=off",
+                "--changed-file",
+                "pkg/src/count.test.ts",
+            ],
+        ] {
+            args.extend(common);
+            let output = run(&args);
+            if config == "glob.yml" {
+                assert!(!output.status.success());
+                assert!(
+                    String::from_utf8_lossy(&output.stderr).contains("explicit config path"),
+                    "{output:?}"
+                );
+            } else {
+                assert!(output.status.success(), "{output:?}");
+                let command = stdout(&output);
+                assert!(!command.is_empty());
+                for line in command.lines() {
+                    assert!(
+                        line.starts_with("(cd ./pkg && vitest --config vite.config.ts "),
+                        "{command}"
+                    );
+                    assert!(line.ends_with("src/count.test.ts)"), "{command}");
+                }
+                if config == "policy.yml" {
+                    assert!(command.contains("--project unit"), "{command}");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn vitest_working_directory_impacted_checks_match_plan() {
+    let root = crate::common::fixture("vitest-twin-directories");
+    let common = [
+        "--root",
+        root.to_str().unwrap(),
+        "--changed-file",
+        "one/src/count.test.ts",
+        "--changed-file",
+        "two/src/count.test.ts",
+    ];
+    let mut args = vec![
+        "tests",
+        "plan",
+        "vitest",
+        "--full-suite-threshold=off",
+        "--format",
+        "commands",
+    ];
+    args.extend(common);
+    let plan = run(&args);
+    assert!(plan.status.success(), "{plan:?}");
+    let expected = "(cd ./one && vitest --config vite.config.ts src/count.test.ts)\n(cd ./two && vitest --config vite.config.ts src/count.test.ts)";
+    assert_eq!(stdout(&plan).trim(), expected);
+    for format in ["paths", "human", "md"] {
+        let mut args = vec!["impacted-checks", "--format", format];
+        args.extend(common);
+        let checks = run(&args);
+        assert!(checks.status.success(), "{checks:?}");
+        let rendered = stdout(&checks);
+        let commands = rendered
+            .lines()
+            .filter(|line| line.contains("vitest --config"))
+            .map(|line| line.trim_start_matches("- "))
+            .collect::<Vec<_>>();
+        assert_eq!(commands.join("\n"), expected, "{rendered}");
+    }
+}

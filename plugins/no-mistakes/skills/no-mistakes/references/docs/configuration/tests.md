@@ -108,8 +108,9 @@ directly under `--root`. Outside a Git checkout, `.gitignore` and `.ignore`
 files are still applied. Explicit config paths remain authoritative and may
 refer to ignored files.
 
-For a package-local Vitest run, key `workingDirectories` by the exact path
-in `configs`. Omit entries that run at the repository root.
+For a package-local Vitest run, key `workingDirectories` by an explicit path
+in `configs`. A leading `./` is optional. Replace a glob with individual config
+paths before mapping their directories. Omit entries that run at the repository root.
 
 ```yaml
 tests:
@@ -121,7 +122,7 @@ tests:
 
 Choose an existing root-relative folder inside the repository. For a missing
 or escaping folder, correct the path or remove the mapping. Run each printed
-subshell from the root. In Node resolve `target.cwd ?? "."` against the root
+subshell from the root. In Node resolve `target.cwd ?? "."` or `check.cwd ?? "."` against the root
 and pass it as the spawn working directory. Use the returned arguments as-is.
 
 `tests.vitest.configs` explicitly accepts `vitest.workspace.*` and

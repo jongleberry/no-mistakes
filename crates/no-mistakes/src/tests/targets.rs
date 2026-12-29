@@ -158,8 +158,9 @@ pub fn generate_targets(args: &TargetsArgs) -> Result<TestsTargetsReport> {
             runner_for(args.framework).as_str()
         );
     }
+    let directories = &config.tests.vitest.working_directories;
     for row in &mut tests {
-        directory::apply_directory(&mut row.targets, &config.tests.vitest.working_directories);
+        directory::apply_directory(&root, &mut row.targets, directories);
     }
     tests.sort_by(|a, b| a.test_file.cmp(&b.test_file));
     warnings

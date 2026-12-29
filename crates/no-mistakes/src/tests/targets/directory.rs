@@ -1,12 +1,18 @@
 use super::TestExecutionTarget;
+use no_mistakes_invocation::RepoPath;
 use std::collections::BTreeMap;
+use std::path::Path;
 
 /// Keep discovery, ownership and impact reasons repository-relative. Only
 /// execution argv and grouped file selectors belong to the runner's directory.
 pub(crate) fn apply_directory(
+    root: &Path,
     targets: &mut [TestExecutionTarget],
     directories: &BTreeMap<String, String>,
 ) {
+    if directories.is_empty() {
+        return;
+    }
     for target in targets {
         if target.runner != "vitest" {
             continue;
@@ -14,11 +20,12 @@ pub(crate) fn apply_directory(
         let Some(config) = target.config.as_mut() else {
             continue;
         };
-        let Some(cwd) = directories.get(config) else {
+        let key = RepoPath::relative_os_display(root, &root.join(&*config));
+        let Some(cwd) = directories.get(&key) else {
             continue;
         };
         target.cwd = Some(cwd.clone());
-        *config = relative(cwd, config);
+        *config = relative(cwd, &key);
         // Vitest emits --config/--workspace first and the file selector last.
         target.runner_args[1].clone_from(config);
         if let Some(file) = target.runner_args.last_mut() {

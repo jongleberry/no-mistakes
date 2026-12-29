@@ -8,6 +8,7 @@ pub const MAX_GROUPED_COMMAND_CHARS: usize = 24_000;
 
 #[derive(PartialEq, Eq, PartialOrd, Ord)]
 struct GroupedTestKey {
+    cwd: Option<String>,
     runner: String,
     config: Option<String>,
     project: Option<String>,
@@ -39,12 +40,19 @@ pub fn append_test_checks_with_budget<'a>(
     let mut grouped: BTreeMap<GroupedTestKey, GroupedEntries> = BTreeMap::new();
     for item in targets {
         let target = item.target;
+        // Mapped Vitest selectors are relative to cwd, including ../ paths.
+        // Keep the original repository path for attribution in CheckCommand.files.
+        let selector = item
+            .cwd
+            .and_then(|_| target.runner_args.last())
+            .map_or(item.test_file, String::as_str);
         let (runner_args, file_arg) =
-            split_runner_file_arg(target.runner, target.runner_args, item.test_file);
+            split_runner_file_arg(target.runner, target.runner_args, selector);
         if file_arg.is_some() && !supports_multi_file_args(target.runner) {
             let mut command = target.base_command.to_vec();
             command.extend(target.runner_args.iter().cloned());
             checks.push(CheckCommand {
+                cwd: item.cwd.map(str::to_string),
                 name: target.runner.to_string(),
                 kind: CheckKind::Test,
                 command,
@@ -53,6 +61,7 @@ pub fn append_test_checks_with_budget<'a>(
             continue;
         }
         let key = GroupedTestKey {
+            cwd: item.cwd.map(str::to_string),
             runner: target.runner.to_string(),
             config: target.config.map(str::to_string),
             project: target.project.map(str::to_string),
@@ -90,6 +99,7 @@ fn emit_grouped_checks(
         let mut command = key.base_command;
         command.extend(key.runner_args);
         checks.push(CheckCommand {
+            cwd: key.cwd,
             name: key.runner,
             kind: CheckKind::Test,
             command,
@@ -133,6 +143,7 @@ fn flush_batch(
     command.extend(key.runner_args.iter().cloned());
     command.append(batch_args);
     checks.push(CheckCommand {
+        cwd: key.cwd.clone(),
         name: key.runner.clone(),
         kind: CheckKind::Test,
         command,

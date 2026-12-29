@@ -124,7 +124,7 @@ pub fn effective_v2_config_path_from_visible(
 
 fn parse_v2_config(root: &Path, source: &str, path: &Path) -> Result<NoMistakesConfig> {
     let mut config = parse_v2_config_quiet(root, source, path)?;
-    project_roots::validate(root, &config, &[ConfigDocument::primary(path, source)])?;
+    selection::validate_checkout(root, &mut config, &[ConfigDocument::primary(path, source)])?;
     workspace::expand(root, &mut config.tests.go, |p| {
         Ok(std::fs::read_to_string(p)?)
     })?;
@@ -146,7 +146,6 @@ fn finish_config<'a>(
     documents: impl IntoIterator<Item = (&'a Path, &'a str)>,
 ) -> Result<()> {
     super::postgres_project_scope::materialize(config)?;
-    config.tests.vitest.validate_directories(root)?;
     rule_options::validate(root, config, path, documents)?;
     config.materialize_analysis_defaults()?;
     for policy in config.tests.vitest.projects.values_mut() {

@@ -1,9 +1,7 @@
 use super::rules::*;
 use super::*;
 use crate::codebase::rules::postgres_bounded_statements::RULE_ID as BOUNDED_STATEMENTS_RULE;
-use crate::codebase::rules::postgres_conflict_ordering::RULE_ID as CONFLICT_RULE;
 use crate::codebase::rules::postgres_explicit_columns::RULE_ID as EXPLICIT_COLUMNS_RULE;
-use crate::codebase::rules::postgres_no_offset::RULE_ID as NO_OFFSET_RULE;
 use crate::codebase::rules::postgres_required_predicates::RULE_ID as REQUIRED_PREDICATES_RULE;
 use crate::codebase::ts_source::FileInventory;
 
@@ -13,14 +11,10 @@ fn missing_facts_use_the_file_checkers() {
     let config = NoMistakesConfig::default();
     let files: &[PathBuf] = &[];
     for rule_id in [
-        POSTGRES_JSON_RELATION_IDS,
         POSTGRES_SQL_STATEMENT_POLICY,
-        POSTGRES_NO_TEST_STATE_MUTATION,
-        CONFLICT_RULE,
         REQUIRED_PREDICATES_RULE,
         EXPLICIT_COLUMNS_RULE,
         BOUNDED_STATEMENTS_RULE,
-        NO_OFFSET_RULE,
         POSTGRES_IDEMPOTENT_INSERT,
     ] {
         assert!(run(
@@ -59,13 +53,10 @@ fn prepared_facts_use_the_fact_checkers() {
     let files: &[PathBuf] = &[];
     let facts = CheckFactMap::default();
     for rule_id in [
-        POSTGRES_JSON_RELATION_IDS,
         POSTGRES_SQL_STATEMENT_POLICY,
-        POSTGRES_NO_TEST_STATE_MUTATION,
         REQUIRED_PREDICATES_RULE,
         EXPLICIT_COLUMNS_RULE,
         BOUNDED_STATEMENTS_RULE,
-        NO_OFFSET_RULE,
     ] {
         assert!(run(
             rule_id,

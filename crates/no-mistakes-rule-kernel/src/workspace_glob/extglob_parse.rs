@@ -133,7 +133,15 @@ fn parse_atoms(
             }
             '{' => {
                 let (alts, next) = parse_group(chars, i + 1, ',', '}', vitest)?;
-                atoms.push(Atom::Brace(alts));
+                // Ranges have already expanded. Without a comma Vitest keeps
+                // both delimiters, including around nested pattern tokens.
+                if vitest && alts.len() == 1 {
+                    atoms.push(Atom::Literal('{'));
+                    atoms.extend(alts.into_iter().flatten());
+                    atoms.push(Atom::Literal('}'));
+                } else {
+                    atoms.push(Atom::Brace(alts));
+                }
                 i = next;
             }
             ch => {

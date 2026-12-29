@@ -128,7 +128,9 @@ fn vitest_grouped_globs_match_runner_listing() {
 
 #[test]
 fn vitest_literal_project_directory_applies_to_every_suite() {
+    use crate::codebase::test_discovery::{compile_project_filter, ProjectTestFilter};
     use no_mistakes_rule_kernel::workspace_glob::VitestGlobSet;
+    use no_mistakes_testing_engine::test_no_unmocked_dynamic_imports::runner_filter;
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/test-plan/vitest-boundaries")
         .canonicalize()
@@ -144,17 +146,30 @@ fn vitest_literal_project_directory_applies_to_every_suite() {
     )
     .unwrap();
     let project = &projects[0];
+    let selected = compile_project_filter(project).unwrap();
+    assert!(selected.is_match("packages/(web)/src/local.case.ts"));
+    assert!(!selected.is_match("packages/web/src/local.case.ts"));
     assert_eq!(project.additional_suites.len(), 2);
     for (patterns, file) in [
         (&project.include, "local.case.ts"),
         (&project.additional_suites[0].include, "sample.test-d.ts"),
         (&project.additional_suites[1].include, "sample.bench.ts"),
     ] {
+        let literal = format!("packages/(web)/src/{file}");
+        // Reproduce the Windows globset default on every host.
+        let windows_default = globset::GlobBuilder::new(&patterns[0])
+            .backslash_escape(false)
+            .build()
+            .unwrap()
+            .compile_matcher();
+        assert!(!windows_default.is_match(&literal));
+        let suite = ProjectTestFilter::from_patterns(patterns, &[]).unwrap();
+        assert!(suite.is_match(&literal));
+        assert!(build_globset(patterns).unwrap().is_match(&literal));
+        let setups = runner_filter::build_globset(patterns).unwrap();
+        assert!(setups.is_match(&literal));
         let filter = VitestGlobSet::build(patterns).unwrap();
-        assert!(
-            filter.is_match(&format!("packages/(web)/src/{file}")),
-            "{patterns:?}"
-        );
+        assert!(filter.is_match(&literal), "{patterns:?}");
         assert!(!filter.is_match(&format!("packages/web/src/{file}")));
     }
 }

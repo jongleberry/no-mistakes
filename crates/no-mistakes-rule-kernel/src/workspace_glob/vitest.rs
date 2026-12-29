@@ -1,5 +1,5 @@
 use super::{expand_brace_ranges, extglob::ExtGlobPattern};
-use crate::paths::normalize_glob;
+use crate::paths::{literal_path_glob, normalize_glob, runner_glob};
 use anyhow::Result;
 use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
 use std::sync::Arc;
@@ -20,7 +20,7 @@ impl VitestGlobSet {
             if pattern.contains(['(', ')']) {
                 grouped.push(ExtGlobPattern::vitest(&pattern)?);
                 // Picomatch also accepts an exact string before evaluating its groups.
-                plain.add(GlobBuilder::new(&globset::escape(&pattern)).build()?);
+                plain.add(runner_glob(&literal_path_glob(&pattern))?);
             } else {
                 plain.add(
                     GlobBuilder::new(&pattern)

@@ -161,6 +161,18 @@ fn vitest_grouped_globs_leave_workspace_parentheses_literal() {
 }
 
 #[test]
+fn vitest_grouped_literal_braces_keep_their_delimiters() {
+    let pattern = "src/{unit}/@(a|b).{1..2}.{test,spec}.ts";
+    let filter = super::VitestGlobSet::build(&[pattern.into()]).unwrap();
+    assert!(filter.is_match("src/{unit}/b.2.spec.ts"));
+    assert!(!filter.is_match("src/unit/a.1.test.ts"));
+    assert_eq!(
+        super::grouped_witness(pattern).unwrap(),
+        "src/{unit}/a.1.test.ts"
+    );
+}
+
+#[test]
 fn vitest_grouped_witness_uses_parsed_tokens() {
     for pattern in [
         "src/**/!(generated)/[a-c]?.@(spec|test).{ts,js}",

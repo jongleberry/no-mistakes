@@ -35,6 +35,10 @@ fn vitest_grouped_globs_map_and_plan_the_same_owners() {
         if config == "one" {
             assert!(rules.is_empty(), "{rules:?}");
         } else {
+            insta::assert_snapshot!(
+                "vitest_grouped_mapping",
+                serde_json::to_string_pretty(&mapping).unwrap()
+            );
             assert_eq!(rules.len(), 1);
             assert_eq!(rules[0]["target"], "red,blue");
         }
@@ -124,7 +128,20 @@ fn vitest_boundaries_check_nested_files_and_recursive_witnesses() {
             "{report}"
         );
         if config == "group" {
+            insta::assert_snapshot!(
+                "vitest_grouped_ci",
+                serde_json::to_string_pretty(&report).unwrap()
+            );
             assert!(rules.iter().any(|rule| rule["target"] == "src/a/b.test.ts"));
         }
     }
+}
+
+#[test]
+fn vitest_grouped_globs_report_undetermined_ci_coverage() {
+    let report = boundaries("uncertain", vec!["check"]);
+    insta::assert_snapshot!(
+        "vitest_grouped_uncertain_ci",
+        serde_json::to_string_pretty(&report).unwrap()
+    );
 }

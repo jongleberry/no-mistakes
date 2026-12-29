@@ -1,6 +1,6 @@
 use anyhow::Result;
-use globset::{Glob, GlobSet, GlobSetBuilder};
-use no_mistakes_rule_kernel::paths::without_dot_slash;
+use globset::{GlobSet, GlobSetBuilder};
+use no_mistakes_rule_kernel::paths::{runner_glob, without_dot_slash};
 
 use no_mistakes_rule_kernel::workspace_glob::VitestGlobSet;
 
@@ -124,7 +124,7 @@ pub fn fallback_test_path(rel_path: &str) -> bool {
 fn compile_globset(patterns: &[String]) -> Result<GlobSet> {
     let mut builder = GlobSetBuilder::new();
     for pattern in patterns {
-        builder.add(Glob::new(without_dot_slash(pattern))?);
+        builder.add(runner_glob(without_dot_slash(pattern))?);
     }
     Ok(builder.build()?)
 }

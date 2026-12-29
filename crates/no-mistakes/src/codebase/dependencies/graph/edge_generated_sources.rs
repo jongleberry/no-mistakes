@@ -54,3 +54,7 @@ fn collect_generated_source_edges(
     }
     edges
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "edge_generated_sources_tests.rs"]
+mod edge_generated_sources_tests;

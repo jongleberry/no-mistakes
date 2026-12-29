@@ -58,7 +58,6 @@ include!("selector_folded_dynamic_imports.rs");
 include!("vitest_setup_project.rs");
 include!("builder.rs");
 include!("import_targets.rs");
-#[path = "import_targets_lookup.rs"]
 mod import_targets_lookup;
 pub(crate) use import_targets_lookup::SupplementalImportKind;
 mod vitest_import_calls;
@@ -106,7 +105,6 @@ include!("bfs.rs");
 include!("sort.rs");
 include!("edge_import_reachability_scopes.rs");
 include!("edge_import_reachability.rs");
-#[path = "edge_import_operations.rs"]
 mod edge_import_operations;
 use edge_import_operations::for_each_import_operation;
 include!("edge_imports.rs");
@@ -195,9 +193,6 @@ impl DepGraph {
 
 #[cfg(any(test, feature = "test-support"))]
 include!("raw_maps.rs");
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-#[path = "tests/generated_sources.rs"]
-mod generated_sources_tests;
 #[cfg(test)]
 pub(crate) mod test_support;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

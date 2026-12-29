@@ -63,3 +63,26 @@ fn text_locators_extract_alt_text_and_title() {
         occurrence.value.kind == LocatorKind::Title && occurrence.value.text == "Only title"
     }));
 }
+
+#[test]
+fn locator_bindings_preserve_suite_and_ignore_shadowed_names() {
+    let source =
+        crate::test_support::fixture_source(&["ast-snippets", "selectors", "locator-bindings.ts"]);
+    let occurrences = ast::with_program(Path::new("fixture.ts"), &source, |program, source| {
+        extract_playwright_text_locator_occurrences_from_program(program, source)
+    })
+    .unwrap();
+    assert_eq!(occurrences.len(), 3);
+    for occurrence in &occurrences {
+        assert_eq!(occurrence.describe_path, ["form"]);
+        match occurrence.scope {
+            playwright_tests::TestOccurrenceScope::Hook => {
+                assert_eq!(occurrence.value.text, "Save")
+            }
+            playwright_tests::TestOccurrenceScope::Test => {
+                assert_eq!(occurrence.test_name.as_deref(), Some("submit"))
+            }
+            _ => panic!("unexpected locator scope"),
+        }
+    }
+}

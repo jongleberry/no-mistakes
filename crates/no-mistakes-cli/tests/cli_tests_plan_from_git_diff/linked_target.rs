@@ -80,3 +80,61 @@ fn linked_target_selects_only_in_root_importers() {
         "{forward}"
     );
 }
+
+#[test]
+fn linked_regression_manual_deletion_with_one_alias() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let fixture = fixture_dir("linked-target");
+    copy_dir_all(&fixture.join("initial"), root);
+    std::fs::copy(
+        fixture.join("removed.test.ts"),
+        root.join("removed.test.ts"),
+    )
+    .unwrap();
+    symlink("src/price.ts", root.join("file.ts")).unwrap();
+    let removed = root.join("src/removed.ts");
+    std::fs::copy(root.join("src/price.ts"), &removed).unwrap();
+    setup_git_repo(root);
+    std::fs::remove_file(removed).unwrap();
+    let plan = report(
+        root,
+        &["tests", "plan", "vitest"],
+        &[
+            "--changed-file",
+            "src/removed.ts",
+            "--changed-file",
+            "src/price.ts",
+        ],
+    );
+    assert_eq!(
+        plan["selected_tests"][0]["test_file"], "file.test.ts",
+        "{plan}"
+    );
+    assert_eq!(
+        plan["selected_tests"][1]["test_file"], "removed.test.ts",
+        "{plan}"
+    );
+}
+
+#[test]
+fn linked_regression_file_inside_linked_folder() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let fixture = fixture_dir("linked-target");
+    copy_dir_all(&fixture.join("initial"), root);
+    std::fs::copy(fixture.join("mixed.test.ts"), root.join("mixed.test.ts")).unwrap();
+    symlink("../unrelated.ts", root.join("src/alias.ts")).unwrap();
+    symlink("src", root.join("folder")).unwrap();
+    symlink("..", root.join("src/back")).unwrap();
+    let plan = report(
+        root,
+        &["tests", "plan", "vitest"],
+        &["--changed-file", "unrelated.ts"],
+    );
+    assert_eq!(
+        plan["selected_tests"][0]["test_file"], "mixed.test.ts",
+        "{plan}"
+    );
+    assert_eq!(plan["changed_files"], json!(["unrelated.ts"]));
+}

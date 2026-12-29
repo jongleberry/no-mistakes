@@ -33,26 +33,39 @@ impl PreparedTestPlanInputs {
         }
         let mut aliases = BTreeMap::new();
         for changed in &deps.changed_files {
-            for ancestor in changed.ancestors() {
-                let Some(links) = by_target.get(ancestor) else {
-                    continue;
-                };
-                for link in links {
-                    let alias = if ancestor == changed {
-                        link.to_path_buf()
-                    } else {
-                        link.join(
-                            changed
-                                .strip_prefix(ancestor)
-                                .expect("ancestor of changed file"),
-                        )
+            let mut pending = vec![(changed.clone(), Vec::new())];
+            while let Some((path, used)) = pending.pop() {
+                for ancestor in path.ancestors() {
+                    let Some(links) = by_target.get(ancestor) else {
+                        continue;
                     };
-                    if !is_under_configured_skip_directories(
-                        &self.root,
-                        &alias,
-                        &self.config.filesystem.skip_directories,
-                    ) {
-                        aliases.insert(alias, relative_slash_path(&self.root, changed));
+                    for &link in links {
+                        // A link to an ancestor can produce a fresh path forever.
+                        // Each chain may project through a given link only once.
+                        if used.contains(&link) {
+                            continue;
+                        }
+                        let alias = if ancestor == path {
+                            link.to_path_buf()
+                        } else {
+                            link.join(
+                                path.strip_prefix(ancestor)
+                                    .expect("ancestor of changed file"),
+                            )
+                        };
+                        if aliases.contains_key(&alias)
+                            || is_under_configured_skip_directories(
+                                &self.root,
+                                &alias,
+                                &self.config.filesystem.skip_directories,
+                            )
+                        {
+                            continue;
+                        }
+                        aliases.insert(alias.clone(), relative_slash_path(&self.root, changed));
+                        let mut chain = used.clone();
+                        chain.push(link);
+                        pending.push((alias, chain));
                     }
                 }
             }

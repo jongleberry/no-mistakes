@@ -8,11 +8,13 @@ use rayon::prelude::*;
 use std::sync::Arc;
 
 pub struct PreparedTestFile {
+    pub possible_only: bool,
     pub test_file: DiscoveredTestFile,
     pub occurrences: TestFileOccurrences,
 }
 
 pub struct PendingTestFileAnalysis {
+    possible_only: bool,
     test_file: DiscoveredTestFile,
     analysis: TestFileAnalysis,
     occurrences: TestFileOccurrences,
@@ -31,6 +33,7 @@ pub fn analyze_direct_test_files(
                 &prepared.occurrences,
             );
             PendingTestFileAnalysis {
+                possible_only: prepared.possible_only,
                 test_file: prepared.test_file,
                 analysis,
                 occurrences: prepared.occurrences,
@@ -106,13 +109,19 @@ pub fn finish_test_file_analysis(
                     pending.occurrences.text_locators(),
                 );
             }
-            if pending
-                .test_file
-                .contexts
-                .iter()
-                .any(|context| context.uncertain)
+            // Route reachability and locator matching both need the direct
+            // routes before we demote them and their dependent text edges.
+            if pending.possible_only
+                || pending
+                    .test_file
+                    .contexts
+                    .iter()
+                    .any(|context| context.uncertain)
             {
-                pending.analysis.possible_edges = std::mem::take(&mut pending.analysis.edges);
+                pending
+                    .analysis
+                    .possible_edges
+                    .append(&mut pending.analysis.edges);
                 pending.analysis.helper_references.clear();
             }
             pending.analysis

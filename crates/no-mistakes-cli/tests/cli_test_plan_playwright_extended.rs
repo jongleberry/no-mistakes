@@ -166,12 +166,32 @@ fn merge_tests_do_not_reapply_shared_fixture_layers() {
         check["warnings"].as_array().is_none_or(|w| w.is_empty()),
         "{check}"
     );
+    // A second merge must still recognize the shared parent of the factory result.
+    let cart = check["routes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|route| route["route"] == "/cart/tools")
+        .unwrap();
+    let factory_tests: Vec<_> = cart["testsDetail"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|test| test["file"] == "specs/factoryMerge.spec.ts")
+        .map(|test| test["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        factory_tests,
+        ["factory merge", "shared parent again"],
+        "{check}"
+    );
     for (base, names) in [
         (
             "cart",
             &[
                 "childBeforeParent",
                 "childOnly",
+                "factoryMerge",
                 "independentPhotoThenCart",
                 "objectChildBeforeParent",
                 "parentBeforeChild",

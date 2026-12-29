@@ -95,7 +95,14 @@ pub fn evaluate_embedded(
         };
         if call.variants.is_empty() {
             if let Some(sql) = call.sql_text.as_deref() {
-                sink.emit(analyze_sql(sql));
+                let outcome = analyze_sql(sql);
+                // Interpolated values can mark a single plan dynamic even when
+                // its write is known. There is no alternative left to check.
+                let write = matches!(outcome, EmbeddedSqlExplainOutcome::Write { .. });
+                sink.emit(outcome);
+                if write {
+                    continue;
+                }
             }
         } else {
             for variant in &call.variants {

@@ -10,3 +10,10 @@ export async function inspect(known: boolean, sql: string) {
   await direct(known ? { text: "EXPLAIN ANALYZE DELETE FROM orders" } : { text: sql });
   await indirect(known ? { text: "EXPLAIN ANALYZE DELETE FROM orders" } : { text: sql });
 }
+
+export async function singlePlan(id: number) {
+  await rolledBack(async () => {
+    await direct(`EXPLAIN ANALYZE DELETE FROM orders WHERE id = ${id}`);
+    await indirect(`EXPLAIN ANALYZE DELETE FROM orders WHERE id = ${id}`);
+  });
+}

@@ -85,11 +85,16 @@ fn runtime_sibling(file: &str) -> Option<String> {
 fn pair_declarations(occurrences: &mut [ExportOccurrence]) {
     let mut runtime = BTreeMap::new();
     for occurrence in occurrences.iter() {
-        for file in [&occurrence.file, &occurrence.origin.file] {
-            if let Some(sibling) = runtime_sibling(file) {
-                // Different declarations in one file can share a public alias.
-                let origin = &occurrence.origin;
-                runtime.insert(sibling, (origin.file.clone(), origin.name.clone()));
+        let origin = &occurrence.origin;
+        let declaration = || (origin.file.clone(), origin.name.clone());
+        if let Some(sibling) = runtime_sibling(&occurrence.file) {
+            runtime.insert(sibling, declaration());
+        }
+        // Only a name-preserving re-export can supply a fallback. The sibling
+        // that publishes the name takes precedence regardless of file order.
+        if origin.file != occurrence.file && origin.name == occurrence.name {
+            if let Some(sibling) = runtime_sibling(&origin.file) {
+                runtime.entry(sibling).or_insert_with(declaration);
             }
         }
     }

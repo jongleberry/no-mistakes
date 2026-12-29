@@ -69,7 +69,6 @@ pub mod import_shape;
 pub mod imports;
 pub mod integration_tests;
 pub use no_mistakes_invocation as invocation;
-pub mod mermaid_validation;
 pub mod perf_trace;
 pub mod playwright;
 pub mod queue;

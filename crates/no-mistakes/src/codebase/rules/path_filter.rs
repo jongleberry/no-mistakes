@@ -9,7 +9,8 @@ mod findings;
 mod markdown;
 pub(crate) use findings::filter_findings;
 pub(crate) use kernel::GlobMatcher;
-pub(crate) use markdown::filter_markdown_rule_files;
+#[doc(hidden)]
+pub use markdown::filter_markdown_rule_files;
 
 pub fn retain_scoped(
     root: &Path,

@@ -22,9 +22,8 @@ pub use queues::QueueAuditResult;
 mod scope;
 pub use exceptions::ExceptionAudit;
 #[doc(hidden)]
-pub use missing::is_literal_file;
+pub use missing::{findings as missing_file_findings, is_literal_file};
 pub(crate) use missing::{
-    findings as missing_file_findings,
     findings_with_inferred as missing_file_findings_with_inferred, MissingFiles,
 };
 pub(crate) use scope::CheckedScope;

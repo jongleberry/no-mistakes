@@ -52,15 +52,14 @@ fn parse_php_file(
     symfony: bool,
     source: &str,
 ) -> LangFileFacts {
-    let ext = path
-        .extension()
-        .and_then(|name| name.to_str())
-        .unwrap_or("");
-    if matches!(ext, "yaml" | "yml") {
+    let ext = path.extension().and_then(|ext| ext.to_str());
+    if matches!(ext, Some("yaml" | "yml")) {
         return http::yaml_route_facts(path, roots, apps, source);
     }
     let text = strip_comments_keep_strings(source);
-    let declaration_lines = php_classes(&super::syntax_mask::php(source));
+    let php_names = imports::parse(path, source);
+    let mut code = super::syntax_mask::php(source);
+    let declaration_lines = php_classes(&code);
     let (classes, declaration_lines): (Vec<_>, _) = declaration_lines.into_iter().unzip();
     let queue_workers = if laravel && queue::php_should_queue_re().is_match(&text) {
         queue::laravel_queue_identities(&classes)
@@ -71,7 +70,6 @@ fn parse_php_file(
     };
     let requires = queue::extract_php_requires(&text);
     LangFileFacts {
-        php_names: imports::parse(path, source),
         path_modules: requires.clone(),
         path: path.to_path_buf(),
         package: owning_package(path, roots, apps),
@@ -94,10 +92,11 @@ fn parse_php_file(
         queue_enqueues: if laravel {
             queue::extract_laravel_dispatches(&text)
         } else if symfony {
-            queue::extract_messenger_dispatches(&text)
+            queue::messenger_jobs(&mut code, php_names.as_deref())
         } else {
             Vec::new()
         },
+        php_names,
         queue_workers,
         mods: Vec::new(),
         ..Default::default()

@@ -57,6 +57,7 @@ pub(crate) struct SubjectSymbols {
     pub go_fields: BTreeSet<String>,
     pub go_possible_keys: BTreeSet<String>, // Possible fields stay out of test correspondence.
     pub go_selectors: BTreeMap<String, BTreeSet<String>>,
+    pub php_event_dispatches: Vec<usize>,
     pub php_imports: BTreeSet<String>,
     pub php_classes: Vec<PhpClass>,
     pub namespace: String,
@@ -115,7 +116,6 @@ pub(crate) struct LangFactMap {
     pub rust_origin_traces: usize,
     pub rust_members: BTreeMap<PathBuf, RustMembers>,
 }
-
 impl LangFactMap {
     pub(crate) fn index_file(&mut self, file: LangFileFacts) {
         if let Some(package) = &file.package {

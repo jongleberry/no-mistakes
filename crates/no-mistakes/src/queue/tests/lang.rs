@@ -73,6 +73,16 @@ fn kafka_fixture_projects_topic_edges() {
 }
 
 #[test]
+fn symfony_event_dispatch_is_not_a_messenger_producer() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/server-queues-lang/symfony-event-dispatch");
+    let report = analyze_project(&root, None, &[]).unwrap();
+    assert_eq!(report.producers.len(), 1);
+    assert_eq!(report.producers[0].raw_job.as_deref(), Some("Work"));
+    assert_eq!(report.edges.len(), 2);
+}
+
+#[test]
 fn symfony_fixture_projects_messenger_edges() {
     let report = analyze_project(&lang_fixture("php-symfony"), None, &[]).unwrap();
     assert!(report

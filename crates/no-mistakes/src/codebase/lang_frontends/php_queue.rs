@@ -90,6 +90,21 @@ pub(super) fn php_should_queue_re() -> &'static Regex {
     RE.get_or_init(|| Regex::new(r"\bimplements\s+[^{;]*\bShouldQueue\b").expect("shouldqueue"))
 }
 
+pub(super) fn messenger_jobs(
+    code: &mut String,
+    names: Option<&super::super::facts::SubjectSymbols>,
+) -> Vec<String> {
+    // The syntax mask preserves byte offsets. Hide only the event method,
+    // keeping a nested or adjacent Messenger dispatch visible.
+    for &offset in names
+        .into_iter()
+        .flat_map(|names| &names.php_event_dispatches)
+    {
+        code.replace_range(offset..offset + "dispatch".len(), "        ");
+    }
+    extract_messenger_dispatches(code)
+}
+
 pub(super) fn extract_messenger_dispatches(source: &str) -> Vec<String> {
     extract_named(source, messenger_dispatch_re())
 }

@@ -7,21 +7,9 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         cross_file_options,
     ),
     (
-        rules::postgres_no_transformed_uuid_predicates::RULE_ID,
-        |rule, _| {
-            rules::postgres_no_transformed_uuid_predicates::compile_options(
-                &rule.strict_rule_options()?,
-            )
-            .map(drop)
-        },
-    ),
-    (
         rules::postgres_no_unbounded_sql_identifier::RULE_ID,
         cross_file_options,
     ),
-    (rules::postgres_required_predicates::RULE_ID, |rule, _| {
-        rules::postgres_required_predicates::compile_options(&rule.strict_rule_options()?).map(drop)
-    }),
     (rules::postgres_sql_statement_policy::RULE_ID, |rule, _| {
         rules::postgres_sql_statement_policy::compile_options(&rule.strict_rule_options()?)
             .map(drop)

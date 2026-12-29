@@ -18,9 +18,6 @@ fn every_executor_rule_decodes_extensions_with_its_actual_option_type() {
             decode::<super::$module::Options>(&rule);
         }};
     }
-    check!(postgres_required_predicates);
-    check!(postgres_no_transformed_uuid_predicates);
-    check!(postgres_idempotent_insert);
     check!(postgres_sql_statement_policy);
     rule.rule = "postgres-require-query-annotation".into();
     decode::<super::postgres_unmatched_executors::Options>(&rule);

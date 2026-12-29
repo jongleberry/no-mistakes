@@ -1,25 +1,19 @@
-use super::rules::{postgres_required_predicates, postgres_sql_statement_policy};
+use super::rules::postgres_sql_statement_policy;
 use super::{Arc, CheckFactMap, NoMistakesConfig, Path, PathBuf, Result, RuleFinding, SourceStore};
 
-// Both entry points use the caller's source snapshot. Prepared runs also reuse its facts.
-macro_rules! file_checker {
-    ($name:ident, $rule:ident) => {
-        pub(super) fn $name(
-            root: &Path,
-            config: &NoMistakesConfig,
-            files: &[PathBuf],
-            sources: &Arc<SourceStore>,
-            facts: Option<&CheckFactMap>,
-        ) -> Result<Vec<RuleFinding>> {
-            match facts {
-                Some(facts) => {
-                    $rule::check_with_files_sources_and_facts(root, config, files, sources, facts)
-                }
-                None => $rule::check_with_files_and_sources(root, config, files, sources),
-            }
-        }
-    };
+pub(super) fn sql_statement_policy(
+    root: &Path,
+    config: &NoMistakesConfig,
+    files: &[PathBuf],
+    sources: &Arc<SourceStore>,
+    facts: Option<&CheckFactMap>,
+) -> Result<Vec<RuleFinding>> {
+    match facts {
+        Some(facts) => postgres_sql_statement_policy::check_with_files_sources_and_facts(
+            root, config, files, sources, facts,
+        ),
+        None => postgres_sql_statement_policy::check_with_files_and_sources(
+            root, config, files, sources,
+        ),
+    }
 }
-
-file_checker!(sql_statement_policy, postgres_sql_statement_policy);
-file_checker!(required_predicates, postgres_required_predicates);

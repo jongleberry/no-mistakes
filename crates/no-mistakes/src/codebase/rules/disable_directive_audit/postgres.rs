@@ -19,7 +19,7 @@ struct AuditScope<'a> {
     rule: &'a str,
     selected: &'a BTreeSet<PathBuf>,
     sources: &'a SourceStore,
-    selector_skipped: &'a BTreeMap<PathBuf, BTreeSet<String>>,
+    selector_skipped: &'a BTreeMap<PathBuf, super::SharedRules>,
 }
 
 impl PreparedDisableDirectives {

@@ -205,13 +205,14 @@ fn jsdoc_forms_and_workspace_exports() {
         .unwrap(),
     )
     .unwrap();
-    let forms_jsdoc: Vec<_> = forms_deps["diagnostics"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter(|d| d["kind"] == "jsdoc-import")
-        .collect();
-    assert!(forms_jsdoc.is_empty(), "{forms_deps}");
+    assert!(
+        forms_deps["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|d| d["kind"] != "jsdoc-import"),
+        "{forms_deps}"
+    );
     let types = compute(&DeadExportsArgs {
         file: PathBuf::from("packages/pkg-a/types.ts"),
         names: Vec::new(),

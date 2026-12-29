@@ -28,9 +28,11 @@ fn reachable_callback_argument_scopes(
 }
 
 fn import_file_pass(
-    path: &Path,
-    facts: &crate::codebase::ts_source::facts::TsFileFacts,
-    reachable: &std::collections::HashSet<crate::codebase::dependencies::extract::CallableId>,
+    (path, facts, reachable): (
+        &Path,
+        &crate::codebase::ts_source::facts::TsFileFacts,
+        &std::collections::HashSet<crate::codebase::dependencies::extract::CallableId>,
+    ),
     include_jsdoc: bool,
     resolver: &dyn ImportResolution,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
@@ -38,10 +40,8 @@ fn import_file_pass(
     interner: &PathInterner,
 ) -> FileImportPass {
     let graph_files = template_index.graph_files;
-    let mut edges = Vec::new();
-    let mut targets = Vec::new();
-    let mut possible_edges = Vec::new();
-    let mut template_prefixes = Vec::new();
+    let (mut edges, mut targets, mut possible_edges, mut template_prefixes) =
+        (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     let mut callback_argument_scopes = None;
     for (index, extracted) in graph_module_references(facts, include_jsdoc).enumerate() {
         for_each_import_operation(extracted, |imp| {

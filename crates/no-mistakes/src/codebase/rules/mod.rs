@@ -71,6 +71,7 @@ pub mod suppression;
 #[doc(hidden)]
 pub mod target_roots;
 mod target_warnings;
+#[doc(hidden)]
 pub mod validate_options;
 mod variant_findings;
 #[doc(hidden)]

@@ -64,7 +64,9 @@ an error or a warning instead:
 | A missing literal file such as `scr/b.ts` for `react analyze`, `react check`, `react usages`, `swift importers`, `swift test-targets`, `playwright related` or `playwright tests` | Exit 2 with the missing path |
 | A changed file for `ci impact`, `impacted-checks`, `tests impact` or `tests plan` | a warning that names the file, exit 0 |
 
-- A deleted file is valid while the Git index or `HEAD` has it. In `dependents`,
+- A deleted file is valid while the Git index or `HEAD` has it. For such
+  missing roots, `dependents`, `dependencies` and `related` emit
+  `missing-traversal-root` and a stderr warning. In `dependents`,
   `dependencies`, `related` and `import-usages`, a file deleted in an earlier
   commit does not stop the list: the command answers for the remaining files and
   emits a warning (`deleted-entrypoint` diagnostic in graph queries, `warnings`

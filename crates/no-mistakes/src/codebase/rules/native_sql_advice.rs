@@ -1,7 +1,7 @@
 use crate::codebase::check_facts::SqlFactContext;
 use no_mistakes_postgres_rules::native_sql_advice::AdvisorySink;
 pub(super) use no_mistakes_postgres_rules::native_sql_advice::{
-    record_parse_failures, NativeSqlAdvice, NativeSqlAdviceCache,
+    record_parse_failures, NativeSqlAdvice,
 };
 
 impl AdvisorySink for dyn SqlFactContext + '_ {

@@ -22,6 +22,9 @@ fn lcov_providers_preserve_independent_misses() {
         "empty",
         "empty-plain",
         "empty-glob",
+        "empty-recursive",
+        "empty-shaped",
+        "empty-absolute",
         "empty-unmatched",
         "v8",
         "mixed",
@@ -60,6 +63,9 @@ fn lcov_providers_preserve_independent_misses() {
     }
     assert_eq!(results["empty"]["exitCode"], 0);
     assert_eq!(results["empty-glob"], results["empty"]);
+    for case in ["empty-recursive", "empty-shaped", "empty-absolute"] {
+        assert_eq!(results[case], results["empty"]);
+    }
     assert_ne!(results["empty-unmatched"]["exitCode"], 0);
     for case in ["conflict", "invalid", "unmatched", "crap-unmatched"] {
         assert_ne!(results[case]["exitCode"], 0);

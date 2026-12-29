@@ -248,7 +248,8 @@ exceptions default to no allowances.
 - `lcovFiles` names one or more repository-relative trace files or glob
   patterns (such as `coverage/**/lcov.info` or `.tmp-lcov/*.info`; `*` stays
   within a single path segment and `**` matches across directories, including
-  hidden and gitignored paths). Existing exact file paths take precedence over
+  hidden and gitignored paths). Absolute literal paths are also accepted
+  for reports inside the repository. Existing exact file paths take precedence over
   glob expansion, overlapping matches are deduplicated before merging, and
   when the diff adds or modifies a line in a file the entry selects, missing
   literal reports or globs matching zero or only empty files fail the check.
@@ -340,6 +341,9 @@ lcovProviders:
 
 Use repository-relative globs matching selected reports. Correct unmatched
 globs or add the missing report to `lcovFiles`. Give each report one provider.
+When the patch adds no lines and skips reading reports, unmatched patterns
+fail only if all report paths are literals. With a glob, the check defers
+matching until it resolves the reports.
 Omit the mapping to keep the original union. Only Bun zeroes on proven
 structural TS/JS lines are removed. Unmapped reports, default expressions
 and conditional calls inside templates keep counting. For an explicit `head`, the worktree cannot prove the committed source, so all lines remain.

@@ -4,12 +4,9 @@ use globset::GlobBuilder;
 use ignore::WalkBuilder;
 use no_mistakes_invocation::RepoPath;
 use no_mistakes_rule_kernel::baseline::relative_glob_path;
+use no_mistakes_rule_kernel::lcov_providers::has_glob_meta;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
-
-fn has_glob_meta(value: &str) -> bool {
-    value.contains(['*', '?', '[', ']', '{', '}'])
-}
 
 fn try_existing_literal(
     root: &Path,

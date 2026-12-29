@@ -29,7 +29,8 @@ pub(crate) use missing::{
 #[doc(hidden)]
 pub use scope::CheckedScope;
 
-pub(crate) use no_mistakes_rule_kernel::rule_ids::UNUSED_ALLOW_ENTRY as RULE_ID;
+#[doc(hidden)]
+pub use no_mistakes_rule_kernel::rule_ids::UNUSED_ALLOW_ENTRY as RULE_ID;
 
 pub struct AllowAudit {
     pub usage: AllowUsage,

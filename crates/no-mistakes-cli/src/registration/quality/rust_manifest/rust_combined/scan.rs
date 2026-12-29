@@ -1,18 +1,24 @@
-use super::{Path, RustWork, RuleFinding, RUST_MAX_LINES_PER_FILE, RUST_NO_INLINE_TESTS, RUST_NO_INLINE_ALLOWS, has_disable_file_comment};
+use super::{RustWork, RUST_MAX_LINES_PER_FILE, RUST_NO_INLINE_ALLOWS, RUST_NO_INLINE_TESTS};
+use no_mistakes_core::codebase::rules::{
+    source_access, suppress_rule_findings_for_path, suppress_rule_findings_with_source,
+};
+use no_mistakes_core::codebase::ts_source::{has_disable_file_comment, SourceStore};
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rules_quality::rust_source::{evaluate, RustSourceChecks};
+use std::path::Path;
 
-pub(super) fn scan_file_outputs(
+pub(crate) fn scan_file_outputs(
     root: &Path,
     path: &Path,
     work: &RustWork,
-    sources: &crate::codebase::ts_source::SourceStore,
+    sources: &SourceStore,
     defer_suppression: bool,
     parse: impl FnOnce(&str) -> syn::Result<syn::File>,
 ) -> Vec<(Option<usize>, RuleFinding)> {
     let content = match sources.read_path(path) {
         Ok(content) => content,
         Err(error) => {
-            let make = |rule| super::super::source_access::read_failure(root, path, rule, &error);
+            let make = |rule| source_access::read_failure(root, path, rule, &error);
             let mut findings: Vec<_> = work
                 .max_limits
                 .iter()
@@ -27,7 +33,7 @@ pub(super) fn scan_file_outputs(
             if !defer_suppression {
                 findings.retain(|(_, finding)| {
                     let mut candidate = vec![finding.clone()];
-                    super::super::suppress_rule_findings_for_path(sources, path, &mut candidate);
+                    suppress_rule_findings_for_path(sources, path, &mut candidate);
                     !candidate.is_empty()
                 });
             }
@@ -45,12 +51,12 @@ pub(super) fn scan_file_outputs(
     )
 }
 
-pub(super) fn scan_outputs_with_parser(
+pub(crate) fn scan_outputs_with_parser(
     root: &Path,
     path: &Path,
     work: &RustWork,
     content: &str,
-    sources: Option<&crate::codebase::ts_source::SourceStore>,
+    sources: Option<&SourceStore>,
     defer_suppression: bool,
     parse: impl FnOnce(&str) -> syn::Result<syn::File>,
 ) -> Vec<(Option<usize>, RuleFinding)> {
@@ -77,10 +83,10 @@ pub(super) fn scan_outputs_with_parser(
                 let mut candidate = vec![finding.clone()];
                 match sources {
                     Some(sources) => {
-                        super::super::suppress_rule_findings_for_path(sources, path, &mut candidate);
+                        suppress_rule_findings_for_path(sources, path, &mut candidate);
                     }
                     None => {
-                        super::super::suppress_rule_findings_with_source(&mut candidate, content);
+                        suppress_rule_findings_with_source(&mut candidate, content);
                     }
                 }
                 !candidate.is_empty()

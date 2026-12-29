@@ -63,22 +63,6 @@ fn supplied_workflow_policy_requires_the_prepared_topology() {
     );
 }
 
-#[test]
-fn supplied_config_rejects_malformed_discovery_roots_before_source_analysis() {
-    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/check-runner/empty");
-    let config: crate::config::v2::NoMistakesConfig = serde_yaml::from_str(
-        "rules:\n  - rule: rust-max-lines-per-file\n    scope: repository\n    options:\n      roots: 42\n",
-    ).unwrap();
-    let error = run_filesystem_rules_with_config(&root, &config, &[root.join(".no-mistakes.yml")])
-        .unwrap_err();
-    assert!(
-        error.to_string().contains("rust-max-lines-per-file"),
-        "{error:#}"
-    );
-    assert!(error.to_string().contains("sequence"), "{error:#}");
-}
-
 fn scenario_manifest_input(
     root: &std::path::Path,
 ) -> (

@@ -8,7 +8,9 @@ use std::any::Any;
 use std::path::{Path, PathBuf};
 
 mod path_layout;
+mod rust_manifest;
 pub use path_layout::PathLayoutQualityRules;
+pub use rust_manifest::*;
 
 pub type PreparedMarkdownFacts = Box<dyn Any + Send + Sync>;
 
@@ -63,4 +65,5 @@ pub struct QualityRules {
     pub run_markdown_reachability: MarkdownFactsSourcesRule,
     pub run_markdown_structure_budget: MarkdownFactsSourcesRule,
     pub path_layout: &'static PathLayoutQualityRules,
+    pub rust_manifest: &'static RustManifestQualityRules,
 }

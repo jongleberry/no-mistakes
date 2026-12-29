@@ -53,7 +53,8 @@ mod runner_project_catalog;
 pub mod selected_files;
 mod simple_schema_rule;
 mod sort_findings;
-mod source_access;
+#[doc(hidden)]
+pub mod source_access;
 mod sql_glob_rules;
 mod standalone_migration;
 #[doc(hidden)]

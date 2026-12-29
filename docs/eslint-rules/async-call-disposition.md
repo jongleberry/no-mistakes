@@ -73,7 +73,7 @@ async function verifyDelivery() {
   await expect(pending).resolves.toBeUndefined();
 }
 
-enqueueEmail(user.id).catch(reportDeliveryFailure);
+enqueueEmail(user.id).catch((error) => reportDeliveryFailure(error, user.id));
 ```
 
 Assertions require global `expect` with no local declaration, or a binding whose local

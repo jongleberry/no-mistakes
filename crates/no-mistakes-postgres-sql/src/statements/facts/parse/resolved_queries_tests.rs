@@ -17,7 +17,7 @@ fn facts(sql: &str) -> SqlStatementFileFacts {
 }
 
 #[test]
-fn queries_contained_by_executing_ddl_and_copy_are_resolved() {
+fn queries_contained_by_ddl_copy_and_cursors_are_resolved() {
     let cases = [
         "CREATE TABLE copied AS SELECT r.id FROM records r;",
         "CREATE VIEW visible AS SELECT r.id FROM records r;",
@@ -39,6 +39,17 @@ fn queries_contained_by_executing_ddl_and_copy_are_resolved() {
             }),
             "{sql}: {query:?}"
         );
+    }
+}
+
+#[test]
+fn statements_without_contained_queries_do_not_resolve() {
+    for sql in [
+        "CREATE TABLE copied (id integer);",
+        "COPY records FROM STDIN;",
+        "CREATE INDEX copied_id ON copied (id);",
+    ] {
+        assert!(facts(sql).resolved_queries.is_empty(), "{sql}");
     }
 }
 

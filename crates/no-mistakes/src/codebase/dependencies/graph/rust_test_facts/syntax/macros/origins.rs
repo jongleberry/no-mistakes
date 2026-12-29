@@ -14,6 +14,7 @@ pub(in super::super::super) const ERRORS: &[&str] = &["bail", "ensure", "anyhow"
 
 #[derive(Default)]
 pub(in super::super::super) struct Origins {
+    pub(in super::super::super) block_item: bool,
     pub(in super::super::super) assertions: Option<usize>,
     pub(in super::super::super) errors: Option<usize>,
     pub(in super::super::super) imports: Vec<String>,
@@ -95,5 +96,27 @@ fn ordinary(expr: &Expr) -> bool {
             call.mac.path.is_ident("include_str") || call.mac.path.is_ident("include_bytes")
         }
         _ => false,
+    }
+}
+
+pub(super) fn feature_cfg(visitor: &mut Parsed, invocation: &syn::Macro) -> bool {
+    let Ok(predicate) = syn::parse2::<syn::MetaNameValue>(invocation.tokens.clone()) else {
+        return false;
+    };
+    if !predicate.path.is_ident("feature")
+        || !matches!(predicate.value, Expr::Lit(syn::ExprLit { lit: syn::Lit::Str(_), attrs }) if attrs.is_empty())
+    {
+        return false;
+    }
+    let path = &invocation.path;
+    if path.is_ident("cfg") {
+        // Keep expansion inputs until every compiling target proves the binding.
+        visitor.unexpanded.macro_call(invocation, visitor.spot());
+        true
+    } else if path.leading_colon.is_some() && path.segments[0].ident == "std" {
+        visitor.std_feature_cfg = true;
+        true
+    } else {
+        false
     }
 }

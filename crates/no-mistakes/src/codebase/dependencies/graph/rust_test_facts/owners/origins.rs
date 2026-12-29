@@ -6,6 +6,7 @@ use super::{syntax, FxHashMap, Package, Path, TargetOwners};
 
 #[derive(Default)]
 pub(super) struct Target<'a> {
+    feature_checks: Vec<(&'a Path, usize)>,
     assertions: Vec<(&'a Path, usize)>,
     errors: Vec<(&'a Path, usize)>,
     assertion_shadow: bool,
@@ -23,6 +24,9 @@ impl<'a> Target<'a> {
 
     pub(super) fn record(&mut self, file: &'a Path, source: &syntax::Parsed) {
         let calls = &source.origins;
+        if let Some(&line) = source.macro_names.get("cfg") {
+            self.feature_checks.push((file, line));
+        }
         if let Some(line) = calls.assertions {
             self.assertions.push((file, line));
         }
@@ -76,6 +80,12 @@ impl<'a> Target<'a> {
         overrides: bool,
         shadowed: &mut FxHashMap<&'a Path, usize>,
     ) {
+        // Even a closed file can inherit a macro when compiled as a child.
+        for (file, line) in self.feature_checks {
+            if file != target || self.incomplete || self.glob || self.includes {
+                reject(shadowed, file, line);
+            }
+        }
         let uncertain = self.incomplete || self.external_glob;
         if uncertain || self.assertion_shadow {
             for (file, line) in self.assertions {
@@ -123,6 +133,17 @@ pub(super) fn unattached<'a>(
 ) {
     for (&file, source) in files {
         let Some(source) = source else { continue };
+        // A complete libtest inventory excludes external modules, item
+        // expansions, extern crates and unknown attributes at module scope.
+        if let Some(&line) = source.macro_names.get("cfg") {
+            if source.test_names.is_none()
+                || !owners.files.contains_key(file)
+                || !source.macro_defs.is_empty()
+                || source.origins.block_item
+            {
+                reject(shadowed, file, line);
+            }
+        }
         let calls = &source.origins;
         if let Some(line) = calls.assertions.into_iter().chain(calls.errors).min() {
             if !owners.files.contains_key(file) {

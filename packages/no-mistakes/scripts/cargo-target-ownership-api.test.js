@@ -322,3 +322,21 @@ test(
     }
   },
 );
+
+test("compiled Cargo plans keep feature-gated calls", { skip: !compiled }, async () => {
+  const api = require("../index.js");
+  const root = join(__dirname, "../../../test-cases/test-plan/cargo-workspace-plan/bare-feature");
+  const options = {
+    framework: "cargo",
+    fullSuiteThreshold: "off",
+    changedFiles: ["src/lib.rs"],
+  };
+  const plan = await api.testsPlan({ root, ...options });
+  assert.equal(plan.fallbackTriggered, false);
+  assert.deepEqual(
+    plan.selectedTests.map((row) => row.testFile),
+    ["tests/gate.rs"],
+  );
+  const batch = await api.analyzeProject({ root, reports: [{ type: "testsPlan", ...options }] });
+  assert.deepEqual(batch.reports[0].result, plan);
+});

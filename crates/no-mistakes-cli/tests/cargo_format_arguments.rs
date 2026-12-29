@@ -173,3 +173,22 @@ fn cargo_expression_macros_keep_implicit_fixture_readers() {
         assert!(files.contains(&"tests/exact.rs"), "{plan:#}");
     }
 }
+
+#[test]
+fn bare_feature_predicate_preserves_both_branches_and_inherited_readers() {
+    let root = cargo_workspace_fixture().with_file_name("bare-feature");
+    for (changed, expected) in [
+        ("tests/other.rs", "tests/other.rs"),
+        ("src/lib.rs", "tests/gate.rs"),
+        ("data", "tests/gate.rs"),
+    ] {
+        let plan = plan_cargo_in(&root, &["--changed-file", changed]);
+        assert_eq!(plan["fallback_triggered"], false, "{plan:#}");
+        assert_eq!(selected_files(&plan), [expected], "{plan:#}");
+    }
+
+    let inherited = root.with_file_name("inherited-feature");
+    let plan = plan_cargo_in(&inherited, &["--changed-file", "data"]);
+    assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
+    assert!(selected_files(&plan).contains(&"tests/gate.rs"), "{plan:#}");
+}

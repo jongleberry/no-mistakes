@@ -415,6 +415,13 @@ If a target gate depends on a platform-specific dependency, the plan keeps
 the package and lets Cargo select runnable targets for the build platform.
 A scope limited to an unconditional sibling keeps its named selector.
 
+A bare `cfg!(feature = "png")` in a self-contained Rust test can only
+produce a boolean when the compiler supplies the macro. The planner follows
+both branches, so a call behind the feature check still selects the test.
+It requires a complete test inventory for that file and checks every target
+that compiles it. A parent module, glob import, local item or shadowing
+definition keeps the fallback because a replacement macro can read a file.
+
 Standard printing, writing and panic macros can contain calls and fixture
 reads. Cargo follows their arguments, including the single payload expression
 that `panic!` accepted before Rust 2021. An empty `println!()` adds no

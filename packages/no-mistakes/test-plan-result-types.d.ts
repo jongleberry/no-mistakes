@@ -47,6 +47,7 @@ export interface TestPlan {
   selectedTests: SelectedTest[];
   groups?: TestPlanGroup[];
   warnings: TestPlanWarning[];
+  /** Cargo can trace both branches of a proven built-in feature check without triggering fallback. */
   fallbackTriggered: boolean;
   fallbackReason?: string | null;
   /**

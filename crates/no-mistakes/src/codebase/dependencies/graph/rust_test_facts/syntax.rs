@@ -85,6 +85,7 @@ pub(super) struct Parsed {
 
 impl<'ast> Visit<'ast> for Parsed {
     fn visit_item(&mut self, item: &'ast syn::Item) {
+        self.origins.block_item |= self.block.is_some();
         self.visit_item_scoped(item);
     }
     fn visit_impl_item(&mut self, i: &'ast syn::ImplItem) {

@@ -855,6 +855,12 @@ Keep `--exact` together with every fully qualified name in that command.
 Run separate commands for exact and substring filters because libtest applies
 `--exact` to every filter in a command.
 
+For a bare `cfg!(feature = "png")` in a self-contained test target, check
+both branches for calls to the changed file. A literal feature check alone
+can avoid fallback when the planner has a complete test inventory and rules
+out shadowing. Keep fallback for inherited calls, globs and local items.
+Compare with `--full-suite-threshold off` to see the underlying selection.
+
 To check Cargo feature gating, run `no-mistakes tests plan cargo --root <workspace> --changed-file Cargo.toml --format commands`.
 Compare the selected `--test` and `--bin` targets with the package's resolved
 features in `cargo metadata --offline --format-version 1` from that workspace.

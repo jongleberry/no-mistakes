@@ -120,6 +120,7 @@ rules:
             standard: true,
             optional_chaining: true,
             declarations: false,
+            structural_lines: false,
         })
     );
 }
@@ -304,6 +305,7 @@ rules:
             standard: true,
             optional_chaining: true,
             declarations: false,
+            structural_lines: false,
         })
     );
 }

@@ -24,15 +24,8 @@ pub fn check_with_files(
     config: &NoMistakesConfig,
     files: &[PathBuf],
 ) -> Result<Vec<RuleFinding>> {
-    diagnostics_prepared(
-        root,
-        config,
-        files,
-        &super::source_store_for_files(files),
-        None,
-        false,
-    )
-    .map(|output| output.findings)
+    super::quality_metrics::diagnostics_with_files(root, config, files, diagnostics_prepared)
+        .map(|output| output.findings)
 }
 
 #[doc(hidden)]
@@ -40,6 +33,7 @@ pub fn diagnostics_prepared(
     root: &Path,
     config: &NoMistakesConfig,
     files: &[PathBuf],
+    facts: Option<&crate::codebase::check_facts::CheckFactMap>,
     sources: &SourceStore,
     session: Option<&AnalysisSession>,
     defer_suppression: bool,
@@ -66,7 +60,7 @@ pub fn diagnostics_prepared(
         sources,
         session,
         defer_suppression,
-        |app| run_application(&root, config, sources, session, app),
+        |app| run_application(&root, config, facts, sources, session, app),
     )
 }
 
@@ -83,6 +77,7 @@ pub(super) fn changed_lines_for_paths(
 fn run_application(
     root: &Path,
     config: &NoMistakesConfig,
+    facts: Option<&crate::codebase::check_facts::CheckFactMap>,
     sources: &SourceStore,
     session: Option<&AnalysisSession>,
     (entry, rule, paths): (Option<String>, &RuleDef, Vec<PathBuf>),
@@ -103,8 +98,8 @@ fn run_application(
     let hooks = &super::rule_set::testing().coverage_patch;
     let mut output = AnalysisDiagnostics::default();
     if !adds_lines {
-        if options.require_records && !paths.is_empty() {
-            (hooks.require_records)(root, &options.lcov_files, sources)?;
+        if (options.require_records && !paths.is_empty()) || !options.lcov_providers.is_empty() {
+            (hooks.require_records)(root, &options, sources)?;
         }
         // A change that only deletes files leaves their rows behind.
         output.findings = allowances.findings(|_| false);
@@ -117,6 +112,7 @@ fn run_application(
         .collect();
     let evaluated = (hooks.evaluate)(super::rule_set::CoveragePatchEvalRequest {
         root,
+        facts,
         options: &options,
         entry: entry.as_deref(),
         message: rule.message.as_deref(),

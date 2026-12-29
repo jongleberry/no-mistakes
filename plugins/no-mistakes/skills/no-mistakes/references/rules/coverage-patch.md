@@ -324,3 +324,21 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 ## Related rules
 
 [`crap`](crap.md) combines coverage with per-function complexity.
+
+## Mixed LCOV providers
+
+Add these options to each rule that reads the reports. Run
+`no-mistakes check --root . --format json` after producing coverage.
+
+```yaml
+lcovFiles: [coverage/v8.info, coverage/bun.info]
+lcovProviders:
+  "coverage/v*.info": vitest-v8
+  "coverage/bun.info": bun
+```
+
+Use repository-relative globs matching selected reports. Correct unmatched
+globs or add the missing report to `lcovFiles`. Give each report one provider.
+Omit the mapping to keep the original union. Only Bun zeroes on proven
+structural TS/JS lines are removed. Unmapped reports, default expressions
+and conditional calls inside templates keep counting. For an explicit `head`, the worktree cannot prove the committed source, so all lines remain.

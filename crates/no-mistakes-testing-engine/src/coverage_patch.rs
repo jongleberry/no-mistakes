@@ -26,6 +26,8 @@ pub struct CoveragePatchRuleOptions {
     pub ignore_whitespace_eol: bool,
     pub lcov_files: Vec<String>,
     #[serde(default)]
+    pub lcov_providers: no_mistakes_rule_kernel::lcov_providers::LcovProviders,
+    #[serde(default)]
     pub require_records: bool,
     pub min: u32,
     #[serde(default)]

@@ -107,7 +107,7 @@ Async `check()` and `analyzeProject()` apply configured `forbidden-calls` callba
 
 Configured `lint-rule-enforcement` and `forbidden-lint-suppressions` share Biome, legacy ESLint and TypeScript findings across asynchronous `check()` and `analyzeProject()` check reports. The latter rule also checks Python and Go suppression comments in selected files.
 
-`complexity()` returns per-function McCabe scores for JavaScript, TypeScript, Rust, C#, Swift, PHP, Ruby, Java, Kotlin, Go and Python. The CLI and async `check()` and `analyzeProject()` check reports use the same scores for `complexity` and coverage-based `crap` findings.
+`complexity()` returns per-function McCabe scores for JavaScript, TypeScript, Rust, C#, Swift, PHP, Ruby, Java, Kotlin, Go and Python. The CLI and async `check()` and `analyzeProject()` check reports use the same scores for `complexity` and coverage-based `crap` findings. Both `CrapRuleOptions` and `CoveragePatchRuleOptions` accept `lcovProviders?: LcovProviders`, a mapping from report globs to `LcovProvider` (Bun or Vitest V8).
 
 `postgresLockInventory()` returns the same report as `postgres lock-inventory`.
 With reason tracking enabled, optional `reasonCounts` summarizes declared

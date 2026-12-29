@@ -1,5 +1,6 @@
 pub(crate) mod actions;
 pub(crate) mod dynamodb;
+mod lcov;
 pub(crate) mod quality;
 pub(crate) mod queues;
 pub(crate) mod testing;

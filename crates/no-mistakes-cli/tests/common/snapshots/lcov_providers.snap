@@ -1,0 +1,203 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "conflict": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "crap",
+          "message": "crap: conflicting options.lcovProviders for bun.info; narrow the patterns to one provider per report"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "crap-unmatched": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "crap",
+          "message": "crap: options.lcovProviders pattern `absent*.info` matched no report; correct the pattern or add the report to options.lcovFiles"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "guards": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "guards/edge.ts",
+          "line": 1,
+          "message": "test lines 1-2, 4-5, 7, 9, 14, 16: 0/8 instrumented changed lines are covered; at least 100% required",
+          "rule": "coverage-patch",
+          "sourceLine": "function fallback(value = Math.random()) {",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            1,
+            14,
+            16,
+            2,
+            4,
+            5,
+            7,
+            9
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "invalid": {
+    "exitCode": 2,
+    "stderr": "error: invalid.yml:5: invalid options for rule `coverage-patch` at options.lcovProviders.vit*.info: unknown variant `typo`, expected `bun` or `vitest-v8`\ninvalid.yml:9: invalid options for rule `crap` at options.lcovProviders.vit*.info: unknown variant `typo`, expected `bun` or `vitest-v8`\n"
+  },
+  "mixed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/card.ts",
+          "line": 1,
+          "message": "test lines 1, 5-7, 11: 3/8 instrumented changed lines are covered; at least 100% required",
+          "rule": "coverage-patch",
+          "sourceLine": "function label(parts: TemplateStringsArray, ...values: unknown[]) {",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            1,
+            11,
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "file": "src/card.ts",
+          "line": 5,
+          "message": "function `card` has CRAP score 3.19 (complexity 2, 33.3% line coverage), above limit 2; add tests or simplify branching",
+          "rule": "crap",
+          "sourceLine": "export function card(",
+          "target": "card"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "patch-only": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "providers": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unmapped": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/card.ts",
+          "line": 5,
+          "message": "function `card` has CRAP score 2.50 (complexity 2, 50.0% line coverage), above limit 2; add tests or simplify branching",
+          "rule": "crap",
+          "sourceLine": "export function card(",
+          "target": "card"
+        },
+        {
+          "file": "src/card.ts",
+          "line": 6,
+          "message": "test lines 6, 12: 3/5 instrumented changed lines are covered; at least 100% required",
+          "rule": "coverage-patch",
+          "sourceLine": "enabled: boolean,",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            12,
+            6
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unmatched": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "coverage-patch",
+          "message": "coverage-patch: options.lcovProviders pattern `absent*.info` matched no report; correct the pattern or add the report to options.lcovFiles"
+        },
+        {
+          "consumer": "crap",
+          "message": "crap: options.lcovProviders pattern `absent*.info` matched no report; correct the pattern or add the report to options.lcovFiles"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "v8": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

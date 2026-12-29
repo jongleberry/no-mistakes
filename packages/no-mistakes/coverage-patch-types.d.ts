@@ -1,5 +1,8 @@
 import type { ComplexityBaselineEntry } from "./complexity-types";
 
+export type LcovProvider = "bun" | "vitest-v8";
+export type LcovProviders = Record<string, LcovProvider>;
+
 export type CoveragePatchAggregate = "diff" | "file";
 
 /** Options for the coverage-patch rule used by check() and analyzeProject(). */
@@ -12,6 +15,8 @@ export interface CoveragePatchRuleOptions {
   ignoreWhitespaceEol?: boolean;
   /** Repository-relative LCOV report paths or globs, merged before testing changed lines. */
   lcovFiles: string[];
+  /** Repository-relative report globs mapped to the tool that wrote each report. */
+  lcovProviders?: LcovProviders;
   /** Fail the entry when its reports together hold no SF: record, even if the diff changes none of its files. Defaults to false. */
   requireRecords?: boolean;
   /** Pool instrumented changed lines per rule entry (default) or require each file to pass. */

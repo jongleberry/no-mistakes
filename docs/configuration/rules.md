@@ -1,5 +1,9 @@
 # Rule Applications
 
+Both `coverage-patch` and `crap` accept `lcovProviders` on a rule application.
+The mapping identifies the producer of each selected report. Applications
+without it keep the union of measured lines across all reports.
+
 A project-scoped [`test-no-retries`](../rules/test-no-retries.md) application
 checks Bun defaults only where selected tests inherit them. A sibling package
 with a different retry budget can use a separate application.

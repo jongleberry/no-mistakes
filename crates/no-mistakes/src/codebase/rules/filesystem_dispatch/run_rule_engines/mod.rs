@@ -70,6 +70,7 @@ pub(super) fn run(request: RunRuleRequest<'_>) -> Result<Vec<RuleFinding>> {
             root,
             config,
             files,
+            facts,
             sources,
             session,
             defer_suppression,

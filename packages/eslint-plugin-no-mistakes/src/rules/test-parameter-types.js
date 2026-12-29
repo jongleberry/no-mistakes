@@ -49,4 +49,4 @@ function promiseMethod(callee, context) {
   return !variableFor(result.typeName, context)?.defs.length;
 }
 
-module.exports = { promiseMethod, typedReceiver };
+module.exports = { importedType, promiseMethod, typedReceiver };

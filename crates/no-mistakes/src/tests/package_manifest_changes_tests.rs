@@ -88,7 +88,7 @@ fn plan(change: Option<&str>, base: Option<&str>, fallback: bool) -> crate::test
     } else {
         std::fs::remove_file(root.join("package.json")).unwrap();
     }
-    crate::tests::plan::generate_plan(&plan_args(
+    crate::tests::plan::detailed_plan(&plan_args(
         &root,
         vec![root.join("package.json")],
         base,
@@ -175,7 +175,7 @@ fn resolution_changes_warn_and_respect_global_fallback() {
         let generate = |framework, fallback| {
             let mut args = plan_args(&root, vec![manifest.clone()], Some("HEAD"), fallback);
             args.framework = framework;
-            crate::tests::plan::generate_plan(&args).unwrap()
+            crate::tests::plan::detailed_plan(&args).unwrap()
         };
         let frameworks = [None, Some(TestFramework::Vitest)];
         for framework in frameworks {
@@ -262,7 +262,7 @@ fn workspace_manifest_dependency_delta_does_not_cross_seed_same_package_consumer
     let manifest = root.join("workspaces/a/package.json");
     std::fs::copy(root.join("changes/workspace-a-package.json"), &manifest).unwrap();
     let plan =
-        crate::tests::plan::generate_plan(&plan_args(&root, vec![manifest], Some("HEAD"), false))
+        crate::tests::plan::detailed_plan(&plan_args(&root, vec![manifest], Some("HEAD"), false))
             .unwrap();
     assert_eq!(
         group(&plan, "dependencies"),
@@ -374,7 +374,7 @@ fn malformed_pnpm_lockfile_warns_and_obeys_fallback_policy() {
             git_commit_all(&root, "base");
             let lockfile = root.join("pnpm-lock.yaml");
             std::fs::copy(root.join("changes").join(change), &lockfile).unwrap();
-            let plan = crate::tests::plan::generate_plan(&plan_args(
+            let plan = crate::tests::plan::detailed_plan(&plan_args(
                 &root,
                 vec![lockfile],
                 Some("HEAD"),
@@ -406,7 +406,7 @@ fn pnpm_workspace_catalog_override_and_patch_changes_remain_broad() {
         git_commit_all(&root, "base");
         let workspace = root.join("pnpm-workspace.yaml");
         std::fs::copy(root.join("changes/pnpm-workspace-broad.yaml"), &workspace).unwrap();
-        let plan = crate::tests::plan::generate_plan(&plan_args(
+        let plan = crate::tests::plan::detailed_plan(&plan_args(
             &root,
             vec![workspace],
             Some("HEAD"),

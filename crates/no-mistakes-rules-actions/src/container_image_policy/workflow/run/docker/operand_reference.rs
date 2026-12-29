@@ -2,11 +2,18 @@
 
 use super::super::env::resolve_shell;
 use super::Reference;
-use crate::shell_commands::Word;
+use crate::shell_commands::{MaskedGitHubExpressions, Word};
 use rustc_hash::FxHashMap;
 
-pub(super) fn reference(script: &str, word: &Word, env: &FxHashMap<String, String>) -> Reference {
-    let raw = script.get(word.span.clone()).unwrap_or(word.text());
+pub(super) fn reference(
+    script: &MaskedGitHubExpressions<'_>,
+    word: &Word,
+    env: &FxHashMap<String, String>,
+) -> Reference {
+    let raw = script
+        .original()
+        .get(word.span.clone())
+        .unwrap_or(word.text());
     let raw = strip_quotes(raw);
     let text = if raw.contains("${{") {
         raw
@@ -20,11 +27,15 @@ pub(super) fn reference(script: &str, word: &Word, env: &FxHashMap<String, Strin
     }
 }
 
-fn split_identity(script: &str, word: &Word, env: &FxHashMap<String, String>) -> Option<String> {
+fn split_identity(
+    script: &MaskedGitHubExpressions<'_>,
+    word: &Word,
+    env: &FxHashMap<String, String>,
+) -> Option<String> {
     if word.literal || !word.may_split() {
         return None;
     }
-    let text = word.value.restore_masked_github_expressions(script);
+    let text = script.restore(&word.value);
     let resolved = resolve_shell(&text, env).ok()?;
     let trimmed = resolved.trim();
     (!trimmed.is_empty()

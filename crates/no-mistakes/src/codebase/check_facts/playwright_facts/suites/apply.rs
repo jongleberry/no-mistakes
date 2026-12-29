@@ -52,8 +52,15 @@ pub(super) fn definite_override(
 }
 
 // Preserve planner candidates without claiming coverage for unreadable options.
-pub(super) fn unreadable(usage: &SuiteUse, possible: Vec<String>, bases: &mut Vec<Base>) {
+pub(super) fn unreadable(
+    usage: &SuiteUse,
+    possible: Vec<String>,
+    optional_base: bool,
+    bases: &mut Vec<Base>,
+) {
     let mut project = Base::new(usage, None, true);
+    // Even a static choice can leave the project base in effect.
+    project.retain_project |= optional_base;
     project.uncertain = true;
     bases.push(project);
     for text in possible {

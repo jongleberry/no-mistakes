@@ -77,13 +77,11 @@ impl ServerRouteVisitor<'_> {
         // Identifier assignments are applied inside out, so the inner replacement
         // already ran for `exports = module.exports = plugin`.
         if name == "exports" && !self.const_strings.shadows_module(name) {
-            let value = expr.right.get_inner_expression();
+            let chain = super::helpers::assignment_chain(&expr.right);
             let attached = expr.operator.is_assign()
-                && (value.is_specific_member_access("module", "exports")
-                    || matches!(value, Expression::AssignmentExpression(inner)
-                        if inner.operator.is_assign() && inner.left.as_member_expression()
-                            .is_some_and(|m| m.is_specific_member_access("module", "exports")))
-                    || matches!(value, Expression::Identifier(id)
+                && (chain.writes_module_exports
+                    || chain.value.is_specific_member_access("module", "exports")
+                    || matches!(chain.value, Expression::Identifier(id)
                         if self.facts.plugin_name.as_deref() == Some(id.name.as_str())));
             let next = if attached {
                 ExportsBinding::Attached

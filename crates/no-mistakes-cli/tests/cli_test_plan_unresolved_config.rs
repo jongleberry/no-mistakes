@@ -16,7 +16,7 @@ fn plan_fixture(fixture: &str, framework: &str, changed: &str, options: &[&str])
         "--jobs",
         "1",
         "tests",
-        "plan",
+        "plan", "--full-suite-threshold=off",
         framework,
         "--root",
         root.to_str().unwrap(),
@@ -79,7 +79,7 @@ fn generic_plan_checks_only_unresolved_setup_candidates_inside_include_glob() {
         "--jobs",
         "1",
         "tests",
-        "plan",
+        "plan", "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--changed-file",
@@ -150,8 +150,8 @@ fn vitest_lockfile_full_suite_fallback_keeps_unresolved_setup_diagnostic() {
         "--jobs",
         "1",
         "tests",
-        "plan",
-        "vitest",
+        "plan", "vitest",
+        "--full-suite-threshold=off",
         "--root",
         root,
         "--changed-file",
@@ -478,27 +478,4 @@ fn manual_alias_preserves_inventory_without_widening() {
     assert_eq!(report.selected_tests[0].test_file, "changed.test.mts");
 }
 
-#[test]
-fn playwright_unresolved_project_migrations_clear_strict_impacted_checks() {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/test-plan/playwright-unresolved-migrations");
-    let root_str = root.to_str().unwrap();
-    for pair in ["computed-root", "opaque-spread", "conditional-fields"] {
-        let before = format!("{pair}.before.yml");
-        let strict = run(&[
-            "--jobs", "1", "impacted-checks", "--root", root_str, "--config", &before,
-            "--changed-file", "src/unrelated.ts", "--json",
-        ]);
-        assert_eq!(strict.status.code(), Some(2), "{pair} before");
-        assert!(strict.stdout.is_empty(), "{pair} before");
-
-        let after = format!("{pair}.after.yml");
-        let fixed = run(&[
-            "--jobs", "1", "impacted-checks", "--root", root_str, "--config", &after,
-            "--changed-file", "src/unrelated.ts", "--json",
-        ]);
-        assert!(fixed.status.success(), "{}", String::from_utf8_lossy(&fixed.stderr));
-        let report: serde_json::Value = serde_json::from_str(&stdout(&fixed)).unwrap();
-        assert_eq!(report["fallback_triggered"], false, "{pair} after");
-    }
-}
+include!("cli_test_plan_unresolved_config/playwright_migrations.rs");

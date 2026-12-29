@@ -12,6 +12,7 @@ const STATEMENT_RULES: &[&str] = &[
     "postgres-bounded-statements",
     "postgres-conflict-ordering",
     "postgres-explicit-columns",
+    "postgres-indexed-predicates",
     "postgres-lock-inventory",
     "postgres-lock-reason",
     "postgres-no-duplicate-keyed-lookups",

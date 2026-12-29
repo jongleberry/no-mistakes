@@ -125,11 +125,19 @@ for (const relative of ["actions/shell_compatibility.rs", "queues/transaction.rs
 }
 
 test("split rule edits run the facade contracts without rebuilding core tests", () => {
-  for (const name of ["actions", "queues", "tsconfig-gate"]) {
+  for (const name of ["actions", "quality", "queues", "tsconfig-gate"]) {
     const member = `no-mistakes-rules-${name}`;
     const { selectedCrates } = select([`crates/${member}/src/lib.rs`]);
     assert.deepEqual([...selectedCrates].sort(), ["no-mistakes", "no-mistakes-napi", member]);
   }
+  const { selectedCrates } = select([
+    "crates/no-mistakes-rules-quality/tests/snapshots/package_json_export_target_prefix.snap",
+  ]);
+  assert.deepEqual([...selectedCrates].sort(), [
+    "no-mistakes",
+    "no-mistakes-napi",
+    "no-mistakes-rules-quality",
+  ]);
 });
 test("local Rust test plans cover all workspace libraries with unit tests", () => {
   const config = YAML.parse(readFileSync(path.join(REPO_ROOT, ".no-mistakes.yml"), "utf8"));
@@ -158,7 +166,7 @@ test("local Rust validation runs both Actions packages for parser changes", () =
 
 test("workspace graph loads Cargo manifests and transitive reverse dependencies", () => {
   const expectedMembers =
-    "no-mistakes no-mistakes-core no-mistakes-napi no-mistakes-lockfile no-mistakes-invocation no-mistakes-metrics no-mistakes-rules-quality no-mistakes-coverage no-mistakes-rule-kernel no-mistakes-queue-engine no-mistakes-rules-queues no-mistakes-testing-engine no-mistakes-rules-testing no-mistakes-register-testing no-mistakes-playwright no-mistakes-impacted-checks no-mistakes-rules-tsconfig-gate no-mistakes-workflow-topology no-mistakes-dynamodb-engine no-mistakes-ts-facts";
+    "no-mistakes no-mistakes-core no-mistakes-napi no-mistakes-lockfile no-mistakes-invocation no-mistakes-metrics no-mistakes-rules-quality no-mistakes-coverage no-mistakes-rule-kernel no-mistakes-config no-mistakes-queue-engine no-mistakes-rules-queues no-mistakes-testing-engine no-mistakes-rules-testing no-mistakes-register-testing no-mistakes-playwright no-mistakes-impacted-checks no-mistakes-rules-tsconfig-gate no-mistakes-workflow-topology no-mistakes-dynamodb-engine no-mistakes-ts-facts";
   for (const m of expectedMembers.split(" ")) assert.ok(graph.names.has(m), m);
   for (const { dir } of graph.members) assert.match(dir, /^crates\//);
   const fromCoverage = expandReverseDeps(["no-mistakes-coverage"], graph);
@@ -236,6 +244,7 @@ test("leaf crate and no-mistakes changes select crates plus transitive reverse d
         "rust-rule-kernel",
       ),
     ],
+    ["crates/no-mistakes-config/src/lib.rs", withNapi("rust-rule-kernel")],
     ["crates/no-mistakes-queue-engine/src/priority_mix.rs", withNapi("rust-queues-rules")],
     [
       "crates/no-mistakes-rules-queues/src/queue_rate_limit_error_delay/mod.rs",
@@ -1019,7 +1028,7 @@ test("main and measurement pushes select all Rust jobs", (t) => {
     );
     assert.match(
       intRun.run,
-      /rust-merge-queue-shards\.mts shard target\/merge-queue-bundle \$\{\{ matrix\.shard \}\} 5/,
+      /rust-merge-queue-shards\.mts shard target\/merge-queue-bundle \$\{\{ matrix\.shard \}\} 6/,
     );
     const shardsScript = readFileSync(
       path.join(import.meta.dirname, "rust-merge-queue-shards.mts"),
@@ -1043,7 +1052,7 @@ test("main and measurement pushes select all Rust jobs", (t) => {
         "rust-tests-build-integration",
         "rust-tests-integration",
         "rust-tests-merge-group-integration",
-        5,
+        6,
       ],
     ]) {
       const build = backstop.jobs[buildId];
@@ -1458,7 +1467,7 @@ test("pruned shared containers still attribute child fixtures loaded via contain
   );
 
   // Nested helper arguments stay scoped to the subdirectory instead of leaking to sibling fixtures.
-  // The queues crate owns the rule ID, while the CLI still runs its snapshots.
+  // The queues crate owns the rule ID, while core still reads absent-edge-cases.ts directly.
   assert.deepEqual(ownersForPath(siblingCoreFixture, graph), [
     "no-mistakes",
     "no-mistakes-core",
@@ -1483,6 +1492,35 @@ test("pruned shared containers still attribute child fixtures loaded via contain
   assert.match(targetedOutput(siblingCoreFixture), /^rust-ts-facts=false$/m);
   assert.match(targetedOutput(siblingCoreFixture), /^rust-queues-rules=true$/m);
   assert.match(targetedOutput(nestedCoverageFixture), /^rust-ts-facts=true$/m);
+});
+
+test("host-stub RULE_ID declarations and non-loader strings in core do not pull core for extracted rule fixtures", () => {
+  const qualityFixture = "test-cases/rules/rust-max-lines-per-file/README.md";
+  assert.deepEqual(ownersForPath(qualityFixture, graph), ["no-mistakes-rules-quality"]);
+  assert.deepEqual([...select([qualityFixture]).selectedCrates].sort(), [
+    "no-mistakes",
+    "no-mistakes-napi",
+    "no-mistakes-rules-quality",
+  ]);
+
+  const duplicationFixture = "test-cases/rules/duplication/README.md";
+  assert.ok(!ownersForPath(duplicationFixture, graph).includes("no-mistakes-core"));
+  assert.ok(!select([duplicationFixture]).selectedCrates.has("no-mistakes-core"));
+
+  const queueFixture = "test-cases/rules/queue-no-enqueue-in-transaction/configs/default.yml";
+  assert.ok(!ownersForPath(queueFixture, graph).includes("no-mistakes-core"));
+  assert.ok(ownersForPath(queueFixture, graph).includes("no-mistakes-rules-queues"));
+
+  const tsconfigGateFixture = "test-cases/rules/tsconfig-gate-coverage/README.md";
+  assert.deepEqual(ownersForPath(tsconfigGateFixture, graph), ["no-mistakes-rules-tsconfig-gate"]);
+  assert.ok(!select([tsconfigGateFixture]).selectedCrates.has("no-mistakes-core"));
+
+  // Core tests that genuinely read a rule fixture still match fixture-string and retain no-mistakes-core.
+  const coreReadRuleFixture =
+    "test-cases/rules/query-reached-per-item/plain-alternatives-fixture/.no-mistakes.yml";
+  assert.ok(ownersForPath(coreReadRuleFixture, graph).includes("no-mistakes-core"));
+  assert.ok(select([coreReadRuleFixture]).selectedCrates.has("no-mistakes-core"));
+  assert.ok(ownersForPath(siblingCoreFixture, graph).includes("no-mistakes-core"));
 });
 
 test("deleting the sole fixture under a dynamic helper directory still selects its owning crate", () => {

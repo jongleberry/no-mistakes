@@ -188,10 +188,20 @@ with that ref's merge base, the same way as `check --base`. An application
 outside the loaded file fails the call, and the error names that file. Batched check
 reports that differ only by `base` each use their own ref.
 
+Async `check()` and the check report in `analyzeProject()` run
+[`postgres-indexed-predicates`](rules/postgres-indexed-predicates.md) with the
+same table selection and index evidence as `no-mistakes check`. The package
+exports `PostgresIndexedPredicatesOptions` for its configuration.
+
 Standalone and batched checks retain PostgreSQL migration evidence when
 an optional catalog is absent. Both reports identify the missing file.
 
 DynamoDB budget reports include per-scenario access patterns grouped by operation, table and index. Incomplete count totals are nullable. A reported minimum can prove that a cap was exceeded even when the exact total is unknown.
+
+The async `testsPlan()` API and the same report in `analyzeProject()` share
+the [CLI plan threshold](cli/tests-plan.md). By default, selecting more
+than 50% of scoped test files, even one of one, recommends the
+full suite through `fallbackTriggered` and `fallbackReason`.
 
 For Bun and Node, `testsPlan()` accepts `framework: "bun"` or `framework: "node"`
 and returns the same selected files and execution targets as the CLI.

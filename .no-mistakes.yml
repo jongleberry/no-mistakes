@@ -733,8 +733,8 @@ checks:
         - crates/no-mistakes/src/codebase/rules/path_filter.rs
         - crates/no-mistakes/src/diagnostics.rs
         - crates/no-mistakes/src/diagnostics/platform_hooks.rs
-        - crates/no-mistakes/src/config/v2/schema.rs
-        - crates/no-mistakes/src/config/v2/analysis_policy.rs
+        - crates/no-mistakes-config/src/v2/schema.rs
+        - crates/no-mistakes-config/src/v2/analysis_policy.rs
       command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "rule_kernel_contract::"]
       fileArgs: none
     - name: rust-napi-validation
@@ -1706,6 +1706,7 @@ tests:
       - crates/no-mistakes-ts-facts
       - crates/no-mistakes-ts-analysis
       - crates/no-mistakes-rule-kernel
+      - crates/no-mistakes-config
       - crates/no-mistakes-postgres-engine
       - crates/no-mistakes-postgres-rules
       - crates/no-mistakes-dynamodb-engine

@@ -5,8 +5,8 @@ fn change_plan(case: &str, changed: &str) -> serde_json::Value {
     let root = fixture.path().to_str().unwrap();
     run_plan(&[
         "tests",
-        "plan",
-        "playwright",
+        "plan", "playwright",
+        "--full-suite-threshold=off",
         "--root",
         root,
         "--changed-file",
@@ -204,8 +204,8 @@ fn next_config_local_paths_reach_the_destination_page() {
     }
     let plan = run_plan(&[
         "tests",
-        "plan",
-        "playwright",
+        "plan", "playwright",
+        "--full-suite-threshold=off",
         "--root",
         root,
         "--changed-file",
@@ -306,8 +306,8 @@ fn next_config_redirect_to_a_handler_selects_the_login_spec() {
     let root = fixture.path().to_str().unwrap();
     let plan = run_plan(&[
         "tests",
-        "plan",
-        "playwright",
+        "plan", "playwright",
+        "--full-suite-threshold=off",
         "--root",
         root,
         "--changed-file",

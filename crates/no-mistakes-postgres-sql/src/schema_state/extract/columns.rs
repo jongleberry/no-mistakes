@@ -21,6 +21,7 @@ pub(super) fn extract_column(
     let is_serial = is_serial_type(&column.data_type);
     let type_name = lookup_name(&column.data_type);
     let mut def = SqlSchemaColumnDef {
+        collation: None,
         name: name.clone(),
         data_type: format_pg_type(&column.data_type),
         catalog_array: catalog_array_display(&column.data_type, type_name.as_ref()),
@@ -39,6 +40,7 @@ pub(super) fn extract_column(
     for option in &column.options {
         let opt_name = option.name.as_ref().map(ident_key);
         match &option.option {
+            ColumnOption::Collation(name) => def.collation = Some(name.to_string()),
             ColumnOption::NotNull => {
                 def.nullable = false;
                 def.not_null_name = opt_name.or(def.not_null_name);

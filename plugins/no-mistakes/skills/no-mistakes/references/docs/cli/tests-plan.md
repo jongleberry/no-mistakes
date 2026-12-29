@@ -109,9 +109,15 @@ copies.
 
 ## Unaccounted changes
 
+Use `--full-suite-threshold off` or `fullSuiteThreshold: "off"` to check for
+unaccounted changes. Compact plans omit `unaccounted_changed_files` and the
+`runner-environment-unaccounted`, `typescript-config-unaccounted` and
+`unaccounted-change` warnings because they lack the complete set of reasons.
+An absent field on a compact plan cannot establish that all changes are covered.
+
 A test can read a resource from disk without a dependency edge. For example,
 changing both a class and a XAML page can select the class test while missing
-the test that reads the page. Across frameworks, `unaccounted_changed_files`
+the test that reads the page. In detailed plans, `unaccounted_changed_files`
 lists each changed path that is neither a selected test nor the
 `changed_file` of a selected test’s reason. The comparison uses the selection
 after limits and filters. A manual symlink keeps its supplied inventory path,
@@ -125,8 +131,8 @@ By default the gap leaves selection unchanged. An environment can opt into
 gaps remain visible so callers can tell why selection expanded. Playwright
 matcher validation covers projects added by this fallback.
 
-Two targeted warnings highlight high-impact unaccounted changes when fallback
-for unaccounted changes is disabled and `--direct-test-owner` is not set:
+Detailed plans highlight high-impact unaccounted changes when fallback for
+unaccounted changes is disabled and `--direct-test-owner` is not set.
 
 - `runner-environment-unaccounted` — Vitest and Bun plans warn when a root
   `.env`, `.env.local`, `.env.test`, or `.env.test.local` file is unaccounted.
@@ -496,8 +502,11 @@ policy; `--entrypoint`, `--limit-percent`, `--limit-files`, and
 `--global-config-fallback` conflict with it, as does `--unresolved-config`. Direct-owner selection
 is intentionally bounded to changed files and one reverse canonical graph edge;
 use `no-mistakes tests impact <FILE>` for explicit entrypoint
-traversal. Its result contains one `direct-test-owner` group and never reports
-a fallback. It still reports canonical graph warnings for dynamic resource calls
+traversal. Detailed results contain one `direct-test-owner` group. Above the
+output threshold, `fallback_triggered` is true and `fallback_reason` recommends
+the full suite. The compact result omits the group and targets and leaves
+`selected_tests` empty. Use `--full-suite-threshold off` to list individual
+owners. Both forms report canonical graph warnings for dynamic resource calls
 and globs that cannot be parsed in changed files, because they can make reverse owner selection incomplete.
 
 Configured `fullSuiteTriggers.projects` entries may use `{ paths, targets }` to
@@ -718,7 +727,7 @@ For `unreadable-markdown` in `warnings`, the Markdown page in `file` could not b
 read, so its links are unknown and could lead to a changed file. Every test that
 depends on the page is selected, with the page as `changed_file` in the reason. Fix
 the page (restore it, make it readable, or save it as UTF-8) to narrow the
-selection again. A changed file that only such a page could account for stays in
+selection again. In a detailed plan, a change only that page could account for stays in
 `unaccounted_changed_files`. `--format commands` and `--format paths` print the
 warning on `stderr`. Without a framework, `--format commands` then exits 2,
 because the selected tests have no run targets: name the framework, as in

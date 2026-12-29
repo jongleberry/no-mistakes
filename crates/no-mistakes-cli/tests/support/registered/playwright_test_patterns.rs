@@ -179,3 +179,24 @@ fn playwright_pattern_unknowns_preserve_project_scope_and_healthy_siblings() {
     assert!(scanner.contains(&"tests/regex-skip.e2e.ts".to_string()));
     assert!(warnings[0].contains("testIgnore"));
 }
+
+#[test]
+fn playwright_pattern_empty_matcher_disables_filename_fallback() {
+    let root = fixture_path(&["playwright-configs", "empty-match"]);
+    let config = crate::config::v2::NoMistakesConfig::default();
+    let discovered = no_mistakes_core::codebase::test_discovery::discover_tests(
+        &root,
+        &config,
+        no_mistakes_core::codebase::test_discovery::TestRunner::Playwright,
+    )
+    .unwrap();
+    assert_eq!(
+        discovered
+            .tests
+            .iter()
+            .map(|path| relative(&root, path))
+            .collect::<Vec<_>>(),
+        vec!["sibling/healthy.spec.ts"]
+    );
+    assert!(!discovered.used_fallback);
+}

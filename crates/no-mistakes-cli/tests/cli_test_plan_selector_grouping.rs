@@ -29,7 +29,7 @@ fn plan(fixture_path: &Path, framework: &str) -> Value {
     };
     let mut args = vec![
         "test",
-        "plan",
+        "plan", "--full-suite-threshold=off",
         framework,
         "--root",
         fixture_path.to_str().unwrap(),

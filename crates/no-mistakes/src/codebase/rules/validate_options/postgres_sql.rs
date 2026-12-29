@@ -36,6 +36,9 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
             .map(drop)
         },
     ),
+    (rules::postgres_indexed_predicates::RULE_ID, |rule, _| {
+        rules::postgres_indexed_predicates::compile_options(&rule.strict_rule_options()?).map(drop)
+    }),
     (
         rules::postgres_no_transformed_uuid_predicates::RULE_ID,
         |rule, _| {

@@ -39,7 +39,16 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
   "on": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "unsupported.sql",
+          "line": 6,
+          "message": "directive for `postgres-required-predicates` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "-- no-mistakes-disable-next-line postgres-required-predicates",
+          "target": "postgres-required-predicates"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -157,10 +166,34 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "unsupported.sql",
-          "line": 1,
-          "message": "unsupported.sql:1: could not prove which relation the predicate constrains for match:records.id=visibility.record_id (unknown-relation-owner)",
+          "line": 2,
+          "message": "unsupported.sql:2: could not prove which relation the predicate constrains for match:records.id=visibility.record_id (unknown-relation-owner)",
           "rule": "postgres-required-predicates",
-          "sourceLine": "CREATE TABLE snapshot_table AS TABLE records;",
+          "sourceLine": "CREATE TABLE archive_a AS TABLE records;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unsupported.sql",
+          "line": 3,
+          "message": "unsupported.sql:3: could not prove which relation the predicate constrains for match:records.id=visibility.record_id (unknown-relation-owner)",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "CREATE TABLE archive_b AS TABLE records;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unsupported.sql",
+          "line": 4,
+          "message": "unsupported.sql:4: could not prove which relation the predicate constrains for match:records.id=visibility.record_id (unknown-relation-owner)",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "CREATE VIEW archive_view AS TABLE records;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unsupported.sql",
+          "line": 5,
+          "message": "unsupported.sql:5: could not prove which relation the predicate constrains for match:records.id=visibility.record_id (unknown-relation-owner)",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "DECLARE archive_cursor CURSOR FOR TABLE records;",
           "target": "unanalyzable"
         }
       ],

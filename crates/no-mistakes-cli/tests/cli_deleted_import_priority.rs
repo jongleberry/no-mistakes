@@ -136,7 +136,13 @@ fn assert_deleted_plan(root: &Path, framework: Option<&str>, expected: &str) {
 
 fn assert_deleted_plan_files(root: &Path, framework: Option<&str>, diff: &str, expected: &[&str]) {
     let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
-        .args(["--lock-timeout", "0", "tests", "plan"])
+        .args([
+            "--lock-timeout",
+            "0",
+            "tests",
+            "plan",
+            "--full-suite-threshold=off",
+        ])
         .args(framework)
         .args(["--environment", "limited"])
         .arg("--root")

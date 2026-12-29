@@ -153,6 +153,7 @@ pub(in crate::codebase::postgres) fn has_query_input(
             "postgres-bounded-statements" => (&options.include, &options.exclude),
             "postgres-grouping-not-aggregation"
             | "postgres-json-relation-ids"
+            | "postgres-indexed-predicates"
             | "postgres-no-transformed-uuid-predicates" => (&[], &options.exclude),
             _ => options.native_filters(id),
         };

@@ -127,6 +127,7 @@ rules:
   - {rule: postgres-no-mutable-sql-registry, scope: repository, options: {bogusOption: true}}
   - {rule: postgres-no-offset, scope: repository, options: {bogusOption: true}}
   - {rule: postgres-no-test-state-mutation, scope: repository, options: {bogusOption: true}}
+  - {rule: postgres-indexed-predicates, scope: repository, options: {bogusOption: true}}
   - {rule: postgres-no-transformed-uuid-predicates, scope: repository, options: {bogusOption: true}}
   - {rule: postgres-no-unbounded-sql-identifier, scope: repository, options: {bogusOption: true}}
   - {rule: postgres-object-naming, scope: repository, options: {bogusOption: true}}

@@ -112,6 +112,7 @@ fn playwright_plan_json_reports_skipped_http_helpers() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/codebase-analysis/playwright-http-wrappers-skipped/fixture");
     let output = tests_plan_json_impl(crate::options::test_json_arg(json!({
+        "fullSuiteThreshold": "off",
         "framework": "playwright",
         "root": root,
         "changedFiles": ["backend/users.ts"]

@@ -55,6 +55,7 @@ pub(super) fn application_requires_schema_catalog(
         | "postgres-json-relation-ids"
         | "postgres-lock-ordering"
         | "postgres-no-duplicate-keyed-lookups"
+        | "postgres-indexed-predicates"
         | "postgres-no-transformed-uuid-predicates"
         | "postgres-required-predicates"
         | "postgres-no-generated-column-writes" => !path.trim().is_empty(),

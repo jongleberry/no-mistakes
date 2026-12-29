@@ -33,7 +33,14 @@ fn materialize_git_fixture_named(name: &str) -> tempfile::TempDir {
 }
 
 fn plan_json(root: &Path, args: &[&str]) -> Value {
-    let mut full = vec!["tests", "plan", "cargo", "--root", root.to_str().unwrap()];
+    let mut full = vec![
+        "tests",
+        "plan",
+        "cargo",
+        "--full-suite-threshold=off",
+        "--root",
+        root.to_str().unwrap(),
+    ];
     full.extend_from_slice(args);
     full.extend(["--format", "json"]);
     let output = run(&full);
@@ -54,6 +61,7 @@ fn plan_json_stdin(root: &Path, diff: &str) -> Value {
             "tests",
             "plan",
             "cargo",
+            "--full-suite-threshold=off",
             "--root",
             root.to_str().unwrap(),
             "--diff-stdin",

@@ -36,8 +36,8 @@ fn run(fixture: &str, without_sdk: bool, args: &[&str]) -> (Option<i32>, String,
 fn dotnet_files_in_other_encodings_match_their_utf8_twins() {
     let test = "tests/App.Tests/WidgetTests.cs";
     let cases: &[(&[&str], &str)] = &[
-        (&["tests", "plan", "dotnet", "--changed-file", "shared/Shared.cs", "--json"], "Acme.Widgets.Tests"),
-        (&["tests", "plan", "--changed-file", "eng/shared.props", "--json"], test),
+        (&["tests", "plan", "dotnet", "--full-suite-threshold=off", "--changed-file", "shared/Shared.cs", "--json"], "Acme.Widgets.Tests"),
+        (&["tests", "plan", "--full-suite-threshold=off", "--changed-file", "eng/shared.props", "--json"], test),
         (&["tests", "targets", "dotnet", test, "--format", "json"], "Acme.Widgets.Tests"),
         (&["tests", "why", test, "--changed", "src/App/Widget.cs"], "Path from"),
         (&["dependents", "eng/shared.props", "--format", "json"], "Directory.Build.props"),

@@ -30,6 +30,11 @@ read may still declare it.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md)
 
+## PostgreSQL predicate indexes
+
+[`postgres-indexed-predicates`](../rules/postgres-indexed-predicates.md)
+A required nonempty `tables` list scopes the check to tables where scans are costly.
+
 ## Named test projects
 
 `integration-test-no-mocks` and `test-no-unmocked-dynamic-imports` resolve

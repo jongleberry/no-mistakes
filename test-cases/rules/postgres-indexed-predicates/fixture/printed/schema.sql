@@ -1,0 +1,13 @@
+CREATE TYPE lifecycle AS ENUM ('paid', 'pending', 'refunded');
+CREATE TABLE payments (phase text, batch_id bigint, customer_id bigint);
+CREATE TABLE orders (phase varchar(32), batch_id bigint, customer_id bigint, email varchar(255));
+CREATE TABLE tickets (phase lifecycle, batch_id bigint, customer_id bigint);
+CREATE INDEX payments_paid ON payments (batch_id) WHERE phase = 'paid';
+CREATE INDEX payments_open ON payments (customer_id) WHERE phase IN ('paid', 'pending');
+CREATE INDEX orders_paid ON orders (batch_id) WHERE phase = 'paid';
+CREATE INDEX orders_open ON orders (customer_id) WHERE phase IN ('paid', 'pending');
+CREATE INDEX orders_email ON orders (lower(email));
+CREATE INDEX tickets_paid ON tickets (batch_id) WHERE phase = 'paid';
+CREATE INDEX tickets_open ON tickets (customer_id) WHERE phase IN ('paid', 'pending');
+CREATE TABLE sessions (expires_at timestamptz, last_seen timestamptz, grace interval);
+CREATE INDEX sessions_expiry ON sessions (expires_at);

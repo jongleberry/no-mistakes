@@ -51,7 +51,7 @@ pub fn run(args: GraphArgs) -> Result<ExitCode> {
 const _: fn(GraphArgs) -> Result<ExitCode> = run;
 
 pub fn graph_json(plan: &TestPlan) -> Result<GraphJson> {
-    let parts = graph_parts(plan);
+    let parts = graph_parts(plan)?;
     let mut nodes_json = Vec::new();
     for node in &parts.sorted_nodes {
         let r#type = if parts.changed_files.contains(node) {
@@ -84,7 +84,7 @@ pub fn graph_json(plan: &TestPlan) -> Result<GraphJson> {
 }
 
 pub fn graph_mermaid(plan: &TestPlan) -> Result<String> {
-    let parts = graph_parts(plan);
+    let parts = graph_parts(plan)?;
     Ok(render_mermaid(
         &parts.sorted_nodes,
         &parts.sorted_edges,
@@ -100,7 +100,8 @@ struct GraphParts {
     test_files: HashSet<String>,
 }
 
-fn graph_parts(plan: &TestPlan) -> GraphParts {
+fn graph_parts(plan: &TestPlan) -> Result<GraphParts> {
+    plan.require_test_details()?;
     // 1. Collect all active nodes and edges from the plan reasons
     let mut changed_files = HashSet::new();
     let mut test_files = HashSet::new();
@@ -144,12 +145,12 @@ fn graph_parts(plan: &TestPlan) -> GraphParts {
         .map(|((from, to, via), detail)| (from, to, via, detail))
         .collect();
     sorted_edges.sort_by(|a, b| (&a.0, &a.1, &a.2).cmp(&(&b.0, &b.1, &b.2)));
-    GraphParts {
+    Ok(GraphParts {
         sorted_nodes,
         sorted_edges,
         changed_files,
         test_files,
-    }
+    })
 }
 
 fn merge_edge_detail(existing: &mut Option<ImpactEdgeDetail>, incoming: &Option<ImpactEdgeDetail>) {

@@ -18,7 +18,7 @@ pub(crate) fn collect_calls<'a>(
     scoped: &'a ScopedExecutors,
     provisional: &'a [PendingRelativeSpan],
     options: &EmbeddedSqlOptions,
-    demand: SqlProjectionDemand,
+    demand: SqlProjectionDemand<'a>,
 ) -> CollectedCalls {
     let head_calls_only = demand.head_calls_only;
     let imported_namespace_names = namespace_imports::configured_namespaces(program, options);
@@ -43,6 +43,7 @@ pub(crate) fn collect_calls<'a>(
         &functions,
     );
     let mut visitor = ScopeVisitor {
+        file_queries: demand.file_queries,
         #[cfg(feature = "test-instrumentation")]
         lock_summary_passes: 0,
         lock_helper_applications: Default::default(),

@@ -1,0 +1,8 @@
+rules:
+  - rule: postgres-no-mutable-sql-registry
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      identifierValidators: [{name: assertName, argument: 0}]
+      identifierSources: [{name: tableName}]
+      finiteDomainAssertions: [{name: assertTable, argument: 0}]

@@ -2,7 +2,7 @@
 
 use super::super::env::resolve_shell;
 use super::{inline_value, reference, unknown, DockerTarget, Fact, Reference};
-use crate::shell_commands::Word;
+use crate::shell_commands::{MaskedGitHubExpressions, Word};
 use rustc_hash::FxHashMap;
 
 mod prune;
@@ -12,7 +12,7 @@ pub(super) use prune::prune_fact;
 pub(super) fn remove_fact(
     words: &[Word],
     start: usize,
-    script: &str,
+    script: &MaskedGitHubExpressions<'_>,
     target: DockerTarget,
     env: &FxHashMap<String, String>,
 ) -> Vec<Fact> {
@@ -50,7 +50,7 @@ fn short_width(text: &str) -> usize {
 
 fn removal_references(
     words: &[Word],
-    script: &str,
+    script: &MaskedGitHubExpressions<'_>,
     env: &FxHashMap<String, String>,
 ) -> (Vec<Reference>, Option<usize>) {
     let mut references = Vec::new();
@@ -103,10 +103,10 @@ fn removal_references(
 
 fn expand_operand(
     word: &Word,
-    script: &str,
+    script: &MaskedGitHubExpressions<'_>,
     env: &FxHashMap<String, String>,
 ) -> Result<Vec<String>, ()> {
-    let text = word.value.restore_masked_github_expressions(script);
+    let text = script.restore(&word.value);
     if text.contains("${{") {
         return Err(());
     }

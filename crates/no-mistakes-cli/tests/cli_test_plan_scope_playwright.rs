@@ -148,8 +148,8 @@ fn default_selector_roots_seed_app_components_when_only_shared_project_configure
 
     let plan = run_plan(&[
         "tests",
-        "plan",
-        "playwright",
+        "plan", "playwright",
+        "--full-suite-threshold=off",
         "--root",
         root_str,
         "--changed-file",
@@ -171,8 +171,8 @@ fn explicit_gitignored_input_keeps_final_playwright_selector_facts() {
 
     let plan = run_plan(&[
         "tests",
-        "plan",
-        "playwright",
+        "plan", "playwright",
+        "--full-suite-threshold=off",
         "--root",
         root_str,
         "--changed-file",
@@ -197,8 +197,8 @@ fn playwright_winning_list_skips_invalid_template_keyed_defaults() {
     let root = common::fixture("playwright-replaced-template");
     let output = run(&[
         "tests",
-        "plan",
-        "playwright",
+        "plan", "playwright",
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--changed-file",
@@ -244,8 +244,8 @@ fn playwright_initializer_mutation_keeps_known_projects_and_warns() {
     let root = common::fixture("playwright-initializer-mutation");
     let args = [
         "tests",
-        "plan",
-        "playwright",
+        "plan", "playwright",
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--changed-file",
@@ -296,8 +296,8 @@ fn vitest_fallback_reserves_playwright_siblings_of_directory_getters() {
     let root = common::fixture("playwright-sibling-reservation");
     let plan = run_plan(&[
         "tests",
-        "plan",
-        "vitest",
+        "plan", "vitest",
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--changed-file",
@@ -323,8 +323,8 @@ fn playwright_explicit_directories_skip_the_root_getter() {
     let path = root.to_str().unwrap();
     let plan = run_plan(&[
         "tests",
-        "plan",
-        "playwright",
+        "plan", "playwright",
+        "--full-suite-threshold=off",
         "--root",
         path,
         "--environment",
@@ -354,8 +354,8 @@ fn playwright_fresh_factory_literals_resolve_strict_plans_across_array_and_sprea
     for config in [".no-mistakes.yml", "spread-fresh.yml"] {
         let plan = run_plan(&[
             "tests",
-            "plan",
-            "playwright",
+            "plan", "playwright",
+            "--full-suite-threshold=off",
             "--root",
             root.to_str().unwrap(),
             "--config",
@@ -384,8 +384,8 @@ fn playwright_fresh_factory_literals_resolve_strict_plans_across_array_and_sprea
     ] {
         let strict = run(&[
             "tests",
-            "plan",
-            "playwright",
+            "plan", "playwright",
+            "--full-suite-threshold=off",
             "--root",
             root.to_str().unwrap(),
             "--config",
@@ -412,8 +412,8 @@ fn playwright_implicit_coercion_and_getters_fail_strict_plans_while_controls_pas
     let root = common::fixture("playwright-implicit-coercion");
     let plan = run_plan(&[
         "tests",
-        "plan",
-        "playwright",
+        "plan", "playwright",
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--changed-file",
@@ -428,8 +428,8 @@ fn playwright_implicit_coercion_and_getters_fail_strict_plans_while_controls_pas
 
     let node_process_plan = run_plan(&[
         "tests",
-        "plan",
-        "playwright",
+        "plan", "playwright",
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--config",
@@ -450,8 +450,8 @@ fn playwright_implicit_coercion_and_getters_fail_strict_plans_while_controls_pas
     for config in ["template-coercion.yml", "getter-in-guard.yml"] {
         let strict = run(&[
             "tests",
-            "plan",
-            "playwright",
+            "plan", "playwright",
+            "--full-suite-threshold=off",
             "--root",
             root.to_str().unwrap(),
             "--config",

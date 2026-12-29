@@ -10,11 +10,10 @@ use no_mistakes::codebase::test_filter::TestFileFilter;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 include!("plan_extra_inputs.rs");
-#[path = "plan_vitest_setup.rs"]
-mod plan_vitest_setup;
-
 mod changed_inventory;
 pub mod changes;
+#[path = "plan_vitest_setup.rs"]
+mod plan_vitest_setup;
 pub(super) mod symfony;
 mod unaccounted;
 pub(crate) use changed_inventory::{generate_plan_with_prepared, merge_selected_by_test_file};
@@ -30,14 +29,14 @@ mod global_config;
 mod launch_warnings;
 mod run;
 pub(crate) mod swift_warnings;
-mod trace_changed;
+pub(in crate::tests) mod threshold;
+pub use threshold::FullSuiteThreshold;
+pub(super) mod trace_changed;
 pub(crate) mod unread_sources;
 mod warnings;
 pub(crate) use global_config::global_config_trigger;
 pub(crate) use run::run;
-
 include!("plan/generate.rs");
-
 fn generate_plan_with_prepared_inner(
     args: &PlanArgs,
     prepared: &super::prepared_plan::PreparedTestPlanRequest,
@@ -50,16 +49,14 @@ fn generate_plan_with_prepared_inner(
     if let Some(framework) = args.framework {
         return framework::generate_framework_plan(args, prepared, framework, cargo_view, timing);
     }
-
     let changed_files = prepared.planning_changed_files(None);
     let deleted_files = &collected.deleted;
-
     if let Some(plan) = crate::perf_trace::trace("tests_plan.fallback", || {
         fallback::global_fallback_plan(args, prepared, &changed_files)
     }) {
+        threshold::discover_fallback(prepared, include_glob, &plan);
         return Ok(plan);
     }
-
     // 3. Build graph and test filter
     let (graph, json_assets) = prepared.graph_with_json_assets()?;
     let (test_filter, all_test_files, native_test_set) =
@@ -76,6 +73,7 @@ fn generate_plan_with_prepared_inner(
         crate::perf_trace::trace("tests_plan.select", || {
             let mut seed_files = native_test_set.clone();
             seed_files.extend(all_test_files.iter().cloned());
+            threshold::discover_union(prepared, include_glob, &seed_files);
             let native_semantic_seeds =
                 crate::tests::configured_plan::native_semantic_seeds::native_semantic_seed_candidates(
                     root, prepared, graph, &seed_files, None,
@@ -87,6 +85,7 @@ fn generate_plan_with_prepared_inner(
 
             trace_changed::trace_changed_files(
                 trace_changed::TraceChangedContext {
+                    limit: prepared.output.trace_limit(args),
                     args,
                     graph,
                     test_filter: &test_filter,

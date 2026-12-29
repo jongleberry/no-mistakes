@@ -1,0 +1,10 @@
+rules:
+  - rule: postgres-indexed-predicates
+    scope: repository
+    options:
+      tables: [uploads]
+      schemaCatalogPath: schema.json
+      sqlInclude: ["check.sql"]
+      importSpecifier: db
+      executorNames: [query]
+      trustedSqlTags: [{module: db, name: sql}]

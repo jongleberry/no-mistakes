@@ -495,3 +495,6 @@ mod conditional_execute;
 
 #[path = "cli_postgres_fragment_members.rs"]
 mod fragment_members;
+
+#[path = "cli_postgres_indexed_predicates.rs"]
+mod cli_postgres_indexed_predicates;

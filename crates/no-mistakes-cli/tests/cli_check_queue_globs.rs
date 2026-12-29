@@ -402,3 +402,42 @@ fn playwright_test_glob_that_does_not_compile_stops_every_reader() {
         }
     }
 }
+
+#[test]
+fn runner_config_glob_errors_agree_across_commands() {
+    let root = fixture("fixtures/config/invalid-config-globs/runner");
+    let mut first = None;
+    for args in [
+        &["check"][..],
+        &["tests", "plan", "vitest", "--changed-file", "src/x.ts"],
+        &["impacted-checks", "src/x.ts"],
+        &["dependents", "src/x.ts"],
+    ] {
+        let output = run(&root, args);
+        let stderr = String::from_utf8(output.stderr).unwrap();
+        assert_eq!(output.status.code(), Some(2), "{args:?}: {stderr}");
+        assert!(output.stdout.is_empty(), "{args:?}");
+        let error = stderr
+            .lines()
+            .find(|line| line.starts_with("error: "))
+            .unwrap();
+        assert!(
+            error.contains(".no-mistakes.yml:1: tests.vitest.configs:"),
+            "{error}"
+        );
+        assert!(error.contains("missing ']'"), "{error}");
+        assert_eq!(
+            first.get_or_insert_with(|| error.to_owned()),
+            error,
+            "{args:?}"
+        );
+    }
+
+    let fixed = run(&root, &["check", "--config", "fixed.yml"]);
+    let stderr = String::from_utf8(fixed.stderr).unwrap();
+    assert!(fixed.status.success(), "{stderr}");
+    assert!(
+        !stderr.contains("matches no visible runner configs"),
+        "{stderr}"
+    );
+}

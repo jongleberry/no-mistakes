@@ -90,3 +90,33 @@ fn rust_source_roots_validate_the_same_paths_the_rule_scans() {
 fn rust_source_fixture() -> PathBuf {
     rules_path("filesystem-dispatch", "rust-source-regressions", "fixture")
 }
+
+#[test]
+fn runner_glob_syntax_fails_without_opt_in_rules() {
+    let root = rules_path(RULE, "fixture", "invalid-runner-glob");
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--format", "json", "--lock-timeout", "0", "--root"])
+        .arg(root)
+        .output()
+        .unwrap();
+    let error = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(2), "{error}");
+    assert!(output.stdout.is_empty());
+    for detail in [
+        "tests.jest.configs[0]",
+        "jest.config.[js",
+        "missing ']'",
+        "remove this entry",
+    ] {
+        assert!(error.contains(detail), "missing {detail} in {error}");
+    }
+}
+
+#[test]
+fn runner_glob_preset_only_requires_literal_configs() {
+    let root = rules_path(RULE, "fixture", "preset-runner-globs");
+    assert_saved_fixture(
+        "runner_glob_preset",
+        &[("mixed_paths", root, PathBuf::new())],
+    );
+}

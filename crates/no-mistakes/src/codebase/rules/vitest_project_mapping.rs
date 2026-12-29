@@ -63,7 +63,10 @@ pub fn check_with_files_and_catalog(
                 no_mistakes_testing_engine::vitest_project_mapping::test_candidate(&opts);
             files.retain(|file| {
                 let rel = relative_slash_path(root, file);
-                candidate(&rel) && !imports_playwright_test(facts, file)
+                candidate(&rel)
+                    && !imports_playwright_test(facts, file)
+                    && (!imports_value(facts, file, "bun:test", &["test", "it", "describe"])
+                        || imports_vitest_test(facts, file))
             });
             (super::rule_set::testing()
                 .vitest_project_mapping

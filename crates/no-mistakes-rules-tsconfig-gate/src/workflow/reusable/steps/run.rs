@@ -1,3 +1,5 @@
+mod fallback;
+
 use super::{model, working_directory};
 use crate::command_scan;
 use no_mistakes_workflow_topology::ci_graph::triggers::CompiledTriggers;
@@ -85,26 +87,7 @@ pub(super) fn run_step_stops_job(
         return unresolved_step_stops_job(configuration, state);
     };
     if !working_directory::working_directory_exists(&cwd, &configuration.context.visible_paths) {
-        if configuration.condition == StaticBool::True {
-            state.step_outcomes.record_with_conclusion(
-                step,
-                StaticValue::String("failure".to_string()),
-                StaticValue::String(
-                    if configuration.continue_on_error {
-                        "success"
-                    } else {
-                        "failure"
-                    }
-                    .to_string(),
-                ),
-            );
-        }
-        if configuration.continue_on_error {
-            return false;
-        }
-        *state.failed |= configuration.condition == StaticBool::True;
-        *state.indeterminate |= configuration.condition != StaticBool::True;
-        return true;
+        return missing_directory_stops_job(step, configuration, state);
     }
     let Some(run) = model::run_command(step) else {
         return false;
@@ -147,7 +130,7 @@ pub(super) fn run_step_stops_job(
         *state.runner_changed = true;
     }
     if !command_scan::shell_body_has_safe_static_shape(&run) {
-        return unresolved_step_stops_job(configuration, state);
+        return fallback::stops_job(step, &run, uncertainty, configuration, state);
     }
     let pipefail_enforced = shell_pipefail_enforced(shell.as_deref());
     let reachable_run =
@@ -173,18 +156,7 @@ pub(super) fn run_step_stops_job(
     let static_failure = pipeline_failure
         || command_scan::shell_body_has_static_failure_with_initial(&run, failure_enforced);
     if configuration.condition == StaticBool::True && static_failure {
-        state.step_outcomes.record_with_conclusion(
-            step,
-            StaticValue::String("failure".to_string()),
-            StaticValue::String(
-                if configuration.continue_on_error {
-                    "success"
-                } else {
-                    "failure"
-                }
-                .to_string(),
-            ),
-        );
+        record_failure(step, configuration.continue_on_error, state.step_outcomes);
         if !configuration.continue_on_error {
             *state.success = StaticBool::False;
             *state.failed = true;
@@ -197,4 +169,29 @@ pub(super) fn run_step_stops_job(
             .record(step, StaticValue::String("success".to_string()));
     }
     false
+}
+
+fn record_failure(step: &Value, tolerated: bool, outcomes: &mut StepOutcomes) {
+    let conclusion = if tolerated { "success" } else { "failure" };
+    outcomes.record_with_conclusion(
+        step,
+        StaticValue::String("failure".to_string()),
+        StaticValue::String(conclusion.to_string()),
+    );
+}
+
+fn missing_directory_stops_job(
+    step: &Value,
+    configuration: &RunStepConfiguration<'_, '_>,
+    state: &mut RunStepState<'_>,
+) -> bool {
+    if configuration.condition == StaticBool::True {
+        record_failure(step, configuration.continue_on_error, state.step_outcomes);
+    }
+    if configuration.continue_on_error {
+        return false;
+    }
+    *state.failed |= configuration.condition == StaticBool::True;
+    *state.indeterminate |= configuration.condition != StaticBool::True;
+    true
 }

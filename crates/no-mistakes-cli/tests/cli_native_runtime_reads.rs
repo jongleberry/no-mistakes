@@ -174,3 +174,77 @@ fn defaults_and_module_exception_cleanup_keep_readers() {
         &["tests/test_defaults.py", "tests/test_open.py"],
     );
 }
+
+fn junit_plan(changed: &str, format: &str) -> std::process::Output {
+    let root = fixture("junit-discovery");
+    let output = run(&[
+        "tests",
+        "plan",
+        "java",
+        "--root",
+        root.to_str().unwrap(),
+        "--changed-file",
+        changed,
+        "--format",
+        format,
+        "--lock-timeout",
+        "0",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    output
+}
+
+#[test]
+fn junit_discovery_prints_warning_on_stderr_for_paths_and_commands() {
+    let changed = "plain/src/main/java/plain/Hook.java";
+    let expected = format!(
+        "warning: {changed}: Tests using a JUnit extension registered in `plain/src/test/resources/META-INF/services/org.junit.jupiter.api.extension.Extension` may be missing. Run the suites that load this descriptor with extension autodetection enabled."
+    );
+    for format in ["paths", "commands"] {
+        let output = junit_plan(changed, format);
+        let stderr = String::from_utf8(output.stderr.clone()).unwrap();
+        assert!(
+            stderr.lines().any(|line| line == expected),
+            "{format}: {stderr}"
+        );
+        assert!(stdout(&output).contains("DirectTest"));
+        assert!(!stdout(&output).contains("warning:"));
+    }
+}
+
+fn assert_junit_warning(changed: &str, module: &str) {
+    let report: Value = serde_json::from_slice(&junit_plan(changed, "json").stdout).unwrap();
+    let descriptor = format!(
+        "{module}/src/test/resources/META-INF/services/org.junit.jupiter.api.extension.Extension"
+    );
+    assert!(
+        report["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|warning| {
+                warning["type"] == "junit-extension-autodetection"
+                    && warning["file"] == changed
+                    && warning["message"].as_str().unwrap().contains(&descriptor)
+            }),
+        "{report}"
+    );
+}
+
+#[test]
+fn junit_discovery_sibling_build_cannot_disable_enabled_module() {
+    assert_junit_warning(
+        "modules/first/src/main/java/first/Hook.java",
+        "modules/first",
+    );
+}
+
+#[test]
+fn junit_discovery_later_task_cannot_disable_enabled_task() {
+    assert_junit_warning("tasks/src/main/java/tasks/Hook.java", "tasks");
+}
+
+#[test]
+fn junit_discovery_nested_provider_uses_outer_source_file() {
+    assert_junit_warning("nested/src/main/java/nested/Outer.java", "nested");
+}

@@ -741,11 +741,15 @@ for inputs that may need a wider run. For example, run the suite if a JUnit
 classpath resource or a file read by PHPUnit appears in these warnings.
 
 For `tests plan java`, a `junit-extension-autodetection` warning names the
-service descriptor for an extension whose class or direct import changed.
+service descriptor for a changed provider (including a nested class) or a
+changed direct import. This warning does not follow `import static`. The
+`paths` and `commands` formats print it to stderr.
 Run the suites that load that descriptor. The planner checks configured Java
 roots for `junit.jupiter.extensions.autodetection.enabled=true` in
 `junit-platform.properties`, literal Gradle `systemProperty` calls and Maven
-`systemPropertyVariables`. It cannot evaluate dynamic build logic.
+`systemPropertyVariables`. Any enabled setting in a configured root counts,
+even if a sibling module or another task disables discovery. The planner
+cannot evaluate dynamic build logic.
 
 In TypeScript and JavaScript, literal runtime filesystem resources (`fs` reads/directories and supported
 static glob calls) are part of ordinary test impact, also when the read is

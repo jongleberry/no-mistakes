@@ -12,29 +12,26 @@ pub(super) fn candidate(path: &Path) -> bool {
 }
 
 pub(super) fn enabled(sources: &SourceStore, paths: &[&Path]) -> bool {
-    let mut properties = false;
-    let mut build = None;
-    for path in paths {
+    // A configured root can span several independent test runtimes.
+    paths.iter().any(|path| {
         let Some(source) = read_or_record(path, SourceLanguage::Java, sources) else {
-            continue;
+            return false;
         };
         if path.ends_with("junit-platform.properties") {
-            properties |= java_properties::read(source.as_bytes())
+            return java_properties::read(source.as_bytes())
                 .ok()
                 .and_then(|map| map.get(KEY).map(|s| s.trim().eq_ignore_ascii_case("true")))
                 .unwrap_or_default();
-        } else if source.contains(KEY) {
-            let value = if path.ends_with("pom.xml") {
-                maven(&source)
-            } else {
-                gradle(&source, path.ends_with("build.gradle.kts"))
-            };
-            if let Some(enabled) = value {
-                build = Some(enabled || build.unwrap_or_default());
-            }
         }
-    }
-    build.unwrap_or(properties)
+        if !source.contains(KEY) {
+            return false;
+        }
+        if path.ends_with("pom.xml") {
+            maven(&source) == Some(true)
+        } else {
+            gradle(&source, path.ends_with("build.gradle.kts")) == Some(true)
+        }
+    })
 }
 
 fn maven(source: &str) -> Option<bool> {
@@ -60,21 +57,19 @@ fn gradle(source: &str, kotlin: bool) -> Option<bool> {
     parser.set_language(&language.into()).ok()?;
     let tree = parser.parse(source, None)?;
     let mut cursor = tree.walk();
-    let mut value = None;
     loop {
         let node = cursor.node();
         if matches!(
             node.kind(),
             "call_expression" | "method_invocation" | "command_chain"
-        ) {
-            if let Some(setting) = literal_setting(&source[node.byte_range()]) {
-                value = Some(setting);
-            }
+        ) && literal_setting(&source[node.byte_range()]) == Some(true)
+        {
+            return Some(true);
         }
         if !cursor.goto_first_child() {
             while !cursor.goto_next_sibling() {
                 if !cursor.goto_parent() {
-                    return value;
+                    return Some(false);
                 }
             }
         }

@@ -151,10 +151,12 @@ fallback for unaccounted changes is off. Symfony treats YAML as a source input
 with its own service diagnostics. Compact plans omit this warning.
 
 JUnit Jupiter can run an extension before a test that never imports it.
-When automatic discovery is enabled, a change to a registered extension or a file
-it imports produces a warning naming the service descriptor. The Java plan
-keeps the tests it can trace because the descriptor alone cannot establish
-which test runtimes load the extension.
+If any module or test task under a configured Java root enables automatic
+discovery, the plan warns when a registered provider or a file it directly
+imports changes. Nested providers are matched to their enclosing source file.
+This warning does not follow static imports. It names the service descriptor
+and leaves test selection unchanged because the descriptor alone cannot
+establish which test runtimes load the extension.
 
 A Go command names the folder of its module, or the package's path from the root
 when a `go.work` there lists the module. It then runs from the root as printed,

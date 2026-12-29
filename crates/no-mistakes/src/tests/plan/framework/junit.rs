@@ -107,7 +107,9 @@ fn affected_files<'a>(
         .map(|line| line.split('#').next().unwrap_or_default().trim())
         .filter(|s| !s.is_empty())
     {
-        for path in graph.java_module_files(provider) {
+        // ServiceLoader uses binary names, but the module index holds the outer class.
+        let outer = provider.split_once('$').map_or(provider, |(name, _)| name);
+        for path in graph.java_module_files(outer) {
             affected.extend(production.get(path).copied());
             for (target, kind) in graph
                 .dependencies_of_node(&NodeId::file(path))

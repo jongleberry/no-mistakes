@@ -5,6 +5,7 @@ use std::io::{self, Write};
 
 mod warnings;
 use warnings::compact_warnings;
+pub(crate) use warnings::expand_warning_template;
 
 /// Schema version stamped onto every opt-in compact JSON payload.
 pub const COMPACT_JSON_VERSION: u32 = 1;

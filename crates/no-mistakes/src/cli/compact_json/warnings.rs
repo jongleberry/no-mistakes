@@ -67,7 +67,7 @@ pub(super) fn warning_template(warning: &Value) -> Option<(String, String)> {
     (expanded == message).then(|| (kind.to_string(), tpl))
 }
 
-pub(super) fn expand_warning_template(template: &str, file: &str, line: Option<u64>) -> String {
+pub(crate) fn expand_warning_template(template: &str, file: &str, line: Option<u64>) -> String {
     let out = if file.is_empty() {
         template.to_string()
     } else {

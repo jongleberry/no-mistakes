@@ -96,3 +96,29 @@ fn compact_json_napi_matches_v1_contract_and_keeps_defaults() {
     assert_eq!(batched["reports"][1]["result"]["compactVersion"], 1);
     assert!(batched["reports"][1]["result"]["edges"][0]["from"].is_u64());
 }
+
+#[test]
+fn compact_plan_documents_restore_messages_for_node_renderers() {
+    let mut plan = call_compact_query(
+        crate::cli_parity::tests_plan_json_impl,
+        json!({ "root": compact_fixture("plan-warnings"), "framework": "vitest",
+            "changedFiles": ["dynamic.test.mjs"], "format": "compact-json",
+            "includeComment": true, "fullSuiteThreshold": "off" }),
+    );
+    let expected = plan["comment"].as_str().unwrap().to_owned();
+    assert!(expected.contains("at line 5"));
+    assert!(plan["warnings"][0].get("message").is_none());
+    let version = plan
+        .as_object_mut()
+        .unwrap()
+        .remove("compactVersion")
+        .unwrap();
+    plan["compact_version"] = version;
+    for input in [json!(plan.to_string()), plan] {
+        let options = json!({"planJson": input});
+        let comment = crate::tests_comment_markdown_impl(options.clone()).unwrap();
+        assert_eq!(comment, expected);
+        let graph = call_compact_query(crate::tests_graph_json_impl, options);
+        assert!(graph["nodes"].is_array());
+    }
+}

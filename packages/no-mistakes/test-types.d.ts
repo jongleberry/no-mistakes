@@ -91,7 +91,7 @@ export interface TestsPlanOptionsBase {
   /** Keep only selected tests whose relative path matches one of these globs. */
   includeGlob?: string[];
   /** Output JSON shape. Defaults to `"json"`. */
-  format?: import("./compact-json-types").JsonOutputFormat;
+  format?: "json";
 }
 
 /**
@@ -144,7 +144,7 @@ export interface TestsTargetsOptions {
   config?: string;
   files: string[];
   /** Output JSON shape. Defaults to `"json"`. */
-  format?: import("./compact-json-types").JsonOutputFormat;
+  format?: "json";
 }
 
 export type * from "./test-plan-result-types";

@@ -196,3 +196,77 @@ fn compact_json_cli_covers_all_five_commands_without_changing_defaults() {
     assert!(cmp_plan_json["messages"]["dynamic-resource-path"].is_string());
     assert!(cmp_plan_json["warnings"][0].get("message").is_none());
 }
+
+#[test]
+fn compact_plan_keeps_comment_with_default_unlimited_and_exact_budgets() {
+    let root = compact_fixture("plan-warnings");
+    let render = |limit: Option<&str>| {
+        let mut args = vec![
+            "tests",
+            "plan",
+            "vitest",
+            "--root",
+            root.to_str().unwrap(),
+            "--changed-file",
+            "dynamic.test.mjs",
+            "--full-suite-threshold",
+            "off",
+            "--include-comment",
+            "--format",
+            "compact-json",
+        ];
+        if let Some(limit) = limit {
+            args.extend(["--report-size-limit", limit]);
+        }
+        let output = run(&args);
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        stdout(&output)
+    };
+    let raw = render(None);
+    let plan: Value = serde_json::from_str(&raw).unwrap();
+    assert!(!plan["comment"].as_str().unwrap().is_empty());
+    assert_eq!(plan["fallback_triggered"], false);
+    assert_eq!(raw, render(Some("off")));
+    let units = raw.trim_end().encode_utf16().count() + 1;
+    assert_eq!(raw, render(Some(&units.to_string())));
+}
+
+#[test]
+fn compact_saved_plan_restores_warnings_for_comment_graph_and_why() {
+    let path = compact_fixture("saved-plan.json");
+    let plan = path.to_str().unwrap();
+    let comment = run(&["tests", "comment", plan]);
+    assert!(
+        comment.status.success(),
+        "{}",
+        String::from_utf8_lossy(&comment.stderr)
+    );
+    let markdown = stdout(&comment);
+    assert!(markdown.contains("Dynamic path in dynamic.test.mjs at line 5"));
+    assert!(markdown.contains("Dynamic path in other.test.mjs at line 9"));
+    assert!(markdown.contains("Custom warning"));
+    for args in [
+        vec!["tests", "graph", plan, "--format", "json"],
+        vec![
+            "tests",
+            "why",
+            "dynamic.test.mjs",
+            "--plan",
+            plan,
+            "--format",
+            "json",
+        ],
+    ] {
+        let output = run(&args);
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert!(stdout(&output).contains("source.mjs"));
+    }
+}

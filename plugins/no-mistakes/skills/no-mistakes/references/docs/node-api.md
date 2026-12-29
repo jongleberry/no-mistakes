@@ -18,7 +18,11 @@ compact JSON v1 (`compactVersion: 1`) using the exported types
 `JsonOutputFormat`, `CompactJsonVersion`, `CompactStringLiteralsResult`,
 `CompactFlowReport`, `CompactResolveCheckResult`,
 `CompactResolveCheckBatchResult`, `CompactTestPlan`, and
-`CompactTestsTargetsReport`.
+`CompactTestsTargetsReport`. Existing typed options still return full reports.
+`CompactJsonOptions<T>` selects compact output, including through
+`collectDiagnostics()`. Single-file results carry a required version while
+batch entries use `CompactResolveCheckRow`. Saved compact plans restore warning
+messages when read by the comment, graph and why APIs.
 
 When [`baselineRatchet`](configuration/baseline-ratchet.md) is configured,
 `check()` and check reports from `analyzeProject()` include

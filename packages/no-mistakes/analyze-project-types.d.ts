@@ -65,7 +65,10 @@ import type {
 
 /** Shared `analyzeProject()` options after the request-level `root`/`tsconfig`/`config`. */
 export type BatchedProjectOptions = Omit<ProjectOptions, "root" | "tsconfig" | "config">;
-export type BatchedFlowOptions = Omit<FlowOptions, "root" | "tsconfig" | "config">;
+type ReportOptions<T> = T extends unknown
+  ? Omit<T, "format"> & { format?: import("./compact-json-types").JsonOutputFormat }
+  : never;
+export type BatchedFlowOptions = Omit<ReportOptions<FlowOptions>, "root" | "tsconfig" | "config">;
 export type BatchedTraverseOptions = TraverseOptions & Pick<ProjectScopeOptions, "config">;
 export type BatchedDependencyTraverseOptions = (TraverseGraphOptions | TraversePathsOptions) &
   Pick<ProjectScopeOptions, "config">;
@@ -106,7 +109,7 @@ export type AnalyzeProjectReportRequest =
   | ({ type: "symbols"; id?: string } & (SymbolsListOptions | SymbolsSignatureImpactOptions))
   | ({ type: "importUsages"; id?: string } & Omit<ImportUsagesOptions, "root">)
   | ({ type: "sqlRelations"; id?: string } & Omit<SqlRelationsOptions, "root">)
-  | ({ type: "stringLiterals"; id?: string } & Omit<StringLiteralsOptions, "root">)
+  | ({ type: "stringLiterals"; id?: string } & Omit<ReportOptions<StringLiteralsOptions>, "root">)
   | ({ type: "staticCallProperties"; id?: string } & Omit<StaticCallPropertiesOptions, "root">)
   | ({ type: "flow"; id?: string } & BatchedFlowOptions)
   | ({ type: "effects"; id?: string } & Omit<EffectsOptions, "root" | "tsconfig" | "config">)
@@ -140,7 +143,7 @@ export type AnalyzeProjectReportRequest =
   | ({
       type: "resolveCheck";
       id?: string;
-    } & BatchedQueryFileOptions<ResolveCheckOptions | ResolveCheckFilesOptions>)
+    } & BatchedQueryFileOptions<ReportOptions<ResolveCheckOptions | ResolveCheckFilesOptions>>)
   | {
       /** Checks the union of seed and reachable files from dependency reports in this request. */
       type: "resolveCheckDependencies";
@@ -157,9 +160,14 @@ export type AnalyzeProjectReportRequest =
   | ({ type: "dataPw"; id?: string } & BatchedRootConfigOptions<DataPwOptions>)
   | ({ type: "registryExtension"; id?: string } & Omit<RegistryExtensionOptions, "root">)
   | ({ type: "testsAudit"; id?: string } & TestsAuditOptions)
-  | ({ type: "testsPlan"; id?: string } & BatchedRootTsConfigOptions<TestsPlanOptions>)
+  | ({ type: "testsPlan"; id?: string } & BatchedRootTsConfigOptions<
+      ReportOptions<TestsPlanOptions>
+    >)
   | ({ type: "testsImpact"; id?: string } & BatchedRootTsConfigOptions<TestsImpactOptions>)
-  | ({ type: "testsTargets"; id?: string } & Omit<TestsTargetsOptions, "root" | "config">)
+  | ({ type: "testsTargets"; id?: string } & Omit<
+      ReportOptions<TestsTargetsOptions>,
+      "root" | "config"
+    >)
   | ({ type: "testsWhy"; id?: string } & BatchedRootTsConfigOptions<TestsWhyOptions>)
   | ({
       type: "testsComment" | "testsGraph" | "testsGraphMermaid";

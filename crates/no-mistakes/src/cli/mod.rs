@@ -1,4 +1,4 @@
-mod compact_json;
+pub(crate) mod compact_json;
 mod existing_root;
 mod incomplete;
 mod json_write;

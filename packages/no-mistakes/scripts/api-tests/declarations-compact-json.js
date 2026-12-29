@@ -1,4 +1,11 @@
-const { assert, test, readFileSync, join, packageRoot } = require("./context");
+const {
+  assertFixturesCompile,
+  assert,
+  test,
+  readFileSync,
+  join,
+  packageRoot,
+} = require("./context");
 
 test("compact JSON v1 types are exported", () => {
   const types = readFileSync(join(packageRoot, "types.d.ts"), "utf8");
@@ -14,6 +21,7 @@ test("compact JSON v1 types are exported", () => {
     "export interface CompactFlowEdge",
     "export interface CompactFlowReport",
     "export interface CompactResolveCheckImport",
+    "export interface CompactResolveCheckRow",
     "export interface CompactResolveCheckResult",
     "export interface CompactResolveCheckBatchResult",
     "export interface CompactTestPlanWarning",
@@ -26,23 +34,18 @@ test("compact JSON v1 types are exported", () => {
   }
 });
 
-test("compact JSON overloads return their corresponding compact reports", () => {
-  const indexDts = readFileSync(join(packageRoot, "index.d.ts"), "utf8");
-  const overloads = indexDts.matchAll(
-    /export function (\w+)\(\s+options: WithInvocationOptions<(\w+) & \{ format: "compact-json" \}>,?\s*\): Promise<WithInvocationResult<(\w+)>>;/g,
+// no-mistakes-timeout-reason: typechecks public overloads with the TypeScript compiler
+test("typed options and compact results work directly and through diagnostics", () => {
+  assertFixturesCompile(
+    [join(packageRoot, "../../fixtures/node-api/compact-json/public.mts")],
+    (ts) => ({
+      noEmit: true,
+      strict: true,
+      skipLibCheck: false,
+      types: [],
+      target: ts.ScriptTarget.ESNext,
+      module: ts.ModuleKind.NodeNext,
+      moduleResolution: ts.ModuleResolutionKind.NodeNext,
+    }),
   );
-  assert.deepEqual(
-    Array.from(overloads, ([, method, options, result]) => [method, options, result]),
-    [
-      ["resolveCheck", "ResolveCheckOptions", "CompactResolveCheckResult"],
-      ["resolveCheck", "ResolveCheckFilesOptions", "CompactResolveCheckBatchResult"],
-      ["flow", "FlowOptions", "CompactFlowReport"],
-      ["testsPlan", "TestsPlanOptions", "CompactTestPlan"],
-      ["testsTargets", "TestsTargetsOptions", "CompactTestsTargetsReport"],
-    ],
-  );
-
-  const stringLiteralsDts = readFileSync(join(packageRoot, "string-literal-types.d.ts"), "utf8");
-  assert.match(stringLiteralsDts, /CompactStringLiteralsResult/);
-  assert.match(stringLiteralsDts, /format\?: JsonOutputFormat;/);
-});
+}, 20_000);

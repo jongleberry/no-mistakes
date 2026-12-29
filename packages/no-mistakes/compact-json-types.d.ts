@@ -7,6 +7,11 @@ import type { TestExecutionTarget } from "./test-plan-result-types";
 /** JSON wire format for commands supporting opt-in compact JSON. */
 export type JsonOutputFormat = "json" | "compact-json";
 
+/** Preserve each option union member when selecting compact output. */
+export type CompactJsonOptions<T> = T extends unknown
+  ? Omit<T, "format"> & { format: "compact-json" }
+  : never;
+
 /** Schema version emitted in `compactVersion` for compact JSON v1 payloads. */
 export type CompactJsonVersion = 1;
 
@@ -57,8 +62,7 @@ export interface CompactResolveCheckImport {
   ignoredBy?: ResolveCheckIgnoredBy;
 }
 
-export interface CompactResolveCheckResult {
-  compactVersion?: CompactJsonVersion;
+export interface CompactResolveCheckRow {
   file: string;
   allResolve: boolean;
   imports: CompactResolveCheckImport[];
@@ -66,12 +70,16 @@ export interface CompactResolveCheckResult {
   unresolved?: string[];
 }
 
+export interface CompactResolveCheckResult extends CompactResolveCheckRow {
+  compactVersion: CompactJsonVersion;
+}
+
 export interface CompactResolveCheckBatchResult {
   compactVersion: CompactJsonVersion;
   allResolve: boolean;
   /** Defaults to `[]` when omitted. */
   unresolvedFiles?: string[];
-  results: CompactResolveCheckResult[];
+  results: CompactResolveCheckRow[];
 }
 
 export interface CompactTestPlanWarning {
@@ -85,7 +93,8 @@ export interface CompactTestPlanWarning {
 export interface CompactTestPlan extends Omit<TestPlan, "warnings"> {
   compactVersion: CompactJsonVersion;
   warnings: CompactTestPlanWarning[];
-  /** Warning message templates keyed by warning `type`. */
+  /** Keep an inline message. Otherwise use messages[type], replacing every
+   * `{file}` with the row's file and `line {line}` with `line <line>` when present. */
   messages?: Record<string, string>;
 }
 
@@ -106,6 +115,7 @@ export interface CompactTestsTargetsReport {
   framework: string;
   tests: CompactTestTargetRow[];
   warnings: CompactTargetWarning[];
-  /** Warning message templates keyed by warning `type`. */
+  /** Keep an inline message. Otherwise use messages[type], replacing every
+   * `{file}` with the row's file and `line {line}` with `line <line>` when present. */
   messages?: Record<string, string>;
 }

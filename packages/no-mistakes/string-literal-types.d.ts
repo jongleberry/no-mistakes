@@ -1,4 +1,4 @@
-import type { CompactStringLiteralsResult, JsonOutputFormat } from "./compact-json-types";
+import type { CompactStringLiteralsResult, CompactJsonOptions } from "./compact-json-types";
 import type { WithInvocationOptions, WithInvocationResult } from "./invocation-types";
 
 export interface StringLiteralsOptions {
@@ -17,7 +17,7 @@ export interface StringLiteralsOptions {
   /** Project root. Defaults to the current working directory. */
   root?: string;
   /** Output JSON shape. Defaults to `"json"`. */
-  format?: JsonOutputFormat;
+  format?: "json";
 }
 
 export interface StringLiteral {
@@ -50,7 +50,7 @@ export interface StringLiteralsResult {
 
 /** Return the static string values in the given TS/JS files asynchronously. */
 export function stringLiterals(
-  options: WithInvocationOptions<StringLiteralsOptions & { format: "compact-json" }>,
+  options: WithInvocationOptions<CompactJsonOptions<StringLiteralsOptions>>,
 ): Promise<WithInvocationResult<CompactStringLiteralsResult>>;
 export function stringLiterals(
   options: WithInvocationOptions<StringLiteralsOptions & { format?: "json" }>,

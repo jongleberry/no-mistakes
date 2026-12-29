@@ -21,6 +21,7 @@ pub(super) fn generate_framework_plan(
     // Configuration triggers still require the effective global fallback opt-in.
     let javascript_dependencies =
         crate::tests::prepared_plan::javascript_dependency_framework(Some(framework));
+    let accepts = |file: &str| crate::tests::lockfile_changes::applies(file, Some(framework));
     let forced_fallback = crate::perf_trace::trace("tests_plan.fallback", || {
         prepared
             .framework_config_trigger(framework)
@@ -33,16 +34,14 @@ pub(super) fn generate_framework_plan(
                 )
             })
             .or_else(|| {
-                if javascript_dependencies && lockfile_analysis.fallback_triggered {
-                    lockfile_analysis.warnings.first().map(|w| {
-                        (
-                            w.message.clone(),
-                            crate::config::resolve(root, Path::new(&w.file)),
-                        )
-                    })
-                } else {
-                    None
-                }
+                let warning = lockfile_analysis
+                    .warnings
+                    .iter()
+                    .find(|w| accepts(&w.file))?;
+                Some((
+                    warning.message.clone(),
+                    crate::config::resolve(root, Path::new(&warning.file)),
+                ))
             })
             .or_else(|| {
                 javascript_dependencies
@@ -108,9 +107,7 @@ pub(super) fn generate_framework_plan(
             args, framework, prepared,
         )
     })?;
-    let packages = prepared
-        .package_manifest_analysis
-        .with_resolution_seeds(&prepared.lockfile_changed_packages);
+    let packages = prepared.framework_packages(framework);
     let mut plan = crate::tests::configured_plan::generate_configured_plan_with_prepared(
         crate::tests::configured_plan::ConfiguredPlanInputs {
             args,
@@ -120,11 +117,7 @@ pub(super) fn generate_framework_plan(
             changed_files: &changed_files,
             deleted_files,
             diff_files: &collected.diff_files,
-            lockfile_changed_packages: if javascript_dependencies {
-                &packages
-            } else {
-                &[]
-            },
+            lockfile_changed_packages: &packages,
             workspace_map: &prepared.workspace_map,
             forced_fallback,
             discovered_tests: &tests,
@@ -160,10 +153,10 @@ pub(super) fn generate_framework_plan(
     }
     crate::perf_trace::trace("tests_plan.assemble", || {
         let mut warning_keys: HashSet<WarningKey> = plan.warnings.iter().map(warning_key).collect();
-        let dependency_warnings = javascript_dependencies
-            .then_some(lockfile_analysis.warnings.iter())
-            .into_iter()
-            .flatten()
+        let dependency_warnings = lockfile_analysis
+            .warnings
+            .iter()
+            .filter(|w| accepts(&w.file))
             .chain(
                 javascript_dependencies
                     .then_some(prepared.package_manifest_analysis.warnings.iter())

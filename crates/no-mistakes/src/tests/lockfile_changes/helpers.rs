@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 
 #[derive(Clone, Default)]
 pub(crate) struct LockfileAnalysis {
+    pub namespaces: BTreeMap<PathBuf, BTreeMap<String, Vec<String>>>,
     pub diff_by_lockfile: Vec<(PathBuf, LockfileDiff)>,
     pub pnpm_importer_paths: BTreeMap<PathBuf, BTreeMap<String, Vec<String>>>,
     pub pnpm_optional_packages: BTreeMap<PathBuf, Vec<String>>,
@@ -17,11 +18,10 @@ pub(super) fn record_lockfile_diff(
     manager: PackageManager,
     old_content: &str,
     new_content: &str,
-    new_packages: &[ResolvedPackage],
+    packages: (&[ResolvedPackage], &[ResolvedPackage]),
     analysis: &mut LockfileAnalysis,
 ) {
-    let old_packages = lockfile::parse_lockfile(manager, old_content);
-    let mut lf_diff = lockfile::diff(&old_packages, new_packages);
+    let mut lf_diff = lockfile::diff(packages.0, packages.1);
     if manager == PackageManager::Pnpm {
         let changed_names: Vec<String> = lf_diff.all_changed_names().map(str::to_string).collect();
         let impact = lockfile::pnpm::plan_impact(old_content, new_content, changed_names);

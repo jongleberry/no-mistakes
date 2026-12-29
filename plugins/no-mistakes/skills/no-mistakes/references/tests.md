@@ -132,6 +132,12 @@ Key flags:
   package versions. JSON then includes
   `incomplete: [{ kind: "dependency-baseline-missing", files: [...] }]`
   (`incomplete` on `testsPlan()`; import `TestPlanIncompleteness`).
+- For `uv.lock`, `poetry.lock` and `composer.lock`, inspect each
+  `package-dependency-untraceable` warning even if tests were selected.
+  Python matches normalized distribution names against dotted import prefixes.
+  Composer uses declared autoload namespaces. Neither reads installed packages.
+  Run the affected suite or set `unaccountedChangedFilesFallback: true`
+  in the runner's test plan environment to cover unmatched packages.
   `dotnet-dependency-no-baseline` uses that same kind for `.csproj`,
   `Directory.Packages.props`, and NuGet lockfiles.
   `swift-manifest-no-baseline` and `swift-resolved-no-baseline` use it for

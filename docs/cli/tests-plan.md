@@ -155,6 +155,15 @@ with its own service diagnostics. Rails plans give the same warning for an
 unaccounted `Gemfile.lock` or `.gemspec` change because a gem can expose a
 different name to `require`. Compact plans omit this warning.
 
+With a baseline, Python and PHP plans trace package upgrades through the
+same import graph as JavaScript lockfiles, including shared setup. Composer
+provides PSR-4 and PSR-0 namespaces in either revision. For uv and Poetry,
+distribution names are only a hint. A change to `quill-box` selects tests
+that import `quill_box` or `quill.box` and their submodules. An unrelated
+import name can still escape detection. Each package without a path to a
+test gets a warning, even when another package in the lock selected tests.
+The lock remains unaccounted for purposes of opt-in fallback.
+
 JUnit Jupiter can run an extension before a test that never imports it.
 If any module or test task under a configured Java root enables automatic
 discovery, the plan warns when a registered provider or a file it directly

@@ -59,8 +59,9 @@ pub(super) fn unplanned_changed_file_reason(
                     .groups
                     .iter()
                     .any(|group| group.r#type == "dependencies")
-                && crate::tests::prepared_plan::javascript_dependency_framework(framework)
-                && !prepared.lockfile_changed_packages.is_empty();
+                && prepared.lockfile_changed_packages.iter().any(|change| {
+                    crate::tests::lockfile_changes::applies(&change.lockfile_rel, framework)
+                });
             (None, check_lockfile_seeds)
         });
     if early_reason.is_some() {
@@ -72,9 +73,7 @@ pub(super) fn unplanned_changed_file_reason(
         let _ = prepared.graph();
         return crate::perf_trace::trace("tests_plan.fallback", || {
             crate::tests::configured_plan::lockfile_seeds::first_untraceable_lockfile_dependency(
-                prepared,
-                discovered,
-                framework.is_none_or(|f| f == TestFramework::Playwright),
+                prepared, discovered, framework,
             )
         });
     }
@@ -88,11 +87,15 @@ fn dependency_fallback_reason(
     let js = crate::tests::prepared_plan::javascript_dependency_framework(framework);
     let swift = matches!(framework, None | Some(TestFramework::Swift));
     let dotnet = matches!(framework, None | Some(TestFramework::Dotnet));
+    if let Some(warning) = prepared
+        .lockfile_analysis
+        .warnings
+        .iter()
+        .find(|w| crate::tests::lockfile_changes::applies(&w.file, framework))
+    {
+        return Some(warning.message.clone());
+    }
     [
-        (
-            js && prepared.lockfile_analysis.fallback_triggered,
-            &prepared.lockfile_analysis.warnings,
-        ),
         (
             js && prepared
                 .package_manifest_analysis

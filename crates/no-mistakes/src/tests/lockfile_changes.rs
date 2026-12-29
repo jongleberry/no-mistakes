@@ -4,9 +4,11 @@ use no_mistakes::codebase::lockfile;
 use std::path::{Path, PathBuf};
 
 mod helpers;
+mod native;
 pub(super) use helpers::find_git_root;
 pub(crate) use helpers::LockfileAnalysis;
 use helpers::{push_validation_warning, record_lockfile_diff};
+pub(crate) use native::{applies, native_framework, native_manager};
 
 pub(crate) fn analyze_lockfile_changes(
     root: &Path,
@@ -35,7 +37,9 @@ pub(crate) fn analyze_lockfile_changes(
             continue;
         }
 
-        let Some(manager) = lockfile::detect_planning_manager(basename) else {
+        let Some(manager) =
+            lockfile::detect_planning_manager(basename).or_else(|| native_manager(basename))
+        else {
             continue;
         };
 
@@ -91,21 +95,31 @@ pub(crate) fn analyze_lockfile_changes(
         } else {
             revisions.read_after_or_empty(file)
         };
-        if let Err(error) = lockfile::validate::validate_for_planning(manager, &new_content) {
-            push_validation_warning(root, file, error, &mut warnings);
-            fallback_triggered = true;
+        let mut parse = |content: &str| {
+            lockfile::validate::planning_packages(manager, content, |package, namespace| {
+                analysis
+                    .namespaces
+                    .entry(file.to_owned())
+                    .or_default()
+                    .entry(package.to_owned())
+                    .or_default()
+                    .push(namespace.replace('\\', ".").to_ascii_lowercase());
+            })
+            .map_err(|error| {
+                push_validation_warning(root, file, error, &mut warnings);
+                fallback_triggered = true;
+            })
+        };
+        let Ok(new_packages) = parse(&new_content) else {
             continue;
-        }
-        let new_packages = lockfile::parse_lockfile(manager, &new_content);
+        };
 
         match revisions.base_name() {
             Some(base) => match revisions.read_base(file) {
                 Some(old) => {
-                    if let Err(error) = lockfile::validate::validate_for_planning(manager, &old) {
-                        push_validation_warning(root, file, error, &mut warnings);
-                        fallback_triggered = true;
+                    let Ok(old_packages) = parse(&old) else {
                         continue;
-                    }
+                    };
                     if manager == lockfile::PackageManager::Pnpm {
                         let sections = lockfile::pnpm::changed_unmodeled_installation_sections(
                             &old,
@@ -131,7 +145,7 @@ pub(crate) fn analyze_lockfile_changes(
                         manager,
                         &old,
                         &new_content,
-                        &new_packages,
+                        (&old_packages, &new_packages),
                         &mut analysis,
                     );
                 }
@@ -154,7 +168,7 @@ pub(crate) fn analyze_lockfile_changes(
                             manager,
                             "",
                             &new_content,
-                            &new_packages,
+                            (&[], &new_packages),
                             &mut analysis,
                         );
                     }

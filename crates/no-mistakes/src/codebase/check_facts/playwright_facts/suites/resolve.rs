@@ -106,19 +106,12 @@ fn follow(
             (&i.specifier, &i.imported)
         } else {
             match file.visits.as_ref()?.bindings.get(&name)? {
-                // Only a proven test can establish a factory receiver.
-                Binding::Function(_) | Binding::Object(_) | Binding::Override if called => {
-                    return None
-                }
-                Binding::WrittenImport(_) => return None,
-                Binding::Object(object) => return Some(resolver.object(object)),
                 Binding::Local(alias) => {
                     name.clone_from(alias);
                     continue;
                 }
+                Binding::Object(object) => return (!called).then(|| resolver.object(object)),
                 _ if resolver.writes.is_none() => return None,
-                Binding::Function(options) => return Some(Value::Function(options.clone())),
-                Binding::Override => return Some(Value::Override),
                 Binding::Extended(parent, layers) => {
                     outward.extend(
                         definitions(files, resolver, &path, layers, budget)
@@ -145,13 +138,14 @@ fn follow(
                 Binding::Factory(factory, args) => {
                     let imported =
                         import(factory).map(|i| (i.specifier.as_str(), i.imported.as_str()));
-                    if lookup != Lookup::Options && imported.is_some_and(can_follow_factory) {
+                    if can_follow_factory(lookup, imported) {
                         called = true;
                         name.clone_from(factory);
                         continue;
                     }
                     return factory::value(files, resolver, &path, imported, args, budget, outward);
                 }
+                binding => return option_value(binding, called),
             }
         };
         if matches!(module.as_str(), "@playwright/test" | "playwright/test") {
@@ -174,6 +168,21 @@ fn value_import<'a>(
         .find(|i| !i.is_type_only && i.local == name)
 }
 
-fn can_follow_factory((module, _): (&str, &str)) -> bool {
-    !matches!(module, "msw/node" | "@playwright/test" | "playwright/test")
+// Only a proven test can establish a factory receiver.
+fn option_value(binding: &Binding, called: bool) -> Option<Value> {
+    if called {
+        return None;
+    }
+    match binding {
+        Binding::Function(options) => Some(Value::Function(options.clone())),
+        Binding::Override => Some(Value::Override),
+        _ => None,
+    }
+}
+
+fn can_follow_factory(lookup: Lookup, imported: Option<(&str, &str)>) -> bool {
+    lookup != Lookup::Options
+        && imported.is_some_and(|(module, _)| {
+            !matches!(module, "msw/node" | "@playwright/test" | "playwright/test")
+        })
 }

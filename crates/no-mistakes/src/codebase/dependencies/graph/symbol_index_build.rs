@@ -59,14 +59,14 @@ impl SymbolIndex {
                     };
                     let start = file.imports.len().saturating_sub(file.jsdoc_import_count);
                     for (i, import) in file.imports.iter().enumerate() {
-                        let mut resolved = false;
+                        let mut matched = false;
                         if file_import(import) {
                             for target in classify(&import.specifier, import.kind) {
-                                resolved = true;
+                                matched = true;
                                 record(target);
                             }
                         }
-                        if i < start || resolved {
+                        if i < start || matched {
                             continue;
                         }
                         let specifier = &import.specifier;

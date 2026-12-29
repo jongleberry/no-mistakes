@@ -6,9 +6,8 @@ pub struct DepGraph {
     pub dotnet_configured_projects: Vec<(PathBuf, bool)>,
     dotnet_solution_errors: Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>,
     dotnet_project_diagnostics: Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>,
-    /// Edges whose only evidence is a parsed correspondence reference.
-    supplemental_references: FxHashSet<Edge>,
-    edges: EdgeIndex<NodeId, EdgeKind>,
+    supplemental_references: FxHashSet<Edge>, // Only evidenced by parsed correspondence references.
+    edges: EdgeIndex<NodeId, EdgeKind>, // Vitest setup edges stay compact until requested.
     edge_roles: EdgeRoles,
     /// Per-file callable roots avoid rescanning the full catalog per root.
     callable_nodes_by_file: FxHashMap<PathBuf, Vec<NodeId>>,
@@ -27,7 +26,7 @@ pub struct DepGraph {
     call_sites_by_file: FxHashMap<PathBuf, std::ops::Range<usize>>,
     vitest_setup_projects: Vec<VitestSetupProject>,
     playwright_owners: OnceLock<playwright_ownership::NestedOwners>,
-    effective_edges: OnceLock<crate::edge_index::SetupEdgeOverlay<NodeId, EdgeKind>>,
+    effective_edges: OnceLock<SetupTraversal>,
     test_runtime: OnceLock<TestRuntimeEdges>,
     language_symbols: Option<Arc<crate::codebase::lang_frontends::CollectedLangFacts>>,
     #[doc(hidden)]
@@ -48,6 +47,7 @@ pub struct DepGraph {
     resource_edge_details: ResourceEdgeDetails,
     selector_import_sites: SelectorImportSites,
     resource_diagnostics: Vec<ResourceGraphDiagnostic>,
+    plan_diagnostics: OnceLock<plan_resources::DiagnosticIndex>,
     playwright_navigations: crate::codebase::playwright_hooks::PlaywrightNavigations,
     unresolved_playwright_projects:
         Vec<crate::codebase::playwright_hooks::UnresolvedPlaywrightProject>,

@@ -5,6 +5,7 @@ export type TsConfigDiagnosticKind =
   | "invalid-extends"
   | "invalid-reference"
   | "unresolved-playwright-projects"
+  | "source-parse-error"
   | "unanalyzable-go-source"
   | "unreadable-source"
   | "unread-rust-include"

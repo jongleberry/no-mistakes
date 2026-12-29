@@ -35,7 +35,7 @@ impl DepGraph {
         direct.barrels.retain(|node, _| !direct.users.contains_key(node));
         let onward = self.barrel_dependents(&direct, allowed, symbol_index, excluded);
 
-        let (mut entries, role_view, root_node) = (fx_map(), EdgeRoleView::reverse(&self.edge_roles), NodeId::file(file));
+        let (mut entries, role_view, root_node) = (fx_map(), EdgeRoleView::reverse(self), NodeId::file(file));
         for (starts, depth) in [(&direct.users, 1), (&direct.barrels, 1), (&onward, 2)] {
             if max_depth.is_some_and(|max| depth > max) { continue; }
             for (node, via) in starts {

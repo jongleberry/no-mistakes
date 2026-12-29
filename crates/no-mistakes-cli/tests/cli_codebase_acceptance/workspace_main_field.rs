@@ -387,3 +387,22 @@ fn import_target_roles_fixtures_distinguish_splits_and_assets() {
         ])
     );
 }
+
+#[test]
+fn graph_edges_label_vitest_aliases_at_runtime_in_both_directions() {
+    let root = fixture("newest-tool-versions").join("alias");
+    for (command, start, target) in [
+        ("dependencies", "a.test.ts", "value.ts"),
+        ("dependents", "value.ts", "a.test.ts"),
+    ] {
+        let report = run_json(&root, &[command, start, "--depth", "1"]);
+        let entry = report["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|entry| entry["path"] == target)
+            .unwrap_or_else(|| panic!("{report}"));
+        assert_eq!(entry["via"], serde_json::json!(["import"]));
+        assert_eq!(entry["roles"], serde_json::json!(["runtime"]), "{report}");
+    }
+}

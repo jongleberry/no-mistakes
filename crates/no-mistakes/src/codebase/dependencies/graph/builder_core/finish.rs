@@ -157,6 +157,7 @@
             unresolved_playwright_projects: Vec::new(),
             browser_setting_warnings: Vec::new(),
             resource_diagnostics,
+            plan_diagnostics: OnceLock::new(),
             playwright_navigations,
             include_mapped_imports: plan.imports,
             import_targets,

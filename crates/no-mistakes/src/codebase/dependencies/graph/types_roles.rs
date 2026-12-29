@@ -61,23 +61,50 @@ pub(crate) fn merge_edge_roles_map(dst: &mut EdgeRoles, src: EdgeRoles) {
     }
 }
 
+struct SetupTraversal {
+    overlay: crate::edge_index::SetupEdgeOverlay<NodeId, EdgeKind>,
+    mapped_roles: EdgeRoles,
+}
+
+impl SetupTraversal {
+    fn new(graph: &DepGraph) -> Self {
+        let setup = graph.materialize_vitest_setup_edges(None);
+        // Record runner aliases before deduplication so an existing compiler
+        // edge to the same file also gains its runtime role.
+        let mut mapped_roles = fx_map();
+        for edge in &setup {
+            if edge.kind == EdgeKind::Import
+                && edge.to.as_file().is_some_and(|p| is_indexable(p) && !is_declaration_path(p))
+            {
+                merge_edge_role(&mut mapped_roles, &edge.from, &edge.to, edge.kind, ImportRoles::RUNTIME);
+            }
+        }
+        let overlay = crate::edge_index::SetupEdgeOverlay::from_setup_edges(
+            &graph.edges,
+            setup,
+            |(node, kind)| adjacency_sort_key(node, *kind),
+        );
+        Self { overlay, mapped_roles }
+    }
+}
+
 #[derive(Clone, Copy)]
 pub(crate) struct EdgeRoleView<'a> {
-    roles: &'a EdgeRoles,
+    graph: &'a DepGraph,
     reverse: bool,
 }
 
 impl<'a> EdgeRoleView<'a> {
-    pub(crate) const fn forward(roles: &'a EdgeRoles) -> Self {
+    pub(crate) const fn forward(graph: &'a DepGraph) -> Self {
         Self {
-            roles,
+            graph,
             reverse: false,
         }
     }
 
-    pub(crate) const fn reverse(roles: &'a EdgeRoles) -> Self {
+    pub(crate) const fn reverse(graph: &'a DepGraph) -> Self {
         Self {
-            roles,
+            graph,
             reverse: true,
         }
     }
@@ -94,10 +121,14 @@ impl<'a> EdgeRoleView<'a> {
         let (NodeId::File(from), NodeId::File(to)) = pair else {
             return ImportRoles::EMPTY;
         };
-        self.roles
-            .get(&(from.clone(), to.clone(), kind))
-            .copied()
-            .unwrap_or(ImportRoles::EMPTY)
+        let key = (from.clone(), to.clone(), kind);
+        let base = self.graph.edge_roles.get(&key).copied().unwrap_or_default();
+        if kind == EdgeKind::Import {
+            if let Some(setup) = self.graph.effective_edges.get() {
+                return base.union(setup.mapped_roles.get(&key).copied().unwrap_or_default());
+            }
+        }
+        base
     }
 
     pub(crate) fn for_edges(self, node: &NodeId, neighbor: &NodeId, via: &[EdgeKind]) -> ImportRoles {

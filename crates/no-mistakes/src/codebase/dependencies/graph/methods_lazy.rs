@@ -29,13 +29,7 @@ impl DepGraph {
         let overlay = if self.vitest_setup_projects.is_empty() {
             None
         } else {
-            Some(self.effective_edges.get_or_init(|| {
-                crate::edge_index::SetupEdgeOverlay::from_setup_edges(
-                    &self.edges,
-                    self.materialize_vitest_setup_edges(None),
-                    |(node, kind)| adjacency_sort_key(node, *kind),
-                )
-            }))
+            Some(&self.effective_edges.get_or_init(|| SetupTraversal::new(self)).overlay)
         };
         crate::edge_index::TraversalEdges::new(&self.edges, overlay)
     }
@@ -81,7 +75,7 @@ impl DepGraph {
         allowed: Option<&HashSet<EdgeKind>>,
     ) -> Vec<NodeEntry> {
         let roots = normalize_nodes(roots);
-        bfs(&roots, self.traversal_edges(), max_depth, allowed, Some(EdgeRoleView::forward(&self.edge_roles)))
+        bfs(&roots, self.traversal_edges(), max_depth, allowed, Some(EdgeRoleView::forward(self)))
     }
 
     pub(crate) fn deps_of_in_file_universe(
@@ -92,7 +86,7 @@ impl DepGraph {
         file_universe: &crate::fx::PathSet,
     ) -> Vec<NodeEntry> {
         let roots = normalize_nodes(roots);
-        let role_view = EdgeRoleView::forward(&self.edge_roles);
+        let role_view = EdgeRoleView::forward(self);
         bfs_in_file_universe(&roots, self.traversal_edges(), max_depth, allowed, file_universe, Some(role_view))
     }
 
@@ -104,7 +98,7 @@ impl DepGraph {
         allowed: Option<&HashSet<EdgeKind>>,
     ) -> Vec<NodeEntry> {
         let roots = normalize_nodes(roots);
-        bfs(&roots, self.traversal_edges().reverse_view(), max_depth, allowed, Some(EdgeRoleView::reverse(&self.edge_roles)))
+        bfs(&roots, self.traversal_edges().reverse_view(), max_depth, allowed, Some(EdgeRoleView::reverse(self)))
     }
 
     /// Reverse traversal for symbol roots. The graph includes file -> symbol
@@ -117,7 +111,7 @@ impl DepGraph {
         allowed: Option<&HashSet<EdgeKind>>,
     ) -> Vec<NodeEntry> {
         let roots = normalize_nodes(roots);
-        let role_view = EdgeRoleView::reverse(&self.edge_roles);
+        let role_view = EdgeRoleView::reverse(self);
         bfs_skipping_symbol_owner_files(&roots, self.traversal_edges().reverse_view(), max_depth, allowed, Some(role_view))
     }
 

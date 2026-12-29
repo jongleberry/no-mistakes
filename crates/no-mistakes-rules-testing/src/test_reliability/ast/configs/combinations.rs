@@ -165,7 +165,7 @@ impl<'ast> Collector<'_, 'ast> {
                 proven = true;
             }
             for setting in settings {
-                self.setting_retry("Bun retry", setting, None);
+                self.setting_retry(super::Runner::Bun, setting, None);
             }
         }
         if uncertain || (absent && proven) || (!absent && !proven) {

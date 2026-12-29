@@ -1,23 +1,28 @@
-use no_mistakes_rule_kernel::finding::RuleFinding;
+use crate::codebase::ts_source::{SourceStore, VisiblePathSnapshot};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+pub use no_mistakes_playwright::nextjs_redirect_destinations::{options, RULE_ID};
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 
-mod dispatch;
 mod prepared;
 #[doc(hidden)]
 pub mod prepared_manifest_inputs;
 #[doc(hidden)]
 pub use prepared::with_standalone as with_standalone_resolver;
-pub(crate) use dispatch::needs_project_imports;
 pub(crate) use prepared::with_visible_snapshot;
-pub use no_mistakes_playwright::nextjs_redirect_destinations::{options, RULE_ID};
-pub(crate) use no_mistakes_playwright::nextjs_redirect_destinations::scan;
 #[doc(hidden)]
 pub use prepared::PreparedConfigResolver;
 
+/// Rules that borrow [`PreparedConfigResolver::project_imports`].
+pub(crate) fn needs_project_imports(config: &NoMistakesConfig) -> bool {
+    config.rule_configured(RULE_ID)
+        || config.rule_configured(super::PRODUCTION_DEPENDENCY_DECLARATIONS)
+}
+
 pub fn check(root: &Path, config: &NoMistakesConfig) -> Result<Vec<RuleFinding>> {
-    let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::new(root);
+    let snapshot = VisiblePathSnapshot::new(root);
     let files = crate::codebase::ts_source::discover_files_from_visible(
         root,
         &config.filesystem.skip_directories,
@@ -40,11 +45,10 @@ pub fn advisories_with_files_and_sources(
     root: &Path,
     config: &NoMistakesConfig,
     all_files: &[PathBuf],
-    sources: &crate::codebase::ts_source::SourceStore,
+    sources: &SourceStore,
 ) -> Result<Vec<RuleFinding>> {
     advisories_with_files_sources_and_deferred_suppression(root, config, all_files, sources).map(
-        |advisories| {
-            let mut advisories = advisories;
+        |mut advisories| {
             super::suppress_rule_findings_with_sources(root, &mut advisories, sources);
             advisories
         },
@@ -56,29 +60,20 @@ pub fn advisories_with_files_sources_and_deferred_suppression(
     root: &Path,
     config: &NoMistakesConfig,
     all_files: &[PathBuf],
-    sources: &crate::codebase::ts_source::SourceStore,
+    sources: &SourceStore,
 ) -> Result<Vec<RuleFinding>> {
     if config.rule_applications(RULE_ID).is_empty() {
         return Ok(Vec::new());
     }
     prepared::with_standalone(root, config, all_files, sources, |resolver| {
-        let diagnostics = dispatch::collect(
-            root,
-            config,
-            all_files,
-            sources,
-            None,
-            dispatch::CollectPolicy {
-                require_tracked_snapshot: false,
-                defer_suppression: true,
-            },
-            resolver,
-        )?;
-        Ok(dispatch::finish_advisories(diagnostics))
+        (super::rule_set::web().nextjs_redirect_advisories_prepared)(
+            root, config, all_files, sources, resolver,
+        )
     })
 }
 
-pub(crate) fn check_with_files(
+#[doc(hidden)]
+pub fn check_with_files(
     root: &Path,
     config: &NoMistakesConfig,
     all_files: &[PathBuf],
@@ -87,29 +82,33 @@ pub(crate) fn check_with_files(
     check_with_files_and_sources(root, config, all_files, &sources)
 }
 
-pub(crate) fn check_with_files_and_sources(
+#[doc(hidden)]
+pub fn check_with_files_and_sources(
     root: &Path,
     config: &NoMistakesConfig,
     all_files: &[PathBuf],
-    sources: &crate::codebase::ts_source::SourceStore,
+    sources: &SourceStore,
 ) -> Result<Vec<RuleFinding>> {
     check_with_files_sources_and_snapshot(root, config, all_files, sources, None)
 }
 
-pub(crate) fn check_with_files_sources_and_snapshot(
+#[doc(hidden)]
+pub fn check_with_files_sources_and_snapshot(
     root: &Path,
     config: &NoMistakesConfig,
     all_files: &[PathBuf],
-    sources: &crate::codebase::ts_source::SourceStore,
-    snapshot: Option<&crate::codebase::ts_source::VisiblePathSnapshot>,
+    sources: &SourceStore,
+    snapshot: Option<&VisiblePathSnapshot>,
 ) -> Result<Vec<RuleFinding>> {
     if config.rule_applications(RULE_ID).is_empty() {
         return Ok(Vec::new());
     }
     prepared::with_standalone(root, config, all_files, sources, |resolver| {
-        Ok(dispatch::finish_findings(diagnostics_prepared(
-            root, config, all_files, sources, snapshot, resolver, false,
-        )?))
+        let diagnostics =
+            diagnostics_prepared(root, config, all_files, sources, snapshot, resolver, false)?;
+        Ok((super::rule_set::web().nextjs_redirect_finish_findings)(
+            diagnostics,
+        ))
     })
 }
 
@@ -118,10 +117,10 @@ pub fn diagnostics_with_files_and_sources(
     root: &Path,
     config: &NoMistakesConfig,
     files: &[PathBuf],
-    sources: &crate::codebase::ts_source::SourceStore,
-    snapshot: Option<&crate::codebase::ts_source::VisiblePathSnapshot>,
+    sources: &SourceStore,
+    snapshot: Option<&VisiblePathSnapshot>,
     defer_suppression: bool,
-) -> Result<no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics> {
+) -> Result<AnalysisDiagnostics> {
     prepared::with_standalone(root, config, files, sources, |resolver| {
         diagnostics_prepared(
             root,
@@ -140,48 +139,37 @@ pub fn diagnostics_prepared(
     root: &Path,
     config: &NoMistakesConfig,
     all_files: &[PathBuf],
-    sources: &crate::codebase::ts_source::SourceStore,
-    snapshot: Option<&crate::codebase::ts_source::VisiblePathSnapshot>,
+    sources: &SourceStore,
+    snapshot: Option<&VisiblePathSnapshot>,
     resolver: &PreparedConfigResolver<'_>,
     defer_suppression: bool,
-) -> Result<no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics> {
-    let mut diagnostics = dispatch::collect(
+) -> Result<AnalysisDiagnostics> {
+    (super::rule_set::web().nextjs_redirect_diagnostics_prepared)(
         root,
         config,
         all_files,
         sources,
         snapshot,
-        dispatch::CollectPolicy {
-            require_tracked_snapshot: true,
-            defer_suppression,
-        },
         resolver,
-    )?;
-    if !defer_suppression {
-        super::suppress_rule_findings_with_sources(root, &mut diagnostics.findings, sources);
-        super::suppress_rule_findings_with_sources(root, &mut diagnostics.advisories, sources);
-    }
-    Ok(diagnostics)
+        defer_suppression,
+    )
 }
 
 pub(crate) fn check_prepared(
     root: &Path,
     config: &NoMistakesConfig,
     all_files: &[PathBuf],
-    sources: &crate::codebase::ts_source::SourceStore,
-    snapshot: Option<&crate::codebase::ts_source::VisiblePathSnapshot>,
+    sources: &SourceStore,
+    snapshot: Option<&VisiblePathSnapshot>,
     resolver: &PreparedConfigResolver<'_>,
 ) -> Result<Vec<RuleFinding>> {
     let diagnostics =
         diagnostics_prepared(root, config, all_files, sources, snapshot, resolver, true)?;
-    Ok(dispatch::finish_findings(diagnostics))
+    Ok((super::rule_set::web().nextjs_redirect_finish_findings)(
+        diagnostics,
+    ))
 }
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod tests;
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod reexport_tests;
 /// Configured Next.js project roots admitted to the ordinary project catalog.
 #[doc(hidden)]
 pub fn configured_project_roots(root: &Path, config: &NoMistakesConfig) -> Vec<PathBuf> {

@@ -360,6 +360,8 @@ fn unique_exports_same_file_json_matches_snapshot() {
         "unique_exports_same_file",
         &[
             unique_tree("declarations", "same-file", "declarations"),
+            unique_tree("clean", "same-file", "reexports"),
+            unique_tree("duplicate", "same-file", "reexports-duplicate"),
             unique_tree("default", "same-file", "default"),
             unique_tree("merged", "same-file", "merged"),
             unique_tree("strict", "same-file", "strict"),

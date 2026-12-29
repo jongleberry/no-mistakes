@@ -70,6 +70,41 @@ pub(super) fn unique_export_findings(
     Ok(findings)
 }
 
+// Within one public name and bucket, a runtime barrel tells us which definition
+// its sibling describes. Use the resolved origin (including the pre-alias name)
+// so the implementation's own occurrence folds into the same group.
+fn pair_declarations(occurrences: &mut [ExportOccurrence]) {
+    let mut runtime = BTreeMap::new();
+    for occurrence in occurrences.iter() {
+        let file = &occurrence.origin.file;
+        let sibling = if let Some(stem) = file.strip_suffix(".d.ts") {
+            format!("{stem}.js")
+        } else if let Some(stem) = file.strip_suffix(".d.cts") {
+            format!("{stem}.cjs")
+        } else if let Some(stem) = file.strip_suffix(".d.mts") {
+            format!("{stem}.mjs")
+        } else {
+            continue;
+        };
+        runtime.insert(sibling, file.clone());
+    }
+    if runtime.is_empty() {
+        return;
+    }
+    let mut origins = BTreeMap::new();
+    for occurrence in occurrences.iter() {
+        if let Some(declaration) = runtime.get(&occurrence.file) {
+            origins.insert(declaration, occurrence.origin.clone());
+        }
+    }
+    for occurrence in occurrences {
+        if let Some(origin) = origins.get(&occurrence.origin.file) {
+            occurrence.origin.file.clone_from(&origin.file);
+            occurrence.origin.name.clone_from(&origin.name);
+        }
+    }
+}
+
 /// One occurrence for each definition, and the suppressed ones that it stands for. Each
 /// of those needs its own comment: without it, that occurrence would be the reported one.
 /// A suppressed occurrence behind an unsuppressed kept one is dropped instead: nothing
@@ -78,6 +113,7 @@ fn fold_by_origin(
     mut occurrences: Vec<ExportOccurrence>,
 ) -> (Vec<ExportOccurrence>, Vec<ExportOccurrence>) {
     occurrences.sort_by(|a, b| (&a.file, a.line, &a.kind).cmp(&(&b.file, b.line, &b.kind)));
+    pair_declarations(&mut occurrences);
     let declared: BTreeSet<ExportOrigin> = occurrences
         .iter()
         .filter(|occurrence| is_declaration(occurrence))

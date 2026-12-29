@@ -2,6 +2,18 @@
 source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
 ---
 {
+  "clean": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "declarations": {
     "exitCode": 1,
     "report": {
@@ -37,6 +49,28 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "value export `format` is already exported from src/dates.ts:1; rename or consolidate this exported API",
           "rule": "unique-exports",
           "sourceLine": "export function format(value: Date): string;"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "duplicate": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [
+        {
+          "exportKind": "value",
+          "exportName": "next",
+          "file": "other.js",
+          "line": 1,
+          "message": "value export `next` is already exported from implementation.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const next = 42;"
         }
       ],
       "integration": [],

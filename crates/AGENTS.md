@@ -26,13 +26,8 @@
 - Canonical graph: project-level relationships belong in `DepGraph` as typed `EdgeKind` edges unless purely file-local.
 - Parallel: per-file extraction and independent checks use rayon or concurrent maps, sorted deterministically before output.
 - No hardcoded domain defaults: route roots, HTTP prefixes, queue factories, and worker locations must be configured, never inferred from repo conventions.
-- Max workers: pools size `jobs` > `RAYON_NUM_THREADS` > all logical CPUs, and
-  secondary pools honor `jobs`. Never duplicate immutable per-root data per
-  worker (share via `Arc`/copy-on-write); measure RSS at `--jobs 1`/`4`/default.
-- Change the algorithm before trimming copies: when a hot path stays dominant
-  after copy/clone PRs, demand-prune inputs (recall-safe), compute shared
-  summaries once bottom-up, or make restores cost writes, not state size.
-  [Perf milestones](https://github.com/jongleberry/no-mistakes/milestones).
+- Max workers: pools size `jobs` > `RAYON_NUM_THREADS` > all logical CPUs, and secondary pools honor `jobs`. Never duplicate immutable per-root data per worker (share via `Arc`/copy-on-write); measure RSS at `--jobs 1`/`4`/default.
+- Change the algorithm before trimming copies: when a hot path stays dominant after copy/clone PRs, demand-prune inputs (recall-safe), compute shared summaries once bottom-up, or make restores cost writes, not state size. [Perf milestones](https://github.com/jongleberry/no-mistakes/milestones).
 
 ### Prepared analysis, source-session ownership, and relationship projection
 
@@ -48,37 +43,20 @@ text and read failures under one identity and accounting path. Pass the store to
 
 Keep layer responsibilities declarative:
 
-1. Extract syntactic imports, exports, routes, selectors, queues, HTTP calls,
-   and other per-file facts for the plan; do not choose report traversals.
-2. Resolve facts through the prepared resolver/catalog and workspace using the
-   request's file universe. This layer owns path/config variation; commands
-   must not rebuild resolvers or indexes.
-3. Project relationships into one typed `DepGraph`/`EdgeIndex`. Queries and
-   rules filter/traverse it; never create parallel forward/reverse maps.
-4. Renderers shape computed results. Renderer/CLI leaves must not discover
-   files, read sources, parse programs, or call extractors.
+1. Extract syntactic imports, exports, routes, selectors, queues, HTTP calls, and other per-file facts for the plan; do not choose report traversals.
+2. Resolve facts through the prepared resolver/catalog and workspace using the request's file universe. This layer owns path/config variation; commands must not rebuild resolvers or indexes.
+3. Project relationships into one typed `DepGraph`/`EdgeIndex`. Queries and rules filter/traverse it; never create parallel forward/reverse maps.
+4. Renderers shape computed results. Renderer/CLI leaves must not discover files, read sources, parse programs, or call extractors.
 
-Keep facts in final ownership form: `Arc` is for retained sharing, never an owned
-value recovered with `as_deref().cloned()` by its sole consumer, copying nested data.
+Keep facts in final ownership form: `Arc` is for retained sharing, never an owned value recovered with `as_deref().cloned()` by its sole consumer, copying nested data.
 
-Cache immutable selection work at the coarsest stable request key. A scoped
-resolver selects once per importing file, including negative results; assert
-the selection-computation count in tests.
+Cache immutable selection work at the coarsest stable request key. A scoped resolver selects once per importing file, including negative results; assert the selection-computation count in tests.
 
-Reverse symbol queries consume the owner's symbol catalog/reverse projection.
-`importers`, `exports-of`, `dead-exports`, and `call-sites` must not rediscover
-graph files, collect TS facts, or build `SymbolIndex` ad hoc. Domain edge
-producers request facts through the plan and never call `collect_domain_facts`.
+Reverse symbol queries consume the owner's symbol catalog/reverse projection. `importers`, `exports-of`, `dead-exports`, and `call-sites` must not rediscover graph files, collect TS facts, or build `SymbolIndex` ad hoc. Domain edge producers request facts through the plan and never call `collect_domain_facts`.
 
-Protect "one prepared symbol catalog per run" with fixture-backed semantic
-architecture tests that assert the catalog is reused. Add a structural
-(ast-grep) rule for it only once the catalog type has a stable owner and
-public API; a rule written before then either misses aliases or bans the
-legitimate constructor.
+Protect "one prepared symbol catalog per run" with fixture-backed semantic architecture tests that assert the catalog is reused. Add a structural (ast-grep) rule for it only once the catalog type has a stable owner and public API; a rule written before then either misses aliases or bans the legitimate constructor.
 
-N-API JSON bindings must use `json_binding!`, never a handwritten
-`AsyncTask::new(JsonTask::new(...))`. JS facades must use `callJson`/
-`createJsonApis`. ast-grep guards boilerplate; parity tests guard aliases/re-exports.
+N-API JSON bindings must use `json_binding!`, never a handwritten `AsyncTask::new(JsonTask::new(...))`. JS facades must use `callJson`/`createJsonApis`. ast-grep guards boilerplate; parity tests guard aliases/re-exports.
 
 ### Canonical edge finalization
 

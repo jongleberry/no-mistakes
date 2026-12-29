@@ -44,6 +44,7 @@ fn with_module_read_callers(
         });
         if let Some(kind) = kind {
             callers.push(CallerEntry {
+                possible: false,
                 file: relative,
                 symbol: None,
                 depth: 1,

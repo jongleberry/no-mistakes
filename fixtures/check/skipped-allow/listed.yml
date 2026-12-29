@@ -1,0 +1,23 @@
+filesystem:
+  maxFileSize: 120
+  skipFiles: [oversized.ts]
+reportUnusedAllowEntries: report
+rules:
+  - rule: postgres-lock-written-rows-only
+    scope: repository
+    options:
+      importSpecifier: quarry-db
+      executorNames: [query]
+      checks: { row-lock-outside-transaction: fail }
+      allow:
+        - relation: slabs
+          reason: Reserve a slab before processing it
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      importSpecifier: quarry-db
+      executorNames: [query]
+      allow:
+        - object: table:slabs
+          reason: Fixed number of slabs

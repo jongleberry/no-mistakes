@@ -984,6 +984,10 @@ are configured domain extractors on top of it.
 | Queues           | BullMQ / glide-mq         | Celery `@shared_task` / `@app.task`, `.delay(` / `.apply_async(`          |
 | Lockfile         | pnpm / npm / yarn / bun   | `poetry.lock`, `uv.lock`, and `Pipfile.lock` (`lockfile diff`)            |
 
+Python plans follow scripts and modules launched by Python subprocesses.
+A change to a module, a package’s `__main__.py`, or one of their imports
+selects the launching test even when another test imports the changed file directly.
+
 Python plans follow literal module names in dynamic imports and mock targets.
 A change to a patched module can select tests that never import it directly.
 Python plans follow pytest-mock and `monkeypatch` through helper parameters,

@@ -154,9 +154,7 @@ impl ScopedImportResolver<'_> {
         self.importer_selection(importer)
             .and_then(|i| self.catalog.configs[i].possible_bundler)
     }
-
 }
-
 include!("scoped_classify_target.rs");
 
 /// The declaration file TypeScript reads for a module file: `x.d.mts` beside

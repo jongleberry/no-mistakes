@@ -47,6 +47,6 @@ impl ImportResolver<'_> {
             workspace_recognized,
             typescript_workspace_checked,
         }
-        .with_local_target(self, kind)
+        .with_local_target(self, facade::local_load(importing_file, kind))
 }
 }

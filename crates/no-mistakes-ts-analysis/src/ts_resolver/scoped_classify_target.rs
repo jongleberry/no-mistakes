@@ -52,7 +52,7 @@ impl ScopedImportResolver<'_> {
                     workspace_target,
                     typescript_workspace_checked,
                 }
-                .with_local_target(self, kind);
+                .with_local_target(self, facade::local_load(importing_file, kind));
             }
         }
         if let Some(resolver) = self.fixed_resolver_for(importing_file) {

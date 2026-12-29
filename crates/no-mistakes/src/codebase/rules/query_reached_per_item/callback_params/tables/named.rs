@@ -120,7 +120,7 @@ fn judge_import(
     let file = match import.target(scope, origin.file) {
         // The name of a package export is known, and it is no configured sink.
         Some(ImportTarget::External) => return,
-        Some(ImportTarget::File(file)) => file.as_path(),
+        Some(ImportTarget::File(file)) => file,
         _ => {
             out.unread = true;
             return;

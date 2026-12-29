@@ -74,7 +74,7 @@ impl ConfigAnchor {
         }
     }
 
-    pub(crate) fn fallback() -> Self {
+    pub fn fallback() -> Self {
         Self {
             file: FALLBACK_FILE.to_string(),
             locations: None,
@@ -101,7 +101,7 @@ impl ConfigAnchor {
         self.located(key, None)
     }
 
-    pub(crate) fn option_item_line(&self, key: &str, item: usize) -> usize {
+    pub fn option_item_line(&self, key: &str, item: usize) -> usize {
         self.located(key, Some(item))
     }
 
@@ -155,7 +155,7 @@ impl ConfigAnchor {
         }
     }
 
-    pub(crate) fn emit(
+    pub fn emit(
         &self,
         rule_id: &str,
         line: usize,

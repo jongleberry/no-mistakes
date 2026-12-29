@@ -8,6 +8,29 @@ fn extract_http_routes(source: &str) -> Vec<(String, String)> {
 }
 
 #[test]
+fn chi_inline_middleware_keeps_the_route_prefix() {
+    let routes = extract_http_routes(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/server-routes/chi-with/routes.go"
+    )));
+    assert_eq!(
+        routes,
+        [
+            ("/cart/lines", "List"),
+            ("/service/ping", "List"),
+            ("/shop/all", "http.HandlerFunc(List)"),
+            ("/shop/assigned", "List"),
+            ("/shop/chain", "List"),
+            ("/shop/detail", "List"),
+            ("/shop/items", "List"),
+            ("/shop/nested/status", "List"),
+            ("/shop/wrapped", "List"),
+        ]
+        .map(|(path, handler)| (path.to_owned(), handler.to_owned()))
+    );
+}
+
+#[test]
 fn router_fields_use_declarations_instead_of_field_spelling() {
     let routes = extract_http_routes(include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
@@ -134,4 +157,32 @@ func Register() {
         routes.contains(&("/attached".into(), "Attached".into())),
         "{routes:?}"
     );
+}
+
+#[test]
+fn empty_child_path_keeps_group_root() {
+    let routes = extract_http_routes(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/server-routes/group-root/go/routes.go"
+    )));
+    assert_eq!(
+        routes,
+        [
+            "/items/:id",
+            "/public/available",
+            "/stock/bins",
+            "/v1/items/recent",
+            "/v1/private/available",
+        ]
+        .map(|path| (path.to_owned(), "ListBins".into()))
+    );
+}
+
+#[test]
+fn gin_interface_parameters_and_fields_have_unknown_mounts() {
+    let routes = extract_http_routes(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/server-routes/group-root/go/fields.go"
+    )));
+    assert_eq!(routes, [("/search".into(), "Show".into())]);
 }

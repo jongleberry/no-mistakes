@@ -2,7 +2,7 @@
 //! request across frameworks and apply the configured generic checks.
 
 use super::{CheckCommand, ImpactedChecksArgs, ImpactedChecksReport};
-use crate::tests::Warning;
+use crate::tests::{TestFramework, Warning};
 use anyhow::Result;
 
 mod args;
@@ -54,7 +54,7 @@ fn generate_impacted_checks_with_timing_and_cache(
     let mut checks: Vec<CheckCommand> = Vec::new();
     let mut warnings: Vec<Warning> = prepared.unknown_files().to_vec();
     let mut fallback_triggered = false;
-    let mut framework_files: Vec<(crate::tests::TestFramework, Vec<String>)> = Vec::new();
+    let mut framework_files: Vec<(TestFramework, Vec<String>)> = Vec::new();
 
     if !args.generic_only || prepared.prepared_request().is_some() {
         warnings.extend(crate::tests::unresolved_config::package_warnings(
@@ -62,7 +62,7 @@ fn generate_impacted_checks_with_timing_and_cache(
             prepared.config(),
             &prepared.source_store(),
             prepared.prepared_request(),
-            frameworks.contains(&crate::tests::TestFramework::Cargo),
+            frameworks.contains(&TestFramework::Cargo),
             &prepared.changed_files,
         )?);
     }
@@ -74,6 +74,8 @@ fn generate_impacted_checks_with_timing_and_cache(
                 })?;
             }
 
+            let mut ordinary_misses = Vec::new();
+            let mut covered = std::collections::HashSet::new();
             for framework in &frameworks {
                 let framework_args = plan_args_for(args, Some(*framework));
                 let phase = select_phase(*framework);
@@ -85,14 +87,6 @@ fn generate_impacted_checks_with_timing_and_cache(
                 );
                 let plan = timing.finish_phase_result(phase, started, plan_result)?;
                 fallback_triggered |= plan.fallback_triggered;
-                // Package coverage was checked once against all active frameworks.
-                // A sibling plan cannot override discovery by the Cargo plan.
-                warnings.extend(
-                    plan.warnings
-                        .iter()
-                        .filter(|warning| warning.r#type != "unconfigured-language")
-                        .cloned(),
-                );
                 let selected_from = checks.len();
                 test_checks::append_test_checks(&mut checks, &plan);
                 if checks.len() > selected_from {
@@ -101,7 +95,35 @@ fn generate_impacted_checks_with_timing_and_cache(
                         .flat_map(|check| check.files.iter().cloned());
                     framework_files.push((*framework, files.collect()));
                 }
+                for test in plan.selected_tests {
+                    covered.insert(test.test_file);
+                    covered.extend(test.reasons.into_iter().map(|reason| reason.changed_file));
+                }
+                for mut warning in plan.warnings {
+                    match (*framework, warning.r#type.as_str()) {
+                        // Package coverage was checked once across all active frameworks.
+                        (_, "unconfigured-language") => continue,
+                        // Another runner cannot establish coverage of changed gems.
+                        (TestFramework::Rails, "unaccounted-change")
+                        | (_, "runner-environment-unaccounted" | "typescript-config-unaccounted") =>
+                        {
+                            warning.message = format!("{framework:?}: {}", warning.message);
+                        }
+                        (_, "unaccounted-change") => {
+                            ordinary_misses.push(warning);
+                            continue;
+                        }
+                        _ => {}
+                    }
+                    warnings.push(warning);
+                }
             }
+            // Only a miss shared by all plans is a repository-wide miss.
+            warnings.extend(
+                ordinary_misses
+                    .into_iter()
+                    .filter(|warning| !covered.contains(&warning.file)),
+            );
         }
     }
 
@@ -137,7 +159,7 @@ fn generate_impacted_checks_with_timing_and_cache(
     let stats = prepared.stats();
     debug_assert_eq!(stats.graph_builds, graph_builds);
     let mut report = ImpactedChecksReport {
-        changed_files: prepared.changed_files,
+        changed_files: prepared.reported_changes(),
         checks,
         warnings: dedupe_warnings(warnings),
         fallback_triggered,

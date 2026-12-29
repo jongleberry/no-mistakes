@@ -41,7 +41,7 @@ above 50% of scoped test files by default. One of one and two of two
 trigger the recommendation. Exactly half keeps the detailed plan.
 
 - Use `--full-suite-threshold 75%` for a share or `--full-suite-threshold 200` for a count.
-- Use `--full-suite-threshold off` to disable the file threshold.
+- Use `--full-suite-threshold off` to disable the file threshold; `--report-size-limit` still applies.
 - For `testsPlan()` or a batched report, set `fullSuiteThreshold` to `"75%"`, `200` or `"off"`.
 
 Use `--report-size-limit 500000` or `reportSizeLimit: 500000` for a smaller
@@ -69,8 +69,8 @@ readers reject a compact plan with the recommendation and regeneration hint.
 
 Compact plans omit `unaccounted_changed_files` and the warnings
 `runner-environment-unaccounted`, `typescript-config-unaccounted` and
-`unaccounted-change`. Use `--full-suite-threshold off` to verify which changes
-the selection accounts for.
+`unaccounted-change`. Use `--full-suite-threshold off --report-size-limit off`
+to verify which changes the selection accounts for.
 
 ## `tests plan`
 
@@ -389,8 +389,10 @@ and the plan is less precise.
 `tests plan vitest` and `testsPlan()` statically trace each project's effective
 `setupFiles` and `globalSetup`, including their ordinary import/re-export
 closure. A changed setup dependency selects only tests owned by that Vitest
-project. Inline projects inherit root setup with `extends: true`.
-Omitting `extends` or setting it to `false` keeps the project independent.
+project. Inline projects inherit root setup by default on Vitest 5 and later.
+The planner also assumes inheritance when it cannot determine the version.
+On Vitest 4 and earlier, set `extends: true` to inherit root setup.
+Set `extends: false` to keep setup independent on any version.
 If the value is unknown, the planner keeps possible root setup and module
 dependencies so a change to one still selects the project. A string config
 in `test.projects` is likewise independent of its referencing config. A static
@@ -673,7 +675,7 @@ explanation cannot distinguish a typo from an unselected test.
 
 ```sh
 no-mistakes tests why tests/probe.rs --framework cargo --changed src/lib.rs --format json
-no-mistakes tests plan vitest --changed-file src/api.mts --full-suite-threshold off --format json > plan.json
+no-mistakes tests plan vitest --changed-file src/api.mts --full-suite-threshold off --report-size-limit off --format json > plan.json
 no-mistakes tests why tests/users.test.mts --plan plan.json
 no-mistakes tests why tests/users.test.mts --changed src/api.mts --format json
 ```
@@ -738,7 +740,26 @@ For Python, use a file-relative expression such as
 `open(os.path.join(os.path.dirname(__file__), "data.json"))`.
 In detailed Go, Python, Java and PHP plans, check `unaccounted-change` warnings
 for inputs that may need a wider run. For example, run the suite if a JUnit
-classpath resource or a file read by PHPUnit appears in these warnings.
+classpath resource appears in these warnings.
+
+With unaccounted fallback off, detailed PHP plans warn about unaccounted
+non-PHP files under a `tests/` directory in a configured app, in the same
+directory as a discovered test (such as `Tests/FixtureTest.php` or
+`src/Foo/FooTest.php`), or matched by the active `testPlan.php` environment's
+`include` patterns. Symfony service containers and their YAML imports use
+service diagnostics instead. If PHPUnit reads data dynamically outside those
+locations, run the affected suite even when the plan is quiet.
+
+For `tests plan java`, a `junit-extension-autodetection` warning names the
+service descriptor for a changed provider (including a nested class) or a
+changed direct import. This warning does not follow `import static`. The
+`paths` and `commands` formats print it to stderr.
+Run the suites that load that descriptor. The planner checks configured Java
+roots for `junit.jupiter.extensions.autodetection.enabled=true` in
+`junit-platform.properties`, literal Gradle `systemProperty` calls and Maven
+`systemPropertyVariables`. Any enabled setting in a configured root counts,
+even if a sibling module or another task disables discovery. The planner
+cannot evaluate dynamic build logic.
 
 In TypeScript and JavaScript, literal runtime filesystem resources (`fs` reads/directories and supported
 static glob calls) are part of ordinary test impact, also when the read is
@@ -1057,7 +1078,7 @@ that constructs its own loader. A loader can search another configured package
 or the package root itself. Resources below a search directory can select all
 users of that directory, even when they render different template names.
 
-Use `--full-suite-threshold off` to check `unaccounted_changed_files` and inspect selection reasons.
+Use `--full-suite-threshold off --report-size-limit off` to check `unaccounted_changed_files` and inspect selection reasons.
 Runtime configuration, custom loaders, paths outside configured roots,
 cross-module values and complex control flow can leave dependencies unresolved.
 The analysis bounds loops and helper calls and does not execute Python or
@@ -1126,7 +1147,11 @@ To get a narrower plan, change what hides them:
   test can also start with `value = request.getfixturevalue(key)` after an
   optional docstring. With `@pytest.mark.parametrize("key", ["a", "b"])`,
   only providers of the possible names remain uncertain for that lookup.
-  Indirect parameters and computed choices still leave every provider uncertain.
+  The test may carry only `parametrize` and `skipif` decorators. Each
+  `parametrize` must have exactly two positional arguments and no keywords.
+  A `skipif` alias is safe only when its assignment is the sole module binding
+  for that name. Other decorators, indirect parameters and computed choices
+  leave every provider uncertain.
 - `usefixtures` kept in a variable or in `pytest.param`, or a base class whose
   tests take fixtures: put the mark or the parameters on the tests.
 
@@ -1201,11 +1226,18 @@ to cover callers that the graph could miss.
 
 For `subprocess.run`, `call`, `check_call`, `check_output` and `Popen`, pass
 an inline list or tuple such as `[sys.executable, "-m", "shop.price"]`.
-The plan follows all matching configured modules and package entry points
-because a child can change its import path. For a script, use a literal
-`.py` path relative to the configured package or a path anchored at `__file__`.
-A computed `-m` name raises `python-import-unresolved`. Use a literal name
-or run the package tests.
+Interpreter options such as `-u`, `-B`, `-W ignore` and `-X dev` can precede
+the module or script. The plan follows all matching configured modules and
+package entry points because a child can change its import path. A literal
+`cwd` adds a module search directory and sets the base for a literal `.py`
+script. Relative working directories are tried from the repository root and
+each configured package. Without `cwd`, use a script path relative to the
+package. A path anchored at `__file__` stays relative to the source file.
+
+For `python-import-unresolved`, replace a computed `-m` target with a literal
+dotted name. If a local module or script matches only by path suffix, check
+`cwd` and add any folder named in the warning to `tests.python.packages`.
+Run the package tests if the launch cannot be resolved.
 
 `python-import-unresolved` means the graph may miss an import or reference.
 Use the message to choose a fix.

@@ -69,6 +69,7 @@ pub(super) fn target_for_with_options(
             runner_args.extend([flag.to_string(), config.to_string()]);
         }
     }
+    let project_start = runner_args.len();
     if let Some(project) = project.filter(|_| !matches!(runner, TestRunner::Node | TestRunner::Bun))
     {
         let flag = if runner == TestRunner::Jest {
@@ -82,7 +83,13 @@ pub(super) fn target_for_with_options(
             runner_args.push("--runTestsByPath".into());
         }
     }
-    runner_args.push(test_file_arg(runner, test_file));
+    // Playwright's --project consumes all following positional arguments.
+    let index = if runner == TestRunner::Playwright {
+        project_start
+    } else {
+        runner_args.len()
+    };
+    runner_args.insert(index, test_file_arg(runner, test_file));
 
     let base_command = match runner {
         TestRunner::Playwright => vec!["playwright".to_string(), "test".to_string()],

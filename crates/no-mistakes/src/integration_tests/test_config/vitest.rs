@@ -10,6 +10,7 @@ use std::path::Path;
 mod conditional_spread_tests;
 pub(crate) mod defaults;
 mod json_projects;
+mod mappings;
 mod merge;
 mod modules;
 mod options;
@@ -19,7 +20,7 @@ pub(crate) mod setup_resolution;
 mod suites;
 #[cfg(test)]
 pub(in crate::integration_tests) mod tests;
-use merge::{default_include, merge_options};
+use merge::default_include;
 pub(super) use options::{Extends, ListSource, Options};
 use setup_resolution::resolve_setup_dependencies;
 
@@ -45,7 +46,7 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
             }
             return Ok(options
                 .into_iter()
-                .map(|options| to_project(config_dir, root, options, resolver))
+                .map(|options| to_project(config_dir, root, options.validated(path), resolver))
                 .collect());
         }
         Some(config) => config,
@@ -70,18 +71,12 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
         }
         vec![root_options]
     } else {
-        let merged = config.projects.into_iter().map(|project| {
-            if project.standalone_config {
-                project
-            } else {
-                merge_options(&root_options, project)
-            }
-        });
-        merged.collect()
+        let modern = defaults::modern_projects(config_dir);
+        merge::projects(&root_options, config.projects, modern)
     };
     Ok(options
         .into_iter()
-        .map(|options| to_project(config_dir, root, options, resolver))
+        .map(|options| to_project(config_dir, root, options.validated(path), resolver))
         .collect())
 }
 
@@ -94,16 +89,7 @@ pub(in crate::integration_tests) fn unread_project(input: ConfigProjectInput<'_>
     project
 }
 
-pub(crate) fn is_vitest_project_array_path(path: &Path) -> bool {
-    const EXTENSIONS: &[&str] = &["mts", "ts", "mjs", "js", "cjs", "cts", "json"];
-    let Some(extension) = path.extension().and_then(|extension| extension.to_str()) else {
-        return false;
-    };
-    EXTENSIONS.contains(&extension)
-        && path.file_stem().is_some_and(|stem| {
-            matches!(stem.to_str(), Some("vitest.workspace" | "vitest.projects"))
-        })
-}
+pub(crate) use patterns::is_vitest_project_array_path;
 
 pub(in crate::integration_tests) fn parse_json_with_resolver(
     source: &str,
@@ -162,6 +148,14 @@ fn to_project(
     let exclude = options
         .exclude
         .unwrap_or_else(|| defaults::exclude(config_dir));
+    patterns::include_source(
+        &mut include,
+        &options.suites.in_source,
+        &exclude,
+        &project_root,
+        resolver,
+    );
+    let runtime_aliases = options::combined_aliases(options.test_aliases, options.aliases);
     ConfigProject {
         config: None,
         run_config: options.standalone_config_path.map(|path| {
@@ -181,10 +175,10 @@ fn to_project(
         unproven_include: patterns::prefix_globs(root, &project_root, &unproven_include),
         any_folder,
         matcher_warnings: Vec::new(),
-        runtime_aliases: options::combined_aliases(options.test_aliases, options.aliases),
+        module_name_mapper: mappings::for_project(&runtime_aliases, &project_root),
+        runtime_aliases,
         additional_suites: options.suites.patterns(root, &project_root),
         vitest_concurrent: options.concurrent.unwrap_or(false),
-        module_name_mapper: Vec::new(),
         playwright_storage_state: None,
         playwright_patterns: None,
         playwright_dependencies: Vec::new(),

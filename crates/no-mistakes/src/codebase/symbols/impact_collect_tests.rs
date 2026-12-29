@@ -161,14 +161,9 @@ fn pass4b_signature_local_names_resolve_visible_workspace_subpath_fallback() {
         crate::codebase::workspaces::load_indexed_from_files(&root, &visible_paths).unwrap();
     let remapper =
         crate::codebase::ts_source::FrozenPathRemapper::from_paths(visible.iter().cloned());
-    let session = crate::codebase::analysis_session::AnalysisSession::disabled();
-    let resolver = crate::codebase::ts_resolver::ImportResolver::new_in_session(
-        &tsconfig,
-        Some(&visible),
-        &session,
-    );
-
-    assert_eq!(
+    let names = |mode| {
+        let resolver = crate::codebase::ts_resolver::ImportResolver::new_with_mode(&tsconfig, mode)
+            .with_visible(&visible);
         target_local_names(
             &symbols,
             &importer,
@@ -176,9 +171,13 @@ fn pass4b_signature_local_names_resolve_visible_workspace_subpath_fallback() {
             &resolver,
             &workspace,
             &remapper,
-        ),
-        BTreeSet::from(["feature".to_string()])
-    );
+        )
+    };
+
+    // Without an owning config the workspace loader skips ignored feature.mts
+    // and finds feature.ts. Bundler exports require an exact target instead.
+    assert_eq!(names(None), BTreeSet::from(["feature".to_string()]));
+    assert!(names(Some("bundler")).is_empty());
 }
 
 mod namespace_helpers;

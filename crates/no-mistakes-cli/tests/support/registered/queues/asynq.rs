@@ -1,4 +1,4 @@
-use crate::registration::queues::transaction::asynq::input;
+use no_mistakes_register_ops::queues::transaction::asynq::input;
 
 fn input_fixture() -> tempfile::TempDir {
     let fixture = crate::test_support::rule_fixture_root("queue-no-enqueue-in-transaction")

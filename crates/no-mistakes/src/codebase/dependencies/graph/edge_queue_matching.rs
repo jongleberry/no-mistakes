@@ -15,7 +15,7 @@ struct WorkerSite {
 }
 
 /// The files that add each job of each queue.
-type EnqueueIndex<'s> = HashMap<(&'s QueueId, &'s str), Vec<&'s Path>>;
+type EnqueueIndex<'s> = FxHashMap<(&'s QueueId, &'s str), Vec<&'s Path>>;
 
 /// The edges of each job that has both an enqueue and a worker on one queue.
 fn matched_queue_relationships(
@@ -23,7 +23,7 @@ fn matched_queue_relationships(
     worker_sites: &[WorkerSite],
     interner: &PathInterner,
 ) -> Vec<DashboardQueueRelationship> {
-    let mut enqueue_index = EnqueueIndex::new();
+    let mut enqueue_index: EnqueueIndex<'_> = fx_map();
     for site in enqueue_sites {
         enqueue_index
             .entry((&site.queue, &site.job))
@@ -77,9 +77,9 @@ fn matched_queue_relationships(
 fn jobs_of_several_queues<'s>(
     enqueue_index: &EnqueueIndex<'s>,
     worker_sites: &'s [WorkerSite],
-) -> HashSet<(&'s Path, &'s str)> {
-    let mut first_queue: HashMap<(&Path, &str), &str> = HashMap::new();
-    let mut shared = HashSet::new();
+) -> FxHashSet<(&'s Path, &'s str)> {
+    let mut first_queue: FxHashMap<(&Path, &str), &str> = fx_map();
+    let mut shared = fx_set();
     for worker in worker_sites {
         let (queue_file, queue) = &worker.queue;
         for job in &worker.jobs {

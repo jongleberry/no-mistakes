@@ -6,7 +6,8 @@ fn render(extra: &[&str]) -> String {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/unaccounted");
     let mut args = vec![
         "tests",
-        "plan", "dotnet",
+        "plan",
+        "dotnet",
         "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
@@ -85,4 +86,48 @@ fn optional_fallback_preserves_evidence_and_respects_scope() {
         scoped["selected_tests"][0]["test_file"],
         "views/PageTests.cs"
     );
+}
+
+#[test]
+fn copied_data_selects_only_the_copying_project_and_warns_once_per_input() {
+    let root =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/dotnet-copied-data");
+    for changed in [
+        "suite/data/tea.json",
+        "coffee.json",
+        "suite/data/unused.json",
+    ] {
+        let output = run(&[
+            "tests",
+            "plan",
+            "dotnet",
+            "--root",
+            root.to_str().unwrap(),
+            "--changed-file",
+            changed,
+            "--full-suite-threshold=off",
+            "--format",
+            "json",
+        ]);
+        assert!(output.status.success(), "{output:?}");
+        let report: Value = serde_json::from_str(&stdout(&output)).unwrap();
+        let selected = report["selected_tests"].as_array().unwrap();
+        let warnings: Vec<_> = report["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|warning| warning["type"] == "unaccounted-change")
+            .collect();
+        assert_eq!(report["fallback_triggered"], false);
+        if changed == "suite/data/unused.json" {
+            assert!(selected.is_empty() && warnings.is_empty(), "{report}");
+            continue;
+        }
+        assert_eq!(selected.len(), 2, "{report}");
+        assert_eq!(selected[0]["test_file"], "suite/MenuTests.cs");
+        assert_eq!(selected[1]["test_file"], "suite/PriceTests.cs");
+        assert_eq!(warnings.len(), 1, "{report}");
+        assert_eq!(warnings[0]["file"], changed);
+        assert!(warnings[0]["message"].as_str().unwrap().contains(changed));
+    }
 }

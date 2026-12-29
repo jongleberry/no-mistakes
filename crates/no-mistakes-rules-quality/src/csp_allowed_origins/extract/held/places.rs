@@ -4,6 +4,7 @@ use super::super::scopes::LexicalScopes;
 use super::names::{place_of_names, trailing_name, Names, Place};
 use super::senders::{meta_policy, sets_header};
 use crate::csp_allowed_origins::findings::Sender;
+use no_mistakes_ts_facts::fx::FxHashMap;
 use no_mistakes_ts_facts::syntax_helpers::{static_property_key_name, unwrap_ts_wrappers};
 use oxc_ast::ast::{
     ArrayExpression, AssignmentExpression, AssignmentTarget, CallExpression, Expression,
@@ -12,7 +13,6 @@ use oxc_ast::ast::{
 use oxc_ast::AstKind;
 use oxc_semantic::Semantic;
 use oxc_span::{GetSpan, Span};
-use std::collections::HashMap;
 
 struct Sent {
     place: Place,
@@ -23,12 +23,12 @@ struct Sent {
 }
 
 /// The value that is sent, and how.
-pub(super) struct Places(HashMap<Span, Sent>);
+pub(super) struct Places(FxHashMap<Span, Sent>);
 
 impl Places {
     pub(super) fn find(semantic: &Semantic<'_>, module: &LexicalScopes) -> Self {
         let names = Names { semantic, module };
-        let mut places = Self(HashMap::new());
+        let mut places = Self(FxHashMap::default());
         for node in semantic.nodes().iter() {
             match node.kind() {
                 AstKind::ObjectExpression(object) => places.add_object(object, &names),

@@ -24,9 +24,10 @@ test-support = ["no-mistakes-core/test-support"]
 test-instrumentation = ["no-mistakes-core/test-instrumentation"]
 
 [dependencies]
-no-mistakes-rules-actions.workspace = true
 no-mistakes-rules-quality.workspace = true
 no-mistakes-rules-testing.workspace = true
+no-mistakes-register-postgres.workspace = true
+no-mistakes-register-ops.workspace = true
 # Merman 0.8 requires explicit diagram selection; validation supports every family.
 merman-analysis = { version = "=0.13.1", optional = true, features = ["all-diagrams"] }
 no-mistakes-ts-facts.workspace = true
@@ -36,19 +37,15 @@ serde = { version = "1", features = ["derive", "rc"] }
 serde_json = "1"
 serde_yaml = "0.9"
 toml = { version = "1.1", default-features = false, features = ["std", "parse", "serde"] }
-git2 = "0.22"
 ruff_python_ast = "0.0.25"
 ruff_python_parser = "0.0.25"
 ruff_text_size = "0.0.25"
 syn = { version = "3", default-features = false, features = ["parsing", "printing", "full", "visit"] }
 tree-sitter = "=0.27.3"
-no-mistakes-dynamodb-engine.workspace = true
 no-mistakes-lockfile.workspace = true
 no-mistakes-metrics.workspace = true
-no-mistakes-rules-queues.workspace = true
 no-mistakes-core.workspace = true
 no-mistakes-rule-kernel = { workspace = true, features = ["clap"] }
-no-mistakes-rules-tsconfig-gate.workspace = true
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }
 ctor = { version = "1.0.6", default-features = false }
@@ -69,6 +66,11 @@ signal-hook = "0.4"
 no-mistakes-core = { workspace = true, features = ["test-support"] }
 serde_json = { version = "1", features = ["preserve_order", "raw_value"] }
 wait-timeout = "0.2"
+git2 = "0.22"
+no-mistakes-dynamodb-engine.workspace = true
+no-mistakes-rules-actions.workspace = true
+no-mistakes-rules-queues.workspace = true
+no-mistakes-rules-tsconfig-gate.workspace = true
 no-mistakes-postgres-rules.workspace = true
 no-mistakes-postgres-sql.workspace = true
 no-mistakes-ts-facts = { workspace = true, features = ["keyset-sql"] }

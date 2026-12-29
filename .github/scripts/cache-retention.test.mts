@@ -859,7 +859,7 @@ test("merge-queue-workspace-v2 supersedes v1, deduplicates versions, and ranks a
       [501, "superseded merge-queue-workspace-Linux-X64"],
     ],
   );
-  // Under budget, rank-3 macOS evicts before rank-4 merge-queue-workspace-v2 even with newer access.
+  // Over the 1 GiB budget, rank-3 macOS evicts before rank-4 merge-queue-workspace-v2 even with newer access.
   const evicted = plan([mqCurrent, macosWs], {}, gib).remove.map(({ id }) => id);
   assert.deepEqual(evicted, [503]);
 });

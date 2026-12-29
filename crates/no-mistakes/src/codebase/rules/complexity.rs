@@ -17,6 +17,7 @@ use std::sync::Arc;
 mod api;
 mod inputs;
 mod report;
+mod structural_lines;
 
 pub use api::{analyze_complexity, ComplexityApiOptions};
 #[doc(hidden)]
@@ -36,6 +37,7 @@ pub struct ComplexityDemand {
     pub duplication: bool,
     pub optional_chaining: bool,
     pub declarations: bool,
+    pub structural_lines: bool,
 }
 
 impl ComplexityDemand {
@@ -44,6 +46,7 @@ impl ComplexityDemand {
         self.duplication |= other.duplication;
         self.optional_chaining |= other.optional_chaining;
         self.declarations |= other.declarations;
+        self.structural_lines |= other.structural_lines;
     }
 
     pub fn for_optional_chaining(count_optional_chaining: bool) -> Self {
@@ -52,6 +55,7 @@ impl ComplexityDemand {
             duplication: false,
             optional_chaining: count_optional_chaining,
             declarations: false,
+            structural_lines: false,
         }
     }
 }
@@ -60,6 +64,7 @@ impl ComplexityDemand {
 #[derive(Debug, Clone, Default)]
 #[doc(hidden)]
 pub struct CollectedComplexity {
+    pub structural_lines: Option<std::collections::BTreeSet<u32>>,
     pub standard: Option<Vec<FunctionComplexity>>,
     pub duplication: Option<Vec<no_mistakes_metrics::duplication::SourceToken>>,
     pub(crate) optional_chaining: Option<Vec<FunctionComplexity>>,
@@ -109,6 +114,9 @@ pub(crate) fn collect_for_plan(
         .declarations
         .then(|| collect_ts_declarations(program, source));
     CollectedComplexity {
+        structural_lines: demand
+            .structural_lines
+            .then(|| structural_lines::collect(program, source)),
         duplication,
         standard,
         optional_chaining,

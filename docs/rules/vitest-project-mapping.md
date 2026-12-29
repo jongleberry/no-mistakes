@@ -3,8 +3,24 @@
 Requires every selected Vitest test file to map to exactly one statically
 configured Vitest project.
 
+Vitest mapping, test plans and CI input selection share grouped include and
+exclude matching. For example, `src/**/(*.)+(spec|test).+(ts|js)` selects
+`src/lantern.test.ts` and skips `src/lantern.helper.ts`. Two projects with
+that include both own the test. An unreadable group makes selection incomplete.
+
+The directory containing the config is literal, so a config under
+`packages/(web)` owns files there. Within an authored include or exclude,
+a single `*` stops at the next slash. For example, `src/*.test.ts` leaves
+`src/a/b.test.ts` unmapped as an include and keeps it eligible as an exclude.
+`src/**/*.test.ts` reaches both levels.
+
 Counterexample: a test file matches no Vitest project include glob, or it
 matches multiple project include globs after excludes are applied.
+
+A file that imports `test`, `it` or `describe` from `bun:test` belongs to Bun,
+even under a local alias. Running it with Vitest can fail before collection.
+The rule skips these files unless they also import a Vitest test API.
+Type-only imports and `expect` alone do not establish Bun ownership.
 
 ## Why and when
 

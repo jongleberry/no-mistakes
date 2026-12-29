@@ -25,12 +25,12 @@ names the intrinsic element that receives the attribute.
 ## Counterexample
 
 ```tsx
-// button.tsx
+// src/button.tsx
 export function Button(props: Record<string, unknown>) {
   return <button {...props} />;
 }
 
-// save.tsx
+// src/save.tsx
 import { Button } from "./button";
 const props = { "data-testid": "save" };
 export const Save = () => <Button {...props} />;
@@ -38,7 +38,10 @@ export const Save = () => <Button {...props} />;
 
 ## Valid example
 
+With the same `src/button.tsx`, use the configured attribute in the caller.
+
 ```tsx
+// src/save.tsx
 import { Button } from "./button";
 const props = { "data-pw": "save" };
 export const Save = () => <Button {...props} />;

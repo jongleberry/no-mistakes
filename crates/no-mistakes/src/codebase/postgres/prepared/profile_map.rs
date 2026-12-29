@@ -7,7 +7,7 @@ use std::{
 };
 
 #[derive(Clone)]
-pub(crate) struct ProfileMap<T>(BTreeMap<EmbeddedSqlOptions, BTreeMap<PathBuf, T>>);
+pub struct ProfileMap<T>(BTreeMap<EmbeddedSqlOptions, BTreeMap<PathBuf, T>>);
 
 impl<T> Default for ProfileMap<T> {
     fn default() -> Self {
@@ -16,11 +16,15 @@ impl<T> Default for ProfileMap<T> {
 }
 
 impl<T> ProfileMap<T> {
-    pub(crate) fn get(&self, path: &Path, profile: &EmbeddedSqlOptions) -> Option<&T> {
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    pub fn get(&self, path: &Path, profile: &EmbeddedSqlOptions) -> Option<&T> {
         self.0.get(profile)?.get(path)
     }
 
-    pub(crate) fn insert(&mut self, path: &Path, profile: &EmbeddedSqlOptions, value: T) {
+    pub fn insert(&mut self, path: &Path, profile: &EmbeddedSqlOptions, value: T) {
         if !self.0.contains_key(profile) {
             self.0.insert(profile.clone(), BTreeMap::new());
         }

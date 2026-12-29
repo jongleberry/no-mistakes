@@ -1,3 +1,4 @@
+import type { TestPlanWarning } from "./test-plan-result-types";
 import type { GitDiffRevisions } from "./test-types";
 
 // Types for the `ci` and `impacted-checks` commands. Option interfaces use
@@ -148,7 +149,7 @@ export interface ImpactedChecksSkill {
 export interface ImpactedChecksReport {
   changed_files: string[];
   checks: CheckCommand[];
-  warnings: Array<{ type: string; message: string; file: string }>;
+  warnings: TestPlanWarning[];
   fallback_triggered: boolean;
   /** Present only when no changed files or impacted checks were found. */
   empty_result?: ImpactedChecksEmptyResult;

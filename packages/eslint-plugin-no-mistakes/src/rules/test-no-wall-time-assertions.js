@@ -2,15 +2,13 @@
 const { MOCK_APIS: TIMER_MODULES, TEST_MODULES: ASSERTION_MODULES } = require("./test-modules");
 
 const { posix, relative } = require("node:path");
-const { rule } = require("../helpers");
+const { isTestFile, rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
 const { isUnresolved, moduleLoad } = require("./module-load");
 const { reportUnanalyzable, UNANALYZABLE_SCHEMA } = require("./rule-unanalyzable");
 const { isExpectCallee, isNamespace, memberName, unwrap } = require("./test-message-expect");
 const { resolveVariable } = require("./test-no-shared-state-aliases");
 const { localOrigin, moduleMember } = require("./test-no-wall-time-assertions-bindings");
-
-const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
 
 const CLOCKS = new Set(["Date", "performance"]);
 const PERFORMANCE_MODULES = new Set(["node:perf_hooks", "perf_hooks"]);
@@ -147,7 +145,7 @@ module.exports = rule(
     },
   },
   (context) => {
-    if (!TEST_FILE.test(context.filename) || isAllowedPath(context)) return {};
+    if (!isTestFile(context.filename) || isAllowedPath(context)) return {};
     const suppressed = ruleSuppression(context, "test-no-wall-time-assertions");
     let usesFakeTimers = false;
     const assertions = [];

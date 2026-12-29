@@ -19,6 +19,8 @@ fn resolve_star_export(
         let mut namespaces = Vec::new();
         let mut external_namespaces = Vec::new();
         let mut external = Vec::new();
+        // A conflict between external exports has no project paths.
+        let mut ambiguous = None;
         let mut has_unknown_candidate = false;
         for specifier in &file.stars {
             // An unresolved or excluded star source can still export this
@@ -52,6 +54,9 @@ fn resolve_star_export(
                 &mut branch_visited,
             ) {
                 ExportedCallableResolution::Absent => {}
+                ExportedCallableResolution::Ambiguous(paths) => {
+                    ambiguous.get_or_insert_with(Vec::new).extend(paths);
+                }
                 ExportedCallableResolution::Callable(path, scope, callable_id) => {
                     candidates.push((path, scope, callable_id));
                 }
@@ -75,10 +80,22 @@ fn resolve_star_export(
         namespaces.dedup();
         external_namespaces.sort();
         external_namespaces.dedup();
-        if has_unknown_candidate
-            || candidates.len() + values.len() + external.len() + namespaces.len() + external_namespaces.len() > 1
-        {
+        let count = candidates.len() + values.len() + external.len() + namespaces.len() + external_namespaces.len();
+        if has_unknown_candidate {
             ExportedCallableResolution::Unknown
+        } else if count > 1 || ambiguous.is_some() {
+            // Namespace entries can re-export a member from another file. The
+            // selector stops at this conflict, so its origins are not known.
+            if !indexes.value_imports || !namespaces.is_empty() {
+                return ExportedCallableResolution::Unknown;
+            }
+            // Keep all possible project origins, including conflicts inside nested barrels.
+            let mut origins = ambiguous.unwrap_or_default();
+            origins.extend(candidates.into_iter().map(|(path, ..)| path));
+            origins.extend(values.into_iter().map(|(path, _)| path));
+            origins.sort();
+            origins.dedup();
+            ExportedCallableResolution::Ambiguous(origins)
         } else if let Some(module) = external_namespaces.pop() {
             ExportedCallableResolution::ExternalNamespace(module)
         } else if let Some((module, name)) = external.pop() {

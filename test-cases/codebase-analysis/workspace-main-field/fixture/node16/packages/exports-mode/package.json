@@ -1,0 +1,17 @@
+{
+  "name": "exports-mode",
+  "main": "index.js",
+  "module": "other.js",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./import-types.d.ts",
+        "default": "./esm.js"
+      },
+      "require": {
+        "types": "./require-types.d.ts",
+        "default": "./cjs.js"
+      }
+    }
+  }
+}

@@ -102,6 +102,17 @@ impl PlaywrightTestFacts {
         }
     }
 
+    fn remove_overridden_urls(&mut self, overrides: &[Vec<u32>]) {
+        for variant in self.variants.values_mut() {
+            std::sync::Arc::make_mut(variant).urls.retain(|url| {
+                !no_mistakes_playwright::url::relative_goto(&url.value)
+                    || !overrides
+                        .iter()
+                        .any(|scope| url.suite_path.starts_with(scope))
+            });
+        }
+    }
+
     pub(crate) fn select(&self, key: &PlaywrightOccurrenceKey) -> Option<TestFileOccurrences> {
         self.variants.get(key).map(|variant| TestFileOccurrences {
             common: Arc::clone(&self.common),

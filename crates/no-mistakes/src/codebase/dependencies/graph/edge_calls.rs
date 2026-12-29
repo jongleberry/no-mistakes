@@ -159,12 +159,11 @@ struct CallableResolutionIndexes {
     external_namespaces: bool,
 }
 
-/// An `export *` branch can prove that a name is exported without proving it
-/// is callable. Keep that distinct from an absent name so a callable branch
-/// cannot win over a non-callable collision in another barrel.
+/// A non-callable star export still conflicts with a callable of the same name.
 #[derive(Clone)]
 enum ExportedCallableResolution {
     Absent,
+    Ambiguous(Vec<PathBuf>),
     Callable(std::path::PathBuf, String, Option<CallableId>),
     ExternalModuleExport(String, String),
     Value(std::path::PathBuf, String),

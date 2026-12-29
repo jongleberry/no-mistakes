@@ -27,36 +27,31 @@ impl ImportResolver<'_> {
         kind: ImportKind,
         cache: Option<&ImportResolutionCache>,
     ) -> ImportClassification {
-        let local = facade::local_load(importing_file, kind);
-        let load = crate::workspace_resolution::WorkspaceLoadKind::from(kind);
+        let emitted = if kind == ImportKind::Static
+            && matches!(
+                self.module_resolution,
+                crate::workspace_resolution::TypeScriptResolutionMode::Node16
+                    | crate::workspace_resolution::TypeScriptResolutionMode::NodeNext
+            )
+        {
+            crate::ts_resolver::node_static_import_kind(workspace, importing_file)
+        } else {
+            kind
+        };
+        let load = crate::workspace_resolution::WorkspaceLoadKind::from(emitted);
         let classify = || {
-            let mut resolver_target = self.resolve(specifier, importing_file);
-            let workspace_target = workspace.classify_workspace_load(
-                specifier,
-                importing_file,
-                visible_files,
-                load,
-                self.custom_conditions(),
-                || resolver_target.is_some(),
-            );
-            if local == ImportKind::Type && resolver_target.is_none() && workspace_target.is_none() {
-                resolver_target = self.type_declaration(specifier, importing_file);
-            }
-            let workspace_recognized = workspace_target.is_some()
-                || workspace.recognizes_specifier_from(specifier, importing_file);
-            ImportClassification {
-                possible_target: None,
-                resolver_target,
-                workspace_target,
-                workspace_recognized,
-            }
-            .with_local_target(self, local)
+            self.classify_uncached(
+                specifier, importing_file, workspace, visible_files, load, kind,
+            )
         };
 
         let Some(cache) = cache else {
             return classify();
         };
-        let key = self.classification_key(specifier, importing_file, workspace, load);
+        // A static declaration import can share the package operation
+        // with require while reading a different local file.
+        let local = facade::local_load(importing_file, kind);
+        let key = self.classification_key(specifier, importing_file, workspace, load, local == ImportKind::Type);
         self.increment("resolver.classification_requests", 1);
         cache
             .requests
@@ -117,6 +112,7 @@ impl ImportResolver<'_> {
         importing_file: &Path,
         workspace: &crate::workspace_resolution::IndexedWorkspaceMap,
         load: crate::workspace_resolution::WorkspaceLoadKind,
+        local_types: bool,
     ) -> ClassificationKey {
         let ResolveKey {
             importing_file,
@@ -136,6 +132,7 @@ impl ImportResolver<'_> {
             specifier,
             policy,
             load,
+            local_types,
             conditions: self.custom_conditions.clone(),
             workspace: workspace.projection_key(),
         }
@@ -192,3 +189,5 @@ impl ImportResolver<'_> {
         }
     }
 }
+
+include!("resolver_classify_one.rs");

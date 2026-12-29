@@ -115,7 +115,7 @@ fn mapped_paths(paths: &serde_json::Value, key: &str) -> Option<Vec<(String, boo
             .map(|path| {
                 (
                     path.replacen('*', &matched, 1),
-                    explicit_replacement(Path::new(path)),
+                    has_typescript_extension(Path::new(path)),
                 )
             })
             .collect(),
@@ -124,7 +124,7 @@ fn mapped_paths(paths: &serde_json::Value, key: &str) -> Option<Vec<(String, boo
 
 impl IndexedWorkspaceMap {
     pub fn has_type_versions(&self) -> bool {
-        !self.type_versions.packages.is_empty()
+        !self.type_versions.packages.is_empty() || !self.type_versions.conditions.is_empty()
     }
 
     pub fn with_type_versions(mut self, versions: TypeVersions) -> Self {
@@ -138,6 +138,7 @@ impl IndexedWorkspaceMap {
         importer: &Path,
         visible: &dyn VisiblePathLookup,
         load: WorkspaceLoadKind,
+        mode: TypeScriptResolutionMode,
         conditions: &[String],
     ) -> Option<VersionTargets> {
         let redirect;
@@ -155,7 +156,7 @@ impl IndexedWorkspaceMap {
         let package = self.package_by_name(&name)?;
         let paths = self
             .type_versions
-            .targets(package, importer, subpath.as_deref(), |base| {
+            .targets(package, importer, subpath.as_deref(), mode != TypeScriptResolutionMode::Node10, |base| {
                 resolve_workspace_path(base, Some(visible))
             })?;
         Some(paths)

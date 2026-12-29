@@ -11,6 +11,7 @@ use super::topology_identifiers;
 use secrets_outputs::{diagnose_outputs, diagnose_secrets};
 use std::collections::HashMap;
 
+mod literals;
 mod secrets_outputs;
 
 pub fn diagnose_workflow_call_contracts(
@@ -20,6 +21,18 @@ pub fn diagnose_workflow_call_contracts(
     output_references: &[ParsedWorkflowOutputReference],
     diagnostics: &mut Vec<model::WorkflowTopologyDiagnostic>,
 ) {
+    diagnose_with_documents(&[], workflows, jobs, edges, output_references, diagnostics);
+}
+
+pub(super) fn diagnose_with_documents(
+    documents: &[crate::ci_workflows::ParsedWorkflowDocument],
+    workflows: &[model::WorkflowNode],
+    jobs: &[model::WorkflowJobNode],
+    edges: &[model::WorkflowTopologyEdge],
+    output_references: &[ParsedWorkflowOutputReference],
+    diagnostics: &mut Vec<model::WorkflowTopologyDiagnostic>,
+) {
+    let literals = literals::Literals::new(documents);
     let workflows_by_path: HashMap<String, &model::WorkflowNode> = workflows
         .iter()
         .map(|workflow| (workflow.path.clone(), workflow))
@@ -38,7 +51,7 @@ pub fn diagnose_workflow_call_contracts(
         else {
             continue;
         };
-        diagnose_inputs(edge, callee, diagnostics);
+        diagnose_inputs(edge, callee, &literals, diagnostics);
         diagnose_secrets(edge, callee, diagnostics);
     }
     diagnose_outputs(
@@ -65,6 +78,7 @@ fn resolved_callable_callee<'a>(
 fn diagnose_inputs(
     edge: &model::WorkflowCallEdge,
     callee: &model::WorkflowNode,
+    literals: &literals::Literals<'_>,
     diagnostics: &mut Vec<model::WorkflowTopologyDiagnostic>,
 ) {
     let Some(contract) = &callee.workflow_call else {
@@ -100,21 +114,14 @@ fn diagnose_inputs(
                 }
             }
             Resolution::Resolved { key, value } => {
-                if !matches_declared_type(value, declaration) {
+                if let Some(message) =
+                    literals.mismatch(edge, callee, key, value, declaration.input_type)
+                {
                     diagnostics.push(call_diagnostic(
                         edge,
                         &callee.path,
                         model::DiagnosticCode::WorkflowCallInputTypeMismatch,
-                        format!(
-                            "{} provides input {key} as {}, but {} declares {}",
-                            edge.from,
-                            json_scalar_type_name(value),
-                            callee.path,
-                            declaration
-                                .input_type
-                                .map(model::WorkflowCallInputType::as_str)
-                                .unwrap_or("undefined"),
-                        ),
+                        message,
                     ));
                 }
             }
@@ -150,41 +157,4 @@ fn call_diagnostic(
     .with_job(&edge.from)
     .with_call_job(&edge.from)
     .with_callee(callee_workflow_path)
-}
-
-/// An opaque (`${{ ... }}`-containing) literal binding is never checked; an
-/// absent declared type accepts anything.
-fn matches_declared_type(
-    value: &model::JsonScalar,
-    declaration: &model::WorkflowCallInput,
-) -> bool {
-    let Some(declared_type) = declaration.input_type else {
-        return true;
-    };
-    if let model::JsonScalar::Text(text) = value {
-        if text.contains("${{") {
-            return true;
-        }
-    }
-    matches!(
-        (value, declared_type),
-        (
-            model::JsonScalar::Bool(_),
-            model::WorkflowCallInputType::Boolean
-        ) | (
-            model::JsonScalar::Number(_),
-            model::WorkflowCallInputType::Number
-        ) | (
-            model::JsonScalar::Text(_),
-            model::WorkflowCallInputType::String
-        )
-    )
-}
-
-fn json_scalar_type_name(value: &model::JsonScalar) -> &'static str {
-    match value {
-        model::JsonScalar::Bool(_) => "boolean",
-        model::JsonScalar::Number(_) => "number",
-        model::JsonScalar::Text(_) => "string",
-    }
 }

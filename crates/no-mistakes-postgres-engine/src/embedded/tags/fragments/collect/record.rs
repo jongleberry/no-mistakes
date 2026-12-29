@@ -1,6 +1,6 @@
 use super::super::yields_fragment;
 use super::{unwrap_ts_wrappers, Collector, Expression, Key};
-impl Collector<'_> {
+impl Collector<'_, '_> {
     pub(super) fn record(&mut self, key: Key, init: &Expression<'_>) {
         if let Expression::ObjectExpression(object) = unwrap_ts_wrappers(init) {
             return self.record_properties(&key, object, false);

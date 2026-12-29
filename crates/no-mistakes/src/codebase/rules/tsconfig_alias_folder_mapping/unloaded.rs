@@ -22,8 +22,8 @@ pub(super) fn findings(file: &str, unloaded: &[UnloadedBase]) -> Vec<RuleFinding
                 UnloadedBaseReason::PackageNotInstalled => package_message(
                     file,
                     &base.specifier,
-                    "is not installed",
-                    "install the dependencies before the check",
+                    "was not found in node_modules",
+                    "make the package available in node_modules",
                 ),
                 UnloadedBaseReason::ConfigDirExtends => format!(
                     "{file}: extends base `{}`, which was skipped because TypeScript does not \

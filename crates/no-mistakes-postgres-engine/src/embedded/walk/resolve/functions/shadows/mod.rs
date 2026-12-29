@@ -44,6 +44,7 @@ impl TagShadows {
         trusted_sql_tags: &[TrustedSqlTag],
         raw_sql_tags: &[TrustedSqlTag],
         sql_statement_types: &HashSet<String>,
+        member_write_and_read: bool,
     ) -> Self {
         let mut shadows = Self::default();
         let top_level_functions = top_level_function_names(program);
@@ -56,9 +57,12 @@ impl TagShadows {
             );
         }
         shadows.configure_raw(program, raw_sql_tags);
+        // A helper imported by the caller can splice a property even when
+        // the caller has no tag. Reuse the assignment walk to bound this pass.
+        let candidate = member_write_and_read && !shadows.bindings.is_empty();
         shadows
             .imported
-            .collect_fragments(program, sql_statement_types);
+            .collect_fragments(program, sql_statement_types, candidate);
         shadows
     }
 

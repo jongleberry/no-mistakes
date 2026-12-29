@@ -167,3 +167,18 @@ fn signature_impact_distinguishes_member_names_from_function_calls() {
         ]
     );
 }
+
+#[test]
+fn signature_impact_uses_the_callers_nested_paths() {
+    let mut args = impact_file_args("shared/math.ts", "double", Format::Json);
+    args.root = Some(crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/codebase-analysis/signature-nested-paths/fixture"),
+    ));
+    let report: serde_json::Value = serde_json::from_str(&run_capture(args)).unwrap();
+    assert!(report["productionCallers"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|caller| caller["file"] == "app/src/total.ts" && caller["symbol"] == "total"));
+}

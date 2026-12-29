@@ -15,9 +15,9 @@ expression: "serde_json::to_string_pretty(&plan).unwrap()"
       "confidence": "high",
       "reasons": [
         {
-          "changed_file": "a",
+          "changed_file": "shared/tests/disabled.rs",
           "path": [
-            "a",
+            "shared/tests/disabled.rs",
             "shared/tests/health.rs"
           ],
           "via": [

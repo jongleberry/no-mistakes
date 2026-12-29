@@ -5,7 +5,8 @@ impl PreparedScope {
         options: &AnalyzeProjectOptions,
         direction: Direction,
     ) -> Result<Box<RawValue>> {
-        let args = super::traverse_args(request, options)?;
+        let mut args = super::traverse_args(request, options)?;
+        args.canonicalize_dependents(direction);
         no_mistakes::codebase::dependencies::validate_candidate_bounds(&args, direction)?;
         let cwd = std::env::current_dir().context("reading current directory")?;
         let result = no_mistakes::codebase::dependencies::collect_and_filter_entries_prepared(
@@ -46,7 +47,8 @@ impl PreparedScope {
     ) -> Result<Box<RawValue>> {
         let raw = super::symbols_options(request, options)?;
         let parsed: crate::options::SymbolOptions = serde_json::from_str(&raw)?;
-        let args = crate::codebase::build_symbols_args(parsed)?;
+        let mut args = crate::codebase::build_symbols_args(parsed)?;
+        no_mistakes::codebase::symbols::canonicalize_list_roots(&mut args);
         if no_mistakes::codebase::queries::lang_refs::requests_language_file(&args.files) {
             return self.lang_symbols_report(&args);
         }
@@ -64,10 +66,7 @@ impl PreparedScope {
             &self.symbol_facts,
             &session,
         );
-        let (entries, roots) = collected?;
-        let mut output = Vec::new();
-        no_mistakes::codebase::symbols::output::write_json(&roots, &entries, &mut output)?;
-        json_raw_text(String::from_utf8(output)?)
+        json_raw_text(collected?.json()?)
     }
 
     pub(super) fn flow_report(

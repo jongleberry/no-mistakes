@@ -60,8 +60,8 @@ pub(super) fn collect<'a>(
     let visit_targets = support
         .map(|_| no_mistakes_playwright::playwright_urls::visits::targets(program))
         .unwrap_or_default();
-    let options = playwright.is_some_and(|plan| plan.paths().next().is_some())
-        && super::super::playwright_facts::has_options(program);
+    let has_specs = playwright.is_some_and(|plan| plan.paths().next().is_some());
+    let options = has_specs && super::super::playwright_facts::has_options(program);
     let semantic = (collect_vitest
         || !visit_targets.is_empty()
         || options
@@ -89,8 +89,10 @@ pub(super) fn collect<'a>(
     let mut ts_plan = plan.ts;
     // Barrel files can carry navigation bindings without a local target.
     ts_plan.symbols |= support.is_some();
+    // A read-only module can still load a writer through a side-effect import.
+    // Preserve the whole path from each spec independently of semantic demand.
     ts_plan.imports |=
-        options || support.is_some() || fixture_support || project_list_exports || plan.flow_test;
+        has_specs || support.is_some() || fixture_support || project_list_exports || plan.flow_test;
     let ts = facts::collect_file_facts_from_program_with_semantic(
         path,
         ts_plan,

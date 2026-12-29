@@ -11,7 +11,6 @@ mod sql_entrypoint_parity_tests;
 
 mod scope;
 pub(crate) use scope::*;
-#[doc(hidden)]
 pub use scope::{
     coverage_scope, rule_scope_files_with_roots, select_with_scope, selected_rule_files,
     selected_rule_files_matching_with_sources, selected_rule_files_with_sources,
@@ -31,7 +30,6 @@ pub(crate) fn discovered_rule_files(
     super::path_filter::filter_rule_files(root, config, rule, &files)
 }
 
-#[doc(hidden)]
 pub fn run_parallel_rule_applications(
     config: &NoMistakesConfig,
     rule_id: &str,
@@ -181,20 +179,20 @@ pub(crate) fn check_sourced_diagnostics_standalone(
     })
 }
 
-pub(crate) struct RuleGlobFilter {
+pub struct RuleGlobFilter {
     include: super::path_filter::GlobMatcher,
     exclude: super::path_filter::GlobMatcher,
 }
 
 impl RuleGlobFilter {
-    pub(crate) fn new(rule_id: &str, include: &[String], exclude: &[String]) -> Result<Self> {
+    pub fn new(rule_id: &str, include: &[String], exclude: &[String]) -> Result<Self> {
         Ok(Self {
             include: super::path_filter::GlobMatcher::new(include, &format!("{rule_id} include"))?,
             exclude: super::path_filter::GlobMatcher::new(exclude, &format!("{rule_id} exclude"))?,
         })
     }
 
-    pub(crate) fn includes(&self, rel: &str) -> bool {
+    pub fn includes(&self, rel: &str) -> bool {
         (self.include.is_empty() || self.include.is_match(rel))
             && (self.exclude.is_empty() || !self.exclude.is_match(rel))
     }

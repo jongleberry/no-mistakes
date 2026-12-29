@@ -52,7 +52,8 @@ pub struct CheckFactMap {
     pub sql_application: Option<crate::codebase::postgres_analysis::verdict::SqlRuleApplication>,
     pub sql_verdicts:
         Option<Arc<Mutex<Vec<crate::codebase::postgres_analysis::verdict::SqlObligationVerdict>>>>,
-    pub(crate) baseline_sql_gaps: Option<crate::codebase::postgres_analysis::SqlGapSink>,
+    #[doc(hidden)]
+    pub baseline_sql_gaps: Option<crate::codebase::postgres_analysis::SqlGapSink>,
     pub test_body_selection:
         Option<Arc<crate::codebase::rules::test_no_duplicate_bodies::TestBodySelection>>,
     pub duplicate_body_identities:
@@ -67,6 +68,8 @@ pub struct CheckFactMap {
         crate::codebase::playwright_facts::integration::PreparedLinks,
     pub(crate) playwright_resolution: Option<Arc<super::PlaywrightModuleResolution>>,
     pub files: Vec<PathBuf>,
+    pub(crate) export_projection:
+        Option<Arc<crate::codebase::dependencies::graph::ExportProjection>>,
     pub graph_files: Vec<PathBuf>,
     pub graph_files_complete: bool,
     pub queue_paths: Option<super::family_scope::FamilyPathScope>,
@@ -176,7 +179,7 @@ pub struct CheckFileFacts {
     pub react_usages: Option<UsageFileFacts>,
     pub(crate) integration: Option<IntegrationFileAnalysis>,
     pub(crate) integration_runner_config: Option<RunnerConfigFileFacts>,
-    pub dynamic_imports: Option<TestFacts>,
+    pub dynamic_imports: Option<Box<TestFacts>>,
     pub(crate) nextjs_caching: Option<Vec<NextjsCachingFinding>>,
     pub(crate) nextjs_caching_low: Option<Vec<NextjsCachingFinding>>,
     pub(crate) storybook: Option<StorybookFileFacts>,

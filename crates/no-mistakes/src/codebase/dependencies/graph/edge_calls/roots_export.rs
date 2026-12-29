@@ -21,7 +21,7 @@ impl DepGraph {
             | ExportedCallableResolution::Value(_, _)
             | ExportedCallableResolution::Namespace(_)
             | ExportedCallableResolution::ExternalNamespace(_)
-            | ExportedCallableResolution::Unknown => Some(Vec::new()),
+            | ExportedCallableResolution::Ambiguous(_) | ExportedCallableResolution::Unknown => Some(Vec::new()),
         }
     }
 

@@ -3,13 +3,17 @@ use super::CheckFactMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-#[cfg(not(test))]
+#[cfg(not(any(test, feature = "test-support")))]
 macro_rules! record_view_composition {
     () => {};
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 #[macro_use]
+#[path = "map/composition_metrics.rs"]
+mod composition_metrics;
+
+#[cfg(test)]
 #[path = "map/composition_metrics_tests.rs"]
 mod composition_metrics_tests;
 
@@ -136,6 +140,7 @@ impl CheckFactMap {
             integration_route_links: self.integration_route_links.clone(),
             playwright_resolution: self.playwright_resolution.clone(),
             graph_files,
+            export_projection: None,
             graph_files_complete: self.graph_files_complete,
             queue_paths,
             ts,

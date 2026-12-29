@@ -5,7 +5,7 @@ reveals discrepancies in test selection.
 
 A saved full-suite recommendation omits the test details needed to compare
 individual selections with observed executions. The command rejects it with the
-original reason and asks for a plan generated with `--full-suite-threshold off`.
+original reason and asks for a plan generated with `--full-suite-threshold off --report-size-limit off`.
 
 The plan and observations must identify the same checkout, source snapshot
 and full-suite scope. The audit compares the identities supplied by the

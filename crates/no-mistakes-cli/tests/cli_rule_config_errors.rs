@@ -33,28 +33,100 @@ fn assert_rejected(config: &str, extra: &[&str], line: usize, detail: &str) {
 }
 
 #[test]
-fn missing_kind_names_the_supplied_keys_at_the_failing_mapping() {
-    for (config, line, rule, path, sibling) in [
-        ("scope-kind.yml", 5, "crap", "scope", "paths"),
-        (
-            "select-kind.yml",
-            7,
-            "postgres-catalog-counts",
-            "shapes[0].select",
-            "shape",
-        ),
-        (
-            "proof-kind.yml",
-            8,
-            "postgres-bounded-statements",
-            "columnBounds.tasks.owner_id.proof",
-            "name",
-        ),
-    ] {
+fn nested_kind_typo_names_the_unknown_key() {
+    fn check_variants(rule: &str, line: usize, path: &str, files: &[&str]) {
         let detail = format!(
-            "invalid options for rule `{rule}` at options.{path}: missing field `kind`. Supplied keys: [\"knid\", \"{sibling}\"]"
+            "invalid options for rule `{rule}` at options.{path}.knid: unknown field `knid`, missing field `kind`"
         );
-        assert_rejected(config, &[], line, &detail);
+        for file in files {
+            assert_rejected(&format!("{file}.yml"), &[], line, &detail);
+        }
+    }
+    check_variants(
+        "crap",
+        5,
+        "scope",
+        &[
+            "scope-kind",
+            "unit-kind/scope-project",
+            "unit-kind/scope-diff",
+        ],
+    );
+    check_variants(
+        "postgres-catalog-counts",
+        7,
+        "shapes[0].select",
+        &[
+            "select-kind",
+            "unit-kind/select-tables",
+            "unit-kind/select-triggers",
+            "unit-kind/select-trigger-cross-table-write",
+            "unit-kind/select-trigger-row-lock",
+            "unit-kind/select-sql-unanalyzable",
+            "unit-kind/select-indexes",
+            "unit-kind/select-table-columns",
+            "unit-kind/select-table-name",
+            "unit-kind/select-column-name",
+            "unit-kind/select-table-index-count",
+        ],
+    );
+    check_variants(
+        "postgres-bounded-statements",
+        8,
+        "columnBounds.tasks.owner_id.proof",
+        &[
+            "proof-kind",
+            "unit-kind/proof-check",
+            "unit-kind/proof-unique-index",
+        ],
+    );
+}
+
+#[test]
+fn nested_kind_rejects_extra_fields_on_unit_variants() {
+    assert_rejected(
+        "unit-kind/scope-extra.yml",
+        &[],
+        5,
+        "options.scope: unknown field `paths`",
+    );
+    assert_rejected(
+        "unit-kind/select-extra.yml",
+        &[],
+        7,
+        "options.shapes[0].select: unknown field `pattern`",
+    );
+}
+
+#[test]
+fn nested_kind_omission_keeps_the_original_message() {
+    assert_rejected(
+        "scope-base-kind.yml",
+        &[],
+        5,
+        r#"invalid options for rule `crap` at options.scope: missing field `kind`. Supplied keys: ["base"]"#,
+    );
+    assert_rejected(
+        "scope-missing-kind.yml",
+        &[],
+        5,
+        r#"invalid options for rule `crap` at options.scope: missing field `kind`. Supplied keys: ["paths"]"#,
+    );
+}
+
+#[test]
+fn nested_kind_valid_options_load() {
+    let root = rules_path("options-audit", "fixture", "issue-8750");
+    for file in [
+        "scope-valid-kind.yml",
+        "select-valid-kind.yml",
+        "proof-valid-kind.yml",
+        "unit-kind/scope-valid.yml",
+        "unit-kind/select-valid.yml",
+    ] {
+        let config =
+            no_mistakes::config::v2::load_v2_config(&root, Some(&root.join(file))).unwrap();
+        assert_eq!(config.rules.len(), 1);
     }
 }
 

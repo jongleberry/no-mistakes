@@ -36,6 +36,7 @@ pub struct FileInventory {
     path_slots: Box<[FileId]>,
     classifications: Arc<Vec<FileClassification>>,
     metadata_stats: usize,
+    pub(super) omitted: Vec<PathBuf>,
     checkout_candidates: std::sync::OnceLock<std::collections::HashSet<PathBuf>>,
 }
 
@@ -70,6 +71,7 @@ impl FileInventory {
             paths: Arc::new(paths),
             classifications: Arc::new(classifications),
             metadata_stats,
+            omitted: Vec::new(),
             checkout_candidates: Default::default(),
         }
     }
@@ -87,6 +89,16 @@ impl FileInventory {
     #[doc(hidden)]
     pub fn paths(&self) -> Arc<Vec<PathBuf>> {
         Arc::clone(&self.paths)
+    }
+
+    /// Yield only lexical links, including directory links and broken links.
+    #[doc(hidden)]
+    pub fn symlink_paths(&self) -> impl Iterator<Item = &Path> {
+        self.paths
+            .iter()
+            .zip(self.classifications.iter())
+            .filter(|(_, kind)| kind.is_lexical_symlink())
+            .map(|(path, _)| path.as_path())
     }
 
     pub(super) fn lists_checkout(&self, path: &Path) -> bool {

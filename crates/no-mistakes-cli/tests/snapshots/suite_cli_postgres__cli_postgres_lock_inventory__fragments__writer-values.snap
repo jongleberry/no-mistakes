@@ -1,0 +1,63 @@
+---
+source: crates/no-mistakes-cli/tests/cli_postgres_lock_inventory_fragments.rs
+expression: "serde_json::to_string_pretty(&inventory).unwrap()"
+---
+{
+  "sites": [
+    {
+      "key": "b21a710f91c0efe0fbb0c5eadd2dc785#1",
+      "file": "src/use.mts",
+      "line": 18,
+      "category": "for-update"
+    }
+  ],
+  "counts": {
+    "for-update": 1
+  },
+  "unanalyzed": [
+    {
+      "file": "src/fragments.mts",
+      "line": 7,
+      "reason": "executor SQL could not be resolved",
+      "key": "38d5f847c337a1d3cb8cab3d1f571810#1"
+    },
+    {
+      "file": "src/fragments.mts",
+      "line": 13,
+      "reason": "executor SQL could not be resolved",
+      "key": "c8ead171d7bc59340019d10d317b6c43#1"
+    },
+    {
+      "file": "src/fragments.mts",
+      "line": 19,
+      "reason": "executor SQL could not be resolved",
+      "key": "ce4aad3f5bcc1e6a6f49a32f61abd378#1"
+    },
+    {
+      "file": "src/fragments.mts",
+      "line": 28,
+      "reason": "executor SQL could not be resolved",
+      "key": "c8ead171d7bc59340019d10d317b6c43#2"
+    }
+  ],
+  "unanalyzedByReason": {
+    "executor SQL could not be resolved": 4
+  },
+  "unanalyzedByDirectory": {
+    "src": 4
+  },
+  "baselineFile": ".no-mistakes/postgres-locks.json",
+  "baselineUnanalyzed": false,
+  "added": [
+    {
+      "key": "b21a710f91c0efe0fbb0c5eadd2dc785#1",
+      "file": "src/use.mts",
+      "line": 18,
+      "category": "for-update"
+    }
+  ],
+  "removed": [],
+  "unanalyzedAdded": [],
+  "unanalyzedRemoved": [],
+  "baselineUpdated": false
+}

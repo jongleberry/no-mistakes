@@ -113,8 +113,14 @@ pub(super) struct ExportOrigin {
 impl ExportOrigin {
     /// A file publishes a name once, also when a type and a value or several overloads
     /// share it.
-    fn identity(&self) -> (&str, &str) {
-        (&self.file, &self.name)
+    /// TypeScript resolves a JavaScript module to its sibling declaration
+    /// file. Keep the full path on findings and compare only the module here.
+    fn identity(&self) -> (&str, bool, &str) {
+        let module = self
+            .file
+            .strip_suffix(".d.ts")
+            .or_else(|| self.file.strip_suffix(".js"));
+        (module.unwrap_or(&self.file), module.is_some(), &self.name)
     }
 }
 

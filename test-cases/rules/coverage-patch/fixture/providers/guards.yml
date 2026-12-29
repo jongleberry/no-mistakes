@@ -1,0 +1,9 @@
+rules:
+  - rule: coverage-patch
+    scope: repository
+    include: ['guards/**/*.ts']
+    options:
+      base: HEAD
+      min: 100
+      lcovFiles: [guards/bun.lcov]
+      lcovProviders: { "guards/*.lcov": bun }

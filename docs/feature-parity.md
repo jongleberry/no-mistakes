@@ -2,6 +2,13 @@
 
 # Feature Parity
 
+CLI and Node test plans recognize nested Vitest projects, inherited setup
+files and aliases, and configured Next.js proxy suffixes. Both check
+Playwright conditional retry counts against the same cap.
+
+The CLI and Node API use the consuming TypeScript version for workspace
+`types@` conditions in package exports and internal imports.
+
 Rust signature impact and call sites expose the same declaration candidates,
 uncertain references and qualified member selection in the CLI and Node API.
 
@@ -347,7 +354,8 @@ finds identical test bodies and same-suite statement prefixes in selected
 JavaScript, TypeScript, Rust, C#, Swift, Go, Python, PHP, Ruby, Java, and Kotlin test files. It recognizes direct
 registrations from Vitest, Jest, Playwright, Node’s test runner, Rust `#[test]`,
 xUnit/NUnit/MSTest, Swift Testing/XCTest, Go `testing.T`, pytest, unittest, PHPUnit,
-RSpec, and JUnit.
+RSpec, and JUnit. Both Python test checks trace Django and Django REST Framework
+bases through selected modules and recognize configured external test classes.
 
 Portable native test lint checks also run through CLI `check`, async Node
 `check()`, and `analyzeProject()`:
@@ -1479,21 +1487,28 @@ globs.
 
 Kotlin support is a language frontend for configured `tests.kotlin.packages`.
 Empty lists disable the extractor; Gradle does not determine package ownership and the list
-is not folded into `tests.java`. Exact `import com.example.User` statements
-emit `kotlin-import`. A star import creates no import edge and does not resolve
-type references. A call to a top-level function resolved through a star
-import creates a `kotlin-ref` edge. Optional `as` aliases still
-record the original fully-qualified class name. Without an import, `tests plan kotlin` follows
+is not folded into `tests.java`. Exact type imports such as `import com.example.User`
+emit `kotlin-import`. Optional `as` aliases still record the original
+fully-qualified class name. A star import creates no import edge and does
+not resolve type references. For calls to top-level functions resolved
+through exact or star imports, `tests plan kotlin` adds `kotlin-ref` edges.
+Without an import, `tests plan kotlin` follows
 parsed references to types and calls to top-level functions in the same
 package through `kotlin-ref` edges. Those edges alone do not cancel the
-scoped fallback.
+scoped fallback. Ordinary `dependencies` and `dependents` queries omit
+these unimported references, and also omit dependencies through imported
+top-level functions, by exact or star import. For example, in the
+[local Kotlin package](../fixtures/feature-parity/kotlin-local/src/main/kotlin/demo/Account.kt),
+`Account.kt` uses both `User` and `label()` from `User.kt` without an import.
+The planner can select `AccountTest.kt` for a change to `User.kt` even though
+the ordinary graph shows no dependency from `Account.kt` to `User.kt`.
 
 Spring HTTP v1 reuses the Java mapping literals on `.kt` files, matching
 `fun listUsers()` handlers after `@GetMapping("/users")`.
 
 | Feature          | TS/JS reference     | Kotlin equivalent                                                                                  |
 | ---------------- | ------------------- | -------------------------------------------------------------------------------------------------- |
-| Module graph     | `import`            | exact imports, same-package type references and top-level function calls                           |
+| Module graph     | `import`            | exact type imports and references through them                                                    |
 | Package identity | workspace packages  | configured `tests.kotlin.packages`                                                                 |
 | Tests            | `tests plan vitest` | `tests plan kotlin` over `*Test.kt` / `*Tests.kt` / `*IT.kt`; `gradle [-p <package>] TASK --tests` |
 | HTTP routes      | `server routes`     | Spring `@RequestMapping` + `@GetMapping` literals on `.kt`                                         |

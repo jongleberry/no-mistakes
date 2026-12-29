@@ -7,18 +7,19 @@
         let graph_files = edge_inputs.graph_files;
         let config_options = edge_inputs.config_options;
         let resolver = graph_import_resolver(&edge_inputs, &session);
-        let mut fact_plan = effective_ts_fact_plan(plan, config_options);
+        let mut fact_plan = effective_ts_fact_plan(supplied_fact_policy.fact_demand(plan), config_options);
         let config_paths = standalone_mapping_paths(plan, graph_files, facts);
         let config_only = fact_plan.is_empty();
         fact_plan.next_mappings |= !config_paths.is_empty();
-        let mut fact_context = ts_fact_context_from_options(root, plan, config_options);
-        fact_context.set_visible_file_set(graph_files.visible_path_set());
+        let fact_context = || {
+            let mut context = ts_fact_context_from_options(root, plan, config_options);
+            context.set_visible_file_set(graph_files.visible_path_set());
+            context
+        };
         let owned_facts = if !fact_plan.is_empty() && facts.is_none() {
-            Some(collect_ts_facts_with_session_and_context(
-                &session,
+            Some(collect_ts_facts_with_session_and_context(&session,
                 if config_only { &config_paths } else { graph_files.indexable() },
-                fact_plan,
-                &fact_context,
+                fact_plan, &fact_context(),
             ))
         } else {
             None
@@ -29,32 +30,30 @@
                 let covers_plan = primary.covers_ts_fact_plan(fact_plan);
                 let universe_mismatch = primary
                     .graph_files()
-                    .is_some_and(|files| !same_graph_universe(files, graph_files));
+                    .is_some_and(|files| !graph_files.matches_visible(files));
                 let missing = if fact_plan.is_empty() {
                     Vec::new()
                 } else {
-                    graph_files
-                        .indexable()
-                        .iter()
+                    graph_files.indexable().par_iter()
                         .filter(|path| primary.get_ts_facts(path).is_none())
                         .cloned()
                         .collect::<Vec<_>>()
                 };
                 match supplied_fact_policy {
-                    SuppliedFactPolicy::RequireComplete if !covers_plan => {
+                    SuppliedFactPolicy::RequireComplete | SuppliedFactPolicy::ScopedExports if !covers_plan => {
                         anyhow::bail!(
                             "prepared graph facts do not cover the required TS fact plan"
                         );
                     }
-                    SuppliedFactPolicy::RequireComplete if !missing.is_empty() => {
+                    SuppliedFactPolicy::RequireComplete | SuppliedFactPolicy::ScopedExports if !missing.is_empty() => {
                         return Err(missing_prepared_graph_facts(&missing));
                     }
-                    SuppliedFactPolicy::RequireComplete if universe_mismatch => {
+                    SuppliedFactPolicy::RequireComplete | SuppliedFactPolicy::ScopedExports if universe_mismatch => {
                         anyhow::bail!(
                             "prepared graph fact universe does not match the requested graph files"
                         );
                     }
-                    SuppliedFactPolicy::RequireComplete => None,
+                    SuppliedFactPolicy::RequireComplete | SuppliedFactPolicy::ScopedExports => None,
                     SuppliedFactPolicy::FillSparse => {
                         let fallback_paths = if !covers_plan || universe_mismatch {
                             graph_files.indexable().to_vec()
@@ -66,7 +65,7 @@
                                 &session,
                                 &fallback_paths,
                                 fact_plan,
-                                &fact_context,
+                                &fact_context(),
                             )
                         })
                     }

@@ -11,8 +11,9 @@ fn php_requires_strip_to_file_stems() {
 
 #[test]
 fn laravel_dispatches_resolve_aliases_and_namespaces() {
-    let source =
-        include_str!("../../../../../fixtures/lang-frontends/laravel-job-identity/src/aliases.php");
+    let source = include_str!(
+        "../../../../../fixtures/server-queues-lang/laravel-job-identity/src/aliases.php"
+    );
     assert_eq!(
         extract_laravel_dispatches(source),
         [
@@ -57,7 +58,7 @@ fn messenger_extractors_cover_dispatch_handler_and_invoke_shapes() {
 #[test]
 fn laravel_dispatch_in_the_job_namespace_has_one_producer() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/lang-frontends/laravel-job-identity");
+        .join("../../fixtures/server-queues-lang/laravel-job-identity");
     let report = crate::queue::analyze_project(&root, None, &[]).unwrap();
     assert_eq!(report.producers.len(), 1);
     assert_eq!(

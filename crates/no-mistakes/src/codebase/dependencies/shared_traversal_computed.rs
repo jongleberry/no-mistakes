@@ -55,18 +55,10 @@ fn import_source_diagnostics(
             .filter(|_| scripts)
             .and_then(no_mistakes_ts_facts::syntax_error::unlocated)
         {
-            use crate::codebase::ts_resolver::{TsConfigDiagnostic, TsConfigDiagnosticKind};
-            gaps.push(TsConfigDiagnostic {
-                kind: TsConfigDiagnosticKind::SourceParseError,
-                file: Some(file.to_owned()),
-                detail: format!("{detail}. Dependencies may be missing"),
-                config: None,
-                line: None,
-                candidates: Vec::new(),
-            });
+            let kind = crate::codebase::ts_resolver::TsConfigDiagnosticKind::SourceParseError;
+            gaps.push(source_gap_diagnostic(kind, file, None, format!("{detail}. Dependencies may be missing")));
         }
         if jsdoc {
-            use crate::codebase::ts_resolver::{TsConfigDiagnostic, TsConfigDiagnosticKind};
             if facts.jsdoc_import_count > 0 && !lazy_walk && type_graph.is_none() {
                 type_graph = Some(report_graph(args.include_symbols, shared, allowed)?);
             }
@@ -79,14 +71,8 @@ fn import_source_diagnostics(
                     target,
                     Some(graph::ImportTarget::Unresolved | graph::ImportTarget::Ambiguous)
                 ) {
-                    gaps.push(TsConfigDiagnostic {
-                        kind: TsConfigDiagnosticKind::JsdocImport,
-                        config: None,
-                        file: Some(file.to_owned()),
-                        line: Some(import.line),
-                        detail: format!("Incomplete JSDoc type import: {}", import.specifier),
-                        candidates: Vec::new(),
-                    });
+                    let kind = crate::codebase::ts_resolver::TsConfigDiagnosticKind::JsdocImport;
+                    gaps.push(source_gap_diagnostic(kind, file, Some(import.line), format!("Incomplete JSDoc type import: {}", import.specifier)));
                     break;
                 }
             }
@@ -94,20 +80,25 @@ fn import_source_diagnostics(
         if !computed {
             continue;
         }
-        if let Some(gap) = file_computed_diagnostic(file, facts, direction, &expanded, &wants) {
-            gaps.push(gap);
+        if let Some(gap) = file_computed_line(file, facts, direction, &expanded, &wants) {
+            gaps.push(source_gap_diagnostic(
+                crate::codebase::ts_resolver::TsConfigDiagnosticKind::ComputedImport,
+                file,
+                gap,
+                "This traversal is partial because a module path is computed at runtime".into(),
+            ));
         }
     }
     Ok(gaps)
 }
 
-fn file_computed_diagnostic(
+fn file_computed_line(
     file: &Path,
     facts: &crate::codebase::ts_source::facts::TsFileFacts,
     direction: Direction,
     expanded: &[&NodeId],
     wants: &impl Fn(EdgeKind) -> bool,
-) -> Option<crate::codebase::ts_resolver::TsConfigDiagnostic> {
+) -> Option<Option<u32>> {
     use crate::codebase::dependencies::extract::ImportKind;
 
     for import in facts.imports.iter().filter(|import| import.computed) {
@@ -129,13 +120,16 @@ fn file_computed_diagnostic(
         {
             continue;
         }
-        return Some(computed_import_diagnostic(file, Some(import.line)));
+        return Some(Some(import.line));
     }
     if facts.namespaces.computed_created_require
         && wants(EdgeKind::Require)
-        && (matches!(direction, Direction::Deps) || created_require_may_match(file, expanded))
+        && (matches!(direction, Direction::Deps)
+            || expanded
+                .iter()
+                .any(|node| matches!(node, NodeId::Module(_)) || node.as_file().is_some_and(|target| file != target)))
     {
-        return Some(computed_import_diagnostic(file, None));
+        return Some(None);
     }
     None
 }
@@ -184,25 +178,18 @@ fn computed_import_may_match(
     })
 }
 
-fn created_require_may_match(file: &Path, expanded: &[&NodeId]) -> bool {
-    expanded.iter().any(|node| match node {
-        NodeId::Module(_) => true,
-        _ => node.as_file().is_some_and(|target| file != target),
-    })
-}
-
-fn computed_import_diagnostic(
+fn source_gap_diagnostic(
+    kind: crate::codebase::ts_resolver::TsConfigDiagnosticKind,
     file: &Path,
     line: Option<u32>,
+    detail: String,
 ) -> crate::codebase::ts_resolver::TsConfigDiagnostic {
-    use crate::codebase::ts_resolver::{TsConfigDiagnostic, TsConfigDiagnosticKind};
-
-    TsConfigDiagnostic {
-        kind: TsConfigDiagnosticKind::ComputedImport,
+    crate::codebase::ts_resolver::TsConfigDiagnostic {
+        kind,
         config: None,
         file: Some(file.to_owned()),
         line,
-        detail: "This traversal is partial because a module path is computed at runtime".into(),
+        detail,
         candidates: Vec::new(),
     }
 }

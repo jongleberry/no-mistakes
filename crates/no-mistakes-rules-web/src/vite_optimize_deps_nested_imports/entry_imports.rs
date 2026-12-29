@@ -15,6 +15,7 @@ pub(super) struct RuntimeImport {
     pub package: String,
     /// Exact specifier, or the package name when the specifier is a Node built-in.
     pub specifier: String,
+    pub text: String,
     pub line: usize,
     pub file: String,
 }
@@ -86,6 +87,7 @@ impl ImportVisitor<'_> {
         self.imports.push(RuntimeImport {
             package,
             specifier: specifier_key,
+            text: specifier.to_string(),
             line: byte_offset_to_line(self.source, start as usize) as usize,
             file: self.file.to_string(),
         });

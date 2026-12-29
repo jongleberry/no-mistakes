@@ -156,7 +156,9 @@ fn an_outside_macro_in_the_body_of_a_local_one_is_reported() {
     }
     let helper = "crates/wrapped/src/helper.rs";
     let dead = report(ARGUMENTS, &["dead-exports", helper]);
-    for row in dead["results"].as_array().unwrap() {
+    let rows = dead["results"].as_array().unwrap();
+    assert!(!rows.is_empty(), "{dead}");
+    for row in rows {
         let expected = (row["name"] != "unused").then_some(true);
         assert_eq!(row["uncertain"].as_bool(), expected, "{row}");
     }

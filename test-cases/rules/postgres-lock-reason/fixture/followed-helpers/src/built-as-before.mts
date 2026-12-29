@@ -1,6 +1,6 @@
-// Forms of an object built once that are not plain: a spread, another built
-// object inside it, a member read back, or a namespace call. None is followed:
-// passing on one with a spread is an advisory, and the other forms are quiet.
+// Forms of an object built once that are not followed as plain: a spread,
+// another built object inside it, a member read back, or a namespace call.
+// Spreads, member returns, and namespace tx calls report; object-in-object is quiet.
 import * as db from '@app/db'
 import { beginTransaction, transaction, type TransactionQuery } from '@app/db'
 import { writeLeaf } from './built-leaves.mts'

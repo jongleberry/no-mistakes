@@ -2139,7 +2139,9 @@ dependencies = [
  "no-mistakes-rule-kernel",
  "rayon",
  "serde",
+ "serde_json",
  "serde_yaml",
+ "tempfile",
 ]
 
 [[package]]

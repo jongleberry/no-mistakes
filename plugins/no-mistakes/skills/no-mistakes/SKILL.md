@@ -21,6 +21,12 @@ file's direct static importers, use `no-mistakes importers <file>`; otherwise
 use the graph command below. For non-code text and exact syntax use `rg`
 directly.
 
+## First run
+
+On a clean checkout, [install and run the CLI](references/first-run.md)
+before following the commands below. The guide includes a first rule and a
+CI step that uses the same version.
+
 ## Change lifecycle
 
 For an existing file, plan before editing; for a new file, rerun after it

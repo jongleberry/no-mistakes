@@ -459,3 +459,11 @@ fn imported_local_data_survives_callbacks_and_iteration() {
     assert_marked(&root, ".no-mistakes.yml", &["src/risk.mts"]);
     assert_saved_fixture("parcel_bindings", &[("calls", root, "rules.yml".into())]);
 }
+
+#[test]
+fn executor_rows_bind_in_registered_callbacks() {
+    assert_saved_fixture(
+        "crate_bindings",
+        &[("calls", fixture("bind-crates"), ".no-mistakes.yml".into())],
+    );
+}

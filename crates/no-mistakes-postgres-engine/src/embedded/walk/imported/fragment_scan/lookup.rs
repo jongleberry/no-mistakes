@@ -31,6 +31,16 @@ pub(super) fn classify(
     let mut pending = vec![value];
     while let Some(expr) = pending.pop() {
         let expr = unwrap_ts_wrappers(expr);
+        // A confirmed executor consumes the SQL. Its result cannot forward
+        // the query fragment, even when returned without a local binding.
+        if let Expression::CallExpression(call) = expr {
+            if visitor
+                .confirmed_executors
+                .contains(&(call.span.start, call.span.end))
+            {
+                continue;
+            }
+        }
         if let Some(read) = Read::of(expr) {
             if let Some(plain) = tags.query_data(&read, &visitor.query_results) {
                 if plain {

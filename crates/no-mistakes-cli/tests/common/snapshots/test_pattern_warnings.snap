@@ -1,0 +1,23 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "mixed": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "changes.categories.sample.tests[1]: `gone/*.ts` matches no visible files. Check the pattern if you expected a match.",
+        "tests.dotnet.projects.unit.include[0]: `legacy/*.cs` matches no visible files. Check the pattern if you expected a match.",
+        "tests.impact.alwaysIncludeTests[1]: `old/**` matches no visible files. Check the pattern if you expected a match.",
+        "tests.playwright.testInclude[1]: `missing/*.spec.ts` matches no visible files. Check the pattern if you expected a match.",
+        "tests.vitest.projects.unit.include[2]: `typo/*.test.ts` matches no visible files. Check the pattern if you expected a match."
+      ]
+    }
+  }
+}

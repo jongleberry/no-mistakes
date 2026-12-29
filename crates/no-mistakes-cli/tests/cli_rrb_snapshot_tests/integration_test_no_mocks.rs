@@ -142,7 +142,7 @@ fn bun_rule_selectors_match_their_own_projects() {
             expected
         );
     }
-    for case in ["empty", "vitest_empty"] {
+    for case in ["empty", "vitest_empty", "both", "bun", "vitest"] {
         assert_eq!(
             reports[case]["report"]["warnings"]
                 .as_array()

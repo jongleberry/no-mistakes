@@ -1,0 +1,28 @@
+tests:
+  vitest:
+    projects:
+      unit:
+        include: ["./src/**/*.test.ts", "!**/skip.test.ts", "typo/*.test.ts", "src/**/@(a|b).test.ts"]
+        exclude: ["src/**"]
+  bun:
+    projects:
+      unit:
+        include: ["src/*.test.ts"]
+        exclude: ["src/**"]
+  dotnet:
+    projects:
+      unit:
+        project: Unit.csproj
+        include: ["legacy/*.cs"]
+  playwright:
+    testInclude: ["**/*.test.ts", "missing/*.spec.ts"]
+    testExclude: ["**/*.ts"]
+  impact:
+    alwaysIncludeTests: ["./src/nested/a.test.ts", "old/**"]
+rules:
+  - rule: integration-test-no-mocks
+    tests: {bun: [unit]}
+changes:
+  categories:
+    sample:
+      tests: ["./src/**/*.ts", "gone/*.ts"]

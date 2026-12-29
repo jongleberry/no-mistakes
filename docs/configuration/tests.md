@@ -16,6 +16,11 @@ Comparisons with earlier revisions do not require old folders to exist today.
 Runner and project boundaries give each test a context. Selectors connect tests
 to source changes even when imports alone cannot explain the relationship.
 
+A complete check warns for each positive test pattern that matches no
+visible file. For example, a matching `src/**/*.test.ts` cannot hide a stale
+`old/**/*.test.ts` in the same project. An exclude that removes every match
+does not trigger this warning. Test selection and the exit status stay the same.
+
 Node projects declare their test files through include patterns. Bun projects
 can use a configured Bun TOML file to scope tests and preload dependencies.
 Neither runner is selected by an import alone.

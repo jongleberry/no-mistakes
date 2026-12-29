@@ -12,6 +12,12 @@ the `include` and `exclude` globs of runner projects. Playwright route coverage
 sources require nonempty `include`, `routes`, and `helpers` lists and valid
 include globs, including sources declared per app.
 
+For a “matches no visible files” warning, check the indexed project `include`,
+`tests.playwright.testInclude`, `tests.impact.alwaysIncludeTests`, or
+`changes.categories.<name>.tests` entry against visible repository paths.
+Correct stale entries or leave intentional future paths in place. A complete
+check evaluates positive patterns before exclusions and test filters.
+
 A leading `./` is ignored, so `./tests/**` matches the same files as `tests/**`,
 in the globs of runner projects and `configs`, `testPlan` environments,
 `tests.impact.alwaysIncludeTests`, `tests.impact.registries`, route coverage

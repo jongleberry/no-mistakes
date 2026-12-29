@@ -93,7 +93,10 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ]
         }
       ],
-      "warnings": []
+      "warnings": [
+        "tests.bun.projects.empty.include[0]: `missing/**` matches no visible files. Check the pattern if you expected a match.",
+        "tests.vitest.projects.empty.include[0]: `missing/**` matches no visible files. Check the pattern if you expected a match."
+      ]
     }
   },
   "bun": {
@@ -179,7 +182,10 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ]
         }
       ],
-      "warnings": []
+      "warnings": [
+        "tests.bun.projects.empty.include[0]: `missing/**` matches no visible files. Check the pattern if you expected a match.",
+        "tests.vitest.projects.empty.include[0]: `missing/**` matches no visible files. Check the pattern if you expected a match."
+      ]
     }
   },
   "empty": {
@@ -192,8 +198,8 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "integration-test-no-mocks: tests.bun project empty matches no files. Check tests.bun.projects.empty.include and exclude.",
-        "test-no-unmocked-dynamic-imports: tests.bun project empty matches no files. Check tests.bun.projects.empty.include and exclude."
+        "tests.bun.projects.empty.include[0]: `missing/**` matches no visible files. Check the pattern if you expected a match.",
+        "tests.vitest.projects.empty.include[0]: `missing/**` matches no visible files. Check the pattern if you expected a match."
       ]
     }
   },
@@ -213,6 +219,8 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
+        "tests.bun.projects.empty.include[0]: `missing/**` matches no visible files. Check the pattern if you expected a match.",
+        "tests.vitest.projects.empty.include[0]: `missing/**` matches no visible files. Check the pattern if you expected a match.",
         "unknown.yml:16: rules[0] (integration-test-no-mocks) names the bun project `missing`, which is not in `tests.bun.projects` or in a bun config that could be read, so it selects no files; fix the name or declare the project"
       ]
     }
@@ -251,7 +259,10 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ]
         }
       ],
-      "warnings": []
+      "warnings": [
+        "tests.bun.projects.empty.include[0]: `missing/**` matches no visible files. Check the pattern if you expected a match.",
+        "tests.vitest.projects.empty.include[0]: `missing/**` matches no visible files. Check the pattern if you expected a match."
+      ]
     }
   },
   "vitest_empty": {
@@ -264,8 +275,8 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "integration-test-no-mocks: tests.vitest project empty matches no files. Check tests.vitest.projects.empty.include and exclude.",
-        "test-no-unmocked-dynamic-imports: tests.vitest project empty matches no files. Check tests.vitest.projects.empty.include and exclude."
+        "tests.bun.projects.empty.include[0]: `missing/**` matches no visible files. Check the pattern if you expected a match.",
+        "tests.vitest.projects.empty.include[0]: `missing/**` matches no visible files. Check the pattern if you expected a match."
       ]
     }
   },
@@ -285,6 +296,8 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
+        "tests.bun.projects.empty.include[0]: `missing/**` matches no visible files. Check the pattern if you expected a match.",
+        "tests.vitest.projects.empty.include[0]: `missing/**` matches no visible files. Check the pattern if you expected a match.",
         "vitest-unknown.yml:16: rules[0] (integration-test-no-mocks) names the vitest project `missing`, which is not in `tests.vitest.projects` or in a vitest config that could be read, so it selects no files; fix the name or declare the project"
       ]
     }

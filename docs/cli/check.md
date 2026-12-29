@@ -45,6 +45,10 @@ tokens can merge their labels. Statement rules alone report only a start
 line in SQL files. Use one statement per line to keep groups separate.
 Counts and structured reports still reflect each rule's own decision.
 
+A full check warns when an individual test pattern matches no visible files.
+The warning identifies the setting, index and pattern. A match counts even
+when an exclusion or a later test filter removes it.
+
 An explicit file selector can leave a rule with no input. A full check warns
 once per affected application of `complexity`, `crap`, `duplication`,
 `test-no-skips`, `test-no-duplicate-bodies`, `forbidden-lint-suppressions`

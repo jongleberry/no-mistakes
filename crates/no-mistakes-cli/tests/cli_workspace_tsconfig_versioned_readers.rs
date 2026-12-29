@@ -109,3 +109,60 @@ fn unconfirmed_declarations_warn_outside_text_results() {
         "paths",
     );
 }
+
+#[test]
+fn versioned_conditions_follow_consuming_compiler() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../no-mistakes/fixtures/workspaces/versioned-conditions");
+    let dependencies = |reader: &str| {
+        run_json(
+            cli_command()
+                .args(["dependencies", reader, "--depth", "1", "--json", "--root"])
+                .arg(&root),
+        )
+    };
+    for (version, local) in [("modern", "new"), ("legacy", "old")] {
+        let report = dependencies(&format!("{version}/main.test.ts"));
+        assert_eq!(
+            super::paths(&report),
+            [
+                format!("{local}.d.ts"),
+                "ordered.d.ts".to_owned(),
+                "packages/reef/index.js".to_owned(),
+                format!("packages/reef/{version}.d.ts"),
+                format!("packages/reef/{version}/sub.d.ts"),
+            ]
+        );
+        assert_eq!(report["diagnostics"], serde_json::json!([]));
+    }
+    let report = dependencies("main.test.ts");
+    assert_eq!(
+        super::paths(&report),
+        ["ordered.d.ts", "packages/reef/index.js"],
+        "{report}"
+    );
+    assert_eq!(
+        report["diagnostics"].as_array().unwrap().len(),
+        3,
+        "{report}"
+    );
+    for file in [
+        "packages/reef/modern.d.ts",
+        "packages/reef/legacy.d.ts",
+        "packages/reef/modern/sub.d.ts",
+        "packages/reef/legacy/sub.d.ts",
+        "new.d.ts",
+        "old.d.ts",
+    ] {
+        let plan = super::vitest_plan_for_change(&root, file);
+        assert!(
+            plan["selected_tests"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|row| row["test_file"] == "main.test.ts"),
+            "{file}: {plan}"
+        );
+        assert_eq!(plan["warnings"][0]["type"], "unknown-types-version");
+    }
+}

@@ -11,12 +11,11 @@ fn typescript_conditional_subpaths(
     exports: &serde_json::Value,
     subpath: &str,
     internal: bool,
-    load: WorkspaceLoadKind,
-    mode: TypeScriptResolutionMode,
-    conditions: &[String],
+    request: &TypeScriptLoad<'_>,
+    compiler: &mut CompilerConditions<'_>,
 ) -> Option<TypescriptTargets> {
     let (value, capture) = matching_subpath(exports, subpath)?;
-    let targets = typescript_conditional_candidates(value, internal, load, mode, conditions);
+    let targets = typescript_conditional_candidates(value, internal, request, compiler);
     Some(map_typescript_targets(targets, |target| {
         mapped_path(target, capture)
     }))
@@ -25,11 +24,10 @@ fn typescript_conditional_subpaths(
 fn typescript_conditional_root(
     value: &serde_json::Value,
     internal: bool,
-    load: WorkspaceLoadKind,
-    mode: TypeScriptResolutionMode,
-    conditions: &[String],
+    request: &TypeScriptLoad<'_>,
+    compiler: &mut CompilerConditions<'_>,
 ) -> TypescriptTargets {
-    let targets = typescript_conditional_candidates(value, internal, load, mode, conditions);
+    let targets = typescript_conditional_candidates(value, internal, request, compiler);
     map_typescript_targets(targets, target_path)
 }
 
@@ -52,28 +50,26 @@ fn map_typescript_targets(
 
 fn typescript_condition_matches(
     key: &str,
-    load: WorkspaceLoadKind,
-    mode: TypeScriptResolutionMode,
-    conditions: &[String],
+    request: &TypeScriptLoad<'_>,
+    compiler: &mut CompilerConditions<'_>,
 ) -> bool {
-    let operation = match load {
+    let operation = match request.kind {
         WorkspaceLoadKind::Require => "require",
         WorkspaceLoadKind::Import | WorkspaceLoadKind::Type => "import",
     };
     matches!(key, "types" | "default")
         || key == operation
-        || (key == "node" && mode.node_condition())
-        || conditions.iter().any(|condition| condition == key)
+        || (key == "node" && request.mode.node_condition())
+        || request.conditions.iter().any(|condition| condition == key)
+        || compiler.matches(key)
 }
 
 fn typescript_conditional_candidates(
     value: &serde_json::Value,
     internal: bool,
-    load: WorkspaceLoadKind,
-    mode: TypeScriptResolutionMode,
-    conditions: &[String],
+    request: &TypeScriptLoad<'_>,
+    compiler: &mut CompilerConditions<'_>,
 ) -> TypescriptTargets {
-    let collect = |item| typescript_conditional_candidates(item, internal, load, mode, conditions);
     let mut result = TypescriptTargets::default();
     match value {
         serde_json::Value::String(path) if valid_target(path, internal) => {
@@ -81,7 +77,7 @@ fn typescript_conditional_candidates(
         }
         serde_json::Value::Array(items) if !items.is_empty() => {
             for item in items {
-                let found = collect(item);
+                let found = typescript_conditional_candidates(item, internal, request, compiler);
                 result.blocked |= found.blocked;
                 result.candidates.extend(found.candidates);
             }
@@ -89,8 +85,8 @@ fn typescript_conditional_candidates(
         }
         serde_json::Value::Object(map) => {
             for (key, item) in map {
-                if typescript_condition_matches(key, load, mode, conditions) {
-                    let found = collect(item);
+                if typescript_condition_matches(key, request, compiler) {
+                    let found = typescript_conditional_candidates(item, internal, request, compiler);
                     result.candidates.extend(found.candidates);
                     if found.blocked {
                         result.blocked = true;

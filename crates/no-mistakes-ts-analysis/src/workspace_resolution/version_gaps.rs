@@ -108,7 +108,7 @@ impl TypeVersions {
         directories: impl Iterator<Item = &'a Path>,
         sources: &dyn crate::source_access::SourceAccess,
     ) {
-        if self.packages.is_empty() {
+        if self.packages.is_empty() && self.conditions.is_empty() {
             return;
         }
         // A visited directory already accounts for every ancestor up to root,

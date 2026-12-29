@@ -77,10 +77,10 @@ fn locator_bindings_preserve_suite_and_ignore_shadowed_names() {
         assert_eq!(occurrence.describe_path, ["form"]);
         match occurrence.scope {
             playwright_tests::TestOccurrenceScope::Hook => {
-                assert_eq!(occurrence.value.text, "Save")
+                assert_eq!(occurrence.value.text, "Save");
             }
             playwright_tests::TestOccurrenceScope::Test => {
-                assert_eq!(occurrence.test_name.as_deref(), Some("submit"))
+                assert_eq!(occurrence.test_name.as_deref(), Some("submit"));
             }
             _ => panic!("unexpected locator scope"),
         }

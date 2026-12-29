@@ -100,6 +100,20 @@ test(
   },
 );
 
+test("compiled signature impact separates additional imports", { skip: !compiled }, async () => {
+  const api = require("../../index.js");
+  const root = resolve(folder, "../signature-affected-imports/fixture");
+  const options = { files: ["palette.ts"], symbol: "Hue", mode: "signature-impact" };
+  const report = await api.symbols({ root, profile: "ci", ...options });
+  assert.deepEqual(report.affectedImports, ["legend.ts", "unused.test.ts"]);
+  const batch = await api.analyzeProject({
+    root,
+    profile: "ci",
+    reports: [{ type: "symbols", ...options }],
+  });
+  assert.deepEqual(batch.reports[0].result, report);
+});
+
 test("an unused namespace import reads no exports", { skip: !compiled }, async () => {
   const api = require("../../index.js");
   const root = resolve(
@@ -121,3 +135,34 @@ test("an unused namespace import reads no exports", { skip: !compiled }, async (
     );
   }
 });
+
+test(
+  "compiled retained exports agree in direct and prepared reports",
+  { skip: !compiled },
+  async () => {
+    const api = require("../../index.js");
+    const base = resolve(__dirname, "../../../../fixtures/retained-exports");
+    for (const [project, file, name, reason, importerCount, uncertain] of require(
+      resolve(base, "cases.json"),
+    )) {
+      const root = resolve(base, project);
+      const options = { file, names: [name] };
+      const direct = await api.deadExports({ root, ...options });
+      const batch = await api.analyzeProject({
+        root,
+        reports: [{ type: "deadExports", ...options }],
+      });
+      assert.deepEqual(batch.reports[0].result.results, direct.results);
+      assert.equal(direct.anyDead, !reason);
+      assert.deepEqual(direct.results, [
+        {
+          name,
+          importerCount,
+          referenced: importerCount > 0,
+          ...(reason && { reason }),
+          ...(uncertain && { uncertain }),
+        },
+      ]);
+    }
+  },
+);

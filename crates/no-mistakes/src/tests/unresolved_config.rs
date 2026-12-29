@@ -12,6 +12,7 @@ pub(super) fn warning_type(kind: TsConfigDiagnosticKind) -> &'static str {
         TsConfigDiagnosticKind::InvalidReference => "tsconfig-invalid-reference",
         TsConfigDiagnosticKind::UnresolvedPlaywrightProjects => WARNING_TYPE,
         TsConfigDiagnosticKind::DotnetMsbuildFallback => "dotnet-msbuild-fallback",
+        TsConfigDiagnosticKind::SourceParseError => "source-parse-error",
         TsConfigDiagnosticKind::UnanalyzableGoSource => "unanalyzable-go-source",
         TsConfigDiagnosticKind::UnreadableSource => "unreadable-source",
         TsConfigDiagnosticKind::UnreadRustInclude => "unread-rust-include",
@@ -21,11 +22,13 @@ pub(super) fn warning_type(kind: TsConfigDiagnosticKind) -> &'static str {
         TsConfigDiagnosticKind::OmittedServerRoute => "omitted-server-route",
         TsConfigDiagnosticKind::UnplacedRustName => "unplaced-rust-name",
         TsConfigDiagnosticKind::DeletedEntrypoint => "deleted-entrypoint",
+        TsConfigDiagnosticKind::MissingTraversalRoot => "missing-traversal-root",
         TsConfigDiagnosticKind::UnknownTypesVersion => "unknown-types-version",
         TsConfigDiagnosticKind::SwiftManifestIncomplete => "swift-manifest-incomplete",
         TsConfigDiagnosticKind::SwiftXcodeIncomplete => "swift-xcode-incomplete",
         TsConfigDiagnosticKind::EmptyQueueGlob => super::queue_globs::WARNING_TYPE,
         TsConfigDiagnosticKind::UnreadableMarkdown => "unreadable-markdown",
+        TsConfigDiagnosticKind::IncompleteCheckout => "incomplete-checkout",
         TsConfigDiagnosticKind::BuildOutputImportsSkipped => "build-output-imports-skipped",
     }
 }

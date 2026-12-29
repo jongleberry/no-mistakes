@@ -6,7 +6,9 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 mod classify;
-use classify::{classify_change, PackageManifestChange};
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+use classify::classify_change;
+use classify::PackageManifestChange;
 mod revisions;
 use revisions::{read_manifest_after, read_manifest_before};
 mod resolution;
@@ -24,6 +26,7 @@ pub(crate) struct PackageManifestAnalysis {
     pub(crate) changed_packages: Vec<(String, String, PathBuf)>,
     pub(crate) warnings: Vec<Warning>,
     fallback_trigger: Option<(String, PathBuf)>,
+    pub(super) changed_test_scripts: HashSet<String>,
     handled_files: HashSet<PathBuf>,
 }
 
@@ -53,14 +56,14 @@ pub(crate) fn analyze_package_manifest_changes(
         let file = relative_path(root, manifest);
         let before = read_manifest_before(revisions, manifest, &file);
         let after = read_manifest_after(revisions, manifest, &file);
-        if !workspace_scope.contains(manifest) {
-            if classify::directory_main_changed(&before, &after) {
-                analysis.seed_directory(manifest, &file);
-            }
-            continue;
-        }
+        let workspace = workspace_scope.contains(manifest);
         let ((before, before_absent), (after, after_absent)) = match (before, after) {
             (Ok(before), Ok(after)) => (before, after),
+            _ if !workspace => {
+                // A path-only request cannot rule out a removed directory entry.
+                analysis.seed_directory(manifest, &file);
+                continue;
+            }
             (Err(message), _) | (_, Err(message)) => {
                 diagnose(
                     &mut analysis,
@@ -72,7 +75,15 @@ pub(crate) fn analyze_package_manifest_changes(
                 continue;
             }
         };
-        match classify_change(&before, &after) {
+        let (before, after) = analysis.parse_manifests(&file, &before, &after, workspace);
+        if !workspace {
+            use crate::codebase::ts_resolver::directory_package_main;
+            if directory_package_main(&before) != directory_package_main(&after) {
+                analysis.seed_directory(manifest, &file);
+            }
+            continue;
+        }
+        match classify::classify_parsed(before, after) {
             Ok(PackageManifestChange::DependencyOnly(packages)) => {
                 analysis.handled_files.insert(manifest.clone());
                 analysis.changed_packages.extend(

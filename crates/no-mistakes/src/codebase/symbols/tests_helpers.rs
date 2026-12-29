@@ -19,7 +19,7 @@ fn run_capture(args: SymbolsArgs) -> String {
         impact::write_report(&report, format, &mut buf).unwrap();
         return String::from_utf8(buf).unwrap();
     }
-    let (entries, root_strs) = collect_entries(&args).unwrap();
+    let SymbolBatch { entries, roots: root_strs, .. } = collect_entries(&args).unwrap();
     let mut buf = Vec::new();
     let format = args.format.unwrap_or(Format::Json);
     match format {

@@ -1,3 +1,4 @@
+use super::{collect_generated_source_edges, EdgeKind, GraphFiles, NodeId, PathInterner};
 use std::path::PathBuf;
 
 fn generated_fixture(name: &str) -> PathBuf {
@@ -117,5 +118,26 @@ fn generated_sources_invalid_config_fails_dependents() {
     assert!(
         err.contains("generatedSources[0].inputs must list at least one"),
         "{err}"
+    );
+}
+
+#[test]
+fn overlapping_file_inventories_emit_one_edge_for_an_unmarked_output() {
+    let root = generated_fixture("declared-no-marker");
+    let config = crate::config::v2::load_v2_config(&root, None).unwrap();
+    let input = root.join("schema.json");
+    let output = root.join("types.ts");
+    let files = GraphFiles::from_files(vec![input.clone(), output.clone()]);
+    let interner = PathInterner::new();
+
+    let edges = collect_generated_source_edges(&root, &config.generated_sources, &files, &interner);
+
+    assert_eq!(
+        edges,
+        [(
+            NodeId::file_in(&interner, output),
+            NodeId::file_in(&interner, input),
+            EdgeKind::GeneratedSource,
+        )]
     );
 }

@@ -48,7 +48,8 @@ struct GeneratedColumnPredicateCatalogOptions {
     schema_catalog_paths: Vec<String>,
 }
 
-pub(crate) fn validate_embedded_sql_rule_options(rule: &RuleDef) -> Result<()> {
+#[doc(hidden)]
+pub fn validate_embedded_sql_rule_options(rule: &RuleDef) -> Result<()> {
     if PREPARED_EMBEDDED_SQL_RULE_IDS.contains(&rule.rule.as_str()) {
         rule.try_rule_options::<EmbeddedSqlRuleOptions>()?;
     }
@@ -165,7 +166,8 @@ pub(crate) mod scans;
 #[doc(hidden)]
 pub use lock_inventory::configure_lock_inventory_helper_call_sites;
 pub(crate) use lock_inventory::helper_call_site_files;
-pub(crate) use prepare::prepare_rule_sql_facts;
+#[doc(hidden)]
+pub use prepare::prepare_rule_sql_facts;
 mod annotation_effort;
 mod collect;
 pub(crate) mod plan;

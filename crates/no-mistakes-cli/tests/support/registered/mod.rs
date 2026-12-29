@@ -44,6 +44,7 @@ mod path_layout_parity;
 mod playwright_test_patterns;
 mod pnpm_overrides_ban;
 mod pnpm_release_age_policy;
+mod postgres_schema_rules;
 mod prepared;
 mod query_reached_per_item_languages;
 mod queues;

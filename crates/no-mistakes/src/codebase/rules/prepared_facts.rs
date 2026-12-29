@@ -13,7 +13,7 @@ pub(crate) use included_rule::run_included_postgres_rule;
 pub(crate) use schema::prepare_schema_rule_facts;
 
 /// Prepare SQL facts for one standalone rule with its own declared fact demand.
-pub(crate) fn prepare_sql_rule_facts(
+pub fn prepare_sql_rule_facts(
     root: &Path,
     config: &NoMistakesConfig,
     all_files: &[PathBuf],
@@ -29,7 +29,7 @@ pub(crate) fn prepare_sql_rule_facts(
     )
 }
 
-pub(crate) fn check_prepared_schema_rule(
+pub fn check_prepared_schema_rule(
     root: &Path,
     config: &NoMistakesConfig,
     all_files: &[PathBuf],
@@ -50,7 +50,7 @@ pub(crate) fn check_prepared_schema_rule(
     check(root, config, all_files, sources, &facts)
 }
 
-pub(crate) fn check_prepared_sql_rule(
+pub fn check_prepared_sql_rule(
     root: &Path,
     config: &NoMistakesConfig,
     all_files: &[PathBuf],
@@ -111,7 +111,7 @@ pub(crate) fn check_prepared_sql_rule(
 
 /// Keep option parsing ahead of this lookup so configuration errors retain
 /// their historical precedence over path filtering and catalog failures.
-pub(crate) fn selected_schema_catalog<'a>(
+pub fn selected_schema_catalog<'a>(
     root: &Path,
     config: &NoMistakesConfig,
     rule: &RuleDef,
@@ -125,7 +125,7 @@ pub(crate) fn selected_schema_catalog<'a>(
     facts.postgres_schema_catalog(path).map(Some)
 }
 
-pub(crate) fn run_rule_applications(
+pub fn run_rule_applications(
     config: &NoMistakesConfig,
     rule_id: &str,
     mut check: impl FnMut(&RuleDef) -> Result<Vec<RuleFinding>>,
@@ -139,7 +139,7 @@ pub(crate) fn run_rule_applications(
 }
 
 /// Evaluate a file-scoped SQL rule against one prepared inventory and fact map.
-pub(crate) fn run_prepared_file_rule<C>(
+pub fn run_prepared_file_rule<C>(
     context: super::PreparedRuleContext<'_>,
     rule_id: &str,
     compile: impl Fn(&RuleDef) -> Result<C>,
@@ -160,7 +160,7 @@ pub(crate) fn run_prepared_file_rule<C>(
     })
 }
 
-pub(crate) fn check_with_source_store(
+pub fn check_with_source_store(
     root: &Path,
     config: &NoMistakesConfig,
     all_files: &[PathBuf],

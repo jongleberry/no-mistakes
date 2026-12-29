@@ -16,8 +16,33 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
+const MOVED_SCHEMA_RULE_IDS: &[&str] = &[
+    super::POSTGRES_ARRAY_COLUMNS,
+    super::POSTGRES_CATALOG_COUNTS,
+    super::POSTGRES_COLUMN_CHECK_CONSTRAINTS,
+    super::POSTGRES_COLUMN_NAMING,
+    super::POSTGRES_COLUMN_REQUIRES_TRIGGER,
+    super::POSTGRES_CONSTRAINT_VALIDATE,
+    super::POSTGRES_DUPLICATE_FUNCTION_BODY,
+    super::POSTGRES_FINITE_TEXT_COLUMNS,
+    super::POSTGRES_FK_INDEX,
+    super::POSTGRES_IDENTIFIER_LENGTH,
+    super::POSTGRES_KEY_COLUMN_TYPES,
+    super::POSTGRES_MATERIALIZED_VIEW_SHAPE,
+    super::POSTGRES_NO_ADD_COLUMN,
+    super::POSTGRES_OBJECT_NAMING,
+    super::POSTGRES_POLYMORPHIC_TARGET,
+    super::POSTGRES_REDUNDANT_INDEX,
+    super::POSTGRES_RELATIONAL_STORAGE,
+    super::POSTGRES_REQUIRE_FK_ON_DELETE,
+    super::POSTGRES_REQUIRE_NAMED_CONSTRAINTS,
+    super::POSTGRES_REQUIRED_COMMENTS,
+    super::POSTGRES_STATUS_WITH_LIFECYCLE_TIMESTAMPS,
+    super::POSTGRES_TABLE_SHAPE,
+];
+
 pub static CORE_RULES: PostgresRules = PostgresRules {
-    validate,
+    validate: core_only_validate,
     run_filesystem,
     run_graph,
     catalog_incomplete_warnings: PostgresCatalogIncompleteWarnings {
@@ -31,6 +56,25 @@ pub static CORE_RULES: PostgresRules = PostgresRules {
         collect_inventory: collect_lock_inventory,
     },
 };
+
+pub(crate) fn registered_fallback(
+    _root: &Path,
+    _config: &NoMistakesConfig,
+    _files: &[PathBuf],
+) -> Result<Vec<RuleFinding>> {
+    Ok(Vec::new())
+}
+
+fn core_only_validate(
+    rule: &RuleDef,
+    context: &ValidationContext<'_>,
+) -> Option<Result<BTreeSet<String>>> {
+    validate(rule, context).or_else(|| {
+        MOVED_SCHEMA_RULE_IDS
+            .contains(&rule.rule.as_str())
+            .then(|| Ok(BTreeSet::new()))
+    })
+}
 
 pub fn validate(
     rule: &RuleDef,
@@ -51,41 +95,27 @@ pub fn run_graph(
     super::run::collect_postgres_graph_rules(request, findings, advisories)
 }
 
-pub fn finite_text_first_unknown_type<'a>(
-    catalog: &'a SchemaCatalog,
-    rule: &RuleDef,
+fn finite_text_first_unknown_type<'a>(
+    _catalog: &'a SchemaCatalog,
+    _rule: &RuleDef,
 ) -> Option<&'a SchemaProvenance> {
-    use no_mistakes_postgres_rules::finite_text_columns::{compile, first_unknown_type};
-    rule.try_rule_options()
-        .and_then(|options| compile(&options, None))
-        .ok()
-        .and_then(|compiled| first_unknown_type(catalog, &compiled))
+    None
 }
 
-pub fn table_shape_checks_column_types(rule: &RuleDef) -> bool {
-    rule.try_rule_options::<no_mistakes_postgres_rules::table_shape::Options>()
-        .is_ok_and(|options| options.checks_column_types())
+fn table_shape_checks_column_types(_rule: &RuleDef) -> bool {
+    false
 }
 
-pub fn lifecycle_first_unknown_type(
-    catalog: &SchemaCatalog,
-    rule: &RuleDef,
-    selected: &dyn Fn(&str) -> bool,
+fn lifecycle_first_unknown_type(
+    _catalog: &SchemaCatalog,
+    _rule: &RuleDef,
+    _selected: &dyn Fn(&str) -> bool,
 ) -> Option<String> {
-    use no_mistakes_postgres_rules::status_with_lifecycle_timestamps::{
-        compile_options, first_unknown_type,
-    };
-    rule.try_rule_options()
-        .and_then(|options| compile_options(&options, None))
-        .ok()
-        .and_then(|compiled| first_unknown_type(catalog, &compiled, selected))
+    None
 }
 
-pub fn catalog_counts_trigger_functions_unresolved(
-    catalog: &SchemaCatalog,
-    rule: &RuleDef,
-) -> bool {
-    super::postgres_catalog_counts::trigger_functions_unresolved(catalog, rule)
+fn catalog_counts_trigger_functions_unresolved(_catalog: &SchemaCatalog, _rule: &RuleDef) -> bool {
+    false
 }
 
 pub fn require_standalone_lock_inventory(config: &NoMistakesConfig) -> Result<()> {

@@ -355,6 +355,11 @@ checks:
         - "test-cases/rules/postgres-table-shape/fixture/{ambiguous-column-allow,comment-evidence,count-owners,default-only-range,discriminant-triggers,duplicate-column-sets,fail,fail-stale-allow,pass}/**"
       command: [cargo, test, --locked, -p, no-mistakes-postgres-rules]
       fileArgs: none
+    - name: rust-register-postgres-validation
+      include:
+        - "crates/no-mistakes-register-postgres/**"
+      command: [cargo, test, --locked, -p, no-mistakes-register-postgres]
+      fileArgs: none
     - name: rust-postgres-rules-contract
       include:
         - "crates/no-mistakes/src/codebase/rules/postgres_no_test_state_mutation{.rs,/**}"
@@ -742,6 +747,7 @@ checks:
         - crates/no-mistakes/Cargo.toml
         - crates/no-mistakes-cli/Cargo.toml
         - "crates/no-mistakes-cli/src/registration/**"
+        - "crates/no-mistakes-register-postgres/**"
         - "crates/no-mistakes-napi/**"
         - "fixtures/napi/**"
         - "fixtures/napi-api/**"
@@ -921,6 +927,7 @@ checks:
       include:
         - "crates/no-mistakes-cli/tests/**/*.rs"
         - "crates/no-mistakes-cli/src/**/*.rs"
+        - "crates/no-mistakes-register-postgres/**"
         - crates/no-mistakes-cli/Cargo.toml
         - crates/no-mistakes/Cargo.toml
       exclude:

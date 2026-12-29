@@ -14,10 +14,8 @@ mod prepared_schema;
 mod schema;
 mod shapes;
 mod statement_policy;
-use prepared_schema::{
-    array_columns, bounded_statements, column_naming, explicit_columns, finite_text, object_naming,
-    required_predicates, status_lifecycle, table_shape,
-};
+use prepared_schema::{bounded_statements, explicit_columns, required_predicates};
+
 pub(super) fn run(
     rule_id: &str,
     root: &Path,
@@ -28,8 +26,8 @@ pub(super) fn run(
     scope: statement_policy::Scope<'_>,
 ) -> Option<Result<Vec<RuleFinding>>> {
     let result = schema::run(rule_id, root, config, files, sources, facts)
-        .or_else(|| run_schema_rules(rule_id, root, config, files, sources, facts, scope))
-        .or_else(|| run_naming_and_query_rules(rule_id, root, config, files, sources, facts))?;
+        .or_else(|| run_embedded_rules(rule_id, root, config, files, sources, facts, scope))
+        .or_else(|| run_query_rules(rule_id, root, config, files, sources, facts))?;
     Some(result.and_then(|mut findings| {
         // This advisory judges literal JSON writes only; opaque SQL is explicitly out of scope.
         if rule_id != rules::POSTGRES_JSON_RELATION_IDS
@@ -51,7 +49,8 @@ pub(super) fn run(
         Ok(findings)
     }))
 }
-fn run_schema_rules(
+
+fn run_embedded_rules(
     rule_id: &str,
     root: &Path,
     config: &NoMistakesConfig,
@@ -72,16 +71,6 @@ fn run_schema_rules(
                 root, config, files, sources,
             ),
         },
-        rules::POSTGRES_CONSTRAINT_VALIDATE => {
-            prepared_schema::constraint_validate(root, config, files, sources, facts)
-        }
-        rules::POSTGRES_NO_ADD_COLUMN => {
-            prepared_schema::no_add_column(root, config, files, sources, facts)
-        }
-        rules::POSTGRES_FK_INDEX => prepared_schema::fk_index(root, config, files, sources, facts),
-        rules::POSTGRES_REDUNDANT_INDEX => {
-            prepared_schema::redundant_index(root, config, files, sources, facts)
-        }
         rules::POSTGRES_LOCK_WRITTEN_ROWS_ONLY => match facts {
             Some(facts) => {
                 rules::postgres_lock_written_rows_only::check_with_files_sources_and_facts(
@@ -93,18 +82,6 @@ fn run_schema_rules(
             ),
         },
         rules::POSTGRES_LOCK_INVENTORY => lock_inventory::run(root, config, files, sources, facts),
-        rules::POSTGRES_IDENTIFIER_LENGTH => {
-            prepared_schema::identifier_length(root, config, files, sources, facts)
-        }
-        rules::POSTGRES_KEY_COLUMN_TYPES => {
-            prepared_schema::key_column_types(root, config, files, sources, facts)
-        }
-        rules::POSTGRES_REQUIRE_FK_ON_DELETE => {
-            prepared_schema::require_fk_on_delete(root, config, files, sources, facts)
-        }
-        rules::POSTGRES_REQUIRE_NAMED_CONSTRAINTS => {
-            prepared_schema::require_named_constraints(root, config, files, sources, facts)
-        }
         rules::POSTGRES_NO_TEST_STATE_MUTATION => match facts {
             Some(facts) => {
                 rules::postgres_no_test_state_mutation::check_with_files_sources_and_facts(
@@ -121,7 +98,8 @@ fn run_schema_rules(
         _ => return None,
     })
 }
-fn run_naming_and_query_rules(
+
+fn run_query_rules(
     rule_id: &str,
     root: &Path,
     config: &NoMistakesConfig,
@@ -161,10 +139,6 @@ fn run_naming_and_query_rules(
                 root, config, files, sources,
             ),
         },
-        rules::POSTGRES_ARRAY_COLUMNS => array_columns(root, config, files, sources, facts),
-        rules::POSTGRES_FINITE_TEXT_COLUMNS => finite_text(root, config, files, sources, facts),
-        rules::POSTGRES_COLUMN_NAMING => column_naming(root, config, files, sources, facts),
-        rules::POSTGRES_OBJECT_NAMING => object_naming(root, config, files, sources, facts),
         rules::POSTGRES_REQUIRE_QUERY_ANNOTATION => match facts {
             Some(facts) => {
                 rules::postgres_require_query_annotation::check_with_files_sources_and_facts(
@@ -181,10 +155,6 @@ fn run_naming_and_query_rules(
         rules::POSTGRES_SQL_SHAPE_POLICY => {
             shapes::shape_policy(root, config, files, sources, facts)
         }
-        rules::POSTGRES_STATUS_WITH_LIFECYCLE_TIMESTAMPS => {
-            status_lifecycle(root, config, files, sources, facts)
-        }
-        rules::POSTGRES_TABLE_SHAPE => table_shape(root, config, files, sources, facts),
         rules::POSTGRES_IDEMPOTENT_INSERT => match facts {
             Some(facts) => rules::postgres_idempotent_insert::check_with_files_sources_and_facts(
                 root, config, files, sources, facts,
@@ -196,5 +166,6 @@ fn run_naming_and_query_rules(
         _ => return None,
     })
 }
+
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

@@ -101,7 +101,7 @@ impl ConfigAnchor {
         self.located(key, None)
     }
 
-    pub(crate) fn option_item_line(&self, key: &str, item: usize) -> usize {
+    pub fn option_item_line(&self, key: &str, item: usize) -> usize {
         self.located(key, Some(item))
     }
 

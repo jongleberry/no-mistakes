@@ -23,11 +23,6 @@ pub(super) use playwright::{collect_playwright_route_edges, run_playwright_selec
 
 pub(crate) use super::{from_raw_maps, from_typed_maps};
 impl DepGraph {
-    pub(crate) fn without_class_ancestry_metadata(mut self) -> Self {
-        self.class_ancestry = Default::default();
-        self
-    }
-
     pub(crate) fn vitest_setup_edges_materialized(&self) -> bool {
         self.effective_edges.get().is_some()
     }

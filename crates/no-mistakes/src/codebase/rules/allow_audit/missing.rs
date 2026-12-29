@@ -174,3 +174,21 @@ pub(crate) fn findings_with_inferred(
 pub fn is_literal_file(file: &str) -> bool {
     !file.is_empty() && !file.contains(['*', '?', '[', ']', '{', '}', '\\'])
 }
+
+impl super::AllowAudit {
+    pub fn audits_missing_files(&self) -> bool {
+        self.missing.is_some()
+    }
+
+    pub fn missing_scope_includes(&self, path: &Path) -> bool {
+        self.missing
+            .as_ref()
+            .is_some_and(|scope| scope.includes_path(path))
+    }
+
+    pub(crate) fn is_missing(&self, file: &str) -> bool {
+        self.missing
+            .as_ref()
+            .is_some_and(|scope| scope.contains(file))
+    }
+}

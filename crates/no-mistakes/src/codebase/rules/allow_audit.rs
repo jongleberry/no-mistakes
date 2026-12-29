@@ -124,22 +124,6 @@ impl AllowAudit {
         self.policy != DisableDirectivePolicy::Ignore
     }
 
-    pub(crate) fn audits_missing_files(&self) -> bool {
-        self.missing.is_some()
-    }
-
-    pub(crate) fn missing_scope_includes(&self, path: &Path) -> bool {
-        self.missing
-            .as_ref()
-            .is_some_and(|scope| scope.includes_path(path))
-    }
-
-    pub(crate) fn is_missing(&self, file: &str) -> bool {
-        self.missing
-            .as_ref()
-            .is_some_and(|scope| scope.contains(file))
-    }
-
     /// `file` is a path and never a glob.
     pub(crate) fn is_deleted(
         &self,

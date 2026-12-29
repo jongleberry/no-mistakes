@@ -133,7 +133,7 @@ impl<T> FileIdMap<T> {
         self.slots.iter().filter(|slot| slot.is_some()).count() + self.overflow.len()
     }
 
-    pub(crate) fn keys(&self) -> impl Iterator<Item = &PathBuf> {
+    pub fn keys(&self) -> impl Iterator<Item = &PathBuf> {
         self.inventory
             .as_paths()
             .iter()

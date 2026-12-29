@@ -14,7 +14,8 @@ pub fn resolve_tsconfig(
 }
 
 #[path = "ts_resolver/declarations.rs"]
-pub(crate) mod declarations;
+#[doc(hidden)]
+pub mod declarations;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod catalog_coverage_tests;

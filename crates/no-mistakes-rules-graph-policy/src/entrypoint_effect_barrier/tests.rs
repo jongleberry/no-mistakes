@@ -1,9 +1,8 @@
-use super::prerequisites::require_reachable;
-use super::*;
-use crate::codebase::dependencies::graph::{DepGraph, GraphBuildPlan};
-use crate::codebase::ts_resolver::TsConfig;
-use crate::config::v2::NoMistakesConfig;
 use super::options::{Allowance, Barrier, Options};
+use super::prerequisites::require_reachable;
+use no_mistakes_core::codebase::dependencies::graph::{DepGraph, GraphBuildPlan};
+use no_mistakes_core::codebase::ts_resolver::TsConfig;
+use no_mistakes_core::config::v2::NoMistakesConfig;
 use std::path::PathBuf;
 
 fn base_options() -> Options {
@@ -19,8 +18,24 @@ fn base_options() -> Options {
 }
 
 fn assert_invalid(options: Options, expected: &str) {
-    let error = validate(&options, &NoMistakesConfig::default()).unwrap_err();
+    let error = super::config::validate(&options, &NoMistakesConfig::default()).unwrap_err();
+    assert!(error.to_string().contains(super::RULE_ID), "{error}");
     assert!(error.to_string().contains(expected), "{error}");
+}
+
+#[test]
+fn validate_rule_rejects_empty_rule_options() {
+    let rule = no_mistakes_core::config::v2::schema::RuleDef {
+        rule: super::RULE_ID.to_string(),
+        ..Default::default()
+    };
+    let error = super::validate_rule(&rule, &NoMistakesConfig::default()).unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("entrypoints must select at least one handler file"),
+        "{error}"
+    );
 }
 
 #[test]
@@ -34,7 +49,10 @@ fn validate_rejects_empty_entrypoints() {
 fn validate_rejects_empty_effects() {
     let mut options = base_options();
     options.effects.clear();
-    assert_invalid(options, "effects must select at least one configured effect kind");
+    assert_invalid(
+        options,
+        "effects must select at least one configured effect kind",
+    );
 }
 
 #[test]
@@ -79,7 +97,7 @@ fn validate_rejects_unknown_effect_kind() {
 }
 
 fn isolation_graph() -> (PathBuf, DepGraph) {
-    let root = crate::codebase::ts_resolver::normalize_path(
+    let root = no_mistakes_core::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/check-consumer-isolation"),
     );
     let tsconfig = TsConfig {

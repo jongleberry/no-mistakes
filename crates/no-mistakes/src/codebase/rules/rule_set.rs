@@ -10,11 +10,13 @@ use std::collections::BTreeSet;
 use std::sync::OnceLock;
 mod actions;
 mod dynamodb;
+mod graph_policy;
 mod postgres;
 mod quality;
 mod testing;
 pub use actions::*;
 pub use dynamodb::*;
+pub use graph_policy::*;
 pub use postgres::*;
 pub use quality::*;
 pub use testing::*;
@@ -28,6 +30,7 @@ pub struct GraphRule {
 pub struct RuleSet {
     pub actions: &'static ActionsRules,
     pub dynamodb: &'static DynamodbRules,
+    pub graph_policy: &'static GraphPolicyRules,
     pub postgres: &'static PostgresRules,
     pub quality: &'static QualityRules,
     pub testing: &'static TestingRules,
@@ -40,6 +43,9 @@ static RULES: OnceLock<&'static RuleSet> = OnceLock::new();
 #[cfg(feature = "test-support")]
 static POSTGRES_TEST_OVERRIDE: OnceLock<&'static PostgresRules> = OnceLock::new();
 
+#[cfg(feature = "test-support")]
+static GRAPH_POLICY_TEST_OVERRIDE: OnceLock<&'static GraphPolicyRules> = OnceLock::new();
+
 pub fn install(rules: &'static RuleSet) {
     RULES.get_or_init(|| rules);
 }
@@ -48,6 +54,11 @@ pub fn install(rules: &'static RuleSet) {
 #[doc(hidden)]
 pub fn install_postgres_for_test(rules: &'static PostgresRules) {
     POSTGRES_TEST_OVERRIDE.get_or_init(|| rules);
+}
+
+#[cfg(feature = "test-support")]
+pub fn install_graph_policy_for_tests(rules: &'static GraphPolicyRules) {
+    GRAPH_POLICY_TEST_OVERRIDE.get_or_init(|| rules);
 }
 
 pub(crate) fn installed() -> &'static RuleSet {
@@ -81,6 +92,17 @@ pub(crate) fn quality() -> &'static QualityRules {
 
 pub(crate) fn testing() -> &'static TestingRules {
     installed().testing
+}
+
+pub(crate) fn graph_policy() -> &'static GraphPolicyRules {
+    if let Some(rules) = RULES.get() {
+        return rules.graph_policy;
+    }
+    #[cfg(feature = "test-support")]
+    if let Some(rules) = GRAPH_POLICY_TEST_OVERRIDE.get() {
+        return rules;
+    }
+    &graph_policy::CORE_FALLBACK
 }
 
 /// Dispatch through the installed adapter with the caller's prepared sources.

@@ -1,12 +1,12 @@
 use super::*;
-use crate::codebase::dependencies::graph::{DepGraph, GraphBuildPlan};
+use no_mistakes_core::codebase::dependencies::graph::{DepGraph, GraphBuildPlan};
 
 #[test]
 fn selected_malformed_source_is_not_reported_unreachable() {
-    let root = crate::codebase::ts_resolver::normalize_path(
+    let root = no_mistakes_core::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/check-consumer-isolation"),
     );
-    let tsconfig = crate::codebase::ts_resolver::TsConfig {
+    let tsconfig = no_mistakes_core::codebase::ts_resolver::TsConfig {
         dir: root.clone(),
         paths_dir: root.clone(),
         ..Default::default()

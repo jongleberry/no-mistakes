@@ -12,7 +12,7 @@ macro_rules! legacy_reachable {
 #[path = "tests/legacy_traces.rs"]
 mod legacy_traces;
 
-pub(in crate::codebase::rules) fn source_node(site: &ResolvedCallSite) -> NodeId {
+pub fn source_node(site: &ResolvedCallSite) -> NodeId {
     site.caller.as_deref().map_or_else(
         || NodeId::file(&site.file),
         |caller| {
@@ -23,7 +23,7 @@ pub(in crate::codebase::rules) fn source_node(site: &ResolvedCallSite) -> NodeId
         },
     )
 }
-pub(in crate::codebase::rules) fn node_label(node: &NodeId) -> String {
+pub fn node_label(node: &NodeId) -> String {
     match node {
         NodeId::Symbol { symbol, .. } => symbol.to_string(),
         _ => "module".to_string(),

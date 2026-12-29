@@ -1,5 +1,10 @@
 # `no-mistakes tests plan`
 
+Vitest commands run in a subshell when a config declares a working directory.
+The JSON target records that root-relative directory in `cwd`. Its config and
+test arguments are relative to that directory. Test identities stay relative
+to the repository so they still match changed files.
+
 When a Fastify prefix hides a changed handler, the plan follows possible
 links from configured clients so their tests remain eligible. The
 `omitted-server-route` warning explains why the plan includes these links.
@@ -195,6 +200,14 @@ variable does not create a module-local runtime binding, so it does not shadow
 the star export either. A runtime, merged, or unresolved local name still
 shadows it; when that runtime factory cannot be read statically, the plan
 remains incomplete instead of using the star candidate.
+
+When a .NET project names a file in a literal `None`, `Content`, or
+`EmbeddedResource` item with `CopyToOutputDirectory` set to `Always`,
+`PreserveNewest`, or `IfDifferent`, dependency planning selects the project’s
+tests when that file changes. `tests plan dotnet` without `--direct-test-owner`
+and `impacted-checks` emit the copied-file warning (`unaccounted-change`).
+The copy identifies the project but leaves individual runtime readers unknown.
+A JSON file’s location alone does not trigger this warning.
 
 A .NET test file can belong to several projects. Editing the file runs every
 owner. When only a referenced library changes, the plan runs the owners that

@@ -155,6 +155,9 @@ fn load_from_files_with_sources(
     let (root_package, reverse_root_package) =
         root_package_pair(root, metadata.root_package, &visible);
 
+    for package in packages.iter().chain(&root_package) {
+        versions.observe_conditions(package);
+    }
     if let WorkspaceSources::Store(store) = sources {
         let directories = visible
             .iter()

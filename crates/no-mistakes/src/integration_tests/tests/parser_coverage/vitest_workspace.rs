@@ -79,7 +79,7 @@ fn default_json_workspace_discovery_parses_objects_and_string_projects() {
     let config = crate::config::v2::load_v2_config_from_visible(&root, None, &visible).unwrap();
     let tsconfig = test_support::tsconfig_without_config(&root);
     crate::ast::begin_parse_count(&root);
-    let projects = crate::integration_tests::project_config::load_projects_from_visible(
+    let projects = crate::integration_tests::test_support::load_projects_from_visible(
         &root,
         Framework::Vitest,
         config.tests.vitest.configs.as_ref(),
@@ -119,7 +119,7 @@ fn default_json_workspace_discovery_parses_objects_and_string_projects() {
         counts.get(&root.join("string-project/vitest.config.ts")),
         Some(&1)
     );
-    let default_projects = crate::integration_tests::project_config::load_projects_from_visible(
+    let default_projects = crate::integration_tests::test_support::load_projects_from_visible(
         &root,
         Framework::Vitest,
         None,

@@ -1595,6 +1595,13 @@ For type-only imports from a workspace package with `typesVersions` and no
 starts in the importing file’s directory and stops at the repository root. A
 nested project can therefore read a different declaration than its siblings
 even when they share a workspace package.
+
+Bundler, Node16 and NodeNext resolution use the same compiler lookup for
+`types@` conditions in workspace `exports` and `imports`. In manifest order,
+`"types@>=5.2"` before `"types"` lets newer compilers choose a different
+declaration while older ones use the fallback. Value imports still reach
+the runtime entry.
+
 When the compiler version is unknown, traversal reports the gap and omits
 unconfirmed edges. Human, Markdown and paths traversal output names the reader
 on stderr. Paths output for reverse queries and `resolve-check`, and paths and

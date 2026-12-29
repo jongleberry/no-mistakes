@@ -142,7 +142,7 @@ repository `unanalyzable` policies override these defaults.
 
 Use `no-mistakes-disable-next-line postgres-require-fk-on-delete` or
 `no-mistakes-disable-file` only when the implicit behavior is intentional and
-documented elsewhere. In `CREATE TABLE`, the comment goes above the column or
+documented elsewhere. In `CREATE TABLE`, the comment goes above the `REFERENCES` line of a column, or
 the `FOREIGN KEY` or `CONSTRAINT` clause; in `ALTER TABLE`, above the first line
 of the statement.
 

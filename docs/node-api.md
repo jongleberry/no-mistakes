@@ -4,6 +4,9 @@
 Angular template and style assets. `deadExports()` counts script imports even
 when the binding appears only in markup.
 
+The async `testsPlan()` and `testsTargets()` APIs expose the same optional
+Vitest `cwd` as `tests plan` and `tests targets`. See [test selection](node-api/test-selection.md).
+
 `testsPlan()` and each `testsPlan` report in `analyzeProject()` accept
 `reportSizeLimit` (a finite nonnegative integer or `"off"`). After the file
 threshold, the default allows 536,870,888 UTF-16 units of native JSON per

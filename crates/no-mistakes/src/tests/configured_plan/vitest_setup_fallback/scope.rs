@@ -1,6 +1,7 @@
 use super::{
     relative_path, BTreeSet, ConfigProject, DiscoveredTests, Path, PathBuf, VitestSetupDependency,
 };
+use no_mistakes::codebase::test_discovery::{runner_candidate_filter, TestRunner};
 
 pub(super) fn resolved_config_trigger_paths(
     setup: &VitestSetupDependency,
@@ -98,7 +99,7 @@ pub(super) fn owner_tests(
     let scope_filter = project
         .runner_project_arg
         .is_none()
-        .then(|| no_mistakes::codebase::test_discovery::compile_candidate_filter(project).ok())
+        .then(|| runner_candidate_filter(TestRunner::Vitest, project).ok())
         .flatten();
     let any_folder = no_mistakes::codebase::test_discovery::compile_any_folder_filter(project);
     let any_folder = any_folder.ok().flatten();

@@ -1,7 +1,7 @@
 mod ownership;
 use super::projects;
 use super::types::TestRunner;
-use super::{compile_project_filter, resolve_tsconfig_lossy, ProjectTestFilter};
+use super::{resolve_tsconfig_lossy, ProjectTestFilter};
 use crate::codebase::testing_analysis::integration::DirectoryFallback;
 use crate::codebase::ts_resolver::{resolve_tsconfig_from_visible_and_sources, TsConfig};
 use crate::codebase::ts_source::VisiblePathSnapshot;
@@ -116,7 +116,9 @@ impl NamedProjects {
                 let files = match &project.directory_fallback {
                     Some(directory) => ProjectFiles::Directory(directory.clone()),
                     None => ProjectFiles::Filter {
-                        filter: Box::new(compile_project_filter(&project).ok()?),
+                        filter: Box::new(
+                            super::filters::runner_project_filter(runner, &project).ok()?,
+                        ),
                         explicit: project.scope.is_none(),
                     },
                 };

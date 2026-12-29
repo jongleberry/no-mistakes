@@ -1347,9 +1347,9 @@ dependencies = [
 
 [[package]]
 name = "libz-sys"
-version = "1.1.29"
+version = "1.1.33"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "85bc9657773828b90eeb625adff10eeac83cc21bbfd8e23a03eaa8a33c9e28d9"
+checksum = "fee3f59f4321dab0c78d828942e7aa09d0bd8ad6e78a501977e6bf3d02938045"
 dependencies = [
  "cc",
  "libc",
@@ -1662,6 +1662,7 @@ dependencies = [
  "no-mistakes-metrics",
  "no-mistakes-postgres-rules",
  "no-mistakes-postgres-sql",
+ "no-mistakes-register-ops",
  "no-mistakes-register-postgres",
  "no-mistakes-rule-kernel",
  "no-mistakes-rules-actions",
@@ -1829,7 +1830,6 @@ dependencies = [
  "tree-sitter-ruby",
  "tree-sitter-rust",
  "tree-sitter-swift",
- "unicode-id-start",
  "url",
  "wait-timeout",
  "wax",
@@ -1979,7 +1979,6 @@ dependencies = [
  "clap",
  "globset",
  "insta",
- "memchr",
  "no-mistakes-invocation",
  "no-mistakes-rule-kernel",
  "no-mistakes-ts-analysis",
@@ -1998,7 +1997,6 @@ dependencies = [
  "rustc-hash",
  "serde",
  "serde_json",
- "serde_yaml",
  "url",
 ]
 
@@ -2099,10 +2097,32 @@ dependencies = [
  "oxc_semantic",
  "oxc_span",
  "oxc_syntax",
- "rayon",
  "serde",
  "serde_json",
  "serde_yaml",
+]
+
+[[package]]
+name = "no-mistakes-register-ops"
+version = "0.119.1"
+dependencies = [
+ "anyhow",
+ "git2",
+ "no-mistakes-core",
+ "no-mistakes-dynamodb-engine",
+ "no-mistakes-invocation",
+ "no-mistakes-rule-kernel",
+ "no-mistakes-rules-actions",
+ "no-mistakes-rules-queues",
+ "no-mistakes-rules-tsconfig-gate",
+ "oxc_ast",
+ "rayon",
+ "ruff_python_ast",
+ "ruff_text_size",
+ "serde",
+ "serde_json",
+ "serde_yaml",
+ "tree-sitter",
 ]
 
 [[package]]
@@ -2117,9 +2137,7 @@ dependencies = [
  "no-mistakes-postgres-sql",
  "no-mistakes-rule-kernel",
  "serde",
- "serde_json",
  "serde_yaml",
- "tempfile",
 ]
 
 [[package]]
@@ -2292,7 +2310,6 @@ dependencies = [
  "ignore",
  "jsonc-parser",
  "no-mistakes-actions-engine",
- "no-mistakes-invocation",
  "no-mistakes-rule-kernel",
  "no-mistakes-workflow-topology",
  "rayon",

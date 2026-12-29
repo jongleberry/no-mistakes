@@ -128,6 +128,8 @@ convergent `DO UPDATE`.
 INSERT INTO items (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
 ```
 
+For multiple rows, follow the [ordered batch example](#ordered-batches).
+
 Outside query templates, use `no-mistakes-disable-next-line postgres-idempotent-insert` or
 `no-mistakes-disable-line` for a one-off, or `no-mistakes-disable-file`
 when a whole file is an intentional exception.
@@ -397,6 +399,21 @@ Of the volatile fallbacks, only a bare call passes both checks, as in
 `checkVolatility`, but `checkConvergence`, which is on by default, still reports
 it, as it does a parameter there. Insert the value and fall back to it with
 `COALESCE(t.seen, EXCLUDED.seen)`.
+
+### Ordered batches
+
+For batches checked by [`postgres-conflict-ordering`](postgres-conflict-ordering.md),
+name the unique conflict target and order the input by its index keys. Adding
+`ON CONFLICT DO NOTHING` to multi-row `VALUES` alone leaves the order unproven.
+For an ascending primary key on `id`, write the target columns explicitly
+and select from the values in key order.
+
+```sql
+INSERT INTO items (id)
+SELECT batch.id FROM (VALUES (2), (1)) AS batch(id)
+ORDER BY batch.id
+ON CONFLICT (id) DO NOTHING;
+```
 
 ## Analysis
 

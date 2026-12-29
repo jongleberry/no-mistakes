@@ -55,7 +55,7 @@ pub(super) fn called(call: Node<'_>) -> Option<Node<'_>> {
     }
 }
 
-/// Whether an expression has an operator outside of brackets.
+/// Whether an expression has an operator outside of brackets (returns `false` for comparisons, `&&`, `||` and prefix operators).
 pub(super) fn is_operation(value: Node<'_>) -> bool {
     match value.kind() {
         "call_expression" => called(value) != value.named_child(0),

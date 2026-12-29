@@ -5,6 +5,9 @@
 The CLI and Node API follow [component imports](graph-edges.md#component-imports)
 in test plans and count imports from reachable component scripts in dead-export reports.
 
+The CLI and Node API use the consuming TypeScript version for workspace
+`types@` conditions in package exports and internal imports.
+
 Rust signature impact and call sites expose the same declaration candidates,
 uncertain references and qualified member selection in the CLI and Node API.
 
@@ -319,6 +322,8 @@ tsconfig-visible ambient modules, including export-equals namespaces. Positive
 non-Error class ancestry is skipped; unresolved or opaque ancestry follows the
 shared unanalyzable policy. CLI `check`, async `check()` and `analyzeProject()`
 check reports share this behavior without widening ordinary import/call queries.
+
+Vitest plans and direct targets honor per-config working directories in both the CLI and Node API.
 
 Explicit Vitest and Playwright configurations expose optional declared
 case/hook/fixture deadline evidence through Rust, CLI

@@ -1709,6 +1709,7 @@ tests:
       - crates/no-mistakes-config
       - crates/no-mistakes-postgres-engine
       - crates/no-mistakes-postgres-rules
+      - crates/no-mistakes-register-postgres
       - crates/no-mistakes-dynamodb-engine
       - crates/no-mistakes-coverage
       - crates/no-mistakes-rules-quality

@@ -74,7 +74,7 @@ fn value_imports_in_file(
     if !value_import_facts_complete(file) {
         used.push(None);
         return Vec::new();
-    };
+    }
     let projection = ValueImportProjection {
         inputs,
         facts,

@@ -28,6 +28,7 @@ fn configured(options: &str) -> no_mistakes_core::config::v2::NoMistakesConfig {
 }
 
 fn saved(kind: &str) -> PathBuf {
+    crate::tests::ensure_installed();
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/no-single-enqueue-in-loop/fixtures")
         .join(kind)

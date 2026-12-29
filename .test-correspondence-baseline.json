@@ -1171,7 +1171,6 @@
     {"file":"crates/no-mistakes/src/codebase/dependencies/graph/edge_calls/value_flow/initial_sites_tests.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/dependencies/graph/edge_calls/value_flow/origin_tree_join_tests.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/dependencies/graph/edge_calls/value_flow/parameter_annotation_tests.rs","check":"test-location","target":null},
-    {"file":"crates/no-mistakes/src/codebase/dependencies/graph/edge_calls/value_flow/parameter_cache_fixture_tests.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/dependencies/graph/edge_calls/value_flow/parameter_cache_scheduling_tests.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/dependencies/graph/edge_calls/value_flow/parameter_cache_wait_tests.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/dependencies/graph/edge_calls/value_flow/parameter_lifetime_tests.rs","check":"test-location","target":null},

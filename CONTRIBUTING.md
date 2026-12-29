@@ -240,6 +240,11 @@ Clippy and all-feature validation retain the Mermaid fixture and snapshot tests.
 
 ### Checkout-built validation
 
+If you download the x64 `linux-runtime-cli` and `linux-runtime-addon` artifacts
+from CI, use glibc 2.39 or newer, for example Debian 13. The
+[CI builds](docs/development/ci-builds.md) need a newer runtime than the
+published Linux packages (glibc 2.35 or newer).
+
 Use the checkout-built CLI to plan and check this repository. The root configuration uses `supersedes`, which requires parser
 support newer than the released v0.109.129 CLI. Start with a small fixture,
 then run root-wide probes one at a time. Raise your caller's deadline to

@@ -9,6 +9,7 @@ pub(crate) fn rules() -> &'static RuleSet {
         actions: &no_mistakes_register_ops::actions::RULES,
         dynamodb: &no_mistakes_register_ops::dynamodb::RULES,
         postgres: &no_mistakes_register_postgres::RULES,
+        graph_policy: &no_mistakes_rules_graph_policy::RULES,
         quality: &quality::RULES,
         testing: &testing::RULES,
         web: &no_mistakes_rules_web::RULES,

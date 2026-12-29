@@ -53,7 +53,9 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       ],
       "react": [],
       "rules": [],
-      "warnings": []
+      "warnings": [
+        "tests.vitest.projects.unit.include[0]: `tests/**/*.test.ts` matches no visible files in Vitest test planning. Check the pattern if you expected a match."
+      ]
     }
   },
   "include-all-tests": {

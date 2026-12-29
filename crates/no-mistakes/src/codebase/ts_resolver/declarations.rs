@@ -27,7 +27,7 @@ pub(crate) struct ProjectionKey {
 }
 pub(crate) type DeclarationResults = DashMap<(PathBuf, String), Arc<OnceLock<Option<PathBuf>>>>;
 
-pub(crate) struct DeclarationResolver<'a> {
+pub struct DeclarationResolver<'a> {
     session: &'a AnalysisSession,
     root: &'a Path,
     resolver: &'a dyn ImportResolution,

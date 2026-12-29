@@ -3,8 +3,15 @@ use no_mistakes::codebase::lockfile::{self, LockfileDiff, PackageManager, Resolv
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct ComposerNamespace {
+    pub kind: lockfile::validate::ComposerAutoloadKind,
+    pub prefix: String,
+}
+
 #[derive(Clone, Default)]
 pub(crate) struct LockfileAnalysis {
+    pub namespaces: BTreeMap<PathBuf, BTreeMap<String, Vec<ComposerNamespace>>>,
     pub diff_by_lockfile: Vec<(PathBuf, LockfileDiff)>,
     pub pnpm_importer_paths: BTreeMap<PathBuf, BTreeMap<String, Vec<String>>>,
     pub pnpm_optional_packages: BTreeMap<PathBuf, Vec<String>>,
@@ -17,11 +24,10 @@ pub(super) fn record_lockfile_diff(
     manager: PackageManager,
     old_content: &str,
     new_content: &str,
-    new_packages: &[ResolvedPackage],
+    packages: (&[ResolvedPackage], &[ResolvedPackage]),
     analysis: &mut LockfileAnalysis,
 ) {
-    let old_packages = lockfile::parse_lockfile(manager, old_content);
-    let mut lf_diff = lockfile::diff(&old_packages, new_packages);
+    let mut lf_diff = lockfile::diff(packages.0, packages.1);
     if manager == PackageManager::Pnpm {
         let changed_names: Vec<String> = lf_diff.all_changed_names().map(str::to_string).collect();
         let impact = lockfile::pnpm::plan_impact(old_content, new_content, changed_names);
@@ -44,19 +50,53 @@ pub(super) fn record_lockfile_diff(
     }
 }
 
+pub(super) fn push_no_baseline_warning(
+    root: &Path,
+    file: &Path,
+    native: bool,
+    trailing_dot: bool,
+    warnings: &mut Vec<Warning>,
+    fallback_triggered: &mut bool,
+    message: impl FnOnce(&str) -> String,
+) {
+    let rel = crate::tests::plan::relative_path(root, file);
+    let suffix = match (native, trailing_dot) {
+        (true, _) => ". Run the affected suite or enable unaccountedChangedFilesFallback.",
+        (false, true) => "; full-suite selection requires global fallback opt-in.",
+        (false, false) => "; full-suite selection requires global fallback opt-in",
+    };
+    let message = format!("{}{suffix}", message(&rel));
+    warnings.push(Warning {
+        r#type: "lockfile-no-baseline".to_string(),
+        message,
+        file: rel,
+        line: None,
+    });
+    *fallback_triggered |= !native;
+}
+
 pub(super) fn push_validation_warning(
     root: &Path,
     file: &Path,
     error: lockfile::validate::LockfileValidationError,
+    native: bool,
     warnings: &mut Vec<Warning>,
 ) {
     let rel = crate::tests::plan::relative_path(root, file);
-    warnings.push(Warning {
-        r#type: error.kind.to_string(),
-        message: format!(
+    let message = if native {
+        format!(
+            "`{rel}` has {} at a compared revision. Run the affected suite or enable unaccountedChangedFilesFallback.",
+            error.description
+        )
+    } else {
+        format!(
             "`{rel}` has {} at a compared revision; full-suite selection requires global fallback opt-in",
             error.description
-        ),
+        )
+    };
+    warnings.push(Warning {
+        r#type: error.kind.to_string(),
+        message,
         file: rel,
         line: None,
     });

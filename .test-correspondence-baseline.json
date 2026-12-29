@@ -742,7 +742,6 @@
     {"file":"crates/no-mistakes/src/codebase/check_facts/head_calls_only_tests/text_field_fact_tests.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/check_facts/head_calls_only_tests/value_fact_tests.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/check_facts/head_calls_only_tests/variant_parity_tests.rs","check":"test-location","target":null},
-    {"file":"crates/no-mistakes/src/codebase/check_facts/map/composition_metrics_tests.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/check_facts/parse_cache_tests.rs","check":"test-subject","target":"crates/no-mistakes/src/codebase/check_facts.rs"},
     {"file":"crates/no-mistakes/src/codebase/check_facts/sql_scope/tests/audit.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/check_facts/sql_scope/tests/helpers.rs","check":"test-location","target":null},

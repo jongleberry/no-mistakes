@@ -1,12 +1,12 @@
-pub(crate) mod site_identity;
+pub mod site_identity;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) struct LocatedRuleFinding {
-    pub(crate) finding: RuleFinding,
-    pub(crate) source_offset: Option<usize>,
+pub struct LocatedRuleFinding {
+    pub finding: RuleFinding,
+    pub source_offset: Option<usize>,
     /// Keeps two places in one inserted text apart once they share a line.
-    pub(crate) inserted_row: usize,
+    pub inserted_row: usize,
 }
 
 impl From<RuleFinding> for LocatedRuleFinding {
@@ -20,18 +20,18 @@ impl From<RuleFinding> for LocatedRuleFinding {
 }
 
 #[derive(Debug, Default)]
-pub(crate) struct PostgresFindings(pub(crate) Vec<LocatedRuleFinding>);
+pub struct PostgresFindings(pub Vec<LocatedRuleFinding>);
 
 impl PostgresFindings {
-    pub(crate) fn push(&mut self, finding: RuleFinding) {
+    pub fn push(&mut self, finding: RuleFinding) {
         self.0.push(finding.into());
     }
 
-    pub(crate) fn push_at(&mut self, finding: RuleFinding, source_offset: Option<usize>) {
+    pub fn push_at(&mut self, finding: RuleFinding, source_offset: Option<usize>) {
         self.push_inserted(finding, source_offset, 0);
     }
 
-    pub(crate) fn push_inserted(
+    pub fn push_inserted(
         &mut self,
         finding: RuleFinding,
         source_offset: Option<usize>,
@@ -44,27 +44,31 @@ impl PostgresFindings {
         });
     }
 
-    pub(crate) fn extend<T: Into<LocatedRuleFinding>>(
+    pub fn extend<T: Into<LocatedRuleFinding>>(
         &mut self,
         findings: impl IntoIterator<Item = T>,
     ) {
         self.0.extend(findings.into_iter().map(Into::into));
     }
 
-    pub(crate) fn get_mut(&mut self, index: usize) -> &mut RuleFinding {
+    pub fn get_mut(&mut self, index: usize) -> &mut RuleFinding {
         &mut self.0[index].finding
     }
 
-    pub(crate) fn len(&self) -> usize {
+    pub fn len(&self) -> usize {
         self.0.len()
     }
 
-    pub(crate) fn sort(&mut self) {
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    pub fn sort(&mut self) {
         self.0.sort();
         self.0.dedup();
     }
 
-    pub(crate) fn finish(mut self) -> Vec<RuleFinding> {
+    pub fn finish(mut self) -> Vec<RuleFinding> {
         self.sort();
         self.0.into_iter().map(|located| located.finding).collect()
     }
@@ -85,7 +89,7 @@ impl FromIterator<LocatedRuleFinding> for PostgresFindings {
     }
 }
 
-pub(super) fn site_suffixes<'a>(
+pub fn site_suffixes<'a>(
     sites: impl Iterator<Item = (&'a RuleFinding, &'a str, (usize, usize))> + Clone,
     kind: &str,
 ) -> Vec<Option<String>> {

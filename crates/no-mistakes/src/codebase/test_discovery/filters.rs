@@ -38,19 +38,6 @@ pub(super) fn runner_project_filter(
     compile_project_filter(project)
 }
 
-/// Like `compile_project_filter`, with the tests that an unread config can also own.
-/// Only the tests it certainly owns are confirmed. For plans, which may be too broad.
-pub(crate) fn runner_candidate_filter(
-    runner: TestRunner,
-    project: &ConfigProject,
-) -> anyhow::Result<ProjectTestFilter> {
-    if runner == TestRunner::Vitest {
-        let possible = &project.unproven_include;
-        return ProjectTestFilter::vitest(&project.proven_include(), &project.exclude, possible);
-    }
-    compile_candidate_filter(project)
-}
-
 pub(crate) fn compile_candidate_filter(
     project: &ConfigProject,
 ) -> anyhow::Result<ProjectTestFilter> {

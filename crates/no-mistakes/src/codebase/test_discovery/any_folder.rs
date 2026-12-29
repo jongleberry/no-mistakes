@@ -1,6 +1,6 @@
 //! Tests that no project matches, but that a Vitest config can own because its `root`
 //! was not read: the real root can be any folder of the repository.
-use super::filters::{compile_any_folder_filter, runner_candidate_filter};
+use super::{compile_any_folder_filter, runner_candidate_filter};
 use crate::integration_tests::types::ConfigProject;
 use anyhow::Result;
 use std::collections::{BTreeMap, BTreeSet};

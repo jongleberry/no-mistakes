@@ -32,12 +32,10 @@ pub use super::testing_analysis::plan::FrameworkPreparationPlan;
 pub use cargo_targets::cargo_base_command;
 pub(crate) use dotnet_ownership::could_own_with_facts;
 pub use dotnet_ownership::dotnet_failure_could_own;
-#[cfg(test)]
-pub(crate) use filters::compile_candidate_filter;
 #[doc(hidden)]
 pub use filters::compile_project_filter;
 pub(crate) use filters::{
-    compile_any_folder_filter, fallback_runner_match, runner_candidate_filter,
+    compile_any_folder_filter, compile_candidate_filter, fallback_runner_match,
 };
 pub use filters::{fallback_test_path, ProjectTestFilter};
 pub use named_projects::RunnerProjects;
@@ -50,6 +48,19 @@ pub use python_layout::is_python_test_name;
 pub use python_support::split_python_support;
 pub use targets::TestExecutionTarget;
 pub use types::{DiscoveredTests, PreparedRunnerProject, TestRunner};
+/// Like `compile_project_filter`, with the tests that an unread config can also own.
+/// Only the tests it certainly owns are confirmed. For plans, which may be too broad.
+pub(crate) fn runner_candidate_filter(
+    runner: TestRunner,
+    project: &ConfigProject,
+) -> anyhow::Result<ProjectTestFilter> {
+    if runner == TestRunner::Vitest {
+        let possible = &project.unproven_include;
+        return ProjectTestFilter::vitest(&project.proven_include(), &project.exclude, possible);
+    }
+    compile_candidate_filter(project)
+}
+
 pub(crate) fn playwright_fallback_target(
     config: Option<&str>,
     project: Option<&str>,

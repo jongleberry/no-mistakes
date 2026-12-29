@@ -44,7 +44,9 @@ pub(super) fn coverage_paths(
     Ok(paths)
 }
 
-fn input_filter(unit: &CoverageUnit) -> Result<Box<dyn Fn(&str) -> bool>> {
+type InputFilter = Box<dyn Fn(&str) -> bool>;
+
+fn input_filter(unit: &CoverageUnit) -> Result<InputFilter> {
     if unit.source == super::CoverageSource::TestInclude {
         use no_mistakes_rule_kernel::workspace_glob::{split_workspace_pattern, VitestGlobSet};
         let mut include = Vec::new();

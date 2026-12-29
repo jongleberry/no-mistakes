@@ -153,6 +153,8 @@ fn vitest_grouped_globs_leave_workspace_parentheses_literal() {
     let vitest = super::VitestGlobSet::build(&["src/(tools)/@(a|b).ts".into()]).unwrap();
     assert!(vitest.is_match("src/tools/a.ts"));
     assert!(!vitest.is_match("src/(tools)/a.ts"));
+    let too_deep = format!("{}a{}", "(".repeat(33), ")".repeat(33));
+    assert!(super::VitestGlobSet::build(&[too_deep]).is_err());
     for invalid in ["src/+(a/b)", "src/(a", "src/+(a))"] {
         assert!(super::VitestGlobSet::build(&[invalid.into()]).is_err());
     }

@@ -25,6 +25,9 @@ fn retain_readable(patterns: &mut Option<Vec<String>>) -> bool {
         return false;
     };
     let count = patterns.len();
-    patterns.retain(|pattern| VitestGlobSet::build(std::slice::from_ref(pattern)).is_ok());
+    // Keep syntax errors in ordinary globs on the strict discovery path.
+    patterns.retain(|pattern| {
+        !pattern.contains(['(', ')']) || VitestGlobSet::build(std::slice::from_ref(pattern)).is_ok()
+    });
     patterns.len() != count
 }

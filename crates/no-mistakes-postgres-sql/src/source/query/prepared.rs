@@ -4,6 +4,7 @@ use super::{
 };
 use crate::source::insert::parsing::CtePredicate;
 use sqlparser::ast::{CopySource, DeclareType, Query, Statement};
+use sqlparser::tokenizer::{Location, Span};
 
 impl<'a, 's> Collector<'a, 's> {
     pub(super) fn new(
@@ -60,10 +61,25 @@ impl<'a> ResolvedQueries<'a> {
         &mut self,
         statement: &Statement,
         tokens: &[TokenWithSpan],
+        start: Option<&Location>,
         complete: bool,
     ) {
         let Some(locations) = &self.locations else {
             return;
+        };
+        let contained = |query: &Query, fallback: Span| {
+            let mut collector = Collector::new(locations, token_slice(tokens, query.span()), &[]);
+            collector.read_proofs = true;
+            collector.root(query);
+            let mut facts = collector.finish(true);
+            // sqlparser gives TABLE bodies no span. Preserve any computed query
+            // bounds and anchor only a missing root at its containing statement.
+            let root = &mut facts.scopes[0];
+            if root.span.is_none() {
+                root.span = locations.span(fallback);
+            }
+            facts.complete &= complete;
+            facts
         };
         match statement {
             Statement::Query(_)
@@ -75,28 +91,33 @@ impl<'a> ResolvedQueries<'a> {
             }
             Statement::CreateTable(create) => {
                 if let Some(query) = &create.query {
-                    Self::query_facts(&mut self.facts, query, tokens, complete, locations);
+                    self.facts.push(contained(query, create.name.span()));
                 }
             }
             Statement::CreateView(view) => {
-                Self::query_facts(&mut self.facts, &view.query, tokens, complete, locations);
+                self.facts.push(contained(&view.query, view.name.span()));
             }
             Statement::Copy {
                 source: CopySource::Query(query),
                 to: true,
                 ..
-            } => Self::query_facts(&mut self.facts, query, tokens, complete, locations),
+            } => {
+                let source = start.and_then(|start| {
+                    let index = tokens.partition_point(|token| token.span.start < *start);
+                    tokens.get(index)
+                });
+                let span = source.map_or_else(Span::empty, |token| token.span);
+                self.facts.push(contained(query, span));
+            }
             Statement::Declare { stmts, .. } => {
                 for declare in stmts {
+                    let span = declare
+                        .names
+                        .first()
+                        .map_or_else(|| statement.span(), |name| name.span);
                     match &declare.for_query {
-                        Some(query) => {
-                            Self::query_facts(&mut self.facts, query, tokens, complete, locations);
-                        }
+                        Some(query) => self.facts.push(contained(query, span)),
                         None if matches!(&declare.declare_type, Some(DeclareType::Cursor)) => {
-                            let span = declare
-                                .names
-                                .first()
-                                .map_or_else(|| statement.span(), |name| name.span);
                             Self::incomplete_contained(&mut self.facts, span, locations);
                         }
                         None => {}
@@ -136,25 +157,9 @@ impl<'a> ResolvedQueries<'a> {
         facts.push(query);
     }
 
-    fn query_facts(
-        facts: &mut Vec<PostgresSqlQuery>,
-        query: &Query,
-        tokens: &[TokenWithSpan],
-        complete: bool,
-        locations: &Locations<'_>,
-    ) {
-        let tokens = token_slice(tokens, query.span());
-        let mut collector = Collector::new(locations, tokens, &[]);
-        collector.read_proofs = true;
-        collector.root(query);
-        let mut query = collector.finish(true);
-        query.complete &= complete;
-        facts.push(query);
-    }
-
     fn incomplete_contained(
         facts: &mut Vec<PostgresSqlQuery>,
-        span: sqlparser::tokenizer::Span,
+        span: Span,
         locations: &Locations<'_>,
     ) {
         let mut collector = Collector::new(locations, &[], &[]);
@@ -178,7 +183,7 @@ impl<'a> ResolvedQueries<'a> {
     }
 }
 
-fn token_slice(tokens: &[TokenWithSpan], span: sqlparser::tokenizer::Span) -> &[TokenWithSpan] {
+fn token_slice(tokens: &[TokenWithSpan], span: Span) -> &[TokenWithSpan] {
     let start = tokens.partition_point(|token| token.span.end <= span.start);
     let tokens = &tokens[start..];
     &tokens[..tokens.partition_point(|token| token.span.start < span.end)]

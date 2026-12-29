@@ -1,0 +1,2 @@
+SELECT 1;
+COPY (TABLE records) TO STDOUT;

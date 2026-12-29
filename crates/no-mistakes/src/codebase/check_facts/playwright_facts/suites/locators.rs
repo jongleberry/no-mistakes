@@ -1,5 +1,5 @@
 use super::super::PlaywrightTestFacts;
-use super::{resolve, CheckFileFacts, FileIdMap, Lookup, Path, PlaywrightModuleResolution, Value};
+use super::{resolve, CheckFileFacts, FileIdMap, Lookup, Path, Value};
 use no_mistakes_playwright::facts::occurrence::TestOccurrenceScope;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -9,7 +9,7 @@ use std::sync::Arc;
 pub(super) fn registrations(
     test: &PlaywrightTestFacts,
     files: &FileIdMap<CheckFileFacts>,
-    resolver: &PlaywrightModuleResolution,
+    resolver: &resolve::writes::Scope<'_>,
     spec: &Path,
 ) -> HashSet<u32> {
     let pending: HashSet<_> = test

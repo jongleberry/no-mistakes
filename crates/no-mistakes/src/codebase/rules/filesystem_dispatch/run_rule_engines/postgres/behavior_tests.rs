@@ -52,20 +52,6 @@ fn standalone_and_prepared_dispatch_preserve_real_postgres_findings() {
             vec!["sql/schema.sql", "sql/where.sql"],
             "sql/where.sql",
         ),
-        (
-            POSTGRES_GROUPING_NOT_AGGREGATION,
-            "test-cases/rules/postgres-grouping-not-aggregation/fixture",
-            "schemaCatalogPath: schema.json\nsqlInclude: ['review/raw/**/*.sql']",
-            vec!["schema.json", "review/raw/review-controls.sql"],
-            "review/raw/review-controls.sql",
-        ),
-        (
-            POSTGRES_LOCK_ORDERING,
-            "test-cases/rules/postgres-lock-ordering/fixture/fail-multi-target",
-            "{}",
-            vec!["src/lock.ts"],
-            "src/lock.ts",
-        ),
     ] {
         let root = fixture(location);
         let files = paths.iter().map(|path| root.join(path)).collect::<Vec<_>>();

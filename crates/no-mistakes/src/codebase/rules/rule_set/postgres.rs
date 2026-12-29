@@ -73,6 +73,8 @@ pub struct PostgresLockInventoryHooks {
     ) -> Result<LockInventoryReport>,
 }
 
+pub type PostgresPathMatcher = Box<dyn Fn(&Path, &str) -> bool>;
+
 pub type PostgresLockCatalogPredicate =
     fn(&Path, &NoMistakesConfig, &RuleDef, &[PathBuf]) -> Result<bool>;
 
@@ -85,4 +87,5 @@ pub struct PostgresRules {
     pub lock_inventory: PostgresLockInventoryHooks,
     pub lock_written_rows_only_requires_catalog: PostgresLockCatalogPredicate,
     pub lock_written_rows_only_uses_migration_evidence: PostgresLockCatalogPredicate,
+    pub test_state_mutation_matcher: fn(&RuleDef, bool) -> Result<PostgresPathMatcher>,
 }

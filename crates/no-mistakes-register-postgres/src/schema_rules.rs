@@ -1,12 +1,14 @@
 use crate::{
     postgres_array_columns, postgres_catalog_counts, postgres_column_check_constraints,
-    postgres_column_naming, postgres_column_requires_trigger, postgres_constraint_validate,
-    postgres_duplicate_function_body, postgres_finite_text_columns, postgres_fk_index,
-    postgres_identifier_length, postgres_key_column_types, postgres_lock_inventory,
-    postgres_lock_reason, postgres_lock_written_rows_only, postgres_materialized_view_shape,
-    postgres_no_add_column, postgres_object_naming, postgres_polymorphic_target,
-    postgres_redundant_index, postgres_relational_storage, postgres_require_fk_on_delete,
-    postgres_require_named_constraints, postgres_required_comments,
+    postgres_column_naming, postgres_column_requires_trigger, postgres_conflict_ordering,
+    postgres_constraint_validate, postgres_duplicate_function_body, postgres_finite_text_columns,
+    postgres_fk_index, postgres_grouping_not_aggregation, postgres_identifier_length,
+    postgres_json_relation_ids, postgres_key_column_types, postgres_lock_inventory,
+    postgres_lock_ordering, postgres_lock_reason, postgres_lock_written_rows_only,
+    postgres_materialized_view_shape, postgres_no_add_column, postgres_no_duplicate_keyed_lookups,
+    postgres_no_offset, postgres_no_test_state_mutation, postgres_object_naming,
+    postgres_polymorphic_target, postgres_redundant_index, postgres_relational_storage,
+    postgres_require_fk_on_delete, postgres_require_named_constraints, postgres_required_comments,
     postgres_status_with_lifecycle_timestamps, postgres_table_shape,
 };
 use anyhow::Result;
@@ -63,8 +65,10 @@ pub(crate) fn run_filesystem(
     }
     if let Some(result) = dispatch_schema_rule(rule_id, root, config, files, sources, facts) {
         return Some(result.and_then(|mut findings| {
-            if no_mistakes_core::codebase::postgres::PREPARED_EMBEDDED_SQL_RULE_IDS
-                .contains(&rule_id)
+            // This advisory judges literal JSON writes only; opaque SQL is explicitly out of scope.
+            if rule_id != postgres_json_relation_ids::RULE_ID
+                && no_mistakes_core::codebase::postgres::PREPARED_EMBEDDED_SQL_RULE_IDS
+                    .contains(&rule_id)
             {
                 if let Some(facts) = facts {
                     findings.extend(
@@ -101,16 +105,23 @@ fn dispatch_schema_rule(
         postgres_column_check_constraints,
         postgres_column_naming,
         postgres_column_requires_trigger,
+        postgres_conflict_ordering,
         postgres_constraint_validate,
         postgres_duplicate_function_body,
         postgres_finite_text_columns,
         postgres_fk_index,
+        postgres_grouping_not_aggregation,
         postgres_identifier_length,
+        postgres_json_relation_ids,
         postgres_key_column_types,
         postgres_lock_inventory,
+        postgres_lock_ordering,
         postgres_lock_written_rows_only,
         postgres_materialized_view_shape,
         postgres_no_add_column,
+        postgres_no_duplicate_keyed_lookups,
+        postgres_no_offset,
+        postgres_no_test_state_mutation,
         postgres_object_naming,
         postgres_polymorphic_target,
         postgres_redundant_index,

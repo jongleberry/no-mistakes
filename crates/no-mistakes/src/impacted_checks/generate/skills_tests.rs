@@ -190,6 +190,39 @@ fn an_unmapped_framework_and_a_whole_project_check_add_nothing() {
 }
 
 #[test]
+fn native_lockfiles_name_dependency_rules_without_generic_checks() {
+    for lock in [
+        "uv.lock",
+        "poetry.lock",
+        "composer.lock",
+        "services/php/composer.lock",
+    ] {
+        let signals = SkillSignals {
+            config: &Default::default(),
+            changed_files: &[lock.to_string()],
+            framework_files: &[],
+            generic_checks: &[],
+        };
+        let found: Vec<_> = impacted_skills(&signals)
+            .into_iter()
+            .map(|skill| (skill.name, skill.files))
+            .collect();
+        assert_eq!(
+            found,
+            vec![("dependency-rules".to_string(), vec![lock.to_string()])],
+            "{lock}"
+        );
+    }
+    let unknown = SkillSignals {
+        config: &Default::default(),
+        changed_files: &["docs/notes.lock".to_string()],
+        framework_files: &[],
+        generic_checks: &[],
+    };
+    assert!(impacted_skills(&unknown).is_empty());
+}
+
+#[test]
 fn every_framework_skill_is_bundled() {
     let bundled = crate::skills::skill_names();
     for (_, skills) in FRAMEWORK_SKILLS {

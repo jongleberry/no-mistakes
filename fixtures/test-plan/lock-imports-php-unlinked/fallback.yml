@@ -1,0 +1,10 @@
+tests:
+  php:
+    apps: ["."]
+testPlan:
+  php:
+    environments:
+      pre-push:
+        unaccountedChangedFilesFallback: true
+        groups:
+          - type: dependencies

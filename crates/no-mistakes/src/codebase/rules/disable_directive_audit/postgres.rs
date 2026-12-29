@@ -158,28 +158,5 @@ fn has_directive(sql: &str) -> bool {
     sql.contains("no-mistakes-disable-")
 }
 
-impl DirectiveAudit {
-    pub fn explain_template_comments<'a>(
-        &self,
-        findings: impl Iterator<Item = &'a mut super::RuleFinding>,
-    ) {
-        if self.template_hints.is_empty() {
-            return;
-        }
-        for finding in findings {
-            if self.template_hints.contains(&(
-                finding.file.clone(),
-                finding.rule.clone(),
-                finding.line,
-            )) {
-                finding.message.push_str(&format!(
-                    ". Inside a query template, trailing -- no-mistakes-disable-line is not read. Put -- no-mistakes-disable-next-line {} on its own line directly above this line.",
-                    finding.rule
-                ));
-            }
-        }
-    }
-}
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;

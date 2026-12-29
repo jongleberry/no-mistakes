@@ -105,6 +105,15 @@ OFFSET 1
 `);
 ```
 
+If SQL starts on the call line, put a TypeScript comment directly above the
+call. This also works for a quoted SQL string. Alternatively, move the SQL
+onto its own line inside a template and use the SQL comment shown above.
+
+```ts
+// no-mistakes-disable-next-line postgres-no-offset
+query(`SELECT id FROM orders OFFSET 1`);
+```
+
 The unused-directive audit checks next-line comments in recovered executor
 SQL at their physical source locations. It skips trailing SQL comments and
 unexecuted strings.

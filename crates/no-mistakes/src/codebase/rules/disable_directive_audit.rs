@@ -53,7 +53,7 @@ pub struct PreparedDisableDirectives {
 
 #[doc(hidden)]
 pub struct DirectiveAudit {
-    template_hints: BTreeSet<(String, String, usize)>,
+    pub template_hints: BTreeSet<(String, String, usize)>,
     pub findings: Vec<RuleFinding>,
     pub incomplete_unused_paths: BTreeSet<PathBuf>,
 }

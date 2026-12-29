@@ -70,16 +70,39 @@ impl CheckResults {
     /// Rules that call `with_message` themselves have already added it.
     pub fn apply_entry_messages(&mut self, root: &Path, config: &NoMistakesConfig) -> Result<()> {
         let messages = EntryMessages::new(root, config)?;
-        if messages.is_empty() {
+        if !messages.is_empty() {
+            self.apply_custom_messages(&messages);
+        }
+        // Both baseline fingerprints and custom advisory routing use the original message.
+        if self.template_hints.is_empty() {
             return Ok(());
         }
+        for finding in self.rules.iter_mut().chain(&mut self.advisories) {
+            if self.template_hints.contains(&(
+                finding.file.clone(),
+                finding.rule.clone(),
+                finding.line,
+            )) {
+                finding.message.push_str(&format!(
+                    ". Trailing -- no-mistakes-disable-line is ignored in embedded SQL. \
+                     If SQL starts on the call line, put // no-mistakes-disable-next-line {0} above the call. \
+                     Otherwise put -- no-mistakes-disable-next-line {0} on its own line \
+                     directly above the reported line inside the template.",
+                    finding.rule
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    fn apply_custom_messages(&mut self, messages: &EntryMessages<'_>) {
         for finding in &mut self.rules {
             messages.apply(&finding.rule, &finding.file, &mut finding.message);
         }
         let unprefixed = &self.unprefixed_advisories;
         for finding in &mut self.advisories {
             apply_advisory(
-                &messages,
+                messages,
                 unprefixed,
                 &finding.rule,
                 &finding.file,
@@ -97,11 +120,10 @@ impl CheckResults {
                 &mut finding.message,
             );
         }
-        apply_suppressed(&messages, unprefixed, &self.origins, &mut self.suppressed);
+        apply_suppressed(messages, unprefixed, &self.origins, &mut self.suppressed);
         if let Some(report) = &mut self.baseline_ratchet {
-            apply_baseline_ratchet(&messages, unprefixed, report);
+            apply_baseline_ratchet(messages, unprefixed, report);
         }
-        Ok(())
     }
 }
 

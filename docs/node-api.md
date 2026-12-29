@@ -45,6 +45,11 @@ The async [`fetches()`](cli/fetches.md) report includes calls behind rendered
 React lazy components with fixed imports. For a proven string constant, the
 call keeps the argument in `rawPath` and the resolved URL in `path`.
 
+For TypeScript and JavaScript signature impact, `symbols()` and the matching
+`analyzeProject()` report return `affectedImports` when additional files
+import the selected binding. These sorted paths identify potential rename
+impact separately from caller and export records.
+
 For C# signature impact, async `symbols()` marks a `SignatureImpactCaller`
 with `possible: true` when only a possible extension call connects the file
 to the declaration. This applies to both `productionCallers` and `testCallers`.

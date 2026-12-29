@@ -141,12 +141,13 @@ impl ParsedFileFacts {
         helpers: Option<&[crate::fetch::helpers::HttpClientHelper]>,
     ) -> Self {
         let referenced_identifiers = collect_identifier_references(program);
-        let used_imports = runtime_import_specifiers(program, &referenced_identifiers);
+        let mut used_imports = runtime_import_specifiers(program, &referenced_identifiers);
         let imports = module_specifiers(program);
         let mut visitor = FetchVisitor::new(source, &relative_string(root, path), false, false);
         let semantic = helpers
             .filter(|helpers| {
                 referenced_identifiers.contains("fetch")
+                    || (source.contains("await") && source.contains("import"))
                     || (program.source_type.is_jsx() && !used_imports.is_empty())
                     || used_imports.iter().any(|module| module == "react")
                     || crate::fetch::helpers::imports_helper_module(program, helpers)
@@ -161,7 +162,7 @@ impl ParsedFileFacts {
             });
         visitor.visit_program(program);
         let paths = semantic.map_or_else(Default::default, |semantic| {
-            super::bindings::collect(program, &semantic, &visitor)
+            super::bindings::collect(program, &semantic, &visitor, &mut used_imports)
         });
         Self {
             has_use_client_directive: program

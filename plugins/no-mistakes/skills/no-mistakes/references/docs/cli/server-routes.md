@@ -7,6 +7,10 @@ forms, Symfony, Rust, ASP.NET, Spring Java/Kotlin, Phoenix verb literals and
 (`app/routes/users.$id.tsx` → `/users/:id`). Remix is not a Playwright
 frontend app: this index does not change Next.js coverage or fetches.
 
+A destructured router from a fixed awaited import keeps its Express mount
+prefix. For example, `const { default: child } = await import("./items")`
+can supply the router to `app.use("/api", child)`.
+
 ```sh
 no-mistakes server routes --format json
 no-mistakes server routes /api/users --format human

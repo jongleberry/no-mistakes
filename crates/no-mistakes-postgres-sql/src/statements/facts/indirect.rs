@@ -141,6 +141,7 @@ impl Visitor for Inputs {
         let inputs = self.inputs(&select.from);
         if !inputs.is_empty() {
             if select.selection.is_some()
+                || crate::statements::predicates::scan_filters(select).any()
                 || select.from.len() > 1
                 || select.from.iter().any(|t| {
                     !t.joins.is_empty() || matches!(t.relation, TableFactor::NestedJoin { .. })

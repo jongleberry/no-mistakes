@@ -55,7 +55,7 @@ fn matches_macro_keeps_bare_constant_patterns_opaque() {
 fn rust_imports_modules_and_qualified_calls_keep_their_names() {
     let source = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../fixtures/lang-frontends/name-resolution/lib.rs"
+        "/../../fixtures/name-resolution/lib.rs"
     ));
     let file = syn::parse_file(source).unwrap();
     let members = super::super::extract_rust_syn(&file, None, true).members;

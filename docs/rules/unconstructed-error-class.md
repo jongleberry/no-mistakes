@@ -224,17 +224,17 @@ imports and re-exports, and credits the class by its exact declaration.
 Compliant example: every exported error class is thrown somewhere.
 
 ```ts
-// errors.ts
+// backend/errors.ts
 export class NotFoundError extends Error {}
 
-// handler.ts
+// backend/handler.ts
 import { NotFoundError } from "./errors.js";
 
 export function load(id: string) {
   throw new NotFoundError(id);
 }
 
-// route.ts
+// backend/route.ts
 import { NotFoundError } from "./errors.js";
 
 export function respond(error: unknown) {
@@ -259,7 +259,7 @@ export function fail() {
 ## Counterexample
 
 ```ts
-// guard.ts
+// backend/guard.ts
 export class TopicSearchError extends Error {}
 
 export function isTopicSearchError(error: unknown) {

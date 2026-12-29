@@ -1,4 +1,5 @@
-use super::env::string_literal;
+use super::env::{string_literal, RouterState};
+use std::collections::HashMap;
 use tree_sitter::Node;
 
 pub(super) fn is_router(func: Node<'_>, source: &str) -> bool {
@@ -16,7 +17,43 @@ pub(super) fn is_router(func: Node<'_>, source: &str) -> bool {
     })
 }
 
-pub(super) fn imports_chi(expr: Node<'_>, source: &str) -> bool {
+// With creates an inline router sharing the original mux's route tree.
+pub(super) fn inline_base<'a>(mut expr: Node<'a>, source: &str) -> Option<Node<'a>> {
+    let mut inline = false;
+    loop {
+        match expr.kind() {
+            "parenthesized_expression" => expr = expr.named_child(0)?,
+            "call_expression" => {
+                let func = expr.child_by_field_name("function")?;
+                if &source[func.child_by_field_name("field")?.byte_range()] != "With" {
+                    break;
+                }
+                inline = true;
+                expr = func.child_by_field_name("operand")?;
+            }
+            _ => break,
+        }
+    }
+    (inline && imports_chi(expr, source)).then_some(expr)
+}
+
+pub(super) fn router_owner<'a>(
+    expr: Node<'_>,
+    source: &'a str,
+    env: &'a HashMap<String, RouterState>,
+) -> Option<&'a str> {
+    let expr = inline_base(expr, source).unwrap_or(expr);
+    if expr.kind() != "identifier" {
+        return None;
+    }
+    let name = &source[expr.byte_range()];
+    match env.get(name) {
+        Some(RouterState::Inline(owner)) => Some(owner),
+        _ => Some(name),
+    }
+}
+
+fn imports_chi(expr: Node<'_>, source: &str) -> bool {
     matches_import(root(expr), source, |_, path| {
         matches!(path, "github.com/go-chi/chi" | "github.com/go-chi/chi/v5")
     })

@@ -13,7 +13,21 @@ fn chi_inline_middleware_keeps_the_route_prefix() {
         env!("CARGO_MANIFEST_DIR"),
         "/../../fixtures/server-routes/chi-with/routes.go"
     )));
-    assert_eq!(routes, [("/cart/lines".into(), "List".into())]);
+    assert_eq!(
+        routes,
+        [
+            ("/cart/lines", "List"),
+            ("/service/ping", "List"),
+            ("/shop/all", "http.HandlerFunc(List)"),
+            ("/shop/assigned", "List"),
+            ("/shop/chain", "List"),
+            ("/shop/detail", "List"),
+            ("/shop/items", "List"),
+            ("/shop/nested/status", "List"),
+            ("/shop/wrapped", "List"),
+        ]
+        .map(|(path, handler)| (path.to_owned(), handler.to_owned()))
+    );
 }
 
 #[test]

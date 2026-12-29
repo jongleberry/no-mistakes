@@ -22,3 +22,21 @@ type Store interface {
 func Read(r Store) {
 	r.With(trace).Get("/cache", List)
 }
+
+func Mount(r chi.Router) {
+	sub := chi.NewRouter()
+	sub.With(trace).Get("/items", List)
+	sub.With(trace).Handle("/all", http.HandlerFunc(List))
+	sub.With(trace).HandleFunc("/detail", List)
+	sub.With(trace).With(trace).Get("/chain", List)
+	(sub.With(trace)).With(trace).Get("/wrapped", List)
+	api := sub.With(trace)
+	api.Get("/assigned", List)
+	child := chi.NewRouter()
+	child.Get("/status", List)
+	sub.With(trace).Mount("/nested", child)
+	r.Mount("/shop", sub)
+	standalone := chi.NewRouter().With(trace)
+	standalone.Get("/ping", List)
+	r.Mount("/service", standalone)
+}

@@ -5,6 +5,7 @@ use tree_sitter::Node;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum RouterState {
     Prefix(String),
+    Inline(String),
     Tainted,
     NotRouter,
 }
@@ -132,6 +133,9 @@ pub(super) fn eval_receiver(
             .unwrap_or(RouterState::NotRouter),
         "identifier" => {
             let name = source.get(expr.byte_range()).unwrap_or("");
+            if let Some(RouterState::Inline(owner)) = env.get(name) {
+                return env.get(owner).cloned().unwrap_or(RouterState::NotRouter);
+            }
             env.get(name).cloned().unwrap_or_else(|| {
                 if matches!(name, "http" | "mux" | "r" | "g" | "e" | "app") {
                     RouterState::Prefix(String::new())
@@ -152,13 +156,16 @@ pub(super) fn eval_receiver(
                     .child_by_field_name("field")
                     .and_then(|n| source.get(n.byte_range()))
                     .unwrap_or("");
-                if field == "With" && super::constructors::imports_chi(expr, source) {
-                    // Middleware keeps the registered router, never a guessed receiver name.
-                    return func
-                        .child_by_field_name("operand")
-                        .and_then(|recv| env.get(&source[recv.byte_range()]))
-                        .cloned()
-                        .unwrap_or(RouterState::NotRouter);
+                if field == "With" {
+                    let Some(base) = super::constructors::inline_base(expr, source) else {
+                        return RouterState::NotRouter;
+                    };
+                    // Never accept a With receiver just because its name looks like a router.
+                    if base.kind() == "identifier" && !env.contains_key(&source[base.byte_range()])
+                    {
+                        return RouterState::NotRouter;
+                    }
+                    return eval_receiver(base, source, env);
                 }
                 if field == "Group" {
                     let Some(recv) = func.child_by_field_name("operand") else {

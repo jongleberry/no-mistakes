@@ -1,0 +1,5 @@
+{
+  "no-mistakes-darwin-arm64": "/native/bin/no-mistakes.node",
+  "no-mistakes-darwin-arm64/bin/no-mistakes": "/native/bin/no-mistakes.node",
+  "no-mistakes-darwin-arm64/package.json": "/native/package.json"
+}

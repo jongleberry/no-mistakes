@@ -265,3 +265,16 @@ test("resolves a single-binary optional package shipping only no-mistakes.node",
     addonPath: "/virtual/no-mistakes-darwin-arm64",
   });
 });
+
+test("uses the addon when the extensionless CLI request resolves to the addon itself", () => {
+  const paths = require("../../../test-cases/npm-publish/single-addon/resolutions.json");
+  const resolved = resolveNativePackage({
+    platform: "darwin",
+    arch: "arm64",
+    resolve: (request) => paths[request],
+    resolveLocalPackage: () => undefined,
+    isUsableCli: () => false,
+  });
+  assert.equal(resolved.cliPath, undefined);
+  assert.equal(resolved.addonPath, "/native/bin/no-mistakes.node");
+});

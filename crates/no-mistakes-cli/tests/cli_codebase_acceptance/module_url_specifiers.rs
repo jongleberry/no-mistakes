@@ -213,3 +213,48 @@ fn selected(plan: &Value) -> Vec<&str> {
     let files = tests.iter().map(|test| test["test_file"].as_str());
     files.map(|file| file.expect("test file")).collect()
 }
+
+#[test]
+fn node_launches_only_link_scripts_beside_the_module() {
+    let root = fixture("launch-scope");
+    let report = run_json(&root, &["dependencies", "run.test.mts", "--depth", "1"]);
+    assert_eq!(
+        file_paths(&report),
+        ["direct.mts", "first.mts", "late.mts"],
+        "{report}"
+    );
+}
+
+#[test]
+fn node_launches_report_module_relative_urls_even_when_an_alias_matches() {
+    let report = run_json(&fixture("launch-scope"), &["resolve-check", "run.test.mts"]);
+    let mut rows: Vec<_> = report["imports"]
+        .as_array()
+        .expect("imports array")
+        .iter()
+        .filter(|row| row["kind"] == "url")
+        .map(|row| {
+            (
+                row["specifier"].as_str().expect("specifier"),
+                row["status"].as_str().expect("status"),
+            )
+        })
+        .collect();
+    rows.sort_unstable();
+    assert_eq!(
+        rows,
+        [
+            ("./direct.mts", "resolved"),
+            ("./first.mts", "resolved"),
+            ("./late.mts", "resolved"),
+            ("./missing.mts", "unknown"),
+        ]
+    );
+}
+
+#[test]
+fn node_launches_follow_nested_commonjs_constants() {
+    let root = fixture("launch-scope");
+    let report = run_json(&root, &["dependencies", "nested.test.cjs", "--depth", "1"]);
+    assert_eq!(file_paths(&report), ["late.mts"], "{report}");
+}

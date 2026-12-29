@@ -40,6 +40,8 @@ pub(super) struct State {
     callbacks: FxHashSet<u32>,
     frames: Vec<(Option<Bindings>, bool)>,
     exports: Vec<(String, Span)>,
+    pending: FxHashMap<(u32, u32), (SqlOutputKind, Span)>,
+    caught: Vec<(usize, Bindings)>,
     default_export: Option<(Span, Value)>,
     namespaces: FxHashMap<String, String>,
 }
@@ -161,8 +163,19 @@ impl ScopeVisitor<'_> {
     }
 
     fn emit_output(&mut self, kind: SqlOutputKind, expr: &Expression<'_>) {
-        if let Some(value) = self.output_value(expr, 32) {
-            self.publish_output(kind, expr.span(), value);
+        let Some(state) = &mut self.outputs else {
+            return;
+        };
+        if let Expression::SequenceExpression(sequence) = unwrap_ts_wrappers(expr) {
+            // Read the result when the ordinary walk reaches it, after prefix writes.
+            if let Some(last) = sequence.expressions.last() {
+                let span = last.span();
+                state
+                    .pending
+                    .insert((span.start, span.end), (kind, expr.span()));
+            }
+        } else {
+            self.capture_output(kind, expr.span(), expr);
         }
     }
 }

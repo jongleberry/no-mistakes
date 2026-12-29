@@ -23,6 +23,8 @@ pub enum SuiteOptions {
     Replace,
     Unknown,
     Unreadable(Vec<String>),
+    /// A choice may leave the base unchanged, including when an arm is unreadable.
+    OptionalBases(Vec<String>),
     Ambiguous,
 }
 
@@ -130,7 +132,7 @@ impl Computed {
             Expression::ConditionalExpression(c) => {
                 let left = self.branch(&c.consequent, scope);
                 let right = self.branch(&c.alternate, scope);
-                Some(if left == right {
+                Some(if left == right && !matches!(left, Unknown | UnknownBase) {
                     left
                 } else {
                     combine(left, right, true)
@@ -157,28 +159,22 @@ impl Computed {
             Expression::ComputedMemberExpression(_) => Some(SuiteOptions::Unreadable(Vec::new())),
             Expression::StaticMemberExpression(_) => Some(Unknown),
             Expression::LogicalExpression(expr) => {
-                let left = if expr.operator == oxc_ast::ast::LogicalOperator::And {
-                    // A falsy guard supplies no options.
-                    Inherit
-                } else {
-                    self.branch(&expr.left, scope)
-                };
-                // Imported factories can return null or false. Decide whether
-                // the fallback runs only once the return value is linked.
-                if expr.operator != oxc_ast::ast::LogicalOperator::And {
-                    match left {
-                        Base(_) | Replace => return Some(left),
-                        Factory(_) | SuiteOptions::False | SuiteOptions::Nullish => {
-                            return Some(SuiteOptions::Fallback(
-                                Box::new(left),
-                                Box::new(self.branch(&expr.right, scope)),
-                                expr.operator == oxc_ast::ast::LogicalOperator::Or,
-                            ));
-                        }
-                        _ => {}
-                    }
+                use oxc_ast::ast::LogicalOperator;
+                if expr.operator == LogicalOperator::And {
+                    // Preserve the skipped branch for an enclosing || fallback.
+                    return Some(combine(
+                        SuiteOptions::False,
+                        self.branch(&expr.right, scope),
+                        true,
+                    ));
                 }
-                Some(combine(left, self.branch(&expr.right, scope), true))
+                // Resolve each possible left operand before deciding whether
+                // || or ?? evaluates the right side, including imported objects.
+                Some(SuiteOptions::Fallback(
+                    Box::new(self.branch(&expr.left, scope)),
+                    Box::new(self.branch(&expr.right, scope)),
+                    expr.operator == LogicalOperator::Or,
+                ))
             }
             _ => None,
         }

@@ -10,7 +10,6 @@ pub(in crate::codebase::check_facts) use bindings::has_options;
 use bindings::Binding;
 pub(super) use bindings::{bindings, Bindings};
 use no_mistakes_playwright::playwright_urls::{computed::SuiteOptions, SuiteUse};
-use no_mistakes_playwright::test_calls::TestPolicy;
 
 mod layers;
 
@@ -30,27 +29,6 @@ use resolve::{resolve, Lookup};
 mod options;
 use options::linked;
 mod apply;
-
-fn affected_usage(test: &super::PlaywrightTestFacts, usage: &SuiteUse) -> Option<SuiteUse> {
-    let mut affected_statuses: Vec<_> = test
-        .variants
-        .values()
-        .flat_map(|variant| variant.urls.iter())
-        .filter(|url| {
-            url.suite_path.starts_with(&usage.suite_path)
-                && no_mistakes_playwright::url::relative_goto(&url.value)
-        })
-        .map(|url| url.status)
-        .collect();
-    affected_statuses.sort_unstable();
-    affected_statuses.dedup();
-    if affected_statuses.is_empty() {
-        return None;
-    }
-    let mut usage = usage.clone();
-    usage.affected_statuses = affected_statuses;
-    Some(usage)
-}
 
 pub(super) fn link(
     files: &mut FileIdMap<CheckFileFacts>,
@@ -74,7 +52,7 @@ pub(super) fn link(
     let mut bases = Vec::new();
     let mut unknown = Vec::new();
     for usage in &test.suite_uses {
-        let Some(usage) = &affected_usage(test, usage) else {
+        let Some(usage) = &apply::affected_usage(test, usage) else {
             continue;
         };
         let receiver = if usage.native {
@@ -128,13 +106,22 @@ pub(super) fn link(
             }
             unknown.push(usage.clone());
         };
+        let optional_base = matches!(options, SuiteOptions::OptionalBases(_));
         match (receiver, options) {
             // An opaque call alone is no evidence that middleware sets page options.
             (receiver, SuiteOptions::Inherit | SuiteOptions::Nullish | SuiteOptions::False)
                 if !matches!(receiver, Some(Value::UnknownTest)) => {}
-            (None, SuiteOptions::Unknown | SuiteOptions::Unreadable(_)) if !usage.bare_import => {}
-            (Some(Value::Test(_)), SuiteOptions::Unreadable(possible)) => {
-                apply::unreadable(usage, possible, &mut bases);
+            (
+                None,
+                SuiteOptions::Unknown
+                | SuiteOptions::Unreadable(_)
+                | SuiteOptions::OptionalBases(_),
+            ) if !usage.bare_import => {}
+            (
+                Some(Value::Test(_)),
+                SuiteOptions::Unreadable(possible) | SuiteOptions::OptionalBases(possible),
+            ) => {
+                apply::unreadable(usage, possible, optional_base, &mut bases);
                 unknown.push(usage.clone());
             }
             (Some(Value::Test(_)), SuiteOptions::Replace) if usage.factory_receiver => {
@@ -155,9 +142,7 @@ pub(super) fn link(
             }
             (Some(Value::Test(_)), SuiteOptions::InitialBase(base) | SuiteOptions::Base(base)) => {
                 match http_base(&base) {
-                    Some(url) => {
-                        bases.push(Base::new(usage, Some(url), retain_project));
-                    }
+                    Some(url) => bases.push(Base::new(usage, Some(url), retain_project)),
                     _ => warn(),
                 }
             }
@@ -175,7 +160,7 @@ pub(super) fn link(
         test.suite_uses
             .iter()
             .filter(|usage| {
-                usage.affects(TestPolicy {
+                usage.affects(no_mistakes_playwright::test_calls::TestPolicy {
                     assert_conditional_tests: false,
                     allow_skipped_tests: false,
                 })

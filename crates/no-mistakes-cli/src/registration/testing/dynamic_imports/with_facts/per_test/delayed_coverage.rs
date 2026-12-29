@@ -81,3 +81,51 @@ fn optimistic(request: &Request<'_>) -> Option<HashSet<PathBuf>> {
     paths.extend((request.resolve)(&names, request.file));
     Some(paths)
 }
+
+// The graph combines parallel edges. Check every import site in a loader
+// file, including eager loads and sites without known call timing.
+pub(super) fn record_cuts(
+    delayed: &mut reachable::Delayed,
+    test: &Path,
+    direct: super::registrations::Cuts,
+    shared: &no_mistakes_core::codebase::check_facts::CheckFactMap,
+    resolve: impl Fn(&[String], &Path) -> HashSet<PathBuf>,
+) {
+    if !delayed.track_loaders {
+        return;
+    }
+    delayed
+        .covered_edges
+        .insert(test.to_owned(), direct.finish());
+    let files = delayed
+        .by_loader
+        .keys()
+        .map(|(file, _)| file)
+        .collect::<HashSet<_>>();
+    for file in files {
+        if file == test {
+            continue;
+        }
+        let Some(facts) = shared
+            .ts
+            .get(file)
+            .and_then(|ts| ts.dynamic_imports.as_ref())
+        else {
+            continue;
+        };
+        let mut cuts = super::registrations::Cuts::default();
+        for import in &facts.dynamic_imports {
+            let active = delayed
+                .by_loader
+                .get(&(file.clone(), import.offset))
+                .and_then(Option::as_ref);
+            cuts.record(import, active.filter(|_| import.deferred), |names| {
+                resolve(names, file)
+            });
+        }
+        delayed.covered_edges.insert(file.clone(), cuts.finish());
+    }
+    delayed
+        .cuts
+        .extend(delayed.covered_edges.values().flatten().cloned());
+}

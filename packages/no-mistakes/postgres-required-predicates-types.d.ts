@@ -34,7 +34,6 @@ export interface PostgresRequiredPredicatesOptions {
   excludeExecutorNames?: string[];
   executorFactoryNames?: string[];
   executorTypeNames?: string[];
-  executorOptionProperties?: string[];
   trustedSqlTags?: { module: string; name: string }[];
   unanalyzable?: Unanalyzable;
   unanalyzableSql?: PostgresRequiredPredicatesUnanalyzableSql;

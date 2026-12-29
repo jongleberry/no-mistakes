@@ -3,6 +3,27 @@ use super::options::linked;
 use super::{http_base, Base, SuiteUse, Value};
 use no_mistakes_playwright::playwright_urls::computed::SuiteOptions;
 
+pub(super) fn affected_usage(test: &PlaywrightTestFacts, usage: &SuiteUse) -> Option<SuiteUse> {
+    let mut affected_statuses: Vec<_> = test
+        .variants
+        .values()
+        .flat_map(|variant| variant.urls.iter())
+        .filter(|url| {
+            url.suite_path.starts_with(&usage.suite_path)
+                && no_mistakes_playwright::url::relative_goto(&url.value)
+        })
+        .map(|url| url.status)
+        .collect();
+    affected_statuses.sort_unstable();
+    affected_statuses.dedup();
+    if affected_statuses.is_empty() {
+        return None;
+    }
+    let mut usage = usage.clone();
+    usage.affected_statuses = affected_statuses;
+    Some(usage)
+}
+
 pub(super) fn registration(
     usage: &SuiteUse,
     receiver: Option<Value>,
@@ -15,7 +36,7 @@ pub(super) fn registration(
         Some(Value::Test(resolution)) => match resolution.effective {
             SuiteOptions::Inherit => {}
             SuiteOptions::Unreadable(possible) => {
-                unreadable(usage, possible, bases);
+                unreadable(usage, possible, false, bases);
                 unknown.push(usage.clone());
             }
             SuiteOptions::UnknownBase if overridden => {}
@@ -56,8 +77,15 @@ pub(super) fn definite_override(
 }
 
 // Preserve planner candidates without claiming coverage for unreadable options.
-pub(super) fn unreadable(usage: &SuiteUse, possible: Vec<String>, bases: &mut Vec<Base>) {
+pub(super) fn unreadable(
+    usage: &SuiteUse,
+    possible: Vec<String>,
+    optional_base: bool,
+    bases: &mut Vec<Base>,
+) {
     let mut project = Base::new(usage, None, true);
+    // Even a static choice can leave the project base in effect.
+    project.retain_project |= optional_base;
     project.uncertain = true;
     bases.push(project);
     for text in possible {

@@ -115,6 +115,7 @@ fn suggested_tests_filters_file_level_edges_without_matching_target_usage() {
 #[test]
 fn markdown_report_uses_symbol_title_when_roots_are_empty() {
     let report = SignatureImpactReport {
+        selection: Default::default(),
         roots: vec![],
         symbol: "parseDate".to_string(),
         definition: SymbolLocation {
@@ -141,6 +142,7 @@ fn markdown_report_uses_symbol_title_when_roots_are_empty() {
 #[test]
 fn text_reports_render_callers_and_suggested_tests() {
     let report = SignatureImpactReport {
+        selection: Default::default(),
         roots: vec!["src/date.mts".to_string()],
         symbol: "parseDate".to_string(),
         definition: SymbolLocation {

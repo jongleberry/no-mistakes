@@ -89,7 +89,10 @@ fn batched_symbols_and_signature_impact_accept_checkout_relative_paths() {
     );
     assert_eq!(batch[0]["roots"], json!([cwd_rel]));
     assert_eq!(batch[0]["files"][0]["path"], "rustpkg/src/greeter.rs");
-    assert_eq!(batch[1]["roots"], json!([format!("{cwd_rel}#format_greeting")]));
+    assert_eq!(
+        batch[1]["roots"],
+        json!([format!("{cwd_rel}#format_greeting")])
+    );
     assert_eq!(batch[1]["definition"]["file"], "rustpkg/src/greeter.rs");
 
     let missing_err = analyze_project_json_impl(crate::options::test_json_arg(
@@ -124,5 +127,34 @@ fn language_reports_share_one_extraction_across_interleaved_requests() {
     assert_ne!(batch[1], batch[3]);
     for group in batch.chunks(4) {
         assert_eq!(group, &batch[..4]);
+    }
+}
+
+#[test]
+fn rust_batch_declares_origin_work_before_the_first_report() {
+    let root = repo_fixture(&["fixtures", "rust-binding-paths"]);
+    let file = "src/parser.rs";
+    let ordinary = json!({"type":"symbols","files":[file]});
+    let (_, baseline) = non_ts_batch_reports(&root, json!([ordinary]));
+    assert_eq!(baseline[3], None);
+    let calls = json!({"type":"callSites","file":file,"exportName":"paint"});
+    let impact =
+        json!({"type":"symbols","files":[file],"mode":"signature-impact","symbol":"paint"});
+    let mut traces = None;
+    for reports in [
+        json!([ordinary, calls]),
+        json!([ordinary, impact]),
+        json!([ordinary, calls, impact]),
+    ] {
+        let (batch, counts) = non_ts_batch_reports(&root, reports);
+        assert_eq!(counts[0], baseline[0]);
+        assert!(counts[3].is_some_and(|n| n > 0));
+        assert_eq!(*traces.get_or_insert(counts[3]), counts[3]);
+        for result in &batch[1..] {
+            assert_eq!(
+                result["candidates"][0]["references"][0]["file"],
+                "src/screen.rs"
+            );
+        }
     }
 }

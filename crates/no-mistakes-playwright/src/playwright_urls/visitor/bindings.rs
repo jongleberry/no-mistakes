@@ -1,5 +1,5 @@
 use super::project_base::stable_symbol;
-use oxc_ast::ast::{Expression, ImportDeclarationSpecifier, Program, Statement};
+use oxc_ast::ast::{Expression, ImportDeclarationSpecifier, LogicalOperator, Program, Statement};
 use oxc_semantic::{Scoping, SymbolId};
 
 #[derive(Default)]
@@ -22,7 +22,6 @@ impl Receivers {
             || self.factory_results.contains(&id)
     }
 
-    /// An opaque fixture may supply options without registering native tests.
     pub(super) fn imported_receiver(&self, value: &Expression<'_>, scope: &Scoping) -> bool {
         if let Some(member) = value.get_inner_expression().as_member_expression() {
             return stable_symbol(member.object(), scope).is_some_and(|id| {
@@ -111,6 +110,10 @@ impl Receivers {
                             _ => {}
                         }
                     }
+                }
+                Expression::LogicalExpression(choice) => {
+                    let rhs = choice.operator == LogicalOperator::And;
+                    pending.push(if rhs { &choice.right } else { &choice.left });
                 }
                 Expression::ConditionalExpression(choice) => {
                     pending.extend([&choice.consequent, &choice.alternate]);

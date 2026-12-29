@@ -228,3 +228,228 @@ fn dependents_include_callers_behind_two_crates_of_re_exports() {
     ];
     assert_eq!(callers, expected.map(str::to_owned).into());
 }
+
+#[test]
+fn rust_symbol_owners() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/rust-symbol-owners");
+    let mut results = serde_json::Map::new();
+    for name in [
+        "read",
+        "parse",
+        "Parser::parse",
+        "open",
+        "Reader::open",
+        "emit",
+        "Printer::emit",
+        "flush",
+        "unique",
+    ] {
+        let query = |args: &[&str]| {
+            let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+                .args(args)
+                .args(["--format", "json", "--root"])
+                .arg(&root)
+                .output()
+                .unwrap();
+            assert!(output.status.success(), "{output:?}");
+            serde_json::from_slice::<serde_json::Value>(&output.stdout).unwrap()
+        };
+        let impact = query(&[
+            "symbols",
+            "src/parser.rs",
+            "--mode",
+            "signature-impact",
+            "--symbol",
+            name,
+        ]);
+        let calls = query(&["call-sites", "src/parser.rs", name]);
+        assert_eq!(impact["candidates"], calls["candidates"], "{name}");
+        assert_eq!(impact["ambiguous"], calls["ambiguous"]);
+        results.insert(name.to_owned(), serde_json::json!([impact, calls]));
+    }
+    insta::assert_snapshot!(
+        "rust_symbol_owners",
+        serde_json::to_string_pretty(&results).unwrap()
+    );
+}
+
+#[test]
+fn rust_symbol_owner_text_and_unknown_owner() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/rust-symbol-owners");
+    for args in [
+        &[
+            "symbols",
+            "src/parser.rs",
+            "--mode",
+            "signature-impact",
+            "--symbol",
+        ][..],
+        &["call-sites", "src/parser.rs"][..],
+    ] {
+        for format in ["human", "md"] {
+            let run = |name: &str| {
+                Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+                    .args(args)
+                    .args([name, "--format", format, "--root"])
+                    .arg(&root)
+                    .output()
+                    .unwrap()
+            };
+            let output = run("read");
+            assert!(output.status.success(), "{output:?}");
+            let text = String::from_utf8(output.stdout).unwrap();
+            assert!(text.contains("Ambiguous Rust name"));
+            assert!(text.contains("Reader::read"));
+            assert_eq!(text.matches("(uncertain)").count(), 2);
+            assert!(!run("Unknown::read").status.success());
+        }
+    }
+}
+
+fn receiver_candidates(symbol: &str) -> serde_json::Value {
+    fixture_candidates("rust-receiver-scopes", "src/lib.rs", symbol)
+}
+fn fixture_candidates(fixture: &str, file: &str, symbol: &str) -> serde_json::Value {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures")
+        .join(fixture);
+    let query = |args: &[&str]| {
+        let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args(args)
+            .args([symbol, "--format", "json", "--root"])
+            .arg(&root)
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        report["candidates"].clone()
+    };
+    let calls = query(&["call-sites", file]);
+    assert_eq!(
+        calls,
+        query(&["symbols", file, "--mode", "signature-impact", "--symbol"])
+    );
+    calls
+}
+
+fn assert_receiver_lines(
+    candidate: &serde_json::Value,
+    symbol: &str,
+    certain: &[u64],
+    uncertain: &[u64],
+) {
+    assert_eq!(candidate["symbol"], symbol);
+    let mut known = Vec::new();
+    let mut possible = Vec::new();
+    for reference in candidate["references"].as_array().unwrap() {
+        assert_eq!(reference["file"], "src/client.rs");
+        let line = reference["line"].as_u64().unwrap();
+        if reference["uncertain"].as_bool().unwrap() {
+            possible.push(line);
+        } else {
+            known.push(line);
+        }
+    }
+    assert_eq!(known, certain, "{symbol}");
+    assert_eq!(possible, uncertain, "{symbol}");
+}
+
+#[test]
+fn rust_symbol_owner_foreign_receivers_remain_uncertain() {
+    let items = receiver_candidates("parse");
+    assert_receiver_lines(&items[0], "parse", &[7], &[]);
+    assert_receiver_lines(&items[1], "Parser::parse", &[4], &[5, 6]);
+    assert_eq!(receiver_candidates("Parser::parse")[0], items[1]);
+}
+
+#[test]
+fn rust_symbol_owner_patterns_shadow_only_in_their_scope() {
+    let items = receiver_candidates("read");
+    let shadowed = &[
+        18, 20, // closure and for
+        25, 29, // match guard and body
+        34, 39, // if let and while let
+        43, 47, 51, 53, 59, // tuple, struct, slice, closure and function patterns
+        64, 70, 74, 78, 85, // or-pattern, loop body, let chain and let-else
+    ];
+    // The next arm, else, iterator expression and let-else failure see the outer Parser.
+    assert_receiver_lines(
+        &items[0],
+        "Parser::read",
+        &[15, 31, 36, 55, 67, 80, 82],
+        shadowed,
+    );
+    assert_receiver_lines(&items[1], "Reader::read", &[16], shadowed);
+    for (index, owner) in ["Parser::read", "Reader::read"].iter().enumerate() {
+        assert_eq!(receiver_candidates(owner)[0], items[index]);
+    }
+}
+
+#[test]
+fn rust_symbol_owner_requires_resolved_paths_for_certainty() {
+    let query = |name| fixture_candidates("rust-owner-paths", "src/local.rs", name);
+    let read = query("read");
+    assert_receiver_lines(
+        &read[0],
+        "Reader::read",
+        &[8, 37, 57, 58, 60],
+        &[6, 7, 10, 12, 13, 25, 31],
+    );
+    assert_eq!(query("Reader::read")[0], read[0]);
+    let open = query("open");
+    assert_receiver_lines(
+        &open[0],
+        "Reader::open",
+        &[16, 17, 24, 38],
+        &[14, 15, 32, 55],
+    );
+    assert_eq!(query("Reader::open")[0], open[0]);
+    let emit = query("emit");
+    assert_receiver_lines(&emit[0], "Print::emit", &[47, 53], &[43, 54]);
+    assert_eq!(query("Print::emit")[0], emit[0]);
+    assert_receiver_lines(&query("Output")[0], "Print::Output", &[48, 51], &[44, 50]);
+    let mut parse = query("parse");
+    let reexport = parse[1]["references"]
+        .as_array_mut()
+        .unwrap()
+        .pop()
+        .unwrap();
+    assert_eq!(
+        reexport,
+        serde_json::json!({"file":"src/lib.rs","line":5,"uncertain":false})
+    );
+    assert_receiver_lines(&parse[1], "parse", &[19, 20], &[18, 21]);
+}
+
+#[test]
+fn rust_symbol_owner_bindings_and_reexports() {
+    let query = |name| fixture_candidates("rust-binding-paths", "src/parser.rs", name);
+    let mut parse = query("parse");
+    assert_receiver_lines(&parse[0], "Parser::parse", &[], &[60, 65]);
+    let refs = parse[1]["references"].as_array_mut().unwrap();
+    assert_eq!(
+        refs.remove(0),
+        serde_json::json!({"file":"src/barrel.rs","line":1,"uncertain":false})
+    );
+    assert_receiver_lines(
+        &parse[1],
+        "parse",
+        &[1, 2, 5, 26, 27, 46, 47],
+        &[7, 9, 12, 15, 17, 21, 24, 35, 39, 42, 43, 51],
+    );
+    let paint = query("paint");
+    assert_eq!(
+        paint[0]["references"],
+        serde_json::json!([{"file":"src/screen.rs","line":4,"uncertain":false}])
+    );
+    assert_eq!(query("Printer::paint"), paint);
+}
+
+#[test]
+fn rust_symbol_owner_generic_shadow_and_mixed_lines() {
+    let query = |name| fixture_candidates("rust-binding-paths", "src/parser.rs", name);
+    let read = query("read");
+    assert_receiver_lines(&read[0], "Parser::read", &[54, 55], &[30, 31, 56]);
+    assert_receiver_lines(&read[1], "Reader::read", &[], &[30, 31, 54, 55, 56]);
+    assert_eq!(query("Parser::read")[0], read[0]);
+}

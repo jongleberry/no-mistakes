@@ -27,6 +27,7 @@ pub(super) struct CachedFileFacts {
 #[derive(Default)]
 pub(super) struct Delayed {
     pub(super) before: std::collections::HashMap<PathBuf, super::checker::Coverage>,
+    pub(super) covered_edges: std::collections::HashMap<PathBuf, HashSet<PathBuf>>,
     pub(super) cuts: HashSet<PathBuf>,
     pub(super) preloaded: HashSet<PathBuf>,
     pub(super) common: Option<super::checker::Coverage>,
@@ -126,8 +127,14 @@ impl Delayed {
                     .reverse_neighbors(&NodeId::file(path))
                     .is_some_and(|neighbors| {
                         neighbors.iter().all(|(node, kind)| match node.as_file() {
-                            Some(file) if file == test => *kind == EdgeKind::DynamicImport,
-                            Some(file) => !reachable.contains(file),
+                            Some(file) if file != test && !reachable.contains(file) => true,
+                            Some(file) => {
+                                *kind == EdgeKind::DynamicImport
+                                    && self
+                                        .covered_edges
+                                        .get(file)
+                                        .is_some_and(|targets| targets.contains(path))
+                            }
                             None => false,
                         })
                     })

@@ -100,3 +100,51 @@ test("SQL output facts preserve the executor-only response", { skip: !compiled }
     );
   }
 });
+
+test(
+  "SQL outputs keep helpers across sequences, calls and throws",
+  { skip: !compiled },
+  async () => {
+    const { extractExecutedPostgresSql } = require("../index.js");
+    const source = readFileSync(join(repository, "fixtures/node-api/sql-outputs/order.ts"), "utf8");
+    const options = {
+      sources: [{ fileName: "order.ts", source }],
+      importSpecifier: "db",
+      executorNames: ["run"],
+      trustedSqlTags: [{ module: "db", name: "tag" }],
+    };
+    const a = { module: "lib", name: "a" };
+    const b = { module: "lib", name: "b" };
+    const defaults = await extractExecutedPostgresSql(options);
+    assert.deepEqual(defaults, [
+      {
+        fileName: "order.ts",
+        line: 10,
+        annotation: null,
+        sqlText: "SELECT 7",
+        complete: true,
+        onlyValuePlaceholders: false,
+        kind: "inline",
+        incompleteReason: null,
+        access: "read",
+      },
+    ]);
+    const { statements, sqlOutputs } = await extractExecutedPostgresSql({
+      ...options,
+      sqlOutputs: { helpers: [a, b] },
+    });
+    assert.deepEqual(statements, defaults);
+    assert.deepEqual(
+      sqlOutputs.map(({ kind, complete, helpers }) => [kind, complete, helpers]),
+      [
+        ["returned", false, [a]],
+        ["returned", false, [a]],
+        ["pushed", false, [a]],
+        ["returned", false, [a, b]],
+        ["returned", false, [a]],
+        ["exported", false, [a]],
+        ["executed", true, []],
+      ],
+    );
+  },
+);

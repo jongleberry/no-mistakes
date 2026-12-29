@@ -163,6 +163,7 @@ pub struct CallbackParamUse {
 }
 
 pub enum Value {
+    RestItem(SymbolId, usize),
     Binding(SymbolId),
     Import(ImportRef),
     This,

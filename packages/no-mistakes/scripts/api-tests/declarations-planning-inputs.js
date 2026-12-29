@@ -1,3 +1,4 @@
+require("./plan-threshold");
 const { createRequire } = require("node:module");
 const { assert, join, packageRoot, readFileSync, repositoryRoot, test } = require("./context");
 const ts = createRequire(require.resolve("@storybook/react"))("typescript");
@@ -46,6 +47,8 @@ test("test plan declarations require current results but accept saved legacy pla
     /environment\?: string;/,
     /export type UnresolvedTestConfig = "warn" \| "error";/,
     /unresolvedConfig\?: UnresolvedTestConfig;/,
+    /export type FullSuiteThreshold =/,
+    /fullSuiteThreshold\?: FullSuiteThreshold;/,
     /export type TestsPlanOptions =/,
     /export type TestPlanFramework =\n  \| "vitest"\n  \| "playwright"\n  \| "dotnet"\n  \| "swift"\n  \| "python"\n  \| "go"\n  \| "cargo"\n  \| "rails"\n  \| "php"\n  \| "java"\n  \| "kotlin"\n  \| "elixir"\n  \| "dart"\n  \| "bun"\n  \| "node"\n  \| "jest";/,
     /directTestOwner: true;[\s\S]*framework: TestPlanFramework;/,

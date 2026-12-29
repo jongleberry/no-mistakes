@@ -51,8 +51,8 @@ fn computed_suite_options_resolve_routes_without_narrowing_plans() {
             case,
             &[
                 "tests",
-                "plan",
-                "playwright",
+                "plan", "playwright",
+                "--full-suite-threshold=off",
                 "--changed-file",
                 route,
                 "--json",
@@ -432,8 +432,8 @@ fn factory_page_replacement_keeps_route_dependent_text_links_possible() {
         case,
         &[
             "tests",
-            "plan",
-            "playwright",
+            "plan", "playwright",
+            "--full-suite-threshold=off",
             "--changed-file",
             component,
             "--json",

@@ -10,7 +10,7 @@ test("Kotlin plans and direct targets use the same Gradle task", { skip: !compil
     (p) => p + "/src/commonTest/kotlin/PearTest.kt",
   );
   const options = { root, framework: "kotlin" };
-  const plan = await api.testsPlan({ ...options, changedFiles: files });
+  const plan = await api.testsPlan({ fullSuiteThreshold: "off", ...options, changedFiles: files });
   const direct = await api.testsTargets({ ...options, files });
   assert.deepEqual(plan.warnings.map((w) => w.file).sort(), [files[3], files[2]]);
   assert.deepEqual(direct.warnings, plan.warnings);
@@ -21,6 +21,7 @@ test("Kotlin plans and direct targets use the same Gradle task", { skip: !compil
     assert.deepEqual(selected.targets[0].runnerArgs, ["--tests", "PearTest"]);
   }
   const single = await api.testsPlan({
+    fullSuiteThreshold: "off",
     root: join(root, "grove"),
     framework: "kotlin",
     changedFiles: ["src/commonTest/kotlin/PearTest.kt"],

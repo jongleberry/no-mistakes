@@ -47,6 +47,7 @@ fn rule_scope_keeps_the_tests_plan() {
         "tests",
         "plan",
         "vitest",
+        "--full-suite-threshold=off",
         "--changed-file",
         "apps/api/src/app.ts",
         "--json",

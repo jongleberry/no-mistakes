@@ -201,6 +201,11 @@ an optional catalog is absent. Both reports identify the missing file.
 
 DynamoDB budget reports include per-scenario access patterns grouped by operation, table and index. Incomplete count totals are nullable. A reported minimum can prove that a cap was exceeded even when the exact total is unknown.
 
+The async `testsPlan()` API and the same report in `analyzeProject()` share
+the [CLI plan threshold](cli/tests-plan.md). By default, selecting more
+than 50% of scoped test files, even one of one, recommends the
+full suite through `fallbackTriggered` and `fallbackReason`.
+
 For Bun and Node, `testsPlan()` accepts `framework: "bun"` or `framework: "node"`
 and returns the same selected files and execution targets as the CLI.
 A Bun resource reason identifies a literal `Bun.file` read as `read-file` and

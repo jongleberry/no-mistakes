@@ -80,6 +80,12 @@ pub(super) fn trace_start(
         };
 
         let rel_test = relative_path(root, test_path);
+        if reasons.count_only(&rel_test) {
+            candidates_map
+                .entry(rel_test.clone())
+                .or_insert_with(|| SelectedTest::without_reasons(rel_test));
+            continue;
+        }
         let mut node_chain = Vec::new();
         let mut curr = test_node.clone();
         node_chain.push(reasons.name(&curr, root));

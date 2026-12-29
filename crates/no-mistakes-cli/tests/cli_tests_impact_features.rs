@@ -115,7 +115,7 @@ fn tests_plan_does_not_apply_always_include_stub_override() {
     // though `tests.impact.alwaysIncludeTests` is configured (it is impact-only).
     let output = run(&[
         "tests",
-        "plan",
+        "plan", "--full-suite-threshold=off",
         "--root",
         root_str,
         "--changed-file",

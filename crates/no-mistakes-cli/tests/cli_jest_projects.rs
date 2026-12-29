@@ -86,8 +86,8 @@ fn jest_setup_edit_selects_only_owning_project_and_excludes_ignored_tests() {
     // Editing alpha's transitive setup helper selects only alpha's non-ignored, in-roots test.
     let alpha_plan = run_cli(&[
         "test",
-        "plan",
-        "jest",
+        "plan", "jest",
+        "--full-suite-threshold=off",
         "--root",
         root_str,
         "--changed-file",
@@ -117,8 +117,8 @@ fn jest_setup_edit_selects_only_owning_project_and_excludes_ignored_tests() {
     // Editing beta's setup selects only beta's non-ignored test (excluding e2e/).
     let beta_plan = run_cli(&[
         "test",
-        "plan",
-        "jest",
+        "plan", "jest",
+        "--full-suite-threshold=off",
         "--root",
         root_str,
         "--changed-file",
@@ -130,8 +130,8 @@ fn jest_setup_edit_selects_only_owning_project_and_excludes_ignored_tests() {
     // Editing gamma's package.json jest setup selects only gamma's non-ignored test (excluding skip/).
     let gamma_plan = run_cli(&[
         "test",
-        "plan",
-        "jest",
+        "plan", "jest",
+        "--full-suite-threshold=off",
         "--root",
         root_str,
         "--changed-file",
@@ -143,8 +143,8 @@ fn jest_setup_edit_selects_only_owning_project_and_excludes_ignored_tests() {
     // Editing root globalSetup helper selects all three projects' non-ignored tests.
     let global_plan = run_cli(&[
         "test",
-        "plan",
-        "jest",
+        "plan", "jest",
+        "--full-suite-threshold=off",
         "--root",
         root_str,
         "--changed-file",
@@ -285,8 +285,8 @@ fn jest_policy_keeps_shared_aliases_and_directory_globs_respect_roots() {
     ] {
         let plan = run_cli(&[
             "test",
-            "plan",
-            "jest",
+            "plan", "jest",
+            "--full-suite-threshold=off",
             "--root",
             root.to_str().unwrap(),
             "--changed-file",
@@ -304,8 +304,8 @@ fn jest_config_file_glob_owns_setup_changes() {
         .join("../../fixtures/test-plan/jest-config-glob");
     let plan = run_cli(&[
         "test",
-        "plan",
-        "jest",
+        "plan", "jest",
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--changed-file",
@@ -326,7 +326,7 @@ fn jest_lookaround_preserves_valid_matches_and_setup_edge_fields() {
         .join("../../fixtures/test-plan/jest-lookaround");
     let root = root.to_str().unwrap();
     let plan = run_cli(&[
-        "test", "plan", "jest", "--root", root, "--changed-file", "after.js", "--json",
+        "test", "plan", "jest", "--full-suite-threshold=off", "--root", root, "--changed-file", "after.js", "--json",
     ]);
     let impact = run_cli(&["tests", "impact", "down.js", "--root", root, "--json"]);
     assert_eq!(selected_files(&plan), ["keep.test.js"]);
@@ -352,7 +352,7 @@ fn jest_custom_factory_glob_keeps_scoped_and_deleted_mapper_dependencies() {
         ("--diff", diff.to_str().unwrap()),
     ] {
         let plan = run_cli(&[
-            "tests", "plan", "jest", "--root", root.to_str().unwrap(), option, input, "--json",
+            "tests", "plan", "jest", "--full-suite-threshold=off", "--root", root.to_str().unwrap(), option, input, "--json",
         ]);
         assert_eq!(
             selected_files(&plan),
@@ -418,8 +418,8 @@ fn jest_single_star_matches_the_root_component_without_selecting_siblings() {
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/jest-root-star");
     let plan = run_cli(&[
         "test",
-        "plan",
-        "jest",
+        "plan", "jest",
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--changed-file",
@@ -441,8 +441,8 @@ fn jest_replaces_setup_fields_and_resolves_workspace_targets() {
     ] {
         let plan = run_cli(&[
             "tests",
-            "plan",
-            "jest",
+            "plan", "jest",
+            "--full-suite-threshold=off",
             "--root",
             root.to_str().unwrap(),
             "--changed-file",
@@ -467,8 +467,8 @@ fn jest_unreadable_options_follow_the_config_policy() {
     ] {
         let args = [
             "tests",
-            "plan",
-            "jest",
+            "plan", "jest",
+            "--full-suite-threshold=off",
             "--root",
             root.to_str().unwrap(),
             "--config",

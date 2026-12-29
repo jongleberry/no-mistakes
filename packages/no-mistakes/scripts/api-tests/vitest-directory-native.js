@@ -14,7 +14,11 @@ test(
     );
     const options = { root, framework: "vitest" };
     const files = ["pkg/src/count.test.ts"];
-    const plan = await api.testsPlan({ ...options, changedFiles: ["pkg/src/count.ts"] });
+    const plan = await api.testsPlan({
+      ...options,
+      fullSuiteThreshold: "off",
+      changedFiles: ["pkg/src/count.ts"],
+    });
     const direct = await api.testsTargets({ ...options, files });
     assert.equal(plan.selectedTests[0].testFile, files[0]);
     assert.deepEqual(plan.selectedTests[0].targets, direct.tests[0].targets);

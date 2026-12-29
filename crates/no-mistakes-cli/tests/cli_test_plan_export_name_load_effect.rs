@@ -13,6 +13,7 @@ fn plan_changed(changed: &str) -> Value {
         "tests",
         "plan",
         "playwright",
+        "--full-suite-threshold=off",
         "--changed-file",
         changed,
         "--root",

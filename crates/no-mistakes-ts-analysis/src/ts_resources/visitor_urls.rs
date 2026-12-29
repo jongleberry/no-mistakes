@@ -61,7 +61,7 @@ impl ResourceVisitor<'_> {
         self.push_url(ResourceCallKind::ModuleUrl, path, call.span.start);
     }
 
-    fn push_url(&mut self, kind: ResourceCallKind, path: ResourcePath, start: u32) {
+    pub(super) fn push_url(&mut self, kind: ResourceCallKind, path: ResourcePath, start: u32) {
         self.facts.calls.push(ResourceCall {
             kind,
             path,
@@ -86,7 +86,7 @@ impl ResourceVisitor<'_> {
 
 /// Leaves out what a base URL does not make a file beside the module: another
 /// scheme, a root path, the module itself, and a directory.
-fn names_relative_file(path: &str) -> bool {
+pub(super) fn names_relative_file(path: &str) -> bool {
     let first = path.split('/').next().unwrap_or_default();
     let last = path.rsplit('/').next().unwrap_or_default();
     !path.starts_with(['/', '\\']) && !first.contains(':') && !matches!(last, "" | "." | "..")

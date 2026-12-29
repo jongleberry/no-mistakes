@@ -6,8 +6,8 @@ fn mounted_aliases_keep_uncertain_specs_without_claiming_page_edges() {
     let root = fixture.path().to_str().unwrap();
     let plan = run_plan(&[
         "tests",
-        "plan",
-        "playwright",
+        "plan", "playwright",
+        "--full-suite-threshold=off",
         "--root",
         root,
         "--changed-file",

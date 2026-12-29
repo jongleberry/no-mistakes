@@ -1,0 +1,12 @@
+rules:
+  - rule: queue-no-enqueue-in-transaction
+    scope: repository
+    include: ["src/**/*.ts"]
+    options:
+      unanalyzable: advise
+      transactions:
+        - { module: "@kiln/store", export: atomic, callbackArgument: 0 }
+      beginTransactions:
+        - { module: "@kiln/store", export: openBatch }
+      publishers:
+        - { module: "@kiln/feed", export: announce }

@@ -117,7 +117,7 @@ pub(super) fn limited(
         && limit.0 != usize::MAX
     {
         super::targets::ensure_plan_commands_available(plan, "tests plan")?;
-        if super::targets::command_list_size(plan) > limit.0 {
+        if super::targets::command_list_size_exceeds(plan, limit.0) {
             limit.compact(plan);
             anyhow::bail!(
                 "{} Use --report-size-limit off for individual tests.",

@@ -175,7 +175,7 @@ pub fn generate_targets(args: &TargetsArgs) -> Result<TestsTargetsReport> {
 }
 
 mod commands;
-pub(crate) use commands::command_list_size;
+pub(crate) use commands::command_list_size_exceeds;
 pub(super) use commands::fits_cargo_command;
 use commands::render_targets;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

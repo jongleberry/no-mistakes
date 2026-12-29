@@ -1,4 +1,4 @@
-use super::{command_list_size, commands_for_plan};
+use super::{command_list_size, command_list_size_exceeds, commands_for_plan};
 use crate::tests::{Confidence, SelectedTest, TestPlan};
 use no_mistakes::codebase::test_discovery::TestExecutionTarget;
 
@@ -36,7 +36,10 @@ fn rendered_size(plan: &TestPlan) -> usize {
 fn command_list_size_matches_the_rendered_command_output() {
     let mut plan = plan(8, 4);
     plan.selected_tests.push(plan.selected_tests[0].clone());
-    assert_eq!(command_list_size(&plan), rendered_size(&plan));
+    let expected = rendered_size(&plan);
+    assert_eq!(command_list_size(&plan), expected);
+    assert!(!command_list_size_exceeds(&plan, expected));
+    assert!(command_list_size_exceeds(&plan, expected - 1));
 }
 
 #[test]

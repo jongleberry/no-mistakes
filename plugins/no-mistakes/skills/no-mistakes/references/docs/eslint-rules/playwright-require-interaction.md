@@ -19,10 +19,11 @@ test("filters orders", async ({ page }) => {
 ## Allowed
 
 ```ts
-import { test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 test("filters orders", async ({ page }) => {
   await page.goto("/orders");
+  await expect(page.getByRole("heading", { name: "Orders" })).toBeVisible();
   await page.getByRole("button", { name: "Filter" }).click();
 });
 ```

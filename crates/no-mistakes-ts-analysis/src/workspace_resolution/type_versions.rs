@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 pub struct TypeVersions {
     packages: BTreeMap<PathBuf, VersionedPackage>,
     nested_entries: BTreeMap<PathBuf, VersionedPackage>,
+    conditions: BTreeMap<String, Vec<Range>>,
     compilers: BTreeMap<PathBuf, Option<Version>>,
     gaps: std::sync::Mutex<BTreeMap<PathBuf, BTreeMap<String, Vec<PathBuf>>>>,
 }
@@ -57,7 +58,7 @@ impl TypeVersions {
     }
 
     pub fn add_consumer(&mut self, dir: &Path, sources: &dyn crate::source_access::SourceAccess) {
-        if self.packages.is_empty() {
+        if self.packages.is_empty() && self.conditions.is_empty() {
             return;
         }
         let path = no_mistakes_invocation::RepoPath::resolve_os_path(
@@ -113,11 +114,7 @@ impl TypeVersions {
         mut resolve: impl FnMut(&Path) -> Option<PathBuf>,
     ) -> Option<VersionTargets> {
         let data = self.packages.get(dir)?;
-        let version = importer
-            .ancestors()
-            .skip(1)
-            .find_map(|dir| self.compilers.get(dir))
-            .and_then(Option::as_ref);
+        let version = self.compiler(importer);
         let subpath = subpath.map(|path| path.strip_prefix("./").unwrap_or(path));
         let mut possible = Vec::new();
         for (index, (range, universal, paths)) in data.ranges.iter().enumerate() {
@@ -158,3 +155,5 @@ impl TypeVersions {
 }
 
 include!("version_mappings.rs");
+
+include!("version_conditions.rs");

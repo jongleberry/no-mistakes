@@ -4,13 +4,15 @@ use super::{Binding, CheckFileFacts, FileIdMap, Path, PlaywrightModuleResolution
 mod factory;
 mod stars;
 pub(super) mod writes;
+use std::ops::ControlFlow::{self, Break, Continue};
 use writes::Scope;
 
 #[derive(Clone, Copy, PartialEq)]
-pub(super) enum Lookup {
+pub(super) enum Lookup<'a> {
     Options,
     Export,
     Receiver,
+    Owner(Option<&'a str>),
     Registration,
 }
 
@@ -18,7 +20,7 @@ pub(super) enum Lookup {
 // receives. Only a resolved mergeTests chain proves a factory registration.
 fn direct_test(
     name: &str,
-    lookup: Lookup,
+    lookup: Lookup<'_>,
     called: bool,
     outward: Vec<ResolvedLayer>,
 ) -> Option<Value> {
@@ -33,7 +35,7 @@ pub(super) fn resolve(
     resolver: &Scope<'_>,
     spec: &Path,
     local: &str,
-    lookup: Lookup,
+    lookup: Lookup<'_>,
 ) -> Option<Value> {
     let mut budget = 256;
     follow(files, resolver, spec, local, &mut budget, lookup)
@@ -60,7 +62,7 @@ fn follow(
     spec: &Path,
     local: &str,
     budget: &mut usize,
-    lookup: Lookup,
+    lookup: Lookup<'_>,
 ) -> Option<Value> {
     let mut outward = Vec::new();
     let mut path = spec.to_path_buf();
@@ -138,14 +140,20 @@ fn follow(
                 Binding::Factory(factory, args) => {
                     let imported =
                         import(factory).map(|i| (i.specifier.as_str(), i.imported.as_str()));
-                    if can_follow_factory(lookup, imported) {
+                    if factory::can_follow(lookup, imported) {
                         called = true;
                         name.clone_from(factory);
                         continue;
                     }
                     return factory::value(files, resolver, &path, imported, args, budget, outward);
                 }
-                binding => return option_value(binding, called),
+                binding => match resolve_leaf(binding, lookup, called) {
+                    Break(value) => return value,
+                    Continue(target) => {
+                        name.clone_from(target);
+                        continue;
+                    }
+                },
             }
         };
         if matches!(module.as_str(), "@playwright/test" | "playwright/test") {
@@ -158,6 +166,28 @@ fn follow(
     None
 }
 
+// Forwarded calls stay in the same walk so they share its cycle guard and budget.
+fn resolve_leaf<'a>(
+    binding: &'a Binding,
+    lookup: Lookup<'_>,
+    called: bool,
+) -> ControlFlow<Option<Value>, &'a String> {
+    match binding {
+        Binding::Function { forwards, .. }
+            if lookup == Lookup::Owner(None) && forwards.helper(called) =>
+        {
+            Break(Some(Value::Other))
+        }
+        _ if called => Break(None),
+        Binding::Function { forwards, options } => match lookup {
+            Lookup::Owner(hook) => forwards.target(hook).map_or(Break(None), Continue),
+            _ => Break(Some(Value::Function(options.clone()))),
+        },
+        Binding::Override => Break(Some(Value::Override)),
+        _ => Break(None),
+    }
+}
+
 fn value_import<'a>(
     file: &'a CheckFileFacts,
     name: &str,
@@ -166,23 +196,4 @@ fn value_import<'a>(
         .imported_bindings
         .iter()
         .find(|i| !i.is_type_only && i.local == name)
-}
-
-// Only a proven test can establish a factory receiver.
-fn option_value(binding: &Binding, called: bool) -> Option<Value> {
-    if called {
-        return None;
-    }
-    match binding {
-        Binding::Function(options) => Some(Value::Function(options.clone())),
-        Binding::Override => Some(Value::Override),
-        _ => None,
-    }
-}
-
-fn can_follow_factory(lookup: Lookup, imported: Option<(&str, &str)>) -> bool {
-    lookup != Lookup::Options
-        && imported.is_some_and(|(module, _)| {
-            !matches!(module, "msw/node" | "@playwright/test" | "playwright/test")
-        })
 }

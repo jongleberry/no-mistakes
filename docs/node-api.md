@@ -7,6 +7,9 @@ The ordinary import graph keeps recovered imports. Route-import traversal
 skips files with syntax errors. Look for `source-parse-error` in traversal
 diagnostics and test plan or impacted check warnings before trusting an empty result.
 
+The async `testsPlan()` and `testsTargets()` APIs expose the same optional
+Vitest `cwd` as `tests plan` and `tests targets`. See [test selection](node-api/test-selection.md).
+
 `testsPlan()` and each `testsPlan` report in `analyzeProject()` accept
 `reportSizeLimit` (a finite nonnegative integer or `"off"`). After the file
 threshold, the default allows 536,870,888 UTF-16 units of native JSON per

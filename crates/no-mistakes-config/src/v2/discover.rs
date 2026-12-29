@@ -124,7 +124,7 @@ pub fn effective_v2_config_path_from_visible(
 
 fn parse_v2_config(root: &Path, source: &str, path: &Path) -> Result<NoMistakesConfig> {
     let mut config = parse_v2_config_quiet(root, source, path)?;
-    project_roots::validate(root, &config, &[ConfigDocument::primary(path, source)])?;
+    selection::validate_checkout(root, &mut config, &[ConfigDocument::primary(path, source)])?;
     workspace::expand(root, &mut config.tests.go, |p| {
         Ok(std::fs::read_to_string(p)?)
     })?;
@@ -139,7 +139,6 @@ fn parse_v2_config(root: &Path, source: &str, path: &Path) -> Result<NoMistakesC
 pub fn parse_v2_config_quiet(root: &Path, source: &str, path: &Path) -> Result<NoMistakesConfig> {
     parse_sources_quiet(root, &[ConfigDocument::primary(path, source)])
 }
-
 fn finish_config<'a>(
     root: &Path,
     config: &mut NoMistakesConfig,

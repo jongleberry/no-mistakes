@@ -1,4 +1,7 @@
+import type { Unanalyzable } from "./traversal-types";
+
 export interface GithubActionsNoPollWaitJobOptions {
+  unanalyzable?: Unanalyzable;
   /** Command prefixes that poll another run, such as "gh run view". Defaults to [] (reports nothing). */
   pollCommands?: string[];
   /** Skip `for` loops as bounded retries (default: false). */

@@ -30,10 +30,10 @@ pub(super) fn parse(
                 None => (specifier, &mut included_paths, &mut included_roots),
             };
             paths.extend(project_arrays::string_project_paths_with_resolver(
-                specifier, path, resolver,
+                specifier, path, config_dir, resolver,
             ));
             roots.extend(project_arrays::string_project_roots_with_resolver(
-                specifier, path, resolver,
+                specifier, config_dir, resolver,
             ));
             continue;
         }

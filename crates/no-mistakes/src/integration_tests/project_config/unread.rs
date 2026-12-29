@@ -16,8 +16,9 @@ impl ListedProjects {
         input: ConfigProjectInput<'_>,
         visible_files: &crate::fx::PathSet,
         policy: super::DirectoryPolicy<'_>,
+        mapped: Option<&std::path::Path>,
     ) -> Result<()> {
-        let load = || load_config_projects_inner(input, Some(visible_files), policy);
+        let load = || load_config_projects_inner(input, Some(visible_files), policy, mapped);
         if input.framework != Framework::Vitest {
             self.projects.extend(load()?);
             return Ok(());

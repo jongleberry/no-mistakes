@@ -144,6 +144,12 @@ import. The sibling resolves a different version.
 
 ## Compare selections
 
+On current builds, disable the default 50% [full-suite threshold](tests.md)
+to reproduce the **After** rows. Otherwise the planner recommends the full
+suite when the peer example selects its only test or the leaf example
+selects two of its three tests. That leaves `selected_tests` empty. Omit `--full-suite-threshold off` on the two
+historical builds above.
+
 Run once with each CLI on `PATH`. The four output lines below follow the
 loop order. They include every selected path, warning and fallback decision.
 
@@ -151,7 +157,8 @@ loop order. They include every selected path, warning and fallback decision.
 for project in peer leaf; do
   for fallback in false true; do
     no-mistakes tests plan vitest --root "$project" --base HEAD~1 --head HEAD \
-      --environment pullRequest --global-config-fallback "$fallback" --format json |
+      --environment pullRequest --global-config-fallback "$fallback" \
+      --full-suite-threshold off --format json |
       jq -c '{files:[.selected_tests[].test_file],warnings,fallback_triggered,fallback_reason}'
   done
 done

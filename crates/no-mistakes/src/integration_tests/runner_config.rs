@@ -9,6 +9,7 @@ use std::collections::{BTreeMap, HashSet};
 use std::path::PathBuf;
 
 mod cache;
+pub use cache::VitestPlanGaps;
 pub(crate) mod deadline_evidence;
 mod prepared;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
@@ -23,10 +24,10 @@ pub(in crate::integration_tests) use cache::{
 pub(in crate::integration_tests) use cache::{
     forget_ignored_jest_projects, record_jest_gap, record_plain_config,
     record_unresolved_jest_config, record_unresolved_projects, record_unresolved_vitest_projects,
-    without_jest_gaps,
+    record_vitest_source_gap, without_jest_gaps,
 };
 pub(crate) use cache::{
-    take_jest_gaps, take_unresolved_projects, take_unresolved_vitest_projects,
+    take_jest_gaps, take_unresolved_projects, take_vitest_plan_gaps,
     with_unresolved_vitest_projects,
 };
 #[doc(hidden)]

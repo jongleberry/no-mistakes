@@ -1,0 +1,178 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "python-cursor": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "page.py",
+          "line": 111,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "page = db.scan(TableName=\"Archive\", ExclusiveStartKey=page[\"LastEvaluatedKey\"])",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "page.py",
+          "line": 120,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "page = db.scan(TableName=\"Archive\", ExclusiveStartKey=page[\"LastEvaluatedKey\"])",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "page.py",
+          "line": 13,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "page = db.scan(TableName=\"Archive\", ExclusiveStartKey=page[\"LastEvaluatedKey\"])",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "page.py",
+          "line": 196,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "page = db.scan(TableName=\"Archive\", ExclusiveStartKey=page[\"LastEvaluatedKey\"])",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "page.py",
+          "line": 210,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "page = db.scan(TableName=\"Archive\", ExclusiveStartKey=page[\"LastEvaluatedKey\"])",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "page.py",
+          "line": 224,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "page = db.scan(TableName=\"Archive\", ExclusiveStartKey=page[\"LastEvaluatedKey\"])",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "page.py",
+          "line": 233,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "page = db.scan(TableName=\"Archive\", ExclusiveStartKey=page[\"LastEvaluatedKey\"])",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "page.py",
+          "line": 253,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "page = db.scan(TableName=\"Archive\", ExclusiveStartKey=page[\"LastEvaluatedKey\"])",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "page.py",
+          "line": 259,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "page = db.scan(TableName=\"Archive\", ExclusiveStartKey=page[\"LastEvaluatedKey\"])",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "page.py",
+          "line": 439,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "page = db.scan(TableName=\"Archive\", ExclusiveStartKey=page[\"LastEvaluatedKey\"])",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "page.py",
+          "line": 448,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "page = db.scan(TableName=\"Archive\", ExclusiveStartKey=page[\"LastEvaluatedKey\"])",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "page.py",
+          "line": 458,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "page = db.scan(TableName=\"Archive\", ExclusiveStartKey=page[\"LastEvaluatedKey\"])",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "page.py",
+          "line": 469,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "page = db.scan(TableName=\"Archive\", ExclusiveStartKey=page[\"LastEvaluatedKey\"])",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "page.py",
+          "line": 5,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "page = db.scan(TableName=\"Archive\", ExclusiveStartKey=page[\"LastEvaluatedKey\"])",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "page.py",
+          "line": 59,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "page = db.scan(TableName=\"Archive\", ExclusiveStartKey=page[\"LastEvaluatedKey\"])",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "page.py",
+          "line": 65,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "page = db.scan(TableName=\"Archive\", ExclusiveStartKey=page[\"LastEvaluatedKey\"])",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "page.py",
+          "line": 74,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "page = db.scan(TableName=\"Archive\", ExclusiveStartKey=page[\"LastEvaluatedKey\"])",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "page.py",
+          "line": 80,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "page = db.scan(TableName=\"Archive\", ExclusiveStartKey=page[\"LastEvaluatedKey\"])",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "page.py",
+          "line": 90,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "page = db.scan(TableName=\"Archive\", ExclusiveStartKey=page[\"LastEvaluatedKey\"])",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "page.py",
+          "line": 99,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "page = db.scan(TableName=\"Archive\", ExclusiveStartKey=page[\"LastEvaluatedKey\"])",
+          "target": "unbounded-paginator"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

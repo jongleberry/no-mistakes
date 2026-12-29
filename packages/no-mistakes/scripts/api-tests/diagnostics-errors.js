@@ -1,4 +1,4 @@
-const { assert, test, join, packageRoot } = require("./context");
+const { assert, test, join, packageRoot, readFileSync, repositoryRoot } = require("./context");
 const { fixtures, withApi } = require("./diagnostics-context");
 const { callJson } = require(join(packageRoot, "diagnostics.js"));
 const MARKER = "\nno-mistakes-diagnostics-json: ";
@@ -54,20 +54,27 @@ test("malformed diagnostic metadata cannot hide an authoritative invocation fail
 });
 
 test("validation errors without diagnostics remain authoritative", async () => {
-  const error = new Error("invalid request");
+  const { options, message } = JSON.parse(
+    readFileSync(
+      join(repositoryRoot, "fixtures/napi/collect-diagnostics/invalid-jobs.json"),
+      "utf8",
+    ),
+  );
+  const error = new Error(message);
   error.code = "INVALID_REQUEST";
-  error.details = { field: "root" };
+  error.details = { field: "jobs" };
   await withApi(
     {
-      checkJson: async () => {
+      resolveCheckJson: async () => {
         throw error;
       },
     },
     async (api) => {
-      await assert.rejects(api.collectDiagnostics("check", {}), (received) => {
+      await assert.rejects(api.collectDiagnostics("resolveCheck", options), (received) => {
         assert.equal(received, error);
+        assert.equal(received.message, message);
         assert.equal(received.code, "INVALID_REQUEST");
-        assert.deepEqual(received.details, { field: "root" });
+        assert.deepEqual(received.details, { field: "jobs" });
         assert.equal(received.diagnostics, undefined);
         return true;
       });

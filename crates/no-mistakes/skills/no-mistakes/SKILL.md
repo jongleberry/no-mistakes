@@ -21,6 +21,12 @@ file's direct static importers, use `no-mistakes importers <file>`; otherwise
 use the graph command below. For non-code text and exact syntax use `rg`
 directly.
 
+## First run
+
+On a clean checkout, [install and run the CLI](references/first-run.md)
+before following the commands below. The guide includes a first rule and a
+CI step that uses the same version.
+
 ## Change lifecycle
 
 Check graph diagnostics and plan warnings for `source-parse-error`. Repair the
@@ -55,6 +61,8 @@ For Next.js routes, pages, selectors, or Playwright tests, also run
 `no-mistakes playwright check --json`. See
 [lifecycle recipes](references/lifecycle.md) for package additions, hook
 context, option propagation, and safe command execution.
+
+For package-local Vitest runs, map each config in [`tests.vitest.workingDirectories`](references/docs/configuration/tests.md) using explicit paths (no glob keys). Run target and impacted-check commands from `cwd` relative to the repository root, defaulting to the root.
 
 ## Output and scope contract
 

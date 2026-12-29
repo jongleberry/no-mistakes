@@ -1,5 +1,11 @@
 # Node/N-API Guide
 
+For `dependents()`, `dependencies()`, `related()` and their `analyzeProject()` reports,
+a root still listed in the Git index or `HEAD` but absent from the working
+tree gets a `missing-traversal-root` diagnostic. This can happen after a
+deletion, a staged rename or a sparse checkout. Only resolved edges count,
+so an empty `files` list cannot rule out consumers of the missing file.
+
 For TypeScript and JavaScript, `symbols()` and the corresponding `analyzeProject()`
 report return usable files alongside optional `unanalyzed` entries with a
 `file` and `reason`. The request still fails when no file has an answer.

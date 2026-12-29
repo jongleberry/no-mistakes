@@ -426,6 +426,11 @@ under its folder or in its compile items): the path carries it in
 `fallbackReason`, and the call rejects only when there is no path. With
 `framework: "cargo"`, it treats each `unreadable-source` warning the same way.
 
+For a root listed in the index or `HEAD` but absent from the working tree,
+check `diagnostics` for `missing-traversal-root`. Its `file` identifies the
+missing path. Restore it, include it in the sparse checkout or query the new
+name after a rename. An empty `files` list cannot rule out consumers.
+
 For `dependencies()`, `dependents()`, `related()`, and their batched
 `analyzeProject()` reports, a file deleted in an earlier Git commit (or a
 missing file in a shallow or unreadable Git repository) produces a

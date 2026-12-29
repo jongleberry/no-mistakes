@@ -333,7 +333,14 @@ fn go_blank_imports_reach_folders_without_a_go_mod() {
     assert_direct(name, &["app/main.go"], &["store/store.go"]);
     let root = fixture(name);
     let plan = |changed: &str| {
-        let args = ["tests", "plan", "go", "--changed-file", changed];
+        let args = [
+            "tests",
+            "plan",
+            "go",
+            "--full-suite-threshold=off",
+            "--changed-file",
+            changed,
+        ];
         query(&root, &[&args[..], &["--format", "paths"]].concat())
     };
     let selected = plan("store/store.go");

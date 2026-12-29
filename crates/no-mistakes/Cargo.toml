@@ -59,6 +59,7 @@ test-instrumentation = [
 [dependencies]
 no-mistakes-metrics.workspace = true
 no-mistakes-rule-kernel = { workspace = true, features = ["clap"] }
+no-mistakes-config.workspace = true
 no-mistakes-actions-engine.workspace = true
 no-mistakes-queue-engine.workspace = true
 no-mistakes-testing-engine.workspace = true
@@ -130,7 +131,6 @@ tree-sitter-c-sharp = "=0.24.0"
 tree-sitter-dart = "=0.3.0"
 tree-sitter-elixir = "=0.3.5"
 tree-sitter-go = "=0.25.0"
-konomanoasa-tree-sitter-gowork = "=0.2.0"
 peg = "0.8.6"
 tree-sitter-java = "=0.23.5"
 tree-sitter-kotlin-ng = "=1.1.0"

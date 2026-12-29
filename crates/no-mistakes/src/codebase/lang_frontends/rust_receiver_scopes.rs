@@ -67,14 +67,27 @@ impl Collector<'_> {
         written
     }
 
-    pub(super) fn record_path(&mut self, path: &syn::Path, expr: bool) {
+    pub(super) fn record_path(&mut self, path: &syn::Path, qself: Option<&syn::QSelf>, expr: bool) {
         // Value bindings shadow bare expressions but never type or module qualifiers.
-        let local = expr
+        let local = qself.is_none()
+            && expr
             && path.get_ident().is_some_and(|id| {
                 let key = name(id);
                 self.bindings.iter().any(|(n, _)| n == &key)
             });
-        let mut written = if local {
+        // In <T>::item syn stores T separately. With <T as Trait>::item
+        // the path already starts with Trait.
+        let mut written = if let Some(q) = qself.filter(|q| q.position == 0) {
+            let mut owner = super::type_path(&q.ty)
+                .map(|p| self.written(p))
+                .unwrap_or_default();
+            if !owner.segments.is_empty() {
+                owner
+                    .segments
+                    .extend(path.segments.iter().map(|s| name(&s.ident)));
+            }
+            owner
+        } else if local {
             Written::default()
         } else {
             self.written(path)
@@ -92,8 +105,9 @@ impl Collector<'_> {
             }
         }
         let id = &path.segments.last().unwrap().ident;
-        if path.segments.len() > 1 && written.segments.is_empty() {
-            self.items.record(id, Form::GenericMember, written);
+        if qself.is_some() || (path.segments.len() > 1 && written.segments.is_empty()) {
+            let owner = written.segments.iter().rev().nth(1).cloned();
+            self.items.record(id, Form::Qualified(owner), written);
         } else {
             self.record(id, written);
         }

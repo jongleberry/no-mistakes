@@ -11,10 +11,13 @@ pub(super) fn index_problems(
     let mut messages = BTreeSet::new();
     let Some(indexes) = &view.indexes else {
         if compiled.report_unknown_indexes && catalog.from_migrations() {
-            messages.insert(
-                "cannot verify the required refresh and read indexes after migration replay; supply a complete schema catalog or a live database to verify which indexes remain"
-                    .to_string(),
-            );
+            let cause = catalog
+                .migration_view_index_gap(&view.name)
+                .map(|(file, line)| crate::replay_cause(file, line))
+                .unwrap_or_default();
+            messages.insert(format!(
+                "cannot verify the required refresh and read indexes after migration replay{cause}; supply a complete schema catalog or a live database to verify which indexes remain"
+            ));
         }
         return messages;
     };

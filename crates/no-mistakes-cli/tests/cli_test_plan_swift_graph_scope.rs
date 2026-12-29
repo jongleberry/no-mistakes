@@ -48,8 +48,8 @@ fn selected_files(plan: &serde_json::Value) -> Vec<&str> {
 fn swift_plan_scans_dotnet_routes_and_bounds_edges_for_swift_only_changes() {
     let (test_plan, test_err) = run_plan_verbose(&[
         "tests",
-        "plan",
-        "swift",
+        "plan", "swift",
+        "--full-suite-threshold=off",
         "--changed-file",
         "swift-packages/app/Tests/AppTests/ViewModelTests.swift",
         "--format",
@@ -73,8 +73,8 @@ fn swift_plan_scans_dotnet_routes_and_bounds_edges_for_swift_only_changes() {
 
     let (core_plan, core_err) = run_plan_verbose(&[
         "tests",
-        "plan",
-        "swift",
+        "plan", "swift",
+        "--full-suite-threshold=off",
         "--changed-file",
         "swift-packages/core/Sources/CoreModels/ModelA.swift",
         "--format",
@@ -108,8 +108,8 @@ fn swift_plan_scans_dotnet_routes_and_bounds_edges_for_swift_only_changes() {
 fn swift_plan_preserves_test_helpers_and_direct_test_owner_edges() {
     let (helper_plan, helper_err) = run_plan_verbose(&[
         "tests",
-        "plan",
-        "swift",
+        "plan", "swift",
+        "--full-suite-threshold=off",
         "--changed-file",
         "swift-packages/app/Tests/AppTests/AppTestHelper.swift",
         "--format",
@@ -130,8 +130,8 @@ fn swift_plan_preserves_test_helpers_and_direct_test_owner_edges() {
 
     let (direct_plan, direct_err) = run_plan_verbose(&[
         "tests",
-        "plan",
-        "swift",
+        "plan", "swift",
+        "--full-suite-threshold=off",
         "--direct-test-owner",
         "--changed-file",
         "swift-packages/core/Sources/CoreModels/ModelA.swift",
@@ -250,8 +250,8 @@ fn plan_against_the_full_graph(fixture: &str) -> (serde_json::Value, u64, u64) {
     let run = |extra: &[&str]| {
         let mut args = vec![
             "tests",
-            "plan",
-            "swift",
+            "plan", "swift",
+            "--full-suite-threshold=off",
             "--changed-file",
             "swift-packages/server/Sources/ServerApi/Handlers/OrderHandler.swift",
             "--format",

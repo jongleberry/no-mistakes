@@ -173,15 +173,12 @@ fn framework_plans_pre_filter_endpoints_and_parse_each_config_once() {
         let root = fixture.path().canonicalize().unwrap();
         let args = framework_args(&root, framework);
         crate::ast::begin_parse_count(&root);
-        let plan = crate::tests::plan::generate_plan(&args).unwrap();
+        let plan = crate::tests::plan::detailed_plan(&args).unwrap();
         let counts = crate::ast::finish_parse_count(&root);
 
+        assert_eq!(plan.selected_tests.len(), 1, "{framework:?}");
         assert_eq!(
-            plan.selected_tests
-                .iter()
-                .map(|test| test.test_file.as_str())
-                .collect::<Vec<_>>(),
-            [expected_test],
+            plan.selected_tests[0].test_file, expected_test,
             "{framework:?} must terminate only at its own discovered tests"
         );
         assert!(

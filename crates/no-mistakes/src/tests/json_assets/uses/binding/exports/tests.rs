@@ -39,7 +39,7 @@ fn json_asset_namespace_walks_only_competing_unmasked_origins() {
         args.root = root;
         super::WALKS.set(0);
         super::STAR_EDGES.set(0);
-        let plan = crate::tests::plan::generate_plan(&args).unwrap();
+        let plan = crate::tests::plan::detailed_plan(&args).unwrap();
         if barrel == "wide-star" {
             assert_eq!(super::STAR_EDGES.get(), 4, "one resolution per leaf");
         }

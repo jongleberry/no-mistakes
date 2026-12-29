@@ -1,0 +1,15 @@
+version: 2
+projects:
+  web: {root: web}
+rules:
+  - rule: require-storybook-stories
+    projects: [web]
+    options:
+      stories: ["**/*.stories.tsx"]
+      include_all_react_named_exports: true
+      include_all_react_default_exports: false
+      allow_files: {}
+      allow_components: {}
+      required_props: []
+      allow_colocated_tests: false
+      ignore_index_and_private_files: false

@@ -1,0 +1,49 @@
+{
+  "changed_files": ["a.ts", "b.ts", "package.json"],
+  "selected_tests": [],
+  "warnings": [
+    {
+      "type": "dynamic-import",
+      "message": "Dynamic import in `first.test.ts` might not be fully resolved.",
+      "file": "first.test.ts"
+    },
+    {
+      "type": "dynamic-import",
+      "message": "Dynamic import in `second.test.ts` might not be fully resolved.",
+      "file": "second.test.ts"
+    },
+    {
+      "type": "dynamic-resource-path",
+      "message": "Dynamic filesystem resource path in `second.test.ts` at line 4 cannot be resolved statically; use a literal path or configure a test target trigger.",
+      "file": "second.test.ts",
+      "line": 4
+    },
+    {
+      "type": "package-manifest-no-baseline",
+      "message": "Could not determine old content of `package.json`. Provide `--base` to enable targeted package dependency analysis; full-suite selection requires global fallback opt-in.",
+      "file": "package.json"
+    }
+  ],
+  "fallback_triggered": true,
+  "fallback_reason": "Run the full suite. Selected 2 of 2 tests, exceeding the threshold of 0 tests.",
+  "incomplete": [
+    {
+      "kind": "dependency-baseline-missing",
+      "files": ["package.json"]
+    }
+  ],
+  "inventory": {
+    "scope": "repository",
+    "total_files": 7,
+    "skipped_files": 0,
+    "sources": {
+      "repository": 7,
+      "projects": 0,
+      "runner_tests": 0,
+      "runner_setups": 0,
+      "framework_scope": 0,
+      "imports": 0,
+      "explicit_inputs": 0
+    }
+  }
+}

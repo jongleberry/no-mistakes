@@ -61,9 +61,10 @@ jobs:
     steps:
       - uses: ./.github/actions/setup-aws
         timeout-minutes: 2
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v5
         timeout-minutes: 2
         with:
+          aws-region: us-east-1
           action-timeout-s: 90
 ```
 
@@ -78,9 +79,10 @@ jobs:
     runs-on: ubuntu-slim
     steps:
       - uses: ./.github/actions/setup-aws
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v5
         timeout-minutes: 2
         with:
+          aws-region: us-east-1
           action-timeout-s: "90"
 ```
 
@@ -93,13 +95,20 @@ jobs:
   deploy:
     runs-on: ubuntu-slim
     steps:
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v5
         timeout-minutes: 2
         with:
+          aws-region: us-east-1
           action-timeout-s: 150
 ```
 
 ## Fix
+
+Check the selected ref's `action.yml` or `action.yaml` for the input named by
+`nestedInput`.
+For example, `aws-actions/configure-aws-credentials@v5` declares
+`action-timeout-s` and v4 does not. Use a compatible ref or correct the
+policy if it names the wrong input.
 
 Set a literal step-level `timeout-minutes` on every matching workflow step,
 pass the nested timeout as a bare number strictly below `timeout-minutes * 60`
@@ -113,9 +122,10 @@ jobs:
     steps:
       - uses: ./.github/actions/setup-aws
         timeout-minutes: 2
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v5
         timeout-minutes: 2
         with:
+          aws-region: us-east-1
           action-timeout-s: 90
 ```
 

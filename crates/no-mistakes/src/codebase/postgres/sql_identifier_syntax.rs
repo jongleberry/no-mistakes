@@ -33,6 +33,7 @@ pub(crate) type TransformedLiteral =
     literal_projection::ProjectedLiteral<super::statements::SqlTransformedColumnUseFact>;
 #[derive(Default)]
 pub(crate) struct FileFacts {
+    pub named_calls: Vec<(usize, String, SqlCall)>,
     pub low_applications: Vec<(EmbeddedSqlOptions, String, usize)>,
     pub policy_projection: std::sync::OnceLock<statement_policy::Projections>,
     pub policy_direct: std::sync::OnceLock<statement_policy::direct::Literals>,
@@ -73,6 +74,7 @@ struct Syntax<'source> {
     template_binds: template_binds::TemplateBinds,
     safe_parameterized: FxHashSet<Span>,
     metadata: metadata::Metadata,
+    named_targets: FxHashSet<Span>,
     targets: FxHashSet<Span>,
     namespace_targets: FxHashMap<Span, FxHashSet<String>>,
     typed_targets: FxHashSet<Span>,

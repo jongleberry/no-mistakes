@@ -1,7 +1,7 @@
 //! Docker image references in one shell command.
 
 use super::super::super::policy::canonicalize_image;
-use crate::shell_commands::{Command, Word};
+use crate::shell_commands::{Command, MaskedGitHubExpressions, Word};
 use rustc_hash::FxHashMap;
 
 /// Docker uses `latest` when a reference has no tag, so local-image identity
@@ -46,7 +46,7 @@ pub(super) fn built_image_key(target: &DockerTarget, image: &str) -> Option<Stri
 
 pub(super) fn facts(
     command: &Command,
-    script: &str,
+    script: &MaskedGitHubExpressions<'_>,
     env: &FxHashMap<String, String>,
     function_shadowed: bool,
 ) -> Vec<Fact> {
@@ -151,11 +151,11 @@ fn inline_value(text: &str) -> (&str, Option<&str>) {
         .map_or((text, None), |(name, value)| (name, Some(value)))
 }
 
-fn unknown(words: &[Word], index: usize, script: &str) -> Fact {
+fn unknown(words: &[Word], index: usize, script: &MaskedGitHubExpressions<'_>) -> Fact {
     let word = words.get(index);
     Fact::Unknown {
         option: word.map_or("end of command".to_owned(), |word| {
-            word.value.restore_masked_github_expressions(script)
+            script.restore(&word.value)
         }),
         offset: word.map_or(0, |word| word.offset),
     }

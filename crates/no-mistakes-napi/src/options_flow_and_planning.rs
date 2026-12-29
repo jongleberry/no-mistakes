@@ -39,6 +39,7 @@ pub(crate) struct TestsPlanOptions {
     pub(crate) entrypoints: Vec<EntrypointOption>,
     pub(crate) include_symbols: bool,
     pub(crate) environment: Option<String>,
+    pub(crate) full_suite_threshold: Option<ThresholdInput>,
     pub(crate) limit_percent: Option<f64>,
     pub(crate) limit_files: Option<usize>,
     pub(crate) global_config_fallback: Option<bool>,
@@ -84,4 +85,20 @@ pub(crate) struct TestsAuditOptions {
     pub(crate) plan_json: Option<Value>,
     pub(crate) observations: Option<String>,
     pub(crate) observations_json: Option<Value>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(untagged)]
+pub(crate) enum ThresholdInput {
+    Count(usize),
+    Text(String),
+}
+
+impl ThresholdInput {
+    pub(crate) fn parse(self) -> Result<no_mistakes::tests::plan::FullSuiteThreshold, String> {
+        match self {
+            Self::Count(n) => Ok(no_mistakes::tests::plan::FullSuiteThreshold::Count(n)),
+            Self::Text(value) => value.parse(),
+        }
+    }
 }

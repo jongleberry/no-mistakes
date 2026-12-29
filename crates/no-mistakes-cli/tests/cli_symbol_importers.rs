@@ -1,9 +1,7 @@
 //! CLI and Node share the direct importer expectations in `importers.json`.
 use crate::common::{fixture, run, stdout};
 use serde_json::Value;
-use std::collections::BTreeSet;
-
-type Files = BTreeSet<String>;
+type Files = std::collections::BTreeSet<String>;
 
 fn query(args: &[&str]) -> Value {
     query_in("symbol-importers", args)
@@ -145,7 +143,8 @@ fn tests_plan_and_impact_select_the_tests_behind_those_importers() {
                 reached.remove(&format!("tests/{name}.test.ts"));
             }
         }
-        for command in [&["plan", "--entrypoint"][..], &["impact"]] {
+        let plan = ["plan", "--full-suite-threshold=off", "--entrypoint"];
+        for command in [&plan[..], &["impact"]] {
             let report = query(&[&["tests"], command, &[symbol.as_str(), "--symbols"]].concat());
             let selected = files(&report["selected_tests"], "test_file");
             assert!(

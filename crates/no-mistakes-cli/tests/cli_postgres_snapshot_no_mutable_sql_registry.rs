@@ -30,6 +30,7 @@ fn postgres_no_mutable_sql_registry_check_json_snapshot() {
         &config,
         &[
             "fail-member-write",
+            "fail-query-constant",
             "fail-computed-key",
             "fail-alias",
             "fail-array",

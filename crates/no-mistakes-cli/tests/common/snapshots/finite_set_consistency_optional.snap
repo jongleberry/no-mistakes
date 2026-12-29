@@ -1,0 +1,152 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "default": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "types.mts",
+          "line": 1,
+          "message": "`Parcel.state` is unanalyzable: missing or unsupported property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Parcel = { state?: 'new' | 'ready' }",
+          "target": "Parcel"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "drift": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "types.mts",
+          "line": 2,
+          "message": "source contains `done` but reference does not",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Expected = 'new' | 'ready'",
+          "target": "done"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "invalid": {
+    "exitCode": 2,
+    "stderr": "error: invalid.yml:5: finite-set-consistency: sets[0] requires ts-literal-union with property for ignoreUndefined\n"
+  },
+  "matching": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "optional": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unsupported": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "types.mts",
+          "line": 1,
+          "message": "`Parcel.state` is unanalyzable: missing or unsupported property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Parcel = { state?: 'new' | 'ready' }",
+          "target": "Parcel"
+        },
+        {
+          "file": "types.mts",
+          "line": 10,
+          "message": "`Nullable.state` is unanalyzable: missing or unsupported property. Provide a top-level object type or interface with a declared string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Nullable = { state?: 'new' | 'ready' | null }",
+          "target": "Nullable"
+        },
+        {
+          "file": "types.mts",
+          "line": 13,
+          "message": "`Ambiguous.states.[]` is unanalyzable: missing or unsupported property. Provide a top-level object type or interface with a declared string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Ambiguous = { states?: ('new' | 'ready')[] | Unresolved | undefined }",
+          "target": "Ambiguous"
+        },
+        {
+          "file": "types.mts",
+          "line": 14,
+          "message": "`Tagged.state` is unanalyzable: select exactly one branch with variant: {property: kind, value: issue} and a unique required string literal tag. Provide a top-level object type or interface with a declared string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Tagged = { kind?: 'box'; state?: 'new' | 'ready' } | { kind: 'bag' }",
+          "target": "Tagged"
+        },
+        {
+          "file": "types.mts",
+          "line": 6,
+          "message": "`Missing.state` is unanalyzable: missing or unsupported property. Provide a top-level object type or interface with a declared string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Missing = { label: string }",
+          "target": "Missing"
+        },
+        {
+          "file": "types.mts",
+          "line": 7,
+          "message": "`Broad.state` is unanalyzable: missing or unsupported property. Provide a top-level object type or interface with a declared string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Broad = { state?: string }",
+          "target": "Broad"
+        },
+        {
+          "file": "types.mts",
+          "line": 8,
+          "message": "`Unknown.state` is unanalyzable: missing or unsupported property. Provide a top-level object type or interface with a declared string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Unknown = { state?: 'new' | Unresolved }",
+          "target": "Unknown"
+        },
+        {
+          "file": "types.mts",
+          "line": 9,
+          "message": "`Empty.state` is unanalyzable: missing or unsupported property. Provide a top-level object type or interface with a declared string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Empty = { state?: undefined }",
+          "target": "Empty"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

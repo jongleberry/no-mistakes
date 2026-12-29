@@ -23,7 +23,7 @@ pub(super) enum Relation {
     Unresolved,
 }
 
-pub(super) type Origins<'a> = std::collections::BTreeMap<(&'a str, usize), bool>;
+pub(super) type Origins<'a> = std::collections::BTreeMap<(&'a str, usize), super::Origin>;
 
 /// One migration runner connection replayed in migration order.
 #[derive(Default)]
@@ -42,9 +42,11 @@ impl<'a> Session<'a> {
         self.live = Rc::default();
     }
 
-    pub(super) fn doubt_origins(&mut self) {
-        for proven in Rc::make_mut(&mut self.origins).values_mut() {
-            *proven = false;
+    pub(super) fn doubt_origins(&mut self, site: Option<super::Site>) {
+        for origin in Rc::make_mut(&mut self.origins).values_mut() {
+            if matches!(origin, super::Origin::Proven) {
+                *origin = super::Origin::Uncertain(site.clone());
+            }
         }
     }
 

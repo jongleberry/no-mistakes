@@ -10,7 +10,6 @@ pub struct PathLayoutQualityRules {
     pub banned_paths_check_with_files: PreparedFilesRule,
     pub banned_renamed_files_check: StandaloneQualityRule,
     pub banned_renamed_files_check_with_files: PreparedFilesRule,
-    pub file_extension_policy_check: StandaloneQualityRule,
     pub file_extension_policy_check_with_files_and_sources: PreparedSourcesRule,
     pub require_files_in_subdirs_check: StandaloneQualityRule,
     pub require_files_in_subdirs_check_with_files: PreparedFilesRule,

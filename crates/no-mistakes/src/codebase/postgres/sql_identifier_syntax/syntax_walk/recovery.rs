@@ -99,3 +99,16 @@ impl Syntax<'_> {
         }
     }
 }
+
+impl Syntax<'_> {
+    pub(super) fn call_input(&mut self, value: &CallExpression<'_>) -> super::Input {
+        use super::{input, Input};
+        value
+            .arguments
+            .first()
+            .and_then(|arg| arg.as_expression())
+            .map_or(Input::Unknown, |value| {
+                input(value, &mut self.env_references, &self.template_binds)
+            })
+    }
+}

@@ -63,6 +63,23 @@ fn assert_marked(root: &Path, config: &str, files: &[&str]) {
 const APPLICATION: [&str; 2] = ["src/read.mts", "src/save.mts"];
 
 #[test]
+fn file_backed_sql_preserves_locks_and_unresolved_reads() {
+    // No sqlInclude: only tracing the executor argument can reveal this lock.
+    let root = fixture("file-backed");
+    let files = [
+        "src/use.mts",
+        "src/other.mts",
+        "src/alias.mts",
+        "src/shadow.mts",
+    ];
+    assert_marked(&root, ".no-mistakes.yml", &files);
+    assert_saved_fixture(
+        "postgres_lock_inventory_file_backed",
+        &[("file-backed", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}
+
+#[test]
 fn a_fragment_given_to_an_imported_helper_is_read() {
     let root = fixture("imported-fragments");
     let mut files = APPLICATION.to_vec();

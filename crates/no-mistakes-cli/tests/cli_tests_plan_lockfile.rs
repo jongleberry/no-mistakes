@@ -66,7 +66,7 @@ fn tests_plan_with_lockfile_base_finds_impacted_tests() {
     let output = Command::new(bin())
         .args([
             "tests",
-            "plan",
+            "plan", "--full-suite-threshold=off",
             "--root",
             root.to_str().unwrap(),
             "--changed-file",
@@ -112,7 +112,7 @@ fn tests_plan_lockfile_head_option() {
     let output = Command::new(bin())
         .args([
             "tests",
-            "plan",
+            "plan", "--full-suite-threshold=off",
             "--root",
             root.to_str().unwrap(),
             "--changed-file",
@@ -350,7 +350,7 @@ fn tests_plan_newly_added_lockfile_traces_packages() {
     let output = Command::new(bin())
         .args([
             "tests",
-            "plan",
+            "plan", "--full-suite-threshold=off",
             "--root",
             root.to_str().unwrap(),
             "--changed-file",

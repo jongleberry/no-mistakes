@@ -44,7 +44,12 @@ test(
       );
     }
     for (const framework of ["vitest", "jest"]) {
-      const plan = await api.testsPlan({ root, framework, changedFiles: ["file.json"] });
+      const plan = await api.testsPlan({
+        fullSuiteThreshold: "off",
+        root,
+        framework,
+        changedFiles: ["file.json"],
+      });
       assert.equal(plan.fallbackTriggered, false);
       assert.deepEqual(
         plan.selectedTests.map((row) => row.testFile),

@@ -104,7 +104,7 @@ fn direct_workspace_dependency_bump_selects_importing_vitest_test_without_warnin
     .unwrap();
     git_commit_all(&root, "bump direct dependency");
 
-    let plan = crate::tests::plan::generate_plan(&workspace_plan_args(root)).unwrap();
+    let plan = crate::tests::plan::detailed_plan(&workspace_plan_args(root)).unwrap();
 
     assert!(!plan.fallback_triggered, "{plan:#?}");
     assert!(plan.warnings.is_empty(), "{plan:#?}");
@@ -171,7 +171,7 @@ fn hoisted_transitive_child_still_selects_direct_importer_test_without_warning()
     .unwrap();
     git_commit_all(&root, "bump hoisted child");
 
-    let plan = crate::tests::plan::generate_plan(&workspace_plan_args(root)).unwrap();
+    let plan = crate::tests::plan::detailed_plan(&workspace_plan_args(root)).unwrap();
 
     assert!(!plan.fallback_triggered, "{plan:#?}");
     assert!(plan.warnings.is_empty(), "{plan:#?}");

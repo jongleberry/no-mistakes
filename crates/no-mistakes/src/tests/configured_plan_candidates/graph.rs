@@ -19,6 +19,17 @@ fn traverse_direct_test(
     }
 }
 
+// Only a graph of ordinary static imports with no resource diagnostics
+// proves that further paths cannot contribute edge or resource warnings.
+fn only_static_imports(graph: &DepGraph) -> bool {
+    graph.resource_diagnostics().is_empty()
+        && graph.all_files().all(|node| {
+            graph.dependencies_of_node(node).is_none_or(|edges| {
+                edges.iter().all(|(_, kind)| *kind == EdgeKind::Import)
+            })
+        })
+}
+
 fn graph_candidates(
     group: TestPlanGroupType,
     framework: super::args::TestFramework,
@@ -37,7 +48,14 @@ fn graph_candidates(
     } = context;
     let barrels = graph.barrel_reexport_index();
     let mut selected: BTreeMap<String, SelectedTest> = BTreeMap::new();
+    let no_path_warnings = std::cell::LazyCell::new(|| only_static_imports(graph));
     for changed in changed_files {
+        if selected.len() > context.reason_limit
+            && selected.len() == all_test_set.len()
+            && *no_path_warnings
+        {
+            break;
+        }
         let direct = all_test_set.contains(changed);
         let start_node = NodeId::file(changed);
         if direct && !traverse_direct_test(framework, graph, &start_node) {
@@ -78,6 +96,13 @@ fn graph_candidates(
             }
             let rel_test = relative_path(root, test_path);
             if used.contains(&rel_test) {
+                continue;
+            }
+            if selected.len() > context.reason_limit {
+                crate::tests::plan::trace_changed::collect_path_warnings(
+                    graph, root, &test_node, path.iter(), warnings, warnings_seen,
+                );
+                selected.entry(rel_test.clone()).or_insert_with(|| SelectedTest::without_reasons(rel_test));
                 continue;
             }
             let reason = reason_from_path(
@@ -141,60 +166,4 @@ fn graph_candidates(
         .map(SelectedTest::unique_reasons)
         .collect()
 }
-struct ReasonContext<'a> {
-    root: &'a Path,
-    graph: &'a DepGraph,
-    warnings: &'a mut Vec<Warning>,
-    warnings_seen: &'a mut HashSet<WarningKey>,
-}
-fn reason_from_path(
-    rel_changed: &str,
-    test_node: &NodeId,
-    path: &[(NodeId, EdgeKind)],
-    context: &mut ReasonContext<'_>,
-) -> ImpactReason {
-    let ReasonContext {
-        root,
-        graph,
-        warnings,
-        warnings_seen,
-    } = context;
-    let mut node_chain = Vec::new();
-    let mut reverse_details = Vec::new();
-    let mut curr = test_node.clone();
-    node_chain.push(slash_node_name(&curr, root));
-    for (parent, kind) in path {
-        if let Some(file) = curr.as_file() {
-            push_resource_diagnostics(graph, root, file, warnings, warnings_seen);
-        }
-        node_chain.push(slash_node_name(parent, root));
-        reverse_details.push(crate::tests::plan::resource_edge_detail(
-            graph, &curr, parent, *kind, root,
-        ));
-        crate::tests::push_edge_warning(root, &curr, parent, *kind, warnings, warnings_seen);
-        curr = parent.clone();
-    }
-    if let Some(file) = curr.as_file() {
-        push_resource_diagnostics(graph, root, file, warnings, warnings_seen);
-    }
-    node_chain.reverse();
-    reverse_details.reverse();
-    ImpactReason::new(
-        rel_changed.to_string(),
-        node_chain,
-        path.iter()
-            .rev()
-            .map(|(_, kind)| impact_reason_label(*kind).to_string())
-            .collect(),
-        reverse_details,
-    )
-}
-fn path_to_test(test: &NodeId, depth: usize, parents: &PathParents) -> Vec<(NodeId, EdgeKind)> {
-    let mut path = Vec::with_capacity(depth);
-    let mut current = test;
-    while let Some(step) = parents.get(current) {
-        path.push(step.clone());
-        current = &step.0;
-    }
-    path
-}
+include!("reason.rs");

@@ -275,7 +275,17 @@ fn impacted_checks_select_the_same_cargo_tests_as_a_plan() {
         (fixture("borrowed-rust-files"), "crates/kit/src/moved.rs"),
     ];
     for (root, file) in &changed {
-        let plan = report_at(root, &["tests", "plan", "cargo", "--changed-file", file]);
+        let plan = report_at(
+            root,
+            &[
+                "tests",
+                "plan",
+                "cargo",
+                "--full-suite-threshold=off",
+                "--changed-file",
+                file,
+            ],
+        );
         let checks = report_at(root, &["impacted-checks", file]);
         let expected = files(&plan, "selected_tests", "test_file");
         let selected = files(&checks, "checks", "files");

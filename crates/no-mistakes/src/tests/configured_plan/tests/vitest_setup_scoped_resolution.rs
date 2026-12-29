@@ -102,7 +102,7 @@ fn project_scoped_tsconfig_resolves_setup_alias_after_catalog_finalization() {
             vec![root.join("packages/unit/setup").join(setup)],
         );
         args.config = Some(config_path.clone());
-        let plan = crate::tests::plan::generate_plan(&args).unwrap();
+        let plan = crate::tests::plan::detailed_plan(&args).unwrap();
         assert_eq!(
             plan.selected_tests
                 .iter()
@@ -154,7 +154,7 @@ fn deleted_runtime_setup_candidate_falls_back_when_only_declaration_remains() {
 -export const runtimeSetup = true\n"
             .to_string(),
     );
-    let plan = crate::tests::plan::generate_plan(&args).unwrap();
+    let plan = crate::tests::plan::detailed_plan(&args).unwrap();
 
     assert!(plan.fallback_triggered, "{plan:#?}");
     assert_eq!(

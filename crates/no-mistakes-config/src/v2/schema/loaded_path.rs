@@ -1,0 +1,30 @@
+use no_mistakes_rule_kernel::paths::{normalize_path, relative_slash_path};
+use std::path::{Path, PathBuf};
+
+/// Path selected by the config loader.
+///
+/// Equality ignores the path so two configs compare as their declared
+/// settings. Escape findings still need it: a rule include can drop the
+/// config file from the scanned list, and guessing `.no-mistakes.yml` would
+/// point `no-mistakes-disable-file` at the wrong file.
+#[derive(Clone, Debug, Default)]
+pub struct LoadedConfigPath(pub Option<PathBuf>);
+
+impl PartialEq for LoadedConfigPath {
+    fn eq(&self, _other: &Self) -> bool {
+        true
+    }
+}
+
+impl LoadedConfigPath {
+    pub fn relative_to(&self, root: &Path) -> Option<String> {
+        self.0.as_deref().map(|path| config_slash_path(root, path))
+    }
+}
+
+/// `--config a/../b.yml` names the same file as a directive scan of `b.yml`, so a
+/// comment in the config suppresses a finding on it.
+#[doc(hidden)]
+pub fn config_slash_path(root: &Path, path: &Path) -> String {
+    relative_slash_path(&normalize_path(root), &normalize_path(path))
+}

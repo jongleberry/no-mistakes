@@ -2,6 +2,9 @@ use no_mistakes_invocation::platform::path::os_path_to_slash_string;
 pub use no_mistakes_ts_facts::path_norm::normalize_path;
 use std::path::{Path, PathBuf};
 
+mod symlinks;
+pub use symlinks::resolve_path_preserving_symlinks;
+
 pub fn normalize_discovery_path(path: &Path) -> PathBuf {
     let normalized = normalize_path(path);
     if normalized.as_os_str().is_empty() {

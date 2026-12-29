@@ -56,7 +56,10 @@ pub(crate) fn generate_plan_with_prepared(
         if !matcher.is_empty() {
             retain_include_glob(&mut plan, &matcher);
         }
-        super::unaccounted::apply(args, prepared, &mut plan, cargo_view)?;
+        let total = prepared.output.total(prepared, &plan, cargo_view.as_ref());
+        if !prepared.output.exceeded(plan.selected_tests.len(), total) {
+            super::unaccounted::apply(args, prepared, &mut plan, cargo_view)?;
+        }
         super::super::unresolved_config::apply(args, prepared, &mut plan)?;
         if let Some(framework) = args.framework {
             warn_about_truncation(&mut plan, framework);
@@ -92,6 +95,7 @@ pub(crate) fn generate_plan_with_prepared(
         );
         let unread = super::unread_sources::for_plan(args, prepared, &plan);
         plan.warnings.extend(unread);
+        prepared.output.compact(&mut plan, total);
         resolve_kotlin_tasks(prepared, &mut plan);
         plan.finish(args.include_comment, &prepared.config.tests.swift.packages);
         prepared.apply_native_filters(&mut plan);

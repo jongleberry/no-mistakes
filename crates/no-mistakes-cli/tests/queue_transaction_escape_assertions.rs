@@ -151,3 +151,23 @@ fn queue_transaction_local_star_identity_check_json_snapshot() {
     assert_escape_rows(unresolved, "use.ts", &[7, 8, 9, 10]);
     assert_escape_rows(unresolved, "wrapped.ts", &[2]);
 }
+
+#[test]
+fn queue_transaction_escape_order_json_matches_snapshot() {
+    use super::{assert_saved_fixture_report, rules_path, RULE};
+
+    let early = rules_path(RULE, "fixture", "early-publish");
+    let order = rules_path(RULE, "fixture", "escape-order");
+    let reports = assert_saved_fixture_report(
+        "queue_transaction_escape_order",
+        &[
+            ("early", early.clone(), early.join(".no-mistakes.yml")),
+            ("order", order.clone(), order.join(".no-mistakes.yml")),
+        ],
+        &[],
+        &[],
+    );
+    assert_eq!(reports["early"]["exitCode"], 1);
+    assert_eq!(reports["early"]["report"]["rules"][0]["line"], 6);
+    assert_eq!(reports["early"]["report"]["advisories"][0]["line"], 5);
+}

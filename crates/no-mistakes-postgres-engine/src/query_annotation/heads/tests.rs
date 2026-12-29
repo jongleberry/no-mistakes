@@ -140,6 +140,7 @@ pub(super) fn collect_with_helpers(
         program,
         ts,
         super::HeadCallSpans {
+            file_queries: Vec::new(),
             confirmed: executor_calls.collect(),
             pending: Default::default(),
             forwarded_sql_slots: forwarded_sql_slots.clone(),

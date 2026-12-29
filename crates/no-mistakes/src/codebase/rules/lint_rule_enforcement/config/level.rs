@@ -6,6 +6,7 @@ use serde_json::Value;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(in crate::codebase::rules::lint_rule_enforcement) enum Level {
     Error,
+    DisabledGlobal(String),
     Lower,
     UnsupportedGlob(String),
     /// Options can narrow a rule, so its ban is not proven at any severity.
@@ -14,6 +15,7 @@ pub(in crate::codebase::rules::lint_rule_enforcement) enum Level {
 
 pub(in crate::codebase::rules::lint_rule_enforcement) enum Shortfall {
     UnsupportedGlob(String),
+    DisabledGlobal(String),
     Other(&'static str),
 }
 
@@ -32,6 +34,7 @@ impl Shortfall {
                 };
                 format!("an override setting this rule uses unsupported file glob `{pattern}` in {config_file}. {advice}")
             }
+            Self::DisabledGlobal(name) => format!("global `{name}` is off, which can hide violations. Restore the global in {config_file}."),
             Self::Other(detail) => format!("{detail}. Enable it at error for this file in {config_file} and remove any suppression."),
         };
         format!("Required lint rule `{id}` is unproven: {reason}")
@@ -43,6 +46,7 @@ impl Level {
     pub(in crate::codebase::rules::lint_rule_enforcement) fn shortfall(self) -> Option<Shortfall> {
         match self {
             Self::Error => None,
+            Self::DisabledGlobal(name) => Some(Shortfall::DisabledGlobal(name)),
             Self::UnsupportedGlob(pattern) => Some(Shortfall::UnsupportedGlob(pattern)),
             Self::Lower => Some(Shortfall::Other("the rule is not enabled at error for this file")),
             Self::Options => {

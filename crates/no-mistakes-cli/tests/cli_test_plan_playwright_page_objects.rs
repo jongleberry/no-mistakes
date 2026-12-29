@@ -11,7 +11,13 @@ fn plan_for(fixture: &str, config: &str, changed_file: &str) -> Value {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/test-plan")
         .join(fixture);
-    let mut args = vec!["tests", "plan", "playwright", "--root"];
+    let mut args = vec![
+        "tests",
+        "plan",
+        "playwright",
+        "--full-suite-threshold=off",
+        "--root",
+    ];
     args.extend([root.to_str().unwrap(), "--changed-file", changed_file]);
     if root.join(config).exists() {
         args.extend(["--config", config]);
@@ -43,6 +49,7 @@ fn navigation_waves_reuse_the_existing_fact_map() {
         "tests",
         "plan",
         "playwright",
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--changed-file",
@@ -209,7 +216,13 @@ fn a_page_object_links_only_the_configured_specs_and_app() {
 fn specs_and_files_read(config: &[&str]) -> (Vec<String>, Option<String>) {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/test-plan/playwright-page-objects-config");
-    let mut args = vec!["tests", "plan", "playwright", "--root"];
+    let mut args = vec![
+        "tests",
+        "plan",
+        "playwright",
+        "--full-suite-threshold=off",
+        "--root",
+    ];
     args.extend([root.to_str().unwrap(), "--json", "--verbose-timings"]);
     args.extend(["--changed-file", "app/settings/page.tsx"]);
     args.extend(config);
@@ -270,6 +283,7 @@ fn vitest_plan_with_integration_routes_skips_playwright_navigation_lowering() {
         "tests",
         "plan",
         "vitest",
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--changed-file",
@@ -292,7 +306,13 @@ fn a_removed_route_selects_the_spec_whose_page_object_still_opens_it() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/test-plan/playwright-page-objects-gaps");
     let diff = root.join("move-settings.diff");
-    let mut args = vec!["tests", "plan", "playwright", "--root"];
+    let mut args = vec![
+        "tests",
+        "plan",
+        "playwright",
+        "--full-suite-threshold=off",
+        "--root",
+    ];
     args.extend([root.to_str().unwrap(), "--diff", diff.to_str().unwrap()]);
     args.push("--json");
     let report: Value = serde_json::from_str(&stdout(&run(&args))).unwrap();
@@ -454,46 +474,4 @@ fn nested_star_export_barrel_before_each_links_both_specs() {
     }
 }
 
-#[test]
-fn route_and_test_relationships_skip_specs_without_goto_path() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/test-plan/playwright-page-objects-no-goto");
-    for relationship in ["route", "test"] {
-        let output = run(&[
-            "dependents",
-            "--root",
-            root.to_str().unwrap(),
-            "--relationship",
-            relationship,
-            "--verbose-timings",
-            "--format",
-            "json",
-            "app/settings/page.tsx",
-        ]);
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        assert!(output.status.success(), "{relationship}: {stderr}");
-        let report: Value = serde_json::from_str(&stdout(&output)).unwrap();
-        let files: Vec<_> = report["files"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|entry| entry["path"].as_str().unwrap())
-            .collect();
-        assert!(
-            files.contains(&"e2e/settings.spec.ts"),
-            "{relationship}: {files:?}"
-        );
-        assert!(
-            !files.contains(&"e2e/no-goto.spec.ts"),
-            "{relationship}: {files:?}"
-        );
-        assert!(
-            stderr.contains("[work] playwright.navigation_evaluated_specs: 1"),
-            "{relationship}: {stderr}"
-        );
-        assert!(
-            !stderr.contains("[timing] playwright.navigation_lower:"),
-            "{relationship}: {stderr}"
-        );
-    }
-}
+include!("cli_test_plan_playwright_page_objects/route_relationships.rs");

@@ -4,7 +4,7 @@ fn package_plan(path: &str, fallback: bool) -> serde_json::Value {
     let root = fixture("tests-impact");
     let mut args = vec![
         "tests",
-        "plan",
+        "plan", "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--changed-file",
@@ -73,7 +73,7 @@ fn plans_trace_package_readers_without_baseline() {
 
 fn assert_package_reader(framework: Option<&str>) {
     let root = fixture("emberfin-manifest");
-    let mut args = vec!["tests", "plan"];
+    let mut args = vec!["tests", "plan", "--full-suite-threshold=off"];
     args.extend(framework);
     args.extend([
         "--changed-file",

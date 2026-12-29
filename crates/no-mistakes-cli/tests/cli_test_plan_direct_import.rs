@@ -58,8 +58,8 @@ fn unlimited_plan_puts_one_hop_imports_in_direct_not_two_hop() {
     let root = fixture("test-plan-direct-import-limit");
     let output = run(&[
         "tests",
-        "plan",
-        "vitest",
+        "plan", "vitest",
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--changed-file",
@@ -120,8 +120,8 @@ fn unlimited_plan_does_not_duplicate_changed_test_that_also_imports_source() {
     let root = fixture("test-plan-direct-import-limit");
     let output = run(&[
         "tests",
-        "plan",
-        "vitest",
+        "plan", "vitest",
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--changed-file",

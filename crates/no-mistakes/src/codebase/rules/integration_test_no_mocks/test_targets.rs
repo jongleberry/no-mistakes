@@ -134,15 +134,19 @@ pub(in crate::codebase::rules) fn unread_vitest_configs(
         .rule_applications(super::RULE_ID)
         .into_iter()
         .any(|rule| !rule.tests.vitest.iter().all(declared));
-    let projects = config.runner_projects.vitest.as_ref()?;
+    let projects = config
+        .runner_projects
+        .get::<RunnerProjects>()
+        .and_then(|projects| projects.vitest.as_ref())?;
     depends.then(|| projects.unresolved())
 }
 
 fn prepared(config: &NoMistakesConfig, runner: TestRunner) -> Option<&Arc<NamedProjects>> {
+    let projects = config.runner_projects.get::<RunnerProjects>()?;
     match runner {
-        TestRunner::Bun => config.runner_projects.bun.as_ref(),
-        TestRunner::Vitest => config.runner_projects.vitest.as_ref(),
-        _ => config.runner_projects.playwright.as_ref(),
+        TestRunner::Bun => projects.bun.as_ref(),
+        TestRunner::Vitest => projects.vitest.as_ref(),
+        _ => projects.playwright.as_ref(),
     }
 }
 

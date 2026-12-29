@@ -802,7 +802,8 @@ explicitly before formatting the result.
 
 See the saved fixtures in
 `test-cases/rules/query-reached-per-item/language-call-policy/` and the unit
-suite under `crates/no-mistakes/src/codebase/rules/query_reached_per_item/languages/tests/`
+suite in `crates/no-mistakes-cli/tests/support/registered/query_reached_per_item_languages.rs`
+(and `crates/no-mistakes-cli/tests/support/registered/query_reached_per_item_languages/`)
 for the covered language syntax shapes. The `call-sites` query stays
 TypeScript-only. No shipped language is declined.
 

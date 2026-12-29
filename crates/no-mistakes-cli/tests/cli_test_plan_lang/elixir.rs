@@ -21,6 +21,9 @@ fn elixir_qualified_modules_trace_without_an_import() {
         root,
         "--changed-file",
         "lib/shop/price.ex",
+        // Inspect every reader even though this change reaches 24 of 28 tests.
+        "--full-suite-threshold",
+        "off",
         "--format",
         "json",
     ]);

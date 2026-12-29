@@ -1,0 +1,10 @@
+{
+  "globals": { "Object": "off", "eval": "off" },
+  "rules": {
+    "no-extend-native": "error",
+    "no-new-func": "error",
+    "prefer-object-spread": "error",
+    "no-redeclare": "error",
+    "no-eval": "error"
+  }
+}

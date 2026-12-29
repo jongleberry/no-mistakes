@@ -76,12 +76,13 @@ resolveCheckFilesCollected.unresolvedFiles.length;
 api.testsComment({ planJson: testsPlanCompact });
 api.testsGraph({ planJson: testsPlanCompact });
 api.testsWhy({ test: "dynamic.test.mjs", planJson: testsPlanCompact });
+const batchFlow: api.BatchedJsonOptions<api.FlowOptions> = flowOptions;
 api.analyzeProject({
   reports: [
     { type: "resolveCheck", file: "a.ts", format: "compact-json" },
     { type: "testsPlan", framework: "vitest", changedFiles: ["a.ts"], format: "compact-json" },
     { type: "testsTargets", framework: "vitest", files: ["a.ts"], format: "compact-json" },
-    { type: "flow", target: "a.ts", format: "compact-json" },
+    { type: "flow", ...batchFlow },
     { type: "stringLiterals", files: ["a.ts"], format: "compact-json" },
   ],
 });

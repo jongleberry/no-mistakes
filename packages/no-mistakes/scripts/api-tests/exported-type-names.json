@@ -23,6 +23,7 @@
   "BatchedCheckOptions",
   "BatchedDependencyTraverseOptions",
   "BatchedFlowOptions",
+  "BatchedJsonOptions",
   "BatchedProjectOptions",
   "BatchedQueryFileOptions",
   "BatchedQueueCheckOptions",

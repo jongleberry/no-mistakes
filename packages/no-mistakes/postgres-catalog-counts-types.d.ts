@@ -1,3 +1,5 @@
+import type { PostgresLegacyUnanalyzableSql } from "./postgres-bounded-statements-types";
+
 /** Catalog selector for a numeric shape ratchet. */
 export type PostgresCatalogCountSqlShape =
   | "materialized"
@@ -36,6 +38,18 @@ export type PostgresCatalogCountsBaseline = Record<string, string[]>;
 
 /** Configuration options for the `postgres-catalog-counts` rule. */
 export interface PostgresCatalogCountsOptions {
+  include?: string[];
+  exclude?: string[];
+  importSpecifier?: string;
+  executorNames?: string[];
+  extraExecutorNames?: string[];
+  excludeExecutorNames?: string[];
+  executorFactoryNames?: string[];
+  executorTypeNames?: string[];
+  executorOptionProperties?: string[];
+  executorOptions?: { name: string }[];
+  trustedSqlTags?: { module: string; name: string }[];
+  unanalyzableSql?: PostgresLegacyUnanalyzableSql;
   schemaCatalogPath?: string;
   /** Repository-relative baseline JSON (`PostgresCatalogCountsBaseline`). SQL keys accept an optional `@<short-hash>` suffix. */
   baselineFile: string;

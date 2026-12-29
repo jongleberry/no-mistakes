@@ -1,3 +1,4 @@
+import type { PostgresLegacyUnanalyzableSql } from "./postgres-bounded-statements-types";
 import type { Unanalyzable } from "./traversal-types";
 
 /** YAML options for the opt-in `postgres-lock-reason` check. */
@@ -41,6 +42,8 @@ export interface PostgresLockReasonOptions {
   maxUnmarked?: number;
   /** Policy for unresolved SQL, parse failures, stored routine bodies, or unresolved executors (default: "advise"). */
   unanalyzable?: Unanalyzable;
+  /** Legacy SQL policy. Use unanalyzable for new applications. */
+  unanalyzableSql?: PostgresLegacyUnanalyzableSql;
   /** Report configured executorFactoryNames / executorTypeNames absent from scanned imports. */
   reportUnmatchedExecutorNames?: boolean;
 }

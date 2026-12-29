@@ -1,4 +1,4 @@
-import type { Unanalyzable } from "./traversal-types";
+import type { Effort, Unanalyzable } from "./traversal-types";
 
 /** Each read of sourceTable must match a distinct instance of table by these columns. */
 export interface PostgresRequiredMatch {
@@ -19,6 +19,7 @@ export type PostgresPartitionKeys = "off" | "require";
 
 /** Rule configuration shared by check() and the check report in analyzeProject(). */
 export interface PostgresRequiredPredicatesOptions {
+  effort?: Effort;
   requireMatches?: PostgresRequiredMatch[];
   relations?: PostgresPredicateRelation[];
   partitionKeys?: PostgresPartitionKeys;

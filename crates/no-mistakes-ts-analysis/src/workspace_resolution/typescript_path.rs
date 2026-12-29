@@ -10,6 +10,18 @@ fn resolve_typescript_workspace_path(
     file.or_else(|| typescript_directory_index(&path, visible))
 }
 
+// Package `exports`/`imports` targets are exact file paths: TypeScript rewrites
+// a `.js`-family extension to its sources but never probes extensionless
+// targets or directory indexes the way legacy subpath resolution does.
+fn resolve_typescript_export_target(
+    path: &Path,
+    visible: &dyn VisiblePathLookup,
+) -> Option<PathBuf> {
+    let path = normalize_path(path);
+    let extension = path.extension().and_then(|extension| extension.to_str())?;
+    typescript_explicit_file(&path, extension, visible)
+}
+
 fn typescript_file_exists(path: &Path, visible: &dyn VisiblePathLookup) -> bool {
     workspace_path_is_file(path, Some(visible))
 }
@@ -76,4 +88,17 @@ fn typescript_directory_index(
         }
     }
     None
+}
+
+// A typesVersions redirect target is exact when it names a real file: only a
+// missing one falls back to source substitution probing.
+fn resolve_typescript_version_target(
+    path: &Path,
+    visible: &dyn VisiblePathLookup,
+) -> Option<PathBuf> {
+    let path = normalize_path(path);
+    if path.extension().is_some() && typescript_file_exists(&path, visible) {
+        return Some(path);
+    }
+    resolve_typescript_workspace_path(&path, visible)
 }

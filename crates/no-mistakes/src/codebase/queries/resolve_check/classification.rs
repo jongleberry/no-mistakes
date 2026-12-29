@@ -67,14 +67,22 @@ pub(super) fn classify(
     // An alias with a file comes before a workspace package of the same name.
     // Workspace targets use the graph's visible projection.
     let answers = |path: &&Path| !is_declaration_file(path) || erased;
+    // A declaration file answers only an erased import, so a value load whose
+    // TypeScript target is a declaration still needs the runtime entry that
+    // carries the implementation. The fallback cannot leak a mode-inconsistent
+    // answer: it fires only when TypeScript resolution did select the package.
     let typescript_owned = erased || matches!(imp.kind, ImportKind::Static | ImportKind::Type);
     let workspace_target = (!classification.typescript_workspace_checked() || !typescript_owned)
         .then(|| classification.workspace_path().filter(answers))
         .flatten();
-    let target_path = classification
-        .resolver_path()
-        .filter(answers)
-        .or(workspace_target);
+    let resolved = classification.resolver_path().filter(answers);
+    let target_path = resolved.or(workspace_target).or_else(|| {
+        (classification.typescript_workspace_checked()
+            && typescript_owned
+            && classification.resolver_path().is_some())
+        .then(|| classification.workspace_path().filter(answers))
+        .flatten()
+    });
     let ambiguous_export = erased
         && !ambient
         && imp.kind != ImportKind::Type

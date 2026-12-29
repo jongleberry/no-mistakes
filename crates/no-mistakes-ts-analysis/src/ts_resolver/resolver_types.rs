@@ -20,6 +20,14 @@ impl ImportClassification {
             .or(self.workspace_target.as_deref())
     }
 
+    /// The runner projection: the runtime workspace entry first, then ordinary
+    /// resolution. Runner analysis loads modules the way a test runner would.
+    pub fn runtime_preferred_path(&self) -> Option<&Path> {
+        self.workspace_target
+            .as_deref()
+            .or(self.resolver_target.as_deref())
+    }
+
     pub fn resolver_path(&self) -> Option<&Path> {
         self.resolver_target.as_deref()
     }

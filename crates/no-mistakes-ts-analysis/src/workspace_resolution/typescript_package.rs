@@ -29,14 +29,32 @@ impl IndexedWorkspaceMap {
                 return None;
             }
             let package = self.nearest_package(importer)?;
-            redirect = typescript_conditional_subpath(
-                package.imports.as_ref()?, specifier, true, load, mode, conditions,
-            )?;
-            if redirect.starts_with("./") {
-                return resolve_typescript_workspace_path(
-                    &package.dir.join(redirect), visible,
-                );
+            let TypescriptTargets::Candidates(candidates) = typescript_conditional_subpaths(
+                package.imports.as_ref()?,
+                specifier,
+                true,
+                load,
+                mode,
+                conditions,
+            )? else {
+                return None;
+            };
+            let mut bare = None;
+            for candidate in &candidates {
+                if candidate.starts_with("./") {
+                    if let Some(target) =
+                        resolve_typescript_export_target(&package.dir.join(candidate), visible)
+                    {
+                        return Some(target);
+                    }
+                } else {
+                    // A package redirect is decisive in candidate order: once
+                    // resolution reaches it, no later local file is tried.
+                    bare = Some(candidate);
+                    break;
+                }
             }
+            redirect = bare?.clone();
             &redirect
         } else {
             specifier
@@ -49,28 +67,47 @@ impl IndexedWorkspaceMap {
             package,
             importer,
             subpath.as_deref(),
-            |base| resolve_typescript_workspace_path(base, visible),
+            |base| resolve_typescript_version_target(base, visible),
         ) {
             return result.certain;
         }
         if let Some(subpath) = subpath {
             if mode.uses_exports() && package.exports.is_some() {
-                let target = typescript_conditional_subpath(
-                    package.exports.as_ref()?, &subpath, false, load, mode, conditions,
-                )?;
-                return resolve_typescript_workspace_path(&package.dir.join(target), visible);
+                let TypescriptTargets::Candidates(candidates) = typescript_conditional_subpaths(
+                    package.exports.as_ref()?,
+                    &subpath,
+                    false,
+                    load,
+                    mode,
+                    conditions,
+                )? else {
+                    return None;
+                };
+                return resolve_typescript_candidates(&package.dir, &candidates, visible);
             }
             return resolve_typescript_workspace_path(
-                &package.dir.join(subpath.strip_prefix("./")?), visible,
+                &package.dir.join(subpath.strip_prefix("./")?),
+                visible,
             );
         }
         if mode.uses_exports() && package.exports.is_some() {
             let exports = package.exports.as_ref()?;
             let root = exports.get(".").unwrap_or(exports);
-            return typescript_conditional_entry(root, None, false, load, mode, conditions)
-                .and_then(|target| {
-                    resolve_typescript_workspace_path(&package.dir.join(target), visible)
-                });
+            let targets = typescript_conditional_root(root, false, load, mode, conditions);
+            return match targets {
+                TypescriptTargets::Blocked | TypescriptTargets::Unmatched => None,
+                TypescriptTargets::Candidates(candidates) => {
+                    resolve_typescript_candidates(&package.dir, &candidates, visible).or_else(|| {
+                        // Declarations and runtime targets are generated: while
+                        // none of them exists the package is simply not built,
+                        // and its source entry carries the module.
+                        resolve_typescript_workspace_path(
+                            package.unbuilt_target_entry(load)?,
+                            visible,
+                        )
+                    })
+                }
+            };
         }
         self.typescript_legacy_root(package, visible)
     }
@@ -98,78 +135,5 @@ impl IndexedWorkspaceMap {
     }
 }
 
-fn typescript_conditional_subpath(
-    exports: &serde_json::Value,
-    subpath: &str,
-    internal: bool,
-    load: WorkspaceLoadKind,
-    mode: TypeScriptResolutionMode,
-    conditions: &[String],
-) -> Option<String> {
-    let (value, capture) = matching_subpath(exports, subpath)?;
-    typescript_conditional_entry(value, capture, internal, load, mode, conditions)
-}
-
-fn typescript_conditional_entry(
-    value: &serde_json::Value,
-    capture: Option<&str>,
-    internal: bool,
-    load: WorkspaceLoadKind,
-    mode: TypeScriptResolutionMode,
-    conditions: &[String],
-) -> Option<String> {
-    match typescript_conditional_target(value, internal, load, mode, conditions) {
-        PackageTarget::Selected(path) => mapped_path(path, capture),
-        _ => None,
-    }
-}
-
-fn typescript_conditional_target<'a>(
-    value: &'a serde_json::Value,
-    internal: bool,
-    load: WorkspaceLoadKind,
-    mode: TypeScriptResolutionMode,
-    conditions: &[String],
-) -> PackageTarget<'a> {
-    use PackageTarget::{Blocked, Invalid, Selected, Unmatched};
-    match value {
-        serde_json::Value::String(path) if valid_target(path, internal) => Selected(path),
-        serde_json::Value::Null => Blocked,
-        serde_json::Value::Array(items) if items.is_empty() => Blocked,
-        serde_json::Value::Array(items) => {
-            let mut last = Unmatched;
-            for item in items {
-                match typescript_conditional_target(item, internal, load, mode, conditions) {
-                    Unmatched => {}
-                    result @ Selected(_) => return result,
-                    result => last = result,
-                }
-            }
-            last
-        }
-        serde_json::Value::Object(map) => {
-            for (key, item) in map {
-                let operation = match load {
-                    WorkspaceLoadKind::Require => key == "require",
-                    WorkspaceLoadKind::Import | WorkspaceLoadKind::Type => key == "import",
-                };
-                let applies = key == "types"
-                    || key == "default"
-                    || operation
-                    || (mode.node_condition() && matches!(key.as_str(), "node" | "node-addons"))
-                    || conditions.contains(key);
-                if applies {
-                    let result =
-                        typescript_conditional_target(item, internal, load, mode, conditions);
-                    if result != Unmatched {
-                        return result;
-                    }
-                }
-            }
-            Unmatched
-        }
-        _ => Invalid,
-    }
-}
-
+include!("typescript_conditional.rs");
 include!("typescript_path.rs");

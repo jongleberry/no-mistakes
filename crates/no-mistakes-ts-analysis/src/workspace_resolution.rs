@@ -32,4 +32,6 @@ mod indexed_prefix_candidates_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod typescript_fallthrough_tests;
+#[cfg(test)]
 mod unbuilt_target_tests;

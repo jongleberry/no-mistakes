@@ -72,7 +72,11 @@ fn graph_plan_with_forbidden(
     let mut plan = GraphBuildPlan::default();
     let mut needed = false;
     if config.rule_configured(crate::playwright::rules::PLAYWRIGHT_TEST_FLOW) {
-        plan.include(GraphBuildPlan::imports_and_workspace());
+        // The rule models test execution, so its registrar resolution keeps the
+        // runner's runtime workspace entries rather than the TypeScript projection.
+        let mut flow = GraphBuildPlan::imports_and_workspace();
+        flow.runtime_workspace_entries = true;
+        plan.include(flow);
         needed = true;
     }
     if let Some(cross_module) = super::super::cross_module::graph_plan(config) {

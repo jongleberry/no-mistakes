@@ -43,8 +43,7 @@ module.exports = require("./card-meta");
 
 ```ts
 // app/cards/page.tsx
-const localMetadata = { title: "Cards" };
-export import metadata = localMetadata;
+export const metadata = { title: "Cards" };
 ```
 
 ## Related rules

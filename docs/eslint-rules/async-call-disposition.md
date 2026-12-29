@@ -67,12 +67,13 @@ is still reported.
 Awaited test assertions also adopt their promise, including a retained `const`:
 
 ```ts
-await expect(enqueueEmail(user.id)).rejects.toThrow("unavailable");
-const pending = enqueueEmail(user.id);
-await expect(pending).resolves.toBeUndefined();
-enqueueEmail(user.id)
-  .then(() => undefined)
-  .catch(() => undefined);
+async function verifyDelivery() {
+  await expect(enqueueEmail(user.id)).rejects.toThrow(DeliveryError);
+  const pending = enqueueEmail(user.id);
+  await expect(pending).resolves.toBeUndefined();
+}
+
+enqueueEmail(user.id).catch(reportDeliveryFailure);
 ```
 
 Assertions require global `expect` with no local declaration, or a binding whose local

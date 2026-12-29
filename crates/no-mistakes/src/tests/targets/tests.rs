@@ -307,3 +307,81 @@ fn cargo_targets_and_plan_warn_without_inventing_ambiguous_commands() {
         .iter()
         .all(|command| command.contains("-p renamed-package --lib")));
 }
+
+fn discovery_fixture(name: &str) -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan")
+        .join(name)
+        .canonicalize()
+        .unwrap()
+}
+
+#[test]
+fn standalone_config_discovery_counts_as_a_walk() {
+    let root = discovery_fixture("shared-config-discovery");
+    let observer = crate::diagnostics::InvocationObserver::new(true);
+    let _guard = crate::diagnostics::InvocationGuard::install(observer.clone());
+    no_mistakes::config::v2::load_v2_config(&root, None).unwrap();
+    assert_eq!(observer.snapshot().work["discovery.roots"], 1);
+}
+
+#[test]
+fn targets_share_discovery_without_skipping_tsconfig_or_python_support() {
+    let root = discovery_fixture("shared-config-discovery");
+    let observer = crate::diagnostics::InvocationObserver::new(true);
+    let _guard = crate::diagnostics::InvocationGuard::install(observer.clone());
+    let report = generate_targets(&TargetsArgs {
+        framework: TestFramework::Python,
+        files: vec!["tests/helper.py".into(), "tests/test_total.py".into()],
+        root: root.clone(),
+        config: None,
+        format: None,
+        json: true,
+    })
+    .unwrap();
+    assert_eq!(report.tests.len(), 1);
+    assert_eq!(report.tests[0].test_file, "tests/test_total.py");
+    assert_eq!(report.warnings.len(), 1);
+    assert_eq!(report.warnings[0].r#type, "unmatched-test");
+    assert_eq!(report.warnings[0].file, "tests/helper.py");
+    assert!(report.warnings[0].message.contains("holds no tests"));
+    assert_eq!(
+        observer.snapshot().work["discovery.roots"],
+        1,
+        "expected one shared directory walk"
+    );
+    let reads = observer.source_read_snapshot();
+    for file in [".no-mistakes.yml", "tsconfig.json", "tests/helper.py"] {
+        assert_eq!(reads[&root.join(file)], 1, "{file}");
+    }
+}
+
+#[test]
+fn impact_shares_discovery_without_skipping_intermediate_imports() {
+    let root = discovery_fixture("shared-impact-discovery");
+    let observer = crate::diagnostics::InvocationObserver::new(true);
+    let _guard = crate::diagnostics::InvocationGuard::install(observer.clone());
+    let plan = crate::tests::impact::generate_impact_plan(&crate::tests::ImpactArgs {
+        entrypoints: vec!["total.ts".into()],
+        entrypoint_symbols: Vec::new(),
+        include_symbols: false,
+        root: root.clone(),
+        config: None,
+        tsconfig: None,
+        format: None,
+        json: true,
+    })
+    .unwrap();
+    assert_eq!(plan.selected_tests.len(), 1);
+    assert_eq!(plan.selected_tests[0].test_file, "sum.test.ts");
+    assert!(plan.warnings.is_empty());
+    assert_eq!(
+        observer.snapshot().work["discovery.roots"],
+        1,
+        "expected one shared directory walk"
+    );
+    let reads = observer.source_read_snapshot();
+    for file in [".no-mistakes.yml", "bridge.ts"] {
+        assert_eq!(reads[&root.join(file)], 1, "{file}");
+    }
+}

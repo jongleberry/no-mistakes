@@ -2,8 +2,8 @@ use super::prepared_plan::{javascript_dependency_framework, test_runner as runne
 use crate::codebase::testing_analysis::discovered_tests::DiscoveryProjectWarning;
 use crate::tests::{TargetsArgs, TargetsFormat, TestFramework};
 use anyhow::{bail, Context, Result};
-use no_mistakes::codebase::test_discovery::{discover_tests, TestExecutionTarget};
-use no_mistakes::config::v2::load_v2_config;
+use no_mistakes::codebase::analysis_session::AnalysisSession;
+use no_mistakes::codebase::test_discovery::{discover_tests_with_snapshot, TestExecutionTarget};
 use serde::Serialize;
 use std::process::ExitCode;
 
@@ -73,21 +73,21 @@ pub fn generate_targets(args: &TargetsArgs) -> Result<TestsTargetsReport> {
     let root = no_mistakes::cli::resolve_optional_root(Some(&args.root), &cwd);
     let root = no_mistakes::codebase::ts_resolver::normalize_path(&root);
     let root = root.canonicalize().unwrap_or(root);
-    let config = load_v2_config(&root, args.config.as_deref())?;
-    let discovered = discover_tests(&root, &config, runner_for(args.framework))?;
-
-    let mut command_warnings = discovered.command_warnings;
+    let session = AnalysisSession::new(crate::diagnostics::current());
+    // Keep runner metadata and support files readable regardless of filesystem limits.
+    let dataset = session.dataset(&root);
+    let config = dataset.source_config(args.config.as_deref())?;
+    let runner = runner_for(args.framework);
+    let snapshot = session.visible_paths(&root);
+    let mut discovered = discover_tests_with_snapshot(&root, &config, runner, &snapshot)?;
     let mut tests = Vec::new();
     let convert_warning = |warning: DiscoveryProjectWarning| TargetWarning {
         r#type: warning.r#type,
         message: warning.message,
         file: warning.file,
     };
-    let mut warnings: Vec<TargetWarning> = discovered
-        .warnings
-        .into_iter()
-        .map(convert_warning)
-        .collect();
+    let initial = discovered.warnings.into_iter();
+    let mut warnings: Vec<_> = initial.map(convert_warning).collect();
     if args.framework == TestFramework::Kotlin {
         let requested: std::collections::BTreeSet<_> = args
             .files
@@ -115,7 +115,7 @@ pub fn generate_targets(args: &TargetsArgs) -> Result<TestsTargetsReport> {
                 });
             }
             if args.framework == TestFramework::Vitest {
-                if let Some(warning) = command_warnings.remove(&abs) {
+                if let Some(warning) = discovered.command_warnings.remove(&abs) {
                     warnings.push(convert_warning(warning));
                 }
             }
@@ -135,7 +135,7 @@ pub fn generate_targets(args: &TargetsArgs) -> Result<TestsTargetsReport> {
         } else if !discovered.failed_projects.is_empty() {
             unowned.push(rel);
         } else {
-            let framework = runner_for(args.framework).as_str();
+            let framework = runner.as_str();
             let message = if discovered.support.contains(&abs) {
                 format!("`{rel}` holds no tests. Run the tests that `tests plan {framework} --changed-file {rel}` selects")
             } else {
@@ -164,7 +164,7 @@ pub fn generate_targets(args: &TargetsArgs) -> Result<TestsTargetsReport> {
             .join("; ");
         bail!(
             "cannot resolve {} test targets for {files} because configured project(s) failed to load: {failed}",
-            runner_for(args.framework).as_str()
+            runner.as_str()
         );
     }
     let directories = &config.tests.vitest.working_directories;
@@ -175,7 +175,7 @@ pub fn generate_targets(args: &TargetsArgs) -> Result<TestsTargetsReport> {
     warnings
         .sort_by(|a, b| (&a.file, &a.r#type, &a.message).cmp(&(&b.file, &b.r#type, &b.message)));
     Ok(TestsTargetsReport {
-        framework: runner_for(args.framework).as_str().to_string(),
+        framework: runner.as_str().to_string(),
         tests,
         warnings,
     })

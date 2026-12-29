@@ -1,5 +1,23 @@
 # `no-mistakes tests plan`
 
+An `incomplete-checkout` warning counts missing tracked JavaScript and
+TypeScript sources in the plan's ordinary discovery scope. The plan counts
+them as skipped. An empty selection can mean that Git left out a test or an
+intermediate import.
+
+In project mode the warning covers project seeds and matching runner tests.
+It can miss a shared module outside all project roots that only enters the
+plan through imports. The count also omits files under built-in exclusions
+such as `fixtures/` and build output, even with `filesystem.followBuildOutput`
+enabled. Directory membership alone cannot establish which omitted files the
+import graph would reach.
+
+Run `git sparse-checkout disable` to restore the full tree. For paths marked
+manually, inspect `git ls-files -t` for `S` entries. For each absent path,
+run `git update-index --no-skip-worktree -- <path>` and `git restore -- <path>`.
+Repeat the query. If a base commit is missing in a shallow clone,
+run `git fetch --unshallow` and retry.
+
 When a Fastify prefix hides a changed handler, the plan follows possible
 links from configured clients so their tests remain eligible. The
 `omitted-server-route` warning explains why the plan includes these links.
@@ -249,7 +267,8 @@ verify what the planner analyzed without inspecting `--verbose-timings`:
 
 - `scope`: `"projects"` or `"repository"`
 - `total_files`: total files included in the planner universe
-- `skipped_files`: discovered files excluded by `filesystem.skipDirectories`
+- `skipped_files` counts discovered files excluded by `filesystem.skipDirectories`
+  plus missing tracked sources counted by `incomplete-checkout`.
 - `sources`: disjoint per-source counts (`repository`, `projects`, `runner_tests`,
   `runner_setups`, `framework_scope`, `imports`, `explicit_inputs`)
 - `projects`: per-project `{ name, files }` counts of non-skipped files matching

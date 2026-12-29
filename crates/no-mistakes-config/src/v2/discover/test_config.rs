@@ -5,6 +5,24 @@ use crate::v2::schema::{RouteCoverageSource, TestPlanEnvironment, TestPlanLimit}
 use anyhow::Result;
 
 pub(super) fn validate(config: &NoMistakesConfig) -> Result<()> {
+    use crate::v2::schema::StringOrList;
+    for (runner, configs) in [
+        ("vitest", &config.tests.vitest.configs),
+        ("jest", &config.tests.jest.configs),
+        ("playwright", &config.tests.playwright.configs),
+    ] {
+        let field = ConfigPath::default()
+            .key("tests")
+            .key(runner)
+            .key("configs");
+        match configs {
+            Some(StringOrList::One(pattern)) => {
+                super::path_globs::validate_glob(pattern, &field.to_string(), || field)?;
+            }
+            Some(StringOrList::Many(patterns)) => validate_paths(patterns, &field)?,
+            None => {}
+        }
+    }
     let impact = &config.tests.impact;
     let path = ConfigPath::default().key("tests").key("impact");
     for (name, patterns) in [
@@ -18,6 +36,8 @@ pub(super) fn validate(config: &NoMistakesConfig) -> Result<()> {
     for (name, patterns) in [
         ("testInclude", &playwright.test_include),
         ("testExclude", &playwright.test_exclude),
+        ("selectorInclude", &playwright.selector_include),
+        ("selectorExclude", &playwright.selector_exclude),
     ] {
         validate_paths(patterns, &path.clone().key(name))?;
     }

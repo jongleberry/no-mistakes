@@ -1,4 +1,4 @@
-use super::{extract_named, php_namespace_re, PhpUse};
+use super::extract_named;
 use regex::Regex;
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -25,45 +25,12 @@ fn php_require_re() -> &'static Regex {
     })
 }
 
-pub(super) fn extract_laravel_dispatches(source: &str, uses: &[PhpUse<'_>]) -> Vec<String> {
-    let mut bindings = BTreeMap::new();
-    for (alias, target) in uses {
-        let local = alias.unwrap_or_else(|| target.rsplit('.').next().unwrap_or_default());
-        bindings.insert(local.to_ascii_lowercase(), target.trim_start_matches('.'));
-    }
-    let namespace = php_namespace_re()
-        .captures(source)
-        .and_then(|cap| cap.get(1))
-        .map(|m| m.as_str().replace('\\', "."));
-    let mut names = Vec::new();
-    for call in laravel_dispatch_re().captures_iter(source) {
-        let raw = call[1].replace('\\', ".");
-        names.push(resolve_php_queue_name(
-            &raw,
-            &bindings,
-            namespace.as_deref(),
-        ));
-    }
-    names.sort();
-    names.dedup();
+pub(super) fn laravel_jobs(names: Option<&super::super::facts::SubjectSymbols>) -> Vec<String> {
     names
-}
-
-fn resolve_php_queue_name(
-    name: &str,
-    bindings: &BTreeMap<String, &str>,
-    namespace: Option<&str>,
-) -> String {
-    // PHP resolves a class once. Emitting its short name too would invent a
-    // second job, potentially connecting an unrelated global worker.
-    if let Some(absolute) = name.strip_prefix('.') {
-        return absolute.to_owned();
-    }
-    let first = name.split_once('.').map_or(name, |(first, _)| first);
-    if let Some(target) = bindings.get(&first.to_ascii_lowercase()) {
-        return format!("{target}{}", &name[first.len()..]);
-    }
-    namespace.map_or_else(|| name.to_owned(), |ns| format!("{ns}.{name}"))
+        .into_iter()
+        .flat_map(|names| &names.laravel_dispatches)
+        .cloned()
+        .collect()
 }
 
 pub(super) fn link_laravel(facts: &mut super::LangFactMap) {
@@ -87,13 +54,6 @@ pub(super) fn link_laravel(facts: &mut super::LangFactMap) {
                 .retain(|job| !local.contains(&job.to_ascii_lowercase()));
         }
     }
-}
-
-fn laravel_dispatch_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(r"((?:\\|\b)[A-Za-z_\\][A-Za-z0-9_\\]*)::dispatch\s*\(").expect("dispatch")
-    })
 }
 
 pub(super) fn messenger_jobs(names: Option<&super::super::facts::SubjectSymbols>) -> Vec<String> {

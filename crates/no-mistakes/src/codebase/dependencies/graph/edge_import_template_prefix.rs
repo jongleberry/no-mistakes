@@ -6,7 +6,8 @@ fn template_prefix_from_specifier(specifier: &str) -> Option<&str> {
         .then_some(prefix)
 }
 
-pub(crate) fn normalized_slash_path(path: &Path) -> String {
+#[doc(hidden)]
+pub fn normalized_slash_path(path: &Path) -> String {
     no_mistakes_invocation::platform::path::os_path_to_slash_string(
         &crate::codebase::ts_resolver::normalize_path(path),
     )

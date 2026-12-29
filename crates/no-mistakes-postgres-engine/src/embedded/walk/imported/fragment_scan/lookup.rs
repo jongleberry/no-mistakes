@@ -66,19 +66,8 @@ pub(super) fn classify(
                     return ReturnKind::Unknown;
                 }
             }
-            Expression::StaticMemberExpression(_) if prefix.is_empty() => {
-                let Some(read) = Read::of(expr) else {
-                    return ReturnKind::Unknown;
-                };
-                let name = read.root.name.as_str();
-                if read.called
-                    || tags.reads_written_fragment(expr)
-                    || !(parameter(params, name)
-                        || (read.path.len() == 1 && records.contains(name)))
-                {
-                    return ReturnKind::Unknown;
-                }
-            }
+            Expression::StaticMemberExpression(_)
+                if prefix.is_empty() && plain_field(visitor, expr, params, records) => {}
             Expression::Identifier(id)
                 if prefix.is_empty() && parameter(params, id.name.as_str()) => {}
             Expression::StringLiteral(_)
@@ -89,6 +78,26 @@ pub(super) fn classify(
         }
     }
     ReturnKind::Lookup { delegate, inputs }
+}
+
+// Only direct projections of checked parameters and one-level literal
+// defaults are safe without a query result or an imported return summary.
+fn plain_field(
+    visitor: &ScopeVisitor<'_>,
+    expr: &Expression<'_>,
+    params: &FormalParameters<'_>,
+    records: &crate::fx::FxHashSet<&str>,
+) -> bool {
+    let Some(read) = Read::of(expr) else {
+        return false;
+    };
+    let name = read.root.name.as_str();
+    !read.called
+        && !visitor
+            .functions
+            .imported_sql_tags()
+            .reads_written_fragment(expr)
+        && (parameter(params, name) || (read.path.len() == 1 && records.contains(name)))
 }
 
 fn lookup_call(

@@ -1,0 +1,3 @@
+tests:
+  jest:
+    configs: [./jest.list.cjs, jest.config.cjs]

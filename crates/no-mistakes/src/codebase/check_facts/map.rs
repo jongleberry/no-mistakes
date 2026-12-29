@@ -153,7 +153,7 @@ impl CheckFactMap {
 #[derive(Default)]
 pub struct CheckFileFacts {
     pub fact_extraction_panicked: bool,
-    pub(crate) nested_controls: Option<Box<dyn Any + Send + Sync>>,
+    pub nested_controls: Option<Box<dyn Any + Send + Sync>>,
     #[doc(hidden)]
     pub test_reliability: Vec<crate::codebase::testing_analysis::reliability::Location>,
     pub(crate) duplicate_body_directives: Option<Arc<[crate::codebase::ts_source::HostDirective]>>,
@@ -180,8 +180,8 @@ pub struct CheckFileFacts {
     pub(crate) integration: Option<IntegrationFileAnalysis>,
     pub(crate) integration_runner_config: Option<RunnerConfigFileFacts>,
     pub dynamic_imports: Option<Box<TestFacts>>,
-    pub(crate) nextjs_caching: Option<Vec<NextjsCachingFinding>>,
-    pub(crate) nextjs_caching_low: Option<Vec<NextjsCachingFinding>>,
+    pub nextjs_caching: Option<Vec<NextjsCachingFinding>>,
+    pub nextjs_caching_low: Option<Vec<NextjsCachingFinding>>,
     pub(crate) storybook: Option<StorybookFileFacts>,
     pub postgres_file: crate::codebase::postgres_analysis::FilePayload,
     pub(crate) server_route_client_boundary: Option<ServerRouteClientBoundaryFacts>,

@@ -22,12 +22,6 @@ impl FragmentBindings {
                 }
             }
         }
-        for key in &self.opaque {
-            if !key.0 && !matches!(key.1, Binding::Literal(_)) && !self.parameters.contains(&key.1)
-            {
-                pending.push((key.clone(), Invocation::default()));
-            }
-        }
         self.non_plain_subtrees = self.project_writes(pending);
     }
 }

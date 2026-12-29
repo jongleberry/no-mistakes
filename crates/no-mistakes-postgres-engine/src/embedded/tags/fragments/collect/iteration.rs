@@ -1,7 +1,7 @@
 use super::{unwrap_ts_wrappers, BindingPattern, Collector, Expression, Read};
 use oxc_ast::ast::{ForOfStatement, ForStatementLeft};
 
-impl Collector<'_> {
+impl Collector<'_, '_> {
     // Iteration copies references, so writes reach every possible element.
     pub(super) fn iteration(&mut self, stmt: &ForOfStatement<'_>) {
         let ForStatementLeft::VariableDeclaration(decl) = &stmt.left else {

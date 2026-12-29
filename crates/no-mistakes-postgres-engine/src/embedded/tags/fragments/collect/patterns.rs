@@ -5,7 +5,7 @@ use super::{
 use no_mistakes_ts_facts::ast::{for_each_bound_identifier, property_key_name};
 use oxc_span::GetSpan;
 
-impl Collector<'_> {
+impl Collector<'_, '_> {
     pub(super) fn assignment_source(
         &mut self,
         assignment: &super::AssignmentExpression<'_>,

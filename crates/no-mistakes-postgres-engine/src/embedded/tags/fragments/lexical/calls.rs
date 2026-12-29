@@ -1,5 +1,6 @@
 //! A call can expose more than a bare identifier to mutation. Keep the
 //! execution context of each projection until aliases have been resolved.
+mod arguments;
 use super::setters::{ArgumentPath, Invocation};
 use super::{Binding, FragmentBindings, Key, Read};
 use crate::fx::FxHashMap;
@@ -30,6 +31,18 @@ pub(in crate::embedded::tags::fragments) struct Calls {
 }
 
 impl Calls {
+    // Only a computed member store mutates its receiver. Rebinding a
+    // parameter can also mark it opaque but never reaches its caller.
+    pub(super) fn dynamic_write(&mut self, key: Key) {
+        self.assignments.push((
+            key,
+            Invocation {
+                whole: true,
+                ..Invocation::default()
+            },
+        ));
+    }
+
     fn current(&self) -> Context {
         self.stack.last().copied().unwrap_or_default()
     }
@@ -64,10 +77,11 @@ impl Calls {
 }
 
 impl FragmentBindings {
-    pub(in crate::embedded::tags::fragments) fn enter(
+    pub(in crate::embedded::tags::fragments) fn enter<'a>(
         &mut self,
-        kind: AstKind<'_>,
+        kind: AstKind<'a>,
         names: &FxHashMap<u32, Binding>,
+        arrays: &mut arguments::Arrays<'a>,
     ) {
         if kind.is_iteration_statement() || is_function(kind) {
             let span = kind.span();
@@ -85,6 +99,10 @@ impl FragmentBindings {
             self.calls.boundaries.insert(span.start, context);
         }
         let (callee, args, end) = match kind {
+            AstKind::ArrayExpression(array) => {
+                arrays.insert(array.span.start, array);
+                return;
+            }
             AstKind::CallExpression(call) => (&call.callee, &call.arguments, call.span.end),
             AstKind::NewExpression(new) => (&new.callee, &new.arguments, new.span.end),
             _ => return,
@@ -92,10 +110,13 @@ impl FragmentBindings {
         let site = Invocation {
             function: self.calls.current().function,
             end,
+            whole: false,
         };
         let callee = unwrap_ts_wrappers(callee);
         if callee.is_specific_member_access("Object", "assign") {
             self.assign_fields(callee, args, site);
+        } else if let Some(member) = callee.as_member_expression() {
+            self.array_write(member, args, site);
         }
         let Expression::Identifier(id) = callee else {
             return;
@@ -104,12 +125,7 @@ impl FragmentBindings {
         if !matches!(name, Binding::Local(_)) || self.imported.contains(&name) {
             return;
         }
-        for (index, arg) in args.iter().enumerate() {
-            let Some(value) = arg.as_expression() else {
-                break;
-            };
-            self.expose(value, &mut ArgumentPath::new(name.clone(), index, site));
-        }
+        self.arguments(name, args, site, arrays);
     }
 
     fn expose(&mut self, expr: &Expression<'_>, arg: &mut ArgumentPath) {

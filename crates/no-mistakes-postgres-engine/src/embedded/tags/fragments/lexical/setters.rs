@@ -15,12 +15,15 @@ use oxc_span::{GetSpan, Span};
 pub(super) struct Invocation {
     pub(super) function: Option<Span>,
     pub(super) end: u32,
+    pub(super) whole: bool,
 }
 
 #[derive(Clone)]
 pub(super) struct ArgumentPath {
     callee: Binding,
-    index: usize,
+    pub(super) index: usize,
+    pub(super) open: bool,
+    pub(super) collection: bool,
     pub(super) site: Invocation,
     pub(super) copied: Option<usize>,
     pub(super) prefix: Vec<String>,
@@ -31,6 +34,8 @@ impl ArgumentPath {
         Self {
             callee,
             index,
+            open: false,
+            collection: false,
             site,
             copied: None,
             prefix: Vec::new(),
@@ -82,7 +87,13 @@ impl FragmentBindings {
             let Some(Expression::ObjectExpression(object)) =
                 arg.as_expression().map(unwrap_ts_wrappers)
             else {
-                self.calls.assignments.push((key.clone(), site));
+                self.calls.assignments.push((
+                    key.clone(),
+                    Invocation {
+                        whole: true,
+                        ..site
+                    },
+                ));
                 continue;
             };
             for property in &object.properties {
@@ -106,20 +117,19 @@ impl FragmentBindings {
             let Some((_, callee)) = self.receiver((false, arg.callee.clone())) else {
                 continue;
             };
-            if let Some(parameter) = self
-                .calls
-                .parameters
-                .get(&callee)
-                .and_then(|p| p.get(arg.index))
-            {
+            let Some(params) = self.calls.parameters.get(&callee) else {
+                continue;
+            };
+            let count = if arg.open { params.len() } else { 1 };
+            for param in params.iter().skip(arg.index).take(count) {
                 callers
-                    .entry(parameter.clone())
+                    .entry(param.clone())
                     .or_default()
-                    .push((arg, actual));
+                    .push((arg.clone(), actual.clone()));
             }
         }
         let mut paths = WritePaths::default();
-        let mut seen = FxHashMap::<Binding, FxHashSet<Binding>>::default();
+        let mut seen = FxHashMap::<Binding, FxHashSet<(Binding, bool)>>::default();
         while let Some((key, site)) = pending.pop() {
             for path in self.projections(key, true).into_iter().flatten() {
                 if let Some(args) = callers.get(path.root()) {
@@ -131,8 +141,8 @@ impl FragmentBindings {
                     } else {
                         path
                     };
-                    if fields.insert(path.clone()) {
-                        forward(path, args, &mut pending);
+                    if fields.insert((path.clone(), site.whole)) {
+                        forward(path, site.whole, args, &mut pending);
                     }
                 } else if matches!(path.root(), Binding::Literal(_)) {
                     paths.record(path, site.function, site.end);
@@ -143,7 +153,12 @@ impl FragmentBindings {
     }
 }
 
-fn forward(mut path: Binding, args: &[(ArgumentPath, Key)], pending: &mut Vec<(Key, Invocation)>) {
+fn forward(
+    mut path: Binding,
+    whole: bool,
+    args: &[(ArgumentPath, Key)],
+    pending: &mut Vec<(Key, Invocation)>,
+) {
     let mut fields = Vec::new();
     while let Binding::Property(parent, name) = path {
         fields.push(name);
@@ -155,15 +170,23 @@ fn forward(mut path: Binding, args: &[(ArgumentPath, Key)], pending: &mut Vec<(K
             continue;
         };
         // Replacing a wrapper slot does not mutate the object it held.
-        if (suffix.is_empty() && !arg.prefix.is_empty())
-            || arg.copied.is_some_and(|depth| fields.len() <= depth + 1)
+        if (!whole && suffix.is_empty() && !arg.prefix.is_empty())
+            || arg
+                .copied
+                .is_some_and(|depth| fields.len() + usize::from(whole) <= depth + 1)
         {
             continue;
         }
         let mut actual = actual.clone();
-        for field in suffix {
+        for field in suffix.iter().take_while(|_| !arg.collection) {
             actual.1 = actual.1.property(field);
         }
-        pending.push((actual, arg.site));
+        pending.push((
+            actual,
+            Invocation {
+                whole: whole || arg.collection,
+                ..arg.site
+            },
+        ));
     }
 }

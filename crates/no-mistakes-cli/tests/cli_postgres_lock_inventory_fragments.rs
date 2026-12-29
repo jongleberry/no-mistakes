@@ -408,6 +408,8 @@ fn query_row_writes_only_expose_fragments_in_the_selected_field() {
             "src/aliases-tagged.mts",
             "src/ordinary.mts",
             "src/ordinary-tagged.mts",
+            "src/pairs.mts",
+            "src/pairs-tagged.mts",
             "src/method.mts",
             "src/calls.mts",
         ],

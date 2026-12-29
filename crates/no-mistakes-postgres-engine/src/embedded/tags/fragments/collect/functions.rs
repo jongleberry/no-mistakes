@@ -6,7 +6,7 @@ use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{Expression, Function, ObjectExpression, ObjectPropertyKind};
 use oxc_span::GetSpan;
 
-impl Collector<'_> {
+impl Collector<'_, '_> {
     // Exact fragment dependencies alone cannot describe an object that
     // contains a fragment. Retain every possible holder of the result.
     pub(super) fn record_sources(&mut self, key: &Key, init: &Expression<'_>) {

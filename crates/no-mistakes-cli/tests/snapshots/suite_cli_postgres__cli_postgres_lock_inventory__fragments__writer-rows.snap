@@ -349,6 +349,582 @@ expression: "serde_json::to_string_pretty(&inventory).unwrap()"
       "key": "a59ce25a50a563c7f70ab572451460ea#2"
     },
     {
+      "file": "src/pairs-tagged.mts",
+      "line": 12,
+      "reason": "executor SQL could not be resolved",
+      "key": "edfe18fc4164b2437d6026c438d3b004#1"
+    },
+    {
+      "file": "src/pairs-tagged.mts",
+      "line": 17,
+      "reason": "executor SQL could not be resolved",
+      "key": "adb5d0508f723b94b135f4471a4b1594#1"
+    },
+    {
+      "file": "src/pairs-tagged.mts",
+      "line": 24,
+      "reason": "executor SQL could not be resolved",
+      "key": "187048876a665f31668b3a0aabac4281#1"
+    },
+    {
+      "file": "src/pairs-tagged.mts",
+      "line": 29,
+      "reason": "executor SQL could not be resolved",
+      "key": "ceeffd3e138d9faf335ff9700c1e08cd#1"
+    },
+    {
+      "file": "src/pairs-tagged.mts",
+      "line": 36,
+      "reason": "executor SQL could not be resolved",
+      "key": "edfe18fc4164b2437d6026c438d3b004#2"
+    },
+    {
+      "file": "src/pairs-tagged.mts",
+      "line": 40,
+      "reason": "executor SQL could not be resolved",
+      "key": "adb5d0508f723b94b135f4471a4b1594#2"
+    },
+    {
+      "file": "src/pairs-tagged.mts",
+      "line": 47,
+      "reason": "executor SQL could not be resolved",
+      "key": "187048876a665f31668b3a0aabac4281#2"
+    },
+    {
+      "file": "src/pairs-tagged.mts",
+      "line": 52,
+      "reason": "executor SQL could not be resolved",
+      "key": "ceeffd3e138d9faf335ff9700c1e08cd#2"
+    },
+    {
+      "file": "src/pairs-tagged.mts",
+      "line": 59,
+      "reason": "executor SQL could not be resolved",
+      "key": "edfe18fc4164b2437d6026c438d3b004#3"
+    },
+    {
+      "file": "src/pairs-tagged.mts",
+      "line": 64,
+      "reason": "executor SQL could not be resolved",
+      "key": "adb5d0508f723b94b135f4471a4b1594#3"
+    },
+    {
+      "file": "src/pairs-tagged.mts",
+      "line": 71,
+      "reason": "executor SQL could not be resolved",
+      "key": "edfe18fc4164b2437d6026c438d3b004#4"
+    },
+    {
+      "file": "src/pairs-tagged.mts",
+      "line": 75,
+      "reason": "executor SQL could not be resolved",
+      "key": "adb5d0508f723b94b135f4471a4b1594#4"
+    },
+    {
+      "file": "src/pairs-tagged.mts",
+      "line": 82,
+      "reason": "executor SQL could not be resolved",
+      "key": "edfe18fc4164b2437d6026c438d3b004#5"
+    },
+    {
+      "file": "src/pairs-tagged.mts",
+      "line": 87,
+      "reason": "executor SQL could not be resolved",
+      "key": "adb5d0508f723b94b135f4471a4b1594#5"
+    },
+    {
+      "file": "src/pairs-tagged.mts",
+      "line": 118,
+      "reason": "executor SQL could not be resolved",
+      "key": "edfe18fc4164b2437d6026c438d3b004#6"
+    },
+    {
+      "file": "src/pairs-tagged.mts",
+      "line": 123,
+      "reason": "executor SQL could not be resolved",
+      "key": "adb5d0508f723b94b135f4471a4b1594#6"
+    },
+    {
+      "file": "src/pairs-tagged.mts",
+      "line": 130,
+      "reason": "executor SQL could not be resolved",
+      "key": "4b0f9de0741c82cc905818d16edd590e#1"
+    },
+    {
+      "file": "src/pairs-tagged.mts",
+      "line": 135,
+      "reason": "executor SQL could not be resolved",
+      "key": "3f026e4e071e30e25b4dca6fb119cd36#1"
+    },
+    {
+      "file": "src/pairs-tagged.mts",
+      "line": 142,
+      "reason": "executor SQL could not be resolved",
+      "key": "4b0f9de0741c82cc905818d16edd590e#2"
+    },
+    {
+      "file": "src/pairs-tagged.mts",
+      "line": 147,
+      "reason": "executor SQL could not be resolved",
+      "key": "3f026e4e071e30e25b4dca6fb119cd36#2"
+    },
+    {
+      "file": "src/pairs-tagged.mts",
+      "line": 154,
+      "reason": "executor SQL could not be resolved",
+      "key": "4b0f9de0741c82cc905818d16edd590e#3"
+    },
+    {
+      "file": "src/pairs-tagged.mts",
+      "line": 159,
+      "reason": "executor SQL could not be resolved",
+      "key": "3f026e4e071e30e25b4dca6fb119cd36#3"
+    },
+    {
+      "file": "src/pairs-tagged.mts",
+      "line": 166,
+      "reason": "executor SQL could not be resolved",
+      "key": "4b0f9de0741c82cc905818d16edd590e#4"
+    },
+    {
+      "file": "src/pairs-tagged.mts",
+      "line": 171,
+      "reason": "executor SQL could not be resolved",
+      "key": "3f026e4e071e30e25b4dca6fb119cd36#4"
+    },
+    {
+      "file": "src/pairs-tagged.mts",
+      "line": 190,
+      "reason": "executor SQL could not be resolved",
+      "key": "4b0f9de0741c82cc905818d16edd590e#5"
+    },
+    {
+      "file": "src/pairs-tagged.mts",
+      "line": 194,
+      "reason": "executor SQL could not be resolved",
+      "key": "3f026e4e071e30e25b4dca6fb119cd36#5"
+    },
+    {
+      "file": "src/pairs-tagged.mts",
+      "line": 201,
+      "reason": "executor SQL could not be resolved",
+      "key": "edfe18fc4164b2437d6026c438d3b004#7"
+    },
+    {
+      "file": "src/pairs-tagged.mts",
+      "line": 205,
+      "reason": "executor SQL could not be resolved",
+      "key": "adb5d0508f723b94b135f4471a4b1594#7"
+    },
+    {
+      "file": "src/pairs-tagged.mts",
+      "line": 212,
+      "reason": "executor SQL could not be resolved",
+      "key": "edfe18fc4164b2437d6026c438d3b004#8"
+    },
+    {
+      "file": "src/pairs-tagged.mts",
+      "line": 216,
+      "reason": "executor SQL could not be resolved",
+      "key": "adb5d0508f723b94b135f4471a4b1594#8"
+    },
+    {
+      "file": "src/pairs-tagged.mts",
+      "line": 223,
+      "reason": "executor SQL could not be resolved",
+      "key": "edfe18fc4164b2437d6026c438d3b004#9"
+    },
+    {
+      "file": "src/pairs-tagged.mts",
+      "line": 228,
+      "reason": "executor SQL could not be resolved",
+      "key": "adb5d0508f723b94b135f4471a4b1594#9"
+    },
+    {
+      "file": "src/pairs-tagged.mts",
+      "line": 235,
+      "reason": "executor SQL could not be resolved",
+      "key": "edfe18fc4164b2437d6026c438d3b004#10"
+    },
+    {
+      "file": "src/pairs-tagged.mts",
+      "line": 240,
+      "reason": "executor SQL could not be resolved",
+      "key": "adb5d0508f723b94b135f4471a4b1594#10"
+    },
+    {
+      "file": "src/pairs-tagged.mts",
+      "line": 247,
+      "reason": "executor SQL could not be resolved",
+      "key": "edfe18fc4164b2437d6026c438d3b004#11"
+    },
+    {
+      "file": "src/pairs-tagged.mts",
+      "line": 252,
+      "reason": "executor SQL could not be resolved",
+      "key": "adb5d0508f723b94b135f4471a4b1594#11"
+    },
+    {
+      "file": "src/pairs-tagged.mts",
+      "line": 293,
+      "reason": "executor SQL could not be resolved",
+      "key": "edfe18fc4164b2437d6026c438d3b004#12"
+    },
+    {
+      "file": "src/pairs-tagged.mts",
+      "line": 297,
+      "reason": "executor SQL could not be resolved",
+      "key": "adb5d0508f723b94b135f4471a4b1594#12"
+    },
+    {
+      "file": "src/pairs-tagged.mts",
+      "line": 304,
+      "reason": "executor SQL could not be resolved",
+      "key": "4b0f9de0741c82cc905818d16edd590e#6"
+    },
+    {
+      "file": "src/pairs-tagged.mts",
+      "line": 308,
+      "reason": "executor SQL could not be resolved",
+      "key": "3f026e4e071e30e25b4dca6fb119cd36#6"
+    },
+    {
+      "file": "src/pairs-tagged.mts",
+      "line": 315,
+      "reason": "executor SQL could not be resolved",
+      "key": "edfe18fc4164b2437d6026c438d3b004#13"
+    },
+    {
+      "file": "src/pairs-tagged.mts",
+      "line": 319,
+      "reason": "executor SQL could not be resolved",
+      "key": "adb5d0508f723b94b135f4471a4b1594#13"
+    },
+    {
+      "file": "src/pairs-tagged.mts",
+      "line": 326,
+      "reason": "executor SQL could not be resolved",
+      "key": "06ec149f6d64b2437d35126e8384dfc8#1"
+    },
+    {
+      "file": "src/pairs-tagged.mts",
+      "line": 330,
+      "reason": "executor SQL could not be resolved",
+      "key": "306382803b723b94b17aa324d230a478#1"
+    },
+    {
+      "file": "src/pairs-tagged.mts",
+      "line": 349,
+      "reason": "executor SQL could not be resolved",
+      "key": "edfe18fc4164b2437d6026c438d3b004#14"
+    },
+    {
+      "file": "src/pairs-tagged.mts",
+      "line": 353,
+      "reason": "executor SQL could not be resolved",
+      "key": "adb5d0508f723b94b135f4471a4b1594#14"
+    },
+    {
+      "file": "src/pairs-tagged.mts",
+      "line": 360,
+      "reason": "executor SQL could not be resolved",
+      "key": "edfe18fc4164b2437d6026c438d3b004#15"
+    },
+    {
+      "file": "src/pairs-tagged.mts",
+      "line": 365,
+      "reason": "executor SQL could not be resolved",
+      "key": "adb5d0508f723b94b135f4471a4b1594#15"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 12,
+      "reason": "executor SQL could not be resolved",
+      "key": "a551e9474fc12fb52534c79dd899440e#1"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 17,
+      "reason": "executor SQL could not be resolved",
+      "key": "fdf095786914d6529bcbc1d3a4217db6#1"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 24,
+      "reason": "executor SQL could not be resolved",
+      "key": "d5a52ac0f8984e28018c9f636094ac83#1"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 29,
+      "reason": "executor SQL could not be resolved",
+      "key": "233ea9bd12046da157778f89137935e7#1"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 36,
+      "reason": "executor SQL could not be resolved",
+      "key": "a551e9474fc12fb52534c79dd899440e#2"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 40,
+      "reason": "executor SQL could not be resolved",
+      "key": "fdf095786914d6529bcbc1d3a4217db6#2"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 47,
+      "reason": "executor SQL could not be resolved",
+      "key": "d5a52ac0f8984e28018c9f636094ac83#2"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 52,
+      "reason": "executor SQL could not be resolved",
+      "key": "233ea9bd12046da157778f89137935e7#2"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 59,
+      "reason": "executor SQL could not be resolved",
+      "key": "a551e9474fc12fb52534c79dd899440e#3"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 64,
+      "reason": "executor SQL could not be resolved",
+      "key": "fdf095786914d6529bcbc1d3a4217db6#3"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 71,
+      "reason": "executor SQL could not be resolved",
+      "key": "a551e9474fc12fb52534c79dd899440e#4"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 75,
+      "reason": "executor SQL could not be resolved",
+      "key": "fdf095786914d6529bcbc1d3a4217db6#4"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 82,
+      "reason": "executor SQL could not be resolved",
+      "key": "a551e9474fc12fb52534c79dd899440e#5"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 87,
+      "reason": "executor SQL could not be resolved",
+      "key": "fdf095786914d6529bcbc1d3a4217db6#5"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 118,
+      "reason": "executor SQL could not be resolved",
+      "key": "a551e9474fc12fb52534c79dd899440e#6"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 123,
+      "reason": "executor SQL could not be resolved",
+      "key": "fdf095786914d6529bcbc1d3a4217db6#6"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 130,
+      "reason": "executor SQL could not be resolved",
+      "key": "b0ca8e1cf1f1dc0458311f9411638148#1"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 135,
+      "reason": "executor SQL could not be resolved",
+      "key": "96189716a9a1363702b3446f90763848#1"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 142,
+      "reason": "executor SQL could not be resolved",
+      "key": "b0ca8e1cf1f1dc0458311f9411638148#2"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 147,
+      "reason": "executor SQL could not be resolved",
+      "key": "96189716a9a1363702b3446f90763848#2"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 154,
+      "reason": "executor SQL could not be resolved",
+      "key": "b0ca8e1cf1f1dc0458311f9411638148#3"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 159,
+      "reason": "executor SQL could not be resolved",
+      "key": "96189716a9a1363702b3446f90763848#3"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 166,
+      "reason": "executor SQL could not be resolved",
+      "key": "b0ca8e1cf1f1dc0458311f9411638148#4"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 171,
+      "reason": "executor SQL could not be resolved",
+      "key": "96189716a9a1363702b3446f90763848#4"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 190,
+      "reason": "executor SQL could not be resolved",
+      "key": "b0ca8e1cf1f1dc0458311f9411638148#5"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 194,
+      "reason": "executor SQL could not be resolved",
+      "key": "96189716a9a1363702b3446f90763848#5"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 201,
+      "reason": "executor SQL could not be resolved",
+      "key": "a551e9474fc12fb52534c79dd899440e#7"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 205,
+      "reason": "executor SQL could not be resolved",
+      "key": "fdf095786914d6529bcbc1d3a4217db6#7"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 212,
+      "reason": "executor SQL could not be resolved",
+      "key": "a551e9474fc12fb52534c79dd899440e#8"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 216,
+      "reason": "executor SQL could not be resolved",
+      "key": "fdf095786914d6529bcbc1d3a4217db6#8"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 223,
+      "reason": "executor SQL could not be resolved",
+      "key": "a551e9474fc12fb52534c79dd899440e#9"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 228,
+      "reason": "executor SQL could not be resolved",
+      "key": "fdf095786914d6529bcbc1d3a4217db6#9"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 235,
+      "reason": "executor SQL could not be resolved",
+      "key": "a551e9474fc12fb52534c79dd899440e#10"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 240,
+      "reason": "executor SQL could not be resolved",
+      "key": "fdf095786914d6529bcbc1d3a4217db6#10"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 247,
+      "reason": "executor SQL could not be resolved",
+      "key": "a551e9474fc12fb52534c79dd899440e#11"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 252,
+      "reason": "executor SQL could not be resolved",
+      "key": "fdf095786914d6529bcbc1d3a4217db6#11"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 293,
+      "reason": "executor SQL could not be resolved",
+      "key": "a551e9474fc12fb52534c79dd899440e#12"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 297,
+      "reason": "executor SQL could not be resolved",
+      "key": "fdf095786914d6529bcbc1d3a4217db6#12"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 304,
+      "reason": "executor SQL could not be resolved",
+      "key": "b0ca8e1cf1f1dc0458311f9411638148#6"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 308,
+      "reason": "executor SQL could not be resolved",
+      "key": "96189716a9a1363702b3446f90763848#6"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 315,
+      "reason": "executor SQL could not be resolved",
+      "key": "a551e9474fc12fb52534c79dd899440e#13"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 319,
+      "reason": "executor SQL could not be resolved",
+      "key": "fdf095786914d6529bcbc1d3a4217db6#13"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 326,
+      "reason": "executor SQL could not be resolved",
+      "key": "8c2799fd4bc12fb5255fdbe0ec73032a#1"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 330,
+      "reason": "executor SQL could not be resolved",
+      "key": "ad1fa1ba8514d6529bbdb8dd452a5cc2#1"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 349,
+      "reason": "executor SQL could not be resolved",
+      "key": "a551e9474fc12fb52534c79dd899440e#14"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 353,
+      "reason": "executor SQL could not be resolved",
+      "key": "fdf095786914d6529bcbc1d3a4217db6#14"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 360,
+      "reason": "executor SQL could not be resolved",
+      "key": "a551e9474fc12fb52534c79dd899440e#15"
+    },
+    {
+      "file": "src/pairs.mts",
+      "line": 365,
+      "reason": "executor SQL could not be resolved",
+      "key": "fdf095786914d6529bcbc1d3a4217db6#15"
+    },
+    {
       "file": "src/tagged.mts",
       "line": 45,
       "reason": "executor SQL could not be resolved",
@@ -374,10 +950,10 @@ expression: "serde_json::to_string_pretty(&inventory).unwrap()"
     }
   ],
   "unanalyzedByReason": {
-    "executor SQL could not be resolved": 61
+    "executor SQL could not be resolved": 157
   },
   "unanalyzedByDirectory": {
-    "src": 61
+    "src": 157
   },
   "baselineFile": ".no-mistakes/postgres-locks.json",
   "baselineUnanalyzed": false,

@@ -106,10 +106,19 @@ fn typescript_conditional_candidates(
 
 fn resolve_typescript_candidates(
     package_dir: &Path,
-    candidates: &[impl AsRef<str>],
+    candidates: &[String],
     visible: &dyn VisiblePathLookup,
+    redirect: impl FnOnce() -> Option<PathBuf>,
 ) -> Option<PathBuf> {
-    candidates.iter().find_map(|target| {
-        resolve_typescript_export_target(&package_dir.join(target.as_ref()), visible)
-    })
+    let local = |pass| candidates.iter().find_map(|target| {
+        resolve_typescript_export_target(&package_dir.join(target), visible, pass)
+    });
+    if let Some(file) = local(FilePass::Types) {
+        return Some(file);
+    }
+    let redirected = redirect();
+    if redirected.as_deref().is_some_and(|path| !is_javascript_target(path)) {
+        return redirected;
+    }
+    local(FilePass::JavaScript).or(redirected)
 }

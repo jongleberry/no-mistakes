@@ -25,45 +25,44 @@ impl IndexedWorkspaceMap {
         visible: &dyn VisiblePathLookup,
         request: TypeScriptLoad<'_>,
     ) -> Option<PathBuf> {
-        let TypeScriptLoad { kind: load, mode, conditions, runtime } = request;
-        if mode == TypeScriptResolutionMode::Classic {
+        if request.mode == TypeScriptResolutionMode::Classic {
             return None;
         }
-        let original = specifier;
-        let redirect;
-        let specifier = if specifier.starts_with('#') {
-            if !mode.uses_exports() {
-                return None;
-            }
-            let package = self.nearest_package(importer)?;
-            let targets = typescript_conditional_subpaths(
-                package.imports.as_ref()?,
-                specifier,
-                true,
-                load,
-                mode,
-                conditions,
-            )?;
-            let mut bare = None;
-            for candidate in &targets.candidates {
-                if candidate.starts_with("./") {
-                    if let Some(target) =
-                        resolve_typescript_export_target(&package.dir.join(candidate), visible)
-                    {
-                        return Some(target);
-                    }
-                } else {
-                    // A package redirect is decisive in candidate order: once
-                    // resolution reaches it, no later local file is tried.
-                    bare = Some(candidate);
-                    break;
-                }
-            }
-            redirect = bare?.clone();
-            &redirect
-        } else {
-            specifier
-        };
+        if !specifier.starts_with('#') {
+            return self.typescript_package_target(specifier, specifier, importer, visible, request);
+        }
+        if !request.mode.uses_exports() {
+            return None;
+        }
+        let package = self.nearest_package(importer)?;
+        let targets = typescript_conditional_subpaths(
+            package.imports.as_ref()?,
+            specifier,
+            true,
+            request.kind,
+            request.mode,
+            request.conditions,
+        )?;
+        // A bare redirect ends the list of local alternatives. It may
+        // still provide types ahead of an earlier JavaScript fallback.
+        let end = targets.candidates.iter().position(|path| !path.starts_with("./"))
+            .unwrap_or(targets.candidates.len());
+        resolve_typescript_candidates(&package.dir, &targets.candidates[..end], visible, || {
+            self.typescript_package_target(
+                targets.candidates.get(end)?, specifier, importer, visible, request,
+            )
+        })
+    }
+
+    fn typescript_package_target(
+        &self,
+        specifier: &str,
+        original: &str,
+        importer: &Path,
+        visible: &dyn VisiblePathLookup,
+        request: TypeScriptLoad<'_>,
+    ) -> Option<PathBuf> {
+        let TypeScriptLoad { kind: load, mode, conditions, runtime } = request;
         let (name, subpath) = package_name_and_subpath(specifier)?;
         let package = self
             .package_by_name(&name)
@@ -93,7 +92,7 @@ impl IndexedWorkspaceMap {
                     mode,
                     conditions,
                 )?;
-                return resolve_typescript_candidates(&package.dir, &targets.candidates, visible);
+                return resolve_typescript_candidates(&package.dir, &targets.candidates, visible, || None);
             }
             return resolve_typescript_workspace_path(
                 &package.dir.join(subpath.strip_prefix("./")?),
@@ -104,7 +103,7 @@ impl IndexedWorkspaceMap {
             let exports = package.exports.as_ref()?;
             let root = exports.get(".").unwrap_or(exports);
             let targets = typescript_conditional_root(root, false, load, mode, conditions);
-            let resolved = resolve_typescript_candidates(&package.dir, &targets.candidates, visible);
+            let resolved = resolve_typescript_candidates(&package.dir, &targets.candidates, visible, || None);
             if resolved.is_some() || targets.blocked || targets.candidates.is_empty() {
                 return resolved;
             }
@@ -126,7 +125,7 @@ impl IndexedWorkspaceMap {
             manifest.and_then(|m| m.main.as_deref()),
             Some("index.js"),
         ];
-        for pass in [LegacyPass::Types, LegacyPass::JavaScript] {
+        for pass in [FilePass::Types, FilePass::JavaScript] {
             for entry in entries.into_iter().flatten() {
                 if let Some(file) = legacy_file(&dir.join(entry), visible, pass) {
                     return Some(file);

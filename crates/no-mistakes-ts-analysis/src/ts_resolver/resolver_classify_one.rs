@@ -37,7 +37,8 @@ impl ImportResolver<'_> {
                 },
             );
         }
-        if kind == ImportKind::Type && resolver_target.is_none() && workspace_target.is_none() {
+        let local = facade::local_load(importing_file, kind);
+        if local == ImportKind::Type && resolver_target.is_none() && workspace_target.is_none() {
             resolver_target = self.type_declaration(specifier, importing_file);
         }
         ImportClassification {
@@ -47,6 +48,6 @@ impl ImportResolver<'_> {
             workspace_recognized,
             typescript_workspace_checked,
         }
-        .with_local_target(self, facade::local_load(importing_file, kind))
+        .with_local_target(self, local)
 }
 }

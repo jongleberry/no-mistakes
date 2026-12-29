@@ -115,7 +115,7 @@ fn mapped_paths(paths: &serde_json::Value, key: &str) -> Option<Vec<(String, boo
             .map(|path| {
                 (
                     path.replacen('*', &matched, 1),
-                    explicit_replacement(Path::new(path)),
+                    has_typescript_extension(Path::new(path)),
                 )
             })
             .collect(),

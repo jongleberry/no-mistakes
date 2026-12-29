@@ -92,7 +92,7 @@ impl IndexedWorkspaceMap {
     }
 }
 
-fn explicit_replacement(path: &Path) -> bool {
+fn has_typescript_extension(path: &Path) -> bool {
     matches!(
         path.extension().and_then(|s| s.to_str()),
         Some("js" | "jsx" | "cjs" | "mjs" | "ts" | "tsx" | "cts" | "mts" | "json")

@@ -2,32 +2,45 @@ fn resolve_typescript_workspace_path(
     path: &Path,
     visible: &dyn VisiblePathLookup,
 ) -> Option<PathBuf> {
-    legacy_file(path, visible, LegacyPass::Types)
-        .or_else(|| legacy_file(path, visible, LegacyPass::JavaScript))
+    legacy_file(path, visible, FilePass::Types)
+        .or_else(|| legacy_file(path, visible, FilePass::JavaScript))
 }
 
 #[derive(Clone, Copy)]
-enum LegacyPass {
+enum FilePass {
     Types,
     JavaScript,
+}
+
+fn is_javascript_target(file: &Path) -> bool {
+    matches!(
+        file.extension().and_then(|ext| ext.to_str()),
+        Some("js" | "jsx" | "mjs" | "cjs")
+    )
+}
+
+impl FilePass {
+    fn accepts(self, file: &Path, visible: &dyn VisiblePathLookup) -> bool {
+        is_javascript_target(file) == matches!(self, Self::JavaScript)
+            && workspace_path_is_file(file, Some(visible))
+    }
 }
 
 fn legacy_file(
     path: &Path,
     visible: &dyn VisiblePathLookup,
-    pass: LegacyPass,
+    pass: FilePass,
 ) -> Option<PathBuf> {
     let path = normalize_path(path);
-    let accepts = |file: &Path| {
-        let javascript = matches!(
-            file.extension().and_then(|ext| ext.to_str()),
-            Some("js" | "jsx" | "mjs" | "cjs")
-        );
-        javascript == matches!(pass, LegacyPass::JavaScript) && typescript_file_exists(file, visible)
-    };
-    let file = match path.extension().and_then(|extension| extension.to_str()) {
-        Some(extension) => typescript_explicit_file(&path, extension, &accepts),
-        None => typescript_extensionless_file(&path, &accepts),
+    let accepts = |file: &Path| pass.accepts(file, visible);
+    let file = if has_typescript_extension(&path) {
+        typescript_explicit_file(&path, &accepts)
+    } else {
+        // In user.service the dot belongs to the basename. Keep a literal
+        // match ahead of suffix probes, and never strip the dotted stem.
+        (path.extension().is_some() && accepts(&path))
+            .then(|| path.clone())
+            .or_else(|| typescript_extensionless_file(&path, &accepts))
     };
     file.or_else(|| typescript_directory_index(&path, &accepts))
 }
@@ -38,21 +51,16 @@ fn legacy_file(
 fn resolve_typescript_export_target(
     path: &Path,
     visible: &dyn VisiblePathLookup,
+    pass: FilePass,
 ) -> Option<PathBuf> {
-    let path = normalize_path(path);
-    let extension = path.extension().and_then(|extension| extension.to_str())?;
-    typescript_explicit_file(&path, extension, &|file| typescript_file_exists(file, visible))
-}
-
-fn typescript_file_exists(path: &Path, visible: &dyn VisiblePathLookup) -> bool {
-    workspace_path_is_file(path, Some(visible))
+    typescript_explicit_file(&normalize_path(path), &|file| pass.accepts(file, visible))
 }
 
 fn typescript_explicit_file(
     base: &Path,
-    extension: &str,
     accepts: &dyn Fn(&Path) -> bool,
 ) -> Option<PathBuf> {
+    let extension = base.extension()?.to_str()?;
     let substitutions: &[&str] = match extension {
         "js" => &[".ts", ".tsx", ".d.ts"],
         "mjs" => &[".mts", ".d.mts"],

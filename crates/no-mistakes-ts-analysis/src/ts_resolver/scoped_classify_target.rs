@@ -41,7 +41,7 @@ impl ScopedImportResolver<'_> {
                     );
                 }
                 let resolver_target = resolver_target.or_else(|| {
-                    (kind == ImportKind::Type && workspace_target.is_none())
+                    (local == ImportKind::Type && workspace_target.is_none())
                         .then(|| self.type_declaration(specifier, importing_file))
                         .flatten()
                 });

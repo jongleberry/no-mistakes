@@ -994,7 +994,14 @@ with `types` also applicable. A mixed inline type/value declaration keeps one
 static operation and adds a synthetic type operation for its inline type
 specifiers. Literal `require()` and `require.resolve()` match
 `require` and `default`. Applicable conditions are evaluated in package-manifest
-declaration order, matching Node and TypeScript. When neither the operation's
+declaration order within each pass. For package exports and `#` imports,
+TypeScript searches applicable conditions for sources and declarations before
+accepting JavaScript. A later `types` entry can therefore supply the compiler
+edge while an earlier `import` entry supplies the runtime edge. Legacy package
+paths can also contain dots in the basename. For example, `pkg/user.service`
+can reach `user.service.ts`. An exact exports target keeps its extension rules.
+
+When neither the operation's
 applicable condition nor `default` resolves, no-mistakes retains the
 compatibility fallback to the other runtime condition and then `types`.
 Import-only forward walks and canonical reverse queries

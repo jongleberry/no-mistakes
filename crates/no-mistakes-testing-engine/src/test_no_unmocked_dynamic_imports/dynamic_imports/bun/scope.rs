@@ -61,16 +61,21 @@ impl Bun {
                 self.discarded.insert(scopes.symbol_name(id).to_string());
             }
             for reference in scopes.get_resolved_references(id) {
-                let start = nodes.get_node(reference.node_id()).span().start;
-                let called = call_reference(semantic, reference.node_id());
-                let member = super::wrappers::called_member(semantic, reference.node_id());
-                let mut callers = Vec::new();
-                let potential =
-                    called || escape_reference(semantic, reference.node_id(), namespace);
+                let id = reference.node_id();
+                let called = call_reference(semantic, id);
+                if !called && !escape_reference(semantic, id, namespace) {
+                    continue;
+                }
+                let member = super::wrappers::called_member(semantic, id);
+                let sites = sites(semantic, id, nodes.get_node(id).span().start);
+                // These vectors live through rule execution. A single caller
+                // is common, and module initializers need no caller storage.
+                let count = sites.iter().filter(|site| site.function.is_some()).count();
+                let mut callers = Vec::with_capacity(count);
                 let mut initializer = None;
                 let mut escaped_initializer = false;
-                for site in sites(semantic, reference.node_id(), start) {
-                    if record_uses && potential && !site.expanded {
+                for site in sites {
+                    if record_uses && !site.expanded {
                         self.uses
                             .entry(specifier.clone())
                             .or_default()
@@ -83,7 +88,7 @@ impl Bun {
                             !called || site.uncertain,
                         ));
                     }
-                    if potential && site.scope.is_none() {
+                    if site.scope.is_none() {
                         if called {
                             initializer = Some(match initializer {
                                 None => site.uncertain,
@@ -94,22 +99,20 @@ impl Bun {
                         }
                     }
                 }
-                if potential {
-                    self.loader_calls
-                        .entry(specifier.clone())
-                        .or_default()
-                        .push(LoaderCall {
-                            name: if namespace {
-                                member.clone().unwrap_or_else(|| name.clone())
-                            } else {
-                                name.clone()
-                            },
-                            member: if namespace { None } else { member },
-                            callers,
-                            initializer: initializer.is_some() || escaped_initializer,
-                            timing_uncertain: initializer.unwrap_or(escaped_initializer),
-                        });
-                }
+                self.loader_calls
+                    .entry(specifier.clone())
+                    .or_insert_with(|| Vec::with_capacity(1))
+                    .push(LoaderCall {
+                        name: if namespace {
+                            member.clone().unwrap_or_else(|| name.clone())
+                        } else {
+                            name.clone()
+                        },
+                        member: if namespace { None } else { member },
+                        callers,
+                        initializer: initializer.is_some() || escaped_initializer,
+                        timing_uncertain: initializer.unwrap_or(escaped_initializer),
+                    });
             }
         }
     }

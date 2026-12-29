@@ -130,3 +130,6 @@ impl Bun {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

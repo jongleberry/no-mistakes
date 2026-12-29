@@ -128,11 +128,11 @@ impl<'ast> Visit<'ast> for Collector<'_> {
     }
 
     fn visit_type_path(&mut self, ty: &'ast syn::TypePath) {
-        self.record_path(&ty.path, false);
+        self.record_path(&ty.path, ty.qself.as_ref(), false);
         visit::visit_type_path(self, ty);
     }
     fn visit_expr_path(&mut self, p: &'ast syn::ExprPath) {
-        self.record_path(&p.path, true);
+        self.record_path(&p.path, p.qself.as_ref(), true);
         visit::visit_expr_path(self, p);
     }
     fn visit_expr_method_call(&mut self, call: &'ast syn::ExprMethodCall) {

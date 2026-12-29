@@ -42,3 +42,23 @@ fn check_parsed_and_malformed_yaml_preserve_diagnostics() {
         .iter()
         .any(|f| f.target.as_deref() == Some("unanalyzable")));
 }
+
+#[test]
+fn same_commit_actions_and_workflows_need_no_pin() {
+    let source = include_str!("../../fixtures/self-reference/.github/workflows/ci.yml");
+    let (doc, incomplete) = Document::parse_with_comments(source);
+    let (uses_re, sha_re, version_re) = build_patterns();
+    let findings = check_parsed_yaml(ParsedYamlCheck {
+        path: Path::new(".github/workflows/ci.yml"),
+        root: Path::new("."),
+        file: ".github/workflows/ci.yml",
+        doc: &doc,
+        incomplete_line: incomplete,
+        recovery: None,
+        content: source,
+        patterns: (&uses_re, &sha_re, &version_re),
+        images: false,
+    });
+    assert!(findings.is_empty(), "{findings:?}");
+    assert!(!super::yaml_uses::exempt("$/tools/build@main"));
+}

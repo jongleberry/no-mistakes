@@ -8,43 +8,39 @@ use no_mistakes::codebase::rules::RuleFinding;
 use no_mistakes::integration_tests::IntegrationFinding;
 use no_mistakes::queue::CheckFinding;
 use no_mistakes::react_traits;
+use std::io::Write as _;
 
+mod counts;
 mod parse_gaps;
 mod unique_exports;
 
-pub(super) fn print_check_human(results: &CheckResults) {
+pub(super) fn print_check_human(results: &CheckResults) -> std::io::Result<()> {
     if results.partial {
         diagnostic_line!("Partial check of named files only. Run the full check before merging.");
     }
-    let blocking = blocking_count(results);
+    let blocking = counts::blocking_count(results);
     let advisories = results.advisories.len();
     let failed = blocking > 0
         || results.has_blocking_incomplete()
         || results.warnings.len() > results.analysis_warning_count;
-    let baseline_has_output = results.baseline_ratchet.as_ref().is_some_and(|report| {
-        report.baseline_updated
-            || !report.growth.is_empty()
-            || !report.new.is_empty()
-            || !report.stale.is_empty()
-    });
-
     if blocking > 0 {
         diagnostic_line!("blocking findings ({blocking}):");
     }
     if !results.react.is_empty() {
-        react_traits::print_violations(&results.react);
+        std::io::stdout()
+            .write_all(react_traits::report::text::render_violations(&results.react).as_bytes())?;
     }
-    print_queue_human(&results.queues);
+    print_queue_human(&results.queues)?;
     let mut gaps = parse_gaps::Groups::new(results);
     for finding in &results.rules {
-        if !gaps.render(finding) {
-            print_rule(finding, false);
+        if !gaps.render(finding)? {
+            print_rule(finding, false)?;
         }
     }
-    print_integration_human(&results.integration);
-    unique_exports::print(&results.codebase);
+    print_integration_human(&results.integration)?;
+    unique_exports::print(&results.codebase)?;
     if let Some(report) = &results.baseline_ratchet {
-        print_baseline(report);
+        print_baseline(report)?;
     }
     if advisories > 0 {
         diagnostic_line!("advisories ({advisories}):");
@@ -56,7 +52,7 @@ pub(super) fn print_check_human(results: &CheckResults) {
         &results.advisories,
         &mut gaps,
         results.postgres_lock_inventory_configured_once,
-    );
+    )?;
     if results.partial {
         for entry in &results.skipped_rules {
             diagnostic_line!(
@@ -66,10 +62,14 @@ pub(super) fn print_check_human(results: &CheckResults) {
             );
         }
     } else {
-        print_skipped_rules_human(&results.skipped_rules);
+        print_skipped_rules_human(&results.skipped_rules)?;
     }
-    print_skill_pointers(results);
-    if failed || advisories > 0 || baseline_has_output || !results.skipped_rules.is_empty() {
+    print_skill_pointers(results)?;
+    if failed
+        || advisories > 0
+        || counts::has_baseline_output(results)
+        || !results.skipped_rules.is_empty()
+    {
         let label = if results.partial {
             "partial check"
         } else {
@@ -77,32 +77,20 @@ pub(super) fn print_check_human(results: &CheckResults) {
         };
         diagnostic_line!("{}", outcome_summary(label, failed, blocking, advisories));
     }
+    Ok(())
 }
 
-fn print_skill_pointers(results: &CheckResults) {
+fn print_skill_pointers(results: &CheckResults) -> std::io::Result<()> {
     for skill in check_runner::skills(results) {
         let name = &skill.name;
         diagnostic_line!(
             "Rules skill for these findings: {name} — load it if you have it; otherwise run: no-mistakes skill {name}"
         );
     }
+    Ok(())
 }
 
-fn blocking_count(results: &CheckResults) -> usize {
-    let baseline_failures = results
-        .baseline_ratchet
-        .as_ref()
-        .map(|report| report.new.len() + report.stale.len())
-        .unwrap_or_default();
-    results.react.len()
-        + results.queues.len()
-        + results.rules.len()
-        + results.integration.len()
-        + results.codebase.len()
-        + baseline_failures
-}
-
-fn print_queue_human(findings: &[CheckFinding]) {
+fn print_queue_human(findings: &[CheckFinding]) -> std::io::Result<()> {
     for f in findings {
         diagnostic_line!(
             "{}[{}] {}:{} {}",
@@ -113,9 +101,10 @@ fn print_queue_human(findings: &[CheckFinding]) {
             f.message
         );
     }
+    Ok(())
 }
 
-fn print_rule(f: &RuleFinding, advisory: bool) {
+fn print_rule(f: &RuleFinding, advisory: bool) -> std::io::Result<()> {
     let severity = if advisory { "advisory " } else { "" };
     diagnostic_line!(
         "{severity}{} {} {}",
@@ -123,6 +112,7 @@ fn print_rule(f: &RuleFinding, advisory: bool) {
         rule_location(f),
         SafeText(message_text(f))
     );
+    Ok(())
 }
 
 fn rule_location(f: &RuleFinding) -> String {
@@ -137,7 +127,7 @@ fn message_text(f: &RuleFinding) -> &str {
     without_location_prefix(&f.file, f.line, &f.message).text
 }
 
-fn print_integration_human(findings: &[IntegrationFinding]) {
+fn print_integration_human(findings: &[IntegrationFinding]) -> std::io::Result<()> {
     for f in findings {
         diagnostic_line!(
             "integration[{}:{}] {}:{} {}",
@@ -148,27 +138,37 @@ fn print_integration_human(findings: &[IntegrationFinding]) {
             f.message
         );
     }
+    Ok(())
 }
 
 fn print_advisories_human<'a>(
     findings: &'a [RuleFinding],
     gaps: &mut parse_gaps::Groups<'a>,
     postgres_lock_inventory_configured_once: bool,
-) {
-    for mut group in group_by(findings, |f| (f.rule.as_str(), message_text(f))) {
-        group.retain(|finding| !gaps.render(finding));
+) -> std::io::Result<()> {
+    for entries in group_by(findings, |f| (f.rule.as_str(), message_text(f))) {
+        let mut group = Vec::new();
+        for finding in entries {
+            if !gaps.render(finding)? {
+                group.push(finding);
+            }
+        }
         if group.is_empty() {
             continue;
         }
         if let [finding] = group.as_slice() {
-            print_rule(finding, true);
+            print_rule(finding, true)?;
         } else {
-            print_advisory_group(&group, postgres_lock_inventory_configured_once);
+            print_advisory_group(&group, postgres_lock_inventory_configured_once)?;
         }
     }
+    Ok(())
 }
 
-fn print_advisory_group(group: &[&RuleFinding], postgres_lock_inventory_configured_once: bool) {
+fn print_advisory_group(
+    group: &[&RuleFinding],
+    postgres_lock_inventory_configured_once: bool,
+) -> std::io::Result<()> {
     let first = group[0];
     diagnostic_line!(
         "advisory {} ({} occurrences): {}",
@@ -180,4 +180,5 @@ fn print_advisory_group(group: &[&RuleFinding], postgres_lock_inventory_configur
         first.rule.starts_with("postgres-lock-") && postgres_lock_inventory_configured_once;
     let locations = locations_preview_with_inventory(group, rule_location, include_lock_inventory);
     diagnostic_line!("  locations: {locations}");
+    Ok(())
 }

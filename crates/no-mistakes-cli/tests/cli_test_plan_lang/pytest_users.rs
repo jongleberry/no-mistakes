@@ -289,6 +289,7 @@ fn literal_fixture_choices_limit_unknown_users_to_the_named_providers() {
     for (case, lookup) in [
         ("dynamic", "tests/test_other.py"),
         ("override", "tests/test_lookup.py"),
+        ("rebound", "tests/test_other.py"),
     ] {
         assert_falls_back(
             &layout(case),

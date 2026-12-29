@@ -182,3 +182,19 @@ impl super::SelectedTest {
             .retain(|_| flags.next().expect("one flag per reason"));
     }
 }
+
+impl super::TestPlan {
+    pub(in crate::tests) fn attribute_cargo_fallback(&mut self) {
+        let [changed] = self.changed_files.as_slice() else {
+            return;
+        };
+        for test in &mut self.selected_tests {
+            for reason in &mut test.reasons {
+                if reason.via == ["cargo package fallback"] {
+                    reason.changed_file.clone_from(changed);
+                    Arc::make_mut(&mut reason.chain).path[0] = changed.clone().into();
+                }
+            }
+        }
+    }
+}

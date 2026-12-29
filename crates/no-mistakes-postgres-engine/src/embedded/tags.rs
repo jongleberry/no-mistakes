@@ -76,13 +76,15 @@ impl SqlTagNames {
         &mut self,
         program: &oxc_ast::ast::Program<'_>,
         sql_statement_types: &HashSet<String>,
+        member_candidate: bool,
     ) {
         if self.imported.iter().any(|name| name.contains('.')) {
             let writes = crate::query_annotation::trust::tag_writes(program);
             self.imported
                 .retain(|name| !name.contains('.') || unchanged(name, &writes));
         }
-        if !self.imported.is_empty()
+        if member_candidate
+            || !self.imported.is_empty()
             || !sql_statement_types.is_empty()
             || program.source_text.contains("${")
         {

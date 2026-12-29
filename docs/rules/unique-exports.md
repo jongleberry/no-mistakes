@@ -35,6 +35,10 @@ so each public name has one definition the agent can reuse or rename.
 Two analyzed files must not define the same public export name in the checked
 scope, except for documented framework convention exports described above.
 
+A JavaScript module and its sibling TypeScript declaration file publish
+one API. For example, `index.js` can implement `next` and `index.d.ts` can
+declare it. Exporting another `next` from `other.js` still counts as a duplicate.
+
 A file publishes a name once. Overloads, merged interfaces, and with
 `uniqueAcrossTypesAndValues` a type beside a value of the same name, as in
 `export const Status = …; export type Status = …`, are not duplicates of each other.

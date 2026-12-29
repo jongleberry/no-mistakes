@@ -33,6 +33,8 @@ it("snapshots metadata export forms", async () => {
         languageOptions,
         {
           valid: [
+            row("app/not-found.jsx", "app/not-found.jsx"),
+            row("app/not-found.jsx", "src/app/cards/not-found.tsx", true),
             row("card-page.tsx", "app/cards/page.tsx", true),
             row("card-import-equals-next-line.tsx", "app/components/CardSuppressed.tsx", true),
             row("card-dynamic-next-line.js", "app/components/dynamic-suppressed.js"),

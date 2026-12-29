@@ -1,0 +1,107 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "both": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "early": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "a.ts",
+          "import": "./inner",
+          "line": 1,
+          "message": "dynamic import dependency `inner.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const real = import(\"./inner\");",
+          "target": "inner.ts"
+        },
+        {
+          "file": "loader.ts",
+          "import": "./a",
+          "line": 1,
+          "message": "dynamic import dependency `a.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const loadA = () => import(\"./a\");",
+          "target": "a.ts"
+        },
+        {
+          "file": "loader.ts",
+          "import": "./a",
+          "line": 1,
+          "message": "dynamic import dependency `inner.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const loadA = () => import(\"./a\");",
+          "target": "inner.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "loader": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "static": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "a.ts",
+          "import": "./inner",
+          "line": 1,
+          "message": "dynamic import dependency `inner.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const real = import(\"./inner\");",
+          "target": "inner.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

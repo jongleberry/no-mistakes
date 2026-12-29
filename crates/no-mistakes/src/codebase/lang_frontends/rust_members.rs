@@ -1,3 +1,5 @@
+#[path = "rust_items.rs"]
+pub(crate) mod items;
 use crate::fx::FxHashSet;
 
 /// What a Rust file says about names whose file cannot be read off directly: the
@@ -8,6 +10,7 @@ use crate::fx::FxHashSet;
 pub(crate) struct RustMembers {
     /// True when ordinary module resolution mounted this file in a target tree.
     pub mounted: bool,
+    pub items: items::Items,
     /// Candidate implementations behind an alias cycle without a concrete owner.
     pub uncertain_items: Vec<(std::path::PathBuf, String)>,
     /// Sorted `(target_file, item_name)` pairs resolved through the module tree.

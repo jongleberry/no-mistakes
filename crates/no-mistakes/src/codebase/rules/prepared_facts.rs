@@ -67,6 +67,7 @@ pub(crate) fn check_prepared_sql_rule(
     let prepared_config = if matches!(
         rule_id,
         "postgres-no-offset"
+            | "postgres-indexed-predicates"
             | "postgres-no-transformed-uuid-predicates"
             | "postgres-explicit-columns"
             | "postgres-required-predicates"

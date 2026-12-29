@@ -1,16 +1,15 @@
 "use strict";
 
-const { localFunction } = require("./async-consumer-local-proof");
+const { receiverBindings, returnsLocator } = require("./playwright-local-receivers");
 const { typedReceiver } = require("./test-parameter-types");
 const { registrationModules, registrationSchema } = require("./playwright-registration");
 const { rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
 const { literalString } = require("./ast-property-name");
-const { findContainingFunction, unwrapExpression } = require("./async-ast");
+const { unwrapExpression } = require("./async-ast");
 const { createBrowserBindings } = require("./playwright-browser-bindings");
 const { isLocatorMethod } = require("./playwright-locator-catalog");
 const {
-  bindArgument,
   fixtureBindings,
   navigationMemberName,
   valueOf,
@@ -23,43 +22,8 @@ function chord(node) {
   return parts?.slice(0, -1).includes("Meta");
 }
 
-// Only follow a single direct return on a typed page. Never expand a call graph.
-function returnsLocator(callee, context, modules) {
-  const fn = localFunction(callee, context);
-  if (!fn || fn.async || fn.generator) return false;
-  const body = fn.body;
-  const result =
-    body.type === "BlockStatement"
-      ? body.body.length === 1 && body.body[0].type === "ReturnStatement" && body.body[0].argument
-      : body;
-  if (result?.type !== "CallExpression" || result.optional) return false;
-  const method = result.callee;
-  return (
-    method.type === "MemberExpression" &&
-    !method.optional &&
-    method.object.type === "Identifier" &&
-    typedReceiver(variableFor(method.object, context), "Page", context, modules) &&
-    isLocatorMethod(navigationMemberName(method, context), "page")
-  );
-}
-
 function keyArgument(call, context, fixtures, modules) {
-  const bindings = new Map();
-  const enclosing = [];
-  for (let fn = findContainingFunction(call); fn; fn = findContainingFunction(fn))
-    enclosing.push(fn);
-  for (const fn of enclosing.reverse()) {
-    for (const [variable, value] of fixtures.get(fn) ?? []) bindings.set(variable, value);
-    const parent = fn.parent;
-    if (
-      parent.type === "CallExpression" &&
-      !parent.optional &&
-      parent.arguments[0] === fn &&
-      valueOf(parent.callee, context, bindings)?.kind === "pageCallback"
-    ) {
-      bindArgument(fn.params[0], { kind: "page", page: fn }, bindings, context);
-    }
-  }
+  const bindings = receiverBindings(call, context, fixtures, modules);
   const kinds = new Map();
   function receiverKind(expression) {
     const node = unwrapExpression(expression);
@@ -126,7 +90,7 @@ function keyArgument(call, context, fixtures, modules) {
     }
     if (node.type !== "CallExpression" || node.optional) return undefined;
     const callee = unwrapExpression(node.callee);
-    if (returnsLocator(callee, context, modules)) return "locator";
+    if (returnsLocator(callee, context, modules, bindings)) return "locator";
     if (callee?.type !== "MemberExpression" || callee.optional) return undefined;
     const kind = receiverKind(callee.object);
     return isLocatorMethod(navigationMemberName(callee, context), kind) ? "locator" : undefined;

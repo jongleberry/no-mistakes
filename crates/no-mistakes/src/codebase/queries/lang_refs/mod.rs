@@ -3,11 +3,13 @@ mod kind;
 mod lines;
 mod load;
 mod native;
+pub(crate) mod rust_selection;
 mod signature_impact;
 mod symbols;
 mod unread_uses;
 mod view;
 mod view_meta;
+mod walk;
 
 use crate::cli::Format;
 use crate::codebase::symbols::{SymbolsArgs, SymbolsMode};
@@ -26,6 +28,7 @@ pub(crate) struct CallSiteRow {
 pub(crate) struct CallSiteRows {
     pub file: String,
     pub sites: Vec<CallSiteRow>,
+    pub selection: rust_selection::Selection,
     pub diagnostics: crate::codebase::queries::diagnostics::QueryDiagnostics,
 }
 
@@ -47,7 +50,7 @@ pub(crate) fn language_call_rows(
     root: Option<&Path>,
     config: Option<&Path>,
 ) -> Result<Option<CallSiteRows>> {
-    let Some(view) = load::prepare_file(file, root, config)? else {
+    let Some(view) = reference_view(file, root, config, None)? else {
         return Ok(None);
     };
     build_call_rows(&view, export_name).map(Some)
@@ -58,87 +61,37 @@ pub(crate) fn language_call_rows_with_prepared(
     export_name: &str,
     prepared: PreparedLangContext<'_>,
 ) -> Result<Option<CallSiteRows>> {
-    let Some(view) = load::prepare_file_with_prepared(file, prepared)? else {
+    let Some(view) = reference_view(file, None, None, Some(prepared))? else {
         return Ok(None);
     };
     build_call_rows(&view, export_name).map(Some)
 }
 
-fn build_call_rows(view: &view::View, export_name: &str) -> Result<CallSiteRows> {
-    if !view.declarations.iter().any(|name| name == export_name) {
-        bail!("`{export_name}` is not a declaration of {}", view.rel_file);
+fn reference_view(
+    file: &Path,
+    root: Option<&Path>,
+    config: Option<&Path>,
+    prepared: Option<PreparedLangContext<'_>>,
+) -> Result<Option<view::View>> {
+    let Some(kind) = load::frontend(file) else {
+        return Ok(None);
+    };
+    let (corpus, abs) = if let Some(ctx) = prepared {
+        let corpus = load::Corpus::from_prepared(ctx);
+        let abs = super::shared::resolve_input_file_checked(file, &corpus.root)?;
+        (corpus, abs)
+    } else {
+        let target = super::shared::resolve_target(file, root, None)?;
+        (load::open_corpus(&target, config)?, target.abs_file)
+    };
+    if kind == kind::Frontend::Rust {
+        corpus.sources.request_rust_origins();
     }
-    let mut unread = unread_uses::UnreadUses::new(view);
-    let mut site_lines: std::collections::BTreeMap<std::path::PathBuf, Option<u32>> =
-        std::collections::BTreeMap::new();
-    let mut queue = std::collections::VecDeque::from([(
-        view.abs_file.clone(),
-        export_name.to_string(),
-        0usize,
-    )]);
-    let mut visited =
-        std::collections::BTreeSet::from([(view.abs_file.clone(), export_name.to_string())]);
-    while let Some((current_file, current_name, depth)) = queue.pop_front() {
-        let users = if depth == 0 {
-            view.reference_files(&current_name)
-        } else {
-            view.reference_files_from(&current_file, &current_name)
-        };
-        unread.add(&current_file, &current_name, &users);
-        for path in users
-            .into_iter()
-            .filter(|p| p != &view.abs_file)
-            .chain(std::iter::once(current_file.clone()))
-        {
-            if view.frontend() == kind::Frontend::Rust {
-                for (alias, _) in
-                    view_meta::rust_re_exports_of(&view.facts, &path, &current_file, &current_name)
-                {
-                    if visited.insert((path.clone(), alias.clone())) {
-                        queue.push_back((path.clone(), alias, depth + 1));
-                    }
-                }
-            }
-            if path == current_file {
-                continue;
-            }
-            let found_line =
-                view_meta::capture_line(&view.facts, &path, &current_file, &current_name).or_else(
-                    || {
-                        if view.frontend() == kind::Frontend::Rust {
-                            lines::first_name_line(&view.sources, &path, &current_name)
-                        } else {
-                            Some(lines::reference_line(&view.sources, &path, &current_name))
-                        }
-                    },
-                );
-            site_lines
-                .entry(path.clone())
-                .and_modify(|prev| {
-                    *prev = match (*prev, found_line) {
-                        (Some(a), Some(b)) => Some(a.min(b)),
-                        (Some(a), None) => Some(a),
-                        (None, Some(b)) => Some(b),
-                        (None, None) => None,
-                    };
-                })
-                .or_insert(found_line);
-        }
-    }
-    let mut sites: Vec<CallSiteRow> = site_lines
-        .into_iter()
-        .map(|(path, line)| CallSiteRow {
-            file: crate::codebase::queries::shared::rel_str(&path, &view.root),
-            line: line.unwrap_or(1),
-        })
-        .collect();
-    sites.sort_by(|left, right| (&left.file, left.line).cmp(&(&right.file, right.line)));
-    Ok(CallSiteRows {
-        file: view.rel_file.clone(),
-        sites,
-        diagnostics: unread.diagnostics(),
-    })
+    load::prepare_file_in_corpus(&corpus, &abs, kind).map(Some)
 }
+
+mod call_rows;
+use call_rows::build_call_rows;
 
 pub(crate) fn symbols_json(args: &SymbolsArgs) -> Result<Option<String>> {
     symbols_json_inner(args, None)

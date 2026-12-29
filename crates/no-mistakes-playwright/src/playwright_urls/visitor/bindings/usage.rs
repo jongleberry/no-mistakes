@@ -7,6 +7,7 @@ pub struct SuiteUse {
     pub static_options: bool,
     pub receiver: String,
     pub native: bool,
+    pub factory_receiver: bool,
     pub bare_import: bool,
     pub withheld: bool,
     pub argument: SuiteOptions,
@@ -64,7 +65,9 @@ impl UrlVisitor<'_, '_> {
         // conditional branch would otherwise claim this as a factory result.
         let native =
             namespaced || receiver.is_some_and(|id| self.project_bindings.direct.contains(&id));
-        if !(native
+        let factory_receiver = receiver.is_some_and(|id| bindings.factory_results.contains(&id));
+        if !(factory_receiver
+            || native
             || receiver.is_some_and(|id| {
                 bindings.direct.contains(&id) || bindings.option_receivers.contains(&id)
             }))
@@ -75,14 +78,15 @@ impl UrlVisitor<'_, '_> {
             // A parameter or destructured binding may have no recorded initializer.
             stable_symbol(value, self.scope).map(|_| SuiteOptions::Unknown)
         })?;
-        let static_options = bindings.has_static_options(value, self.scope);
-        // A literal base cannot prove that a spread did not replace the page.
+        let static_options = !factory_receiver && bindings.has_static_options(value, self.scope);
+        // Keep composite options until the linker resolves imported parts.
         if static_options
-            && (!bindings.plain_options(value, self.scope)
-                || !matches!(
-                    argument,
-                    SuiteOptions::Base(_) | SuiteOptions::Unknown | SuiteOptions::UnknownBase
-                ))
+            && !matches!(
+                argument,
+                SuiteOptions::Base(_) | SuiteOptions::Combined { .. } | SuiteOptions::Fallback(..)
+            )
+            && !(bindings.plain_options(value, self.scope)
+                && matches!(argument, SuiteOptions::Unknown | SuiteOptions::UnknownBase))
         {
             return None;
         }
@@ -93,6 +97,7 @@ impl UrlVisitor<'_, '_> {
             static_options,
             receiver: receiver_name(object, self.scope)?,
             native,
+            factory_receiver,
             argument,
             conditional: self.status == crate::test_calls::TestStatus::Conditional,
             bare_import,

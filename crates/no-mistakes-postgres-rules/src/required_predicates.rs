@@ -55,6 +55,7 @@ pub struct Options {
     pub exclude_executor_names: Vec<String>,
     pub executor_factory_names: Vec<String>,
     pub executor_type_names: Vec<String>,
+    pub executor_option_properties: Option<Vec<String>>,
     pub trusted_sql_tags: Vec<no_mistakes_postgres_engine::TrustedSqlTag>,
     pub relations: Vec<RelationOption>,
     pub require_matches: Option<Vec<RequiredMatch>>,

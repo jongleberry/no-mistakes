@@ -118,6 +118,14 @@ fn inner_scope_and_absent_catalog_resolve_pending_and_unresolved_aliases() {
 fn new_options_reject_invalid_values() {
     let cases = [
         (
+            "executorOptionProperties: [query]\n",
+            "option executorOptionProperties: unsupported",
+        ),
+        (
+            "executorOptionProperties: []\n",
+            "option executorOptionProperties: unsupported",
+        ),
+        (
             "partitionKeys: sideways\n",
             "option partitionKeys: expected require or off",
         ),

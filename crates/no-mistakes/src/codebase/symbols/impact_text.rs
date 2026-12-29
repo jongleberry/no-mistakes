@@ -7,6 +7,7 @@ fn write_markdown(report: &SignatureImpactReport, out: &mut dyn Write) -> Result
     writeln!(out, "# `{title}`")?;
     writeln!(out)?;
     writeln!(out, "- Defined in: `{}` (line {})", report.definition.file, report.definition.line)?;
+    report.selection.write(out)?;
     write_location_section("Exported via", &report.exports, out)?;
     write_caller_section("Production callers", &report.production_callers, out)?;
     write_caller_section("Test callers", &report.test_callers, out)?;
@@ -25,6 +26,7 @@ fn write_markdown(report: &SignatureImpactReport, out: &mut dyn Write) -> Result
 fn write_human(report: &SignatureImpactReport, out: &mut dyn Write) -> Result<()> {
     writeln!(out, "Symbol: {}", report.symbol)?;
     writeln!(out, "Defined in: {}:{}", report.definition.file, report.definition.line)?;
+    report.selection.write(out)?;
     write_location_section("Exported via", &report.exports, out)?;
     write_caller_section("Production callers", &report.production_callers, out)?;
     write_caller_section("Test callers", &report.test_callers, out)?;

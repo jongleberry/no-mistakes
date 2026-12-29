@@ -1,3 +1,4 @@
+require("./api-tests/declarations-indexed-predicates");
 require("./api-tests/declarations-enqueue-patterns");
 require("./api-tests/declarations-download-integrity");
 require("./api-tests/declarations-pnpm-release-age");
@@ -8,6 +9,7 @@ require("./api-tests/planning");
 require("./api-tests/exports");
 require("./api-tests/invocation-errors");
 require("./api-tests/declarations-core");
+require("./api-tests/declarations-rust");
 require("./api-tests/option-effects");
 require("./api-tests/declarations-finite-set");
 require("./api-tests/declarations-lockfile");
@@ -870,6 +872,7 @@ test("PostgreSQL executor options expose additive selection and final exclusions
     "postgres-grouping-not-aggregation-types.d.ts",
     "postgres-duplicate-keyed-lookups-types.d.ts",
     "postgres-idempotent-insert-types.d.ts",
+    "postgres-indexed-predicates-types.d.ts",
     "postgres-uuid-predicate-types.d.ts",
     "postgres-unbounded-identifier-types.d.ts",
   ]) {

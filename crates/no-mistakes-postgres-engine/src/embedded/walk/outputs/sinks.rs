@@ -11,6 +11,13 @@ impl ScopeVisitor<'_> {
             return;
         }
         match kind {
+            oxc_ast::AstKind::CallExpression(_)
+            | oxc_ast::AstKind::NewExpression(_)
+            | oxc_ast::AstKind::AwaitExpression(_)
+            | oxc_ast::AstKind::ThrowStatement(_)
+            | oxc_ast::AstKind::TaggedTemplateExpression(_)
+            | oxc_ast::AstKind::StaticMemberExpression(_)
+            | oxc_ast::AstKind::ComputedMemberExpression(_) => self.note_output_throw(),
             oxc_ast::AstKind::ExportDeclaration(decl) => self.export_output(decl),
             oxc_ast::AstKind::ExportDefaultDeclaration(decl) => self.export_default_output(decl),
             _ => {}
@@ -34,11 +41,36 @@ impl ScopeVisitor<'_> {
 
     fn export_default_output(&mut self, decl: &ast::ExportDefaultDeclaration<'_>) {
         if let Some(expr) = decl.declaration.as_expression() {
-            if let Some(value) = self.output_value(expr, 32) {
+            self.emit_output(SqlOutputKind::Exported, expr);
+        }
+    }
+
+    pub(in crate::embedded::walk) fn pending_output(&mut self, expr: &Expression<'_>) {
+        let Some(state) = &mut self.outputs else {
+            return;
+        };
+        if !state.pending.is_empty() {
+            let span = expr.span();
+            if let Some((kind, sink)) = state.pending.remove(&(span.start, span.end)) {
+                self.capture_output(kind, sink, expr);
+            }
+        }
+    }
+
+    pub(super) fn capture_output(
+        &mut self,
+        kind: SqlOutputKind,
+        span: oxc_span::Span,
+        expr: &Expression<'_>,
+    ) {
+        if let Some(value) = self.output_value(expr, 32) {
+            if kind == SqlOutputKind::Exported {
                 self.outputs
                     .as_mut()
                     .expect("requested outputs")
-                    .default_export = Some((expr.span(), value));
+                    .default_export = Some((span, value));
+            } else {
+                self.publish_output(kind, span, value);
             }
         }
     }

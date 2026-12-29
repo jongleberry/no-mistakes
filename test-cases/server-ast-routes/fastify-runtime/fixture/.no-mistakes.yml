@@ -3,4 +3,4 @@ projects:
   api:
     type: server
     root: .
-    routes: ["app.js", "loader.js", "routes/**/*", "routes-extra/**/*", "factory/**/*", "indirect/**/*"]
+    routes: ["app.js", "loader.js", "routes/**/*", "routes-extra/**/*", "factory/**/*", "conditional/**/*", "bare/**/*", "indirect/**/*"]

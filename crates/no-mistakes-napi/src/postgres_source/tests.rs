@@ -294,6 +294,37 @@ mod sql_outputs {
     }
 
     #[test]
+    fn sql_outputs_capture_sequence_results_at_the_original_sink_spans() {
+        let source = include_str!("../../../../fixtures/node-api/sql-outputs/order.ts");
+        let a = json!({"module":"lib","name":"a"});
+        let b = json!({"module":"lib","name":"b"});
+        let report = extract(json!({
+            "sources":[{"fileName":"order.ts","source":source}],
+            "importSpecifier":"db", "executorNames":["run"],
+            "trustedSqlTags":[{"module":"db","name":"tag"}],
+            "sqlOutputs":{"helpers":[a,b]}
+        }));
+        let rows = report["sqlOutputs"].as_array().unwrap();
+        let expected = [
+            ("(q.append(h()), q)", json!([a])),
+            ("(r.append(h()), r)", json!([a])),
+            ("(q.append(h()), q)", json!([a])),
+            ("b(h())", json!([a, b])),
+            ("q", json!([a])),
+            ("(q = t`SELECT 8`, q.append(h()), q)", json!([a])),
+        ];
+        assert_eq!(rows.len(), expected.len() + 1);
+        for (row, (expression, helpers)) in rows.iter().zip(expected) {
+            let start = row["start"].as_u64().unwrap() as usize;
+            let end = row["end"].as_u64().unwrap() as usize;
+            assert_eq!(&source[start..end], expression);
+            assert_eq!(row["helpers"], helpers, "{expression}");
+            assert_eq!(row["complete"], false, "{expression}");
+        }
+        assert_eq!(rows[5]["sqlText"], "SELECT 8");
+    }
+
+    #[test]
     fn sql_outputs_join_paths_and_trace_executor_holes_and_live_builders() {
         let source = include_str!("../../../../fixtures/node-api/sql-outputs/review.ts");
         let a = json!({"module":"lib","name":"a"});

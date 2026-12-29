@@ -16,3 +16,7 @@ export const independentCartThenPhoto = mergeTests(independentCart, independentP
 export const objectParentPhoto = base.extend(objectPhoto)
 export const objectChildCart = objectParentPhoto.extend(objectCart)
 export const objectChildBeforeParent = mergeTests(objectChildCart, objectParentPhoto)
+
+export function createCartTest() {
+  return mergeTests(childCart, parentPhoto)
+}

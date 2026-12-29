@@ -12,7 +12,9 @@ name, an example call site, and the fix. See
 `excludeExecutorNames: [query]` removes names after replacement or default-plus-extra
 selection and acknowledges intentional omitted defaults. `check` warns about
 exclusions that are not default names or are never imported from the selected
-module and called in scoped files.
+module and called in scoped files. `executorOptionProperties` is invalid for
+this rule: it carries transaction routing metadata, which predicate analysis
+does not use.
 
 A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../docs/configuration/projects.md#postgresql-scope) when that block is set. Do not restate `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags`, `schemaCatalogPath`, or `unanalyzableSql` on the rule. `include`, `exclude`, and `sqlInclude` may only narrow the project scope.
 
@@ -83,7 +85,10 @@ Fix an unmatched alias with a mandatory inner join such as
 Reversing the operands works. Check every alias and UNION branch separately.
 A shadowing CTE or inner alias cannot prove the outer match. Unused SELECT
 CTEs are skipped. Modifying CTEs run even without a reference, so check their
-FROM, USING and INSERT inputs. Pure write targets are excluded.
+FROM, USING and INSERT inputs. Reads inside `CREATE TABLE AS`, ordinary and
+materialized view definitions, `COPY (query) TO`, and cursor declarations are
+checked too; a contained query the rule cannot project follows
+`unanalyzableSql`. Pure write targets are excluded.
 
 Use a simple projection such as `SELECT 1` in EXISTS. An ungrouped aggregate,
 HAVING or an empty grouping set can produce a row without a matching input.

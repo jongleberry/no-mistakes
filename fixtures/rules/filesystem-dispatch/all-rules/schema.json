@@ -1,6 +1,8 @@
 {
   "formatVersion": 2, "coverage": "complete",
-  "tables": {},
+  "tables": {
+    "uploads": { "comment": "Uploaded files", "columns": { "id": { "dataType": "bigint" } } }
+  },
   "views": {},
   "enums": {},
   "extensions": {},

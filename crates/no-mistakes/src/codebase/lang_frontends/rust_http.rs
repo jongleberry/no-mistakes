@@ -13,7 +13,7 @@ mod eval_mount;
 #[path = "rust_http/routers.rs"]
 mod routers;
 
-pub(super) fn extract_from_file(parsed: &syn::File) -> Vec<NativeRouteFact> {
+pub(crate) fn extract_from_file(parsed: &syn::File) -> Vec<NativeRouteFact> {
     let attr_routes = attrs::collect_attr_routes(parsed);
     let (mut routes, mounted) = routers::extract_router_routes(parsed, &attr_routes);
     for (handler, facts) in attr_routes {

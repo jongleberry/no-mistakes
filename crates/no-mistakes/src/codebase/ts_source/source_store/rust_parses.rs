@@ -13,12 +13,29 @@ pub(super) type TestSkipSlots =
 
 #[derive(Default)]
 pub(super) struct RustParses {
+    origins: OnceLock<()>,
     count: std::sync::atomic::AtomicUsize,
     pending: dashmap::DashMap<PathBuf, Option<RustProjection>>,
     parse_error_lines: dashmap::DashMap<PathBuf, usize>,
 }
 
 impl SourceStore {
+    /// Declare before the batch extracts shared language facts, regardless of report order.
+    #[doc(hidden)]
+    pub fn request_rust_origins(&self) {
+        self.rust_parses.origins.get_or_init(|| ());
+    }
+
+    pub(crate) fn needs_rust_origins(&self) -> bool {
+        self.rust_parses.origins.get().is_some()
+    }
+
+    pub(crate) fn record_origin_traces(&self, count: usize) {
+        if count > 0 {
+            self.increment("rust.origin_traces", count as u64);
+        }
+    }
+
     // The ordinary frontend runs before Cargo ownership. Transfer the owned
     // projection, including parse failures, because syn trees are thread-local.
     pub(crate) fn save_rust_projection(&self, file: &Path, parsed: Option<RustProjection>) {

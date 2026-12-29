@@ -38,9 +38,11 @@ pub(super) fn object_options(
 ) -> SuiteOptions {
     let mut result = Inherit;
     let mut ambiguous = false;
+    let mut has_spread = false;
     for entry in &object.properties {
         let prop = match entry {
             ObjectPropertyKind::SpreadProperty(item) => {
+                has_spread = true;
                 match spread(&item.argument) {
                     Inherit | SuiteOptions::Nullish | SuiteOptions::False => {}
                     Replace => return Replace,
@@ -75,10 +77,25 @@ pub(super) fn object_options(
         }
     }
     // A base can override another base, but cannot restore a replaced page.
-    if ambiguous {
-        SuiteOptions::Ambiguous
-    } else {
-        result
+    match result {
+        // An unknown key could replace the page, but the literal base
+        // remains a planning candidate when the key is unrelated.
+        Base(_)
+        | SuiteOptions::Imported(_)
+        | SuiteOptions::Combined { .. }
+        | SuiteOptions::Fallback(..)
+            if ambiguous && has_spread =>
+        {
+            super::combine(result, SuiteOptions::Ambiguous, false)
+        }
+        _ if ambiguous => SuiteOptions::Ambiguous,
+        // The spread may evaluate to false or undefined. The object
+        // containing it is always truthy when used as a fallback operand.
+        SuiteOptions::Combined {
+            conditional: true, ..
+        }
+        | SuiteOptions::Fallback(..) => super::combine(Inherit, result, false),
+        _ => result,
     }
 }
 

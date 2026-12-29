@@ -141,8 +141,8 @@ fn readable_overrides_win_and_opaque_calls_require_a_test_receiver() {
         ("or-base", Some("cart"), None),
         ("spread-base", Some("cart"), None),
         ("spread-page", None, None),
-        ("branch", None, None),
-        ("constant", None, None),
+        ("branch", None, Some(5)),
+        ("constant", Some("cart"), None),
         ("computed-key", Some("photo"), None),
         ("computed-key-held", Some("photo"), None),
         ("computed-key-factory", Some("photo"), None),
@@ -151,15 +151,15 @@ fn readable_overrides_win_and_opaque_calls_require_a_test_receiver() {
         ("computed-key-unreadable", None, Some(4)),
         ("device-factory", Some("cart"), None),
         ("devices", Some("photo"), None),
-        ("held-branch", None, None),
-        ("held-constant", None, None),
-        ("held-spread", None, None),
+        ("held-branch", None, Some(6)),
+        ("held-constant", Some("cart"), None),
+        ("held-spread", Some("cart"), None),
         ("import-spread", None, Some(5)),
         ("known", Some("cart"), None),
         ("let", None, Some(6)),
         ("literal", Some("cart"), None),
         ("logical", None, Some(5)),
-        ("mixed-baseURL", None, None),
+        ("mixed-baseURL", Some("cart"), None),
         ("mixed-browser", None, None),
         ("mixed-context", None, None),
         ("mixed-contextOptions", None, None),
@@ -404,6 +404,62 @@ fn suite_options_follow_factory_results_and_warn_on_unresolved_arguments() {
 #[path = "cli_test_plan_playwright_option_writes.rs"]
 mod option_writes;
 
+#[test]
+fn factory_page_replacement_keeps_route_dependent_text_links_possible() {
+    let case = "playwright-factory-locator";
+    let component = "app/photo/tools/ToolPanel.tsx";
+    let spec = "specs/tools.spec.ts";
+    let related = report_for(case, &["playwright", "related", component, "--json"]);
+    assert_eq!(related["tests"], serde_json::json!([spec]));
+
+    let edges = report_for(case, &["playwright", "edges", "--json"]);
+    assert_eq!(edges["edges"], serde_json::json!([]));
+    let possible = edges["possibleEdges"].as_array().unwrap();
+    assert!(possible.iter().any(|edge| edge["kind"] == "route"));
+    assert!(
+        possible.iter().any(|edge| {
+            edge["kind"] == "locatorText"
+                && edge["appFile"] == component
+                && edge["testFile"] == spec
+                && edge["reasons"] == serde_json::json!(["route-signal"])
+        }),
+        "{edges}"
+    );
+
+    // The page import also selects this spec, but only the text locator
+    // gives the graph a direct link from the component to the spec.
+    let plan = report_for(
+        case,
+        &[
+            "tests",
+            "plan",
+            "playwright",
+            "--changed-file",
+            component,
+            "--json",
+        ],
+    );
+    let selected = &plan["selected_tests"][0];
+    assert_eq!(selected["test_file"], spec);
+    assert_eq!(
+        selected["reasons"][0]["via"],
+        serde_json::json!(["selector"])
+    );
+
+    let graph = report_for(case, &["dependents", component, "--format", "json"]);
+    assert!(
+        graph["files"].as_array().unwrap().iter().any(|file| {
+            file["path"] == spec
+                && file["via"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|kind| kind == "selector")
+        }),
+        "{graph}"
+    );
+}
+
 #[path = "cli_test_plan_playwright_extended.rs"]
 mod extended;
 
@@ -423,6 +479,7 @@ pub(super) fn check_relative_warnings(coverage: &Value) {
     "specs/package.spec.ts:3: cannot determine whether test.use changes the project page. Use a statically bound test and literal options.",
     "specs/package.spec.ts:5: cannot determine whether the fixture chain for test changes the project page. Use a statically bound test and literal options.",
     "specs/spread.spec.ts:5: cannot determine whether the fixture chain for test changes the project page. Use a statically bound test and literal options.",
+    "specs/sprig-spread.spec.ts:5: cannot determine whether alias.use changes the project page. Use a statically bound test and literal options.",
     "specs/sprig.spec.ts:4: cannot determine whether orchard.use changes the project page. Use a statically bound test and literal options.",
     "specs/unknown.spec.ts:3: cannot determine whether test.use changes the project page. Use a statically bound test and literal options."
 ]));

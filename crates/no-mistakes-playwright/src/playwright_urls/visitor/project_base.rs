@@ -119,7 +119,9 @@ pub(super) fn imported_suite(
     let mut callee = call.callee.get_inner_expression();
     while let Some(member) = callee.as_member_expression() {
         if member.static_property_name().and_then(|key| key.as_str()) == Some("describe") {
-            return bindings.imported_receiver(member.object(), scope);
+            return bindings.imported_receiver(member.object(), scope)
+                || stable_symbol(member.object(), scope)
+                    .is_some_and(|id| bindings.factory_results.contains(&id));
         }
         callee = member.object().get_inner_expression();
     }

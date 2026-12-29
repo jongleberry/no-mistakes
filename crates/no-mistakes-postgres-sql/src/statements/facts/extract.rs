@@ -53,6 +53,7 @@ pub(super) fn extract_from_parsed_and_sources(
     let mut lifecycle = LifecycleBuilder::default();
     let mut lock_inventory = sources.policy.lock_inventory(prepared_sql, statements);
     let inventory_tokens = recovery_tokens(sources.tokens, sources.policy.tokens);
+    let starts = sources.policy.statement_locations.unwrap_or_default();
     for (index, source_statement) in statements.iter().enumerate() {
         let recovered_source = sources.recovered_tokens(index);
         let source_has_table =
@@ -91,7 +92,8 @@ pub(super) fn extract_from_parsed_and_sources(
             if sources.policy.collect_json_writes {
                 super::super::json_writes::collect(statement, &mut json_writes);
             }
-            if sources.statement_is_complete(index) {
+            let complete = sources.statement_is_complete(index);
+            if complete {
                 keyed_lookups.collect(statement, &sources.policy);
             }
             let location_tokens = sources.location_tokens(index, tokens.all());
@@ -102,7 +104,7 @@ pub(super) fn extract_from_parsed_and_sources(
                 &mut transformed_column_uses,
             );
             let parsed = sources.parsed_tokens(index, tokens.all());
-            resolved.collect(statement, parsed, sources.statement_is_complete(index));
+            resolved.collect(statement, parsed, starts.get(index), complete);
             collect_one(
                 sql,
                 (location_tokens, parsed),

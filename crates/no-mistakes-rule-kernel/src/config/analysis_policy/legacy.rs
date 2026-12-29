@@ -3,7 +3,10 @@ use super::{rule_option, Unanalyzable};
 use anyhow::Result;
 
 pub fn validate_inventory_policy(rule: &RuleDef) -> Result<()> {
-    if rule.rule == "postgres-lock-inventory" {
+    if matches!(
+        rule.rule.as_str(),
+        "postgres-lock-inventory" | "postgres-indexed-predicates"
+    ) {
         for key in ["unanalyzable", "unanalyzableSql"] {
             anyhow::ensure!(
                 rule.options.get(key).is_none(),

@@ -1,12 +1,12 @@
 use super::project_base::stable_symbol;
-use oxc_ast::ast::{Expression, ImportDeclarationSpecifier, Program, Statement};
+use oxc_ast::ast::{Expression, ImportDeclarationSpecifier, LogicalOperator, Program, Statement};
 use oxc_semantic::{Scoping, SymbolId};
 
 #[derive(Default)]
 pub(super) struct Receivers {
     pub(super) direct: Vec<SymbolId>,
     mergers: Vec<SymbolId>,
-    factory_results: Vec<SymbolId>,
+    pub(super) factory_results: Vec<SymbolId>,
     namespaces: Vec<SymbolId>,
     option_receivers: Vec<SymbolId>,
     pub(super) uses: Vec<SuiteUse>,
@@ -22,7 +22,6 @@ impl Receivers {
             || self.factory_results.contains(&id)
     }
 
-    /// An opaque fixture may supply options without registering native tests.
     pub(super) fn imported_receiver(&self, value: &Expression<'_>, scope: &Scoping) -> bool {
         if let Some(member) = value.get_inner_expression().as_member_expression() {
             return stable_symbol(member.object(), scope).is_some_and(|id| {
@@ -41,9 +40,11 @@ impl Receivers {
             } else if stable_symbol(&call.callee, scope)
                 .is_some_and(|id| scope.symbol_flags(id).is_import())
             {
-                // Only a registration with a bound page is evidence here.
-                // Imported middleware factories can also return a .use receiver.
-                self.factory_results.push(id);
+                // A factory result is only a candidate. Imported middleware factories
+                // can also return a .use receiver. The linker must prove it is a test.
+                if scope.get_root_binding(scope.symbol_name(id).into()) == Some(id) {
+                    self.factory_results.push(id);
+                }
             }
         }
         // Local extensions of named fixtures retain the imported suite receiver.
@@ -109,6 +110,10 @@ impl Receivers {
                             _ => {}
                         }
                     }
+                }
+                Expression::LogicalExpression(choice) => {
+                    let rhs = choice.operator == LogicalOperator::And;
+                    pending.push(if rhs { &choice.right } else { &choice.left });
                 }
                 Expression::ConditionalExpression(choice) => {
                     pending.extend([&choice.consequent, &choice.alternate]);

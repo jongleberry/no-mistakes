@@ -1,0 +1,170 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "printed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "check.sql",
+          "line": 10,
+          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "SELECT * FROM tickets WHERE batch_id = 1 AND phase = $2;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "check.sql",
+          "line": 11,
+          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "SELECT * FROM orders WHERE lower(email::varchar(5)) = 'a';",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "check.sql",
+          "line": 12,
+          "message": "No usable index on orders leads with a required predicate (batch_id). Add a matching index or filter on an indexed key to avoid a full scan.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "SELECT * FROM orders WHERE batch_id = 1;",
+          "target": "orders"
+        },
+        {
+          "file": "check.sql",
+          "line": 18,
+          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "SELECT * FROM sessions WHERE expires_at < clock_timestamp();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "check.sql",
+          "line": 19,
+          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "SELECT * FROM sessions WHERE expires_at < now() - grace;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "check.sql",
+          "line": 20,
+          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "SELECT * FROM sessions WHERE expires_at < custom.now();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "check.sql",
+          "line": 21,
+          "message": "No usable index on sessions leads with a required predicate (last_seen). Add a matching index or filter on an indexed key to avoid a full scan.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "SELECT * FROM sessions WHERE last_seen < now() - interval '3 days';",
+          "target": "sessions"
+        },
+        {
+          "file": "check.sql",
+          "line": 22,
+          "message": "No usable index on sessions leads with a required predicate (last_seen). Add a matching index or filter on an indexed key to avoid a full scan.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "SELECT * FROM sessions WHERE last_seen < CURRENT_TIMESTAMP;",
+          "target": "sessions"
+        },
+        {
+          "file": "check.sql",
+          "line": 26,
+          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "SELECT * FROM sessions WHERE last_seen < clock_timestamp() - interval '2 minutes';",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "check.sql",
+          "line": 30,
+          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "SELECT * FROM sessions WHERE expires_at < now() - random() * interval '1 day';",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "check.sql",
+          "line": 32,
+          "message": "No usable index on orders leads with a required predicate (phase, customer_id). Add a matching index or filter on an indexed key to avoid a full scan.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "SELECT * FROM orders WHERE phase IN ('paid', 'refunded') AND customer_id = 1;",
+          "target": "orders"
+        },
+        {
+          "file": "check.sql",
+          "line": 33,
+          "message": "No usable index on tickets leads with a required predicate (phase, batch_id). Add a matching index or filter on an indexed key to avoid a full scan.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "SELECT * FROM tickets WHERE phase = 'pending' AND batch_id = 10;",
+          "target": "tickets"
+        },
+        {
+          "file": "check.sql",
+          "line": 36,
+          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "SELECT * FROM orders WHERE phase = 'paid'::varchar(2) AND batch_id = 3;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "check.sql",
+          "line": 38,
+          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "SELECT * FROM sessions WHERE clock_timestamp() < now();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "check.sql",
+          "line": 40,
+          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "SELECT * FROM orders WHERE phase = ANY ($1::varchar[]) AND customer_id = 42;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "check.sql",
+          "line": 41,
+          "message": "No usable index on payments leads with a required predicate (phase, batch_id). Add a matching index or filter on an indexed key to avoid a full scan.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "SELECT * FROM payments WHERE phase = 'PAID' AND batch_id = 1;",
+          "target": "payments"
+        },
+        {
+          "file": "check.sql",
+          "line": 42,
+          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "SELECT * FROM payments WHERE phase = 42::text AND batch_id = 2;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "check.sql",
+          "line": 9,
+          "message": "No usable index on payments leads with a required predicate (batch_id, phase). Add a matching index or filter on an indexed key to avoid a full scan.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "SELECT * FROM payments WHERE batch_id = 1 AND phase = 'refunded';",
+          "target": "payments"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-indexed-predicates"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

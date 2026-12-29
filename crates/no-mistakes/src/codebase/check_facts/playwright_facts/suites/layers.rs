@@ -1,11 +1,11 @@
 use no_mistakes_playwright::playwright_urls::computed::SuiteOptions;
 use std::path::{Path, PathBuf};
 
-use super::resolve::resolve_object;
-use super::{CheckFileFacts, FileIdMap, PlaywrightModuleResolution};
+use super::resolve::{resolve_object, writes::Scope};
+use super::{CheckFileFacts, FileIdMap};
 
 #[derive(Clone, PartialEq, Eq, Hash)]
-pub(super) struct LayerId {
+pub(in super::super) struct LayerId {
     path: PathBuf,
     start: u32,
 }
@@ -21,6 +21,7 @@ impl LayerId {
 
 #[derive(Clone, PartialEq)]
 pub(in super::super) struct ObjectBinding {
+    pub(super) may_replace_page: bool,
     pub(super) options: SuiteOptions,
     pub(super) id: Option<LayerId>,
 }
@@ -40,6 +41,7 @@ pub(in super::super) struct LayerDefinition {
 
 #[derive(Clone, PartialEq)]
 pub(super) struct ResolvedLayer {
+    may_replace_page: bool,
     pub(super) id: Option<LayerId>,
     pub(super) options: SuiteOptions,
 }
@@ -60,6 +62,13 @@ impl TestResolution {
         for layer in &layers {
             effective = inherit(layer.options.clone(), effective);
         }
+        // A later base settles the URL, but cannot restore the project page.
+        // Keep that URL for planning without claiming coverage.
+        if let SuiteOptions::Base(base) = &effective {
+            if layers.iter().any(|layer| layer.may_replace_page) {
+                effective = SuiteOptions::Unreadable(vec![base.clone()]);
+            }
+        }
         Self { layers, effective }
     }
 
@@ -70,7 +79,7 @@ impl TestResolution {
 
 pub(super) fn definitions(
     files: &FileIdMap<CheckFileFacts>,
-    resolver: &PlaywrightModuleResolution,
+    resolver: &Scope<'_>,
     path: &Path,
     definitions: &[LayerDefinition],
     budget: &mut usize,
@@ -78,35 +87,27 @@ pub(super) fn definitions(
     definitions
         .iter()
         .map(|definition| {
-            let object = object_layer(files, resolver, path, &definition.key, budget);
+            let object = match &definition.key {
+                LayerKey::Local(name) => resolve_object(files, resolver, path, name, budget),
+                _ => None,
+            };
+            if let Some(object) = object {
+                return ResolvedLayer {
+                    may_replace_page: object.may_replace_page,
+                    id: object.id,
+                    options: fixture_options(object.options),
+                };
+            }
             ResolvedLayer {
-                id: object.as_ref().and_then(|(id, _)| id.clone()),
-                options: object
-                    .and_then(|(_, options)| options)
-                    .unwrap_or_else(|| definition.options.clone()),
+                may_replace_page: false,
+                id: match &definition.key {
+                    LayerKey::Direct(id) => Some(id.clone()),
+                    _ => None,
+                },
+                options: definition.options.clone(),
             }
         })
         .collect()
-}
-
-fn object_layer(
-    files: &FileIdMap<CheckFileFacts>,
-    resolver: &PlaywrightModuleResolution,
-    path: &Path,
-    key: &LayerKey,
-    budget: &mut usize,
-) -> Option<(Option<LayerId>, Option<SuiteOptions>)> {
-    match key {
-        LayerKey::Direct(id) => Some((Some(id.clone()), None)),
-        LayerKey::Local(name) => {
-            let object = resolve_object(files, resolver, path, name, budget)?;
-            Some((
-                object.id.clone(),
-                Some(fixture_options(object.options.clone())),
-            ))
-        }
-        LayerKey::Unknown => None,
-    }
 }
 
 fn fixture_options(options: SuiteOptions) -> SuiteOptions {
@@ -131,15 +132,24 @@ pub(super) fn append_merged(layers: &mut Vec<ResolvedLayer>, chain: &[ResolvedLa
     }
 }
 
-// Walk from the newest layer toward the root. A newer base wins, but
-// it cannot establish the origin of a page supplied by another fixture.
-// UnknownBase is uncertainty only about the base value, so a literal base can
-// settle it without erasing page-ownership uncertainty.
+// Apply layers from the root to the newest.
+// Keep candidate bases while the URL is uncertain. A later literal settles
+// the URL, but an actual page replacement still prevents route credit.
 fn inherit(newer: SuiteOptions, older: SuiteOptions) -> SuiteOptions {
-    use SuiteOptions::{Base, Inherit, Replace, UnknownBase};
+    use SuiteOptions::{Base, Inherit, Replace, UnknownBase, Unreadable};
     match (newer, older) {
         (Inherit, layer) | (layer, Inherit) => layer,
-        (base @ (Base(_) | UnknownBase), Base(_) | UnknownBase) => base,
+        (base @ Base(_), Base(_) | UnknownBase | Unreadable(_)) => base,
+        (UnknownBase, Base(_) | UnknownBase) => UnknownBase,
+        (Unreadable(mut bases), Base(older)) => {
+            bases.push(older);
+            Unreadable(bases)
+        }
+        (Unreadable(newer), Unreadable(mut older)) => {
+            older.extend(newer);
+            Unreadable(older)
+        }
+        (layer @ Unreadable(_), UnknownBase) | (UnknownBase, layer @ Unreadable(_)) => layer,
         _ => Replace,
     }
 }

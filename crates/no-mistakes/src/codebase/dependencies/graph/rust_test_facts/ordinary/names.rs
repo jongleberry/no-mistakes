@@ -15,6 +15,7 @@ mod taken;
 pub(super) enum Entry<'a> {
     Module(Visible),
     Item(&'a Path, Visible),
+    Value(&'a Path, Visible),
     Macro(&'a Path, Visible),
     Import(&'a Path, &'a ScopedPath, Visible),
 }

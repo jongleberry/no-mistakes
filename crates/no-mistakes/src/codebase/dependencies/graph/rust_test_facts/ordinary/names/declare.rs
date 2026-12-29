@@ -14,6 +14,7 @@ impl<'a> Names<'a> {
         for decl in &parsed.decls {
             let node = scopes[&decl.scope];
             let entry = match decl.kind {
+                DeclKind::Value => Entry::Value(file, decl.visible),
                 DeclKind::Module => Entry::Module(decl.visible),
                 DeclKind::Item | DeclKind::Concrete => Entry::Item(file, decl.visible),
                 DeclKind::Macro | DeclKind::ExportedMacro => Entry::Macro(file, decl.visible),

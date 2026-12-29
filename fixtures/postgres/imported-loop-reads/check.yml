@@ -1,0 +1,8 @@
+version: 2
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      importSpecifier: db
+      schemaCatalogPath: schema.json
+      unanalyzable: report

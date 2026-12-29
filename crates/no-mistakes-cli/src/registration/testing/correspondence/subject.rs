@@ -107,6 +107,12 @@ impl Application<'_> {
             });
         let (local, mut foreign): (Vec<_>, Vec<_>) =
             targets.partition(|path| self.same_subject_package(file, path));
+        if self.layout.options.language == Language::TypeScript
+            && !expected.is_empty()
+            && self.check_export_subject(file, expected, &local, findings)
+        {
+            return;
+        }
         // The first target is a key in saved baselines, so it must not change
         // when more names resolve. The other links already prove the finding.
         foreign.retain(|target| !self.graph.rust_test_facts.only_by_name(file, target));

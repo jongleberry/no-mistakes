@@ -1,0 +1,96 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "forward": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "hue.test.mts",
+          "line": 1,
+          "message": "hue.test.mts: could not determine a unique source for a used export",
+          "rule": "test-correspondence",
+          "sourceLine": "import { hue } from './conflict.mts'",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "ochre.test.mts",
+          "line": 1,
+          "message": "ochre.test.mts: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "import { ochre, cyan } from './index.mts'",
+          "target": "ochre.mts"
+        },
+        {
+          "file": "violet.test.mts",
+          "line": 1,
+          "message": "violet.test.mts: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "import { cyan } from './index.mts'",
+          "target": "violet.mts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-correspondence"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "reverse": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "hue.test.mts",
+          "line": 1,
+          "message": "hue.test.mts: could not determine a unique source for a used export",
+          "rule": "test-correspondence",
+          "sourceLine": "import { hue } from './conflict.mts'",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "ochre.test.mts",
+          "line": 1,
+          "message": "ochre.test.mts: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "import { ochre, cyan } from './index.mts'",
+          "target": "ochre.mts"
+        },
+        {
+          "file": "violet.test.mts",
+          "line": 1,
+          "message": "violet.test.mts: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "import { cyan } from './index.mts'",
+          "target": "violet.mts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-correspondence"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

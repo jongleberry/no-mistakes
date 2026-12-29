@@ -1,0 +1,10 @@
+filesystem:
+  skipFiles: ["paint.ts"]
+rules:
+  - rule: postgres-require-query-annotation
+    scope: repository
+    include: [draw.ts]
+    options:
+      importSpecifier: 'stone-db'
+      executorNames: [execute]
+      sqlLiteralHelpers: ['./paint#shade']

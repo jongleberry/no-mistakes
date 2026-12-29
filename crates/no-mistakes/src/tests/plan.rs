@@ -28,6 +28,7 @@ mod framework;
 mod global_config;
 mod launch_warnings;
 mod run;
+pub mod size;
 pub(crate) mod swift_warnings;
 pub(in crate::tests) mod threshold;
 pub use threshold::FullSuiteThreshold;

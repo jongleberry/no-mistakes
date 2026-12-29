@@ -258,6 +258,12 @@ when a whole file is an intentional exception.
 
 ## SQL built from imported constants
 
+When the module running the query imports a string list, another importer
+can use `for (const name of tables)`. When the exporting module queries its
+own list, that same loop in any importer keeps the list open.
+A `for...of` over objects exposes the original rows, and `for await...of`
+keeps either kind of list open. See the [accepted importer reads](postgres-bounded-statements.md).
+
 Executed SQL stays readable when its parts come from another module, by name,
 alias or one named re-export:
 

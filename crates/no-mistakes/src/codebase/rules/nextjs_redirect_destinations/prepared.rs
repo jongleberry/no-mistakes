@@ -91,7 +91,7 @@ impl<'a> PreparedConfigResolver<'a> {
         ))
     }
 
-    pub(super) fn resolve_alias(&self, specifier: &str, from: &Path) -> Option<Option<PathBuf>> {
+    pub fn resolve_alias(&self, specifier: &str, from: &Path) -> Option<Option<PathBuf>> {
         self.project_imports().resolve_path_alias(specifier, from)
     }
 

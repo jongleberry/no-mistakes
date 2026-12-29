@@ -1,9 +1,7 @@
-use super::parse::{ParsedRustFile, RustPathRef};
-use super::resolve_modules::module_bindings;
+use super::parse::ParsedRustFile;
 use super::resolve_index::{build_index, DeclKey, ModIndex, ModKey};
-use super::resolve_paths::{extend_mod, follow_reexports_all, resolve_item_path_all, resolve_platform_exports};
-use super::resolve_reexports::descend_modules;
-use super::resolve_report::{findings, Consumed};
+use super::resolve_paths::{extend_mod, resolve_platform_exports};
+use super::resolve_report::{findings, resolve_qualified_ref, Consumed};
 use super::resolve_scope::{FileScopes, IdentResolution};
 use super::resolve_vis::can_see;
 use crate::codebase::dependencies::graph::rust_test_facts::OrdinaryWorkspace;
@@ -41,9 +39,23 @@ pub(super) fn analyze(
         }
     }
     let mut seen = HashSet::new();
-    let unanalyzable = idx.unanalyzable.iter().filter(|u| seen.insert((*u).clone())).cloned().collect();
-    let mut report = RustReport { findings: Vec::new(), unanalyzable };
-    let consumed = Consumed { uncertain: &sets.uncertain, platform: &platform, prod: &sets.prod, test: &sets.test, same_file: &sets.same_file };
+    let unanalyzable = idx
+        .unanalyzable
+        .iter()
+        .filter(|u| seen.insert((*u).clone()))
+        .cloned()
+        .collect();
+    let mut report = RustReport {
+        findings: Vec::new(),
+        unanalyzable,
+    };
+    let consumed = Consumed {
+        uncertain: &sets.uncertain,
+        platform: &platform,
+        prod: &sets.prod,
+        test: &sets.test,
+        same_file: &sets.same_file,
+    };
     report.findings = findings(ctx, ws, &idx, &consumed);
     report
 }
@@ -58,15 +70,24 @@ impl ConsumerSets {
         base_mod: &ModKey,
         file_is_test: bool,
     ) {
-        let scopes = FileScopes::build(ws, idx, file, pf, base_mod, file_is_test, |dk, cur, is_test, idx| {
-            self.record(dk, cur, file, is_test, idx);
-        });
+        let scopes = FileScopes::build(
+            ws,
+            idx,
+            file,
+            pf,
+            base_mod,
+            file_is_test,
+            |dk, cur, is_test, idx| {
+                self.record(dk, cur, file, is_test, idx);
+            },
+        );
 
         for pref in &pf.path_refs {
             let is_test = file_is_test || pref.in_cfg_test;
             let cur_mod = extend_mod(base_mod, &pref.mod_path);
             let mut ambiguous = None;
-            let candidates = resolve_qualified_ref(&cur_mod, pref, &scopes, is_test, ws, idx, &mut ambiguous);
+            let candidates =
+                resolve_qualified_ref(&cur_mod, pref, &scopes, is_test, ws, idx, &mut ambiguous);
             if let Some(line) = ambiguous.filter(|_| !candidates.is_empty()) {
                 idx.unanalyzable.push((file.to_owned(), line, format!(
                     "external import may shadow the Rust module in `{}`; give the import a distinct alias",
@@ -86,7 +107,11 @@ impl ConsumerSets {
             for resolved in scopes.resolve_ident(iref, &cur_mod, is_test, idx) {
                 match resolved {
                     IdentResolution::SameModuleDecl(key) => {
-                        if is_test { self.test.insert(key); } else { self.same_file.insert(key); }
+                        if is_test {
+                            self.test.insert(key);
+                        } else {
+                            self.same_file.insert(key);
+                        }
                     }
                     IdentResolution::ImportedDecl(decl_key) => {
                         self.record(&decl_key, &cur_mod, file, is_test, idx);
@@ -105,7 +130,9 @@ impl ConsumerSets {
         is_test: bool,
         idx: &ModIndex,
     ) {
-        let Some((decl_file, decl)) = idx.decls.get(decl_key) else { return };
+        let Some((decl_file, decl)) = idx.decls.get(decl_key) else {
+            return;
+        };
         if !can_see(consumer_mod, &decl_key.module, &decl.vis) {
             return;
         }
@@ -116,45 +143,4 @@ impl ConsumerSets {
         };
         set.insert(decl_key.clone());
     }
-}
-
-fn resolve_qualified_ref(
-    cur: &ModKey,
-    pref: &RustPathRef,
-    scopes: &FileScopes,
-    is_test: bool,
-    ws: &OrdinaryWorkspace,
-    idx: &ModIndex,
-    ambiguous: &mut Option<usize>,
-) -> Vec<DeclKey> {
-    let mut out = Vec::new();
-    let mut seen = HashSet::new();
-    if let Some(first) = pref.segments.first() {
-        let (targets, blocked) = module_bindings(scopes, pref, first, is_test, cur, idx, ambiguous);
-        let rest = &pref.segments[1..];
-        for aliased in &targets {
-            for split in [rest.len(), rest.len().saturating_sub(1)] {
-                if split == 0 { continue; }
-                let mut target = aliased.clone();
-                target.mod_path.extend(rest[..split - 1].iter().cloned());
-                for (module, _) in descend_modules(target, idx) {
-                    let key = DeclKey { module, name: rest[split - 1].clone() };
-                    for (found, _) in follow_reexports_all(key, idx) {
-                        if seen.insert(found.clone()) { out.push(found); }
-                    }
-                }
-            }
-        }
-        if blocked { return out; }
-    }
-    let mut expanded = pref.segments.clone();
-    for len in [expanded.len(), expanded.len().saturating_sub(1)] {
-        if len < 2 { continue; }
-        expanded.truncate(len);
-        for (found, _) in resolve_item_path_all(cur, &expanded, ws, idx) {
-            if seen.insert(found.clone()) { out.push(found); }
-        }
-        if !out.is_empty() { return out; }
-    }
-    out
 }

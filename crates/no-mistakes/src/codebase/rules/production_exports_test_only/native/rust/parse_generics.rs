@@ -1,8 +1,9 @@
 use super::parse::RustItemBinding;
-use super::parse_attrs::{has_cfg_test, has_non_test_cfg};
-use super::parse_bindings::RustNs;
+use super::parse_attrs::{has_cfg_test, has_non_test_cfg, is_test_item};
+use super::parse_bindings::{collect_pat_bindings, RustNs};
 use super::parse_refs::RefVisitor;
 use syn::visit::Visit;
+use syn::Attribute;
 
 impl RefVisitor<'_> {
     // An item parameter hides outer types even in its signature. Keep the body
@@ -42,5 +43,37 @@ impl RefVisitor<'_> {
         for item in &node.items {
             self.visit_impl_item(item);
         }
+    }
+
+    pub(super) fn with_generic_item(
+        &mut self,
+        attrs: &[Attribute],
+        generics: &syn::Generics,
+        visit: impl FnOnce(&mut Self),
+    ) {
+        let (pt, pc) = (self.in_cfg_test, self.in_cfg_gated);
+        if is_test_item(attrs) {
+            self.in_cfg_test = true;
+        }
+        if has_non_test_cfg(attrs) {
+            self.in_cfg_gated = true;
+        }
+        self.with_type_params(generics, visit);
+        (self.in_cfg_test, self.in_cfg_gated) = (pt, pc);
+    }
+
+    pub(super) fn visit_closure_node(&mut self, node: &syn::ExprClosure) {
+        if let Some(lt) = &node.lifetimes {
+            self.visit_bound_lifetimes(lt);
+        }
+        let mut params = Vec::new();
+        for pat in &node.inputs {
+            self.visit_pat(pat);
+            collect_pat_bindings(pat, &mut params);
+        }
+        self.visit_return_type(&node.output);
+        self.locals.push(params);
+        self.visit_expr(&node.body);
+        self.locals.pop();
     }
 }

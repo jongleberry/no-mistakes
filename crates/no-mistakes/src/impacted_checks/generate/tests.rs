@@ -79,10 +79,10 @@ fn groups_multi_file_checks_per_execution_target() {
             command: vec![
                 "playwright".to_string(),
                 "test".to_string(),
-                "--project".to_string(),
-                "e2e".to_string(),
                 r"e2e/a\.spec\.ts".to_string(),
                 r"e2e/b\.spec\.ts".to_string(),
+                "--project".to_string(),
+                "e2e".to_string(),
             ],
             files: vec!["e2e/a.spec.ts".to_string(), "e2e/b.spec.ts".to_string()],
         }

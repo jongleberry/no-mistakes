@@ -1,0 +1,3 @@
+tests:
+  python: {packages: [backend]}
+  playwright: {configs: [frontend/playwright.config.ts]}

@@ -18,6 +18,12 @@ fatal configuration error; it includes the selected config filename, source
 line, field path, and rule ID when the entry belongs to a named rule
 application.
 
+Vitest, Jest, Bun and Playwright can discover configs across packages. A
+`configs` glob such as `packages/*/vitest.config.ts` can match several files
+or none yet. A complete check warns when it matches nothing, so adding a
+package later does not require disabling the rule. A missing literal config
+file still produces a finding.
+
 The `roots` options for `rust-max-lines-per-file`, `rust-no-inline-allows`, and
 `rust-no-inline-tests` are checked as literal paths against the tracked tree.
 Both repository-relative and absolute paths use the Rust rules' path

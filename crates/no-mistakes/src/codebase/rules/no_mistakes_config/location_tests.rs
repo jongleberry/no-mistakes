@@ -199,3 +199,19 @@ fn split_config_findings_use_fragment_local_locations() {
     assert_eq!(finding.file, ".no-mistakes/rules/policies.yml");
     assert_eq!(finding.line, 8);
 }
+
+#[test]
+fn runner_config_globs_warn_only_when_unmatched() {
+    let root = fixture("runner-globs");
+    let config = crate::config::v2::load_v2_config(&root, None).unwrap();
+    let files = [
+        root.join(".no-mistakes.yml"),
+        root.join("packages/web/vitest.config.ts"),
+    ];
+    assert!(check_with_files(&root, &config, &files).unwrap().is_empty());
+    let warnings = paths::runner_warnings(&root, &config, &files).unwrap();
+    insta::assert_snapshot!("runner_config_globs", warnings.join("\n"));
+    let refs = paths::references(&config, true);
+    assert_eq!(refs.len(), 2);
+    assert!(refs.iter().all(|item| item.kind == paths::Kind::Glob));
+}

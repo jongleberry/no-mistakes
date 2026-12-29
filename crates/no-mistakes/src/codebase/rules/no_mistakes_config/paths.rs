@@ -1,8 +1,8 @@
 use super::{context::Context, field::Field};
 use crate::codebase::ts_resolver::normalize_path;
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::config::v2::NoMistakesConfig;
-use anyhow::Result;
+use anyhow::{Context as _, Result};
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeSet;
 use std::path::Path;
 
@@ -35,7 +35,41 @@ pub struct Ref {
 pub fn references(config: &NoMistakesConfig, origins: bool) -> Vec<Ref> {
     let mut refs = Vec::new();
     collect::collect(config, &mut refs, origins);
+    for (field, value) in collect::test_paths::runner_globs(config, origins) {
+        collect::push(&mut refs, field, Kind::Glob, &value);
+    }
     refs
+}
+
+pub(crate) fn runner_warnings(
+    root: &Path,
+    config: &NoMistakesConfig,
+    files: &[std::path::PathBuf],
+) -> Result<Vec<String>> {
+    use crate::codebase::ts_source::relative_slash_path;
+    use no_mistakes_rule_kernel::paths::without_dot_slash;
+
+    let mut warnings = Vec::new();
+    for (field, pattern) in collect::test_paths::runner_globs(config, false) {
+        let matcher = globset::Glob::new(without_dot_slash(&pattern))
+            .with_context(|| {
+                format!(
+                    "{}: invalid runner config glob `{pattern}`; correct the pattern",
+                    field.label
+                )
+            })?
+            .compile_matcher();
+        if !files
+            .iter()
+            .any(|file| matcher.is_match(relative_slash_path(root, file)))
+        {
+            warnings.push(format!(
+                "{}: `{pattern}` matches no visible runner configs. Check the pattern if you expected a match.",
+                field.label
+            ));
+        }
+    }
+    Ok(warnings)
 }
 
 pub(super) fn lint(
@@ -61,12 +95,14 @@ fn missing(
 ) -> Option<RuleFinding> {
     let present = match item.kind {
         Kind::Glob => glob_matches(item.glob.as_ref().unwrap_or(&item.value), tracked),
-        Kind::RepositoryFileGlob => no_mistakes_rule_kernel::validate_options::repository_glob(&item.value)
-            .map(|glob| {
-                let matcher = glob.compile_matcher();
-                tracked.iter().any(|rel| matcher.is_match(rel))
-            })
-            .unwrap_or(false),
+        Kind::RepositoryFileGlob => {
+            no_mistakes_rule_kernel::validate_options::repository_glob(&item.value)
+                .map(|glob| {
+                    let matcher = glob.compile_matcher();
+                    tracked.iter().any(|rel| matcher.is_match(rel))
+                })
+                .unwrap_or(false)
+        }
         Kind::File => tracked.contains(item.value.trim_start_matches("./")),
         Kind::Directory => directory_present(&item.value, tracked),
         Kind::LiteralRoot => literal_root_present(root, &item.value, tracked),

@@ -18,6 +18,10 @@ fatal configuration error; it includes the selected config filename, source
 line, field path, and rule ID when the entry belongs to a named rule
 application.
 
+For Vitest, Jest, Bun and Playwright, use a `configs` glob such as
+`packages/*/vitest.config.ts` for optional packages. A complete check warns
+on an empty match. Use a literal path to require a specific file.
+
 `tests.playwright.navigationHelpers` contains bare or dotted callee names,
 not filesystem paths. Names such as `navigateTo` and `navigation.navigateTo`
 do not require corresponding files.

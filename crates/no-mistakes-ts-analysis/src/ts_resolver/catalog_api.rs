@@ -59,6 +59,7 @@ impl TsConfigCatalog {
             None => normalize_path(&config.dir.join("tsconfig.json")),
         };
         let configs = vec![CatalogConfig::forced(path, config, effective)];
+        let has_emit_layouts = configs.iter().any(|config| config.emit_layout.is_some());
         let indexes = ownership_indexes(&configs);
         Self {
             empty: empty_config(&root),
@@ -70,6 +71,7 @@ impl TsConfigCatalog {
             held: Vec::new(),
             forced: true,
             covering_ownership: false,
+            has_emit_layouts,
             build_diagnostics: BTreeSet::new(),
             diagnostics: Mutex::new(BTreeSet::new()),
             runtime_diagnostics_gate: Mutex::new(()),

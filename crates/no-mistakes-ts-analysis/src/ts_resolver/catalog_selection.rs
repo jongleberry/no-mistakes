@@ -124,7 +124,7 @@ impl TsConfigCatalog {
 impl ConfigMatcher {
     fn all(dir: PathBuf) -> Self {
         let real_dir = real_path(&dir).unwrap_or_else(|| dir.clone());
-        Self { dir, real_dir, files: None, includes: None, excludes: Vec::new(), out_dir: None, allow_js: true }
+        Self { dir, real_dir, files: None, includes: None, excludes: Vec::new(), out_dir: None, root_dir: None, allow_js: true }
     }
 
     fn ownership_depth(&self) -> usize {
@@ -144,13 +144,15 @@ impl ConfigMatcher {
         }
         // TypeScript unions `files` and `include`. `files` is exclusive only
         // when `include` is absent.
+        let excluded_by_out_dir = self.out_dir.as_ref().is_some_and(|out| {
+            file.starts_with(out) && !self.root_dir.as_ref().is_some_and(|root| {
+                root != out && root.starts_with(out) && file.starts_with(root)
+            })
+        });
         if (self.files.is_some() && self.includes.is_none())
             || !is_config_source(file, self.allow_js)
             || (!file.starts_with(&self.dir) && self.includes.is_none())
-            || self.out_dir.as_ref().is_some_and(|out_dir| file.starts_with(out_dir))
-        {
-            return false;
-        }
+            || excluded_by_out_dir { return false; }
         self.includes
             .as_ref()
             .map(|rules| rules.iter().any(|rule| rule.matches(file)))

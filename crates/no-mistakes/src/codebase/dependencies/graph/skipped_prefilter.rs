@@ -4,6 +4,7 @@
 pub(crate) struct SkippedPreFilter<'a> {
     pub(crate) root: &'a Path,
     pub(crate) dir_mask: u8,
+    has_emitted_outputs: bool,
     catalog: Option<&'a crate::codebase::ts_resolver::TsConfigCatalog>,
     session: &'a crate::codebase::analysis_session::AnalysisSession,
     fallback_rule: SkippedConfigRule,
@@ -21,12 +22,20 @@ impl<'a> SkippedPreFilter<'a> {
         catalog: Option<&'a crate::codebase::ts_resolver::TsConfigCatalog>,
         session: &'a crate::codebase::analysis_session::AnalysisSession,
     ) -> Self {
+        Self::new_with_emitted(root, dir_mask, false, tsconfig, catalog, session)
+    }
+
+    pub(crate) fn new_with_emitted(
+        root: &'a Path, dir_mask: u8, has_emitted_outputs: bool, tsconfig: &TsConfig,
+        catalog: Option<&'a crate::codebase::ts_resolver::TsConfigCatalog>,
+        session: &'a crate::codebase::analysis_session::AnalysisSession,
+    ) -> Self {
         let mut active_dir_set = crate::fx::PathSet::default();
         let mut has_unrestricted_active = false;
         let (fallback_rule, config_rules, any_config_active) = match catalog {
             Some(catalog) => {
                 let rules = catalog.map_config_scopes(|cfg, dir, real_dir| {
-                    let rule = skipped_config_rule(root, dir_mask, cfg);
+                    let rule = skipped_config_rule_with_emitted(root, dir_mask, has_emitted_outputs, cfg);
                     if rule.is_active() {
                         active_dir_set.insert(dir.to_path_buf());
                         if real_dir != dir { active_dir_set.insert(real_dir.to_path_buf()); }
@@ -43,12 +52,12 @@ impl<'a> SkippedPreFilter<'a> {
                 (SkippedConfigRule::default(), if active { rules } else { Vec::new() }, active)
             }
             None => {
-                let rule = skipped_config_rule(root, dir_mask, tsconfig);
+                let rule = skipped_config_rule_with_emitted(root, dir_mask, has_emitted_outputs, tsconfig);
                 let active = rule.is_active();
                 (rule, Vec::new(), active)
             }
         };
-        Self { root, dir_mask, catalog, session, fallback_rule, config_rules, active_dir_set, has_unrestricted_active, any_config_active }
+        Self { root, dir_mask, has_emitted_outputs, catalog, session, fallback_rule, config_rules, active_dir_set, has_unrestricted_active, any_config_active }
     }
 
     fn rule_for_scope(&self, scope: Option<usize>) -> Option<&SkippedConfigRule> {
@@ -82,21 +91,13 @@ impl<'a> SkippedPreFilter<'a> {
         in_skipped_dir: bool,
         workspace: Option<&crate::codebase::workspace_resolution::IndexedWorkspaceMap>,
     ) -> Option<bool> {
-        if self.dir_mask == 0 {
-            return Some(false);
-        }
-        if specifier.starts_with('#') {
-            return Some(true);
-        }
+        if self.dir_mask == 0 && !self.has_emitted_outputs { return Some(false); }
+        if specifier.starts_with('#') { return Some(true); }
         if specifier.starts_with('.') || Path::new(specifier).is_absolute() {
-            return Some(in_skipped_dir || specifier_has_admittable_dir(specifier, self.dir_mask));
+            return Some(self.has_emitted_outputs || in_skipped_dir || specifier_has_admittable_dir(specifier, self.dir_mask));
         }
-        if specifier_has_admittable_dir(specifier, self.dir_mask) {
-            return Some(true);
-        }
-        if workspace.is_some_and(|w| {
-            w.has_resolvable_packages() && w.recognizes_specifier_from(specifier, importing_file)
-        }) {
+        if specifier_has_admittable_dir(specifier, self.dir_mask) { return Some(true); }
+        if workspace.is_some_and(|w| { w.has_resolvable_packages() && w.recognizes_specifier_from(specifier, importing_file) }) {
             return Some(true);
         }
         (!self.any_config_active).then_some(false)
@@ -156,8 +157,8 @@ impl<'a> SkippedResolver<'a> {
         ordinary_visible: &'a dyn crate::codebase::ts_resolver::VisiblePathLookup,
         session: &'a crate::codebase::analysis_session::AnalysisSession,
     ) -> Self {
-        let prefilter = SkippedPreFilter::new(
-            graph_files.skipped_root(), graph_files.candidate_dir_mask(), tsconfig, catalog, session,
+        let prefilter = SkippedPreFilter::new_with_emitted(
+            graph_files.skipped_root(), graph_files.candidate_dir_mask(), graph_files.has_emitted_outputs(), tsconfig, catalog, session,
         );
         Self { tsconfig, catalog, graph_files, ordinary_visible, session, prefilter, resolver: std::sync::OnceLock::new() }
     }

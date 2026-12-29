@@ -37,6 +37,7 @@ pub(crate) fn impact_reason_label(edge: EdgeKind) -> &'static str {
         EdgeKind::TrpcCall | EdgeKind::TrpcProcedure => "trpc",
         // These labels already have their canonical graph spelling.
         EdgeKind::Layout
+        | EdgeKind::EmittedOutput
         | EdgeKind::TestOf
         | EdgeKind::VitestSetup(_)
         | EdgeKind::PlaywrightProjectDependency

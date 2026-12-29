@@ -63,11 +63,18 @@ fn wildcard_is_segment_bounded(text: &str) -> bool {
 /// Summarize one `TsConfig`'s `baseUrl` and `paths` entries that may map a
 /// bare specifier into a directory present in `dir_mask`. Partial-segment
 /// wildcards (such as `@p*` or `src/d*`) conservatively stay included.
-pub(crate) fn skipped_config_rule(
+pub(crate) fn skipped_config_rule_with_emitted(
     root: &Path,
     dir_mask: u8,
+    has_emitted_outputs: bool,
     tsconfig: &TsConfig,
 ) -> SkippedConfigRule {
+    if has_emitted_outputs {
+        return SkippedConfigRule {
+            base_url_in_skipped: tsconfig.base_url.is_some(),
+            skipped_path_patterns: tsconfig.paths.iter().map(|(pattern, _)| pattern.clone()).collect(),
+        };
+    }
     if dir_mask == 0 {
         return SkippedConfigRule::default();
     }

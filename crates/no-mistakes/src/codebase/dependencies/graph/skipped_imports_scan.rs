@@ -9,9 +9,10 @@ impl GraphFiles {
         if self.is_skipped_tiered_or_probed() || !self.has_skipped_candidates() {
             return Vec::new();
         }
-        let prefilter = SkippedPreFilter::new(
+        let prefilter = SkippedPreFilter::new_with_emitted(
             self.skipped_root(),
             self.candidate_dir_mask() | withheld_mask,
+            self.has_emitted_outputs(),
             probe.tsconfig,
             probe.tsconfig_catalog,
             probe.session,

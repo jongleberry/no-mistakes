@@ -132,7 +132,7 @@ impl GraphFiles {
                     });
                     let all = resolver.classify_import(specifier, importer, probe.workspace, lookup, kind);
                     if all.visible_load_path(kind, lookup)
-                        .is_some_and(|path| withheld.contains(path))
+                        .is_some_and(|path| withheld.contains(path) && !self.is_virtual_emitted_output(path))
                     {
                         seen_specifiers.insert(specifier.to_owned());
                         count += 1;

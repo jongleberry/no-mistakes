@@ -107,9 +107,10 @@ impl GraphFiles {
             self.mark_skipped_probed();
             return Ok(None);
         }
-        let prefilter = SkippedPreFilter::new(
+        let prefilter = SkippedPreFilter::new_with_emitted(
             self.skipped_root(),
             self.candidate_dir_mask(),
+            self.has_emitted_outputs(),
             probe.tsconfig,
             probe.tsconfig_catalog,
             probe.session,
@@ -150,7 +151,11 @@ impl GraphFiles {
                 .collect();
             let unparsed: Vec<PathBuf> = frontier
                 .iter()
-                .filter(|path| super::is_indexable(path) && facts.get_ts_facts(path).is_none())
+                .filter(|path| {
+                    super::is_indexable(path)
+                        && !self.is_virtual_emitted_output(path)
+                        && facts.get_ts_facts(path).is_none()
+                })
                 .cloned()
                 .collect();
             if !unparsed.is_empty() {
@@ -169,7 +174,9 @@ impl GraphFiles {
         let admitted: Vec<PathBuf> = admitted.into_iter().collect();
         let source = self.skipped.source.clone();
         let tiers = std::sync::Arc::clone(self.get_or_init_tiers(probe.session));
-        *self = tiers.ordinary.with_files(&admitted);
+        *self = tiers
+            .ordinary
+            .with_admitted_files(&admitted, |path| self.is_virtual_emitted_output(path));
         self.mark_tiered(source, tiers);
         Ok(Some(parsed))
     }

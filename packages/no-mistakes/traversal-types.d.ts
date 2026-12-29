@@ -14,6 +14,7 @@ export type Relationship =
   | "import-require"
   | "route-import"
   | "workspace"
+  | "emitted-output"
   | "package"
   | "test"
   | "route"

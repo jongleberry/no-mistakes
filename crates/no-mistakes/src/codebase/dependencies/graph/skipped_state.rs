@@ -23,6 +23,7 @@ struct SkippedFiles {
     /// True when at least one non-excluded `fixtures` file lies outside
     /// `build`, `coverage`, `dist`, and `target`.
     fixtures_outside_build_output: bool,
+    emitted_outputs: std::sync::Arc<Vec<PathBuf>>,
     tiers: std::sync::OnceLock<std::sync::Arc<SkippedTiers>>,
     /// Importers retained by the combined fixture and build-output filter.
     build_importers: Option<Vec<PathBuf>>,
@@ -108,19 +109,16 @@ impl GraphFiles {
         session: &crate::codebase::analysis_session::AnalysisSession,
     ) -> Vec<PathBuf> {
         session.record_work("graph.skipped_candidate_scans", 1);
-        match &self.skipped.source {
+        let mut candidates = match &self.skipped.source {
             SkippedCandidateSource::Empty => Vec::new(),
-            SkippedCandidateSource::Deferred {
-                visible_paths,
-                skip_directories,
-                follow_build_output,
-            } => crate::codebase::ts_source::discover_skipped_import_candidates(
-                &self.skipped.root,
-                skip_directories,
-                *follow_build_output,
-                visible_paths,
-            ),
-        }
+            SkippedCandidateSource::Deferred { visible_paths, skip_directories, follow_build_output } => {
+                crate::codebase::ts_source::discover_skipped_import_candidates(
+                    &self.skipped.root, skip_directories, *follow_build_output, visible_paths,
+                )
+            }
+        };
+        candidates.extend(self.skipped.emitted_outputs.iter().cloned());
+        candidates
     }
 
     /// The universe changed, so what was resolved over it no longer holds.
@@ -177,20 +175,16 @@ impl GraphFiles {
         let candidate_dir_mask = self.skipped.candidate_dir_mask;
         let withheld_build_output_mask = self.skipped.withheld_build_output_mask;
         let fixtures_outside_build_output = self.skipped.fixtures_outside_build_output;
+        let emitted_outputs = std::sync::Arc::clone(&self.skipped.emitted_outputs);
         self.skipped = SkippedFiles {
-            root: self.skipped.root.clone(),
-            source,
-            candidate_dir_mask,
-            withheld_build_output_mask,
-            fixtures_outside_build_output,
-            tiers: std::sync::OnceLock::from(tiers),
-            omitted_build_output_count: std::sync::OnceLock::new(),
-            build_importers: None,
-            tiered: true,
-            probed: false,
+            root: self.skipped.root.clone(), source, candidate_dir_mask, withheld_build_output_mask,
+            fixtures_outside_build_output, emitted_outputs, tiers: std::sync::OnceLock::from(tiers),
+            omitted_build_output_count: std::sync::OnceLock::new(), build_importers: None,
+            tiered: true, probed: false,
         };
     }
 }
 
+include!("skipped_emitted.rs");
 include!("skipped_state_config.rs");
 include!("skipped_state_universe.rs");

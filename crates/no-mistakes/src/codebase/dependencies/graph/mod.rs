@@ -110,6 +110,7 @@ include!("edge_import_reachability.rs");
 mod edge_import_operations;
 use edge_import_operations::for_each_import_operation;
 include!("edge_imports.rs");
+include!("edge_emitted_outputs.rs");
 include!("edge_calls.rs");
 include!("root_mocks.rs");
 include!("root_mocks_finish.rs");

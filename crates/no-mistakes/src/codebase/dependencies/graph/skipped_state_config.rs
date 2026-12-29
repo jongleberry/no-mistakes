@@ -34,7 +34,8 @@ impl GraphFiles {
             visible_paths,
         );
         if masks.admittable == 0 && masks.withheld_build_output == 0 {
-            self.skipped = SkippedFiles::default();
+            let emitted_outputs = std::sync::Arc::clone(&self.skipped.emitted_outputs);
+            self.skipped = SkippedFiles { emitted_outputs, ..SkippedFiles::default() };
         } else {
             *current = skip_directories.into();
             *current_follow = follow_build_output;
@@ -50,11 +51,13 @@ impl GraphFiles {
     }
 
     pub(crate) fn has_skipped_candidates(&self) -> bool {
-        self.skipped.candidate_dir_mask != 0
+        self.skipped.candidate_dir_mask != 0 || !self.skipped.emitted_outputs.is_empty()
     }
 
     pub(crate) fn has_any_skipped_or_withheld_candidates(&self) -> bool {
-        self.skipped.candidate_dir_mask != 0 || self.skipped.withheld_build_output_mask != 0
+        self.skipped.candidate_dir_mask != 0
+            || self.skipped.withheld_build_output_mask != 0
+            || !self.skipped.emitted_outputs.is_empty()
     }
 
     pub(crate) fn unscanned_build_output(&self) -> bool {

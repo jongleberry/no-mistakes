@@ -16,6 +16,10 @@ pub struct EffectiveConfig {
     pub allow_js: Option<bool>,
     default_allow_js: bool,
     pub out_dir: Option<PathBuf>,
+    pub root_dir: Option<PathBuf>,
+    no_emit: Option<bool>,
+    emit_declaration_only: Option<bool>,
+    jsx_preserve: Option<bool>,
     custom_conditions: Option<Vec<String>>,
     custom_conditions_shadowed: bool,
     pub module_resolution: Option<Option<String>>,
@@ -54,6 +58,10 @@ impl EffectiveConfig {
             allow_js: None,
             default_allow_js,
             out_dir: None,
+            root_dir: None,
+            no_emit: None,
+            emit_declaration_only: None,
+            jsx_preserve: None,
             custom_conditions: None,
             custom_conditions_shadowed: false,
             module_resolution: None,
@@ -99,6 +107,10 @@ impl EffectiveConfig {
         if base.excludes.is_some() { self.excludes = base.excludes; }
         if base.allow_js.is_some() { self.allow_js = base.allow_js; }
         if base.out_dir.is_some() { self.out_dir = base.out_dir; }
+        if base.root_dir.is_some() { self.root_dir = base.root_dir; }
+        if base.no_emit.is_some() { self.no_emit = base.no_emit; }
+        if base.emit_declaration_only.is_some() { self.emit_declaration_only = base.emit_declaration_only; }
+        if base.jsx_preserve.is_some() { self.jsx_preserve = base.jsx_preserve; }
         if base.custom_conditions.is_some() {
             self.custom_conditions = base.custom_conditions;
             self.custom_conditions_shadowed = base.custom_conditions_shadowed;
@@ -173,6 +185,7 @@ impl EffectiveConfig {
             }),
             excludes: excludes.into_iter().filter_map(|rule| GlobRule::new(&rule.base, &rule.value)).collect(),
             out_dir: self.out_dir.clone(),
+            root_dir: self.root_dir.clone(),
             allow_js: self.allow_js.unwrap_or(self.default_allow_js),
         }
     }

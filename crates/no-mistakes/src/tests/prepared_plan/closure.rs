@@ -1,10 +1,5 @@
 use super::closure_edges::{initial_frontier, ClosureFiles, ClosureScope};
-use super::closure_playwright::collect_playwright_closure;
-use super::closure_repo::{
-    build_dep_graph, build_final_graph_files, build_repository_graph, config_independent_files,
-    ScopedFacts,
-};
-use super::closure_server::collect_server_route_closures;
+use super::closure_repo::{build_dep_graph, config_independent_files, ScopedFacts};
 use super::{JsonAssetSelection, PreparedTestPlanRequest};
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::dependencies::graph::{
@@ -53,7 +48,12 @@ pub(super) fn build_prepared_graph(
     fact_context.json_key_uses = request.json_assets.uses.clone();
     let discovery_lookup = super::skipped::discovery_lookup(request);
     if !request.seed_inventory.needs_import_closure && !discovery_lookup.has_skipped_candidates() {
-        return build_repository_graph(request, fact_plan, fact_context, discovery_lookup);
+        return super::closure_repo::build_repository_graph(
+            request,
+            fact_plan,
+            fact_context,
+            discovery_lookup,
+        );
     }
     build_scoped_graph(request, fact_plan, fact_context, discovery_lookup)
 }
@@ -77,26 +77,9 @@ fn build_scoped_graph(
         Some(&import_cache),
         session.as_ref(),
     );
-    let discovery_playwright = if request.graph_plan.playwright_routes
-        || request.graph_plan.playwright_integration_routes
-        || request.graph_plan.playwright_selectors
-    {
-        let discovery_visible = request
-            .visible_paths
-            .with_request_paths(&request.root, &request.discovery_files);
-        request
-            .prepared_graph_config
-            .scoped_playwright_fact_plan(
-                &request.root,
-                &request.tsconfig,
-                &discovery_visible,
-                Some(&request.tsconfig_catalog),
-            )
-            .map_err(|error| format!("{error:#}"))?
-    } else {
-        None
-    };
+    let discovery_playwright = super::closure_edges::discovery_playwright_plan(request)?;
     let explicit_set = PathSet::from_iter(request.seed_inventory.explicit_inputs.iter().cloned());
+    let emitted_sources = super::closure_edges::emitted_source_map(request, &discovery_lookup);
     let scope = ClosureScope {
         session: &session,
         // Admit mapped candidates to the shared fact pass. Only the owning
@@ -107,6 +90,7 @@ fn build_scoped_graph(
         lookup: &discovery_lookup,
         explicit_set: &explicit_set,
         excluded_configs: &request.excluded_configs,
+        emitted_sources: &emitted_sources,
     };
     let mut files = ClosureFiles {
         included: request.seed_inventory.seed_files.iter().cloned().collect(),
@@ -121,15 +105,16 @@ fn build_scoped_graph(
         facts,
     } = crate::perf_trace::trace("tests_plan.facts", || -> Result<ScopedFacts, String> {
         if let Some(discovery_playwright) = discovery_playwright {
-            let (graph_files, final_visible, facts) = collect_playwright_closure(
-                request,
-                fact_plan,
-                fact_context,
-                discovery_playwright,
-                &scope,
-                &mut files,
-                frontier,
-            )?;
+            let (graph_files, final_visible, facts) =
+                super::closure_playwright::collect_playwright_closure(
+                    request,
+                    fact_plan,
+                    fact_context,
+                    discovery_playwright,
+                    &scope,
+                    &mut files,
+                    frontier,
+                )?;
             Ok(ScopedFacts {
                 graph_files,
                 visible_paths: Some(final_visible),
@@ -145,14 +130,19 @@ fn build_scoped_graph(
                 frontier,
             );
             Ok(ScopedFacts {
-                graph_files: build_final_graph_files(request, std::mem::take(&mut files.paths)),
+                graph_files: super::closure_edges::build_final_graph_files_excluding(
+                    request,
+                    std::mem::take(&mut files.paths),
+                    scope.lookup.emitted_outputs(),
+                ),
                 visible_paths: None,
                 facts,
             })
         }
     })?;
     final_graph_files.project_skipped_imports(&discovery_lookup, &session);
-    let server_route_closures = collect_server_route_closures(request, facts.as_ref(), &scope);
+    let server_route_closures =
+        super::closure_server::collect_server_route_closures(request, facts.as_ref(), &scope);
     let final_visible = final_visible.unwrap_or_else(|| {
         request
             .visible_paths

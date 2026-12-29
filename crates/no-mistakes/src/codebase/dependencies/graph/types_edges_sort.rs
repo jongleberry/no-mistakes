@@ -28,6 +28,7 @@ pub(super) const fn key(kind: EdgeKind) -> (u8, u8) {
         | EdgeKind::MarkdownLink
         | EdgeKind::WorkspaceImport
         | EdgeKind::WorkspaceTypeImport
+        | EdgeKind::EmittedOutput
         | EdgeKind::PackageDependency
         | EdgeKind::CiInvocation => core(kind),
         EdgeKind::HttpCall
@@ -99,6 +100,7 @@ const fn core(kind: EdgeKind) -> (u8, u8) {
         EdgeKind::Layout => (10, 0),
         EdgeKind::MarkdownLink => (11, 0),
         EdgeKind::WorkspaceImport => (12, 0),
+        EdgeKind::EmittedOutput => (12, 1),
         EdgeKind::PackageDependency => (13, 0),
         EdgeKind::CiInvocation => (14, 0),
         EdgeKind::RequireResolve => (37, 0),

@@ -19,7 +19,6 @@ export type PostgresPartitionKeys = "off" | "require";
 
 /** Rule configuration shared by check() and the check report in analyzeProject(). */
 export interface PostgresRequiredPredicatesOptions {
-  effort?: Effort;
   requireMatches?: PostgresRequiredMatch[];
   relations?: PostgresPredicateRelation[];
   partitionKeys?: PostgresPartitionKeys;
@@ -36,6 +35,7 @@ export interface PostgresRequiredPredicatesOptions {
   executorFactoryNames?: string[];
   executorTypeNames?: string[];
   trustedSqlTags?: { module: string; name: string }[];
+  effort?: Effort;
   unanalyzable?: Unanalyzable;
   unanalyzableSql?: PostgresRequiredPredicatesUnanalyzableSql;
 }

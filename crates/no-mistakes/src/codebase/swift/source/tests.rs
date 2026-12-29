@@ -108,3 +108,13 @@ fn export_facts_come_from_the_tree_the_frontend_already_parsed() {
     );
     assert!(uses.exports.unanalyzable.is_empty());
 }
+
+#[test]
+fn swift_aliases_and_qualified_references_keep_their_owners() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/lang-frontends/name-resolution/Labels.swift");
+    let facts = parse_swift_file_with_sources(&path, None, None, false)
+        .unwrap()
+        .exports;
+    insta::assert_debug_snapshot!((facts.typealiases, facts.qualified_refs, facts.bare_refs));
+}

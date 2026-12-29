@@ -1,5 +1,5 @@
 use super::facts::LangFactMap;
-use super::python_symbol_types::{PythonBinding, PythonClass, PythonSymbols};
+use super::python_symbol_types::{PythonBinding, PythonClass, PythonSymbols, PythonTypeRef};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -19,7 +19,7 @@ pub(crate) struct PythonMethodUse {
 struct PythonReceiverCall {
     file: PathBuf,
     line: u32,
-    owner: Option<String>,
+    owner: Option<PythonTypeRef>,
     self_receiver: bool,
 }
 

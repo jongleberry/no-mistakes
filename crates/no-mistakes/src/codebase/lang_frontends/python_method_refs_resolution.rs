@@ -15,7 +15,7 @@ pub(crate) fn python_method_matches(
     };
     let mut c3_cache = BTreeMap::new();
     for call in calls {
-        let resolution = match call.owner.as_deref() {
+        let resolution = match call.owner.as_ref() {
             Some(owner) => match resolve_type(facts, &call.file, owner) {
                 Some(class) => {
                     let resolution = resolve_method(facts, &class, &target.method, &mut c3_cache);
@@ -48,16 +48,20 @@ pub(crate) fn python_method_matches(
     matches
 }
 
-fn resolve_type(facts: &LangFactMap, source: &Path, raw: &str) -> Option<PythonClassId> {
-    let direct = PythonClassId {
-        file: source.to_path_buf(),
-        name: raw.to_owned(),
-    };
-    if facts.python_methods.classes.contains_key(&direct) {
-        return Some(direct);
+fn resolve_type(
+    facts: &LangFactMap,
+    source: &Path,
+    type_ref: &PythonTypeRef,
+) -> Option<PythonClassId> {
+    match type_ref {
+        PythonTypeRef::Local(raw) => {
+            let id = PythonClassId {
+                file: source.to_path_buf(),
+                name: raw.clone(),
+            };
+            facts.python_methods.classes.contains_key(&id).then_some(id)
+        }
+        PythonTypeRef::Module(raw) => resolve_module_type(facts, raw, &mut BTreeSet::new()),
+        PythonTypeRef::Object => Some(object_id()),
     }
-    if raw.contains('.') {
-        return resolve_module_type(facts, raw, &mut BTreeSet::new());
-    }
-    (raw == "object").then(object_id)
 }

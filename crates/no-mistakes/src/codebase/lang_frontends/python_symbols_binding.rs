@@ -1,5 +1,5 @@
 impl Reader<'_> {
-    fn bind(&mut self, name: &str, owner: Option<String>, _offset: u32) {
+    fn bind(&mut self, name: &str, owner: Option<PythonTypeRef>, _offset: u32) {
         let scope = self.scopes.last_mut().expect("module scope");
         scope
             .writes
@@ -11,7 +11,7 @@ impl Reader<'_> {
             });
     }
 
-    fn bind_root(&mut self, name: &str, owner: Option<String>, _offset: u32) {
+    fn bind_root(&mut self, name: &str, owner: Option<PythonTypeRef>, _offset: u32) {
         self.scopes[0]
             .writes
             .entry(name.to_owned())
@@ -80,7 +80,7 @@ impl Reader<'_> {
         false
     }
 
-    fn lookup(&self, name: &str, _offset: u32) -> Option<String> {
+    fn lookup(&self, name: &str, _offset: u32) -> Option<PythonTypeRef> {
         let writes = self.writes(name)?;
         let mut owners = BTreeSet::new();
         if writes.iter().all(|write| {
@@ -97,7 +97,7 @@ impl Reader<'_> {
         None
     }
 
-    fn bind_target(&mut self, target: &Expr, owner: Option<String>, offset: u32) {
+    fn bind_target(&mut self, target: &Expr, owner: Option<PythonTypeRef>, offset: u32) {
         match target {
             Expr::Name(name) => self.bind(name.id.as_str(), owner, offset),
             Expr::Tuple(tuple) => {

@@ -3,11 +3,13 @@ use ruff_python_ast::{Expr, Stmt, StmtClassDef, StmtFunctionDef};
 use ruff_text_size::Ranged;
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::python_symbol_types::{PythonBinding, PythonClass, PythonMemberCall, PythonSymbols};
+use super::python_symbol_types::{
+    PythonBinding, PythonClass, PythonMemberCall, PythonSymbols, PythonTypeRef,
+};
 
 #[derive(Clone)]
 struct Write {
-    owner: Option<String>,
+    owner: Option<PythonTypeRef>,
     constructor: PythonBinding,
 }
 
@@ -40,7 +42,7 @@ impl Reader<'_> {
         (self.newlines.partition_point(|end| *end < offset as usize) + 1) as u32
     }
 
-    fn receiver_type(&self, expr: &Expr, offset: u32) -> Option<String> {
+    fn receiver_type(&self, expr: &Expr, offset: u32) -> Option<PythonTypeRef> {
         match expr {
             Expr::Name(name) => self.lookup(name.id.as_str(), offset),
             Expr::Call(call) => self.constructor_type(call),

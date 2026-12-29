@@ -192,6 +192,7 @@ fn python_receiver_edge_cases_are_proven_or_uncertain() {
         rows(&matches.certain, &root),
         vec![
             ("comprehension_outer.py".into(), 6),
+            ("module_collision.py".into(), 10),
             ("reexport_alias.py".into(), 6),
             ("scoped_annassign.py".into(), 10),
             ("scoped_annotation.py".into(), 10),
@@ -209,6 +210,7 @@ fn python_receiver_edge_cases_are_proven_or_uncertain() {
             ("class_overwrite.py".into(), 65),
             ("class_overwrite.py".into(), 77),
             ("conflicting_aliases.py".into(), 6),
+            ("object_annotation.py".into(), 2),
             ("reexport_alias.py".into(), 10),
             ("reexport_shadow.py".into(), 5),
             ("self_rebind.py".into(), 7),

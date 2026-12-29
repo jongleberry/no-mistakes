@@ -14,10 +14,17 @@ pub(crate) enum PythonBinding {
     Class(String),
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum PythonTypeRef {
+    Local(String),
+    Module(String),
+    Object,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct PythonClass {
     pub name: String,
-    pub bases: Vec<String>,
+    pub bases: Vec<PythonTypeRef>,
     pub unknown_bases: bool,
     pub methods: BTreeSet<String>,
     pub unknown_methods: BTreeSet<String>,
@@ -27,6 +34,6 @@ pub(crate) struct PythonClass {
 pub(crate) struct PythonMemberCall {
     pub member: String,
     pub line: u32,
-    pub owner: Option<String>,
+    pub owner: Option<PythonTypeRef>,
     pub self_receiver: bool,
 }

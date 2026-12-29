@@ -24,7 +24,7 @@ impl Reader<'_> {
         };
         if let Some(arguments) = &class.arguments {
             for base in &arguments.args {
-                if let Some(base) = base_type(base).and_then(|base| self.type_string_in_scope(&base)) {
+                if let Some(base) = base_type(base).and_then(|base| self.type_string_in_scope(&base, true)) {
                     info.bases.push(base);
                 } else {
                     info.unknown_bases = true;
@@ -109,7 +109,7 @@ impl Reader<'_> {
                 && parameter.name().as_str() == "self"
                 && parameter.annotation().is_none()
             {
-                owner = implicit_class.clone();
+                owner = implicit_class.clone().map(PythonTypeRef::Local);
             }
             self.bind(
                 parameter.name().as_str(),

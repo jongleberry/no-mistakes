@@ -27,6 +27,8 @@ pub(super) fn warn_unaccounted_environment(framework: TestFramework, plan: &mut 
     let source_suffix = match framework {
         TestFramework::Go => Some(".go"),
         TestFramework::Python => Some(".py"),
+        TestFramework::Java => Some(".java"),
+        TestFramework::Php => Some(".php"),
         _ => None,
     };
     if let Some(suffix) = source_suffix {

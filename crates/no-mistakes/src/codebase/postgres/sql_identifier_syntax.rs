@@ -60,16 +60,6 @@ pub struct FileFacts {
     /// One SQL parse per recovered alternative, shared by low policy projections.
     pub recovered_statements: std::sync::OnceLock<literal_projection::RecoveredStatements>,
 }
-impl FileFacts {
-    #[cfg(feature = "test-support")]
-    pub fn has_recovery_calls(&self) -> bool {
-        !self.recovery.calls.is_empty()
-    }
-    #[cfg(feature = "test-support")]
-    pub fn has_recovery_functions(&self) -> bool {
-        !self.recovery.functions.is_empty()
-    }
-}
 struct Call {
     span: Span,
     callee: Option<(Span, Vec<String>)>,

@@ -1,11 +1,15 @@
 //! Reduced extension syntax is only a possible reference. Keep it out of the
 //! confirmed call graph and of other symbol queries.
 mod shape;
-use super::resolve_helpers::{lookup_local, namespace_visible};
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;
+use super::access::accessible_from;
+use super::resolve_helpers::{lookup_local, lookup_member_local, namespace_visible};
 use super::types::{CSharpCallKind, CSharpCallableDecl, CSharpInvocation, CSharpLocalKind};
 use crate::codebase::dependencies::graph::dotnet_file_scope;
 use crate::codebase::dotnet::{DotnetFactMap, DotnetFileFacts};
 use crate::codebase::lang_frontends::native_syntax_gaps::ScopedBindingIndex;
+use crate::fx::{fx_map, FxHashMap};
 pub(super) use shape::MethodShape;
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
@@ -56,10 +60,11 @@ pub(crate) fn extension_callers(
             }
             let receiver = known_receiver(invs, call, &locals);
             if receiver.is_some_and(|ty| {
-                index.instances.iter().any(|(owner, d)| {
+                index.candidates(ty).any(|(owner, d)| {
                     owner.project.as_ref().is_some_and(|p| allowed.contains(p))
                         && d.shape.fits(count)
-                        && matches_owner(d, ty, visible(d, call))
+                        && (d.owner_type.as_deref() != Some(ty) || visible(d, call))
+                        && accessible_from(owner.project == file.project, d, call) == Some(true)
                 })
             }) {
                 continue;
@@ -71,15 +76,17 @@ pub(crate) fn extension_callers(
     paths
 }
 
+type Instance<'a> = (&'a DotnetFileFacts, &'a CSharpCallableDecl);
+
 struct Index<'a> {
     globals: HashMap<&'a PathBuf, BTreeSet<&'a str>>,
-    instances: Vec<(&'a DotnetFileFacts, &'a CSharpCallableDecl)>,
+    instances: FxHashMap<&'a str, Vec<Instance<'a>>>,
 }
 
 impl<'a> Index<'a> {
     fn new(facts: &'a DotnetFactMap, name: &str) -> Self {
         let mut globals = HashMap::<_, BTreeSet<&str>>::new();
-        let mut instances = Vec::new();
+        let mut instances: FxHashMap<_, Vec<_>> = fx_map();
         for file in facts.files.values() {
             if let Some(project) = &file.project {
                 globals.entry(project).or_default().extend(
@@ -91,12 +98,26 @@ impl<'a> Index<'a> {
                 );
             }
             for decl in &file.invocations.decls {
-                if decl.name == name && decl.shape.instance && !decl.conditional {
-                    instances.push((file, decl));
+                if decl.name != name || !decl.shape.instance || decl.conditional {
+                    continue;
+                }
+                let Some(owner) = decl.owner_type.as_deref() else {
+                    continue;
+                };
+                instances.entry(owner).or_default().push((file, decl));
+                // Store both spellings once. A qualified receiver needs no namespace import.
+                if let Some((qualified, _)) = decl.base_scope.rsplit_once('.') {
+                    if qualified != owner {
+                        instances.entry(qualified).or_default().push((file, decl));
+                    }
                 }
             }
         }
         Self { globals, instances }
+    }
+
+    fn candidates(&self, ty: &str) -> impl Iterator<Item = Instance<'a>> + '_ {
+        self.instances.get(ty).into_iter().flatten().copied()
     }
 
     fn visible(
@@ -106,8 +127,7 @@ impl<'a> Index<'a> {
         ns: Option<&str>,
         call: &CSharpInvocation,
     ) -> bool {
-        ns.is_none()
-            || ns == call.namespace.as_deref()
+        namespace_visible(ns, false, call.namespace.as_deref())
             || ns.is_some_and(|ns| {
                 file.project.as_ref().is_some_and(|p| {
                     self.globals.get(p).is_some_and(|set| set.contains(ns))
@@ -141,29 +161,22 @@ fn known_receiver<'a>(
     else {
         return None;
     };
-    if *is_this {
+    if *is_this && receiver_chain.is_empty() {
         call.owner_type.as_deref()
     } else if let [ident] = receiver_chain.as_slice() {
         let index = locals.get_or_init(|| {
             ScopedBindingIndex::build(&invs.locals, |b| Some((b.block_id, b.name.as_str())))
         });
-        lookup_local(invs, index, call.block_id, ident, call.start_byte).and_then(|b| {
-            match &b.kind {
-                CSharpLocalKind::Value { type_name } => type_name.as_deref(),
-                _ => None,
-            }
+        let binding = if *is_this {
+            lookup_member_local(invs, index, call.block_id, ident)
+        } else {
+            lookup_local(invs, index, call.block_id, ident, call.start_byte)
+        };
+        binding.and_then(|b| match &b.kind {
+            CSharpLocalKind::Value { type_name } => type_name.as_deref(),
+            _ => None,
         })
     } else {
         receiver_created_type.as_deref()
     }
-}
-
-fn matches_owner(decl: &CSharpCallableDecl, ty: &str, visible: bool) -> bool {
-    let Some(owner) = decl.owner_type.as_deref() else {
-        return false;
-    };
-    (visible && owner == ty)
-        || decl.namespace.as_ref().is_some_and(|ns| {
-            ty.strip_prefix(ns).and_then(|rest| rest.strip_prefix('.')) == Some(owner)
-        })
 }

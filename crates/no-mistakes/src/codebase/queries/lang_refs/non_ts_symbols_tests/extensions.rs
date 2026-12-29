@@ -39,3 +39,35 @@ fn csharp_extension_callers_accept_params_and_label_text() {
         .unwrap()
         .contains("`Tests/Variadic.cs` (possible)"));
 }
+
+#[test]
+fn csharp_extension_callers_preserve_visible_calls_and_suggest_tests() {
+    let root = no_mistakes_invocation::RepoPath::resolve_os_path(
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/symbols/extension-visibility",
+    );
+    let report = impact_val(&root, "Lib/Measure.cs", "Read");
+    assert_eq!(
+        caller_files(&report["productionCallers"]),
+        ["Lib/External.cs", "Lib/Wrapper.cs"]
+    );
+    assert_eq!(
+        caller_files(&report["testCallers"]),
+        ["Tests/ReadingTests.cs"]
+    );
+    for group in ["productionCallers", "testCallers"] {
+        for caller in report[group].as_array().unwrap() {
+            assert_eq!(caller["possible"], true);
+        }
+    }
+    let suggestions = &report["suggestedTests"];
+    assert_eq!(
+        caller_files(suggestions),
+        ["Tests/ReadingTests.cs", "Tests/WrapperTests.cs"]
+    );
+    assert_eq!(suggestions[0]["depth"], 1);
+    assert_eq!(suggestions[1]["depth"], 2);
+    for test in suggestions.as_array().unwrap() {
+        assert!(test.get("possible").is_none());
+    }
+}

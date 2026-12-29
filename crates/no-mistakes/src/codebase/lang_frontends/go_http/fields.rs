@@ -4,6 +4,16 @@ use tree_sitter::Node;
 
 type Fields<'a> = HashMap<&'a str, Vec<(&'a str, RouterState)>>;
 
+pub(super) fn declared_router(ty: &str) -> RouterState {
+    match ty.trim_start_matches('*') {
+        "echo.Group" | "gin.RouterGroup" | "gin.IRouter" | "gin.IRoutes" | "fiber.Router" => {
+            RouterState::PartialGroup(String::new())
+        }
+        _ if is_router_type(ty) => RouterState::Prefix(String::new()),
+        _ => RouterState::NotRouter,
+    }
+}
+
 pub(super) fn collect<'a>(root: Node<'_>, source: &'a str) -> Fields<'a> {
     let mut fields = Fields::new();
     for decl in root
@@ -29,11 +39,7 @@ pub(super) fn collect<'a>(root: Node<'_>, source: &'a str) -> Fields<'a> {
                     continue;
                 };
                 for member in field.children_by_field_name("name", &mut field.walk()) {
-                    let state = if is_router_type(&source[kind.byte_range()]) {
-                        RouterState::Prefix(String::new())
-                    } else {
-                        RouterState::NotRouter
-                    };
+                    let state = declared_router(&source[kind.byte_range()]);
                     members.push((&source[member.byte_range()], state));
                 }
             }

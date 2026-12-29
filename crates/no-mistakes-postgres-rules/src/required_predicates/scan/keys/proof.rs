@@ -54,6 +54,49 @@ pub(super) fn check(query: &Query, read: &Relation, pair: &RequiredMatch) -> Pro
             return Proof::Present;
         }
     }
+    proof.max(using_match(query, read, pair))
+}
+
+fn using_match(query: &Query, read: &Relation, pair: &RequiredMatch) -> Proof {
+    if pair.source_column != pair.column {
+        return Proof::Missing;
+    }
+    let mut proof = Proof::Missing;
+    for join in &query.joins {
+        if join.kind != Join::Inner || join.scope_id != read.scope_id {
+            continue;
+        }
+        if !join.using_columns.iter().any(|name| {
+            name.parts
+                .last()
+                .is_some_and(|part| relation_part_key(&part.identity) == pair.column)
+        }) {
+            continue;
+        }
+        let (side, peers) = if join.left.contains(&read.id) {
+            (&join.left, &join.right)
+        } else if join.right.contains(&read.id) {
+            (&join.right, &join.left)
+        } else {
+            continue;
+        };
+        for &id in peers {
+            let peer = &query.relations[id];
+            if !table_matches(peer, &pair.table) {
+                continue;
+            }
+            // USING names a column of each join input. A composite input can
+            // expose another table's column or a merged output of a prior join.
+            if side.len() == 1
+                && peers.len() == 1
+                && read.column_aliases.is_empty()
+                && peer.column_aliases.is_empty()
+            {
+                return Proof::Present;
+            }
+            proof = Proof::Unknown;
+        }
+    }
     proof
 }
 

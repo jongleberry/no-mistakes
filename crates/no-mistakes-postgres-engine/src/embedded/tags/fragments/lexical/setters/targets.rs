@@ -27,7 +27,7 @@ impl FragmentBindings {
     pub(super) fn caller_targets(&mut self) -> FxHashMap<Binding, Vec<(ArgumentPath, Key)>> {
         let mut callers: FxHashMap<Binding, Vec<(ArgumentPath, Key)>> = FxHashMap::default();
         for (arg, actual) in std::mem::take(&mut self.calls.arguments) {
-            let Some((_, callee)) = self.receiver((false, arg.callee.clone())) else {
+            let Some((_, callee)) = self.setter_receiver(&arg.callee) else {
                 continue;
             };
             let Some(params) = self.calls.parameters.get(&callee) else {

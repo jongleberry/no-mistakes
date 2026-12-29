@@ -64,6 +64,7 @@ pub(super) fn build_cargo_target_entry(
         }
     }
     TestExecutionTarget {
+        cwd: None,
         runner: "cargo".into(),
         config: Some(config),
         workspace: false,

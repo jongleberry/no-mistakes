@@ -13,6 +13,12 @@ export interface KeyChanges {
 }
 
 export type KeyedDiffFormat =
+  | "pnpm-lock"
+  | "package-lock"
+  | "cargo-lock"
+  | "yarn-lock"
+  | "bun-lock"
+  | "swiftpm"
   | "pnpm"
   | "npm"
   | "cargo"

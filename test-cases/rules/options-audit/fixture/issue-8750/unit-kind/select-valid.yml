@@ -1,0 +1,20 @@
+rules:
+  - rule: postgres-catalog-counts
+    scope: repository
+    options:
+      sqlInclude: ["**/*.sql"]
+      baselineFile: kind-baseline.json
+      schemaCatalogPath: kind.json
+      shapes:
+        - name: tables
+          select: { kind: tables }
+        - name: triggers
+          select: { kind: triggers }
+        - name: trigger-cross-table-write
+          select: { kind: trigger-cross-table-write }
+        - name: trigger-row-lock
+          select: { kind: trigger-row-lock }
+        - name: sql-unanalyzable
+          select: { kind: sql-unanalyzable }
+        - name: indexes
+          select: { kind: indexes }

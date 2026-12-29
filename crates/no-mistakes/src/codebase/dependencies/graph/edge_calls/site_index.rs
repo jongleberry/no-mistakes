@@ -60,7 +60,7 @@ impl DepGraph {
 }
 
 impl DepGraph {
-    pub(crate) fn failed_call_sources_at(
+    pub fn failed_call_sources_at(
         &self,
         file: &std::path::Path,
         offset: u32,

@@ -311,6 +311,32 @@ assignments and local aliases back to the source. For a destructured value,
 a spread copy or an entire options object, check the original object's writes.
 A scalar export used directly as a page number stays a bind value.
 
+If a gap points to `findMembers(row.ids)`, check which calls can write
+a SQL fragment into `row.ids`. Include methods such as `row.ids.push(lock)`
+and calls below the query in the same loop. They can affect the next pass.
+
+If the query needs the original IDs, keep them separate from the list
+that receives the fragment. Copy the array before the first write and
+outside the loop. Pass the copy to the writer, or call `filters.push(lock)`
+on the copy. Keep binding `row.ids` on every pass.
+
+```ts
+function appendLock(filters) { filters.push(lock) }
+
+export async function loop(again) {
+  const row = await query(selectRow())
+  const filters = [...row.ids]
+  while (again()) {
+    await query(findMembers(row.ids))
+    appendLock(filters)
+  }
+  return filters
+}
+```
+
+`const filters = row.ids` still shares the array. If the query itself
+needs the lock, put the clause in the SQL builder explicitly.
+
 For fixed helpers with imported arguments, `input?.id` follows the same
 checks as `input.id`. Computed reads such as `rows[0]` remain unresolved.
 Local constructors and arbitrary methods such as `input.make()` can return

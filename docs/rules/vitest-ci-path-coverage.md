@@ -12,6 +12,12 @@ Each configured Vitest project input must be covered by the mapped workflow
 filter, including ordered negations and re-inclusions. Target-scoped full-suite
 triggers are checked against their named runner projects.
 
+Grouped test includes can expose gaps for existing files and future nested
+tests. For example, `src/**/*.@(test|spec).ts` selects `src/a/b.test.ts`.
+A filter listing only that file still misses a new test in another folder.
+The rule probes a nested path using one group alternative and reports
+uncertain coverage if the project rejects that probe.
+
 A filter only helps when its workflow starts. The rule therefore also reads the
 `paths` and `paths-ignore` limits of the workflow's file events. When the filter
 is in a reusable workflow, the workflows that call it decide when it runs, so

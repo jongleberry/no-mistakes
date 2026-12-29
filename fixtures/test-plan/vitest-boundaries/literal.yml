@@ -1,0 +1,18 @@
+version: 2
+tests:
+  vitest:
+    configs: packages/(web)/vitest.config.ts
+rules:
+  - rule: vitest-project-mapping
+    scope: repository
+    options:
+      testExtensions: [.case.ts]
+  - rule: vitest-ci-path-coverage
+    scope: repository
+    options:
+      projectFilters:
+        web: [backend]
+      workflows:
+        - path: .github/workflows/ci.yml
+          job: detect-changes
+          stepId: filter

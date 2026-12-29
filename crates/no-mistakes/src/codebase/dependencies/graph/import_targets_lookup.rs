@@ -36,13 +36,13 @@ impl DepGraph {
             .map_or(&[], |targets| targets.unresolved_glob_aliases.as_slice())
     }
 
-    pub(crate) fn glob_targets(&self, importer: &Path) -> &[GlobImportTarget] {
+    pub fn glob_targets(&self, importer: &Path) -> &[GlobImportTarget] {
         self.import_targets
             .get(importer)
             .map_or(&[], |targets| targets.glob_targets.as_slice())
     }
 
-    pub(crate) fn unresolved_globs(
+    pub fn unresolved_globs(
         &self,
         importer: &Path,
     ) -> &[no_mistakes_ts_facts::extract::ComputedGlob] {
@@ -51,7 +51,7 @@ impl DepGraph {
             .map_or(&[], |targets| targets.unresolved_globs.as_slice())
     }
 
-    pub(crate) fn template_prefix_target(
+    pub fn template_prefix_target(
         &self,
         importer: &Path,
         prefix: &str,

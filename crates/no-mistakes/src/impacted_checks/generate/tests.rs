@@ -55,6 +55,7 @@ fn groups_multi_file_checks_per_execution_target() {
     assert_eq!(
         report.checks[0],
         CheckCommand {
+            cwd: None,
             name: "dotnet".to_string(),
             kind: CheckKind::Test,
             command: vec![
@@ -74,15 +75,16 @@ fn groups_multi_file_checks_per_execution_target() {
     assert_eq!(
         report.checks[1],
         CheckCommand {
+            cwd: None,
             name: "playwright".to_string(),
             kind: CheckKind::Test,
             command: vec![
                 "playwright".to_string(),
                 "test".to_string(),
-                "--project".to_string(),
-                "e2e".to_string(),
                 r"e2e/a\.spec\.ts".to_string(),
                 r"e2e/b\.spec\.ts".to_string(),
+                "--project".to_string(),
+                "e2e".to_string(),
             ],
             files: vec!["e2e/a.spec.ts".to_string(), "e2e/b.spec.ts".to_string()],
         }
@@ -90,6 +92,7 @@ fn groups_multi_file_checks_per_execution_target() {
     assert_eq!(
         report.checks[2],
         CheckCommand {
+            cwd: None,
             name: "swift".to_string(),
             kind: CheckKind::Test,
             command: vec![
@@ -109,6 +112,7 @@ fn groups_multi_file_checks_per_execution_target() {
     assert_eq!(
         report.checks[3],
         CheckCommand {
+            cwd: None,
             name: "vitest".to_string(),
             kind: CheckKind::Test,
             command: vec![
@@ -123,6 +127,7 @@ fn groups_multi_file_checks_per_execution_target() {
     assert_eq!(
         report.checks[4],
         CheckCommand {
+            cwd: None,
             name: "vitest".to_string(),
             kind: CheckKind::Test,
             command: vec![
@@ -153,6 +158,7 @@ fn merge_generic_checks_still_dedups_against_grouped_test_command() {
     assert_eq!(
         report.checks[0],
         CheckCommand {
+            cwd: None,
             name: "vitest".to_string(),
             kind: CheckKind::Test,
             command: vec![

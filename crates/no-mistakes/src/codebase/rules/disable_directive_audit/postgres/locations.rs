@@ -1,3 +1,4 @@
+use super::super::{eslint_plugin_rules::is_eslint_plugin_rule, known_rules::known_rule};
 use super::{
     disable_directives, has_disable_comment, project, relative_slash_path, AuditScope,
     DirectiveStatus, DisableDirective, Path, PreparedComment,
@@ -8,6 +9,13 @@ pub(super) struct SqlText<'a> {
     pub(super) sql: &'a str,
     pub(super) positions: &'a [EmbeddedSqlSourcePosition],
     pub(super) base: u32,
+}
+
+struct Candidate {
+    line: u32,
+    column: usize,
+    rule: String,
+    trailing: Option<String>,
 }
 
 pub(super) fn collect(
@@ -34,9 +42,20 @@ pub(super) fn collect(
                 return None;
             };
             let raw = sql.lines().nth(line as usize - 1)?;
-            (named.rule == rule).then_some((line, raw.len() - raw.trim_start().len() + 1, None))
+            (named.rule == rule).then_some(Candidate {
+                line,
+                column: raw.len() - raw.trim_start().len() + 1,
+                rule: named.rule,
+                trailing: None,
+            })
         });
-    for (sql_line, column, trailing) in leading.chain(trailing_comments(sql, rule)) {
+    for Candidate {
+        line: sql_line,
+        column,
+        rule: name,
+        trailing,
+    } in leading.chain(sql_comments(sql, rule))
+    {
         let origin = text
             .positions
             .partition_point(|origin| {
@@ -72,16 +91,21 @@ pub(super) fn collect(
                 DisableDirective::Line { line }
             }
             Some(_) => continue,
-            _ if has_disable_comment(&source, line.saturating_add(1), rule) => {
+            _ if has_disable_comment(&source, line.saturating_add(1), &name) => {
                 DisableDirective::NextLine { line }
             }
             _ => continue,
         };
+        let status = if name == rule {
+            DirectiveStatus::Enabled
+        } else {
+            DirectiveStatus::Unknown
+        };
         comments.push(PreparedComment {
             file: relative_slash_path(root, path),
-            rule: rule.to_owned(),
+            rule: name,
             directive: project(directive),
-            status: DirectiveStatus::Enabled,
+            status,
             consumers: Vec::new(),
         });
     }
@@ -89,11 +113,11 @@ pub(super) fn collect(
 
 // Only actual PostgreSQL comments can explain a failed attempt. A quoted
 // marker or a comment on a different fragment must not change the message.
-fn trailing_comments(sql: &str, rule: &str) -> Vec<(u32, usize, Option<String>)> {
+fn sql_comments(sql: &str, rule: &str) -> Vec<Candidate> {
     use no_mistakes_ts_facts::comment_parser::rule_part_matches;
     use sqlparser::dialect::PostgreSqlDialect;
     use sqlparser::tokenizer::{Token, Tokenizer, Whitespace};
-    if !sql.contains("no-mistakes-disable-line ") {
+    if !sql.contains("--") {
         return Vec::new();
     }
     let Ok(tokens) = Tokenizer::new(&PostgreSqlDialect {}, sql).tokenize_with_location() else {
@@ -106,18 +130,35 @@ fn trailing_comments(sql: &str, rule: &str) -> Vec<(u32, usize, Option<String>)>
             else {
                 return None;
             };
-            let part = comment.trim().strip_prefix("no-mistakes-disable-line ")?;
+            if prefix != "--" || !comment.trim_start().starts_with("no-mistakes-disable-") {
+                return None;
+            }
             let line = token.span.start.line as u32;
+            let column = token.span.start.column as usize;
             let raw = sql.lines().nth(line as usize - 1)?;
-            (prefix == "--"
-                && rule_part_matches(part.trim(), rule)
-                && !raw.trim_start().starts_with("--"))
-            .then(|| {
-                (
+            if raw.trim_start().starts_with("--") {
+                // A typo has no matching application. Recognize it only in an
+                // actual SQL comment, never in a quoted value in a query.
+                let part = comment
+                    .trim()
+                    .strip_prefix("no-mistakes-disable-next-line ")?;
+                let name = no_mistakes_rule_kernel::disable_comments::named_rule(part.trim());
+                if name.is_empty() || known_rule(name) || is_eslint_plugin_rule(name) {
+                    return None;
+                }
+                return Some(Candidate {
                     line,
-                    token.span.start.column as usize,
-                    Some(format!("--{}", comment.trim_end())),
-                )
+                    column,
+                    rule: name.to_owned(),
+                    trailing: None,
+                });
+            }
+            let part = comment.trim().strip_prefix("no-mistakes-disable-line ")?;
+            rule_part_matches(part.trim(), rule).then(|| Candidate {
+                line,
+                column,
+                rule: rule.to_owned(),
+                trailing: Some(format!("--{}", comment.trim_end())),
             })
         })
         .collect()

@@ -1,0 +1,10 @@
+tests:
+  php: { framework: symfony, apps: ["."] }
+testPlan:
+  php:
+    environments:
+      pre-push:
+        include: ["tests/**/*.php", "data/**", "config/services.yaml"]
+        groups:
+          - type: direct
+          - type: dependencies

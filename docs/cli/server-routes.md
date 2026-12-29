@@ -128,6 +128,14 @@ well would let a client appear to match an endpoint the app never serves.
 A locally re-exported constructor retains its prefix when the router is
 exported or its two middleware registrations share a chain.
 
+### Empty paths in a route group
+
+A handler registered at `""` can answer at the group path itself. For
+example, a Fiber group at `/stock/bins` with `Get("", list)` answers at
+`/stock/bins`. An Actix scope with `.route("", web::post().to(add))`
+likewise keeps its enclosing path. A Go group passed in from another
+file can have an unknown parent prefix.
+
 ### Go router registrations
 
 Gin registrations can use `gin.IRouter` or `gin.IRoutes` as well as a concrete

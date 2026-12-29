@@ -577,9 +577,12 @@ Requirement selectors match effective configured applications. Migration-backed
 PostgreSQL query and index applications match `requires:schemaCatalogPath` when
 they use a configured saved catalog. Entries reported
 individually include the one-based `applicationIndex` for that rule.
-Unknown selectors reject early. Every configured, enabled rule skipped by
-selectors is reported under `CheckReport.skippedRules` (`SkippedRule[]`,
-omitted when empty), with exported `CheckRuleGroup`, `CheckRuleRequirement`,
+Unknown selectors reject early. Full checks omit `CheckReport.skippedRules`
+(`SkippedRule[]`) when empty. With `files`, the report always includes
+`partial: true` and `skippedRules`, even if no rules were skipped. Rule selectors
+give `matched-skip` or `excluded-by-only`. File selection gives
+`outside-file-selection` or `requires-full-check`.
+The package exports `CheckRuleGroup`, `CheckRuleRequirement`,
 `CheckRuleSelector`, `SkippedRuleReason`, and `SkippedRule` types.
 
 The configured [`bash-empty-array-nounset`](../rules/bash-empty-array-nounset.md)

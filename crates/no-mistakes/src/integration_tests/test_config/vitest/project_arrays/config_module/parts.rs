@@ -107,8 +107,15 @@ pub(super) fn read_object(
 ) -> Result<Config> {
     let offset = function_returns::project_offset(object);
     let unread = || Ok(Config::unread(Span::new(offset, offset)));
-    let parsed = objects::project_options(object, ctx)
-        .and_then(|options| Ok((options, root_spreads::project_options(object, ctx)?)));
+    let parsed = objects::project_options(object, ctx).and_then(|options| {
+        let base = ctx.project_base.clone();
+        if let (Some(dir), Some(root)) = (&base, &options.root) {
+            ctx.project_base = Some(dir.join(root).into());
+        }
+        let projects = root_spreads::project_options(object, ctx);
+        ctx.project_base = base;
+        Ok((options, projects?))
+    });
     let (mut options, projects) = match parsed {
         Err(_) if scope.lenient => return unread(),
         parsed => parsed?,

@@ -15,7 +15,7 @@ mod postgres_catalog;
 mod postgres_readable;
 mod sql_locations;
 mod sql_verdicts;
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 mod test_accessors;
 pub use sql_verdicts::{SqlApplicationFacts, SqlFactContext};
 
@@ -32,7 +32,8 @@ pub(crate) struct PostgresMapFacts {
 static EMPTY: LazyLock<PostgresMapFacts> = LazyLock::new(PostgresMapFacts::default);
 
 impl CheckFactMap {
-    pub(crate) fn postgres(&self) -> &PreparedPostgresFacts {
+    #[doc(hidden)]
+    pub fn postgres(&self) -> &PreparedPostgresFacts {
         &self.postgres_map().prepared
     }
 

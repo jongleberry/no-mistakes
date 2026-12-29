@@ -4,6 +4,7 @@ use anyhow::{bail, Result};
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum ExtKind {
     Not,
+    NotPrefix,
     ZeroOrMore,
     OneOrMore,
     ZeroOrOne,
@@ -24,7 +25,7 @@ pub(super) enum Segment {
     Atoms(Vec<Atom>),
 }
 
-pub(super) fn parse_segments(pattern: &str) -> Result<Vec<Segment>> {
+pub(super) fn parse_segments(pattern: &str, vitest: bool) -> Result<Vec<Segment>> {
     let chars: Vec<char> = pattern.chars().collect();
     let mut segments = Vec::new();
     let mut start = 0;
@@ -43,6 +44,7 @@ pub(super) fn parse_segments(pattern: &str) -> Result<Vec<Segment>> {
                 continue;
             }
             '(' => paren_depth += 1,
+            '/' if vitest && paren_depth > 0 => bail!("cross-directory Vitest group"),
             ')' => {
                 if paren_depth == 0 {
                     bail!("unmatched ')' in workspace glob");
@@ -57,25 +59,28 @@ pub(super) fn parse_segments(pattern: &str) -> Result<Vec<Segment>> {
                 brace_depth -= 1;
             }
             '/' if paren_depth == 0 && brace_depth == 0 => {
-                segments.push(parse_one_segment(&chars[start..i])?);
+                segments.push(parse_one_segment(&chars[start..i], vitest)?);
                 start = i + 1;
             }
             _ => {}
+        }
+        if vitest && paren_depth + brace_depth > 32 {
+            bail!("Vitest pattern nested too deeply");
         }
         i += 1;
     }
     if paren_depth != 0 || brace_depth != 0 {
         bail!("unclosed group in workspace glob");
     }
-    segments.push(parse_one_segment(&chars[start..])?);
+    segments.push(parse_one_segment(&chars[start..], vitest)?);
     Ok(segments)
 }
 
-fn parse_one_segment(chars: &[char]) -> Result<Segment> {
+fn parse_one_segment(chars: &[char], vitest: bool) -> Result<Segment> {
     if chars == ['*', '*'] {
         return Ok(Segment::DoubleStar);
     }
-    let (atoms, pos) = parse_atoms(chars, 0, None)?;
+    let (atoms, pos) = parse_atoms(chars, 0, None, vitest)?;
     if pos != chars.len() {
         bail!("unexpected delimiter in workspace glob");
     }
@@ -86,6 +91,7 @@ fn parse_atoms(
     chars: &[char],
     mut i: usize,
     stop: Option<(char, char)>,
+    vitest: bool,
 ) -> Result<(Vec<Atom>, usize)> {
     let mut atoms = Vec::new();
     while i < chars.len() {
@@ -94,8 +100,14 @@ fn parse_atoms(
                 break;
             }
         }
-        if let Some(kind) = ext_prefix(chars, i) {
-            let (alts, next) = parse_group(chars, i + 2, '|', ')')?;
+        let group = ext_prefix(chars, i)
+            .map(|kind| (kind, i + 2))
+            .or_else(|| (vitest && chars[i] == '(').then_some((ExtKind::One, i + 1)));
+        if let Some((mut kind, start)) = group {
+            let (alts, next) = parse_group(chars, start, '|', ')', vitest)?;
+            if vitest && kind == ExtKind::Not && next < chars.len() {
+                kind = ExtKind::NotPrefix;
+            }
             atoms.push(Atom::Ext { kind, alts });
             i = next;
             continue;
@@ -120,8 +132,16 @@ fn parse_atoms(
                 i = next;
             }
             '{' => {
-                let (alts, next) = parse_group(chars, i + 1, ',', '}')?;
-                atoms.push(Atom::Brace(alts));
+                let (alts, next) = parse_group(chars, i + 1, ',', '}', vitest)?;
+                // Ranges have already expanded. Without a comma Vitest keeps
+                // both delimiters, including around nested pattern tokens.
+                if vitest && alts.len() == 1 {
+                    atoms.push(Atom::Literal('{'));
+                    atoms.extend(alts.into_iter().flatten());
+                    atoms.push(Atom::Literal('}'));
+                } else {
+                    atoms.push(Atom::Brace(alts));
+                }
                 i = next;
             }
             ch => {
@@ -138,10 +158,11 @@ fn parse_group(
     mut i: usize,
     sep: char,
     close: char,
+    vitest: bool,
 ) -> Result<(Vec<Vec<Atom>>, usize)> {
     let mut alts = Vec::new();
     loop {
-        let (alt, next) = parse_atoms(chars, i, Some((sep, close)))?;
+        let (alt, next) = parse_atoms(chars, i, Some((sep, close)), vitest)?;
         alts.push(alt);
         if next >= chars.len() {
             bail!("unclosed '{close}' in workspace glob");

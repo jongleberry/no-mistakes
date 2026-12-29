@@ -1,7 +1,7 @@
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::rules::queue_rate_limit_error_delay::RULE_ID;
 use crate::config::v2::schema::NoMistakesConfig;
-use crate::registration::queues::rate_limit::{check_with_catalog, RULE};
+use no_mistakes_register_ops::queues::rate_limit::{check_with_catalog, RULE};
 use std::path::{Path, PathBuf};
 
 fn config_messages(config: &NoMistakesConfig) -> Vec<String> {

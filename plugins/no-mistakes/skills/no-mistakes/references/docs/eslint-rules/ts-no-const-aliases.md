@@ -16,12 +16,11 @@ import createAccount = createUser;
 ## Allowed
 
 ```ts
-const createAccount = (input: Input) => createUser(input);
+const account = createUser(input);
 const accountId = user.id;
 const settings: Config = incoming;
 const assertedSettings = incoming as Config;
 const checkedSettings = incoming satisfies Config;
-import createUser = createUser;
 ```
 
 ## Options

@@ -28,18 +28,26 @@ pub(super) fn string_project_options_for_paths(
 }
 
 pub(super) fn string_project_paths(specifier: &str, ctx: &Ctx<'_, '_>) -> Vec<PathBuf> {
-    string_project_paths_with_resolver(specifier, ctx.path, ctx.resolver)
+    string_project_paths_with_resolver(specifier, ctx.path, project_base(ctx), ctx.resolver)
+}
+
+fn project_base<'a>(ctx: &'a Ctx<'_, '_>) -> &'a Path {
+    ctx.project_base
+        .as_deref()
+        .unwrap_or_else(|| ctx.path.parent().unwrap_or(Path::new(".")))
 }
 
 pub(in crate::integration_tests::test_config::vitest) fn string_project_paths_with_resolver(
     specifier: &str,
     declaration_path: &Path,
+    base: &Path,
     resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
 ) -> Vec<PathBuf> {
     let mut paths = BTreeSet::new();
     let Some(visible) = resolver.visible_files() else {
         if is_file_like_project_specifier(specifier) {
-            if let Some(path) = resolver.resolve(specifier, declaration_path) {
+            let importer = base.join(declaration_path.file_name().unwrap_or_default());
+            if let Some(path) = resolver.resolve(specifier, &importer) {
                 if is_runtime_project_source(&path) {
                     paths.insert(path);
                 }
@@ -47,7 +55,6 @@ pub(in crate::integration_tests::test_config::vitest) fn string_project_paths_wi
         }
         return paths.into_iter().collect();
     };
-    let base = declaration_path.parent().unwrap_or(Path::new("."));
     let pattern = crate::codebase::ts_resolver::normalize_path(
         &base.join(specifier.trim_start_matches("./")),
     );
@@ -69,11 +76,7 @@ pub(in crate::integration_tests::test_config::vitest) fn string_project_paths_wi
             paths.insert(path.clone());
         }
     }
-    paths.extend(folder_config_paths(
-        specifier,
-        declaration_path,
-        &visible_paths,
-    ));
+    paths.extend(folder_config_paths(specifier, base, &visible_paths));
     paths.into_iter().collect()
 }
 
@@ -137,6 +140,7 @@ fn parse_string_project_program(
     let mut local_seen = BTreeSet::new();
     let mut object_seen = BTreeSet::new();
     let mut project_ctx = Ctx {
+        project_base: None,
         test_scope: Default::default(),
         source,
         bindings: shared::top_level_object_bindings(program),

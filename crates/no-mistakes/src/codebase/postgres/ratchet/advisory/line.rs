@@ -98,7 +98,8 @@ impl CheckFactMap {
         (statement.0.start <= point && point < statement.0.end).then_some(statement)
     }
 
-    pub(crate) fn record_baseline_native_offset(
+    #[doc(hidden)]
+    pub fn record_baseline_native_offset(
         &self,
         finding: &crate::codebase::rules::RuleFinding,
         path: &Path,

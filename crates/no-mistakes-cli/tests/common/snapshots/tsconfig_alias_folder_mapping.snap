@@ -919,7 +919,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tsconfig.json",
           "line": 1,
-          "message": "tsconfig.json: extends package `@acme/tsconfig`, which is not installed, so alias mappings were not checked; install the dependencies before the check, or set the rule's `tsconfig` option to the config that holds the `paths`",
+          "message": "tsconfig.json: extends package `@acme/tsconfig`, which was not found in node_modules, so alias mappings were not checked; make the package available in node_modules, or set the rule's `tsconfig` option to the config that holds the `paths`",
           "rule": "tsconfig-alias-folder-mapping",
           "sourceLine": "{ \"extends\": \"@acme/tsconfig\" }",
           "target": "unanalyzable"
@@ -935,7 +935,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tsconfig.json",
           "line": 1,
-          "message": "tsconfig.json: extends package `@acme/tsconfig`, which is not installed, so alias mappings were not checked; install the dependencies before the check, or set the rule's `tsconfig` option to the config that holds the `paths`",
+          "message": "tsconfig.json: extends package `@acme/tsconfig`, which was not found in node_modules, so alias mappings were not checked; make the package available in node_modules, or set the rule's `tsconfig` option to the config that holds the `paths`",
           "rule": "tsconfig-alias-folder-mapping",
           "sourceLine": "{ \"extends\": \"@acme/tsconfig\" }",
           "target": "unanalyzable"
@@ -970,6 +970,27 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "warnings": []
+    }
+  },
+  "package_subpath_outside_node_modules": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tsconfig.json",
+          "line": 1,
+          "message": "tsconfig.json: extends package `@example/preset/base.json`, which was not found in node_modules, so alias mappings were not checked; make the package available in node_modules, or set the rule's `tsconfig` option to the config that holds the `paths`",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "{\"extends\":\"@example/preset/base.json\"}",
+          "target": "unanalyzable"
+        }
+      ],
       "warnings": []
     }
   },

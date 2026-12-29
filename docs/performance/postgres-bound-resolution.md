@@ -82,7 +82,7 @@ CARGO_PROFILE_BENCH_LTO=false \
 CARGO_PROFILE_BENCH_CODEGEN_UNITS=16 \
 RAYON_NUM_THREADS=2 \
 NO_MISTAKES_BENCH_SHARD=query \
-cargo bench --package no-mistakes --no-default-features \
+cargo bench --package no-mistakes-napi --no-default-features \
   --features test-instrumentation --bench core_analysis -- \
   postgres_bounds --save-baseline before
 ```

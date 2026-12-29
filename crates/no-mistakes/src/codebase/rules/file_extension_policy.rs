@@ -11,7 +11,7 @@ pub fn check(root: &Path, config: &NoMistakesConfig) -> Result<Vec<RuleFinding>>
     if config.rule_applications(RULE_ID).is_empty() {
         return Ok(Vec::new());
     }
-    (rule_set::quality().path_layout.file_extension_policy_check)(root, config)
+    super::selected_files::check_complete_standalone(root, config, check_with_files_and_sources)
 }
 
 pub(crate) fn check_with_files(

@@ -68,6 +68,7 @@ fn absolute_runner_config_reports_relative_identity() {
     let config = root.join("vitest.config.ts");
     let target = crate::codebase::test_discovery::TestExecutionTarget {
         runner: "vitest".into(),
+        cwd: None,
         config: Some(config.to_str().unwrap().into()),
         workspace: false,
         project: None,

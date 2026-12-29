@@ -1,5 +1,11 @@
 # Node/N-API Guide
 
+`testsPlan()` and each `testsPlan` report in `analyzeProject()` accept
+`reportSizeLimit` (a nonnegative integer or `"off"`). After the file
+threshold, the default allows 536,870,888 UTF-16 units of native JSON per
+plan, before key conversion and without a CLI newline. Larger reports
+recommend the full suite in `fallbackReason` with `fallbackTriggered` set.
+
 [Selected TS/JS modules](node-api/typescript-modules.md) are available through
 `analyzeTypeScriptModules({ root, files, sources, sourceFacts })` in both Node
 entry points. This Node-only analysis can inspect unsaved edits and distinguish

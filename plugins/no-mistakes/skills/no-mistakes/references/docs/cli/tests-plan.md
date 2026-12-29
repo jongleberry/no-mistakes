@@ -4,6 +4,10 @@ When a Fastify prefix hides a changed handler, the plan follows possible
 links from configured clients so their tests remain eligible. The
 `omitted-server-route` warning explains why the plan includes these links.
 
+Use `--report-size-limit 500000` to bound a detailed report by UTF-16
+units, including the final newline. The default is 536,870,888. See
+[test planning](../../tests.md) for file thresholds and process limits.
+
 Select tests to run from changed files, diffs, configured environments, and
 dependency graph analysis.
 
@@ -505,7 +509,7 @@ use `no-mistakes tests impact <FILE>` for explicit entrypoint
 traversal. Detailed results contain one `direct-test-owner` group. Above the
 output threshold, `fallback_triggered` is true and `fallback_reason` recommends
 the full suite. The compact result omits the group and targets and leaves
-`selected_tests` empty. Use `--full-suite-threshold off` to list individual
+`selected_tests` empty. Use `--full-suite-threshold off --report-size-limit off` to list individual
 owners. Both forms report canonical graph warnings for dynamic resource calls
 and globs that cannot be parsed in changed files, because they can make reverse owner selection incomplete.
 

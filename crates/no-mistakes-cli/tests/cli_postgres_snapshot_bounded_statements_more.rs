@@ -406,7 +406,10 @@ fn postgres_bounded_statements_more_check_json_snapshot() {
             rules_path("postgres-bounded-statements", "configs", config),
         )
     });
-    assert_saved_fixture("postgres_bounded_statements_more", &cases);
+    super::cli_postgres_snapshot_bounded_statements::assert_bounded_snapshot(
+        "postgres_bounded_statements_more",
+        &cases,
+    );
 }
 
 #[test]

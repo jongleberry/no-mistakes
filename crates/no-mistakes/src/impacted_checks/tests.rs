@@ -119,7 +119,7 @@ fn multi_file_change_selects_all_configured_frameworks() {
         command_strings(&report),
         vec![
             "dotnet test dotnet/tests/App.Tests/App.Tests.csproj --no-restore --filter FullyQualifiedName~ValueTests".to_string(),
-            "playwright test --project e2e e2e/value\\.spec\\.ts".to_string(),
+            "playwright test e2e/value\\.spec\\.ts --project e2e".to_string(),
             r"swift test --package-path swift/App --filter ^AppTests\.(ValueTests)/".to_string(),
             "vitest --project unit src/value.test.ts".to_string(),
         ]
@@ -416,3 +416,37 @@ fn timing_tracker_emits_progress_without_diagnostics_observer() {
 
 #[path = "architecture_tests.rs"]
 mod architecture;
+
+#[test]
+fn mixed_plans_keep_only_uncovered_changes() {
+    let [direct, transitive] = ["web/specs/fold-card.spec.ts", "web/paper.ts"].map(|changed| {
+        let mut input = args(&[changed, "shelf.txt"]);
+        input.root = fixture().with_file_name("mixed-python-playwright");
+        let report = generate_impacted_checks(&input).unwrap();
+        let misses = report
+            .warnings
+            .iter()
+            .filter(|warning| warning.r#type == "unaccounted-change")
+            .map(|warning| warning.file.as_str())
+            .collect::<Vec<_>>();
+        assert_eq!(misses, ["shelf.txt"], "{changed}");
+        serde_json::json!({ "checks": report.checks, "warnings": report.warnings })
+    });
+    assert_eq!(direct, transitive);
+    insta::assert_snapshot!(
+        "mixed_python_playwright",
+        serde_json::to_string_pretty(&direct).unwrap()
+    );
+}
+
+#[test]
+fn mixed_plans_name_the_runner_for_environment_warnings() {
+    let mut input = args(&[".env"]);
+    input.root = multi_framework_fixture();
+    let report = generate_impacted_checks(&input).unwrap();
+    assert!(report
+        .warnings
+        .iter()
+        .any(|warning| warning.r#type == "runner-environment-unaccounted"
+            && warning.message.starts_with("Vitest:")));
+}

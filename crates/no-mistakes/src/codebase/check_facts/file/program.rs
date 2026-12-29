@@ -176,7 +176,7 @@ pub(crate) fn collect_with_postgres(
         react_usages,
         integration,
         integration_runner_config,
-        dynamic_imports: fused.dynamic_imports,
+        dynamic_imports: fused.dynamic_imports.map(Box::new),
         nextjs_caching: fused.nextjs_caching,
         nextjs_caching_low: fused.nextjs_caching_low,
         storybook: fused.storybook,

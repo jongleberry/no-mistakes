@@ -44,6 +44,8 @@ pub(in crate::integration_tests::test_config) struct Context<'a, 'r> {
     pub(in crate::integration_tests::test_config) functions: FnMap<'a>,
     pub(in crate::integration_tests::test_config) imports: BTreeMap<String, ImportBinding>,
     pub(in crate::integration_tests::test_config) resolver: &'r dyn ImportResolution,
+    /// A mapped runner resolves project strings here even in imported arrays.
+    pub(in crate::integration_tests::test_config) project_base: Option<std::sync::Arc<Path>>,
     pub(in crate::integration_tests::test_config) path: &'r Path,
     pub(in crate::integration_tests::test_config) seen: &'r mut BTreeSet<PathBuf>,
     pub(in crate::integration_tests::test_config) local_seen: &'r mut BTreeSet<String>,
@@ -73,6 +75,7 @@ impl<'a> Context<'a, '_> {
             return run(self);
         };
         let mut scoped = Context {
+            project_base: self.project_base.clone(),
             test_scope: self.test_scope,
             source: self.source,
             bindings: module.bindings.clone(),

@@ -1,13 +1,12 @@
 "use strict";
 
-const { rule } = require("../helpers");
+const { isTestFile, rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
 const { literalString } = require("./module-mock-helpers");
 const { EXPECT_MODULES, isExpectCallee, memberName, unwrap } = require("./test-message-expect");
 const { localOrigin, moduleMember } = require("./test-no-wall-time-assertions-bindings");
 
 const RULE_NAME = "test-no-style-class-assertion";
-const TEST_FILE_PATTERN = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
 const EXPECT_MODIFIERS = new Set(["not", "resolves", "rejects"]);
 
 function expectCallKind(node, context, seen = new Set()) {
@@ -103,7 +102,7 @@ module.exports = rule(
     },
   },
   (context) => {
-    if (!TEST_FILE_PATTERN.test(context.filename.replace(/\\/g, "/"))) return {};
+    if (!isTestFile(context.filename)) return {};
     const suppressed = ruleSuppression(context, RULE_NAME, { requireReason: true });
     return {
       CallExpression(node) {

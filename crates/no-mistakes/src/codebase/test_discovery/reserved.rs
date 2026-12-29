@@ -3,7 +3,7 @@ use crate::integration_tests::types::ConfigProject;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-use super::filters::compile_project_filter;
+use super::filters::runner_project_filter;
 use super::projects;
 use super::types::TestRunner;
 
@@ -43,7 +43,7 @@ pub(super) fn runner_reserved_tests_from_visible(
             tsconfig,
         )
     });
-    certain_tests(root, files, reserved_projects)
+    certain_tests(root, files, reserved_runner, reserved_projects)
 }
 
 /// The tests that these projects certainly own. A test that an unread config only
@@ -51,13 +51,14 @@ pub(super) fn runner_reserved_tests_from_visible(
 pub(super) fn certain_tests(
     root: &Path,
     files: &[PathBuf],
+    runner: TestRunner,
     projects: Vec<ConfigProject>,
 ) -> BTreeSet<PathBuf> {
     let filters = projects
         .into_iter()
         .filter_map(|mut project| {
             project.include = project.proven_include();
-            compile_project_filter(&project).ok()
+            runner_project_filter(runner, &project).ok()
         })
         .collect::<Vec<_>>();
     if filters.is_empty() {

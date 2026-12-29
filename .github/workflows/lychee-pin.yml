@@ -1,0 +1,28 @@
+name: Check Lychee pin
+on:
+  schedule:
+    - cron: "17 8 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Compare the pinned version with the latest stable release
+        timeout-minutes: 1
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest=$(gh api repos/lycheeverse/lychee/releases/latest --jq .tag_name)
+          action=$(gh api -H 'Accept: application/vnd.github.raw+json' \
+            "repos/$GITHUB_REPOSITORY/contents/.github/actions/install-lychee/action.yml?ref=$GITHUB_SHA")
+          pin=$(yq -e '.inputs.version.default' <<< "$action")
+          if [[ "lychee-$pin" != "$latest" ]]; then
+            echo "::error::Found $pin, latest is $latest. Update install-lychee/action.yml and review both Linux SHA-256 values in install-lychee/install.sh."
+            exit 1
+          fi

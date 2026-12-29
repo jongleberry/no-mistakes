@@ -28,7 +28,9 @@ async function load() {
 
 In a direct `@playwright/test` callback, navigation and user actions change the
 page that subsequent steps observe. When the Playwright flow analysis recognizes
-the whole callback and finds either, the rule leaves its steps in order.
+the whole callback and finds either, the rule leaves its steps in order,
+including steps inside awaited `expect(async () => { … }).toPass()` callbacks.
+Running a click and its assertion together could check the page before the click.
 
 ## Related rules
 

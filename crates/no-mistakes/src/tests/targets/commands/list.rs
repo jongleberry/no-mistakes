@@ -4,6 +4,7 @@ use std::hash::{Hash, Hasher};
 
 #[derive(Clone, Copy)]
 struct CommandParts<'a> {
+    cwd: Option<&'a str>,
     base: &'a [String],
     args: &'a [String],
 }
@@ -16,13 +17,14 @@ impl<'a> CommandParts<'a> {
 
 impl PartialEq for CommandParts<'_> {
     fn eq(&self, other: &Self) -> bool {
-        self.tokens().eq(other.tokens())
+        self.cwd == other.cwd && self.tokens().eq(other.tokens())
     }
 }
 impl Eq for CommandParts<'_> {}
 
 impl Hash for CommandParts<'_> {
     fn hash<H: Hasher>(&self, state: &mut H) {
+        self.cwd.hash(state);
         for token in self.tokens() {
             token.hash(state);
         }
@@ -37,7 +39,9 @@ impl PartialOrd for CommandParts<'_> {
 
 impl Ord for CommandParts<'_> {
     fn cmp(&self, other: &Self) -> Ordering {
-        self.tokens().cmp(other.tokens())
+        self.cwd
+            .cmp(&other.cwd)
+            .then_with(|| self.tokens().cmp(other.tokens()))
     }
 }
 
@@ -52,6 +56,7 @@ fn visit_command_parts<'a>(plan: &'a TestPlan, mut visit: impl FnMut(CommandPart
     {
         merged_cargo = true;
         if !visit(CommandParts {
+            cwd: target.cwd.as_deref(),
             base: &target.base_command,
             args: &target.runner_args,
         }) {
@@ -63,6 +68,7 @@ fn visit_command_parts<'a>(plan: &'a TestPlan, mut visit: impl FnMut(CommandPart
             continue;
         }
         if !visit(CommandParts {
+            cwd: row.cwd,
             base: row.target.base_command,
             args: row.target.runner_args,
         }) {
@@ -74,7 +80,10 @@ fn visit_command_parts<'a>(plan: &'a TestPlan, mut visit: impl FnMut(CommandPart
 pub fn commands_for_plan(plan: &TestPlan) -> Vec<String> {
     let mut commands = Vec::new();
     visit_command_parts(plan, |parts| {
-        commands.push(super::shell_join_iter(parts.tokens()));
+        commands.push(no_mistakes_impacted_checks::render::in_directory(
+            parts.cwd,
+            super::shell_join_iter(parts.tokens()),
+        ));
         true
     });
     commands.sort();
@@ -87,7 +96,14 @@ fn command_parts_units(parts: CommandParts<'_>) -> usize {
     let tokens = parts.tokens().fold(0usize, |total, token| {
         total.saturating_add(super::shell_quote_units(token))
     });
-    separators.saturating_add(tokens).saturating_add(1)
+    // The ./ prefix is shell-safe and the wrapper is ASCII.
+    let wrapper = parts
+        .cwd
+        .map_or(0, |dir| "(cd ./ && )".len() + super::shell_quote_units(dir));
+    wrapper
+        .saturating_add(separators)
+        .saturating_add(tokens)
+        .saturating_add(1)
 }
 
 fn command_list_size_until(plan: &TestPlan, limit: usize) -> usize {

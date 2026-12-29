@@ -13,6 +13,7 @@ fn plan(width: usize, rows: usize) -> TestPlan {
                 reasons: vec![],
                 targets: vec![TestExecutionTarget {
                     runner: "vitest".to_string(),
+                    cwd: None,
                     config: None,
                     workspace: false,
                     project: None,
@@ -36,6 +37,12 @@ fn rendered_size(plan: &TestPlan) -> usize {
 fn command_list_size_matches_the_rendered_command_output() {
     let mut plan = plan(8, 4);
     plan.selected_tests.push(plan.selected_tests[0].clone());
+    for dir in ["app", "team's 📦"] {
+        let mut mapped = plan.selected_tests[0].clone();
+        mapped.targets[0].cwd = Some(dir.into());
+        plan.selected_tests.push(mapped);
+    }
+    assert_eq!(commands_for_plan(&plan).len(), 6);
     let expected = rendered_size(&plan);
     assert_eq!(command_list_size(&plan), expected);
     assert!(!command_list_size_exceeds(&plan, expected));

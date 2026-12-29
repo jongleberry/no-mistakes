@@ -332,3 +332,36 @@ test("Rust symbol owners agree across async queries", { skip: !compiled }, async
     }
   }
 });
+
+test(
+  "analyzeProject matches standalone queries for repeated and reordered roots",
+  { skip: !compiled, timeout: 20_000 },
+  async () => {
+    const api = require("../index.js");
+    const project = join(
+      __dirname,
+      "../../../test-cases/codebase-analysis/deterministic-roots/fixture",
+    );
+    const files = ["b.mjs", "a.mjs", "b.mjs"];
+    const selectors = files.map((file) => ({ file, symbol: file[0] }));
+    const reports = [
+      { type: "symbols", files },
+      { type: "dependents", files },
+      { type: "related", files },
+      { type: "dependents", files: selectors },
+      { type: "related", files: selectors },
+    ];
+    const batch = await api.analyzeProject({ root: project, reports });
+    const expected = [];
+    for (const report of reports) {
+      const standalone = await api[report.type]({ root: project, files: report.files });
+      const canonical = await api[report.type]({ root: project, files: report.files.slice(1) });
+      assert.deepEqual(standalone, canonical);
+      expected.push(standalone);
+    }
+    assert.deepEqual(
+      batch.reports.map((report) => report.result),
+      expected,
+    );
+  },
+);

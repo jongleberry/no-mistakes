@@ -148,3 +148,21 @@ fn every_framework_selects_its_own_plan_and_ignored_test_runner() {
         );
     }
 }
+
+#[test]
+fn removed_vitest_directory_only_invalidates_vitest() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/removed-vitest-directory");
+    let path = root.join(".no-mistakes.yml");
+    let before = ConfigSource {
+        path: path.clone(),
+        source: std::fs::read_to_string(root.join("before.yml")).unwrap(),
+    };
+    let comparison = parse_comparison(&root, false, (vec![before], vec![])).unwrap();
+    let invalidation = ConfigInvalidation {
+        comparisons: vec![comparison],
+        trigger_file: path,
+    };
+    assert!(invalidation.framework_changed(TestFramework::Vitest));
+    assert!(!invalidation.framework_changed(TestFramework::Jest));
+}

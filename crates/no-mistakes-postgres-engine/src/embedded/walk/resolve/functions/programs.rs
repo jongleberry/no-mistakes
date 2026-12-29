@@ -66,7 +66,7 @@ pub(super) fn lower_all(
 }
 
 pub(super) fn insert(
-    (programs, silent): &mut (Programs, Silent),
+    found: &mut (Programs, Silent),
     name: &str,
     mut lowered: HelperProgram,
     always_throws: bool,
@@ -74,12 +74,11 @@ pub(super) fn insert(
     let known = always_throws || lowered.contributes_sql() || !lowered.scalar_fields.is_empty();
     lowered.join_only = !known && lowered.returns_join();
     if known || lowered.join_only {
-        programs.insert(name.to_string(), std::sync::Arc::new(lowered));
-    } else if lowered.keeps_builders() {
-        silent.insert(name.to_string());
-    } else if lowered.keeps_builders_when_plain() {
-        lowered.read_only = true;
-        programs.insert(name.to_string(), std::sync::Arc::new(lowered));
+        found
+            .0
+            .insert(name.to_string(), std::sync::Arc::new(lowered));
+    } else {
+        async_silent::record(found, name, lowered);
     }
 }
 

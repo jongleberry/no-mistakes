@@ -35,9 +35,9 @@ expression: "serde_json::to_string_pretty(&json!({\n    \"route\": route, \"depe
             "runner_args": [
               "--config",
               "playwright.config.ts",
+              "browser/orders\\.spec\\.ts",
               "--project",
-              "browser",
-              "browser/orders\\.spec\\.ts"
+              "browser"
             ]
           }
         ]

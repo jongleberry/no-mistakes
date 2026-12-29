@@ -105,6 +105,36 @@ impl Default for TraverseArgs {
 }
 
 impl TraverseArgs {
+    pub fn canonicalize_dependents(&mut self, direction: Direction) {
+        if !matches!(direction, Direction::Dependents) || self.files.len() < 2 {
+            return;
+        }
+        // Object-form N-API roots carry parallel selectors. Sort whole requests
+        // before validation, traversal and provenance all consume the same indices.
+        let mut roots = std::mem::take(&mut self.files)
+            .into_iter()
+            .enumerate()
+            .map(|(i, file)| {
+                let symbol = self.file_symbols.get(i).cloned().flatten();
+                let structured = self
+                    .file_entrypoints_are_structured
+                    .get(i)
+                    .copied()
+                    .unwrap_or(false);
+                (file.into_os_string(), symbol, structured)
+            })
+            .collect::<Vec<_>>();
+        roots.sort_unstable();
+        roots.dedup();
+        self.file_symbols.clear();
+        self.file_entrypoints_are_structured.clear();
+        for (file, symbol, structured) in roots {
+            self.files.push(file.into());
+            self.file_symbols.push(symbol);
+            self.file_entrypoints_are_structured.push(structured);
+        }
+    }
+
     pub fn has_candidate_bounds(&self) -> bool {
         !self.candidate_include.is_empty() || !self.candidate_exclude.is_empty()
     }

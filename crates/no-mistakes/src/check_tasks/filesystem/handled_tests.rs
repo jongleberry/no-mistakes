@@ -5,7 +5,9 @@ use std::path::Path;
 fn handled_applications_keep_authored_slots_and_skip_future_dispatch() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/check/unused-allow-string-locations");
-    let mut config = no_mistakes::config::v2::load_v2_config(&root, None).unwrap();
+    let mut config: no_mistakes::config::v2::NoMistakesConfig =
+        serde_yaml::from_str(&std::fs::read_to_string(root.join(".no-mistakes.yml")).unwrap())
+            .unwrap();
     let original = config.rules.clone();
     mark(&mut config, |id| id == "package-json-required-fields");
     assert!(!config.rule_configured("package-json-required-fields"));

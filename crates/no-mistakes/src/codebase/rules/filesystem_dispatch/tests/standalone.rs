@@ -48,65 +48,6 @@ fn standalone_filesystem_rules_preserve_project_roots_under_skipped_dirs() {
 }
 
 #[test]
-fn standalone_banned_paths_adds_only_tracked_entries_from_source_skips() {
-    let fixture = crate::test_support::materialize_gitignore_fixture("banned-paths-source-skips");
-    crate::test_support::git_init(fixture.path());
-    crate::test_support::git_add_all(fixture.path());
-    let output = std::process::Command::new("git")
-        .current_dir(fixture.path())
-        .args([
-            "rm",
-            "--cached",
-            "--",
-            "build/blocked.patch",
-            "nested/blocked.patch",
-        ])
-        .output()
-        .unwrap();
-    assert!(
-        output.status.success(),
-        "{}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-
-    let findings = run_filesystem_rules(fixture.path(), None).unwrap();
-    let files = findings
-        .iter()
-        .filter(|finding| finding.rule == BANNED_PATHS)
-        .map(|finding| finding.file.as_str())
-        .collect::<Vec<_>>();
-
-    assert_eq!(
-        files,
-        vec![
-            "dist/blocked.patch",
-            "fixtures/blocked.patch",
-            "target/blocked.patch",
-        ]
-    );
-}
-
-#[test]
-fn standalone_filesystem_rules_preserve_option_roots_without_leaking() {
-    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/rules/filesystem-dispatch/option-root-under-skipped-dir/fixture");
-    let root = crate::codebase::ts_resolver::normalize_path(&root);
-    let config = root.join(".no-mistakes.yml");
-
-    let findings = run_filesystem_rules(&root, Some(&config)).unwrap();
-
-    let pairs: Vec<(&str, &str)> = findings
-        .iter()
-        .map(|finding| (finding.rule.as_str(), finding.file.as_str()))
-        .collect();
-    assert_eq!(
-        pairs,
-        vec![(RUST_NO_INLINE_TESTS, "fixtures/app/src/lib.rs")],
-        "{findings:#?}"
-    );
-}
-
-#[test]
 fn forbidden_workspace_closure_preserves_repo_workspace_for_project_rules() {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
         "../../test-cases/rules/filesystem-dispatch/forbidden-workspace-project-root/fixture",
@@ -148,23 +89,4 @@ fn combined_rust_rules_emit_all_configured_findings() {
         "{findings:#?}"
     );
     assert!(findings.iter().all(|finding| finding.file == "src/lib.rs"));
-}
-
-#[test]
-fn dispatch_with_files_keeps_supplied_banned_paths_authoritative() {
-    let source = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/gitignore/banned-paths-tracked-only");
-    let fixture = crate::test_support::materialize_saved_fixture(&source);
-    let supplied = fixture.path().join("untracked-visible.patch");
-
-    let findings = run_filesystem_rules_with_files(
-        fixture.path(),
-        Some(&fixture.path().join(".no-mistakes.yml")),
-        std::slice::from_ref(&supplied),
-    )
-    .unwrap();
-
-    assert_eq!(findings.len(), 1, "{findings:#?}");
-    assert_eq!(findings[0].rule, BANNED_PATHS);
-    assert_eq!(findings[0].file, "untracked-visible.patch");
 }

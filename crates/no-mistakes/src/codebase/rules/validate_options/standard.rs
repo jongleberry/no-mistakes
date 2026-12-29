@@ -23,10 +23,11 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
     (rules::dynamodb_access_safety::RULE_ID, |rule, _| {
         (rules::rule_set::dynamodb().validate_safety_options)(rule)
     }),
-    (
-        rules::file_extension_policy::RULE_ID,
-        decode::<rules::file_extension_policy::Options>,
-    ),
+    (rules::file_extension_policy::RULE_ID, |rule, _| {
+        (rules::rule_set::quality()
+            .path_layout
+            .validate_file_extension_policy)(rule)
+    }),
     (rules::forbidden_dependencies::RULE_ID, |rule, context| {
         rules::forbidden_dependencies::validate::dependencies(rule, context.root)
     }),
@@ -82,14 +83,16 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         let options: rules::pnpm_release_age_policy::Options = rule.strict_rule_options()?;
         options.validate()
     }),
-    (
-        rules::require_files_in_subdirs::RULE_ID,
-        decode::<rules::require_files_in_subdirs::Options>,
-    ),
-    (
-        rules::require_test_per_subdir::RULE_ID,
-        decode::<rules::require_test_per_subdir::Options>,
-    ),
+    (rules::require_files_in_subdirs::RULE_ID, |rule, _| {
+        (rules::rule_set::quality()
+            .path_layout
+            .validate_require_files_in_subdirs)(rule)
+    }),
+    (rules::require_test_per_subdir::RULE_ID, |rule, _| {
+        (rules::rule_set::quality()
+            .path_layout
+            .validate_require_test_per_subdir)(rule)
+    }),
     (
         rules::RUST_MAX_LINES_PER_FILE,
         decode::<rules::rust_max_lines_per_file::Options>,

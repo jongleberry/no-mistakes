@@ -6,7 +6,8 @@ pub mod call_policy;
 pub(in crate::codebase) mod catalog_rule;
 #[doc(hidden)]
 pub mod config_diagnostic;
-pub(crate) mod configured_root;
+#[doc(hidden)]
+pub mod configured_root;
 #[doc(hidden)]
 pub mod disable_directive_audit;
 pub(in crate::codebase) mod empty_replay;

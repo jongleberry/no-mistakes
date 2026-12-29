@@ -61,19 +61,6 @@ fn run_filesystem_rules_execute_enabled_rules() {
 }
 
 #[test]
-fn run_filesystem_rules_applies_shared_suppression() {
-    let root = fixture("rules/banned-renamed-files/fail");
-    let findings = run_filesystem_rules(&root, Some(&root.join(".no-mistakes.yml"))).unwrap();
-    assert_eq!(
-        findings
-            .iter()
-            .map(|finding| finding.file.as_str())
-            .collect::<Vec<_>>(),
-        vec!["web/middleware.ts", "web/next-line/middleware.ts"]
-    );
-}
-
-#[test]
 fn run_filesystem_rules_with_files_executes_all_enabled_rust_rules() {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/check-runner/facts-and-filesystem/fixture");

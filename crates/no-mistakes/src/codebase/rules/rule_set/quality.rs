@@ -7,6 +7,9 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::any::Any;
 use std::path::{Path, PathBuf};
 
+mod path_layout;
+pub use path_layout::PathLayoutQualityRules;
+
 pub type PreparedMarkdownFacts = Box<dyn Any + Send + Sync>;
 
 pub struct MarkdownCandidates<'a> {
@@ -59,4 +62,5 @@ pub struct QualityRules {
     pub run_markdown_mermaid_validation: MarkdownFactsRule,
     pub run_markdown_reachability: MarkdownFactsSourcesRule,
     pub run_markdown_structure_budget: MarkdownFactsSourcesRule,
+    pub path_layout: &'static PathLayoutQualityRules,
 }

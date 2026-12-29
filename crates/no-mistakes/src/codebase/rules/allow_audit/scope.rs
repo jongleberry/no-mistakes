@@ -2,7 +2,7 @@ use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::fx::FxHashSet;
 use std::path::{Path, PathBuf};
 
-pub(crate) struct CheckedScope {
+pub struct CheckedScope {
     checked: FxHashSet<String>,
     inventory: Option<Vec<String>>,
 }
@@ -20,7 +20,7 @@ impl CheckedScope {
         }
     }
 
-    pub(crate) fn exact(&self, file: &str) -> bool {
+    pub fn exact(&self, file: &str) -> bool {
         self.checked.contains(file)
     }
 

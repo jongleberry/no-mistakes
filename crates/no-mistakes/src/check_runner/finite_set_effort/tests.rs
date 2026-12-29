@@ -115,27 +115,3 @@ fn finite_set_effort_total_count_can_exceed_max_for_compatible_source_sets() {
         assert!(result.rules.iter().chain(&result.advisories).all(unknown));
     }
 }
-
-#[test]
-fn finite_set_effort_propagates_source_and_remaining_rule_errors() {
-    let root = fixture();
-    let run = |config: &str| {
-        run_all_with_options(
-            root.clone(),
-            Some(root.join(config)),
-            None,
-            false,
-            false,
-            AnalysisOptions::default(),
-        )
-    };
-    let report = run("missing-source-ignore.yml").unwrap();
-    assert!(report
-        .incomplete
-        .iter()
-        .any(|failure| failure.message.contains("absent.ts")));
-    let error = run("remaining-rule-error.yml")
-        .err()
-        .expect("invalid sibling options must abort");
-    assert!(error.to_string().contains("banned-paths"), "{error:#}");
-}

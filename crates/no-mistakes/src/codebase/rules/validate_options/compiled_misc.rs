@@ -3,11 +3,12 @@ use crate::codebase::rules;
 
 pub(super) const VALIDATORS: &[RuleValidator] = &[
     (rules::banned_paths::RULE_ID, |rule, _| {
-        rules::banned_paths::compile_bans(&rule.strict_rule_options()?).map(drop)
+        (rules::rule_set::quality().path_layout.validate_banned_paths)(rule)
     }),
     (rules::banned_renamed_files::RULE_ID, |rule, _| {
-        rules::banned_renamed_files::matching::compile_basenames(&rule.strict_rule_options()?)
-            .map(drop)
+        (rules::rule_set::quality()
+            .path_layout
+            .validate_banned_renamed_files)(rule)
     }),
     (rules::duplication::RULE_ID, |rule, _| {
         no_mistakes_rules_quality::duplication::CompiledDuplicationOptions::compile(

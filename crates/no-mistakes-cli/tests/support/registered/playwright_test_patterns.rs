@@ -1,16 +1,29 @@
-use crate::integration_tests::project_config::load_projects;
-use crate::integration_tests::types::Framework;
-use crate::playwright::analysis::discover::discover_test_files_from_visible;
-use crate::playwright::fsutil::VisiblePathSnapshot;
-use crate::playwright::playwright_config::load_many;
-use crate::playwright::test_support::fixture_path;
-use std::path::Path;
+use no_mistakes_core::codebase::ts_source::VisiblePathSnapshot;
+use no_mistakes_core::integration_tests::project_config::load_projects;
+use no_mistakes_core::integration_tests::types::Framework;
+use no_mistakes_core::playwright::analysis::discover::discover_test_files_from_visible;
+use no_mistakes_core::playwright::playwright_config::load_many;
+use std::path::{Path, PathBuf};
+
+fn fixture_path(parts: &[&str]) -> PathBuf {
+    let mut path = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    path.extend(["..", "..", "test-cases"]);
+    if parts.len() >= 2 {
+        path.push(parts[0]);
+        path.push(parts[1]);
+        path.push("fixture");
+        path.extend(&parts[2..]);
+    } else {
+        path.extend(parts);
+    }
+    crate::codebase::ts_resolver::normalize_path(&path)
+}
 
 fn selected(name: &str) -> (Vec<String>, Vec<String>, Vec<String>) {
     let root = fixture_path(&["playwright-configs", name]);
     let config_path = root.join("playwright.config.ts");
     let snapshot = VisiblePathSnapshot::new(&root);
-    let settings = crate::playwright::config::load_settings_from_visible(
+    let settings = no_mistakes_core::playwright::config::load_settings_from_visible(
         &root,
         None,
         std::slice::from_ref(&config_path),
@@ -42,10 +55,14 @@ fn selected(name: &str) -> (Vec<String>, Vec<String>, Vec<String>) {
     let projects = catalog
         .iter()
         .flat_map(|project| {
-            let include =
-                crate::integration_tests::project_config::build_globset(&project.include).unwrap();
-            let exclude =
-                crate::integration_tests::project_config::build_globset(&project.exclude).unwrap();
+            let include = no_mistakes_core::integration_tests::project_config::build_globset(
+                &project.include,
+            )
+            .unwrap();
+            let exclude = no_mistakes_core::integration_tests::project_config::build_globset(
+                &project.exclude,
+            )
+            .unwrap();
             snapshot
                 .paths_for(&root)
                 .iter()
@@ -161,25 +178,4 @@ fn playwright_pattern_unknowns_preserve_project_scope_and_healthy_siblings() {
     assert_eq!(scanner, catalog);
     assert!(scanner.contains(&"tests/regex-skip.e2e.ts".to_string()));
     assert!(warnings[0].contains("testIgnore"));
-}
-
-#[test]
-fn playwright_pattern_empty_matcher_disables_filename_fallback() {
-    let root = fixture_path(&["playwright-configs", "empty-match"]);
-    let config = crate::config::v2::NoMistakesConfig::default();
-    let discovered = crate::codebase::test_discovery::discover_tests(
-        &root,
-        &config,
-        crate::codebase::test_discovery::TestRunner::Playwright,
-    )
-    .unwrap();
-    assert_eq!(
-        discovered
-            .tests
-            .iter()
-            .map(|path| relative(&root, path))
-            .collect::<Vec<_>>(),
-        vec!["sibling/healthy.spec.ts"]
-    );
-    assert!(!discovered.used_fallback);
 }

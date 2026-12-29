@@ -1579,7 +1579,6 @@
     {"file":"crates/no-mistakes-playwright/src/selectors/tests/regex_mod.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes-playwright/src/selectors/tests/scan_attribute_values.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes-playwright/src/selectors/tests/types.rs","check":"test-location","target":null},
-    {"file":"crates/no-mistakes/src/playwright/test_patterns/tests.rs","check":"test-subject","target":"crates/no-mistakes/src/playwright/test_patterns.rs"},
     {"file":"crates/no-mistakes/src/playwright/tests.rs","check":"test-subject","target":"crates/no-mistakes/src/playwright/mod.rs"},
     {"file":"crates/no-mistakes/src/playwright/tests/coverage_tests.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/playwright/tests/discover_tests.rs","check":"test-location","target":null},

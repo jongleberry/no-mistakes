@@ -92,7 +92,7 @@ pub(crate) use super::prepared_facts::*;
 pub(crate) use super::rule_context::PreparedRuleContext;
 pub(crate) use super::selected_files::*;
 #[doc(hidden)]
-pub use super::sort_findings::sort_findings;
+pub use super::sort_findings::{sort_by_file, sort_findings};
 #[doc(hidden)]
 pub use super::target_roots::{file_allowed_by_roots_and_skip, skip_dir_set, target_roots};
 pub(crate) use super::target_roots::{target_project_root, target_roots_with_inferred};

@@ -1,9 +1,10 @@
 use super::{relative_path, DiscoveredTests, Path, PathBuf, SelectedTest, TestFramework};
+use crate::integration_tests::project_config::resolve_config_path;
 use crate::tests::{Confidence, ImpactReason};
-use std::collections::{BTreeSet, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 /// Runner options such as globals and transforms apply even without a setup module.
-/// Use the config actually passed to the runner so overlapping projects stay separate.
+/// Match both members of each listing/project pair without changing the runner command.
 pub(super) fn candidates(
     framework: TestFramework,
     root: &Path,
@@ -15,37 +16,55 @@ pub(super) fn candidates(
     }
     let changed: HashSet<_> = changed
         .iter()
-        .map(|file| relative_path(root, file))
+        .map(|path| {
+            crate::codebase::ts_resolver::normalize_path(
+                &no_mistakes_invocation::RepoPath::resolve_native_path(root, path),
+            )
+        })
         .collect();
+    let mut resolved = HashMap::new();
     let mut candidates = Vec::new();
     for test in &discovered.tests {
         let Some(targets) = discovered.targets_by_path.get(test) else {
             continue;
         };
-        let matching: Vec<_> = targets
-            .iter()
-            .filter(|target| {
-                target
-                    .config
-                    .as_ref()
-                    .is_some_and(|path| changed.contains(path))
-            })
-            .cloned()
-            .collect();
+        let mut configs = BTreeSet::new();
+        let mut matching = Vec::new();
+        for target in targets {
+            let Some(command) = target.config.as_deref() else {
+                continue;
+            };
+            let additional = discovered
+                .additional_configs
+                .get(test)
+                .into_iter()
+                .flatten()
+                .filter(|input| input.command == command && input.project == target.project)
+                .map(|input| input.path.as_str());
+            let mut selected = false;
+            for raw in std::iter::once(command).chain(additional) {
+                let path = resolved
+                    .entry(raw)
+                    .or_insert_with(|| resolve_config_path(root, raw));
+                if changed.contains(path) {
+                    configs.insert(relative_path(root, path));
+                    selected = true;
+                }
+            }
+            if selected {
+                matching.push(target.clone());
+            }
+        }
         if matching.is_empty() {
             continue;
         }
         let test_file = relative_path(root, test);
-        let configs: BTreeSet<_> = matching
-            .iter()
-            .filter_map(|target| target.config.as_ref())
-            .collect();
         let reasons = configs
             .into_iter()
             .map(|config| {
                 ImpactReason::new(
                     config.clone(),
-                    vec![config.clone(), test_file.clone()],
+                    vec![config, test_file.clone()],
                     vec!["runner-config".to_string()],
                     Vec::new(),
                 )

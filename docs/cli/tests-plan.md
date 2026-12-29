@@ -11,7 +11,9 @@ fallback decisions so reviewers can judge the scope of the proposed run.
 A Jest or Vitest configuration change can break tests without changing any
 import, for example when the runner stops providing globals. The plan selects
 tests that run with the changed configuration, even if it declares no setup
-files. Tests owned only by another configuration stay out of that selection.
+files. When a configuration lists project files, changes to the list and
+changes to a listed file both reach the tests they affect. Changing just one
+child leaves tests owned only by its siblings out of the selection.
 
 A wide plan recommends running the full suite when it selects more than
 half of the scoped test files, regardless of suite size. Selecting one of

@@ -7,9 +7,11 @@ links from configured clients so their tests remain eligible. The
 Select tests to run from changed files, diffs, configured environments, and
 dependency graph analysis.
 
-For Jest and Vitest, check the target's `config` and the `runner-config`
-reason when a runner configuration changes. Use `--full-suite-threshold off`
-to see individual tests and their owning configs.
+For Jest and Vitest, use `--full-suite-threshold off` to inspect each
+`runner-config` reason. Its `changed_file` and first path entry give the
+normalized config path relative to the root. A project list and a listed
+config can each select the same test. The target's `config` keeps the
+spelling needed by the runner command.
 
 For Python route changes, inspect `selected_tests`, `warnings` and
 `fallback_triggered` with `--format json`. A full-package fallback can

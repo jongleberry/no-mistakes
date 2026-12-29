@@ -168,7 +168,7 @@ fn collect_call_edges_for_core(
         }
         if let Some(export_names) = export_names.as_ref() {
             pass.edges.extend(project_value_import_selectors(
-                edge_inputs, facts, resolver, &indexes, export_names,
+                edge_inputs, facts, resolver, &indexes, imports, export_names,
             ));
         }
     }

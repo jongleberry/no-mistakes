@@ -149,8 +149,10 @@ Use `no-mistakes-disable-file duplication` at the top of a source file,
 `no-mistakes-disable-line duplication` on a line, or
 `no-mistakes-disable-next-line duplication` directly before it, using that
 language's comment syntax (`//` in JS/TS, Rust, Go, Java, Kotlin, C#, Swift,
-Dart, and PHP; `#` in Python, Ruby, PHP, Elixir, and Bash). Suppressed
-lines split the token input before detection. With `check --include-suppressed`,
+Dart, and PHP; `#` in Python, Ruby, PHP, Elixir, and Bash). In PHP put the file
+directive on the line after the opening
+`<?php` tag, before any statement. Suppressed lines split the token
+input before detection. With `check --include-suppressed`,
 the report identifies the directive on any copy when it hides an
 otherwise reportable clone.
 

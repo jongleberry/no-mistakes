@@ -3,7 +3,7 @@ use crate::tests::{ImpactEdgeDetail, ImpactReason};
 use anyhow::Result;
 use std::fmt::Write;
 
-pub(super) fn render(plan: &TestPlan, output: &mut String) -> Result<()> {
+pub(super) fn render(plan: &TestPlan, output: &mut impl Write) -> Result<()> {
     let detailed = plan.suite_instruction().is_none();
     if detailed {
         let count = plan.selected_tests.len();
@@ -40,7 +40,10 @@ pub(super) fn render(plan: &TestPlan, output: &mut String) -> Result<()> {
     render_warnings(plan, output)
 }
 
-fn render_inventory(inventory: &crate::tests::PlanInventory, output: &mut String) -> Result<()> {
+fn render_inventory(
+    inventory: &crate::tests::PlanInventory,
+    output: &mut impl Write,
+) -> Result<()> {
     let scope = match inventory.scope {
         crate::tests::PlanInventoryScope::Repository => "repository",
         crate::tests::PlanInventoryScope::Projects => "projects",
@@ -79,7 +82,7 @@ fn render_inventory(inventory: &crate::tests::PlanInventory, output: &mut String
     Ok(())
 }
 
-fn render_changed_files(plan: &TestPlan, output: &mut String) -> Result<()> {
+fn render_changed_files(plan: &TestPlan, output: &mut impl Write) -> Result<()> {
     let mut changed_files = plan.changed_files.iter().collect::<Vec<_>>();
     changed_files.sort();
     changed_files.dedup();
@@ -94,7 +97,7 @@ fn render_changed_files(plan: &TestPlan, output: &mut String) -> Result<()> {
     Ok(())
 }
 
-fn render_selected_tests(plan: &TestPlan, output: &mut String) -> Result<()> {
+fn render_selected_tests(plan: &TestPlan, output: &mut impl Write) -> Result<()> {
     let mut selected = plan.selected_tests.iter().collect::<Vec<_>>();
     selected.sort_by(|left, right| left.test_file.cmp(&right.test_file));
     if selected.is_empty() {
@@ -119,7 +122,7 @@ fn render_selected_tests(plan: &TestPlan, output: &mut String) -> Result<()> {
     Ok(())
 }
 
-fn render_warnings(plan: &TestPlan, output: &mut String) -> Result<()> {
+fn render_warnings(plan: &TestPlan, output: &mut impl Write) -> Result<()> {
     let mut warnings = plan.warnings.iter().collect::<Vec<_>>();
     warnings.sort_by(|left, right| {
         (&left.file, left.line, &left.r#type, &left.message).cmp(&(

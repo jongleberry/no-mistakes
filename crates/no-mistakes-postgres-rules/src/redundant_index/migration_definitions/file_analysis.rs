@@ -22,7 +22,7 @@ impl FileAnalysis {
         if let Some(invalidate_path) = analysis.path_barrier() {
             session.clear_definitions();
             session.parents = TableParents::unknown();
-            session.invalidate_transactions();
+            session.invalidate_transactions(None);
             if invalidate_path {
                 session.search_path.invalidate();
             } else {
@@ -36,9 +36,25 @@ impl FileAnalysis {
     }
 
     /// Unparsed statements may follow a `DISCARD TEMP` in the same file.
-    pub(super) fn finish(file: &SqlSchemaFileFacts, session: &mut Session<'_>) {
-        if !file.unanalyzable_statements.is_empty() {
-            session.temporaries.forget();
+    pub(super) fn finish(rel: &str, file: &SqlSchemaFileFacts, session: &mut Session<'_>) {
+        if let Some(line) = file
+            .unanalyzable_statements
+            .iter()
+            .map(|gap| gap.line)
+            .min()
+        {
+            let temps = &mut session.temporaries;
+            temps.forget();
+            // Events from this file have already run, including later opaque calls.
+            if temps
+                .first_opaque
+                .as_ref()
+                .is_none_or(|site| site.file == rel && line < site.line)
+            {
+                temps.first_opaque = Some(std::rc::Rc::new(
+                    no_mistakes_postgres_sql::SchemaProvenance::new(rel, line),
+                ));
+            }
         }
     }
 

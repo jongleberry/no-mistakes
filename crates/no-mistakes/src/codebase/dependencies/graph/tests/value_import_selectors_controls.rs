@@ -40,8 +40,13 @@ fn value_import_selectors_abstain_when_a_reexport_source_is_incomplete() {
         &mut fx_map(),
     )
     .unwrap();
-    let edges = project_value_import_selectors(&inputs, &facts, &resolver, &indexes, &names);
+    let mut imports = fx_map();
+    let edges =
+        project_value_import_selectors(&inputs, &facts, &resolver, &indexes, &mut imports, &names);
     let consumer = root.join("consumer.ts");
+    let used = &imports[&consumer].used_exports;
+    assert!(used.contains(&None));
+    assert!(used.contains(&Some(root.join("source.ts"))));
     assert!(!edges
         .iter()
         .any(|(from, _, _)| from == &NodeId::symbol(&consumer, "alias")));
@@ -78,6 +83,23 @@ fn value_import_selector_demand_preserves_incomplete_prepared_graph_failure() {
         .collect();
     assert_eq!(errors[0], errors[1]);
     assert!(errors[0].contains("alias.ts: incomplete value facts"));
+
+    // A subject-only graph can still prove independent reads in the same test.
+    let graph = DepGraph::build_with_plan_file_list_and_check_facts(
+        &root,
+        &tsconfig,
+        GraphBuildPlan {
+            imports: true,
+            value_import_selectors: true,
+            ..Default::default()
+        },
+        files,
+        &facts,
+    )
+    .unwrap();
+    let used = graph.used_export_files(&root.join("consumer.ts"));
+    assert!(used.contains(&None));
+    assert!(used.contains(&Some(root.join("source.ts"))));
 }
 
 #[test]

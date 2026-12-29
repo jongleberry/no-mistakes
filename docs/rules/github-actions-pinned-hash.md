@@ -9,6 +9,8 @@ able to identify the version represented by each immutable SHA.
 
 It rejects mutable tag or branch refs, non-40-character refs, and SHA refs
 without a version-shaped trailing comment. Local action references are exempt.
+A `$/` action or reusable workflow without an explicit ref already uses the
+caller’s commit and needs no pin.
 Flow mappings, quoted `uses` keys, values on the line after `uses:`, including
 a flow mapping that breaks after the key, and YAML aliases are checked the
 same way. An alias is judged as the action reference it resolves to. Each YAML

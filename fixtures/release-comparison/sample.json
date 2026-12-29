@@ -1,0 +1,14 @@
+{
+  "check": [
+    { "rules": [{ "file": "old.ts", "rule": "unique-exports" }] },
+    { "rules": [{ "file": "new.ts", "rule": "unique-exports" }] }
+  ],
+  "plan": [
+    { "selected_tests": [{ "test_file": "a.test.ts" }] },
+    { "selected_tests": [{ "test_file": "b.test.ts" }] }
+  ],
+  "times": [
+    [100, 100, 105],
+    [125, 120, 120]
+  ]
+}

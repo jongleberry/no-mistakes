@@ -1,0 +1,60 @@
+name: Compare release candidate
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Full commit SHA to build
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ inputs.commit }}
+  cancel-in-progress: false
+
+jobs:
+  compare:
+    runs-on: ubuntu-22.04
+    # Match the Linux release build budget and optimization settings.
+    timeout-minutes: 85
+    steps:
+      - name: Check out comparison script and fixtures
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test comparison logic
+        timeout-minutes: 1
+        run: python3 .github/scripts/test_release_comparison.py
+      - name: Check out candidate
+        id: candidate
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.commit }}
+          path: candidate
+          persist-credentials: false
+      - name: Set up Node
+        timeout-minutes: 2
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Set up pnpm
+        timeout-minutes: 3
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: Build candidate CLI
+        timeout-minutes: 65
+        working-directory: candidate
+        env:
+          CARGO_PROFILE_RELEASE_LTO: thin
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+        run: cargo build --locked --release --target x86_64-unknown-linux-gnu -p no-mistakes-napi
+      - name: Compare with the published CLI
+        timeout-minutes: 7
+        env:
+          CANDIDATE_SHA: ${{ steps.candidate.outputs.commit }}
+        run: python3 .github/scripts/release_comparison.py

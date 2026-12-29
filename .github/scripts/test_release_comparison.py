@@ -1,0 +1,52 @@
+import json
+from pathlib import Path
+from subprocess import CalledProcessError, CompletedProcess
+import unittest
+from unittest.mock import patch
+
+from release_comparison import compare, measure, run
+
+SAMPLE = json.loads(Path("fixtures/release-comparison/sample.json").read_text())
+
+
+class Comparison(unittest.TestCase):
+    def test_findings_and_files(self):
+        check = compare("check", SAMPLE["check"], SAMPLE["times"])
+        self.assertIn('- rules {"file": "old.ts", "rule": "unique-exports"}', check)
+        self.assertIn('+ rules {"file": "new.ts", "rule": "unique-exports"}', check)
+        plan = compare("plan", SAMPLE["plan"], SAMPLE["times"])
+        self.assertEqual(plan, "- a.test.ts\n+ b.test.ts\nMedian 100 ms -> 120 ms (+20.0%)")
+
+    def test_reordering_and_duplicate_targets_do_not_change_selected_files(self):
+        first, second = SAMPLE["plan"]
+        files = first["selected_tests"] + second["selected_tests"]
+        reports = [{"selected_tests": files}, {"selected_tests": files[::-1] + files}]
+        self.assertEqual(compare("plan", reports, [[1], [1]]),
+                         "No output changes or median shifts over 10%")
+
+    def test_strict_threshold_in_both_directions(self):
+        for value in (90, 110, 100):
+            result = compare("check", SAMPLE["check"], [[100], [value]])
+            self.assertNotIn("Median", result)
+        self.assertIn("-11.0%", compare("check", SAMPLE["check"], [[100], [89]]))
+
+    @patch("release_comparison.run")
+    def test_runs_alternate(self, invoke):
+        invoke.side_effect = [(report, 10) for report in SAMPLE["plan"]] * 6
+        result = measure(("old", "new"), "graph-gates", "tests plan vitest")
+        self.assertEqual(result, "- a.test.ts\n+ b.test.ts")
+        self.assertEqual([call.args[0] for call in invoke.call_args_list], ["old", "new"] * 6)
+
+    @patch("release_comparison.subprocess.run")
+    def test_only_check_accepts_findings_exit(self, execute):
+        execute.return_value = CompletedProcess([], 1, json.dumps(SAMPLE["check"][0]))
+        self.assertEqual(run("cli", "core-analysis", "check")[0], SAMPLE["check"][0])
+        with self.assertRaises(CalledProcessError):
+            run("cli", "core-analysis", "tests plan vitest")
+        execute.return_value = CompletedProcess([], 1, "")
+        with self.assertRaises(json.JSONDecodeError):
+            run("cli", "core-analysis", "check")
+
+
+if __name__ == "__main__":
+    unittest.main()

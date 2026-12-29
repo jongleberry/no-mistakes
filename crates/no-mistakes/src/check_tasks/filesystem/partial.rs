@@ -26,6 +26,25 @@ pub fn run(
         .collect();
     consumers.sort_unstable();
     consumers.dedup();
+    // A skipped source is not a query site. Keep it in the shared facts so a
+    // query that needs it (e.g. an imported SQL helper) still reports a gap.
+    use no_mistakes::codebase::postgres::PREPARED_EMBEDDED_SQL_RULE_IDS;
+    let sql_files = std::sync::LazyLock::new(|| {
+        let skipped = prepared.sources.skipped_sources();
+        if skipped.is_empty() {
+            return std::borrow::Cow::Borrowed(files);
+        }
+        std::borrow::Cow::Owned(
+            files
+                .iter()
+                .filter(|path| {
+                    !skipped.contains_key(*path)
+                        || !facts.is_some_and(|facts| facts.ts.contains_key(path))
+                })
+                .cloned()
+                .collect(),
+        )
+    });
     if config.rule_configured(rules::github_actions_runner_policy::RULE_ID) {
         rules::github_actions_runner_policy::guard_selected_workflows(
             root,
@@ -53,6 +72,11 @@ pub fn run(
                         .collect()
                 });
             let selected = config.scoped_for_rule_execution(consumer, application_ordinals);
+            let files = if PREPARED_EMBEDDED_SQL_RULE_IDS.contains(consumer) {
+                sql_files.as_ref()
+            } else {
+                files
+            };
             let inputs = rules::filesystem_dispatch::PreparedFilesystemRuleInputs {
                 dependency_graph: prepared.dependency_graph,
                 session: Some(session),

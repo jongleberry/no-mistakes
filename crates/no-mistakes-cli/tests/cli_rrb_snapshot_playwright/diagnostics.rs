@@ -265,6 +265,33 @@ fn wrapped_playwright_registrations_keep_their_route_names_and_relative_url_diag
             {"file": "tests/e2e/titled-helper.spec.ts", "name": "publish in steps"}
         ])
     );
+    for kind in ["declaration", "arrow", "expression"] {
+        let file = format!("tests/e2e/named-{kind}.spec.ts");
+        let details: Vec<_> = visits
+            .iter()
+            .filter(|visit| visit["file"] == file)
+            .collect();
+        assert_eq!(
+            serde_json::json!(details),
+            serde_json::json!([
+                {"file": file, "describePath": [format!("direct {kind}")]},
+                {"file": file, "describePath": [format!("renamed {kind}")]},
+                {"file": file, "describePath": [format!("direct {kind}")], "name": format!("direct {kind} test")},
+                {"file": file, "describePath": [format!("renamed {kind}")], "name": format!("renamed {kind} test")}
+            ])
+        );
+    }
+    let rest: Vec<_> = visits
+        .iter()
+        .filter(|visit| visit["file"] == "tests/e2e/named-rest.spec.ts")
+        .collect();
+    assert_eq!(
+        serde_json::json!(rest),
+        serde_json::json!([
+            {"file": "tests/e2e/named-rest.spec.ts"},
+            {"file": "tests/e2e/named-rest.spec.ts", "name": "publish via rest"}
+        ])
+    );
     let function_visits: Vec<_> = visits
         .iter()
         .filter(|visit| {

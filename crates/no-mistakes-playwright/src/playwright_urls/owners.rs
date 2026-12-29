@@ -13,7 +13,7 @@ pub struct RegistrationOwners(HashMap<u32, Owner>);
 impl RegistrationOwners {
     /// An unreadable import keeps its syntactic test identity. Only a known
     /// non-test overrides that identity and inherits its enclosing callback.
-    pub fn new(uses: &[SuiteUse], mut resolve: impl FnMut(&str) -> Option<bool>) -> Self {
+    pub fn new(uses: &[SuiteUse], mut resolve: impl FnMut(&SuiteUse) -> Option<bool>) -> Self {
         let mut receivers = HashMap::new();
         let mut owners = HashMap::new();
         // The visitor emits parents before their nested callbacks.
@@ -22,8 +22,8 @@ impl RegistrationOwners {
                 continue;
             };
             let resolved = receivers
-                .entry(&usage.receiver)
-                .or_insert_with(|| resolve(&usage.receiver));
+                .entry((&usage.receiver, &usage.hook))
+                .or_insert_with(|| resolve(usage));
             if resolved.unwrap_or(usage.fallback_test) {
                 owners.insert(
                     id,

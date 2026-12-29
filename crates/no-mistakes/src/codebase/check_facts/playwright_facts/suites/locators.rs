@@ -9,11 +9,11 @@ pub(super) fn registrations(
     resolver: &resolve::writes::Scope<'_>,
     spec: &Path,
 ) -> RegistrationOwners {
-    RegistrationOwners::new(&test.suite_uses, |receiver| {
-        match resolve(files, resolver, spec, receiver, Lookup::Receiver) {
+    RegistrationOwners::new(&test.suite_uses, |usage| {
+        let lookup = Lookup::Owner(usage.hook.as_deref());
+        match resolve(files, resolver, spec, &usage.receiver, lookup) {
             Some(Value::Test(_)) => Some(true),
-            // A function can forward to Playwright without returning a test.
-            None | Some(Value::UnknownTest | Value::Function(_)) => None,
+            None | Some(Value::UnknownTest) => None,
             Some(_) => Some(false),
         }
     })

@@ -64,6 +64,9 @@ impl UrlVisitor<'_, '_> {
             receiver: self.scope.symbol_name(id).to_owned(),
             registration: true,
             fallback_test: project_base::project_test(call, &self.test_bindings, self.scope),
+            hook: hook
+                .and_then(|_| project_base::option_method(call))
+                .map(str::to_owned),
             parent_registration,
             callback_scope,
             test_name: (callback_scope == TestOccurrenceScope::Test)

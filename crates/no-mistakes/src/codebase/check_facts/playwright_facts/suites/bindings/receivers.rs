@@ -1,10 +1,10 @@
-use super::{Binding, Path};
+use super::{forwarding::Targets, Binding, Path};
 use no_mistakes_playwright::playwright_urls::computed::{
     factory_options, function_options, KeyStatus, SuiteOptions,
 };
 use oxc_ast::ast::{
-    ArrowFunctionBody, BindingPattern, Declaration, ExportDefaultDeclarationKind, Expression,
-    FormalParameters, Function, FunctionBody, Program, Statement,
+    ArrowFunctionBody, Declaration, ExportDefaultDeclarationKind, Expression, Function,
+    FunctionBody, Program, Statement,
 };
 
 pub(in crate::codebase::check_facts) fn has_factory_declaration(program: &Program<'_>) -> bool {
@@ -39,7 +39,7 @@ pub(super) fn function_binding(
         .and_then(|value| output_binding(value, keys, path))
         .unwrap_or_else(|| Binding::Function {
             options: function_options(function, keys),
-            invokes_callback: invokes_parameter(
+            forwards: Targets::new(
                 &function.params,
                 function.body.as_deref().and_then(single_expression),
             ),
@@ -57,51 +57,27 @@ pub(super) fn expression_binding(
     expression_output(expr)
         .and_then(|value| output_binding(value, keys, path))
         .unwrap_or_else(|| {
-            let invokes_callback = match expr {
-                Expression::ArrowFunctionExpression(arrow) => invokes_parameter(
+            let forwards = match expr {
+                Expression::ArrowFunctionExpression(arrow) => Targets::new(
                     &arrow.params,
                     arrow
                         .get_expression()
                         .or_else(|| arrow.get_function_body().and_then(single_expression)),
                 ),
-                _ => false,
+                _ => Targets::default(),
             };
             Binding::Function {
                 options: factory_options(expr, keys).unwrap_or(SuiteOptions::Unknown),
-                invokes_callback,
+                forwards,
             }
         })
 }
 
-// Restrict helper proof to a body that directly runs its callback.
-// Passing that callback to another function may register a Playwright test.
 fn single_expression<'a>(body: &'a FunctionBody<'a>) -> Option<&'a Expression<'a>> {
     match body.statements.as_slice() {
         [Statement::ExpressionStatement(statement)] => Some(&statement.expression),
         _ => returned(body),
     }
-}
-
-fn invokes_parameter(params: &FormalParameters<'_>, body: Option<&Expression<'_>>) -> bool {
-    let Some(param) = params
-        .items
-        .last()
-        .filter(|param| param.initializer.is_none())
-    else {
-        return false;
-    };
-    let Some(mut expr) = body.map(Expression::get_inner_expression) else {
-        return false;
-    };
-    if let Expression::AwaitExpression(wait) = expr {
-        expr = wait.argument.get_inner_expression();
-    }
-    let Expression::CallExpression(call) = expr else {
-        return false;
-    };
-    matches!((&param.pattern, call.callee.get_inner_expression()),
-        (BindingPattern::BindingIdentifier(binding), Expression::Identifier(callee))
-            if binding.name == callee.name)
 }
 
 fn output<'a>(function: &'a Function<'a>) -> Option<&'a Expression<'a>> {

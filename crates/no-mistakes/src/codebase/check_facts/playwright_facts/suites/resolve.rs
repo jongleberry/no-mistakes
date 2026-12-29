@@ -7,10 +7,11 @@ pub(super) mod writes;
 use writes::Scope;
 
 #[derive(Clone, Copy, PartialEq)]
-pub(super) enum Lookup {
+pub(super) enum Lookup<'a> {
     Options,
     Export,
     Receiver,
+    Owner(Option<&'a str>),
     Registration,
 }
 
@@ -18,7 +19,7 @@ pub(super) enum Lookup {
 // receives. Only a resolved mergeTests chain proves a factory registration.
 fn direct_test(
     name: &str,
-    lookup: Lookup,
+    lookup: Lookup<'_>,
     called: bool,
     outward: Vec<ResolvedLayer>,
 ) -> Option<Value> {
@@ -33,7 +34,7 @@ pub(super) fn resolve(
     resolver: &Scope<'_>,
     spec: &Path,
     local: &str,
-    lookup: Lookup,
+    lookup: Lookup<'_>,
 ) -> Option<Value> {
     let mut budget = 256;
     follow(files, resolver, spec, local, &mut budget, lookup)
@@ -60,7 +61,7 @@ fn follow(
     spec: &Path,
     local: &str,
     budget: &mut usize,
-    lookup: Lookup,
+    lookup: Lookup<'_>,
 ) -> Option<Value> {
     let mut outward = Vec::new();
     let mut path = spec.to_path_buf();
@@ -145,7 +146,18 @@ fn follow(
                     }
                     return factory::value(files, resolver, &path, imported, args, budget, outward);
                 }
-                binding => return option_value(binding, called, lookup),
+                Binding::Function { forwards, options } if !called => {
+                    let Lookup::Owner(hook) = lookup else {
+                        return Some(Value::Function(options.clone()));
+                    };
+                    let Some(target) = forwards.target(hook) else {
+                        return Some(Value::Other);
+                    };
+                    name.clone_from(target);
+                    continue;
+                }
+                Binding::Override if !called => return Some(Value::Override),
+                _ => return None,
             }
         };
         if matches!(module.as_str(), "@playwright/test" | "playwright/test") {
@@ -168,23 +180,7 @@ fn value_import<'a>(
         .find(|i| !i.is_type_only && i.local == name)
 }
 
-// Only a proven test can establish a factory receiver.
-fn option_value(binding: &Binding, called: bool, lookup: Lookup) -> Option<Value> {
-    if called {
-        return None;
-    }
-    match binding {
-        Binding::Function {
-            invokes_callback: true,
-            ..
-        } if lookup == Lookup::Receiver => Some(Value::Other),
-        Binding::Function { options, .. } => Some(Value::Function(options.clone())),
-        Binding::Override => Some(Value::Override),
-        _ => None,
-    }
-}
-
-fn can_follow_factory(lookup: Lookup, imported: Option<(&str, &str)>) -> bool {
+fn can_follow_factory(lookup: Lookup<'_>, imported: Option<(&str, &str)>) -> bool {
     lookup != Lookup::Options
         && imported.is_some_and(|(module, _)| {
             !matches!(module, "msw/node" | "@playwright/test" | "playwright/test")

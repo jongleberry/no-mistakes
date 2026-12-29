@@ -5,6 +5,7 @@ use super::stable_symbol;
 pub struct SuiteUse {
     pub registration: bool,
     pub fallback_test: bool,
+    pub hook: Option<String>,
     pub parent_registration: Option<u32>,
     pub test_name: Option<String>,
     pub callback_scope: crate::test_calls::TestOccurrenceScope,
@@ -99,6 +100,7 @@ impl UrlVisitor<'_, '_> {
         bindings.uses.push(SuiteUse {
             registration: false,
             fallback_test: false,
+            hook: None,
             parent_registration: None,
             test_name: None,
             callback_scope: crate::test_calls::TestOccurrenceScope::File,

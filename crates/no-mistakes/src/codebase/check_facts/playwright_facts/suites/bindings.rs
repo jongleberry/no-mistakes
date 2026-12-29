@@ -1,5 +1,6 @@
 use no_mistakes_playwright::playwright_urls::computed::{KeyStatus, SuiteOptions};
 use no_mistakes_playwright::playwright_urls::overrides_project_page;
+mod forwarding;
 mod keys;
 mod receivers;
 use keys::key_values;
@@ -24,7 +25,7 @@ pub(in super::super) enum Binding {
     ExtendedMember(String, String, Vec<super::layers::LayerDefinition>),
     Function {
         options: SuiteOptions,
-        invokes_callback: bool,
+        forwards: forwarding::Targets,
     },
 }
 
@@ -117,6 +118,7 @@ pub(in super::super) fn bindings(
             }
         }
     }
+    forwarding::hooks(program, &mut result);
     if let Some(scope) = scope {
         writes::apply(program, &mut result, scope);
     }

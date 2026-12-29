@@ -62,6 +62,8 @@ mod cli_graph_config;
 mod cli_import_usages;
 #[path = "cli_imported_skipped_files.rs"]
 mod cli_imported_skipped_files;
+#[path = "cli_incomplete_edits.rs"]
+mod cli_incomplete_edits;
 #[path = "cli_infra_swift.rs"]
 mod cli_infra_swift;
 #[path = "cli_integration_route_coverage.rs"]

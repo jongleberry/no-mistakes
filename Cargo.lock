@@ -1279,9 +1279,9 @@ dependencies = [
 
 [[package]]
 name = "konomanoasa-tree-sitter-gowork"
-version = "0.2.0"
+version = "0.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b32f25c5d637043ad62759222363953972075d90b8c43b55eb6b09042b39eaaf"
+checksum = "b7bc9f73a8bfa5750930df7d72f22b5b6327e15ceab78fc61d57f98e530887bf"
 dependencies = [
  "cc",
  "tree-sitter-language",
@@ -1554,9 +1554,9 @@ checksum = "743fb55ba31b18fb1ecef6bdc9aa2743314978ac084044301a7eee33fb99a20d"
 
 [[package]]
 name = "napi"
-version = "3.17.0"
+version = "3.18.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6590f9ebfdb0a83d95f51418a2553ddc15351f56777059f63ef4f77f7453aa07"
+checksum = "375610d07c1152da6cb7c174ff8b472da3b0d0704f241ec7b5b249fc33574b92"
 dependencies = [
  "bitflags",
  "ctor",
@@ -1570,15 +1570,15 @@ dependencies = [
 
 [[package]]
 name = "napi-build"
-version = "2.7.0"
+version = "2.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "adb4c45ca811160461dba7eccc68b66702ddb5c9f30afb16007caac3c0eb6e2a"
+checksum = "d4a94ab2e0453ba72a1b372760a03b5d39f4b618f55b3e1be1462e9b624adba8"
 
 [[package]]
 name = "napi-derive"
-version = "3.8.0"
+version = "3.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "60484ef47346bd235846174aadcafbad82c419d269c77ad61e942bd2eb743897"
+checksum = "466a9ca9b2cda48ad5382a9fcef2d195e6653a0e3b9868b5e09c385020f33035"
 dependencies = [
  "convert_case",
  "napi-derive-backend",
@@ -1670,6 +1670,7 @@ dependencies = [
  "no-mistakes-rules-queues",
  "no-mistakes-rules-testing",
  "no-mistakes-rules-tsconfig-gate",
+ "no-mistakes-rules-web",
  "no-mistakes-ts-analysis",
  "no-mistakes-ts-facts",
  "oxc_allocator",
@@ -1741,6 +1742,7 @@ dependencies = [
 name = "no-mistakes-core"
 version = "0.119.1"
 dependencies = [
+ "aho-corasick",
  "anyhow",
  "apple-plist",
  "clap",
@@ -2129,14 +2131,19 @@ name = "no-mistakes-register-postgres"
 version = "0.119.1"
 dependencies = [
  "anyhow",
+ "dashmap",
+ "globset",
  "no-mistakes-core",
  "no-mistakes-invocation",
  "no-mistakes-postgres-engine",
  "no-mistakes-postgres-rules",
  "no-mistakes-postgres-sql",
  "no-mistakes-rule-kernel",
+ "rayon",
  "serde",
+ "serde_json",
  "serde_yaml",
+ "tempfile",
 ]
 
 [[package]]
@@ -2317,6 +2324,30 @@ dependencies = [
  "serde_yaml",
  "tree-sitter",
  "tree-sitter-bash",
+]
+
+[[package]]
+name = "no-mistakes-rules-web"
+version = "0.119.1"
+dependencies = [
+ "anyhow",
+ "globset",
+ "memchr",
+ "no-mistakes-core",
+ "no-mistakes-invocation",
+ "no-mistakes-playwright",
+ "no-mistakes-rule-kernel",
+ "no-mistakes-testing-engine",
+ "oxc_allocator",
+ "oxc_ast",
+ "oxc_ast_visit",
+ "oxc_semantic",
+ "oxc_span",
+ "rayon",
+ "serde",
+ "serde_json",
+ "serde_yaml",
+ "tempfile",
 ]
 
 [[package]]

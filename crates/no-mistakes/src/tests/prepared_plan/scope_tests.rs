@@ -458,6 +458,7 @@ fn playwright_and_tsconfig_diagnostics_keep_distinct_warning_types() {
         (Kind::UnconfiguredLanguage, "unconfigured-language"),
         (Kind::ComputedImport, "computed-import"),
         (Kind::DeletedEntrypoint, "deleted-entrypoint"),
+        (Kind::MissingTraversalRoot, "missing-traversal-root"),
         (Kind::UnknownTypesVersion, "unknown-types-version"),
         (Kind::UnreadableLaunchFolder, "unreadable-launch-folder"),
         (Kind::UnplacedRustName, "unplaced-rust-name"),

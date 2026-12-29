@@ -30,7 +30,9 @@ export type Relationship =
   | "workflow-artifact"
   /**
    * Static HTTP client relationship. Configured language clients accept
-   * root-relative paths and HTTP(S) loopback URLs.
+   * root-relative paths and HTTP(S) loopback URLs. Both HTTP and route edges
+   * include registrations on configured parameters passed an Express app
+   * by a same-file function or method call.
    */
   | "http"
   | "process"
@@ -49,6 +51,7 @@ export type Relationship =
   | "elixir"
   | "dart"
   | "resource"
+  | "generated-source"
   | "trpc"
   | "all";
 

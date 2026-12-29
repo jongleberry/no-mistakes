@@ -36,6 +36,7 @@ pub(super) const fn key(kind: EdgeKind) -> (u8, u8) {
         | EdgeKind::UnreadableLaunch
         | EdgeKind::AssetImport
         | EdgeKind::Resource
+        | EdgeKind::GeneratedSource
         | EdgeKind::ReactRender
         | EdgeKind::Selector => runtime(kind),
         EdgeKind::SwiftImport
@@ -119,6 +120,7 @@ const fn runtime(kind: EdgeKind) -> (u8, u8) {
         EdgeKind::UnreadableLaunch => (16, 1),
         EdgeKind::AssetImport => (17, 0),
         EdgeKind::Resource => (18, 0),
+        EdgeKind::GeneratedSource => (18, 1),
         EdgeKind::ReactRender => (19, 0),
         EdgeKind::Selector => (20, 0),
         _ => panic!("runtime edge group is exhaustive"),

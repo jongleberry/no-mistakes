@@ -1,9 +1,20 @@
 pub fn discover_tests(root: &Path, config: &NoMistakesConfig, runner: TestRunner) -> Result<DiscoveredTests> {
     let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::new(root);
+    discover_tests_with_snapshot(root, config, runner, &snapshot)
+}
+
+#[doc(hidden)]
+pub fn discover_tests_with_snapshot(
+    root: &Path, config: &NoMistakesConfig, runner: TestRunner,
+    snapshot: &crate::codebase::ts_source::VisiblePathSnapshot,
+) -> Result<DiscoveredTests> {
     let visible_paths = snapshot.paths_for(root);
-    let tsconfig = crate::codebase::ts_resolver::resolve_tsconfig_from_visible(None, root, &visible_paths)?;
+    let sources = snapshot.source_store_for(root);
+    let tsconfig = crate::codebase::ts_resolver::resolve_tsconfig_from_visible_and_sources(
+        None, root, &visible_paths, &sources,
+    )?;
     if runner == TestRunner::Cargo {
-        return discover_cargo_tests_with_sources(root, config, &visible_paths, &snapshot.source_store_for(root));
+        return discover_cargo_tests_with_sources(root, config, &visible_paths, &sources);
     }
     if runner == TestRunner::Dotnet {
         return discover_dotnet_tests_with_sources(
@@ -11,15 +22,14 @@ pub fn discover_tests(root: &Path, config: &NoMistakesConfig, runner: TestRunner
             config,
             &visible_paths,
             &tsconfig,
-            &snapshot.source_store_for(root),
+            &sources,
         );
     }
     let mut discovered = discover_tests_from_visible(root, config, runner, &visible_paths, &tsconfig)?;
     if runner == TestRunner::Python {
-        split_python_support(root, &snapshot.source_store_for(root), &mut discovered);
+        split_python_support(root, &sources, &mut discovered);
     }
     if runner == TestRunner::Kotlin {
-        let sources = snapshot.source_store_for(root);
         let mut tasks = KotlinTasks::default();
         for (path, targets) in &mut discovered.targets_by_path {
             let file = crate::codebase::ts_source::relative_slash_path(root, path);

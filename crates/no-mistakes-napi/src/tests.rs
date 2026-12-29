@@ -459,6 +459,7 @@ fn option_parsers_cover_all_supported_values() {
         "swift",
         "terraform",
         "resource",
+        "generated-source",
         "all",
     ] {
         parse_relationship(relationship).unwrap();
@@ -530,4 +531,6 @@ mod playwright_json_exports;
 mod react_usages;
 mod suppression_contract_tests;
 mod tests_entrypoints;
+#[path = "tests_generated_sources.rs"]
+mod tests_generated_sources;
 mod tests_sample_when_limited;

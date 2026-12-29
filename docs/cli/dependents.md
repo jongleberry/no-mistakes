@@ -1,5 +1,31 @@
 # `no-mistakes dependents`
 
+A root still listed in the Git index or `HEAD` but absent from the working
+tree gets a `missing-traversal-root` diagnostic. This can happen after a
+deletion, a staged rename or a sparse checkout. Only resolved edges count,
+so an empty `files` list cannot rule out consumers of the missing file.
+
+An unfinished TypeScript or JavaScript edit can hide a dependency even in
+a query limited to workspace links, route imports, or React renders. The
+ordinary import graph keeps recovered imports. Route-import traversal skips
+files with syntax errors, even when the parser recovered an import. A
+`source-parse-error` diagnostic names the affected file when the selected
+relationships rely on its source.
+
+An `incomplete-checkout` diagnostic counts missing tracked JavaScript and
+TypeScript files that could import the queried source or an asset such as
+JSON or CSS. This includes queries restricted to workspace or route imports.
+For direct readers, `--test` checks missing paths against runner patterns
+even when other tests are present. If a runner config is missing, the count
+includes the config itself. Tests identifiable only by its custom patterns
+may be absent from the count. An empty result with this diagnostic cannot
+rule out consumers.
+
+The count omits files under built-in exclusions such as `fixtures/` and
+build output, even with `filesystem.followBuildOutput` enabled. A missing
+importer there may have been reachable through another import. Counting
+every file in those directories would also flag unrelated sparse paths.
+
 When a Fastify prefix is unknown, `omitted-server-route` identifies the
 registration that prevented matching callers to a handler. An empty result
 then cannot rule out clients of that handler.

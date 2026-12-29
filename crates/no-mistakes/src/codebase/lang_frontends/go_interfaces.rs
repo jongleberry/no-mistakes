@@ -1,6 +1,9 @@
 #[path = "go_interface_matches.rs"]
 mod matching;
+#[path = "go_retention.rs"]
+mod retention;
 pub(crate) use matching::matches;
+pub(crate) use retention::contracts;
 #[path = "go_aliases.rs"]
 mod aliases;
 pub(crate) use aliases::normalize;
@@ -10,10 +13,13 @@ use tree_sitter::{Node, Tree};
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub(crate) struct Types {
     package: String,
+    sort_calls: Vec<Option<String>>,
     concrete: Vec<String>,
     pub(crate) unsupported_interfaces: Vec<String>,
     interfaces: Vec<(String, Vec<Method>)>,
     methods: Vec<(String, Method)>,
+    opaque_requirements: Vec<String>,
+    opaque_methods: Vec<String>,
     bindings: Vec<(String, Option<String>)>,
 }
 
@@ -116,13 +122,18 @@ pub(crate) fn extract(tree: &Tree, source: &str) -> Option<Types> {
     if root.has_error() {
         return None;
     }
-    let mut facts = Types::default();
+    let mut facts = Types {
+        sort_calls: retention::sort_calls(root, source),
+        ..Types::default()
+    };
     for node in children(root) {
         match node.kind() {
             "package_clause" => facts.package = text(node.named_child(0)?, source).into(),
             "method_declaration" => {
                 if let (Some(owner), Some(sig)) = (receiver(node, source), method(node, source)) {
                     facts.methods.push((owner, sig));
+                } else if let Some(name) = node.child_by_field_name("name") {
+                    facts.opaque_methods.push(text(name, source).into());
                 }
             }
             "type_declaration" => {
@@ -154,7 +165,15 @@ pub(crate) fn extract(tree: &Tree, source: &str) -> Option<Types> {
                                     facts.interfaces.push((detail, set));
                                 }
                                 Some(_) => {}
-                                None => facts.unsupported_interfaces.push(detail),
+                                None => {
+                                    facts.unsupported_interfaces.push(detail);
+                                    facts.opaque_requirements.extend(
+                                        children(ty)
+                                            .into_iter()
+                                            .filter_map(|n| retention::field(n, "name", source))
+                                            .map(str::to_owned),
+                                    );
+                                }
                             }
                         }
                         "struct_type" | "type_identifier" | "slice_type" | "array_type"

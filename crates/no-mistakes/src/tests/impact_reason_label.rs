@@ -48,6 +48,7 @@ pub(crate) fn impact_reason_label(edge: EdgeKind) -> &'static str {
         | EdgeKind::UnreadableLaunch
         | EdgeKind::AssetImport
         | EdgeKind::Resource
+        | EdgeKind::GeneratedSource
         | EdgeKind::ReactRender
         | EdgeKind::Selector
         | EdgeKind::TerraformReference

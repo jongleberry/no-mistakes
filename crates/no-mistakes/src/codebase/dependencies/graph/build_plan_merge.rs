@@ -24,6 +24,7 @@ impl GraphBuildPlan {
         self.process |= other.process;
         self.assets |= other.assets;
         self.resources |= other.resources;
+        self.generated_sources |= other.generated_sources;
         self.react |= other.react;
         self.jsx_renders |= other.jsx_renders;
         self.symbols |= other.symbols;

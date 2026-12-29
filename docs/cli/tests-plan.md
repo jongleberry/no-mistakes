@@ -29,6 +29,13 @@ links from configured clients so their tests remain eligible. The
 The plan identifies tests relevant to a change. It records selection reasons and
 fallback decisions so reviewers can judge the scope of the proposed run.
 
+A test path can be a pattern to a runner. For example, Node can interpret
+`[id].test.js` as a glob and pass after running only `i.test.js`. Plans protect
+literal paths and narrow ambiguous filters where the runner supports it.
+Vitest matches substrings, so a filter for `auth.test.js` can also run
+`oauth.test.js`. The `vitest-substring-filter` warning identifies an extra
+match while keeping the selected test in the command.
+
 A Jest or Vitest configuration change can break tests without changing any
 import, for example when the runner stops providing globals. The plan selects
 tests that run with the changed configuration, even if it declares no setup
@@ -185,6 +192,13 @@ a Bun test imports Vitest.
 A change in a Go package's `testdata/` directory selects its tests even
 when code computes the file name. This selection is a precaution. Only
 literal reads add dependencies.
+
+Detailed JavaScript runner plans warn when no selected test accounts for a
+Prisma schema (`*.prisma`), a SQL file under a `migrations` directory, or a
+change to `scripts.test` in `package.json` confirmed by comparing revisions.
+Generated clients, database state and script environments can affect tests
+without an import edge. The `unaccounted-change` warning names the file and
+the runner's trigger setting. It leaves selection and fallback unchanged.
 
 Detailed Go, Python and Java plans warn about unaccounted non-source changes
 when fallback for unaccounted changes is off. Detailed PHP plans give the same

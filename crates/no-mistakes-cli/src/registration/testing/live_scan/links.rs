@@ -2,7 +2,7 @@
 use no_mistakes_rules_testing::test_no_live_repository_scan::links::targets;
 use no_mistakes_rules_testing::test_no_live_repository_scan::pattern;
 mod traversal;
-use super::{owned::path_provenance, reachable::Scope, site_source_node};
+use super::{owned::path_provenance, reachable::Scope, sources::Active};
 use no_mistakes_core::codebase::dependencies::graph::DepGraph;
 use no_mistakes_core::codebase::dependencies::graph::{
     KnownCallTargetRef, ResolvedCallSite, TsFactLookup,
@@ -25,25 +25,26 @@ enum Exposure {
 }
 
 impl Links {
-    pub(super) fn collect(graph: &DepGraph, scope: &Scope, facts: &dyn TsFactLookup) -> Self {
+    pub(super) fn collect(graph: &DepGraph, active: &Active<'_>, facts: &dyn TsFactLookup) -> Self {
         let mut files = FxHashMap::<PathBuf, FxHashMap<Vec<u32>, targets::Index>>::default();
-        for site in graph.resolved_call_sites() {
-            if !site.targets().any(|candidate| {
-                let KnownCallTargetRef::ModuleExport {
-                    specifier,
-                    export_path,
-                    ..
-                } = candidate.target
-                else {
-                    return false;
-                };
-                let path = export_path.strip_prefix("default.").unwrap_or(export_path);
-                match specifier.strip_prefix("node:").unwrap_or(specifier) {
-                    "fs" => matches!(path, "symlink" | "symlinkSync" | "promises.symlink"),
-                    "fs/promises" => path == "symlink",
-                    _ => false,
-                }
-            }) || !scope.sources.contains(&site_source_node(site))
+        for (index, site) in graph.resolved_call_sites().iter().enumerate() {
+            if !active.reachable(index)
+                || !site.targets().any(|candidate| {
+                    let KnownCallTargetRef::ModuleExport {
+                        specifier,
+                        export_path,
+                        ..
+                    } = candidate.target
+                    else {
+                        return false;
+                    };
+                    let path = export_path.strip_prefix("default.").unwrap_or(export_path);
+                    match specifier.strip_prefix("node:").unwrap_or(specifier) {
+                        "fs" => matches!(path, "symlink" | "symlinkSync" | "promises.symlink"),
+                        "fs/promises" => path == "symlink",
+                        _ => false,
+                    }
+                })
             {
                 continue;
             }

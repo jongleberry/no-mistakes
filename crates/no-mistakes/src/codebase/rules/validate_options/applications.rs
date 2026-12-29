@@ -34,6 +34,7 @@ pub fn push_application_errors(
     }
 }
 
+#[doc(hidden)]
 pub fn collect_config_errors(
     root: &Path,
     config_path: Option<&Path>,

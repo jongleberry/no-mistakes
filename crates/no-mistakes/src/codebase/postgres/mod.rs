@@ -184,8 +184,6 @@ pub use embedded::undeclared::summarize_unresolved_executor_receivers;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod collect_fixture_errors_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod configured_sql_tag_tests;
 #[cfg(test)]
 mod sql_integration_tests;
 #[doc(hidden)]

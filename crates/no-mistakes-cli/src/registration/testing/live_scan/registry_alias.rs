@@ -1,8 +1,8 @@
 //! Which function a registry member names, and whether that function scans.
 use super::super::config::Enumerator;
 use super::super::enumerators::scan_of;
+pub(super) use super::super::sources::CallerIndex;
 use super::home::{self, Home, Locate};
-use no_mistakes_core::codebase::dependencies::extract::CallableId;
 use no_mistakes_core::codebase::dependencies::graph::{
     CallTraversal, DepGraph, NodeId, ResolvedCallSite,
 };
@@ -10,9 +10,7 @@ use no_mistakes_core::codebase::rules::call_policy::site_source_node;
 use no_mistakes_core::codebase::ts_source::facts::TsFileFacts;
 use no_mistakes_core::fx::{fx_map, FxHashMap};
 use std::cell::RefCell;
-use std::path::{Path, PathBuf};
-
-pub(super) type CallerIndex = FxHashMap<PathBuf, FxHashMap<CallableId, NodeId>>;
+use std::path::Path;
 
 pub(super) struct Reach<'a> {
     graph: &'a DepGraph,
@@ -51,21 +49,6 @@ impl<'a> Reach<'a> {
         self.memo.borrow_mut().insert(node.clone(), found);
         found
     }
-}
-
-pub(super) fn caller_nodes(graph: &DepGraph) -> CallerIndex {
-    let mut index: CallerIndex = fx_map();
-    for site in graph.resolved_call_sites() {
-        let Some(id) = site.caller_id else {
-            continue;
-        };
-        index
-            .entry(site.file.clone())
-            .or_default()
-            .entry(id)
-            .or_insert_with(|| site_source_node(site));
-    }
-    index
 }
 
 pub(super) fn function_node(

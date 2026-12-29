@@ -1,0 +1,20 @@
+---
+source: crates/no-mistakes-cli/tests/cli_newest_tool_versions.rs
+expression: "serde_json::to_string_pretty(&report(\"counts\", &args)[\"rules\"]).unwrap()"
+---
+[
+  {
+    "file": "retry.spec.ts",
+    "line": 2,
+    "message": "Playwright retries configures a retry count of 3. Keep retries at or below 1 and fix the underlying test failure.",
+    "rule": "test-no-retries",
+    "target": "Playwright retries"
+  },
+  {
+    "file": "retry.spec.ts",
+    "line": 3,
+    "message": "Playwright retries configures an unverified retry count. Keep retries at or below 1 and fix the underlying test failure.",
+    "rule": "test-no-retries",
+    "target": "Playwright retries"
+  }
+]

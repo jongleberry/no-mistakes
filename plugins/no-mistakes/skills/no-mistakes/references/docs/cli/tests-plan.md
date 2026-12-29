@@ -875,9 +875,12 @@ precedence over a project-relative fallback. A change to either configured modul
 import/re-export reachable from one, selects only the tests owned by that
 Vitest project. Explicit `tests.vitest.projects.<name>.setup_files` declarations
 also add setup dependencies from repository-relative paths, scoped to the
-policy's include/exclude patterns. Inline projects inherit root setup fields only with
-`extends: true`; otherwise (including the default and `extends: false`) their
-own value applies, and `[]` clears it. A static string `extends` value on an
+policy's include/exclude patterns. Vitest 5 inline projects inherit setup files
+and aliases by default. Set `extends: false` to opt out or use `[]` to clear
+a setup list. With a local dependency range limited to Vitest 4 or earlier,
+set `extends: true` to inherit. A referenced config can register its own
+projects starting in Vitest 5. The plan uses the qualified project name,
+for example `pkg (unit)`. A static string `extends` value on an
 inline project (for example `extends: './vite.config.js'`) inherits that
 config's `setupFiles` and `globalSetup`; local values are appended. A config
 referenced as a string in `test.projects` is parsed as an independent config

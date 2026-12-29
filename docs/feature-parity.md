@@ -2,6 +2,10 @@
 
 # Feature Parity
 
+CLI and Node test plans recognize nested Vitest projects, inherited setup
+files and aliases, and configured Next.js proxy suffixes. Both check
+Playwright conditional retry counts against the same cap.
+
 The CLI and Node API use the consuming TypeScript version for workspace
 `types@` conditions in package exports and internal imports.
 

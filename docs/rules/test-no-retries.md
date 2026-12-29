@@ -6,6 +6,12 @@ Reports explicit test retries above a configured cap and retry settings whose
 count cannot be determined. Retries can hide the first failing result and let
 timing or shared-state bugs persist.
 
+## Playwright conditional retries
+
+With a cap of one, `retries: [{ count: 1, condition: /timeout/ }]` passes.
+A second entry with `count: 3` exceeds the cap even if its condition rarely
+matches. An unknown count still needs verification.
+
 ## NUnit
 
 NUnit counts the first attempt in `[Retry(N)]`. With the default cap of zero

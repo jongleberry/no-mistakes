@@ -10,13 +10,7 @@ pub(crate) fn global_config_trigger(
         if prepared.is_dependency_only_manifest(file, framework) {
             return None;
         }
-        let relative_changed = super::relative_path(root, file);
-        is_global_config_path(root, file, &relative_changed).then(|| {
-            (
-                format!("Global configuration file changed: {relative_changed}"),
-                file.clone(),
-            )
-        })
+        global_input(root, file, prepared)
     })
 }
 
@@ -34,16 +28,58 @@ pub(super) fn excluding_v2_config(
         if prepared.is_dependency_only_manifest(file, framework) {
             return None;
         }
-        let relative_changed = super::relative_path(root, file);
-        (!crate::tests::config_invalidation::automatic_input(root, file)
-            && is_global_config_path(root, file, &relative_changed))
-        .then(|| {
-            (
-                format!("Global configuration file changed: {relative_changed}"),
-                file.clone(),
-            )
-        })
+        if crate::tests::config_invalidation::automatic_input(root, file) {
+            return None;
+        }
+        global_input(root, file, prepared)
     })
+}
+
+fn global_input(
+    root: &Path,
+    file: &Path,
+    prepared: &super::super::prepared_plan::PreparedTestPlanRequest,
+) -> Option<(String, PathBuf)> {
+    let relative = super::relative_path(root, file);
+    let trigger = || {
+        (
+            format!("Global configuration file changed: {relative}"),
+            file.to_owned(),
+        )
+    };
+    if is_global_config_path(root, file, &relative) {
+        return Some(trigger());
+    }
+    let extension = file.file_name()?.to_str()?.strip_prefix("proxy.")?;
+    let dir = file.parent()?;
+    let project = if dir.file_name().is_some_and(|name| name == "src") && dir != root {
+        dir.parent().unwrap_or(dir)
+    } else {
+        dir
+    };
+    if project != root && !super::next_project_root(project) {
+        return None;
+    }
+    let sources = prepared.source_store();
+    let path = crate::codebase::config::NEXT_CONFIG_NAMES
+        .iter()
+        .find_map(|name| sources.validated_regular_path(project, &project.join(name)))?;
+    let result = sources.read_source_path(&path).map_err(|error| anyhow::anyhow!("{error}"))
+        .and_then(|source| crate::ast::with_program(&path, &source, |program, _| {
+            no_mistakes_playwright::nextjs_redirect_destinations::mappings::accepts_page_extension(
+                program, extension,
+            )
+        }));
+    match result {
+        Ok(matches) => matches.then(trigger),
+        Err(error) => {
+            let config = super::relative_path(root, &path);
+            Some((
+                format!("Cannot verify whether {relative} is a proxy. Check {config}: {error}"),
+                file.to_owned(),
+            ))
+        }
+    }
 }
 
 fn is_global_config_path(root: &Path, absolute: &Path, relative: &str) -> bool {

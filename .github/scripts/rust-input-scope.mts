@@ -70,7 +70,7 @@ const NATIVE_MARKDOWN_PREFIXES = [
   "fixtures/codebase/dependencies/bounded-import-closure/",
   "fixtures/gitignore/forbidden-dependencies-untracked-resource/",
   "test-cases/codebase-analysis/check-configured-only/fixture/",
-  "test-cases/codebase-analysis/vitest-twin-directories/fixture/",
+  "test-cases/codebase-analysis/vitest-twin-directories/",
   "test-cases/codebase-analysis/vitest-working-directory/fixture/",
   "test-cases/integration-tests/declared-deadlines/fixture/",
   "test-cases/rules/forbidden-dependencies/fixture/dotnet-nuget/",

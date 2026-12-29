@@ -4,18 +4,6 @@ use super::{
 };
 use anyhow::Result;
 use std::path::{Path, PathBuf};
-pub(crate) fn load_v2_config_from_selected_source_store(
-    root: &Path,
-    selection: &ConfigSelection,
-    sources: &crate::codebase::ts_source::SourceStore,
-) -> Result<NoMistakesConfig> {
-    load_selection(root, selection, |path| {
-        sources
-            .read_path(path)
-            .map(|source| source.to_string())
-            .map_err(|error| anyhow::anyhow!("reading {}: {}", path.display(), error))
-    })
-}
 
 impl ConfigDocument {
     pub(super) fn primary(path: &Path, source: impl Into<String>) -> Self {
@@ -27,7 +15,7 @@ impl ConfigDocument {
     }
 }
 
-pub(super) fn load_selection(
+pub fn load_selection(
     root: &Path,
     selection: &ConfigSelection,
     read: impl Fn(&Path) -> Result<String>,
@@ -43,7 +31,7 @@ pub(super) fn load_selection(
     Ok(config)
 }
 
-pub(crate) fn select_config_from_visible(
+pub fn select_config_from_visible(
     root: &Path,
     cli_config: Option<&Path>,
     visible_paths: &[PathBuf],

@@ -7,12 +7,13 @@ use std::path::{Path, PathBuf};
 
 pub const CONFIG_EXTENSIONS: &[&str] = &["yaml", "yml", "json", "jsonc"];
 
-pub fn load_config<T: DeserializeOwned + Default>(
+pub fn load_config_with<T: DeserializeOwned + Default>(
     root: &Path,
     cli_config: Option<&Path>,
     stems: &[&str],
+    discover_visible: impl FnOnce(&Path) -> Vec<PathBuf>,
 ) -> Result<T> {
-    let Some(path) = find_config_path(root, cli_config, stems)? else {
+    let Some(path) = find_config_path_with(root, cli_config, stems, discover_visible)? else {
         return Ok(T::default());
     };
 
@@ -46,10 +47,11 @@ pub fn load_config_from_visible<T: DeserializeOwned + Default>(
     parse_config(&source, &path)
 }
 
-fn find_config_path(
+fn find_config_path_with(
     root: &Path,
     cli_config: Option<&Path>,
     stems: &[&str],
+    discover_visible: impl FnOnce(&Path) -> Vec<PathBuf>,
 ) -> Result<Option<PathBuf>> {
     if let Some(path) = cli_config {
         let config_path = resolve(root, path);
@@ -59,10 +61,14 @@ fn find_config_path(
         return Ok(Some(config_path));
     }
 
-    find_automatic_config_path(root, stems)
+    find_automatic_config_path_with(root, stems, discover_visible)
 }
 
-pub fn find_automatic_config_path(root: &Path, stems: &[&str]) -> Result<Option<PathBuf>> {
+pub fn find_automatic_config_path_with(
+    root: &Path,
+    stems: &[&str],
+    discover_visible: impl FnOnce(&Path) -> Vec<PathBuf>,
+) -> Result<Option<PathBuf>> {
     if !stems.iter().any(|stem| {
         CONFIG_EXTENSIONS.iter().any(|extension| {
             RepoPath::resolve_os_path(root, &format!("{stem}.{extension}")).exists()
@@ -70,7 +76,7 @@ pub fn find_automatic_config_path(root: &Path, stems: &[&str]) -> Result<Option<
     }) {
         return Ok(None);
     }
-    let visible_paths = crate::codebase::ts_source::discover_visible_paths(root);
+    let visible_paths = discover_visible(root);
     find_automatic_config_path_from_visible(root, stems, &visible_paths)
 }
 
@@ -152,6 +158,8 @@ pub fn jsonc_parse_options() -> ParseOptions {
 
 pub use no_mistakes_rule_kernel::paths::resolve;
 
+mod core_loaders;
+pub use core_loaders::{find_automatic_config_path, load_config};
 mod duplicate_keys;
 #[path = "config/resolve.rs"]
 pub mod resolved;

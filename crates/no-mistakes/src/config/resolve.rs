@@ -1,11 +1,11 @@
 use anyhow::Result;
 use serde::Serialize;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use super::v2::schema::{
     NoMistakesConfig, PlaywrightAppBinding, PlaywrightTestConfig, RewriteRule,
 };
-use super::v2::{frontend_apps, load_v2_config_from_source_store, FrontendApp};
+use super::v2::{frontend_apps, FrontendApp};
 
 #[path = "resolve/triggers.rs"]
 mod triggers;
@@ -77,19 +77,21 @@ pub struct ResolvedFrameworkTriggers {
     pub triggers: Vec<ResolvedTrigger>,
 }
 
-pub fn resolve_config(root: &Path, config: Option<&Path>) -> Result<ResolvedConfig> {
-    let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::new(root);
-    let visible = snapshot.paths_for(root);
-    let sources = snapshot.source_store_for(root);
-    let config = load_v2_config_from_source_store(root, config, &visible, &sources)?;
+pub use super::core_loaders::resolve_config;
+
+pub fn resolve_loaded_config(
+    root: &Path,
+    config: &NoMistakesConfig,
+    visible: &[PathBuf],
+) -> Result<ResolvedConfig> {
     let config_path = config.loaded_config_path.relative_to(root);
-    let apps = frontend_apps(root, &config, &visible)?;
+    let apps = frontend_apps(root, config, visible)?;
     Ok(ResolvedConfig {
         config_path,
-        playwright: resolved_playwright(&config, &apps),
+        playwright: resolved_playwright(config, &apps),
         frontend_apps: apps.into_iter().map(resolved_app).collect(),
-        vitest_full_suite_triggers: resolved_vitest_triggers(&config),
-        full_suite_triggers: resolved_framework_triggers(&config),
+        vitest_full_suite_triggers: resolved_vitest_triggers(config),
+        full_suite_triggers: resolved_framework_triggers(config),
     })
 }
 

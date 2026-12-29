@@ -12,7 +12,7 @@ pub(super) fn validate_v2_config(config: &NoMistakesConfig, path: &Path) -> Resu
             .key("skipFiles")
             .index(i)
     })?;
-    no_mistakes_postgres_engine::catalog::RuntimeTablePatterns::compile(
+    super::super::validation_hooks::validate_runtime_tables(
         &config.postgres_catalog.runtime_tables,
     )?;
     for (index, rule) in config.rules.iter().enumerate() {

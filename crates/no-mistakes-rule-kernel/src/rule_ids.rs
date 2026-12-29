@@ -22,3 +22,4 @@ fn edit_distance(input: &str, candidate: &str) -> usize {
 }
 
 pub const UNUSED_ALLOW_ENTRY: &str = "unused-allow-entry";
+pub const GITHUB_ACTIONS_JOB_TIMEOUTS: &str = "github-actions-job-timeouts";

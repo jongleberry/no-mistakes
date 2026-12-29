@@ -43,8 +43,12 @@ fn graph_gap_diagnostics(
     let (launches, names) = (wants(EdgeKind::ProcessSpawn), wants(EdgeKind::RustUse));
     let mut diagnostics = Vec::new();
     let routes = wants(EdgeKind::RouteRef) || wants(EdgeKind::HttpCall);
-    if launches || names || routes {
+    if launches || names || routes || wants(EdgeKind::Resource) {
         let graph = report_graph(use_symbols, shared, allowed)?;
+        if wants(EdgeKind::Resource) {
+            let answered = answered_files([roots, before], entries);
+            diagnostics.extend(graph.unreadable_bundles(&answered, matches!(direction, Direction::Deps)));
+        }
         if routes && !graph.route_omissions().is_empty() {
             let answered = answered_files([roots, before], entries);
             diagnostics.extend(graph.route_diagnostics(&answered, matches!(direction, Direction::Deps), wants));

@@ -8,7 +8,7 @@ use std::time::Duration;
 pub(super) mod process_tree;
 #[cfg(not(unix))]
 use process_tree::configure_process_group;
-#[cfg(unix)]
+#[cfg(all(test, unix))]
 pub(super) use process_tree::configure_process_group;
 pub(super) use process_tree::ParentSignalForwardingGuard;
 pub(super) use process_tree::ProcessTree;
@@ -25,12 +25,15 @@ type PipeReader = Receiver<std::io::Result<Vec<u8>>>;
 mod probe;
 pub use probe::probe_output;
 
+#[cfg(unix)]
+fn spawn_group(command: &mut Command) -> std::io::Result<(std::process::Child, ProcessTree)> {
+    ProcessTree::spawn(command)
+}
+
+#[cfg(not(unix))]
 fn spawn_group(command: &mut Command) -> std::io::Result<(std::process::Child, ProcessTree)> {
     configure_process_group(command);
     let child = command.spawn()?;
-    #[cfg(unix)]
-    let process_tree = ProcessTree::attach(&child);
-    #[cfg(not(unix))]
     let process_tree = match ProcessTree::attach(&child) {
         Ok(process_tree) => process_tree,
         Err(error) => {
@@ -57,15 +60,18 @@ pub fn command_output(command: &mut Command) -> std::io::Result<Output> {
 }
 
 fn collect_output(
-    status: std::process::ExitStatus,
     [stdout_reader, stderr_reader]: [&PipeReader; 2],
     child: &mut std::process::Child,
-    process_tree: &ProcessTree,
+    process_tree: ProcessTree,
 ) -> std::io::Result<Output> {
-    let stdout = receive_or_terminate(stdout_reader, child, process_tree)?;
-    let stderr = receive_or_terminate(stderr_reader, child, process_tree)?;
+    let output = receive_or_terminate(stdout_reader, child, &process_tree).and_then(|stdout| {
+        receive_or_terminate(stderr_reader, child, &process_tree).map(|stderr| (stdout, stderr))
+    });
+    drop(process_tree);
+    let status = child.wait();
+    let (stdout, stderr) = output?;
     Ok(Output {
-        status,
+        status: status?,
         stdout,
         stderr,
     })
@@ -73,12 +79,13 @@ fn collect_output(
 
 pub(super) fn cleanup_wait_error(
     mut child: std::process::Child,
-    process_tree: &ProcessTree,
+    process_tree: ProcessTree,
     stdout_reader: PipeReader,
     stderr_reader: PipeReader,
     error: std::io::Error,
 ) -> std::io::Result<Output> {
     let cleanup_error = process_tree.terminate(&mut child).err();
+    drop(process_tree);
     let _ = wait::wait_for(&mut child, CLEANUP_TIMEOUT);
     let _ = stdout_reader.recv_timeout(CLEANUP_TIMEOUT);
     let _ = stderr_reader.recv_timeout(CLEANUP_TIMEOUT);

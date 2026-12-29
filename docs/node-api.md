@@ -85,6 +85,11 @@ importers even when an automatically discovered `.no-mistakes.yml` has a
 syntax error. A batch still validates an explicit config or one needed by
 another report, such as dependency traversal, signature impact or test impact.
 
+The exported `MockRuleTestTargets` type describes named Bun, Vitest and
+Playwright project selectors for `integration-test-no-mocks` and
+`test-no-unmocked-dynamic-imports`. Async `check()` and the check report in
+`analyzeProject()` use the same runner ownership and diagnostics as the CLI.
+
 Async `check()` and `analyzeProject()` use the same `playwright-test-flow` registrationPackages configuration as CLI `check` for wrapped fixture registrars.
 
 Async `check()` and `analyzeProject()` apply configured `forbidden-calls` callback roots. The package exports `ForbiddenCallCallbackRoot` and `ForbiddenCallCallbackSelector` for configuration authors.
@@ -258,6 +263,11 @@ through `executorSyntax` to distinguish executed tags and raw methods from
 fragment calls. The OFFSET and query annotation rules share this selection.
 Each extracted statement says whether it reads or writes, so a consumer does not
 need its own SQL classifier, including for statements it cannot parse.
+
+With `sqlOutputs`, the same request also identifies returned, exported,
+pushed and executed SQL values and the configured imports that contributed to
+them. [SQL output facts](node-api/postgres-extraction.md#sql-output-facts)
+distinguish a discarded call from a fragment that reaches an output.
 
 The asynchronous `postgresIdempotentInsert` API runs `postgres-idempotent-insert`
 over ordered `{ fileName, sql }` inputs and a `PostgresCompleteCatalog` without

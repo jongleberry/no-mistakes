@@ -23,7 +23,9 @@ pub(crate) fn collect_calls<'a>(
     let head_calls_only = demand.head_calls_only;
     let imported_namespace_names = namespace_imports::configured_namespaces(program, options);
     let imported_value_origins = namespace_imports::configured_values(program, options, bindings);
-    let (imported_names, constant_namespaces) = imported::value_import_names(program);
+    let mut outputs = options.sql_output_helpers.as_ref().map(|_| Box::default());
+    let (imported_names, constant_namespaces) =
+        imported::value_import_names(program, outputs.as_deref_mut(), options);
     let vitest_it_imports = super::collected::vitest_imports(program, head_calls_only);
     let functions = super::collected::collect_functions(program, source, options, head_calls_only);
     let (inventory_helpers, lock_helpers) = super::collected::collect_helpers(
@@ -151,6 +153,7 @@ pub(crate) fn collect_calls<'a>(
         plain: Default::default(),
         call_fragment_state: Default::default(),
         frozen_aliases: Vec::new(),
+        outputs,
         composed_builders: Vec::new(),
         builder_depths: Default::default(),
         blocks: Default::default(),

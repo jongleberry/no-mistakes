@@ -55,6 +55,7 @@ pub(super) fn finish(mut visitor: ScopeVisitor<'_>) -> CollectedCalls {
         fragment_sites: visitor.fragment_sites,
         call_fragments: visitor.call_fragment_state.call_fragments,
         runtime_loop_appends: visitor.call_fragment_state.runtime_loop_appends,
+        sql_outputs: visitor.outputs.map(|state| Box::new(state.facts)),
         composed_builders: visitor.composed_builders,
         param_append_fragments: visitor.call_fragment_state.param_appends,
         pending_calls: visitor.pending_calls,

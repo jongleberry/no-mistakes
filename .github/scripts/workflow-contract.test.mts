@@ -141,8 +141,8 @@ test("main checkouts leave time for Git to abort and checkout to retry", () => {
         // A 46.55 MB pack takes 274s at 170 KB/s. Keep shorter and external checkouts unchanged.
         const fullBudget = step["timeout-minutes"] === 5 && !step.with?.repository;
         assert.equal(env.GIT_HTTP_LOW_SPEED_LIMIT, fullBudget ? "170000" : "300000", location);
-        assert.equal(env.GIT_HTTP_LOW_SPEED_TIME, "20", location);
-        // Three slow transfers and two waits of up to 20s leave 20s for setup and cleanup.
+        assert.equal(env.GIT_HTTP_LOW_SPEED_TIME, fullBudget ? "60" : "20", location);
+        // Budget 3 × 60s plus two 20s waits for five-minute steps, 3 × 20s plus waits otherwise.
         assert.ok((step["timeout-minutes"] ?? 0) >= 2, location);
       }
     }

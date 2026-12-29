@@ -5,8 +5,10 @@ expression: "serde_json::to_string_pretty(warnings).unwrap()"
 ---
 [
   "specs/barrel.spec.ts:5: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options.",
+  "specs/branch.spec.ts:5: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options.",
   "specs/computed-key-base.spec.ts:5: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options.",
   "specs/computed-key-unreadable.spec.ts:4: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options.",
+  "specs/held-branch.spec.ts:6: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options.",
   "specs/import-spread.spec.ts:5: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options.",
   "specs/let.spec.ts:6: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options.",
   "specs/logical.spec.ts:5: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options.",

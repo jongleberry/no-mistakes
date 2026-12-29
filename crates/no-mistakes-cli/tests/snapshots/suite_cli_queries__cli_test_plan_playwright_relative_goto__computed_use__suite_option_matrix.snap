@@ -514,7 +514,9 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
   {
     "spec": "receiver-default-conditional-base.spec.ts",
     "routes": [],
-    "warnings": []
+    "warnings": [
+      "specs/receiver-default-conditional-base.spec.ts:3: cannot determine whether defaultTest.use changes the project page. Use a statically bound test and literal options."
+    ]
   },
   {
     "spec": "receiver-default-const-base.spec.ts",
@@ -568,7 +570,9 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
   {
     "spec": "receiver-local-conditional-base.spec.ts",
     "routes": [],
-    "warnings": []
+    "warnings": [
+      "specs/receiver-local-conditional-base.spec.ts:4: cannot determine whether localTest.use changes the project page. Use a statically bound test and literal options."
+    ]
   },
   {
     "spec": "receiver-local-const-base.spec.ts",
@@ -678,7 +682,9 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
   {
     "spec": "source-conditional-base-named.spec.ts",
     "routes": [],
-    "warnings": []
+    "warnings": [
+      "specs/source-conditional-base-named.spec.ts:3: cannot determine whether namedTest.use changes the project page. Use a statically bound test and literal options."
+    ]
   },
   {
     "spec": "source-conditional-locale-named.spec.ts",

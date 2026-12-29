@@ -79,13 +79,14 @@ impl UrlVisitor<'_, '_> {
             stable_symbol(value, self.scope).map(|_| SuiteOptions::Unknown)
         })?;
         let static_options = !factory_receiver && bindings.has_static_options(value, self.scope);
-        // A literal base cannot prove that a spread did not replace the page.
+        // Keep composite options until the linker resolves imported parts.
         if static_options
-            && (!bindings.plain_options(value, self.scope)
-                || !matches!(
-                    argument,
-                    SuiteOptions::Base(_) | SuiteOptions::Unknown | SuiteOptions::UnknownBase
-                ))
+            && !matches!(
+                argument,
+                SuiteOptions::Base(_) | SuiteOptions::Combined { .. } | SuiteOptions::Fallback(..)
+            )
+            && !(bindings.plain_options(value, self.scope)
+                && matches!(argument, SuiteOptions::Unknown | SuiteOptions::UnknownBase))
         {
             return None;
         }

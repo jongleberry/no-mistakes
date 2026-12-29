@@ -10,7 +10,6 @@ pub(in crate::codebase::check_facts) use bindings::has_options;
 use bindings::Binding;
 pub(super) use bindings::{bindings, Bindings};
 use no_mistakes_playwright::playwright_urls::{computed::SuiteOptions, SuiteUse};
-use no_mistakes_playwright::test_calls::TestPolicy;
 
 mod layers;
 
@@ -122,13 +121,22 @@ pub(super) fn link(
             }
             unknown.push(usage.clone());
         };
+        let optional_base = matches!(options, SuiteOptions::OptionalBases(_));
         match (receiver, options) {
             // An opaque call alone is no evidence that middleware sets page options.
             (receiver, SuiteOptions::Inherit | SuiteOptions::Nullish | SuiteOptions::False)
                 if !matches!(receiver, Some(Value::UnknownTest)) => {}
-            (None, SuiteOptions::Unknown | SuiteOptions::Unreadable(_)) if !usage.bare_import => {}
-            (Some(Value::Test(_)), SuiteOptions::Unreadable(possible)) => {
-                apply::unreadable(usage, possible, &mut bases);
+            (
+                None,
+                SuiteOptions::Unknown
+                | SuiteOptions::Unreadable(_)
+                | SuiteOptions::OptionalBases(_),
+            ) if !usage.bare_import => {}
+            (
+                Some(Value::Test(_)),
+                SuiteOptions::Unreadable(possible) | SuiteOptions::OptionalBases(possible),
+            ) => {
+                apply::unreadable(usage, possible, optional_base, &mut bases);
                 unknown.push(usage.clone());
             }
             (Some(Value::Test(_)), SuiteOptions::Replace) if usage.factory_receiver => {
@@ -149,9 +157,7 @@ pub(super) fn link(
             }
             (Some(Value::Test(_)), SuiteOptions::InitialBase(base) | SuiteOptions::Base(base)) => {
                 match http_base(&base) {
-                    Some(url) => {
-                        bases.push(Base::new(usage, Some(url), retain_project));
-                    }
+                    Some(url) => bases.push(Base::new(usage, Some(url), retain_project)),
                     _ => warn(),
                 }
             }
@@ -169,7 +175,7 @@ pub(super) fn link(
         test.suite_uses
             .iter()
             .filter(|usage| {
-                usage.affects(TestPolicy {
+                usage.affects(no_mistakes_playwright::test_calls::TestPolicy {
                     assert_conditional_tests: false,
                     allow_skipped_tests: false,
                 })

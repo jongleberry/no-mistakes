@@ -26,7 +26,10 @@ one or two of two files recommends the full suite. Selecting one of two
 keeps the detailed list. Selecting three of five produces a recommendation
 with the counts and threshold in `fallback_reason` and `fallback_triggered`
 set to true. `--full-suite-threshold off` disables only this file threshold;
-the report size limit still applies. The empty `selected_tests` array in that
+the report size limit still applies. `--format compact-json` emits opt-in
+compact JSON v1 (`compactVersion: 1`) with repeated warning templates hoisted
+into a top-level `messages` map keyed by warning `type`; default `--format json`
+stays unchanged. The empty `selected_tests` array in that
 response means the runner should run the suite. Omitting paths and reasons keeps
 the report small even when many dependencies reach the same tests. The planner still
 collects edge and resource warnings for every selected path, including

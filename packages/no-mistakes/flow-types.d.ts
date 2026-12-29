@@ -1,3 +1,4 @@
+import type { JsonOutputFormat } from "./compact-json-types";
 import type { Relationship, TraversalDirection } from "./traversal-types";
 
 export interface FlowOptions {
@@ -11,6 +12,8 @@ export interface FlowOptions {
   direction?: TraversalDirection;
   depth?: number;
   relationships?: Relationship[];
+  /** Output JSON shape. Defaults to `"json"`. */
+  format?: JsonOutputFormat;
 }
 
 export interface FlowNode {

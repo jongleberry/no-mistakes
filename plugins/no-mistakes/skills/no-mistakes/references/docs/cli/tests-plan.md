@@ -8,6 +8,10 @@ Use `--report-size-limit 500000` to bound a detailed report by UTF-16
 units, including the final newline. The default is 536,870,888. See
 [test planning](../../tests.md) for file thresholds and process limits.
 
+Use `--format compact-json` for opt-in compact JSON v1 (`compactVersion: 1`),
+which hoists repeated warning templates into a top-level `messages` map keyed
+by warning `type`. Omitted or `--format json` output stays unchanged.
+
 Select tests to run from changed files, diffs, configured environments, and
 dependency graph analysis.
 

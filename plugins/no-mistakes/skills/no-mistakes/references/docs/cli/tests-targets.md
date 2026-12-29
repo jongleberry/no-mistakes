@@ -19,7 +19,8 @@ arrays; ordinary `vitest.config.*` sources use `--config`.
 
 Key options: `--root`, `--config`, `--format`, and `--json`. The framework
 is a required positional argument, as in the examples above. Omitted
-`--format` defaults to `json`.
+`--format` defaults to `json`. `--format compact-json` emits compact JSON v1
+(`compactVersion: 1`) with repeated warning templates hoisted into `messages`.
 
 Node API: `testsTargets(options)`.
 

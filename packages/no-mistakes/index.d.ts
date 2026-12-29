@@ -10,6 +10,11 @@ export function parsePostgresSql(sources: PostgresSqlSource[]): Promise<Postgres
 
 import type {
   CheckReport,
+  CompactFlowReport,
+  CompactResolveCheckBatchResult,
+  CompactResolveCheckResult,
+  CompactTestPlan,
+  CompactTestsTargetsReport,
   AnalyzeProjectOptions,
   AnalyzeProjectResult,
   CallSitesOptions,
@@ -121,16 +126,25 @@ export function callSites(
   options: WithInvocationOptions<CallSitesOptions>,
 ): Promise<WithInvocationResult<CallSitesResult>>;
 export function resolveCheck(
-  options: WithInvocationOptions<ResolveCheckOptions>,
+  options: WithInvocationOptions<ResolveCheckOptions & { format: "compact-json" }>,
+): Promise<WithInvocationResult<CompactResolveCheckResult>>;
+export function resolveCheck(
+  options: WithInvocationOptions<ResolveCheckFilesOptions & { format: "compact-json" }>,
+): Promise<WithInvocationResult<CompactResolveCheckBatchResult>>;
+export function resolveCheck(
+  options: WithInvocationOptions<ResolveCheckOptions & { format?: "json" }>,
 ): Promise<WithInvocationResult<ResolveCheckResult>>;
 export function resolveCheck(
-  options: WithInvocationOptions<ResolveCheckFilesOptions>,
+  options: WithInvocationOptions<ResolveCheckFilesOptions & { format?: "json" }>,
 ): Promise<WithInvocationResult<ResolveCheckBatchResult>>;
 export function fetches(
   options?: WithInvocationOptions<FetchesOptions>,
 ): Promise<WithInvocationResult<FetchReport>>;
 export function flow(
-  options: WithInvocationOptions<FlowOptions>,
+  options: WithInvocationOptions<FlowOptions & { format: "compact-json" }>,
+): Promise<WithInvocationResult<CompactFlowReport>>;
+export function flow(
+  options: WithInvocationOptions<FlowOptions & { format?: "json" }>,
 ): Promise<WithInvocationResult<FlowReport>>;
 /**
  * Run configured checks, including migration-backed PostgreSQL key type checks.
@@ -152,13 +166,19 @@ export function validateMermaidMarkdown(
   options: WithInvocationOptions<MermaidValidationOptions>,
 ): Promise<WithInvocationResult<MermaidValidationResult>>;
 export function testsPlan(
-  options: WithInvocationOptions<TestsPlanOptions>,
+  options: WithInvocationOptions<TestsPlanOptions & { format: "compact-json" }>,
+): Promise<WithInvocationResult<CompactTestPlan>>;
+export function testsPlan(
+  options: WithInvocationOptions<TestsPlanOptions & { format?: "json" }>,
 ): Promise<WithInvocationResult<TestPlan>>;
 export function testsImpact(
   options: WithInvocationOptions<TestsImpactOptions>,
 ): Promise<WithInvocationResult<TestPlan>>;
 export function testsTargets(
-  options: WithInvocationOptions<TestsTargetsOptions>,
+  options: WithInvocationOptions<TestsTargetsOptions & { format: "compact-json" }>,
+): Promise<WithInvocationResult<CompactTestsTargetsReport>>;
+export function testsTargets(
+  options: WithInvocationOptions<TestsTargetsOptions & { format?: "json" }>,
 ): Promise<WithInvocationResult<TestsTargetsReport>>;
 export function testsWhy(
   options: WithInvocationOptions<TestsWhyOptions>,

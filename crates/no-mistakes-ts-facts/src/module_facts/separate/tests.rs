@@ -7,9 +7,21 @@ fn separate_namespaces_keep_annotations_and_calls_on_their_declarations() {
     let source = std::fs::read_to_string(&path).unwrap();
     let allocator = oxc_allocator::Allocator::default();
     let parsed = crate::ast::parse(&path, &allocator, &source, oxc_span::SourceType::ts());
-    let facts = super::super::extract_with_arguments(&parsed.program, false);
+    let built = oxc_semantic::SemanticBuilder::new()
+        .with_build_nodes(true)
+        .with_check_syntax_error(true)
+        .build(&parsed.program);
+    let scoping = built.semantic.scoping();
+    let label = scoping
+        .symbol_ids()
+        .find(|&id| scoping.symbol_name(id) == "Label")
+        .unwrap();
+    let (type_span, value_span) = super::origins(&built.semantic, label).unwrap();
+    assert!(type_span.end < value_span.start);
+    let facts = super::super::extract_from_semantic(&built.semantic, &built.diagnostics, false);
     assert!(facts.diagnostics.is_empty(), "{:?}", facts.diagnostics);
     let import = &facts.bindings[facts.imports[0].bindings[0].binding_id];
+    assert_eq!(import.span.start, type_span.start);
     assert!(import.imported && import.type_only);
     assert_eq!(import.references.len(), 1);
     assert!(import.references[0].type_only);
@@ -18,6 +30,7 @@ fn separate_namespaces_keep_annotations_and_calls_on_their_declarations() {
         .iter()
         .find(|b| b.name == "Label" && b.runtime)
         .unwrap();
+    assert_eq!(function.span.start, value_span.start);
     assert!(!function.imported);
     assert_eq!(function.references.len(), 1);
     assert!(function.references[0].runtime);

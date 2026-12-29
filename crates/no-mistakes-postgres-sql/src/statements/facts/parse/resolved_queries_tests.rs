@@ -108,7 +108,7 @@ fn cursor_without_a_projectable_query_is_incomplete() {
             stmts[0].names.clear();
         }
         let mut resolved = ResolvedQueries::new(sql, true);
-        resolved.collect(&statement, &[], true);
+        resolved.collect(&statement, &[], None, true);
         assert_eq!(resolved.facts.len(), 1);
         let query = &resolved.facts[0];
         assert!(!query.complete, "clear_names={clear_names}: {query:?}");
@@ -136,6 +136,30 @@ fn non_cursor_declarations_have_no_contained_query() {
     stmts[0].declare_type = None;
     stmts[0].for_query = None;
     let mut resolved = ResolvedQueries::new(sql, true);
-    resolved.collect(&statement, &[], true);
+    resolved.collect(&statement, &[], None, true);
     assert!(resolved.facts.is_empty());
+}
+
+#[test]
+fn copy_table_root_uses_the_copy_token() {
+    use sqlparser::tokenizer::Tokenizer;
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/copy-table-location.sql"
+    ));
+    let dialect = PostgreSqlDialect {};
+    let statements = Parser::parse_sql(&dialect, sql).unwrap();
+    let tokens = Tokenizer::new(&dialect, sql)
+        .tokenize_with_location()
+        .unwrap();
+    let mut resolved = ResolvedQueries::new(sql, true);
+    let start = tokens
+        .iter()
+        .find(|token| token.token.to_string() == "COPY")
+        .unwrap()
+        .span
+        .start;
+    resolved.collect(&statements[1], &tokens, Some(&start), true);
+    let span = resolved.facts[0].scopes[0].span.as_ref().unwrap();
+    assert_eq!(&sql[span.start.offset..span.end.offset], "COPY");
 }

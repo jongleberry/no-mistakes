@@ -55,13 +55,22 @@ fn postgres_required_predicates_contained_reads_check_json_snapshot() {
             "src/embedded.ts:8",
         ]
     );
-    assert_eq!(rules("unsupported").len(), 2);
+    assert_eq!(
+        reports["unsupported"]["report"]["advisories"],
+        serde_json::json!([])
+    );
     assert!(rules("unsupported")
         .iter()
         .all(|rule| rule["target"] == "unanalyzable"));
     assert_eq!(
         sites("unsupported"),
-        ["unsupported-cursor.sql:1", "unsupported.sql:1"]
+        [
+            "unsupported-cursor.sql:1",
+            "unsupported.sql:2",
+            "unsupported.sql:3",
+            "unsupported.sql:4",
+            "unsupported.sql:5"
+        ]
     );
     assert_eq!(reports["executor-option-properties"]["exitCode"], 2);
     assert!(reports["executor-option-properties"]["stderr"]

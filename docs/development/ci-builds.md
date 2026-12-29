@@ -1094,12 +1094,16 @@ producer caches.
 | macOS and Windows native Rust | `test` for `no-mistakes-invocation`                                                | Dependency caches and exact-commit test archives                    |
 | Instrumented Rust tests       | `test`, all features                                                               | Coverage-specific workspace snapshot with verified input timestamps |
 | Documentation tests           | `test`                                                                             | Dependency artifacts in a separate doc-test cache                   |
-| Package checks                | `dev` without debug symbols for Cargo publish verification                         | Dependency-only cache, with separate package-verification outputs   |
+| Package checks                | `dev` without debug symbols for single-pass `cargo check` over unpacked archives   | Dependency-only cache in shared `target/` (workspace artifacts pruned) |
 | Rust quality                  | `dev` checks, `test` for source-identity tests, release configuration for warnings | Dependency artifacts and a separate release metadata cache          |
 
-Cargo verifies packages from their extracted source trees, which do not
-inherit the workspace's debug setting. The package check sets it explicitly
-to match release validation and avoid paying for debug symbols in the dry run.
+`Check Cargo packages` runs `cargo publish --dry-run --locked --workspace --no-verify`
+and then verifies all unpacked `.crate` archives in one `cargo check` pass inside a
+temporary synthetic workspace writing to the shared `target/` directory (after pruning
+cached workspace artifacts). Because the unpacked crates do not inherit the workspace
+debug setting, the job sets `CARGO_PROFILE_DEV_DEBUG=0` explicitly. Full per-crate
+`cargo publish --dry-run --locked --workspace` verification (isolated feature sets,
+codegen, and linking) remains in `release.yml`'s `validate-packages` job.
 
 The release warnings lane uses `cargo clippy --release` to lint release-only
 code, including the ban on direct sqlparser walks. It emits metadata for the

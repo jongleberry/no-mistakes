@@ -29,6 +29,14 @@ pub(in crate::embedded::walk) fn classify_init(
     is_const: bool,
     visitor: &ScopeVisitor<'_>,
 ) -> (Option<String>, EmbeddedSqlKind) {
+    if let Expression::CallExpression(call) = expr {
+        if let Some(sql) = visitor
+            .file_queries
+            .and_then(|reads| reads.get(&call.span.start))
+        {
+            return kind_for_const(sql.to_string(), is_const);
+        }
+    }
     if visitor.head_calls_only {
         return (
             super::super::head_calls::text(expr, visitor),

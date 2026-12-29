@@ -52,6 +52,8 @@ pub(crate) fn collect(
         (file, text)
     };
     let mut directories = BTreeMap::<_, Vec<_>>::new();
+    // The rule filter limits findings, but Go package names remain visible
+    // across all siblings in each selected directory.
     for (path, extension) in &selection.selected {
         if *extension == "go" {
             let emit = filter.is_match(path);

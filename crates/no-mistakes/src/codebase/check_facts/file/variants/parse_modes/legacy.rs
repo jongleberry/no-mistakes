@@ -26,7 +26,7 @@ pub(in crate::codebase::check_facts::file::variants) fn collect_legacy_variants(
                     (*index, None, Some(symbols))
                 } else {
                     let facts = collect_variant(
-                        path,
+                        (session, path),
                         variant,
                         source,
                         program,

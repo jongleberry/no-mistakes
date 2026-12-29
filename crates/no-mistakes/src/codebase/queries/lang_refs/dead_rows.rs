@@ -3,7 +3,7 @@
 use super::unread_uses::UnreadUses;
 use super::{load, view, PreparedLangContext};
 use crate::codebase::queries::diagnostics::QueryDiagnostics;
-use anyhow::Result;
+use anyhow::{Context, Result};
 use std::path::Path;
 
 pub(crate) struct DeadExportRow {
@@ -17,6 +17,7 @@ pub(crate) struct DeadExportRow {
 
 pub(crate) struct DeadExportRows {
     pub file: String,
+    pub generated: bool,
     pub rows: Vec<DeadExportRow>,
     pub diagnostics: QueryDiagnostics,
 }
@@ -109,8 +110,19 @@ fn build_dead_rows(view: &view::View, names: &[String]) -> Result<DeadExportRows
             }
         })
         .collect();
+    let source = view
+        .sources
+        .read_source_path(&view.abs_file)
+        .with_context(|| format!("reading {}", view.abs_file.display()))?;
+    let generated = crate::codebase::generated_sources::is_generated_file(
+        &view.root,
+        &view.abs_file,
+        Some(&source),
+        &view.generated_sources,
+    );
     Ok(DeadExportRows {
         file: view.rel_file.clone(),
+        generated,
         rows,
         diagnostics: unread.diagnostics(),
     })

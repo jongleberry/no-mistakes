@@ -8,12 +8,14 @@ use std::path::{Path, PathBuf};
 pub(in super::super::super) struct Projection(DashMap<PathBuf, Result<Cases, String>>);
 
 impl Index {
-    pub(in super::super::super) fn project(self) -> Projection {
+    pub(in super::super::super) fn project(self, collect_bodies: bool) -> Projection {
         // Attribute inherited tests to their declarations, including for suppression.
         let groups: Vec<_> = self
             .modules
             .par_iter()
-            .map(|(path, (source, module))| super::collect(module, source, &self, path))
+            .map(|(path, (source, module))| {
+                super::collect(module, source, &self, path, collect_bodies).0
+            })
             .collect();
         let mut files = BTreeMap::<PathBuf, Cases>::new();
         for (path, cases) in groups.into_iter().flatten() {
@@ -47,6 +49,23 @@ impl Projection {
 }
 
 impl Cases {
+    fn deduplicate(&mut self) {
+        // Multiple selected subclasses can run the very same source declaration.
+        let mut bodies = BTreeMap::new();
+        for mut body in std::mem::take(&mut self.bodies) {
+            let classes = std::mem::take(&mut body.collecting_classes);
+            bodies
+                .entry(body.line)
+                .or_insert(body)
+                .collecting_classes
+                .extend(classes);
+        }
+        self.bodies = bodies.into_values().collect();
+        let mut skips = std::collections::BTreeSet::new();
+        self.skips
+            .retain(|(line, _, message)| skips.insert((*line, message.clone())));
+    }
+
     pub(super) fn extend(&mut self, other: Self) {
         self.bodies.extend(other.bodies);
         self.body_gaps.extend(other.body_gaps);

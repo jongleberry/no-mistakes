@@ -41,6 +41,7 @@ pub(super) fn prefix_suites(
         }
     }
     vec![SuitePatterns {
+        runs_by_default: false,
         unresolved: None,
         include: prefix_globs(root, package_root, &prefix),
         exclude,

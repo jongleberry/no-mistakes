@@ -7,27 +7,33 @@ pub(super) fn targets(
 ) -> (Vec<usize>, bool) {
     let form = &usage.form;
     let owner = match form {
-        Form::GenericMember => None,
         Form::Implementation(o) => Some(o),
-        Form::Method(o) | Form::Path(o) => o.as_ref(),
+        Form::Qualified(o) | Form::Method(o) | Form::Path(o) => o.as_ref(),
     };
     let exact: Vec<_> = defs
         .iter()
         .enumerate()
         .filter(|(_, d)| {
-            if matches!(form, Form::Implementation(_)) && same_trait(d, usage) {
+            let candidate = match form {
+                Form::Qualified(_) => d.owner.as_ref(),
+                Form::Implementation(_) if !d.trait_member => return false,
+                Form::Method(_) if !d.receiver => return false,
+                _ => d.owner.as_ref().or(d.module.as_ref()),
+            };
+            if matches!(form, Form::Qualified(_) | Form::Implementation(_))
+                && d.owner.is_some()
+                && same_origin(d, usage)
+            {
                 return true;
             }
-            d.owner
-                .as_ref()
-                .or(d.module.as_ref())
-                .is_some_and(|o| owner.is_some_and(|n| n == o || aliases(o, n)))
-                && (!matches!(form, Form::Implementation(_)) || d.trait_member)
-                && (!matches!(form, Form::Method(_)) || d.receiver)
+            candidate.is_some_and(|o| owner.is_some_and(|n| n == o || aliases(o, n)))
         })
         .map(|(i, _)| i)
         .collect();
-    if !exact.is_empty() {
+    // A foreign namesake can implement a local trait. Only a resolved
+    // owner can exclude the other candidates on spelling alone.
+    let namesake = !exact.is_empty();
+    if namesake && (defs.len() == 1 || exact.iter().any(|&i| same_origin(defs[i], usage))) {
         let uncertain = exact.len() > 1;
         return (exact, uncertain);
     }
@@ -40,21 +46,29 @@ pub(super) fn targets(
         .enumerate()
         .filter(|(_, d)| match form {
             Form::Method(_) => d.receiver,
-            Form::GenericMember => d.owner.is_some(),
-            Form::Implementation(_) => false,
-            Form::Path(_) => d.owner.is_none() || !free || unresolved_owner,
+            Form::Qualified(_) => d.owner.is_some(),
+            Form::Implementation(_) => d.trait_member,
+            Form::Path(_) => {
+                if namesake {
+                    d.owner.is_some() || d.module.is_some()
+                } else {
+                    d.owner.is_none() || !free || unresolved_owner
+                }
+            }
         })
         .map(|(i, _)| i)
         .collect();
-    let uncertain = indices.len() > 1
+    let uncertain = namesake
+        || indices.len() > 1
         || matches!(form, Form::Method(_))
         || matches!(form, Form::Path(_)) && !free;
     (indices, uncertain)
 }
 
-fn same_trait(d: &Definition, usage: &Usage) -> bool {
-    d.trait_member && d.origin.is_some() && d.origin == usage.origin
+fn same_origin(d: &Definition, usage: &Usage) -> bool {
+    d.origin.is_some() && d.origin == usage.origin
 }
 pub(super) fn implementation(defs: &[&Definition], usage: &Usage) -> bool {
-    matches!(usage.form, Form::Implementation(_)) && defs.iter().any(|d| same_trait(d, usage))
+    matches!(usage.form, Form::Implementation(_))
+        && (usage.origin.is_none() || defs.iter().any(|d| d.trait_member && same_origin(d, usage)))
 }

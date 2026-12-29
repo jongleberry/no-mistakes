@@ -453,3 +453,35 @@ fn rust_symbol_owner_generic_shadow_and_mixed_lines() {
     assert_receiver_lines(&read[1], "Reader::read", &[], &[30, 31, 54, 55, 56]);
     assert_eq!(query("Parser::read")[0], read[0]);
 }
+
+#[test]
+fn rust_reference_owners_keep_each_possible_use() {
+    let query = |name| fixture_candidates("rust-reference-owners", "src/core_api.rs", name);
+    let mut tick = query("tick");
+    let mut mode = query("Mode");
+    assert_eq!(query("Signal::tick")[0], tick[1]);
+    assert_eq!(query("Dial::tick")[0], tick[0]);
+    assert_eq!(query("Signal::Mode")[0], mode[0]);
+
+    // The conditional alias has two possible origins. A separate free call
+    // in lamp.rs must not suppress either implementation member.
+    for (candidate, line, uncertain) in [(&mut tick[1], 3, true), (&mut mode[0], 4, true)] {
+        assert_eq!(
+            candidate["references"]
+                .as_array_mut()
+                .unwrap()
+                .pop()
+                .unwrap(),
+            serde_json::json!({"file":"src/lamp.rs","line":line,"uncertain":uncertain})
+        );
+    }
+    assert_eq!(
+        tick[2]["references"].as_array_mut().unwrap().pop().unwrap(),
+        serde_json::json!({"file":"src/lamp.rs","line":6,"uncertain":false})
+    );
+    assert_receiver_lines(&tick[0], "Dial::tick", &[12], &[10, 11, 16]);
+    assert_receiver_lines(&tick[1], "Signal::tick", &[4, 13], &[10, 11, 16]);
+    assert_receiver_lines(&tick[2], "tick", &[1, 9], &[]);
+    assert_receiver_lines(&mode[0], "Signal::Mode", &[5], &[18]);
+    assert_receiver_lines(&mode[1], "Mode", &[], &[]);
+}

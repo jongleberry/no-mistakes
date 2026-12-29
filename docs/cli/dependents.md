@@ -1,5 +1,10 @@
 # `no-mistakes dependents`
 
+A root still listed in the Git index or `HEAD` but absent from the working
+tree gets a `missing-traversal-root` diagnostic. This can happen after a
+deletion, a staged rename or a sparse checkout. Only resolved edges count,
+so an empty `files` list cannot rule out consumers of the missing file.
+
 When a Fastify prefix is unknown, `omitted-server-route` identifies the
 registration that prevented matching callers to a handler. An empty result
 then cannot rule out clients of that handler.

@@ -1,5 +1,10 @@
 # `no-mistakes dependencies`
 
+For a root listed in the index or `HEAD` but absent from the working tree,
+check `diagnostics` for `missing-traversal-root`. Its `file` identifies the
+missing path. Restore it, include it in the sparse checkout or query the new
+name after a rename. An empty `files` list cannot rule out consumers.
+
 An unresolved Fastify prefix can hide the handler for a client request.
 The `omitted-server-route` diagnostic identifies the registration and the
 candidate files. The graph only shows links to known public paths.

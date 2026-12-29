@@ -105,23 +105,6 @@ fn a_query_rejects_a_path_that_never_existed() {
 }
 
 #[test]
-fn a_query_accepts_new_and_deleted_files() {
-    let fixture = repository();
-    let root = fixture.path();
-    for command in ["dependents", "dependencies", "flow", "import-usages"] {
-        for path in ["src/new.ts", "src/staged.ts", "src/unstaged.ts"] {
-            report(root, &[command, path, "--json"]);
-        }
-    }
-    // The working directory is the second place a path can start from.
-    let cwd = root.join("src");
-    for file in ["staged.ts", "../src/staged.ts"] {
-        let nested = report(&cwd, &["dependents", file, "--root", "..", "--json"]);
-        assert_eq!(nested["files"], json!([]));
-    }
-}
-
-#[test]
 fn a_query_accepts_package_names_that_look_like_files() {
     let fixture = repository();
     let root = fixture.path();
@@ -497,3 +480,6 @@ fn shared_queue_job_names_and_qualified_names_are_accepted() {
 
 #[path = "cli_missing_paths/rest_and_alias.rs"]
 mod rest_and_alias;
+
+#[path = "cli_missing_paths/traversal_root.rs"]
+mod traversal_root;

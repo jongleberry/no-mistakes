@@ -50,8 +50,11 @@ pub fn run(args: TraverseArgs, direction: Direction) -> Result<()> {
                 ));
             }
         }
-        if diagnostic.kind
-            == crate::codebase::ts_resolver::TsConfigDiagnosticKind::DeletedEntrypoint
+        if matches!(
+            kind,
+            crate::codebase::ts_resolver::TsConfigDiagnosticKind::DeletedEntrypoint
+                | crate::codebase::ts_resolver::TsConfigDiagnosticKind::MissingTraversalRoot
+        )
         {
             if let Some(file) = &diagnostic.file {
                 crate::diagnostics::print_stderr(format_args!(

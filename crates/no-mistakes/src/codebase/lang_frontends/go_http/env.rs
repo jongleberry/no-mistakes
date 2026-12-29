@@ -7,6 +7,7 @@ pub(super) enum RouterState {
     Prefix(String),
     // A group parameter can already carry a mount from another file.
     PartialGroup(String),
+    Inline(String),
     Tainted,
     NotRouter,
 }
@@ -103,16 +104,6 @@ pub(super) fn is_router_type(raw: &str) -> bool {
     )
 }
 
-pub(super) fn is_router_constructor(expr: Node<'_>, source: &str) -> bool {
-    if expr.kind() != "call_expression" {
-        return false;
-    }
-    let Some(func) = expr.child_by_field_name("function") else {
-        return false;
-    };
-    super::constructors::is_router(func, source)
-}
-
 pub(super) fn seed_params(func: Node<'_>, source: &str) -> HashMap<String, RouterState> {
     let mut env = HashMap::new();
     let Some(params) = func.child_by_field_name("parameters") else {
@@ -150,6 +141,9 @@ pub(super) fn eval_receiver(
             .unwrap_or(RouterState::NotRouter),
         "identifier" => {
             let name = source.get(expr.byte_range()).unwrap_or("");
+            if let Some(RouterState::Inline(owner)) = env.get(name) {
+                return env.get(owner).cloned().unwrap_or(RouterState::NotRouter);
+            }
             env.get(name).cloned().unwrap_or_else(|| {
                 if matches!(name, "http" | "mux" | "r" | "g" | "e" | "app") {
                     RouterState::Prefix(String::new())
@@ -159,17 +153,28 @@ pub(super) fn eval_receiver(
             })
         }
         "call_expression" => {
-            if is_router_constructor(expr, source) {
-                return RouterState::Prefix(String::new());
-            }
             let Some(func) = expr.child_by_field_name("function") else {
                 return RouterState::NotRouter;
             };
+            if super::constructors::is_router(func, source) {
+                return RouterState::Prefix(String::new());
+            }
             if func.kind() == "selector_expression" {
                 let field = func
                     .child_by_field_name("field")
                     .and_then(|n| source.get(n.byte_range()))
                     .unwrap_or("");
+                if field == "With" {
+                    let Some(base) = super::constructors::inline_base(expr, source) else {
+                        return RouterState::NotRouter;
+                    };
+                    // Never accept a With receiver just because its name looks like a router.
+                    if base.kind() == "identifier" && !env.contains_key(&source[base.byte_range()])
+                    {
+                        return RouterState::NotRouter;
+                    }
+                    return eval_receiver(base, source, env);
+                }
                 if field == "Group" {
                     let Some(recv) = func.child_by_field_name("operand") else {
                         return RouterState::Tainted;

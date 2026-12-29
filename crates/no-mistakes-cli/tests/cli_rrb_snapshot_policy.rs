@@ -1,5 +1,4 @@
-use super::check_json_case::case;
-use super::check_json_snapshot::assert_saved_fixture;
+use super::{check_json_case::case, check_json_snapshot::assert_saved_fixture};
 
 type Case = (&'static str, std::path::PathBuf, std::path::PathBuf);
 
@@ -15,10 +14,8 @@ fn unique(label: &'static str, scenario: &str) -> Case {
 #[test]
 fn finite_set_consistency_utilities_json_matches_snapshot() {
     let dir = "finite-set-consistency/utilities";
-    assert_saved_fixture(
-        "finite_set_consistency_utilities",
-        &[rule("utilities", dir, ".no-mistakes.yml")],
-    );
+    let cases = [rule("utilities", dir, ".no-mistakes.yml")];
+    assert_saved_fixture("finite_set_consistency_utilities", &cases);
 }
 
 #[test]
@@ -245,10 +242,8 @@ fn finite_set_consistency_selection_json_matches_snapshot() {
 #[test]
 fn finite_set_consistency_properties_json_matches_snapshot() {
     let dir = "finite-set-consistency/properties";
-    assert_saved_fixture(
-        "finite_set_consistency_properties",
-        &[rule("properties", dir, ".no-mistakes.yml")],
-    );
+    let cases = [rule("properties", dir, ".no-mistakes.yml")];
+    assert_saved_fixture("finite_set_consistency_properties", &cases);
 }
 
 #[test]
@@ -360,6 +355,13 @@ fn unique_exports_same_file_json_matches_snapshot() {
         "unique_exports_same_file",
         &[
             unique_tree("declarations", "same-file", "declarations"),
+            unique_tree("aliases", "same-file", "two-aliases"),
+            unique_tree("late-barrel", "same-file", "late-barrel"),
+            unique_tree("late-barrel-mts", "same-file", "late-barrel-mts"),
+            unique_tree("alias-only", "same-file", "alias-only"),
+            unique_tree("barrels", "same-file", "barrels"),
+            unique_tree("clean", "same-file", "reexports"),
+            unique_tree("duplicate", "same-file", "reexports-duplicate"),
             unique_tree("default", "same-file", "default"),
             unique_tree("merged", "same-file", "merged"),
             unique_tree("strict", "same-file", "strict"),

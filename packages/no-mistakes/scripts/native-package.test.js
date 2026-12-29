@@ -1,3 +1,4 @@
+const { readFile } = require("node:fs/promises");
 const assert = require("node:assert/strict");
 const { chmodSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } = require("node:fs");
 const { tmpdir } = require("node:os");
@@ -66,6 +67,29 @@ test("accepts Linux native packages only on glibc 2.35 or newer", () => {
     }),
     false,
   );
+});
+
+test("resolves an addon-only staging package on supported Linux and macOS runtimes", async () => {
+  const fixture = join(__dirname, "../../../fixtures/napi/launcher/runtime-reports.json");
+  const reports = JSON.parse(await readFile(fixture, "utf8"));
+  assert.deepEqual(
+    reports.map(({ platform }) => platform),
+    ["linux", "darwin"],
+  );
+  for (const { platform, arch, header } of reports) {
+    const resolved = resolveNativePackage({
+      platform,
+      arch,
+      report: { getReport: () => ({ header }) },
+      resolve: () => {
+        throw new Error("not installed");
+      },
+      resolveLocalPackage: () => "/staged",
+      localArtifactExists: (file) => file.endsWith(".node"),
+    });
+    assert.equal(resolved.addonPath, join("/staged", "bin", "no-mistakes.node"));
+    assert.equal(resolved.cliPath, undefined);
+  }
 });
 
 test("rejects unsupported Linux glibc before resolving native packages", () => {
@@ -264,4 +288,17 @@ test("resolves a single-binary optional package shipping only no-mistakes.node",
     cliPath: undefined,
     addonPath: "/virtual/no-mistakes-darwin-arm64",
   });
+});
+
+test("uses the addon when the extensionless CLI request resolves to the addon itself", () => {
+  const paths = require("../../../test-cases/npm-publish/single-addon/resolutions.json");
+  const resolved = resolveNativePackage({
+    platform: "darwin",
+    arch: "arm64",
+    resolve: (request) => paths[request],
+    resolveLocalPackage: () => undefined,
+    isUsableCli: () => false,
+  });
+  assert.equal(resolved.cliPath, undefined);
+  assert.equal(resolved.addonPath, "/native/bin/no-mistakes.node");
 });

@@ -101,7 +101,8 @@ or reassignment. Mismatch guards do not narrow reassigned bindings.
 A leading `if (job.name !== NAME) return;` (also `!=`) narrows the
 processor only as its first direct statement. The mismatch branch must contain
 only a bare return, a thrown string literal, or `throw new Error("skip")` with
-the global constructor and literal string arguments. Nested guards, consecutive
+the global constructor. Its message can include the job name through
+concatenation or interpolation. Nested guards, consecutive
 filters, earlier work and throws that call a handler keep wildcard coverage.
 A local or parameter that shadows an import stays dynamic.
 Unrelated object `name` properties, comments,

@@ -1,0 +1,14 @@
+{
+  "changes": [
+    "CONTRIBUTING.md",
+    "crates/no-mistakes/src/lib.rs",
+    "crates/no-mistakes-invocation/src/lib.rs"
+  ],
+  "bench": "core_analysis",
+  "jobs": [
+    "native-rust-tests",
+    "native-rust-tests-macos",
+    "native-api-tests",
+    "native-api-tests-macos"
+  ]
+}

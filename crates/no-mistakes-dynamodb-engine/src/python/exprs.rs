@@ -170,6 +170,7 @@ impl ExprWalker<'_, '_> {
                 ) {
                     Some(mut op) => {
                         super::retry::apply(self.walker.retry, call, &mut op);
+                        super::cursor::apply(self.walker.cursor, call, &mut op);
                         self.walker.facts.operations.push(op);
                     }
                     None => self.push_unresolved(call),

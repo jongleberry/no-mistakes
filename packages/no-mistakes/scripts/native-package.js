@@ -91,6 +91,8 @@ function resolveNativePackage({
     let cliPath;
     try {
       const candidate = resolve(`${name}/bin/no-mistakes${platform === "win32" ? ".exe" : ""}`);
+      // Node can append .node to the extensionless CLI request in addon-only packages.
+      if (candidate === addonPath) return { name, cliPath: undefined, addonPath };
       if (isUsableCli(candidate, platform)) cliPath = candidate;
       else unusableCli = true;
     } catch {

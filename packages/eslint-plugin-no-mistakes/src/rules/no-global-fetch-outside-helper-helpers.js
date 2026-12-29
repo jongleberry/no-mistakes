@@ -1,10 +1,6 @@
 "use strict";
 
-const {
-  memberPropertyName,
-  repoRelativeFilename,
-  stringMatches,
-} = require("./module-mock-helpers");
+const { memberPropertyName, shouldCheckFile } = require("./module-mock-helpers");
 const {
   bindingIdentifier,
   bindingIdentifiers,
@@ -180,13 +176,6 @@ function collectFetchAliases(program, context, aliases) {
       changed ||= aliases.size > before;
     }
   }
-}
-
-function shouldCheckFile(filename, options) {
-  const checked = options?.checkedPathPatterns ?? [];
-  if (checked.length === 0) return false;
-  const file = repoRelativeFilename(filename);
-  return stringMatches(file, checked) && !stringMatches(file, options.allowedPathPatterns ?? []);
 }
 
 module.exports = {

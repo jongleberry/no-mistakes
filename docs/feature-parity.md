@@ -2,6 +2,9 @@
 
 # Feature Parity
 
+The CLI and Node API use the consuming TypeScript version for workspace
+`types@` conditions in package exports and internal imports.
+
 Rust signature impact and call sites expose the same declaration candidates,
 uncertain references and qualified member selection in the CLI and Node API.
 

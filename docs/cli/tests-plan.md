@@ -155,6 +155,14 @@ with its own service diagnostics. Rails plans give the same warning for an
 unaccounted `Gemfile.lock` or `.gemspec` change because a gem can expose a
 different name to `require`. Compact plans omit this warning.
 
+JUnit Jupiter can run an extension before a test that never imports it.
+If any module or test task under a configured Java root enables automatic
+discovery, the plan warns when a registered provider or a file it directly
+imports changes. Nested providers are matched to their enclosing source file.
+This warning does not follow static imports. It names the service descriptor
+and leaves test selection unchanged because the descriptor alone cannot
+establish which test runtimes load the extension.
+
 A Go command names the folder of its module, or the package's path from the root
 when a `go.work` there lists the module. It then runs from the root as printed,
 and two modules with the same package path keep a command each. The exception is
@@ -187,6 +195,14 @@ variable does not create a module-local runtime binding, so it does not shadow
 the star export either. A runtime, merged, or unresolved local name still
 shadows it; when that runtime factory cannot be read statically, the plan
 remains incomplete instead of using the star candidate.
+
+When a .NET project names a file in a literal `None`, `Content`, or
+`EmbeddedResource` item with `CopyToOutputDirectory` set to `Always`,
+`PreserveNewest`, or `IfDifferent`, dependency planning selects the project’s
+tests when that file changes. `tests plan dotnet` without `--direct-test-owner`
+and `impacted-checks` emit the copied-file warning (`unaccounted-change`).
+The copy identifies the project but leaves individual runtime readers unknown.
+A JSON file’s location alone does not trigger this warning.
 
 A .NET test file can belong to several projects. Editing the file runs every
 owner. When only a referenced library changes, the plan runs the owners that

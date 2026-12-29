@@ -50,6 +50,10 @@ name or an options object. Supply `array` and `idField` together for JSON.
 `idField` names a nonempty string ID in each entry. Any field change, including
 metadata, changes that entry. Duplicate IDs or unparseable data are incomplete.
 
+For existing configurations, `pnpm-lock`, `package-lock`, `cargo-lock`, `yarn-lock`,
+`bun-lock`, and `swiftpm` also load as `pnpm`, `npm`, `cargo`, `yarn`, `bun`, and
+`swift` respectively. These spellings work both directly and in `keysOf.format`.
+
 The canonical formats are `pnpm`, `npm`, `cargo`, `yarn`, `bun`, `swift`,
 `nuget`, `json`, `strings`, `xcstrings`, `stringsdict`, and `resx`. `cargo`,
 `yarn`, and `bun` reuse the same checked lockfile parsers as `lockfile diff`.

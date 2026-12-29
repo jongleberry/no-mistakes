@@ -18,6 +18,10 @@ impl PlaywrightTextLocatorVisitor<'_> {
             self.describe_stack.pop();
             return;
         }
+        if self.pending_owner == Some(call.span.start) {
+            self.visit_callback_arguments(call, callback_index, callback_status);
+            return;
+        }
         let test_name = Registration::name(call);
         let previous_test_name = self.current_test_name.clone();
         let previous_scope = self.current_scope;
@@ -34,6 +38,10 @@ impl PlaywrightTextLocatorVisitor<'_> {
         callback_index: usize,
         hook_kind: playwright_tests::HookKind,
     ) {
+        if self.pending_owner == Some(call.span.start) {
+            self.visit_argument(&call.arguments[callback_index]);
+            return;
+        }
         let previous_scope = self.current_scope;
         self.current_scope = match hook_kind {
             playwright_tests::HookKind::Setup => playwright_tests::TestOccurrenceScope::Hook,

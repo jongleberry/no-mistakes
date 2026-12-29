@@ -85,7 +85,6 @@ fn external_star_projection_keeps_cycles_conditions_and_collisions_unknown() {
         "malformed",
         "missing-target",
         "known-ambiguous",
-        "mixed-namespace",
         "escaped-adapter",
         "named-missing",
         "named-namespace",
@@ -113,6 +112,8 @@ fn external_star_projection_keeps_cycles_conditions_and_collisions_unknown() {
         ("typed-named", EdgeKind::SymbolImport),
         ("types", EdgeKind::SymbolTypeImport),
         ("workspace-type-star", EdgeKind::SymbolTypeImport),
+        ("mixed-namespace", EdgeKind::SymbolImport),
+        ("mixed-namespace", EdgeKind::SymbolTypeImport),
         ("plain-type-named", EdgeKind::SymbolImport),
     ] {
         let symbol = NodeId::symbol(dir.path().join(format!("src/{barrel}.mts")), "Queue");
@@ -128,13 +129,6 @@ fn external_star_projection_keeps_cycles_conditions_and_collisions_unknown() {
             "{barrel}: {edges:#?}"
         );
     }
-    let mixed = NodeId::symbol(dir.path().join("src/mixed-namespace.mts"), "Queue");
-    for kind in [EdgeKind::SymbolImport, EdgeKind::SymbolTypeImport] {
-        assert!(edges
-            .iter()
-            .any(|(target, edge)| target == &mixed && *edge == kind));
-    }
-
     let shared = NodeId::symbol(dir.path().join("src/diamond.mts"), "shared");
     assert!(edges
         .iter()

@@ -27,47 +27,13 @@ fn effective_fact_plan_skips_config_dependent_domains_without_required_config() 
     assert!(!route_and_http.queue_factory);
 
     let queue_options = GraphConfigOptions {
-        assertion_owners: Vec::new(),
-        generated_sources: Vec::new(),
-        queue_file_scope: Default::default(),
-        route: crate::codebase::config::RouteOptions::default(),
         queue: crate::codebase::config::QueueOptions {
             queue_pattern: "src/**/*.ts".to_string(),
             factory_specifier: "@app/queue".to_string(),
             factory_function: "createQueue".to_string(),
         },
-        http_route: crate::codebase::config::HttpRouteOptions::default(),
-        http_call: crate::codebase::config::HttpCallOptions::default(),
-        project_route_globset: None,
-        http_client_helpers: Default::default(),
-        test_filter: None,
-        rewrites: vec![],
         queue_project_factory_names: vec!["createQueue".to_string()],
-        dotnet_projects: vec![],
-        dotnet_solution_errors: vec![],
-        swift_packages: vec![],
-        swift_toolchain_version: None,
-        swift_xcode: Default::default(),
-        python_packages: vec![],
-        export_readers: None,
-        python_correspondence_source_directories: Vec::new(),
-        go_build: None,
-        go_modules: vec![],
-        rust_packages: vec![],
-        rails_apps: vec![],
-        php_apps: vec![],
-        php_framework: None,
-        java_packages: vec![],
-        kotlin_packages: vec![],
-        elixir_apps: vec![],
-        dart_packages: vec![],
-        queue_enqueues: vec![],
-        queue_workers: vec![],
-        queue_cluster: None,
-        queue_glob_clusters: HashMap::new(),
-        trpc_routers: Vec::new(),
-        terraform: Default::default(),
-        ci: crate::config::v2::schema::CiConfig::default(),
+        ..Default::default()
     };
     let queue_only = effective_ts_fact_plan(
         GraphBuildPlan {

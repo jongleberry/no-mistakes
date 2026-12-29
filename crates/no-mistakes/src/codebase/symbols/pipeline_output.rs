@@ -1,4 +1,4 @@
-fn canonicalize_list_roots(args: &mut SymbolsArgs) {
+pub fn canonicalize_list_roots(args: &mut SymbolsArgs) {
     if args.mode == SymbolsMode::List {
         args.files
             .sort_unstable_by(|a, b| a.as_os_str().cmp(b.as_os_str()));

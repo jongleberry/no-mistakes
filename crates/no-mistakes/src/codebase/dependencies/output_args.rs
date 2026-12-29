@@ -105,7 +105,7 @@ impl Default for TraverseArgs {
 }
 
 impl TraverseArgs {
-    fn canonicalize_dependents(&mut self, direction: Direction) {
+    pub fn canonicalize_dependents(&mut self, direction: Direction) {
         if !matches!(direction, Direction::Dependents) || self.files.len() < 2 {
             return;
         }

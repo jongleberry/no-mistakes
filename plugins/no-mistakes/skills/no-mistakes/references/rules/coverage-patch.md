@@ -331,6 +331,7 @@ Add these options to each rule that reads the reports. Run
 `no-mistakes check --root . --format json` after producing coverage.
 
 ```yaml
+# Partial: under the rule's `options`
 lcovFiles: [coverage/v8.info, coverage/bun.info]
 lcovProviders:
   "coverage/v*.info": vitest-v8

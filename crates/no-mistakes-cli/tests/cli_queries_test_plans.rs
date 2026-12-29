@@ -171,3 +171,6 @@ mod cli_missing_base;
 mod cli_missing_base_conditions;
 #[path = "cli_test_plan_lock_imports.rs"]
 mod cli_test_plan_lock_imports;
+
+#[path = "cli_newest_tool_versions.rs"]
+mod cli_newest_tool_versions;

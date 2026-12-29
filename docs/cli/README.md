@@ -61,6 +61,11 @@ misspelled`) and keep the results of the other files. Changed-file lists
 of the other files. A deleted file that Git still knows is valid input for all
 of them.
 
+After a committed rename, the old path alone can leave a test plan empty.
+The warning flags incomplete results because the old name cannot identify
+the destination. A comparison spanning the rename includes the destination
+and lets the planner find its current consumers.
+
 The [graph overview](graph.md) explains the direction of dependency paths.
 
 ## Deprecated commands

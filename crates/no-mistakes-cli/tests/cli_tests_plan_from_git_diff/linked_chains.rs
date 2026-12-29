@@ -84,3 +84,23 @@ fn linked_chains_regular_package_shadows_file_link() {
         assert_eq!(json!(files), expected, "{plan}");
     }
 }
+
+#[test]
+fn linked_chains_many_globstar_triggers_succeed() {
+    let dir = tempfile::tempdir().unwrap();
+    copy_dir_all(&fixture_dir("linked-target/many-triggers"), dir.path());
+    symlink("src", dir.path().join("alias")).unwrap();
+    let plan = report(
+        dir.path(),
+        &["tests", "plan", "vitest", "--full-suite-threshold", "off"],
+        &["--changed-file", "src/t20/data.json"],
+    );
+    assert_eq!(plan["fallback_triggered"], true, "{plan}");
+    let files: Vec<_> = plan["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|test| &test["test_file"])
+        .collect();
+    assert_eq!(files, ["app.test.ts"], "{plan}");
+}

@@ -129,7 +129,7 @@ fn matching_targets(key: &ResourceResolutionKey, all: &[PathBuf]) -> Option<Vec<
             .filter(|candidate| candidate.parent() == Some(directory))
             .cloned()
             .collect(),
-        ResourceResolutionKey::Glob { cwd, pattern } => glob_targets(candidates, cwd, pattern, None)?,
+        ResourceResolutionKey::Glob { cwd, pattern } => glob_targets(all, cwd, pattern, None)?,
     };
     targets.sort();
     targets.dedup();
@@ -137,24 +137,34 @@ fn matching_targets(key: &ResourceResolutionKey, all: &[PathBuf]) -> Option<Vec<
 }
 
 fn glob_targets(
-    candidates: std::slice::Iter<'_, PathBuf>,
+    candidates: &[PathBuf],
     cwd: &Path,
     pattern: &str,
     links: Option<&LinkedInputs>,
 ) -> Option<Vec<PathBuf>> {
     let matcher = GlobBuilder::new(pattern).literal_separator(true).build().ok()?.compile_matcher();
     let absolute = Path::new(pattern).is_absolute();
-    let aliases = links.map(|inputs| {
-        let base = if absolute { inputs.root.as_path() } else { cwd };
-        LinkedPatterns::new(inputs, base, absolute, &[matcher.glob().regex().to_owned()])
-    }).transpose().ok()?;
+    let aliases = links
+        .filter(|inputs| !inputs.directory_links.is_empty())
+        .map(|inputs| LinkedPatterns::new(inputs, if absolute { inputs.root.as_path() } else { cwd }, absolute, &[matcher.glob().regex().to_owned()]))
+        .transpose()
+        .ok()?;
     let accepts = |candidate: &Path| {
         let path = if absolute { Some(candidate) } else { candidate.strip_prefix(cwd).ok() };
-        path.is_some_and(|path| matcher.is_match(no_mistakes_invocation::RepoPath::slash_portable_display(path)))
+        path.is_some_and(|p| matcher.is_match(no_mistakes_invocation::RepoPath::slash_portable_display(p)))
     };
-    Some(candidates.filter(|candidate| {
-        accepts(candidate) || aliases.as_ref().is_some_and(|paths| paths.any(candidate, accepts))
-    }).cloned().collect())
+    let mut matched = Vec::new();
+    let mut push = |slice: &[PathBuf]| matched.extend(slice.iter().filter(|c| accepts(c) || aliases.as_ref().is_some_and(|p| p.any(c, accepts))).cloned());
+    if let Some(paths) = &aliases {
+        let key = ResourceResolutionKey::Glob { cwd: cwd.to_path_buf(), pattern: pattern.to_string() };
+        push(key_candidates(&key, candidates));
+        for target in paths.target_dirs() { push(paths_with_prefix(candidates, target)); }
+        matched.sort();
+        matched.dedup();
+    } else {
+        push(candidates);
+    }
+    Some(matched)
 }
 
 /// Preserve the lexical path stored in the graph, but never permit a visible

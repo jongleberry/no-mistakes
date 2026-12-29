@@ -14,7 +14,7 @@ pub(super) struct LinkedTargets {
 
 impl PreparedTestPlanInputs {
     pub(super) fn expand_links(&mut self, deps: &mut PreparedDependencies) -> LinkedTargets {
-        let mut links = HashMap::new();
+        let mut links = no_mistakes::fx::fx_map();
         let inventory = deps.sources.inventory();
         for link in inventory.symlink_paths() {
             // Manual inputs already resolved their target during validation.

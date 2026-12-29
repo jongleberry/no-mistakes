@@ -114,3 +114,85 @@ fn nested_dir_link_retarget_selects_route_root_importers() {
         "route",
     );
 }
+
+#[test]
+fn go_import_through_link_excludes_test_files() {
+    let dir = tempfile::tempdir().unwrap();
+    copy_dir_all(&fixture_dir("linked-target/go-test-file"), dir.path());
+    symlink("src", dir.path().join("alias")).unwrap();
+    let plan = report(
+        dir.path(),
+        &["tests", "plan", "go", "--full-suite-threshold", "off"],
+        &["--changed-file", "src/price_test.go"],
+    );
+    assert_eq!(plan["fallback_triggered"], false, "{plan}");
+    let files: Vec<_> = plan["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|test| test["test_file"].as_str().unwrap())
+        .collect();
+    assert_eq!(files, ["src/price_test.go"], "{plan}");
+}
+
+#[test]
+fn untraced_change_behind_directory_link_falls_back_to_linking_package() {
+    let dir = tempfile::tempdir().unwrap();
+    copy_dir_all(&fixture_dir("linked-target/untraced-fallback"), dir.path());
+    symlink("../../shared", dir.path().join("services/api/shared")).unwrap();
+    let plan = report(
+        dir.path(),
+        &["tests", "plan", "python", "--full-suite-threshold", "off"],
+        &["--changed-file", "shared/plugin.py"],
+    );
+    assert_eq!(plan["changed_files"], json!(["shared/plugin.py"]), "{plan}");
+    assert_eq!(plan["fallback_triggered"], true, "{plan}");
+    assert_selected_with_via_allowing_fallback(
+        &plan,
+        "services/api/test_api.py",
+        "native source fallback",
+    );
+}
+
+fn assert_selected_with_via_allowing_fallback(plan: &serde_json::Value, test: &str, via: &str) {
+    let selected = plan["selected_tests"].as_array().unwrap();
+    assert!(
+        selected.iter().any(|item| {
+            item["test_file"] == test
+                && item["reasons"].as_array().unwrap().iter().any(|reason| {
+                    reason["via"]
+                        .as_array()
+                        .is_some_and(|kinds| kinds.iter().any(|k| k == via))
+                })
+        }),
+        "{test} ({via}): {plan}"
+    );
+}
+
+#[test]
+fn workflow_package_script_resolves_from_manifest_link_directory() {
+    let dir = tempfile::tempdir().unwrap();
+    copy_dir_all(&fixture_dir("linked-target/workflow-package"), dir.path());
+    symlink("pkgs/app", dir.path().join("app")).unwrap();
+    symlink(
+        "../../shared/package.json",
+        dir.path().join("pkgs/app/package.json"),
+    )
+    .unwrap();
+    assert_selected_with_via(
+        dir.path(),
+        "vitest",
+        &["--changed-file", "pkgs/app/run.js"],
+        "pkgs/app/run.js",
+        &["pkgs/app/run.js"],
+        &["workflow.test.ts"],
+        "workflow-run",
+    );
+    let unrelated = report(
+        dir.path(),
+        &["tests", "plan", "vitest", "--full-suite-threshold", "off"],
+        &["--changed-file", "shared/run.js"],
+    );
+    assert_eq!(unrelated["fallback_triggered"], false, "{unrelated}");
+    assert_eq!(unrelated["selected_tests"], json!([]), "{unrelated}");
+}

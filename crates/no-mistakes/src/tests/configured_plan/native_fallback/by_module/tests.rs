@@ -17,6 +17,7 @@ fn lookups(framework: TestFramework, files: &[&str]) -> Vec<PathBuf> {
         allow_full_suite_fallback: false,
         unknown_users: None,
         graph: None,
+        links: None,
     };
     let files: Vec<_> = files
         .iter()
@@ -88,6 +89,7 @@ fn untested_extra_triggers_full_suite_for_python_but_not_go() {
             allow_full_suite_fallback: true,
             unknown_users: None,
             graph: None,
+            links: None,
         };
         let mut tests = ModuleTests::new(scope, |file: &Path| {
             if file.starts_with(root.join("app")) {

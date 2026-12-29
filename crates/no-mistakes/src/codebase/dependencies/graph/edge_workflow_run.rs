@@ -131,7 +131,7 @@ impl<'a> WorkflowRunResolver<'a> {
         let Some(manifests) = self.nearest_package_json(working_directory) else {
             return;
         };
-        let manifest = manifests.last().expect("non-empty manifests").clone();
+        let manifest = manifests.first().expect("non-empty manifests").clone();
         targets.extend(manifests);
         let key = (manifest.clone(), script.to_string());
         if !script_stack.insert(key.clone()) {

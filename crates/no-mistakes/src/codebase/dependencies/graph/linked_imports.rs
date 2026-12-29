@@ -82,6 +82,13 @@ mod linked_python;
 fn go(links: &LinkedInputs, facts: &LangFactMap, edges: &mut Vec<Edge>, interner: &PathInterner) {
     let mut members: crate::fx::FxHashMap<&Path, Vec<&PathBuf>> = Default::default();
     for path in facts.files.keys() {
+        if path
+            .file_name()
+            .and_then(|name| name.to_str())
+            .is_some_and(|name| name.ends_with("_test.go"))
+        {
+            continue;
+        }
         if let Some(dir) = path.parent() {
             members.entry(dir).or_default().push(path);
         }

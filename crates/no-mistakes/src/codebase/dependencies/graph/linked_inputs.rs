@@ -3,8 +3,8 @@
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct LinkedInputs {
     pub(crate) root: PathBuf,
-    pub(crate) links: std::collections::HashMap<PathBuf, PathBuf>,
-    pub(crate) directory_links: std::collections::HashSet<PathBuf>,
+    pub(crate) links: crate::fx::FxHashMap<PathBuf, PathBuf>,
+    pub(crate) directory_links: crate::fx::PathSet,
     pub(crate) skip: Vec<String>,
 }
 
@@ -141,11 +141,6 @@ impl LinkedInputs {
         }
     }
 
-    pub(crate) fn descendant_targets(&self, path: &Path) -> Vec<PathBuf> {
-        if self.links.contains_key(path) { return Vec::new(); }
-        self.project_targets(path)
-    }
-
     fn expand_resource(
         &self,
         key: &ResourceResolutionKey,
@@ -158,6 +153,13 @@ impl LinkedInputs {
             if found.is_empty() { vec![path.to_path_buf()] } else { found }
         };
         let sort_dedup = |mut out: Vec<PathBuf>| { out.sort(); out.dedup(); out };
+        let linked = match key {
+            Key::Glob { .. } if self.directory_links.is_empty() => {
+                return expand_resource_key(key, candidates);
+            }
+            Key::Glob { .. } | Key::Directory(_) => self.resource(key),
+            _ => None,
+        };
         match key {
             Key::Exact(path) => {
                 let out: Vec<_> = targets_or(path).iter()
@@ -184,13 +186,10 @@ impl LinkedInputs {
                 }
                 ok.then(|| sort_dedup(out))
             }
-            Key::Glob { .. } | Key::Directory(_) => {
-                let linked = self.resource(key);
-                match linked.as_ref().unwrap_or(key) {
-                    Key::Glob { cwd, pattern } => glob_targets(candidates.iter(), cwd, pattern, Some(self)),
-                    probe => expand_resource_key(probe, candidates),
-                }
-            }
+            Key::Glob { .. } | Key::Directory(_) => match linked.as_ref().unwrap_or(key) {
+                Key::Glob { cwd, pattern } => glob_targets(candidates, cwd, pattern, Some(self)),
+                probe => expand_resource_key(probe, candidates),
+            },
         }
     }
 }

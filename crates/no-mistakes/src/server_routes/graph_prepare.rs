@@ -48,7 +48,7 @@ pub fn prepare_analysis_with_config(
             crate::codebase::ts_source::facts::TsFactPlan {
                 route_refs: true,
                 server_routes: true,
-                imports: true,
+                imports: needs_sibling_imports(&source_files, &sources),
                 ..Default::default()
             },
             &fact_context,
@@ -168,4 +168,27 @@ pub(super) fn build_filter(filters: &[String]) -> anyhow::Result<Option<GlobSet>
         builder.add(GlobBuilder::new(filter).literal_separator(false).build()?);
     }
     Ok(Some(builder.build()?))
+}
+
+// Only autoload's index-sibling check needs general runtime imports. A loader
+// can arrive through a barrel, and any file can load a sibling, so decide for
+// the entire inventory before the single AST pass. SourceStore shares the reads.
+fn needs_sibling_imports(
+    files: &[PathBuf],
+    sources: &crate::codebase::ts_source::SourceStore,
+) -> bool {
+    use no_mistakes_rule_kernel::source_access::reread_source;
+    use rayon::prelude::*;
+    // Conservative presence check only. Keep the full plan for an escaped
+    // '@' (hex, Unicode or octal), or a possible prefix up to the first
+    // escape. A doubled backslash would put a literal backslash in the name.
+    static CANDIDATE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(r"@fastify/autoload|@(?:f[a-z/]*)?\\[^\\]|\\(?:x40|u0040|u\{0*40\}|100)")
+            .unwrap()
+    });
+    files.par_iter().any(|path| {
+        // Fact collection reports any cached read failure for this path.
+        crate::invocation::check_timeout().is_err()
+            || reread_source(sources, path).is_some_and(|source| CANDIDATE.is_match(&source))
+    })
 }

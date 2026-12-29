@@ -559,6 +559,8 @@ SQL files. Expand the scope as you resolve the remaining sources.
 
 ## Suppression
 
+[Suppress a finding inside an executed SQL template](../docs/configuration/suppressions.md#executed-sql-templates).
+
 Standard file, line, and next-line `no-mistakes-disable` directives suppress
 ordinary rule findings. Inventory counts and baseline membership always include
 the physical sites, even when their findings are suppressed. Suppression cannot

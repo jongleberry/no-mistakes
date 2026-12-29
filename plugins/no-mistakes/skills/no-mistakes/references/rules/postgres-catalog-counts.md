@@ -220,6 +220,8 @@ counts fell.
 
 ## Suppression
 
+[Suppress a finding inside an executed SQL template](../docs/configuration/suppressions.md#executed-sql-templates).
+
 For migration-backed checks, place SQL suppression directives on the defining
 line or immediately before it. Use `-- no-mistakes-disable-line postgres-catalog-counts` or
 `-- no-mistakes-disable-next-line postgres-catalog-counts`. A file-level directive

@@ -2,13 +2,13 @@ use crate::check_runner::{self, CheckResults};
 use serde::Serialize;
 use std::io::{self, Write};
 
-pub(super) fn print_check_json(results: &CheckResults) {
-    print_check_flow(&check_runner::json_value(results));
+pub(super) fn print_check_json(results: &CheckResults) -> io::Result<()> {
+    print_check_flow(&check_runner::json_value(results))
 }
 
-fn print_check_flow(value: &serde_json::Value) {
+fn print_check_flow(value: &serde_json::Value) -> io::Result<()> {
     let mut stdout = io::stdout().lock();
-    write_check_flow(&mut stdout, value).expect("writing check report to stdout succeeds");
+    write_check_flow(&mut stdout, value)
 }
 
 fn write_check_flow(writer: &mut impl Write, value: &serde_json::Value) -> io::Result<()> {
@@ -49,10 +49,9 @@ impl serde_json::ser::Formatter for CheckJson {
     }
 }
 
-pub(super) fn print_check_yml(results: &CheckResults) {
+pub(super) fn print_check_yml(results: &CheckResults) -> io::Result<()> {
     let mut stdout = io::stdout().lock();
     write_check_yml(&mut stdout, &check_runner::json_value(results))
-        .expect("writing check report to stdout succeeds");
 }
 
 fn write_check_yml(writer: &mut impl Write, value: &serde_json::Value) -> io::Result<()> {

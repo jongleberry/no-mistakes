@@ -248,7 +248,9 @@ on that queue has the edge endpoint `queue:<name>#<job>`, such as
 A Python subprocess that runs a local script or `python -m shop.price` adds a
 `python-import` edge to the entry point. Running a package reaches its
 `__main__.py`. The child can use a different working directory or import path,
-so each matching module under the configured roots can select the caller.
+so each configured module matching under an import root or a literal `cwd`
+can select the caller. A relative `cwd` is tried from the repository root and
+each configured package for both modules and scripts.
 
 `python-import` also reaches each package initializer that runs on the way to
 the imported module. For example, importing `shop.pricing.calc` can execute

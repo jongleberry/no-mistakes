@@ -317,3 +317,6 @@ fn test_correspondence_used_reexports() {
     assert_eq!(reverse["advisories"][0], findings[0]);
     assert_eq!(reverse["rules"].as_array().unwrap(), &findings[1..]);
 }
+
+#[path = "cli_test_correspondence_origins.rs"]
+mod origins;

@@ -359,6 +359,7 @@ fn unique_exports_same_file_json_matches_snapshot() {
     assert_saved_fixture(
         "unique_exports_same_file",
         &[
+            unique_tree("declarations", "same-file", "declarations"),
             unique_tree("default", "same-file", "default"),
             unique_tree("merged", "same-file", "merged"),
             unique_tree("strict", "same-file", "strict"),

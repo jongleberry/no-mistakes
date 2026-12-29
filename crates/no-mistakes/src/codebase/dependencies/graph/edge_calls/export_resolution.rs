@@ -1,6 +1,7 @@
-/// Follows explicit local exports and named re-exports.  The visited key keeps
-/// malformed barrel cycles finite. `export *` resolves only if exactly one
-/// canonical target supplies the requested export; ambiguity is unknown.
+/// Follow local and re-exported bindings, using the visited key to stop cycles.
+/// A star export resolves only with one canonical target. For value imports,
+/// known conflicts return `Ambiguous` with the possible project origins (empty
+/// for external-only conflicts). Incomplete origins and other conflicts are `Unknown`.
 fn resolve_exported_callable(
     edge_inputs: &GraphEdgeBuildInputs<'_>,
     facts: &dyn TsFactLookup,
@@ -143,9 +144,15 @@ fn resolve_exported_callable(
                     )
                 })
                 .unwrap_or_else(|| {
+                    // A local export establishes its origin even when value flow
+                    // omits the initializer. Never claim a failed import as local.
                     if file.values.factory_binding(0, &binding.local)
                         || indexes.value_imports
-                            && file.values.immutable_binding(0, &binding.local)
+                            && !file.imported.contains_key(&binding.local)
+                            && !file.type_imported.contains_key(&binding.local)
+                            && facts.get_ts_facts(path).is_some_and(|source| {
+                                !is_import_equals_alias(source, &binding.local)
+                            })
                     {
                         ExportedCallableResolution::Value(path.to_path_buf(), binding.local.clone())
                     } else {
@@ -168,6 +175,15 @@ fn resolve_exported_callable(
         indexes.exports.insert(key, result.clone());
     }
     result
+}
+
+// Import-equals bindings live outside the ES import maps. The namespace
+// collector sorts each list by local name, including renamed exports' locals.
+fn is_import_equals_alias(source: &TsFileFacts, local: &str) -> bool {
+    let ns = &source.namespaces;
+    ns.import_equals_requires.binary_search_by_key(&local, |(name, _)| name.as_str()).is_ok()
+        || ns.import_equals_members.binary_search_by_key(&local, |(name, ..)| name.as_str()).is_ok()
+        || ns.import_equals_aliases.binary_search_by_key(&local, |(name, _)| name.as_str()).is_ok()
 }
 
 include!("export_resolution_population.rs");

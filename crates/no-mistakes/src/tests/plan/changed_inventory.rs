@@ -61,6 +61,9 @@ pub(crate) fn generate_plan_with_prepared(
         if !prepared.output.exceeded(plan.selected_tests.len(), total) {
             super::unaccounted::apply(args, prepared, &mut plan, cargo_view)?;
         }
+        // A package pick explains a run but does not prove dependency coverage.
+        // Keep it out of the accounting that decides whether to widen the plan.
+        plan.attribute_cargo_fallback();
         super::super::unresolved_config::apply(args, prepared, &mut plan)?;
         if let Some(framework) = args.framework {
             warn_about_truncation(&mut plan, framework);

@@ -60,7 +60,11 @@ impl<'a> Session<'a> {
             .clone()
             .or_else(|| self.temporaries.first_opaque.clone());
         self.doubt_origins(site.clone());
-        self.temporaries.first_opaque = site;
+        // A rollback can lose the transaction snapshot after temporary names
+        // were already uncertain. Only fill the gap left by e.g. DISCARD TEMP.
+        if self.temporaries.first_opaque.is_none() {
+            self.temporaries.first_opaque = site;
+        }
         self.parents = TableParents::unknown();
         self.temporaries.forget();
     }

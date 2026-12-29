@@ -3,21 +3,29 @@
 use super::{line, receivers::appended_to};
 use crate::template_relations::tags::{Bindings, Trust};
 use crate::template_relations::TemplateRelationFacts;
-use no_mistakes_postgres_sql::{template_relations::sql_statement_relations, SqlAccess};
+use no_mistakes_postgres_sql::{
+    template_relations::{render_template, sql_statement_relations, TemplateHole},
+    SqlAccess,
+};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{CallExpression, Expression};
+use oxc_ast::ast::{CallExpression, Expression, TemplateLiteral};
 use oxc_span::GetSpan;
 use std::collections::{BTreeSet, HashSet};
 
 #[derive(Default)]
 pub(super) struct Candidates {
     inner: HashSet<u32>,
-    rows: BTreeSet<(u32, String, SqlAccess)>,
+    continued: HashSet<u32>,
+    rows: BTreeSet<(u32, u32, String, SqlAccess)>,
 }
 
 impl Candidates {
     pub(super) fn publish(self, facts: &mut TemplateRelationFacts) {
-        facts.dynamic_relations.extend(self.rows);
+        for (base, line, path, access) in self.rows {
+            if !self.continued.contains(&base) {
+                facts.dynamic_relations.insert((line, path, access));
+            }
+        }
     }
 
     pub(super) fn append<'a>(
@@ -31,50 +39,42 @@ impl Candidates {
         if self.inner.contains(&call.span.end) {
             return;
         }
-        let Some((base, links)) = self.links(call) else {
+        let Some((base, links)) = self.links(bindings, call) else {
             return;
         };
         if bindings.tag(&base.tag) != Trust::Trusted {
             return;
         }
-        if !links
-            .iter()
-            .any(|link| argument(link).and_then(member_path).is_some())
-        {
-            return;
-        }
-        let rendered = bindings.template(&base.quasi, source).rendered;
-        if rendered.unread {
-            return;
-        }
-        let mut sql = rendered.sql;
-        let mut members = Vec::new();
+        let mut chain = Chain::default();
+        chain.template(bindings, &base.quasi, source);
         for link in links.into_iter().rev() {
             let Some(expr) = argument(link) else { return };
             if let Some(path) = member_path(expr) {
-                let marker = format!("nm_runtime_relation_{}_", members.len());
-                sql.push_str(&marker);
-                members.push((marker, line(source, expr.span().start as usize), path));
+                chain.member(path, line(source, expr.span().start as usize));
             } else if let Some((text, _)) = bindings.literal(expr) {
-                sql.push_str(&text);
+                chain.text.push_str(&text);
             } else if let Expression::TaggedTemplateExpression(tag) = unwrap_ts_wrappers(expr) {
                 if bindings.tag(&tag.tag) != Trust::Trusted {
                     return;
                 }
-                let rendered = bindings.template(&tag.quasi, source).rendered;
-                if rendered.unread {
-                    return;
-                }
-                sql.push_str(&rendered.sql);
+                chain.template(bindings, &tag.quasi, source);
             } else {
                 return;
             }
         }
-        self.collect(&sql, members);
+        if chain.members.is_empty() {
+            return;
+        }
+        chain.quasis.push(chain.text);
+        let rendered = render_template(&chain.quasis, &chain.holes);
+        if !rendered.unread {
+            self.collect(base.quasi.span.start, &rendered.sql, chain.members);
+        }
     }
 
     fn links<'a>(
         &mut self,
+        bindings: &Bindings<'_, 'a>,
         call: &'a CallExpression<'a>,
     ) -> Option<(
         &'a oxc_ast::ast::TaggedTemplateExpression<'a>,
@@ -90,12 +90,17 @@ impl Candidates {
                     current = inner;
                 }
                 Expression::TaggedTemplateExpression(tag) => return Some((tag, links)),
-                _ => return None,
+                receiver => {
+                    // A later append through a binding can complete an earlier
+                    // identifier. Follow aliases even if visited before the initializer.
+                    bindings.pieces(receiver, &mut self.continued, &mut HashSet::new());
+                    return None;
+                }
             }
         }
     }
 
-    fn collect(&mut self, sql: &str, members: Vec<(String, u32, String)>) {
+    fn collect(&mut self, base: u32, sql: &str, members: Vec<(String, u32, String)>) {
         let Some(found) = sql_statement_relations(sql) else {
             return;
         };
@@ -107,8 +112,51 @@ impl Candidates {
             }
             for row in &found.relations {
                 if row.name == marker && row.access != SqlAccess::Unknown {
-                    self.rows.insert((start, path.clone(), row.access));
+                    self.rows.insert((base, start, path.clone(), row.access));
                 }
+            }
+        }
+    }
+}
+
+/// Keep holes in context across template boundaries. A leading interpolation
+/// in an appended template may take its FROM from the preceding template.
+#[derive(Default)]
+struct Chain {
+    text: String,
+    quasis: Vec<String>,
+    holes: Vec<TemplateHole>,
+    members: Vec<(String, u32, String)>,
+}
+
+impl Chain {
+    fn member(&mut self, path: String, line: u32) {
+        let marker = format!("nm_runtime_relation_{}_", self.members.len());
+        self.text.push_str(&marker);
+        self.members.push((marker, line, path));
+    }
+
+    fn template<'a>(
+        &mut self,
+        bindings: &Bindings<'_, 'a>,
+        template: &'a TemplateLiteral<'a>,
+        source: &str,
+    ) {
+        for (index, quasi) in template.quasis.iter().enumerate() {
+            self.text
+                .push_str(&no_mistakes_ts_facts::ast::template_quasi_text(quasi));
+            let Some(expr) = template.expressions.get(index) else {
+                continue;
+            };
+            if let Some(path) = member_path(expr) {
+                self.member(path, line(source, expr.span().start as usize));
+            } else {
+                self.quasis.push(std::mem::take(&mut self.text));
+                self.holes.push(TemplateHole {
+                    known_fragment: bindings.is_fragment(expr, 0),
+                    edges: bindings.edges(expr, 0),
+                    newlines: 0,
+                });
             }
         }
     }

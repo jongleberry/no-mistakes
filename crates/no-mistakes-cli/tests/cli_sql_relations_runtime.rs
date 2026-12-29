@@ -16,7 +16,12 @@ fn runtime_relations_keep_diagnostics_and_only_identify_table_slots() {
             "@example/db",
         ])
         .args(TAGS)
-        .args(["query.ts", "positions.ts"])
+        .args([
+            "query.ts",
+            "positions.ts",
+            "interpolations.ts",
+            "continued.ts",
+        ])
         .output()
         .unwrap();
     let result = serde_json::from_str(&stdout(&output)).unwrap();
@@ -27,6 +32,10 @@ fn runtime_relations_keep_diagnostics_and_only_identify_table_slots() {
             &["file", "line", "memberPath", "access"]
         ),
         [
+            "interpolations.ts 5 options.source read",
+            "interpolations.ts 6 options.source read",
+            "interpolations.ts 7 options.source read",
+            "interpolations.ts 7 options.target write",
             "positions.ts 5 options.target write",
             "positions.ts 9 options.other read",
             "positions.ts 9 options.source read",
@@ -37,6 +46,8 @@ fn runtime_relations_keep_diagnostics_and_only_identify_table_slots() {
         ]
     );
     let unresolved = rows(&result, "unresolved", &["file", "line", "reason"]);
+    assert!(unresolved.contains(&"interpolations.ts 5 dynamic-relation".to_string()));
+    assert!(unresolved.contains(&"continued.ts 4 unread-append".to_string()));
     assert!(unresolved.contains(&"query.ts 5 unread-append".to_string()));
     assert!(unresolved.contains(&"positions.ts 15 dynamic-relation".to_string()));
 }

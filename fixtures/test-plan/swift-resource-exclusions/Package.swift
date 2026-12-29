@@ -8,7 +8,7 @@ let package = Package(name: "Ink", targets: [
             exclude: ["Samples/unused.txt", "Samples/Drafts", "Samples/shared.txt", "Raw/note.txt", "Raw/Old", "Skip"],
             resources: [.process("Samples"), .copy("Raw"), .process("Skip")])
         : .testTarget(name: "InkTests",
-            exclude: ["Samples/unused.txt", "Samples/Drafts", "Raw/note.txt", "Raw/Old", "Skip"],
+            exclude: ["Samples/unused.txt", "Samples/Drafts/note.txt", "Samples/Drafts/deleted.txt", "Raw/note.txt", "Raw/Old", "Skip"],
             resources: [.process("Samples"), .copy("Raw"), .process("Skip")]),
     .testTarget(name: "PaperTests")
 ])

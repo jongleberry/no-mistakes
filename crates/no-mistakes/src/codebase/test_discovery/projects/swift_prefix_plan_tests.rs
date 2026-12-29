@@ -101,6 +101,7 @@ fn swift_resource_exclusions_follow_merged_targets_and_copy_boundaries() {
     crate::test_support::git_init(&root);
     crate::test_support::git_commit_all(&root, "Track resources before deletion");
     for (path, selected) in [
+        ("Samples/Drafts/note.txt", false),
         ("Samples/unused.txt", false),
         ("Samples/Drafts/deleted.txt", false),
         ("Samples/shared.txt", true),
@@ -128,4 +129,37 @@ fn swift_resource_exclusions_follow_merged_targets_and_copy_boundaries() {
         let expected = selected.then_some("Tests/InkTests/InkTests.swift");
         assert_eq!(files, expected.as_slice(), "{input}");
     }
+}
+
+fn assert_manual_resource_deletion(from_list: bool) {
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/swift-resource-exclusions");
+    let fixture = materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    crate::test_support::git_init(&root);
+    crate::test_support::git_commit_all(&root, "Track SwiftPM resource");
+    let input = "Tests/InkTests/Samples/deleted.txt";
+    std::fs::remove_file(root.join(input)).unwrap();
+    let mut args = plan_args(&root, input);
+    if from_list {
+        args.changed_file.clear();
+        args.changed_files = Some(root.join("changed-files.txt"));
+    }
+    let result = crate::tests::plan::generate_plan(&args).unwrap();
+    assert_eq!(result.changed_files, [input]);
+    assert_eq!(result.selected_tests.len(), 1);
+    assert_eq!(
+        result.selected_tests[0].test_file,
+        "Tests/InkTests/InkTests.swift"
+    );
+}
+
+#[test]
+fn swift_resource_exclusions_changed_file_tracks_missing_input() {
+    assert_manual_resource_deletion(false);
+}
+
+#[test]
+fn swift_resource_exclusions_changed_files_tracks_missing_input() {
+    assert_manual_resource_deletion(true);
 }

@@ -36,8 +36,17 @@ fn merge(known: &mut SwiftTargetFacts, other: SwiftTargetFacts) {
     known.import_packages.extend(other.import_packages);
     add_new(&mut known.resources, other.resources);
     add_new(&mut known.roots, other.roots);
-    // A file is left out only when both leave it out.
-    known.exclude.retain(|path| other.exclude.contains(path));
+    // Both alternatives exclude the narrower of two overlapping subtrees.
+    let shared = other
+        .exclude
+        .iter()
+        .filter(|path| known.exclude.iter().any(|parent| path.starts_with(parent)))
+        .cloned()
+        .collect();
+    known
+        .exclude
+        .retain(|path| other.exclude.iter().any(|parent| path.starts_with(parent)));
+    add_new(&mut known.exclude, shared);
     known.sources = known.sources.take().zip(other.sources).map(|(mut a, b)| {
         add_new(&mut a, b);
         a

@@ -17,6 +17,7 @@ function buildImpactedChecksSummary(impacted) {
       name: c.name,
       kind: c.kind,
       command: c.command,
+      cwd: c.cwd,
       filesCount: c.files?.length ?? 0,
     })),
     fallbackTriggered: Boolean(impacted.data?.fallback_triggered),
@@ -160,7 +161,8 @@ function renderMarkdown(summary, vitestData) {
     "### Impacted checks",
     "- (none)",
     ic.checks,
-    (c) => `- \`${c.name}\` (\`${c.kind}\`, ${c.filesCount} file(s)): \`${c.command.join(" ")}\``,
+    (c) =>
+      `- \`${c.name}\` (\`${c.kind}\`, ${c.filesCount} file(s)${c.cwd ? `, cwd: \`${c.cwd}\`` : ""}): \`${c.command.join(" ")}\``,
   );
   appendCappedList(
     lines,

@@ -109,7 +109,7 @@ pub(super) fn place_of_names(names: &[String]) -> Option<Place> {
     })
 }
 
-/// `headers` of `headers`, `response.headers` and `getHeaders()`.
+/// `headers` of `headers` and `response.headers`, or `getHeaders` of `getHeaders()`.
 pub(super) fn trailing_name<'a>(expr: &'a Expression<'a>) -> Option<&'a str> {
     match unwrap_ts_wrappers(expr) {
         Expression::Identifier(identifier) => Some(identifier.name.as_str()),

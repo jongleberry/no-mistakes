@@ -1,0 +1,9 @@
+tests:
+  php: {framework: laravel, apps: ["."]}
+projects:
+  app:
+    type: server
+    root: .
+    queues:
+      enqueues: ["src/start.php"]
+      workers: ["src/Work.php"]

@@ -1,0 +1,9 @@
+on: push
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          CFG='client config'
+          docker --config="$CFG" pull redis:7
+          docker --config=$CFG pull redis:7

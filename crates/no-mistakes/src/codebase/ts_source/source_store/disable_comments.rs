@@ -37,7 +37,8 @@ pub struct SourceDisableComments {
 
 impl SourceDisableComments {
     /// For SQL that a caller passes as text instead of a file.
-    pub(crate) fn for_sql(source: &str) -> Self {
+    #[doc(hidden)]
+    pub fn for_sql(source: &str) -> Self {
         Self::for_text(source.into(), PathBuf::from("input.sql"))
     }
 
@@ -74,7 +75,8 @@ impl SourceDisableComments {
         }
     }
 
-    pub(crate) fn line_reason(
+    #[doc(hidden)]
+    pub fn line_reason(
         &self,
         rule: &str,
         line: u32,

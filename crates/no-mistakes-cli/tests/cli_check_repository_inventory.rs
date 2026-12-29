@@ -11,25 +11,12 @@ fn stdout(output: &Output) -> String {
     String::from_utf8_lossy(&output.stdout).into_owned()
 }
 
-fn git(root: &std::path::Path, args: &[&str]) -> bool {
-    Command::new("git")
-        .args(["-C", root.to_str().unwrap()])
-        .args(args)
-        .env_remove("GIT_DIR")
-        .env_remove("GIT_COMMON_DIR")
-        .env_remove("GIT_INDEX_FILE")
-        .env_remove("GIT_WORK_TREE")
-        .status()
-        .unwrap()
-        .success()
-}
-
 #[test]
 fn banned_paths_reports_tracked_artifacts_below_source_skip_directories() {
     let fixture = gitignore_fixture::materialize("banned-paths-source-skips");
     let root = fixture.path();
-    assert!(git(root, &["init", "-q", "--initial-branch=main"]));
-    assert!(git(root, &["add", "."]));
+    no_mistakes::test_support::git_init(root);
+    no_mistakes::test_support::git_add_all(root);
 
     let out = Command::new(bin())
         .args(["check", "--root"])

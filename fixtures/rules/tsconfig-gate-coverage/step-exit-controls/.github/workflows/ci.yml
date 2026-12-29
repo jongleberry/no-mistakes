@@ -1,0 +1,19 @@
+name: Controls
+on: push
+jobs:
+  same-shell:
+    runs-on: ubuntu-latest
+    steps:
+      - run: bun check -p same-shell/tsconfig.json || exit 0
+      - run: |
+          curl -fsS https://example.org || exit 0
+          bun check -p same-shell/tsconfig.json
+  conditional:
+    runs-on: ubuntu-latest
+    steps:
+      - id: build
+        continue-on-error: true
+        run: echo build
+      - if: steps.build.outcome != 'success'
+        run: curl -fsS https://example.org || exit 0
+      - run: bun check -p conditional/tsconfig.json

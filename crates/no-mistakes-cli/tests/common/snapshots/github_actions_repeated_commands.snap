@@ -1,0 +1,42 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "trailing-blank": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/test.yml",
+          "line": 7,
+          "message": ".github/workflows/test.yml:7: job `test` step 1 runs `gh api` without any of `--method` or `-X`. gh api with -f/-F defaults to POST; pass --method (or -X) explicitly.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "gh api foo -f a=b",
+          "target": "gh api"
+        },
+        {
+          "file": ".github/workflows/test.yml",
+          "line": 8,
+          "message": ".github/workflows/test.yml:8: job `test` step 1 runs `gh api` without any of `--method` or `-X`. gh api with -f/-F defaults to POST; pass --method (or -X) explicitly.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "gh api bar -f c=d",
+          "target": "gh api"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-run-command-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

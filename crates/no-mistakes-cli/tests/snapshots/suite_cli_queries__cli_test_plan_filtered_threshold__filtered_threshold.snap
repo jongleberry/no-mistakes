@@ -1,0 +1,38 @@
+---
+source: crates/no-mistakes-cli/tests/cli_test_plan_filtered_threshold.rs
+expression: "serde_json::to_string_pretty(&evidence).unwrap()"
+---
+{
+  "selected_tests": [
+    {
+      "test_file": "web/math.test.mjs",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "web/math.mjs",
+          "path": [
+            "web/math.mjs",
+            "web/math.test.mjs"
+          ],
+          "via": [
+            "dependency"
+          ]
+        },
+        {
+          "changed_file": "web/math.mjs",
+          "path": [
+            "web/math.mjs#sum",
+            "web/math.test.mjs"
+          ],
+          "via": [
+            "dependency"
+          ]
+        }
+      ]
+    }
+  ],
+  "unaccounted_changed_files": [
+    "api/alpha.test.mjs",
+    "api/beta.test.mjs"
+  ]
+}

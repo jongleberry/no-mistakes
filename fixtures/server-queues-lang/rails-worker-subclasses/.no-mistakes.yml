@@ -1,0 +1,9 @@
+tests:
+  rails: {apps: ["."]}
+projects:
+  audit:
+    type: server
+    root: .
+    queues:
+      enqueues: ["app/services/**/*.rb"]
+      workers: ["app/workers/**/*.rb"]

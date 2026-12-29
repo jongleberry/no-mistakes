@@ -130,6 +130,7 @@ fn prepare_inner(
     PreparedIntegrationRunnerConfigs {
         root: root.to_path_buf(),
         specs,
+        vitest_directories: config.tests.vitest.working_directories.clone(),
         deadline_runners: [
             (
                 "playwright",

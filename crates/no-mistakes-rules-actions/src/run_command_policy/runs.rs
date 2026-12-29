@@ -96,7 +96,13 @@ fn report_line(source: &str, located: Option<&StepRun>, script: &str, hit: &Hit)
     let Some(located) = located.filter(|item| !item.lines.is_empty()) else {
         return fallback_flow_line(source, hit);
     };
-    if script.lines().count() == located.lines.len() {
+    // YAML can strip blank lines after a literal block. Those lines do not
+    // shift commands, so keep distinct locations even for repeated tokens.
+    if located
+        .lines
+        .get(script.lines().count()..)
+        .is_some_and(|extra| extra.iter().all(|(_, text)| text.trim().is_empty()))
+    {
         return located
             .lines
             .get(hit.line.saturating_sub(1))

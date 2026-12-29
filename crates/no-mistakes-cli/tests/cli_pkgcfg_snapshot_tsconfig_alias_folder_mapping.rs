@@ -193,6 +193,11 @@ fn tsconfig_alias_folder_mapping_json_matches_snapshot() {
                 fixture("package-exports"),
                 agents.clone(),
             ),
+            (
+                "package_subpath_outside_node_modules",
+                fixture("package-subpath-outside-node-modules"),
+                agents.clone(),
+            ),
             ("locations", locations.clone(), agents),
             (
                 "locations_empty_paths",

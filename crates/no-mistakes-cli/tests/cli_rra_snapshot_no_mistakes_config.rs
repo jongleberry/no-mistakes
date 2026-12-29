@@ -102,14 +102,9 @@ fn runner_glob_syntax_fails_without_opt_in_rules() {
     let error = String::from_utf8_lossy(&output.stderr);
     assert_eq!(output.status.code(), Some(2), "{error}");
     assert!(output.stdout.is_empty());
-    for detail in [
-        "tests.jest.configs[0]",
-        "jest.config.[js",
-        "missing ']'",
-        "remove this entry",
-    ] {
-        assert!(error.contains(detail), "missing {detail} in {error}");
-    }
+    assert!(error.trim_end().ends_with(
+        ".no-mistakes.yml:3: tests.jest.configs[0]: contains invalid glob `jest.config.[js`: unclosed character class; missing ']'. Fix the glob syntax or remove this entry."
+    ), "{error}");
 }
 
 #[test]

@@ -5,6 +5,16 @@ use std::process::Command;
 const RULE: &str = "github-actions-run-command-policy";
 
 #[test]
+fn repeated_commands_before_blank_line_keep_distinct_locations() {
+    let root = rules_path(RULE, "fixture", "repeated-commands");
+    let policy = rules_path(RULE, "configs", "policy.yml");
+    assert_saved_fixture(
+        "github_actions_repeated_commands",
+        &[("trailing-blank", root, policy)],
+    );
+}
+
+#[test]
 fn matrix_command_variants_json_matches_snapshot() {
     let root = rules_path(RULE, "fixture", "matrix");
     let defaults = rules_path(RULE, "fixture", "matrix-default");

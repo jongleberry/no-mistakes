@@ -142,9 +142,21 @@ By default the gap leaves selection unchanged. An environment can opt into
 gaps remain visible so callers can tell why selection expanded. Playwright
 matcher validation covers projects added by this fallback.
 
+`tests plan dotnet` without `--direct-test-owner` and `impacted-checks`
+emit the `unaccounted-change` warning for files copied to output by a project.
+A literal `Include` or `Update` on `None`, `Content`, or
+`EmbeddedResource` with `CopyToOutputDirectory` as an attribute or child
+element selects the project’s tests through dependencies. Run that suite
+because individual readers are unknown. Check glob and computed paths
+separately.
+
 Detailed plans highlight high-impact unaccounted changes when fallback for
 unaccounted changes is disabled and `--direct-test-owner` is not set.
 
+- `unaccounted-change` in a Rails plan names a `Gemfile.lock` or `.gemspec`
+  that no selected test accounts for. A changed gem may expose a different
+  name to `require`. Run the affected suite or enable
+  `unaccountedChangedFilesFallback`.
 - `runner-environment-unaccounted` — Vitest and Bun plans warn when a root
   `.env`, `.env.local`, `.env.test`, or `.env.test.local` file is unaccounted.
   Run the affected suite or enable `unaccountedChangedFilesFallback`.

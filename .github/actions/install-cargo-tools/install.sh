@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-max_attempts=2
+source "$(dirname "${BASH_SOURCE[0]}")/../download-tool.sh"
+
 base_temp=${RUNNER_TEMP:-}
 if [[ -z $base_temp ]]; then
   base_temp=${TMPDIR:-/tmp}
@@ -16,77 +17,6 @@ trap cleanup EXIT
 fail() {
   echo "install-cargo-tools: $*" >&2
   exit 1
-}
-
-curl_options=(
-  --proto '=https'
-  --tlsv1.2
-  -fsSL
-  --connect-timeout 10
-  --speed-time 10
-  --speed-limit 524288
-  --max-time 35
-)
-
-verify_checksum() {
-  local archive=$1 expected=$2
-  if ! command -v sha256sum > /dev/null 2>&1; then
-    fail "sha256sum is required to verify downloaded cargo tools"
-  fi
-  if sha256sum -c - <<< "$expected  $archive"; then
-    return 0
-  fi
-  local actual
-  actual=$(sha256sum < "$archive") || return 1
-  echo "SHA-256 mismatch: expected $expected, actual ${actual%% *}" >&2
-  return 1
-}
-
-retryable_download_failure() {
-  local curl_status=$1 http_code=$2
-  case $curl_status in
-    6 | 7 | 18 | 28 | 35 | 52 | 55 | 56 | 92) return 0 ;;
-    22)
-      if [[ $http_code == 408 || $http_code == 429 || $http_code == 5[0-9][0-9] ]]; then
-        return 0
-      fi
-      ;;
-  esac
-  return 1
-}
-
-download_verified() {
-  local url=$1 expected=$2 archive=$3 tool_version=$4
-  local attempt curl_status delay http_code http_code_file
-  for ((attempt = 1; attempt <= max_attempts; attempt++)); do
-    http_code_file="$archive.http-code"
-    rm -f -- "$archive" "$http_code_file"
-    echo "Downloading $tool_version (attempt $attempt of $max_attempts)"
-    if curl "${curl_options[@]}" --write-out '%{http_code}' -o "$archive" "$url" > "$http_code_file"; then
-      if verify_checksum "$archive" "$expected"; then
-        return 0
-      fi
-      echo "Checksum verification failed for $tool_version" >&2
-    else
-      curl_status=$?
-      echo "Download failed for $tool_version" >&2
-      http_code=
-      if [[ -f $http_code_file ]]; then
-        http_code=$(<"$http_code_file")
-      fi
-      if ! retryable_download_failure "$curl_status" "$http_code"; then
-        echo "Download failure for $tool_version is not retryable" >&2
-        return "$curl_status"
-      fi
-    fi
-    if ((attempt < max_attempts)); then
-      delay=$((attempt * 2))
-      echo "Retrying $tool_version in $delay seconds" >&2
-      sleep "$delay"
-    fi
-  done
-  echo "Download of $tool_version failed after $max_attempts attempts" >&2
-  return 1
 }
 
 resolve_download() {
@@ -143,7 +73,7 @@ install_tool() {
   binary="$extract/$tool"
   mkdir -p -- "$extract"
   echo "Installing $tool@$version for linux/$host_arch"
-  if ! download_verified "$download_url" "$sha256" "$archive" "$tool@$version"; then
+  if ! download_verified "$sha256" "$archive" "$tool@$version" curl_archive "$download_url"; then
     return 1
   fi
   if ! tar -xzf "$archive" -C "$extract"; then

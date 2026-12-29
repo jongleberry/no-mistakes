@@ -25,6 +25,7 @@ pub(crate) struct RunnerConfigSpec {
 pub struct PreparedIntegrationRunnerConfigs {
     pub(crate) root: PathBuf,
     pub(crate) specs: Vec<RunnerConfigSpec>,
+    pub(crate) vitest_directories: BTreeMap<String, String>,
     pub(crate) deadline_runners: BTreeSet<&'static str>,
     pub(crate) tsconfig_catalog: std::sync::Arc<crate::codebase::ts_resolver::TsConfigCatalog>,
     pub(crate) visible_files: crate::codebase::analysis_session::PreparedVisible,

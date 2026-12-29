@@ -1,4 +1,5 @@
 import type { ComplexityBaselineEntry } from "./complexity-types";
+import type { Unanalyzable } from "./traversal-types";
 
 export type LcovProvider = "bun" | "vitest-v8";
 export type LcovProviders = Record<string, LcovProvider>;
@@ -7,6 +8,7 @@ export type CoveragePatchAggregate = "diff" | "file";
 
 /** Options for the coverage-patch rule used by check() and analyzeProject(). */
 export interface CoveragePatchRuleOptions {
+  unanalyzable?: Unanalyzable;
   /** Git revision whose merge base with head (or HEAD when omitted) defines the patch. */
   base: string;
   /** Optional Git revision whose tree is compared against the merge base instead of the current worktree. */

@@ -18,6 +18,7 @@ pub(super) struct Evaluation<'a> {
     pub options: &'a Options,
     pub graph: &'a DepGraph,
     pub scope: &'a reachable::Scope,
+    pub active: &'a super::sources::Active<'a>,
     pub facts: &'a dyn TsFactLookup,
     pub graph_files: &'a [PathBuf],
     pub resolution: &'a owned::Resolution<'a>,
@@ -106,6 +107,7 @@ pub(super) fn evaluate_sites<'a, 'g>(
                                 ctx.resolution,
                                 ctx.setups.clone(),
                                 owned::Environment {
+                                    active: ctx.active,
                                     root: ctx.root,
                                     config: ctx.config,
                                     fixture_dirs: ctx

@@ -16,7 +16,19 @@ fn validate_runtime_tables(declarations: &[RuntimeTableDeclaration]) -> Result<(
     no_mistakes_postgres_engine::catalog::RuntimeTablePatterns::compile(declarations).map(drop)
 }
 
-pub(crate) static CONFIG_VALIDATION_HOOKS: ConfigValidationHooks = ConfigValidationHooks {
+ctor::declarative::ctor! {
+    // SAFETY: Registration stores a reference to an immutable static table through OnceLock.
+    #[ctor(unsafe)]
+    fn register_config_validation() {
+        register();
+    }
+}
+
+fn register() {
+    crate::config::v2::register_validation_hooks(&CONFIG_VALIDATION_HOOKS);
+}
+
+static CONFIG_VALIDATION_HOOKS: ConfigValidationHooks = ConfigValidationHooks {
     configurable_rule_ids,
     validate_rule_options: crate::codebase::rules::validate_rule_options,
     validate_runtime_tables,

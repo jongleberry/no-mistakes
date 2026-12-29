@@ -151,6 +151,5 @@ ctor::declarative::ctor! {
     #[ctor(unsafe)]
     fn register_rule_analysis() {
         codebase::rule_analysis_hooks::register(&RULE_ANALYSIS_HOOKS);
-        config::v2::register_validation_hooks(&config_validation_registration::CONFIG_VALIDATION_HOOKS);
     }
 }

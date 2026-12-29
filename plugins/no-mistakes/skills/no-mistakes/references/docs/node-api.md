@@ -1049,6 +1049,10 @@ an `unanalyzed-files` warning. A failed file that could affect the target reject
 the request. Files without retained source also reject the request because their
 imports cannot establish independence.
 
+For TS/JS export changes, read `result.affectedImports ?? []` in standalone
+or batched reports for matching import paths outside exports and callers.
+Check these candidates with TypeScript before treating them as failures.
+
 ## PostgreSQL catalog generation
 
 The exported `Unanalyzable` type accepts `report`, `advise`, `ignore`, and

@@ -77,6 +77,14 @@ The supported static subset is:
   Options on any other rule are fine.
   Unrecognized qualified aliases for these rules leave Oxlint enforcement unproven.
 
+Restore disabled globals in the matching configuration before relying on a
+rule. Both linters need `Object` for `prefer-object-spread` and can miss
+indirect or qualified `no-eval` violations when `eval`, `globalThis`, `global`
+or `window` is off. ESLint also needs `Function` for `no-new-func` and the
+corresponding native global for `no-extend-native`. Legacy ESLint can miss
+global redeclarations under `no-redeclare`. In flat config, a later matching
+entry can restore a global with `"readonly"`.
+
 A finding identifies the source file and line, the lint ID in `target`, and
 the lint configuration file in `import`. Unreadable configuration, unknown
 settings, ambiguous directives, and fatal source parse errors leave the proof

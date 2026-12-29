@@ -119,7 +119,12 @@ fn load_oxlint(
         );
         config.levels.extend(inherited.levels);
     }
-    config.levels.push(layer(object, false)?);
+    // Oxlint inherits rules through extends, but uses only the root globals.
+    let mut base = layer(object, false)?;
+    if active.len() > 1 {
+        base.globals.clear();
+    }
+    config.levels.push(base);
     for entry in array(object, "overrides")? {
         let entry = entry.as_object().context("expected override object")?;
         allowed_keys(entry, &["files", "excludeFiles", "rules"])?;

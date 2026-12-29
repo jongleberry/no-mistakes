@@ -6,6 +6,7 @@ fn lint_rule_enforcement_check_json_snapshot() {
     let cases = [
         "oxlint",
         "environment",
+        "globals-off",
         "biome",
         "legacy",
         "comments",

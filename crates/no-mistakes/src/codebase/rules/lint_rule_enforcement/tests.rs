@@ -308,3 +308,37 @@ fn environment_settings_preserve_only_explicit_core_errors() {
         assert!(!proven("no-var"), "{name}");
     }
 }
+
+#[test]
+fn disabled_globals_only_weaken_dependent_rules_in_matching_layers() {
+    let root = root();
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[])));
+    let load = |kind, name| config::load(&root, &options(kind, name), &sources).unwrap();
+    let flat = load(Linter::Eslint, "flat-off.mjs");
+    let proven = |file, rule| flat.level(file, rule).shortfall().is_none();
+    for rule in ["no-new-func", "no-extend-native"] {
+        assert!(!proven("src/clean.js", rule));
+        assert!(proven("other/clean.js", rule));
+        assert!(proven("src/restored.js", rule));
+    }
+    assert!(proven("src/array.js", "no-new-func"));
+    assert!(!proven("src/array.js", "no-extend-native"));
+    assert!(proven("src/clean.js", "prefer-object-spread"));
+    assert!(proven("src/clean.js", "no-eval"));
+
+    let legacy = load(Linter::Legacy, "legacy-off.json");
+    let oxlint = load(Linter::Oxlint, "oxlint-off.json");
+    let inherited = load(Linter::Oxlint, "oxlint-inherit-rules.json");
+    let file = "configs/validation/clean.js";
+    for rule in ["prefer-object-spread", "no-eval"] {
+        assert!(legacy.level(file, rule).shortfall().is_some());
+        assert!(oxlint.level(file, rule).shortfall().is_some());
+        assert!(inherited.level(file, rule).shortfall().is_none());
+    }
+    for rule in ["no-extend-native", "no-redeclare"] {
+        assert!(legacy.level(file, rule).shortfall().is_some());
+        assert!(oxlint.level(file, rule).shortfall().is_none());
+    }
+    assert!(legacy.level(file, "no-new-func").shortfall().is_none());
+    assert!(oxlint.level(file, "no-new-func").shortfall().is_none());
+}

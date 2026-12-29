@@ -85,6 +85,9 @@ fn section(object: &Object, biome: bool, scoped: bool) -> Result<Layer> {
     } else if let Some(rules) = object.get("rules") {
         normalized.insert("rules".into(), rules.clone());
     }
+    if let Some(globals) = object.get("globals") {
+        normalized.insert("globals".into(), globals.clone());
+    }
     layer(&normalized, true)
 }
 

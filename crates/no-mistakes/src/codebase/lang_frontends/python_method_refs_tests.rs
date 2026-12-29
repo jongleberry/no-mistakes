@@ -226,7 +226,10 @@ fn python_receiver_edge_cases_are_proven_or_uncertain() {
     let matches = python_method_matches(&facts, &target);
     assert_eq!(
         rows(&matches.certain, &root),
-        vec![("reltest/use.py".into(), 5)]
+        vec![
+            ("reltest/use.py".into(), 5),
+            ("reltest/use_pkg.py".into(), 5)
+        ]
     );
 
     let object = root.join("object_base.py");

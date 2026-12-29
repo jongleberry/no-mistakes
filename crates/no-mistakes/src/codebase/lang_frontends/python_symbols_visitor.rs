@@ -90,13 +90,7 @@ impl<'a> Visitor<'a> for Reader<'_> {
                                 .get(&import.start().to_u32())
                                 .map_or_else(
                                     || format!("{}.{}", relative, alias.name),
-                                    |resolved| {
-                                        if resolved.is_empty() {
-                                            alias.name.to_string()
-                                        } else {
-                                            format!("{}.{}", resolved, alias.name)
-                                        }
-                                    },
+                                    |resolved| format!("{}.{}", resolved, alias.name),
                                 )
                         };
                         self.bind_import(local, target, stmt.start().to_u32());

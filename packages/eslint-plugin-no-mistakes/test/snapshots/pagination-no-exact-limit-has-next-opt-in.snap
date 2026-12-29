@@ -26,8 +26,10 @@ eslint
   6: Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
   11: Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
   12: Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
-  17: Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
   18: Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
+  19: Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
+  25: Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
+  26: Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
 oxlint
   2: Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
   3: Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
@@ -35,19 +37,23 @@ oxlint
   6: Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
   11: Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
   12: Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
-  17: Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
   18: Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
+  19: Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
+  25: Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
+  26: Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
 
 # .oxlintrc.scopes.json scopes-invalid.ts
 eslint
   2: Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
   6: Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
   11: Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
-  17: Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
   18: Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
+  25: Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
+  26: Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
 oxlint
   2: Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
   6: Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
   11: Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
-  17: Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
   18: Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
+  25: Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
+  26: Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.

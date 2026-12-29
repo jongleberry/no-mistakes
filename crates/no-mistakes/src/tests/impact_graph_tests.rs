@@ -12,15 +12,9 @@ fn fixture(name: &str) -> PathBuf {
 
 fn filter(name: &str) -> TestFileFilter {
     let root = fixture(name);
-    let visible = VisiblePathSnapshot::new(&root);
-    let config = no_mistakes::config::v2::load_v2_config_from_visible(
-        &root,
-        None,
-        &visible.paths_for(&root),
-    )
-    .unwrap();
-    build_test_impact_graph(&root, None, &config, None, false)
+    build_test_impact_graph(&root, None, None, false)
         .unwrap()
+        .1
         .test_filter
 }
 
@@ -55,14 +49,7 @@ fn impact_graph_keeps_native_test_filters_when_optional_vitest_is_invalid() {
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../fixtures/test-plan/impact-invalid-vitest-config"),
     );
-    let visible = VisiblePathSnapshot::new(&root);
-    let config = no_mistakes::config::v2::load_v2_config_from_visible(
-        &root,
-        None,
-        &visible.paths_for(&root),
-    )
-    .unwrap();
-    let impact = build_test_impact_graph(&root, None, &config, None, false).unwrap();
+    let (_, impact) = build_test_impact_graph(&root, None, None, false).unwrap();
 
     assert!(impact
         .test_filter
@@ -76,15 +63,8 @@ fn impact_graph_keeps_valid_vitest_discovery_errors_strict() {
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../fixtures/test-plan/impact-invalid-vitest-discovery"),
     );
-    let visible = VisiblePathSnapshot::new(&root);
-    let config = no_mistakes::config::v2::load_v2_config_from_visible(
-        &root,
-        None,
-        &visible.paths_for(&root),
-    )
-    .unwrap();
 
-    assert!(build_test_impact_graph(&root, None, &config, None, false).is_err());
+    assert!(build_test_impact_graph(&root, None, None, false).is_err());
 }
 
 #[test]
@@ -94,14 +74,7 @@ fn impact_graph_connects_final_catalog_setup_alias_to_its_owner() {
             .join("../../fixtures/test-plan/vitest-project-tsconfig-setup"),
     );
     let config_path = root.join(".no-mistakes.yml");
-    let visible = VisiblePathSnapshot::new(&root);
-    let config = no_mistakes::config::v2::load_v2_config_from_visible(
-        &root,
-        Some(&config_path),
-        &visible.paths_for(&root),
-    )
-    .unwrap();
-    let impact = build_test_impact_graph(&root, None, &config, Some(&config_path), false).unwrap();
+    let (_, impact) = build_test_impact_graph(&root, None, Some(&config_path), false).unwrap();
 
     assert_eq!(
         impact

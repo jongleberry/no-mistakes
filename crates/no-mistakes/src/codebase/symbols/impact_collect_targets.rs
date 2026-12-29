@@ -78,7 +78,7 @@ fn signature_target_symbols(
     target_symbols
 }
 
-/// Only erased references through type imports may use the split paths.
+/// Keep the full target set for erased references and uncertain module reads.
 fn split_type_targets(
     targets: &mut BTreeMap<PathBuf, BTreeSet<String>>,
     type_paths: BTreeSet<NodeId>,
@@ -153,4 +153,39 @@ fn suggested_test_entries(
         suggested_entries.extend(graph.dependents_of(&[node], None, Some(&test_edges)));
     }
     suggested_entries
+}
+
+fn add_file_imports(
+    context: &PreparedReportContext<'_>,
+    export_nodes: &BTreeSet<NodeId>,
+    target_file: &Path,
+    targets: &BTreeMap<PathBuf, BTreeSet<String>>,
+    entries: &mut Vec<NodeEntry>,
+) -> BTreeMap<String, BTreeSet<String>> {
+    let interner = context.session.interner();
+    let file_import_edges = HashSet::from([EdgeKind::DynamicImport, EdgeKind::Require]);
+    let mut file_entry_target_symbols: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for root_path in interned_file_root_paths(export_nodes, target_file) {
+        let file_root = NodeId::file_in(interner, &root_path);
+        let symbols_for_root = targets.get(&root_path).cloned().unwrap_or_default();
+        let file_entries = context.graph.dependents_of(
+            std::slice::from_ref(&file_root),
+            Some(1),
+            Some(&file_import_edges),
+        );
+        if !symbols_for_root.is_empty() {
+            for entry in &file_entries {
+                if has_file_level_import_edge(&entry.via) {
+                    if let Some(path) = entry.node.as_file() {
+                        file_entry_target_symbols
+                            .entry(relative_slash_path(context.root, path))
+                            .or_default()
+                            .extend(symbols_for_root.iter().cloned());
+                    }
+                }
+            }
+        }
+        entries.extend(file_entries);
+    }
+    file_entry_target_symbols
 }

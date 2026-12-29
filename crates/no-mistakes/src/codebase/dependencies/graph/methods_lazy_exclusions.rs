@@ -32,7 +32,7 @@ impl DepGraph {
             max_depth,
             allowed,
             excluded,
-            &BTreeSet::new(),
+            &mut |_, _, _| true,
         )
     }
 
@@ -42,7 +42,7 @@ impl DepGraph {
         &self,
         roots: &[NodeId],
         allowed: &HashSet<EdgeKind>,
-        type_only: &BTreeSet<NodeId>,
+        follow: &mut dyn FnMut(&NodeId, &NodeId, EdgeKind) -> bool,
     ) -> Vec<NodeEntry> {
         bfs_skipping_symbol_owner_files_excluding_files(
             &normalize_nodes(roots),
@@ -50,7 +50,7 @@ impl DepGraph {
             None,
             Some(allowed),
             &HashSet::new(),
-            type_only,
+            follow,
         )
     }
 

@@ -56,47 +56,24 @@ fn build_report_from_prepared(
                 args.files[0].display()
             );
         };
-    let impact_edges = signature_impact_edges();
+    let resolver = crate::codebase::ts_resolver::ScopedImportResolver::from_lookup(
+        tsconfig_catalog, &visible_files, Some(session),
+    );
+    let imports = SplitImports { context, resolver: &resolver, remapper: &remapper };
     let mut type_paths = BTreeSet::new();
     let (exports, export_nodes, targets) =
-        export_paths(graph, facts, target_file, root, &definition, interner, &mut type_paths);
-    let mut entries = graph.signature_dependents(&targets, &impact_edges, &type_paths);
+        export_paths(&imports, target_file, root, &definition, interner, &mut type_paths);
+    let mut unanalyzed = signature_impact_unanalyzed(context, target_file, &exports)?;
+    let mut entries = signature_entries(&imports, &targets, &type_paths, &mut unanalyzed);
     let mut target_symbols =
         signature_target_symbols(target_file, symbol, &export_nodes, &visible_files, facts);
     let type_targets = split_type_targets(&mut target_symbols, type_paths);
-    let unanalyzed = signature_impact_unanalyzed(context, target_file, &exports)?;
-    let file_import_edges = HashSet::from([EdgeKind::DynamicImport, EdgeKind::Require]);
-    let mut file_entry_target_symbols: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-    for root_path in interned_file_root_paths(&export_nodes, target_file) {
-        let file_root = NodeId::file_in(interner, &root_path);
-        let symbols_for_root = target_symbols.get(&root_path).cloned().unwrap_or_default();
-        let file_entries = graph.dependents_of(
-            std::slice::from_ref(&file_root),
-            Some(1),
-            Some(&file_import_edges),
-        );
-        if !symbols_for_root.is_empty() {
-            for entry in &file_entries {
-                if has_file_level_import_edge(&entry.via) {
-                    if let Some(path) = entry.node.as_file() {
-                        file_entry_target_symbols
-                            .entry(relative_slash_path(root, path))
-                            .or_default()
-                            .extend(symbols_for_root.iter().cloned());
-                    }
-                }
-            }
-        }
-        entries.extend(file_entries);
-    }
+    let file_entry_target_symbols = add_file_imports(
+        context, &export_nodes, target_file, type_targets.as_ref().unwrap_or(&target_symbols), &mut entries,
+    );
     let mut local_caller_context =
         prepare_local_caller_context(facts, workspace, &visible_files, &remapper);
     local_caller_context.type_targets = type_targets.as_ref();
-    let resolver = crate::codebase::ts_resolver::ScopedImportResolver::from_lookup(
-        tsconfig_catalog,
-        local_caller_context.visible_files,
-        Some(session),
-    );
     let mut affected_imports = BTreeSet::new();
     let production_extra_callers = local_caller_entries(
         &local_caller_context,

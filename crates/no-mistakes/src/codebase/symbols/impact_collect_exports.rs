@@ -41,14 +41,14 @@ fn binding_exports(
 }
 
 fn export_paths(
-    graph: &DepGraph,
-    facts: &TsFactMap,
+    imports: &SplitImports<'_>,
     target_file: &Path,
     root: &Path,
     definition: &SymbolLocation,
     interner: &crate::codebase::analysis_session::PathInterner,
     type_paths: &mut BTreeSet<NodeId>,
 ) -> (Vec<SymbolLocation>, BTreeSet<NodeId>, Vec<NodeId>) {
+    let PreparedReportContext { graph, facts, .. } = imports.context;
     let mut exports = binding_exports(facts, target_file, definition);
     let mut export_nodes = BTreeSet::new();
     let mut frontier = Vec::new();
@@ -74,7 +74,7 @@ fn export_paths(
                         .flatten()
                     {
                         let local_import_export =
-                            local_import_export(facts, file, symbol, &current_symbol);
+                            local_import_export(imports, file, symbol, &current_symbol, &node);
                         if local_import_export == Some(Relay::LocalFunction) {
                             type_paths.insert(neighbor.clone());
                             continue;
@@ -110,8 +110,14 @@ enum Relay {
 
 // Follow the type side of a split specifier through later barrels without
 // claiming that the local function forwards the imported type.
-fn local_import_export(facts: &TsFactMap, file: &Path, symbol: &str, current_symbol: &str) -> Option<Relay> {
-    let facts = facts.get(file)?;
+fn local_import_export(
+    imports: &SplitImports<'_>,
+    file: &Path,
+    symbol: &str,
+    current_symbol: &str,
+    current: &NodeId,
+) -> Option<Relay> {
+    let facts = imports.context.facts.get(file)?;
     let symbols = facts.symbols.as_ref()?;
     let mut candidates = symbols.exports.iter().filter(|export| {
         !matches!(export.kind, ExportKind::ReExport { .. })
@@ -119,6 +125,16 @@ fn local_import_export(facts: &TsFactMap, file: &Path, symbol: &str, current_sym
     });
     let first = candidates.next()?;
     let selected = if first.separate_from_type_import(symbols) {
+        // A call to a different dependency inside this function must still
+        // reach all of its callers, even if the dependency has the same name.
+        let local = first.local.as_ref().unwrap_or(&first.name);
+        let owner = current.as_file()?;
+        if !symbols.imports.iter().any(|import| {
+            import.is_type_only && import.local == *local && import.imported == current_symbol
+                && imports.resolves_to(file, import, owner)
+        }) {
+            return None;
+        }
         let Some(ty) = candidates.find(|export| export.is_type_only) else {
             return Some(Relay::LocalFunction);
         };

@@ -1,4 +1,4 @@
-use super::{name, type_name, Form, Items};
+use super::{name, type_path, Form, Items, Written};
 use syn::visit::{self, Visit};
 use syn::{Expr, ImplItem};
 
@@ -7,8 +7,8 @@ mod scopes;
 
 pub(super) struct Collector<'a> {
     items: &'a mut Items,
-    bindings: Vec<(String, Option<String>)>,
-    prefix: Option<String>,
+    bindings: Vec<(String, Option<Written>)>,
+    context: Written,
 }
 
 impl<'a> Collector<'a> {
@@ -16,14 +16,22 @@ impl<'a> Collector<'a> {
         Self {
             items,
             bindings: Vec::new(),
-            prefix: None,
+            context: Written::default(),
         }
     }
 }
 
 impl<'ast> Visit<'ast> for Collector<'_> {
     fn visit_block(&mut self, block: &'ast syn::Block) {
+        let start = syn::spanned::Spanned::span(block).start();
+        let saved = self.context.block.replace((start.line, start.column));
         self.scoped(|this| visit::visit_block(this, block));
+        self.context.block = saved;
+    }
+    fn visit_item_mod(&mut self, m: &'ast syn::ItemMod) {
+        self.context.scope.push(name(&m.ident));
+        visit::visit_item_mod(self, m);
+        self.context.scope.pop();
     }
 
     fn visit_item_fn(&mut self, f: &'ast syn::ItemFn) {
@@ -78,12 +86,12 @@ impl<'ast> Visit<'ast> for Collector<'_> {
         if let Some(init) = &local.init {
             self.visit_local_init(init);
         }
-        self.bind(&local.pat, scopes::initializer_owner(local));
+        self.bind(&local.pat, scopes::initializer_owner(self, local));
     }
 
     fn visit_pat_type(&mut self, pat: &'ast syn::PatType) {
         self.visit_type(&pat.ty);
-        self.bind(&pat.pat, type_name(&pat.ty));
+        self.bind(&pat.pat, type_path(&pat.ty).map(|p| self.context.path(p)));
     }
 
     fn visit_pat_ident(&mut self, pat: &'ast syn::PatIdent) {
@@ -100,76 +108,67 @@ impl<'ast> Visit<'ast> for Collector<'_> {
                     ImplItem::Type(t) => &t.ident,
                     _ => continue,
                 };
-                self.items.record(id, Form::Implementation(owner.clone()));
+                self.items.record(
+                    id,
+                    Form::Implementation(owner.clone()),
+                    self.context.path(path),
+                );
             }
         }
         let saved = self.bindings.len();
-        self.bindings.push(("self".into(), type_name(&i.self_ty)));
-        self.bindings.push(("Self".into(), type_name(&i.self_ty)));
+        self.bindings.push((
+            "self".into(),
+            type_path(&i.self_ty).map(|p| self.context.path(p)),
+        ));
+        self.bindings.push((
+            "Self".into(),
+            type_path(&i.self_ty).map(|p| self.context.path(p)),
+        ));
         visit::visit_item_impl(self, i);
         self.bindings.truncate(saved);
     }
 
     fn visit_type_path(&mut self, ty: &'ast syn::TypePath) {
-        let mut segments = ty.path.segments.iter().rev();
-        if let Some(last) = segments.next() {
-            self.items.record(
-                &last.ident,
-                Form::Path(segments.next().map(|s| name(&s.ident))),
-            );
-        }
+        self.record_path(&ty.path);
         visit::visit_type_path(self, ty);
     }
-
     fn visit_expr_path(&mut self, p: &'ast syn::ExprPath) {
-        let mut segments = p.path.segments.iter().rev();
-        if let Some(last) = segments.next() {
-            self.items.record(
-                &last.ident,
-                Form::Path(segments.next().map(|s| name(&s.ident)).map(|o| {
-                    if o == "Self" {
-                        self.bindings
-                            .iter()
-                            .rev()
-                            .find(|(n, _)| n == "Self")
-                            .and_then(|(_, v)| v.clone())
-                            .unwrap_or(o)
-                    } else {
-                        o
-                    }
-                })),
-            );
-        }
+        self.record_path(&p.path);
         visit::visit_expr_path(self, p);
     }
-
     fn visit_expr_method_call(&mut self, call: &'ast syn::ExprMethodCall) {
-        let owner = match call.receiver.as_ref() {
-            Expr::Path(p) => p.path.segments.last().and_then(|s| {
-                let n = name(&s.ident);
-                self.bindings
-                    .iter()
-                    .rev()
-                    .find(|(key, _)| key == &n)
-                    .map_or(Some(n), |(_, value)| value.clone())
-            }),
-            Expr::Struct(s) => s.path.segments.last().map(|s| name(&s.ident)),
+        let written = match call.receiver.as_ref() {
+            Expr::Path(p) => self.receiver(&p.path),
+            Expr::Struct(s) => Some(self.context.path(&s.path)),
             _ => None,
-        };
-        self.items.record(&call.method, Form::Method(owner));
+        }
+        .unwrap_or_default();
+        let owner = written.segments.last().cloned();
+        self.items
+            .record(&call.method, Form::Method(owner), written);
         visit::visit_expr_method_call(self, call);
     }
-
+    fn visit_item_use(&mut self, item: &'ast syn::ItemUse) {
+        self.context.absolute = item.leading_colon.is_some();
+        self.context.import = true;
+        self.visit_use_tree(&item.tree);
+        self.context.import = false;
+        self.context.absolute = false;
+    }
     fn visit_use_tree(&mut self, tree: &'ast syn::UseTree) {
-        match tree {
-            syn::UseTree::Name(n) => self.items.record(&n.ident, Form::Path(self.prefix.clone())),
-            syn::UseTree::Rename(r) => self.items.record(&r.ident, Form::Path(self.prefix.clone())),
+        let id = match tree {
+            syn::UseTree::Name(n) => &n.ident,
+            syn::UseTree::Rename(r) => &r.ident,
             syn::UseTree::Path(p) => {
-                let old = self.prefix.replace(name(&p.ident));
+                self.context.segments.push(name(&p.ident));
                 self.visit_use_tree(&p.tree);
-                self.prefix = old;
+                self.context.segments.pop();
+                return;
             }
-            _ => visit::visit_use_tree(self, tree),
-        }
+            _ => return visit::visit_use_tree(self, tree),
+        };
+        let mut written = self.context.clone();
+        written.segments.push(name(id));
+        self.record(id, written);
     }
 }

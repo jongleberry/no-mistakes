@@ -17,6 +17,7 @@ mod assoc;
 mod impl_index;
 mod lookup;
 mod lost;
+mod origins;
 mod owners;
 mod reexports;
 mod trace;
@@ -28,7 +29,6 @@ enum Found<'a> {
     Item(&'a Path, &'a str, usize),
 }
 
-/// What the last name of a path can be. A macro and an item can share a name.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Kind {
     Any,
@@ -51,7 +51,6 @@ struct Trace<'n, 'a> {
     lost: BTreeSet<String>,
 }
 
-/// The files that each file names, and what could not be followed.
 pub(crate) struct Resolved {
     pub(crate) re_export_targets: BTreeMap<PathBuf, Vec<(bool, Vec<PathBuf>)>>,
     pub(crate) links: Vec<(PathBuf, Targets)>,
@@ -66,6 +65,7 @@ impl Resolved {
         impl_index::filter_pure_reexports(&self.links, facts);
         for (file_path, targets) in self.links {
             if let Some(members) = facts.rust_members.get_mut(&file_path) {
+                targets.origins.apply(&mut members.items);
                 members.mounted = targets.mounted;
                 members.named_items = targets.items;
                 members.uncertain_items = targets.uncertain;
@@ -125,6 +125,7 @@ pub(crate) fn resolve_names(
 
 #[derive(Default)]
 pub(crate) struct Targets {
+    origins: origins::Origins,
     pub(crate) mounted: bool,
     pub(crate) uncertain: Vec<(PathBuf, String)>,
     pub(crate) files: Vec<PathBuf>,

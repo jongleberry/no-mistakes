@@ -3,6 +3,7 @@ use super::{
     load::rel,
     view::{Facts, View},
 };
+use crate::codebase::lang_frontends::rust_members::items::{Origin, Usage};
 #[path = "rust_targets.rs"]
 mod matching;
 use matching::targets;
@@ -24,6 +25,8 @@ pub(crate) struct Selection {
 
 #[derive(Debug, Serialize)]
 pub(crate) struct Candidate {
+    #[serde(skip)]
+    origin: Option<Origin>,
     pub symbol: String,
     pub line: u32,
     pub kind: &'static str,
@@ -69,19 +72,19 @@ impl Selection {
                         crate::codebase::lang_frontends::rust_members::items::Form::Path(_)
                     )
                 {
-                    self.alias(file.clone(), u.line);
+                    self.alias(&file, u);
                 }
             }
         }
     }
 
-    fn alias(&mut self, file: String, line: u32) {
+    fn alias(&mut self, file: &str, usage: &Usage) {
         for c in &mut self.candidates {
             if !c.symbol.contains("::") {
                 c.references.insert(Reference {
-                    file: file.clone(),
-                    line,
-                    uncertain: false,
+                    file: file.to_owned(),
+                    line: usage.line,
+                    uncertain: c.origin.is_none() || c.origin != usage.origin,
                 });
             }
         }
@@ -120,6 +123,7 @@ impl Selection {
                 paths.extend(view.reference_files(o));
             }
             result.candidates.push(Candidate {
+                origin: d.origin.clone(),
                 symbol: d
                     .owner
                     .as_ref()
@@ -148,7 +152,9 @@ impl Selection {
                     result.candidates[index].references.insert(Reference {
                         file: file.clone(),
                         line: usage.line,
-                        uncertain,
+                        uncertain: uncertain
+                            || usage.origin.is_none()
+                            || usage.origin != defs[index].origin,
                     });
                 }
             }

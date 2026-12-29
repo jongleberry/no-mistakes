@@ -3,6 +3,7 @@ use super::{Binding, Decl, GlobUse};
 use std::path::PathBuf;
 
 pub(in super::super) struct Block {
+    pub(in super::super) start: (usize, usize),
     pub(in super::super) parent: Option<usize>,
     pub(in super::super) bindings: Vec<Binding>,
     pub(in super::super) type_names: Vec<(Vec<String>, String)>,

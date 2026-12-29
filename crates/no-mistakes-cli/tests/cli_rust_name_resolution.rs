@@ -307,8 +307,12 @@ fn rust_symbol_owner_text_and_unknown_owner() {
 }
 
 fn receiver_candidates(symbol: &str) -> serde_json::Value {
-    let root =
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/rust-receiver-scopes");
+    fixture_candidates("rust-receiver-scopes", "src/lib.rs", symbol)
+}
+fn fixture_candidates(fixture: &str, file: &str, symbol: &str) -> serde_json::Value {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures")
+        .join(fixture);
     let query = |args: &[&str]| {
         let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
             .args(args)
@@ -320,16 +324,10 @@ fn receiver_candidates(symbol: &str) -> serde_json::Value {
         let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
         report["candidates"].clone()
     };
-    let calls = query(&["call-sites", "src/lib.rs"]);
+    let calls = query(&["call-sites", file]);
     assert_eq!(
         calls,
-        query(&[
-            "symbols",
-            "src/lib.rs",
-            "--mode",
-            "signature-impact",
-            "--symbol"
-        ])
+        query(&["symbols", file, "--mode", "signature-impact", "--symbol"])
     );
     calls
 }
@@ -385,4 +383,40 @@ fn rust_symbol_owner_patterns_shadow_only_in_their_scope() {
     for (index, owner) in ["Parser::read", "Reader::read"].iter().enumerate() {
         assert_eq!(receiver_candidates(owner)[0], items[index]);
     }
+}
+
+#[test]
+fn rust_symbol_owner_requires_resolved_paths_for_certainty() {
+    let query = |name| fixture_candidates("rust-owner-paths", "src/local.rs", name);
+    let read = query("read");
+    assert_receiver_lines(
+        &read[0],
+        "Reader::read",
+        &[8, 37, 57, 58, 60],
+        &[6, 7, 10, 12, 13, 25, 31],
+    );
+    assert_eq!(query("Reader::read")[0], read[0]);
+    let open = query("open");
+    assert_receiver_lines(
+        &open[0],
+        "Reader::open",
+        &[16, 17, 24, 38],
+        &[14, 15, 32, 55],
+    );
+    assert_eq!(query("Reader::open")[0], open[0]);
+    let emit = query("emit");
+    assert_receiver_lines(&emit[0], "Print::emit", &[47, 53], &[43, 54]);
+    assert_eq!(query("Print::emit")[0], emit[0]);
+    assert_receiver_lines(&query("Output")[0], "Print::Output", &[48, 51], &[44, 50]);
+    let mut parse = query("parse");
+    let reexport = parse[1]["references"]
+        .as_array_mut()
+        .unwrap()
+        .pop()
+        .unwrap();
+    assert_eq!(
+        reexport,
+        serde_json::json!({"file":"src/lib.rs","line":5,"uncertain":false})
+    );
+    assert_receiver_lines(&parse[1], "parse", &[19, 20], &[18, 21]);
 }

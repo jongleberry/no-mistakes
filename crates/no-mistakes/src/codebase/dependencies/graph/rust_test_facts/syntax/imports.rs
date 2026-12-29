@@ -160,7 +160,9 @@ fn classify(tree: &syn::UseTree, root: Option<&syn::Ident>) -> Glob {
 
 pub(super) fn visit_block(parsed: &mut super::Parsed, block: &syn::Block) {
     let parent = parsed.block.replace(parsed.blocks.len());
+    let start = syn::spanned::Spanned::span(block).start();
     parsed.blocks.push(super::Block {
+        start: (start.line, start.column),
         parent,
         bindings: Vec::new(),
         type_names: Vec::new(),

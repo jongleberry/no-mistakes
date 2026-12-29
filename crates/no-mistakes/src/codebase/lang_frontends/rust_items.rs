@@ -2,7 +2,10 @@ use syn::ext::IdentExt;
 use syn::visit::Visit;
 #[path = "rust_item_uses.rs"]
 mod uses;
+#[path = "rust_written_path.rs"]
+mod written;
 use syn::{Ident, ImplItem, Item, TraitItem, Type, Visibility};
+pub(crate) use written::{Origin, Written};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct Items {
@@ -12,6 +15,8 @@ pub(crate) struct Items {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Definition {
+    pub written: Written,
+    pub origin: Option<Origin>,
     pub name: String,
     pub owner: Option<String>,
     pub module: Option<String>,
@@ -23,6 +28,8 @@ pub(crate) struct Definition {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Usage {
+    pub written: Written,
+    pub origin: Option<Origin>,
     pub name: String,
     pub line: u32,
     pub form: Form,
@@ -39,10 +46,10 @@ fn name(id: &Ident) -> String {
     id.unraw().to_string()
 }
 
-fn type_name(ty: &Type) -> Option<String> {
+fn type_path(ty: &Type) -> Option<&syn::Path> {
     match ty {
-        Type::Reference(r) => type_name(&r.elem),
-        Type::Path(p) => Some(name(&p.path.segments.last()?.ident)),
+        Type::Reference(r) => type_path(&r.elem),
+        Type::Path(p) => Some(&p.path),
         _ => None,
     }
 }
@@ -52,8 +59,10 @@ fn public(vis: &Visibility) -> bool {
 }
 
 impl Items {
-    fn record(&mut self, id: &Ident, form: Form) {
+    fn record(&mut self, id: &Ident, form: Form, written: Written) {
         self.uses.push(Usage {
+            written,
+            origin: None,
             name: name(id),
             line: id.span().start().line as u32,
             form,
@@ -69,6 +78,8 @@ impl Items {
         kind: &'static str,
     ) {
         self.definitions.push(Definition {
+            written: Written::default(),
+            origin: None,
             name: name(id),
             owner: owner.map(str::to_owned),
             module: None,
@@ -106,6 +117,7 @@ impl Items {
                         let start = self.definitions.len();
                         self.declarations(nested);
                         for def in &mut self.definitions[start..] {
+                            def.written.scope.insert(0, name(&m.ident));
                             def.module.get_or_insert_with(|| name(&m.ident));
                         }
                     }
@@ -154,9 +166,11 @@ impl Items {
     }
 
     fn inherent_members(&mut self, i: &syn::ItemImpl) {
-        let Some(owner) = type_name(&i.self_ty) else {
+        let Some(path) = type_path(&i.self_ty) else {
             return;
         };
+        let start = self.definitions.len();
+        let owner = name(&path.segments.last().unwrap().ident);
         for member in &i.items {
             match member {
                 ImplItem::Fn(f) if public(&f.vis) => self.define(
@@ -174,6 +188,9 @@ impl Items {
                 }
                 _ => {}
             }
+        }
+        for def in &mut self.definitions[start..] {
+            def.written = Written::default().path(path);
         }
     }
 }

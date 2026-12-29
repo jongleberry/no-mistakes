@@ -1,5 +1,7 @@
-use super::queries::string_literals::string_literals_json_impl;
-use serde_json::Value;
+use super::resolve_check_json_impl;
+use crate::queries::string_literals::string_literals_json_impl;
+use serde_json::{json, Value};
+use std::path::PathBuf;
 
 fn compact_fixture(name: &str) -> String {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))

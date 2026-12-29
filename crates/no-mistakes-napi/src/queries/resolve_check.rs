@@ -50,3 +50,6 @@ pub(crate) fn resolve_check_json_impl(options: serde_json::Value) -> napi::Resul
     }
     .map_err(to_napi_error)
 }
+
+#[cfg(test)]
+mod tests;

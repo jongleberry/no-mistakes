@@ -36,7 +36,9 @@ impl ImportAliases {
                 continue;
             }
             let capture = &alias[prefix.len()..alias.len() - suffix.len()];
-            if best.is_none_or(|(best_key, _, _)| key.len() > best_key.len()) {
+            if best.is_none_or(|(best_key, _, _)| {
+                (prefix.len(), key.len()) > (best_key.find('*').unwrap_or(0), best_key.len())
+            }) {
                 best = Some((key, target, capture));
             }
         }
@@ -69,20 +71,27 @@ fn substitute(target: &AliasTarget, capture: &str) -> AliasTarget {
 fn target_value(value: &Value) -> AliasTarget {
     match value {
         Value::String(target) => classify_target(target),
-        Value::Object(conditions) => {
-            for key in ["import", "default", "module", "require"] {
-                if let Some(target) = conditions.get(key) {
-                    return target_value(target);
-                }
-            }
-            AliasTarget::Unanalyzable(
-                "the target conditions have no static import, default, module, or require entry"
-                    .to_string(),
-            )
-        }
+        Value::Object(conditions) => conditional_target(conditions),
         Value::Null => AliasTarget::Unanalyzable("the target is null".to_string()),
         _ => AliasTarget::Unanalyzable("the target is not a static string".to_string()),
     }
+}
+
+fn conditional_target(conditions: &serde_json::Map<String, Value>) -> AliasTarget {
+    let mut entries = conditions.iter();
+    let Some((first_key, first_value)) = entries.next() else {
+        return AliasTarget::Unanalyzable("the target conditions are empty".to_string());
+    };
+    let first = target_value(first_value);
+    if first_key == "default" {
+        return first;
+    }
+    if entries.any(|(_, value)| target_value(value) != first) {
+        return AliasTarget::Unanalyzable(
+            "the target conditions resolve to different targets".to_string(),
+        );
+    }
+    first
 }
 
 fn classify_target(target: &str) -> AliasTarget {

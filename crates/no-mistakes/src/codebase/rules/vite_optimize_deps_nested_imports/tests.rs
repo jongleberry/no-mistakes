@@ -186,7 +186,13 @@ fn imports_map_resolves_exact_pattern_and_conditional_targets() {
             "#dep": "items/sub",
             "#features/*": "./src/features/*.js",
             "#pattern-dep/*": "items/*",
+            "#foo/bar/*": "./src/bar/*.js",
+            "#foo/*/suffix-long": "./src/long/*.js",
             "#conditional": { "import": "./src/esm.js", "require": "./src/cjs.js" },
+            "#conditional-shared": { "import": "./src/shared.js", "require": "./src/shared.js" },
+            "#conditional-single": { "browser": "./src/browser.js" },
+            "#conditional-default-first": { "default": "./src/node.js", "import": "./src/esm.js" },
+            "#conditional-empty": {},
             "#blocked": null
         }
     });
@@ -214,9 +220,31 @@ fn imports_map_resolves_exact_pattern_and_conditional_targets() {
         })
     );
     assert_eq!(
-        aliases.resolve("#conditional"),
-        Some(AliasTarget::Local("./src/esm.js".to_string()))
+        aliases.resolve("#foo/bar/x/suffix-long"),
+        Some(AliasTarget::Local(
+            "./src/bar/x/suffix-long.js".to_string()
+        ))
     );
+    assert!(matches!(
+        aliases.resolve("#conditional"),
+        Some(AliasTarget::Unanalyzable(_))
+    ));
+    assert_eq!(
+        aliases.resolve("#conditional-shared"),
+        Some(AliasTarget::Local("./src/shared.js".to_string()))
+    );
+    assert_eq!(
+        aliases.resolve("#conditional-single"),
+        Some(AliasTarget::Local("./src/browser.js".to_string()))
+    );
+    assert_eq!(
+        aliases.resolve("#conditional-default-first"),
+        Some(AliasTarget::Local("./src/node.js".to_string()))
+    );
+    assert!(matches!(
+        aliases.resolve("#conditional-empty"),
+        Some(AliasTarget::Unanalyzable(_))
+    ));
     assert!(matches!(
         aliases.resolve("#blocked"),
         Some(AliasTarget::Unanalyzable(_))

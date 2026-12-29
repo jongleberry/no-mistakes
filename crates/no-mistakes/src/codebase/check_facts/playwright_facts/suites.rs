@@ -28,6 +28,7 @@ use resolve::{resolve, Lookup};
 mod options;
 use options::linked;
 mod apply;
+mod locators;
 
 fn affected_usage(test: &super::PlaywrightTestFacts, usage: &SuiteUse) -> Option<SuiteUse> {
     let mut affected_statuses: Vec<_> = test
@@ -66,6 +67,7 @@ pub(super) fn link(
     let mut factory_overrides = Vec::new();
     let mut bases = Vec::new();
     let mut unknown = Vec::new();
+    let registrations = locators::registrations(test, files, resolver, spec);
     for usage in &test.suite_uses {
         let Some(usage) = &affected_usage(test, usage) else {
             continue;
@@ -168,6 +170,7 @@ pub(super) fn link(
         .get_mut(spec)
         .and_then(|f| f.playwright.as_mut())
         .expect("selected test");
+    test.link_locators(&registrations);
     test.suite_bases = bases;
     test.factory_overrides = factory_overrides;
     test.suite_uses = unknown;
@@ -182,14 +185,7 @@ pub(super) fn link(
             })
             .map(|usage| (usage.line, usage.label())),
     );
-    for variant in test.variants.values_mut() {
-        std::sync::Arc::make_mut(variant).urls.retain(|url| {
-            !no_mistakes_playwright::url::relative_goto(&url.value)
-                || !overrides
-                    .iter()
-                    .any(|scope| url.suite_path.starts_with(scope))
-        });
-    }
+    test.remove_overridden_urls(&overrides);
 }
 
 fn http_base(text: &str) -> Option<url::Url> {

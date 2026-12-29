@@ -38,11 +38,26 @@ pub fn text_locators_with_semantic(
     program: &oxc_ast::ast::Program<'_>,
     semantic: &oxc_semantic::Semantic<'_>,
 ) -> Vec<playwright_tests::TestOccurrence<PlaywrightTextLocator>> {
+    with_registrations(program, semantic, &[])
+}
+
+pub fn with_registrations(
+    program: &oxc_ast::ast::Program<'_>,
+    semantic: &oxc_semantic::Semantic<'_>,
+    uses: &[playwright_urls::SuiteUse],
+) -> Vec<playwright_tests::TestOccurrence<PlaywrightTextLocator>> {
+    let pending = uses
+        .iter()
+        .filter(|usage| usage.registration)
+        .filter_map(|usage| usage.suite_path.last().copied())
+        .collect();
     // Match the URL visitor’s suite receivers so fixture aliases share its test identity.
     let (bindings, _) = playwright_urls::test_bindings(program);
     let mut visitor = PlaywrightTextLocatorVisitor {
         semantic,
         bindings,
+        pending,
+        registration_path: Vec::new(),
         status: playwright_tests::TestStatus::Active,
         annotation_status: playwright_tests::TestStatus::Active,
         locators: Vec::new(),
@@ -57,6 +72,8 @@ pub fn text_locators_with_semantic(
 
 struct PlaywrightTextLocatorVisitor<'a> {
     bindings: playwright_urls::Receivers,
+    pending: std::collections::HashSet<u32>,
+    registration_path: Vec<u32>,
     semantic: &'a oxc_semantic::Semantic<'a>,
     status: playwright_tests::TestStatus,
     annotation_status: playwright_tests::TestStatus,
@@ -76,7 +93,7 @@ impl<'ast> Visit<'ast> for PlaywrightTextLocatorVisitor<'_> {
     fn visit_call_expression(&mut self, call: &CallExpression<'ast>) {
         if let Some(locator) = extract_text_locator_call(call, self.semantic) {
             self.locators.push(playwright_tests::TestOccurrence {
-                suite_path: Vec::new(),
+                suite_path: self.registration_path.clone(),
                 value: locator,
                 status: self.status.merge(self.annotation_status),
                 scope: self.current_scope,
@@ -86,21 +103,29 @@ impl<'ast> Visit<'ast> for PlaywrightTextLocatorVisitor<'_> {
             });
         }
 
-        let registration =
-            playwright_urls::project_test(call, &self.bindings, self.semantic.scoping())
-                .then(|| Registration::bound(call))
-                .flatten();
+        let bound = playwright_urls::project_test(call, &self.bindings, self.semantic.scoping());
+        let named = playwright_tests::test_callback_traversal(call, self.annotation_status);
+        let pending = !bound && named.is_none() && self.pending.contains(&call.span.start);
+        let registration = (bound || pending)
+            .then(|| Registration::bound(call))
+            .flatten();
         let traversal = registration
             .as_ref()
             .and_then(|reg| reg.callback(call, self.annotation_status))
-            .or_else(|| playwright_tests::test_callback_traversal(call, self.annotation_status));
+            .or(named);
         if let Some((callback_index, callback_status)) = traversal {
+            if pending {
+                self.registration_path.push(call.span.start);
+            }
             self.visit_playwright_callback(
                 call,
                 callback_index,
                 callback_status,
                 registration.as_ref(),
             );
+            if pending {
+                self.registration_path.pop();
+            }
             return;
         }
 

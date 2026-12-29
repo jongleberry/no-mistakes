@@ -100,7 +100,9 @@ fn settings_from_defaults(
         if let Ok([app]) = crate::config::v2::frontend_apps(root, config, &paths).as_deref() {
             if app.route_root != app.root {
                 settings.frontend_root.clone_from(&app.route_root);
-                settings.selector_roots.clone_from(&app.selector_roots);
+                // Keep selectors scoped to the route tree. Scanning the whole
+                // package would also parse page objects as application code.
+                settings.selector_roots = vec![app.route_root.clone()];
             }
         }
     }

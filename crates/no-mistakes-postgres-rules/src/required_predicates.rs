@@ -6,6 +6,8 @@ use serde::Deserialize;
 #[cfg(test)]
 #[macro_use]
 mod tests;
+mod matches;
+pub use matches::RequiredMatch;
 mod scan;
 mod validate;
 pub use scan::{
@@ -55,6 +57,7 @@ pub struct Options {
     pub executor_type_names: Vec<String>,
     pub trusted_sql_tags: Vec<no_mistakes_postgres_engine::TrustedSqlTag>,
     pub relations: Vec<RelationOption>,
+    pub require_matches: Option<Vec<RequiredMatch>>,
     pub unanalyzable_sql: String,
     pub schema_catalog_path: String,
     pub partition_keys: String,
@@ -65,6 +68,7 @@ pub struct Options {
 pub struct CompiledOptions {
     pub embedded: EmbeddedSqlOptions,
     relations: Vec<CompiledRelation>,
+    require_matches: Vec<RequiredMatch>,
     pub fail_unanalyzable: bool,
     pub advise_unanalyzable: bool,
     pub schema_catalog_path: Option<String>,
@@ -82,7 +86,7 @@ impl CompiledOptions {
     }
 
     pub fn is_empty(&self) -> bool {
-        self.relations.is_empty() && !self.partition_keys
+        self.require_matches.is_empty() && self.relations.is_empty() && !self.partition_keys
     }
 }
 
@@ -92,6 +96,7 @@ pub fn compile_with_scope<S>(
     scope: impl FnOnce() -> Result<S>,
 ) -> Result<(S, CompiledOptions)> {
     validate::check(opts)?;
+    let require_matches = matches::compile(opts.require_matches.as_deref())?;
     let scope = scope()?;
     let partition_keys = opts.partition_keys == "require";
     let compiled = CompiledOptions {
@@ -100,6 +105,7 @@ pub fn compile_with_scope<S>(
             .with_exclude_executor_names(&opts.exclude_executor_names)
             .with_scoped_executors(&opts.executor_factory_names, &opts.executor_type_names)
             .with_trusted_sql_tags(&opts.trusted_sql_tags),
+        require_matches,
         relations: validate::compile_relations(&opts.relations)?,
         fail_unanalyzable: no_mistakes_postgres_engine::rule_options::fail_unanalyzable_sql(
             RULE_ID,

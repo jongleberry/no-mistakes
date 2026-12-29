@@ -50,7 +50,7 @@ pub fn statement_findings(
     opts: &CompiledOptions,
     catalog: Option<&SchemaCatalog>,
 ) -> Vec<(SqlFactSite, Finding)> {
-    let mut findings = Vec::new();
+    let mut findings = super::keys::findings(file, facts, opts);
     for (select_index, select) in facts.selects.iter().enumerate() {
         if super::probes::bounded(select, facts, catalog) {
             continue;

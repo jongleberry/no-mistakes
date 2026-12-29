@@ -12,6 +12,11 @@ methods return arrays by default. If the resource address is unknown,
 `infraResourceRefs()` rejects with an error naming any skipped Terraform files
 that could contain its declaration.
 
+Async `check()` and the `check` report in `analyzeProject()` enforce
+`postgres-required-predicates` key matches on SQL files and recovered executor
+SQL. Configuration authors can use `PostgresRequiredPredicatesOptions` and
+`PostgresRequiredMatch` from the package.
+
 Async `check()` and the check report in `analyzeProject()` both report inherited
 Bun retry defaults at the setting in `bunfig.toml` for
 [`test-no-retries`](rules/test-no-retries.md).

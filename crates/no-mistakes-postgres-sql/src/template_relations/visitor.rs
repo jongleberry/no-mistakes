@@ -61,6 +61,12 @@ impl Collect {
             .flatten()
             .any(|part| part.contains("sql_placeholder_"))
         {
+            if let Some(slot) = last
+                .strip_prefix("sql_placeholder_")
+                .and_then(|s| s.parse().ok())
+            {
+                self.out.dynamic_slots.push((slot, access));
+            }
             self.out.dynamic_names.push((line, column));
             return;
         }

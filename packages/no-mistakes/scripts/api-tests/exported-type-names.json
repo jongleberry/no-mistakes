@@ -705,6 +705,7 @@
   "SkillSummary",
   "SkippedRule",
   "SkippedRuleReason",
+  "SqlDynamicRelation",
   "SqlEvidenceKind",
   "SqlExecutorProfile",
   "SqlObligationVerdict",

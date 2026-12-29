@@ -96,9 +96,7 @@ impl Cuts {
                             .entry((path.clone(), Some(export.clone())))
                             .or_default();
                     }
-                    if factory.exports.is_none() {
-                        self.replacements.entry((path, None)).or_default();
-                    }
+                    self.replacements.entry((path, None)).or_default();
                 }
                 if unused || has_calls {
                     bodies.push((body.clone(), !unused));

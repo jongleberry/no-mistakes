@@ -23,7 +23,7 @@ pub(in super::super) struct Cuts {
     pub(super) replacements: super::helpers::Replacements,
 }
 
-// None is the wildcard for a factory whose exports cannot be read.
+// None tracks module timing when the called export has no named replacement.
 pub(super) type Target = (PathBuf, Option<String>);
 
 pub(super) fn key<V>(map: &super::BTreeMap<Target, V>, path: &Path, export: &str) -> Target {
@@ -117,7 +117,7 @@ impl Cuts {
                 .reduce(|a, b| if a == b { a } else { PreloadCall::Unknown });
             let keys: Vec<_> = paths
                 .iter()
-                .map(|path| (path.clone(), Some(export_path.clone())))
+                .map(|path| key(&self.replacements, path, export_path))
                 .collect();
             let mut uncertain = preload == Some(PreloadCall::Unknown);
             let mut covered = true;
@@ -125,7 +125,7 @@ impl Cuts {
                 let active = Coverage::at(test, pos, targets);
                 if let Some(node) = &site.target_node {
                     for (target, replacement) in &mut self.replacements {
-                        replacement.record(node, active.order(target));
+                        replacement.record(node, active.local_order(target, &self.blocked));
                     }
                 }
                 // A local opaque mock can also change a preloaded replacement.
@@ -133,9 +133,13 @@ impl Cuts {
                     uncertain |= keys.iter().any(|k| active.opaque(k));
                     continue;
                 }
-                uncertain |= !keys.iter().any(|k| active.order(k) == Order::After);
+                uncertain |= !keys
+                    .iter()
+                    .any(|k| active.local_order(k, &self.blocked) == Order::After);
                 // An unread registration must not hide an external enumerator.
-                covered &= keys.iter().any(|k| active.order(k) != Order::Before)
+                covered &= keys
+                    .iter()
+                    .any(|k| active.local_order(k, &self.blocked) != Order::Before)
                     && (active.resolved() || site.target_node.is_some());
             }
             if covered {

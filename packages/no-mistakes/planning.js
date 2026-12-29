@@ -3,6 +3,8 @@
 const fs = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
+const { writePlanningImpactArtifacts: writeArtifacts } = require("./planning-impact-artifacts");
+const { createPlanningArtifactLock } = require("./planning-impact-artifacts-lock");
 const { resolveNativePackage } = require("./scripts/native-package");
 const native = require(
   process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH || resolveNativePackage().addonPath,
@@ -140,7 +142,28 @@ async function testsGraph(options) {
   return camelizeValue(await jsonApis.testsGraph(await decamelizePlanOptions(options)));
 }
 
+function createArtifactWriter(analyzeProject, binding) {
+  const acquire = createPlanningArtifactLock(binding);
+  async function rename(from, to) {
+    if (await binding.renameNoReplace(from, to)) return true;
+    const error = new Error("output directory path changed during planning artifact generation");
+    error.code = "EEXIST";
+    throw error;
+  }
+  function analyzeDetailed(request) {
+    // Artifact consumers run the listed files and need every selected test.
+    const reports = request.reports.map((report) =>
+      report.type === "testsPlan" ? { ...report, fullSuiteThreshold: "off" } : report,
+    );
+    return analyzeProject({ ...request, reports });
+  }
+  return async function writePlanningImpactArtifacts(options) {
+    return writeArtifacts(options, analyzeDetailed, rename, acquire);
+  };
+}
+
 module.exports = {
+  createArtifactWriter,
   camelizeValue,
   camelizeWhy,
   decamelizePlanOptions,

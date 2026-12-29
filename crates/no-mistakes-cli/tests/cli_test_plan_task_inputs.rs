@@ -28,7 +28,7 @@ fn run_json(args: &[&str]) -> serde_json::Value {
 fn plan_vitest(root: &Path, config: Option<&str>, changed: &str) -> serde_json::Value {
     let root_str = root.to_str().unwrap();
     let mut args = vec![
-        "tests", "plan", "vitest", "--root", root_str, "--format", "json",
+        "tests", "plan", "vitest", "--full-suite-threshold=off", "--root", root_str, "--format", "json",
     ];
     let config_path;
     if let Some(cfg) = config {

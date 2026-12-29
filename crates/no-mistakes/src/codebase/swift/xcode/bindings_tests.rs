@@ -23,7 +23,7 @@ fn workspace_bound_test_plan_omits_targets_from_unlisted_project() {
     );
 
     let alpha_plan =
-        crate::tests::plan::generate_plan(&plan_args(&root, "ios/AlphaSources/Alpha.swift"))
+        crate::tests::plan::detailed_plan(&plan_args(&root, "ios/AlphaSources/Alpha.swift"))
             .expect("generate alpha plan");
     assert_eq!(alpha_plan.selected_tests.len(), 1, "{alpha_plan:?}");
     assert_eq!(
@@ -32,7 +32,7 @@ fn workspace_bound_test_plan_omits_targets_from_unlisted_project() {
     );
 
     let beta_plan =
-        crate::tests::plan::generate_plan(&plan_args(&root, "ios/BetaSources/Beta.swift"))
+        crate::tests::plan::detailed_plan(&plan_args(&root, "ios/BetaSources/Beta.swift"))
             .expect("generate beta plan");
     assert!(
         beta_plan.selected_tests.is_empty(),
@@ -107,7 +107,7 @@ fn shared_project_across_two_workspaces_keeps_separate_bindings() {
         "{targets:?}"
     );
 
-    let plan = crate::tests::plan::generate_plan(&plan_args(&root, "ios/Sources/Core.swift"))
+    let plan = crate::tests::plan::detailed_plan(&plan_args(&root, "ios/Sources/Core.swift"))
         .expect("generate plan for shared project");
     let exec_args: Vec<&[String]> = plan
         .execution_targets

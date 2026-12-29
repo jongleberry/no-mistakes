@@ -52,7 +52,7 @@ What are you trying to find?
 │   └─ no-mistakes dependents <file> --test vitest --format paths
 │   or no-mistakes dependents <file> --test playwright --format paths
 │
-├─ Explain why a test was selected
+├─ Explain why a test was selected (save the plan with --full-suite-threshold off)
 │   └─ no-mistakes tests why <test> --plan plan.json
 │
 ├─ Playwright route/selector coverage gate

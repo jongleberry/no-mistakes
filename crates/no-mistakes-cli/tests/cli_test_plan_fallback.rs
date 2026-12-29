@@ -37,8 +37,8 @@ fn test_plan_vitest_project_dependency_fallback_clamps_reported_limit() {
     let root = fixture("test-plan-config");
     let output = run(&[
         "test",
-        "plan",
-        "vitest",
+        "plan", "vitest",
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--changed-file",
@@ -165,7 +165,7 @@ fn assert_ignores_only_the_other_test(config: &str, plans: &[(&str, &str)]) {
         for (changed, starts_suite) in [(*ignored_test, false), ("shared/prices.json", true)] {
             let output = run(&[
                 "tests",
-                "plan",
+                "plan", "--full-suite-threshold=off",
                 framework,
                 "--root",
                 root.to_str().unwrap(),

@@ -26,7 +26,14 @@ fn direct(root: &Path, file: &str) -> Vec<String> {
 }
 
 fn planned(root: &Path, file: &str) -> Vec<String> {
-    let plan = ["tests", "plan", "cargo", "--changed-file", file];
+    let plan = [
+        "tests",
+        "plan",
+        "cargo",
+        "--full-suite-threshold=off",
+        "--changed-file",
+        file,
+    ];
     lines(root, &[&plan[..], &["--format", "paths"]].concat())
 }
 

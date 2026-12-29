@@ -13,7 +13,7 @@ fn plan(case: &str, config: Option<&str>, changed: &str) -> TestPlan {
     let root = fixture_root(case);
     let mut args = plan_args(&root, changed);
     args.config = config.map(|name| root.join(name));
-    crate::tests::plan::generate_plan(&args).expect("generate plan")
+    crate::tests::plan::detailed_plan(&args).expect("generate plan")
 }
 
 fn selected(plan: &TestPlan) -> Vec<&str> {

@@ -107,6 +107,7 @@ fn tests_plan_json_preserves_manual_symlink_identity_while_analyzing_its_target(
 
     let output = tests_plan_json_impl(crate::options::test_json_arg(
         json!({
+            "fullSuiteThreshold": "off",
             "root": root,
             "changedFiles": ["alias.ts"]
         })

@@ -64,7 +64,7 @@ fn vitest_setup_transitive_dependency_selects_only_the_owning_project() {
     let (_fixture, root) = vitest_setup_fixture();
     let mut args = vitest_setup_args(root.clone(), vec![root.join("setup/resolved-helper.ts")]);
     args.config = Some(root.join("resolved.no-mistakes.yml"));
-    let plan = crate::tests::plan::generate_plan(&args).unwrap();
+    let plan = crate::tests::plan::detailed_plan(&args).unwrap();
 
     assert_eq!(
         plan.selected_tests
@@ -100,7 +100,7 @@ fn deleted_vitest_setup_transitive_helper_uses_owner_fallback() {
 -export const resolvedHelper = true\n"
             .to_string(),
     );
-    let plan = crate::tests::plan::generate_plan(&args).unwrap();
+    let plan = crate::tests::plan::detailed_plan(&args).unwrap();
 
     assert_eq!(
         plan.selected_tests
@@ -470,7 +470,7 @@ fn playwright_nested_test_dir_matches_the_same_spec_with_a_dot_segment() {
             .unwrap();
         let mut args = vitest_setup_args(root.clone(), vec![spec.into()]);
         args.framework = Some(TestFramework::Playwright);
-        let plan = crate::tests::plan::generate_plan(&args).unwrap();
+        let plan = crate::tests::plan::detailed_plan(&args).unwrap();
         assert_eq!(plan.selected_tests.len(), 1, "{fixture}: {plan:?}");
         assert_eq!(plan.selected_tests[0].test_file, spec);
         assert!(!plan.fallback_triggered);

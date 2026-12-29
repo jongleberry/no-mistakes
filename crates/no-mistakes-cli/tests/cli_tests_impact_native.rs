@@ -55,9 +55,9 @@ fn dotnet_plans_preserve_selection_without_an_sdk() {
     let file = "Invoice/Invoice.cs";
     for args in [
         vec!["impact", file],
-        vec!["plan", "dotnet", "--changed-file", file],
-        vec!["plan", "--changed-file", file],
-        vec!["plan", "dotnet", "--direct-test-owner", "--changed-file", file],
+        vec!["plan", "--full-suite-threshold=off", "dotnet", "--changed-file", file],
+        vec!["plan", "--full-suite-threshold=off", "--changed-file", file],
+        vec!["plan", "--full-suite-threshold=off", "dotnet", "--direct-test-owner", "--changed-file", file],
     ] {
         let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
             .env("PATH", "")
@@ -95,9 +95,9 @@ fn dotnet_plans_and_impact_report_missing_unreadable_and_invalid_projects() {
         }
         for args in [
             vec!["impact", changed],
-            vec!["plan", "dotnet", "--changed-file", changed],
-            vec!["plan", "--changed-file", changed],
-            vec!["plan", "dotnet", "--direct-test-owner", "--changed-file", changed],
+            vec!["plan", "--full-suite-threshold=off", "dotnet", "--changed-file", changed],
+            vec!["plan", "--full-suite-threshold=off", "--changed-file", changed],
+            vec!["plan", "--full-suite-threshold=off", "dotnet", "--direct-test-owner", "--changed-file", changed],
         ] {
             let mut cmd = Command::new(env!("CARGO_BIN_EXE_no-mistakes"));
             if without_sdk {
@@ -158,8 +158,8 @@ fn dotnet_plans_and_impact_report_missing_unreadable_and_invalid_projects() {
         let vitest = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
             .args([
                 "tests",
-                "plan",
-                "vitest",
+                "plan", "vitest",
+                "--full-suite-threshold=off",
                 "--changed-file",
                 "web/routes/status.ts",
                 "--root",
@@ -369,8 +369,8 @@ fn dotnet_other_discovery_callers_never_drop_project_failures_silently() {
         vec!["impacted-checks", changed, "--format", "paths"],
         vec![
             "tests",
-            "plan",
-            "dotnet",
+            "plan", "dotnet",
+            "--full-suite-threshold=off",
             "--changed-file",
             changed,
             "--format",

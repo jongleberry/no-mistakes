@@ -14,8 +14,8 @@ fn plan_input(name: &str, option: &str, input: &str) -> Value {
     let root = fixture(name);
     let output = run(&[
         "tests",
-        "plan",
-        "vitest",
+        "plan", "vitest",
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--environment",

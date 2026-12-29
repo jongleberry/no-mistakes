@@ -68,7 +68,11 @@ const ROOT_CALLS = [
   ["swiftTestTargets", { file: "Sources/Core/Money.swift" }, "CoreTests"],
   ["symbols", { files: ["src/a.ts"], include: "both" }, "src/b.ts"],
   ["testsImpact", { entrypoints: ["src/b.ts"] }, "src/a.test.ts"],
-  ["testsPlan", { framework: "vitest", changedFiles: ["src/b.ts"] }, "src/a.test.ts"],
+  [
+    "testsPlan",
+    { fullSuiteThreshold: "off", framework: "vitest", changedFiles: ["src/b.ts"] },
+    "src/a.test.ts",
+  ],
   ["testsTargets", { framework: "vitest", files: ["src/a.test.ts"] }, "vitest.config.ts"],
   ["testsWhy", { test: "src/a.test.ts", changed: "src/b.ts" }, "src/a.ts"],
 ];

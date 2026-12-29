@@ -251,7 +251,7 @@ fn shared_swiftpm_and_xcode_file_preserves_both_ownerships() {
         "missing SwiftPM target CoreKitTests: {targets_report:?}"
     );
 
-    let plan = crate::tests::plan::generate_plan(&crate::tests::PlanArgs {
+    let plan = crate::tests::plan::detailed_plan(&crate::tests::PlanArgs {
         framework: Some(crate::tests::TestFramework::Swift),
         root: root.clone(),
         config: None,
@@ -317,7 +317,7 @@ fn swift_report_surfaces_xcode_warnings_for_broken_fixture() {
 #[test]
 fn xcode_loaded_local_swiftpm_package_sets_package_path_on_execution_targets() {
     let root = xcode_fixture("swift-xcode-local-package");
-    let plan = crate::tests::plan::generate_plan(&crate::tests::PlanArgs {
+    let plan = crate::tests::plan::detailed_plan(&crate::tests::PlanArgs {
         framework: Some(crate::tests::TestFramework::Swift),
         root: root.clone(),
         config: None,

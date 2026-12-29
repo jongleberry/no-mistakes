@@ -45,15 +45,15 @@ fn laravel_queue_identities_prefer_qualified_names() {
 #[test]
 fn messenger_extractors_cover_dispatch_handler_and_invoke_shapes() {
     let source = r#"
+        <?php
         dispatch(new App\Message\Ping());
         #[AsMessageHandler]
         final class PingHandler {}
         class OtherHandler implements MessageHandlerInterface {}
         function __invoke(Ping $message) {}
         "#;
-    assert!(extract_messenger_dispatches(source)
-        .iter()
-        .any(|name| name.contains("Ping")));
+    let symbols = crate::codebase::lang_frontends::correspondence_symbols::php(source);
+    assert_eq!(messenger_jobs(symbols.as_ref()), ["App.Message.Ping"]);
     let workers = extract_messenger_workers(source);
     assert!(workers.iter().any(|name| name == "PingHandler"));
     assert!(workers.iter().any(|name| name == "OtherHandler"));

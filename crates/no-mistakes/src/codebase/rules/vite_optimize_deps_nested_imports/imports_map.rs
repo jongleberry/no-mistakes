@@ -10,6 +10,7 @@ use std::path::Path;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum AliasTarget {
     Local(String),
+    NodeBuiltin(String),
     Package { package: String, specifier: String },
     Unanalyzable(String),
 }
@@ -63,6 +64,7 @@ pub(super) fn parse(value: &Value) -> ImportAliases {
 fn substitute(target: &AliasTarget, capture: &str) -> AliasTarget {
     match target {
         AliasTarget::Local(path) => classify_target(&path.replace('*', capture)),
+        AliasTarget::NodeBuiltin(specifier) => classify_target(&specifier.replace('*', capture)),
         AliasTarget::Package { specifier, .. } => classify_target(&specifier.replace('*', capture)),
         AliasTarget::Unanalyzable(reason) => AliasTarget::Unanalyzable(reason.clone()),
     }
@@ -103,6 +105,14 @@ fn classify_target(target: &str) -> AliasTarget {
     }
     if target.starts_with('#') {
         return AliasTarget::Unanalyzable("the target is another imports alias".to_string());
+    }
+    if let Some(rest) = target.strip_prefix("node:") {
+        if !rest.is_empty() {
+            return AliasTarget::NodeBuiltin(target.to_string());
+        }
+        return AliasTarget::Unanalyzable(
+            "the target is neither a local ./ path nor a package specifier".to_string(),
+        );
     }
     let Some(package) = package_name(target) else {
         return AliasTarget::Unanalyzable(

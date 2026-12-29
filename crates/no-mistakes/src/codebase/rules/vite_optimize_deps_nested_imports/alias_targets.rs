@@ -5,31 +5,39 @@ use super::manifest::entry_path;
 use crate::codebase::ts_resolver::{self, ImportResolver};
 use std::path::{Path, PathBuf};
 
-pub(super) fn resolve_script(
+pub(super) fn resolve_local(
     dir: &Path,
     target: &str,
     resolver: &ImportResolver<'_>,
-) -> Result<PathBuf, String> {
+) -> Result<Option<PathBuf>, String> {
     let path = entry_path(dir, target);
     if !path.starts_with(dir) {
         return Err(format!("local target {target} escapes the package"));
     }
     if path.extension().is_some() && !is_script_module(&path) {
-        return Err(format!("local target {target} is not a script module"));
+        return if path.is_file() {
+            Ok(None)
+        } else {
+            Err(format!("local target {target} cannot be resolved"))
+        };
     }
     let importer = dir.join("package.json");
     let specifier = entry_specifier(target);
     let Some(selected) = resolver.resolve(&specifier, &importer) else {
-        return if non_script_entry_target_exists(&path) {
-            Err(format!("local target {target} does not resolve to a script module"))
+        return if path.extension().is_none()
+            && (non_script_entry_target_exists(&path) || path.is_file())
+        {
+            Ok(None)
         } else {
             Err(format!("local target {target} cannot be resolved"))
         };
     };
     let target_path = ts_resolver::normalize_path(&selected);
-    if target_path.starts_with(dir) && is_script_module(&target_path) {
-        Ok(target_path)
+    if !target_path.starts_with(dir) {
+        Err(format!("local target {target} escapes the package"))
+    } else if is_script_module(&target_path) {
+        Ok(Some(target_path))
     } else {
-        Err(format!("local target {target} does not resolve to a script module"))
+        Ok(None)
     }
 }

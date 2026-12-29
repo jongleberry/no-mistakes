@@ -91,15 +91,15 @@ pub(super) fn evaluate(
 }
 
 fn dedupe_import_alias_gaps(findings: &mut Vec<RuleFinding>) {
-    let mut seen = BTreeSet::new();
-    findings.retain(|finding| {
-        if finding.target.as_deref() != Some("unanalyzable")
-            || !finding.message.contains("imports alias")
-        {
-            return true;
-        }
-        seen.insert(finding.message.clone())
-    });
+    let is_gap = |f: &RuleFinding| {
+        f.target.as_deref() == Some("unanalyzable") && f.message.contains("imports alias")
+    };
+    let include_messages: BTreeSet<String> = findings
+        .iter()
+        .filter(|f| is_gap(f) && f.import.is_some())
+        .map(|f| f.message.clone())
+        .collect();
+    findings.retain(|f| !(is_gap(f) && f.import.is_none() && include_messages.contains(&f.message)));
 }
 
 fn uncovered(

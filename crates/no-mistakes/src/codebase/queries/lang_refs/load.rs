@@ -100,7 +100,7 @@ pub(super) fn prepare_file_in_corpus(
     }
     match kind {
         Frontend::Swift => native::swift_view(corpus, abs_file),
-        Frontend::Dotnet => native::dotnet_view(corpus, abs_file),
+        Frontend::Dotnet => native::dotnet_view(corpus, abs_file, false),
         other => lang_view(corpus, abs_file, other),
     }
 }

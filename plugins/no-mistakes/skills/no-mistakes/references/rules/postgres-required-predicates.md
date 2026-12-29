@@ -550,6 +550,8 @@ in that block remain available to the rule.
 
 ## Suppression
 
+[Suppress a finding inside an executed SQL template](../docs/configuration/suppressions.md#executed-sql-templates).
+
 SQL findings honor `no-mistakes-disable-next-line postgres-required-predicates`,
 `no-mistakes-disable-line`, and `no-mistakes-disable-file`. Catalog findings
 (expression partition keys) have no source line to comment, so suppress them

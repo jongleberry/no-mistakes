@@ -15,8 +15,19 @@ pub struct PreparedSqlRelations {
     relations: Vec<(Option<String>, String)>,
 }
 
+pub(super) const MISSING_SOURCE: &str =
+    "at least one of sqlTags, sqlConstants or importSpecifier is required";
+
 impl PreparedSqlRelations {
     pub fn new(args: &SqlRelationsArgs, cwd: &Path) -> Result<Self> {
+        Self::with_source_error(args, cwd, MISSING_SOURCE)
+    }
+
+    pub(super) fn with_source_error(
+        args: &SqlRelationsArgs,
+        cwd: &Path,
+        missing_source: &str,
+    ) -> Result<Self> {
         ensure!(
             !args.files.is_empty(),
             "files must contain at least one path"
@@ -28,7 +39,7 @@ impl PreparedSqlRelations {
         let executors = build_executors(args)?;
         ensure!(
             !args.sql_tags.is_empty() || !args.sql_constants.is_empty() || executors.is_some(),
-            "at least one of sqlTags, sqlConstants or importSpecifier is required"
+            "{missing_source}"
         );
         let tags = args
             .sql_tags

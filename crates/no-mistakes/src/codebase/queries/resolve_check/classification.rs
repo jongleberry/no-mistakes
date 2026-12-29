@@ -59,7 +59,11 @@ pub(super) fn classify(
     };
     let types = (equals && erased).then(|| "types".to_owned());
     let conditions = types.as_slice();
-    let classification = if types.is_some() {
+    // Static imports in CommonJS declarations still read local types.
+    let declaration_require = operation == ImportKind::Require
+        && imp.kind == ImportKind::Static
+        && is_declaration_file(importer.file);
+    let classification = if types.is_some() || declaration_require {
         resolver.classify_type_require(specifier, importer.file, conditions, workspace, visible)
     } else {
         resolver.classify_import(specifier, importer.file, workspace, visible, operation)

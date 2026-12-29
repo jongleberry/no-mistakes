@@ -258,7 +258,7 @@ query(`SELECT id FROM posts ORDER BY id DESC LIMIT $1`, [limit + 1]);
 
 String literals that mention the word "offset" are not findings.
 
-Use `no-mistakes-disable-next-line postgres-no-offset` or
+Outside query templates, use `no-mistakes-disable-next-line postgres-no-offset` or
 `no-mistakes-disable-line` for a one-off, or `no-mistakes-disable-file`
 when a whole file is an intentional exception.
 
@@ -382,7 +382,9 @@ set `unanalyzableSql: ignore`.
 
 ## Suppression
 
-Use `no-mistakes-disable-next-line postgres-no-offset` or
+[Suppress a finding inside an executed SQL template](../docs/configuration/suppressions.md#executed-sql-templates).
+
+Outside query templates, use `no-mistakes-disable-next-line postgres-no-offset` or
 `no-mistakes-disable-line` (including for `unanalyzable` findings, which point
 at the executor call); use the file directive only for an intentionally
 offset-based reporting query.

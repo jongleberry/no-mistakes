@@ -51,6 +51,12 @@ pub(super) fn clear_probes() {
 }
 
 pub(in crate::invocation) fn timeout_diagnostic(timeout: Duration, phase: &str) -> String {
+    if phase == "invocation.lock" {
+        return format!(
+            "invocation budget of {} milliseconds expired while waiting for another no-mistakes run to release the lock. No analysis started.",
+            timeout.as_millis()
+        );
+    }
     let message = if timeout.subsec_nanos() == 0 {
         format!(
             "command timed out after {} seconds during {phase}",

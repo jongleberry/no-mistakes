@@ -23,19 +23,20 @@ pub(super) fn watch_deadline(
                 return;
             }
             let phase = current_phase();
-            let message = timeout_diagnostic(timeout, phase);
-            {
-                let error = crate::invocation::InvocationError::new(
-                    crate::invocation::InvocationErrorKind::CommandTimeout,
-                    message.clone(),
-                )
-                .with_phase(phase)
-                .into();
-                if let Some(report) = output.report_or_wait(&error) {
-                    output::emit(format!("{report}\n"), output);
-                }
+            let error: anyhow::Error = crate::invocation::InvocationError::new(
+                crate::invocation::InvocationErrorKind::CommandTimeout,
+                timeout_diagnostic(timeout, phase),
+            )
+            .with_phase(phase)
+            .into();
+            if let Some(report) = output.report_or_wait(&error) {
+                output::emit(format!("{report}\n"), output.clone());
             }
-            crate::hooks::render_timeout_stderr(observer, message);
+            output.emit_stderr(&error, || {
+                // There is no partial analysis to snapshot during acquisition.
+                let observer = observer.filter(|_| phase != "invocation.lock");
+                crate::hooks::render_timeout_stderr(observer, error.to_string());
+            });
             crate::invocation::child::process_tree::terminate_registered_groups();
             terminate_now(124);
         }

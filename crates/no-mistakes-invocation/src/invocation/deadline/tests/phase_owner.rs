@@ -47,7 +47,7 @@ pub(super) fn expired_command_body() {
     .expect("already-expired invocation must fail before publication");
     assert_eq!(
         error.to_string(),
-        "invocation deadline elapsed during lock acquisition"
+        "invocation budget of 30000 milliseconds expired while waiting for another no-mistakes run to release the lock. No analysis started. Try again later or increase --invocation-timeout-ms."
     );
 }
 

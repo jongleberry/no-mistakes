@@ -18,7 +18,7 @@ struct RunnerDetails {
     name_unresolved: bool,
     concurrent: bool,
     mapper: Vec<ModuleNameMapping>,
-    run_config: Option<String>,
+    run_config: Option<no_mistakes_testing_engine::vitest_project_merge::RunConfig>,
 }
 
 /// Build only projects described directly by no-mistakes policy without

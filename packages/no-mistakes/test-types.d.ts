@@ -37,7 +37,7 @@ export type GitDiffRevisions = { base?: string; head?: never } | { base: string;
 /** How test planning handles a fallback caused by an unresolved runner config. */
 export type UnresolvedTestConfig = "warn" | "error";
 
-/** Whole percentage, absolute test count, or opt out of compact plans. */
+/** Whole percentage, absolute test file count, or opt out of compact plans. */
 export type FullSuiteThreshold = `${number}%` | number | "off";
 
 /** Shared option bag for `testsPlan()`. Direct-owner plans omit incompatible fields via `TestsPlanOptions`. */
@@ -76,7 +76,7 @@ export interface TestsPlanOptionsBase {
   includeSymbols?: boolean;
   /** Playwright run-all plans reject effective testDir accessors and unresolved dynamic directories. */
   environment?: string;
-  /** Defaults to 50% with a minimum of 20 selected tests. */
+  /** Recommend the full suite above this threshold. Defaults to 50% of scoped test files. */
   fullSuiteThreshold?: FullSuiteThreshold;
   limitPercent?: number;
   limitFiles?: number;

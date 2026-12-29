@@ -330,8 +330,8 @@ fn vitest_nested_suites_keep_unread_patterns_out_of_project_diagnostics() {
         assert!(check.status.success(), "{fixture}: {check:?}");
         let mut args = vec![
             "tests",
-            "plan",
-            "vitest",
+            "plan", "vitest",
+            "--full-suite-threshold=off",
             "--root",
             dir,
             "--changed-file",

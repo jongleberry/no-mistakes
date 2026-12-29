@@ -24,8 +24,8 @@ fn scoped_plan_parses_each_manifest_once_and_reuses_closure_resolutions() {
     let root = manifests_fixture();
     let output = run(&[
         "tests",
-        "plan",
-        "vitest",
+        "plan", "vitest",
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--changed-file",

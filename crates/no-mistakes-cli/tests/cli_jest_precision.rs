@@ -9,8 +9,8 @@ fn run_plan(fixture: &str, changed_file: &str) -> serde_json::Value {
     let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
         .args([
             "test",
-            "plan",
-            "jest",
+            "plan", "jest",
+            "--full-suite-threshold=off",
             "--root",
             root.to_str().unwrap(),
             "--changed-file",

@@ -1,5 +1,8 @@
 # Test selection and analysis scope
 
+By default, selecting more than half the scoped test files recommends the
+full suite, including one of one or two of two. Exactly half keeps the list.
+
 A wide `testsPlan()` result reports the selected count, suite size and
 threshold in `fallbackReason`. When it recommends running the full suite,
 `selectedTests` is empty and the result omits groups and execution targets.

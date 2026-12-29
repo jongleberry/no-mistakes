@@ -16,6 +16,7 @@ fn plan(framework: &str, root: &Path, extra: &[&str]) -> Value {
     let mut args = vec![
         "tests",
         "plan",
+        "--full-suite-threshold=off",
         framework,
         "--root",
         root.to_str().unwrap(),

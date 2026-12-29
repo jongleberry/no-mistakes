@@ -9,8 +9,8 @@ expression: "serde_json::to_string_pretty(&result).unwrap()"
   "selected_tests": [],
   "warnings": [],
   "fallback_triggered": true,
-  "fallback_reason": "Run the full suite. Selected 21 of 21 tests, exceeding the threshold of 50% (minimum 20 tests).",
-  "comment": "# 🧪 Test Impact Analysis\n\n⚠️ **Fallback Triggered**\n- **Reason**: Run the full suite. Selected 21 of 21 tests, exceeding the threshold of 50% (minimum 20 tests).\n\n",
+  "fallback_reason": "Run the full suite. Selected 21 of 21 tests, exceeding the threshold of 50%.",
+  "comment": "# 🧪 Test Impact Analysis\n\n⚠️ **Fallback Triggered**\n- **Reason**: Run the full suite. Selected 21 of 21 tests, exceeding the threshold of 50%.\n\n",
   "inventory": {
     "scope": "repository",
     "total_files": 23,

@@ -4,13 +4,17 @@ use std::sync::OnceLock;
 
 const INSTRUCTION: &str = "Run the full suite. Selected ";
 
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug)]
 pub enum FullSuiteThreshold {
-    #[default]
-    Automatic,
     Percent(u8),
     Count(usize),
     Off,
+}
+
+impl Default for FullSuiteThreshold {
+    fn default() -> Self {
+        Self::Percent(50)
+    }
 }
 
 impl std::str::FromStr for FullSuiteThreshold {
@@ -49,7 +53,6 @@ impl PlanOutput {
         }
     }
 
-    // A generic or direct-owner plan filters its picks after traversal.
     pub(in crate::tests) fn trace_limit(&self, args: &PlanArgs) -> usize {
         if args.include_glob.is_empty() {
             self.limit()
@@ -67,15 +70,13 @@ impl PlanOutput {
 
     fn limit_for(&self, total: usize) -> usize {
         match self.threshold {
-            Some(FullSuiteThreshold::Automatic) => (total / 2).max(20),
             Some(FullSuiteThreshold::Percent(p)) => total.saturating_mul(usize::from(p)) / 100,
             Some(FullSuiteThreshold::Count(n)) => n,
             _ => usize::MAX,
         }
     }
 
-    // A Cargo package without discovered readers can contribute runnable
-    // fallback entries. Count only those absent from the sorted projection.
+    // Include runnable Cargo fallbacks missing from the sorted projection.
     pub(super) fn total(
         &self,
         prepared: &PreparedTestPlanRequest,
@@ -114,10 +115,11 @@ impl PlanOutput {
             Some(FullSuiteThreshold::Percent(p)) => format!("{p}%"),
             Some(FullSuiteThreshold::Count(1)) => "1 test".into(),
             Some(FullSuiteThreshold::Count(n)) => format!("{n} tests"),
-            _ => "50% (minimum 20 tests)".into(),
+            _ => unreachable!("only finite thresholds compact plans"),
         };
+        let noun = if total == 1 { "test" } else { "tests" };
         let mut reason = format!(
-            "{INSTRUCTION}{selected} of {total} tests, exceeding the threshold of {threshold}."
+            "{INSTRUCTION}{selected} of {total} {noun}, exceeding the threshold of {threshold}."
         );
         if let Some(prior) = plan.fallback_reason.take() {
             reason.push(' ');

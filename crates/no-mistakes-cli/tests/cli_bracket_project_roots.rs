@@ -48,7 +48,14 @@ fn full_suite_triggers_stay_in_the_project() {
         ("t", None),
     ] {
         let changed = format!("apps/{folder}/config/app.json");
-        let plan = run(&["tests", "plan", "vitest", "--changed-file", &changed]);
+        let plan = run(&[
+            "tests",
+            "plan",
+            "vitest",
+            "--full-suite-threshold=off",
+            "--changed-file",
+            &changed,
+        ]);
         let expected = project.map(|name| format!("{name} project dependency changed: {changed}"));
         assert_eq!(
             plan["fallback_reason"].as_str(),
@@ -174,7 +181,14 @@ fn a_catalog_warning_names_the_folder_as_the_author_wrote_it() {
 fn a_glob_project_root_stops_the_command() {
     let plan = |config: &str, folder: &str, exit: i32| {
         let changed = format!("apps/{folder}/config/app.json");
-        let args = ["tests", "plan", "vitest", "--config", config];
+        let args = [
+            "tests",
+            "plan",
+            "vitest",
+            "--full-suite-threshold=off",
+            "--config",
+            config,
+        ];
         let output = output(
             "config/glob-project-roots",
             &[&args[..], &["--changed-file", &changed]].concat(),

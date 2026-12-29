@@ -37,8 +37,8 @@ limits this diagnostic to setup fallbacks that contribute a matching test.
 ## Wide plans
 
 All frameworks and the combined plan recommend running the full suite
-above 50% of scoped test files, with a default minimum of 20 selected
-files. Equality keeps the detailed plan. Explicit thresholds have no floor.
+above 50% of scoped test files by default. One of one and two of two
+trigger the recommendation. Exactly half keeps the detailed plan.
 
 - Use `--full-suite-threshold 75%` for a share or `--full-suite-threshold 200` for a count.
 - Use `--full-suite-threshold off` to keep every selected test and reason.

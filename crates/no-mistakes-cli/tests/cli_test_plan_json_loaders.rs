@@ -128,8 +128,6 @@ fn json_asset_commonjs_callbacks_keep_the_imported_directory() {
                         config,
                         "--changed-file",
                         file,
-                        "--full-suite-threshold",
-                        "off",
                     ],
                 )
             };

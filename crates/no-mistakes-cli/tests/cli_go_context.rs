@@ -85,7 +85,14 @@ fn package_paths(command: &str, file: &str) -> Vec<String> {
 
 fn package_plan(changed: &str, extra: &[&str]) -> Vec<String> {
     let root = fixture("go-package-tests");
-    let mut args = vec!["tests", "plan", "go", "--root", root.to_str().unwrap()];
+    let mut args = vec![
+        "tests",
+        "plan",
+        "go",
+        "--full-suite-threshold=off",
+        "--root",
+        root.to_str().unwrap(),
+    ];
     args.extend(["--changed-file", changed, "--format", "commands"]);
     args.extend(extra);
     let output = run(&args);

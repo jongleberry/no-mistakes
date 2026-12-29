@@ -11,7 +11,14 @@ fn query(args: &[&str]) -> Value {
 }
 
 fn plan(framework: &str, input: &str, tests: &[&str]) -> Value {
-    let result = query(&["tests", "plan", framework, "--changed-file", input]);
+    let result = query(&[
+        "tests",
+        "plan",
+        "--full-suite-threshold=off",
+        framework,
+        "--changed-file",
+        input,
+    ]);
     let files: Vec<_> = result["selected_tests"]
         .as_array()
         .unwrap()

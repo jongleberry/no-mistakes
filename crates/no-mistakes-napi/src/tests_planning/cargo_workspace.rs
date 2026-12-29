@@ -7,6 +7,7 @@ fn tests_plan_json_plans_cargo_workspace_modules_and_fallbacks() {
 
     let narrow_output = tests_plan_json_impl(crate::options::test_json_arg(
         json!({
+            "fullSuiteThreshold": "off",
             "framework": "cargo",
             "root": root,
             "changedFiles": ["crates/core/src/alpha.rs", "crates/core/src/beta.rs"]
@@ -55,6 +56,7 @@ fn tests_plan_json_plans_cargo_workspace_modules_and_fallbacks() {
 
     let fallback_output = tests_plan_json_impl(crate::options::test_json_arg(
         json!({
+            "fullSuiteThreshold": "off",
             "framework": "cargo",
             "root": root,
             "changedFiles": ["crates/core/src/exported_macros.rs"]

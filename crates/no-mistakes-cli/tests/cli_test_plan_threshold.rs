@@ -55,18 +55,31 @@ fn threshold_preserves_exact_boundary_and_disabled_bytes() {
 
 #[test]
 fn threshold_counts_files_after_limits_and_filters() {
-    let args = ["--include-glob", "case-0[1-3].test.ts"];
-    let bytes = plan(&["vitest"], "shared.ts", &args);
-    let result: Value = serde_json::from_slice(&bytes).unwrap();
-    assert_eq!(result["selected_tests"].as_array().unwrap().len(), 3);
-    let mut explicit = args.to_vec();
-    explicit.extend(["--full-suite-threshold", "50%"]);
-    let bytes = plan(&["vitest"], "shared.ts", &explicit);
-    let result: Value = serde_json::from_slice(&bytes).unwrap();
-    assert!(result["fallback_reason"]
-        .as_str()
-        .unwrap()
-        .contains("3 of 3"));
+    for framework in [&["vitest"][..], &[]] {
+        for (glob, selection) in [
+            ("case-01.test.ts", "1 of 1 test"),
+            ("case-0[12].test.ts", "2 of 2 tests"),
+        ] {
+            let args = ["--include-glob", glob];
+            let bytes = plan(framework, "shared.ts", &args);
+            let result: Value = serde_json::from_slice(&bytes).unwrap();
+            assert_eq!(result["fallback_triggered"], true);
+            assert_eq!(result["selected_tests"], serde_json::json!([]));
+            assert_eq!(
+                result["fallback_reason"],
+                format!(
+                    "Run the full suite. Selected {selection}, exceeding the threshold of 50%."
+                )
+            );
+        }
+        let args = ["--include-glob", "case-0[12].test.ts"];
+        let half = plan(framework, "case-01.test.ts", &args);
+        let result: Value = serde_json::from_slice(&half).unwrap();
+        assert_eq!(result["selected_tests"].as_array().unwrap().len(), 1);
+        let mut detailed = args.to_vec();
+        detailed.extend(["--full-suite-threshold", "off"]);
+        assert_eq!(half, plan(framework, "case-01.test.ts", &detailed));
+    }
     let limited = |value| {
         plan(
             &["vitest"],

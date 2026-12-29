@@ -13,8 +13,8 @@ fn report_for(case: &str, args: &[&str]) -> Value {
 fn report_status(case: &str, args: &[&str], status: i32) -> Value {
     let root = fixture(case);
     let mut full = args.to_vec();
-    // Option-write regressions inspect individual readers even on wide routes.
-    if case == "playwright-option-writes" && args.starts_with(&["tests", "plan"]) {
+    // Route regressions inspect individual readers even on wide routes.
+    if args.starts_with(&["tests", "plan"]) && !args.contains(&"--full-suite-threshold=off") {
         full.extend(["--full-suite-threshold", "off"]);
     }
     full.extend_from_slice(&["--root", root.to_str().unwrap()]);

@@ -39,6 +39,7 @@ fn selects_a_playwright_spec_from_a_service_reached_through_a_cached_client() {
         "tests",
         "plan",
         "playwright",
+        "--full-suite-threshold=off",
         "--changed-file",
         "backend/service.ts",
     ]);
@@ -71,6 +72,7 @@ fn warns_when_sampling_is_the_only_selection_for_a_backend_change() {
         "tests",
         "plan",
         "playwright",
+        "--full-suite-threshold=off",
         "--changed-file",
         "backend/update.ts",
     ]);
@@ -90,6 +92,7 @@ fn warns_when_sampling_is_the_only_selection_for_a_backend_change() {
         "tests",
         "plan",
         "playwright",
+        "--full-suite-threshold=off",
         "--changed-file",
         "backend/update.ts",
         "--diff",
@@ -109,7 +112,14 @@ fn deleting_a_reached_backend_file_does_not_warn_it_is_unreachable() {
     let backend = "backend/service.ts";
     let before = report_at(
         root,
-        &["tests", "plan", "playwright", "--changed-file", backend],
+        &[
+            "tests",
+            "plan",
+            "playwright",
+            "--full-suite-threshold=off",
+            "--changed-file",
+            backend,
+        ],
     );
     assert_eq!(
         before["groups"][0]["selected"],
@@ -124,6 +134,7 @@ fn deleting_a_reached_backend_file_does_not_warn_it_is_unreachable() {
             "tests",
             "plan",
             "playwright",
+            "--full-suite-threshold=off",
             "--diff",
             deletion.to_str().unwrap(),
         ],
@@ -153,6 +164,7 @@ fn warns_when_a_playwright_project_has_multiple_unbound_apps() {
         "tests",
         "plan",
         "playwright",
+        "--full-suite-threshold=off",
         "--config",
         "ambiguous.yml",
         "--changed-file",
@@ -166,75 +178,7 @@ fn warns_when_a_playwright_project_has_multiple_unbound_apps() {
     assert_eq!(plan["warnings"][0]["file"], "ambiguous.yml");
 }
 
-#[test]
-fn single_segment_params_do_not_match_multi_segment_calls_and_native_fetch_is_excluded() {
-    let matched_param = report_in(
-        "playwright-http-wrappers-boundaries",
-        &[
-            "tests",
-            "plan",
-            "playwright",
-            "--changed-file",
-            "backend/user.ts",
-        ],
-    );
-    assert_eq!(
-        matched_param["groups"][0]["selected"],
-        json!(["e2e/users.spec.ts"])
-    );
-
-    let matched_wildcard = report_in(
-        "playwright-http-wrappers-boundaries",
-        &[
-            "tests",
-            "plan",
-            "playwright",
-            "--changed-file",
-            "backend/files.ts",
-        ],
-    );
-    assert_eq!(
-        matched_wildcard["groups"][0]["selected"],
-        json!(["e2e/users.spec.ts"])
-    );
-
-    let unmatched_extra_segment = report_in(
-        "playwright-http-wrappers-boundaries",
-        &[
-            "tests",
-            "plan",
-            "playwright",
-            "--changed-file",
-            "backend/item.ts",
-        ],
-    );
-    assert_eq!(unmatched_extra_segment["groups"][0]["selected"], json!([]));
-    assert!(unmatched_extra_segment["warnings"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(
-            |warning| warning["type"] == "playwright-backend-unreachable"
-                && warning["file"] == "backend/item.ts"
-        ));
-
-    let http_deps = report_in(
-        "playwright-http-wrappers-boundaries",
-        &[
-            "dependencies",
-            "--relationship",
-            "http",
-            "web/http/users.ts",
-        ],
-    );
-    let http_targets: Vec<_> = http_deps["files"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|entry| entry["path"].as_str().unwrap())
-        .collect();
-    assert_eq!(http_targets, vec!["backend/files.ts", "backend/user.ts"]);
-}
+include!("cli_test_plan_playwright_http_wrappers/single_segment_params.rs");
 
 #[test]
 fn warns_about_skipped_helpers_with_a_route_scoped_rootless_server() {
@@ -245,6 +189,7 @@ fn warns_about_skipped_helpers_with_a_route_scoped_rootless_server() {
                 "tests",
                 "plan",
                 "playwright",
+                "--full-suite-threshold=off",
                 "--changed-file",
                 "backend/users.ts",
                 "--changed-file",
@@ -299,6 +244,7 @@ fn indexes_optional_and_repeating_route_parameters_for_playwright() {
             "tests",
             "plan",
             "playwright",
+            "--full-suite-threshold=off",
             "--changed-file",
             "backend/optional-prefix.ts",
             "--changed-file",
@@ -422,7 +368,14 @@ fn skips_playwright_backend_unreachable_for_server_project_exclude_and_include()
 fn plan_changed(fixture_name: &str, changed: &str) -> Value {
     report_in(
         fixture_name,
-        &["tests", "plan", "playwright", "--changed-file", changed],
+        &[
+            "tests",
+            "plan",
+            "playwright",
+            "--full-suite-threshold=off",
+            "--changed-file",
+            changed,
+        ],
     )
 }
 

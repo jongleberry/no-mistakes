@@ -18,7 +18,7 @@ fn a_batch_narrows_queue_edges_for_traversals_and_not_for_plans() {
         "root": fixture(),
         "reports": [
             traversal("dependents", worker),
-            { "type": "testsPlan", "framework": "vitest", "changedFiles": [worker] },
+            { "type": "testsPlan", "fullSuiteThreshold": "off", "framework": "vitest", "changedFiles": [worker] },
             traversal("dependencies", "api/scripts/backfill.ts"),
             { "type": "testsImpact", "entrypoints": [worker] },
             traversal("dependents", worker),

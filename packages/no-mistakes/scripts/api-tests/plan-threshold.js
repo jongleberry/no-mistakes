@@ -7,7 +7,7 @@ test("wide plans report the full suite through the async API", { skip: !compiled
   const api = require("../../index.js");
   const root = join(repositoryRoot, "test-cases/test-plan/threshold");
   const options = { root, framework: "vitest", changedFiles: ["shared.ts"] };
-  for (const fullSuiteThreshold of [undefined, 20, "75%"]) {
+  for (const fullSuiteThreshold of [undefined, 10, "75%"]) {
     const plan = await api.testsPlan({ ...options, fullSuiteThreshold });
     assert.equal(plan.fallbackTriggered, true);
     assert.match(plan.fallbackReason, /Run the full suite.*21 of 21/);
@@ -19,6 +19,35 @@ test("wide plans report the full suite through the async API", { skip: !compiled
   assert.deepEqual(await api.testsPlan({ ...options, fullSuiteThreshold: 21 }), full);
   await assert.rejects(api.testsPlan({ ...options, fullSuiteThreshold: "101%" }));
 });
+
+test(
+  "the default recommends the suite only above half of scoped files",
+  { skip: !compiled },
+  async () => {
+    const { testsPlan } = require("../../index.js");
+    const root = join(repositoryRoot, "test-cases/test-plan/threshold");
+    const options = { root, framework: "vitest", changedFiles: ["shared.ts"] };
+    for (const [glob, selection] of [
+      ["case-01.test.ts", "1 of 1 test"],
+      ["case-0[12].test.ts", "2 of 2 tests"],
+    ]) {
+      const plan = await testsPlan({ ...options, includeGlob: [glob] });
+      assert.equal(
+        plan.fallbackReason,
+        `Run the full suite. Selected ${selection}, exceeding the threshold of 50%.`,
+      );
+      assert.deepEqual(plan.selectedTests, []);
+    }
+    const half = {
+      ...options,
+      includeGlob: ["case-0[12].test.ts"],
+      changedFiles: ["case-01.test.ts"],
+    };
+    const plan = await testsPlan(half);
+    assert.equal(plan.selectedTests.length, 1);
+    assert.deepEqual(plan, await testsPlan({ ...half, fullSuiteThreshold: "off" }));
+  },
+);
 
 test(
   "saved plan readers reject omitted details with the original recommendation",

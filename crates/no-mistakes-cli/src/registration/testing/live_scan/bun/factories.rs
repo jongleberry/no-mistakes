@@ -92,11 +92,9 @@ impl Cuts {
                 let unused = factory.exports.is_some() && !may_use(&paths);
                 for path in paths {
                     let replacement = self.replacements.entry(path).or_default();
-                    if !has_calls {
-                        replacement
-                            .exports
-                            .extend(factory.exports.iter().flatten().cloned());
-                    }
+                    replacement
+                        .exports
+                        .extend(factory.exports.iter().flatten().cloned());
                 }
                 if unused || has_calls {
                     bodies.push((body.clone(), !unused));

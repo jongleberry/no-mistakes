@@ -1,5 +1,6 @@
 //! A helper inherits registration order from its entry calls, never from
 //! comparing byte offsets across files.
+use super::mocks::PreloadCall;
 use super::preload::Order;
 use super::{BTreeMap, Cuts, DepGraph, NodeId, PathBuf};
 use no_mistakes_core::codebase::{
@@ -74,7 +75,11 @@ impl Cuts {
                     if order == Order::Before {
                         continue;
                     }
-                    if order == Order::Unknown || self.unclear_preload(path) {
+                    let replacement = self.preload_call(path, export_path);
+                    if matches!(replacement, PreloadCall::Original) {
+                        continue;
+                    }
+                    if order == Order::Unknown || matches!(replacement, PreloadCall::Unknown) {
                         gap = true;
                         if self.probe {
                             continue;

@@ -215,3 +215,33 @@ fn bun_live_scan_loads_and_factory_users() {
         assert_eq!(case["report"]["advisories"][0]["file"], "scanner.ts");
     }
 }
+
+#[test]
+fn bun_live_scan_export_identity() {
+    let name = "bun-export-identity";
+    let root = crate::check_json_snapshot::rules_path("test-no-live-repository-scan", name, "");
+    let report = crate::check_json_snapshot::assert_saved_fixture_report(
+        "bun_live_scan_export_identity",
+        &[(name, root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let rows = report[name]["report"]["rules"].as_array().unwrap();
+    let findings: Vec<_> = rows
+        .iter()
+        .map(|row| {
+            (
+                row["file"].as_str().unwrap(),
+                row["target"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        findings,
+        [
+            ("getter.test.ts", "unanalyzable"),
+            ("partial.ts", "live repository scan"),
+            ("partial.ts", "live repository scan"),
+        ]
+    );
+}

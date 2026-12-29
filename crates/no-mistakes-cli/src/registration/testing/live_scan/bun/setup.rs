@@ -44,15 +44,22 @@ impl Cuts {
                     })
                     .map(no_mistakes_core::codebase::rules::call_policy::site_source_node)
                     .collect();
-                if factory.exports.is_none() || !sources.is_empty() {
-                    for target in resolve(std::slice::from_ref(name), path) {
+                for target in resolve(std::slice::from_ref(name), path) {
+                    if let Some(exports) = &factory.exports {
+                        cuts.preload_exports
+                            .entry(target.clone())
+                            .or_default()
+                            .extend(exports.iter().cloned());
+                    } else {
                         cuts.opaque.insert(target.clone());
-                        if !sources.is_empty() {
-                            cuts.bodies
-                                .entry(target)
-                                .or_default()
-                                .extend_from_slice(&sources);
-                        }
+                    }
+                    // Probe calls in replacement bodies for scans independently
+                    // of whether the original export has been replaced.
+                    if !sources.is_empty() {
+                        cuts.bodies
+                            .entry(target)
+                            .or_default()
+                            .extend_from_slice(&sources);
                     }
                 }
             }

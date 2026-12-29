@@ -14,6 +14,7 @@ pub(in super::super) struct Cuts {
     // No target to project, e.g. a missing preload. Other gaps are scoped.
     pub gap: bool,
     pub(super) conditional: BTreeSet<PathBuf>,
+    pub(super) preload_exports: super::BTreeMap<PathBuf, BTreeSet<String>>,
     pub(super) opaque: BTreeSet<PathBuf>,
     pub(super) uncertain_sites: BTreeSet<u32>,
     pub(super) probe: bool,
@@ -23,7 +24,33 @@ pub(in super::super) struct Cuts {
 
 pub(super) type Resolve<'a> = dyn Fn(&[String], &Path) -> HashSet<PathBuf> + 'a;
 
+#[derive(PartialEq, Eq)]
+pub(super) enum PreloadCall {
+    Original,
+    Replaced,
+    Unknown,
+}
+
 impl Cuts {
+    pub(super) fn preload_call(&self, path: &Path, export: &str) -> PreloadCall {
+        if self.conditional.contains(path) || self.opaque.contains(path) {
+            return PreloadCall::Unknown;
+        }
+        if self
+            .preload_exports
+            .get(path)
+            .is_some_and(|names| names.contains(export))
+        {
+            return PreloadCall::Replaced;
+        }
+        // Bun keeps omitted exports of an already initialized module.
+        if self.setup_modules().contains(path) {
+            PreloadCall::Original
+        } else {
+            PreloadCall::Unknown
+        }
+    }
+
     pub(super) fn for_test(
         &self,
         file: &Path,
@@ -72,9 +99,19 @@ impl Cuts {
             };
             let paths = targets(std::slice::from_ref(specifier));
             let matches = |active: HashSet<PathBuf>| !paths.is_disjoint(&active);
-            if self.blocked.iter().any(|path| paths.contains(path)) {
-                if paths.iter().any(|path| self.unclear_preload(path)) {
-                    self.uncertain_sites.insert(site.offset);
+            let preload = self
+                .blocked
+                .iter()
+                .filter(|path| paths.contains(*path))
+                .map(|path| self.preload_call(path, export_path))
+                .reduce(|a, b| if a == b { a } else { PreloadCall::Unknown });
+            if let Some(replacement) = preload {
+                match replacement {
+                    PreloadCall::Original => continue,
+                    PreloadCall::Unknown => {
+                        self.uncertain_sites.insert(site.offset);
+                    }
+                    PreloadCall::Replaced => {}
                 }
                 self.sites.push(site.offset);
                 continue;

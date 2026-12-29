@@ -134,7 +134,10 @@ impl PlaywrightModuleResolution {
             PlaywrightTsConfig::Catalog => {
                 let resolver = self.catalog_resolver.as_ref().expect("catalog facade");
                 let classification = resolver.classify(specifier, importing_file, &self.workspace);
-                if let Some(path) = classification.import_classification.runtime_preferred_path() {
+                if let Some(path) = classification
+                    .import_classification
+                    .runtime_preferred_path()
+                {
                     return self.remapper.remap(path).map(ModuleIdentity::Path);
                 }
                 (classification

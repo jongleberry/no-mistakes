@@ -45,7 +45,7 @@ impl IndexedWorkspaceMap {
                 let main = entry
                     .strip_prefix(&package.dir)
                     .ok()
-                    .map(|path| path.to_string_lossy().replace('\\', "/"))?;
+                    .map(no_mistakes_invocation::platform::path::os_path_to_slash_string)?;
                 Some((
                     package.dir.clone(),
                     TypeScriptPackageManifest {

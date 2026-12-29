@@ -158,7 +158,7 @@ test("local Rust validation runs both Actions packages for parser changes", () =
 
 test("workspace graph loads Cargo manifests and transitive reverse dependencies", () => {
   const expectedMembers =
-    "no-mistakes no-mistakes-core no-mistakes-napi no-mistakes-lockfile no-mistakes-invocation no-mistakes-metrics no-mistakes-rules-quality no-mistakes-coverage no-mistakes-rule-kernel no-mistakes-queue-engine no-mistakes-rules-queues no-mistakes-testing-engine no-mistakes-rules-testing no-mistakes-playwright no-mistakes-impacted-checks no-mistakes-rules-tsconfig-gate no-mistakes-workflow-topology no-mistakes-dynamodb-engine no-mistakes-ts-facts";
+    "no-mistakes no-mistakes-core no-mistakes-napi no-mistakes-lockfile no-mistakes-invocation no-mistakes-metrics no-mistakes-rules-quality no-mistakes-coverage no-mistakes-rule-kernel no-mistakes-config no-mistakes-queue-engine no-mistakes-rules-queues no-mistakes-testing-engine no-mistakes-rules-testing no-mistakes-playwright no-mistakes-impacted-checks no-mistakes-rules-tsconfig-gate no-mistakes-workflow-topology no-mistakes-dynamodb-engine no-mistakes-ts-facts";
   for (const m of expectedMembers.split(" ")) assert.ok(graph.names.has(m), m);
   for (const { dir } of graph.members) assert.match(dir, /^crates\//);
   const fromCoverage = expandReverseDeps(["no-mistakes-coverage"], graph);
@@ -236,6 +236,7 @@ test("leaf crate and no-mistakes changes select crates plus transitive reverse d
         "rust-rule-kernel",
       ),
     ],
+    ["crates/no-mistakes-config/src/lib.rs", withNapi("rust-rule-kernel")],
     ["crates/no-mistakes-queue-engine/src/priority_mix.rs", withNapi("rust-queues-rules")],
     [
       "crates/no-mistakes-rules-queues/src/queue_rate_limit_error_delay/mod.rs",
@@ -734,7 +735,9 @@ test("ci.yml wires crate outputs and tests-gate accepts only explicit crate skip
         );
       } else {
         assert.ok(
-          rulesCratesStep.if.includes(`${mergeGroupGuard}needs.changes.outputs.${output} == 'true'`),
+          rulesCratesStep.if.includes(
+            `${mergeGroupGuard}needs.changes.outputs.${output} == 'true'`,
+          ),
           `rules-crates if must check ${output}`,
         );
         assert.equal(

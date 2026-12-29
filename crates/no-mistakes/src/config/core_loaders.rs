@@ -92,3 +92,6 @@ pub fn resolve_config(root: &Path, config: Option<&Path>) -> Result<ResolvedConf
     let config = load_v2_config_from_source_store(root, config, &visible, &sources)?;
     resolve_loaded_config(root, &config, &visible)
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

@@ -57,6 +57,9 @@ pub(crate) struct SubjectSymbols {
     pub go_fields: BTreeSet<String>,
     pub go_possible_keys: BTreeSet<String>, // Possible fields stay out of test correspondence.
     pub go_selectors: BTreeMap<String, BTreeSet<String>>,
+    pub laravel_dispatches: BTreeSet<String>,
+    pub laravel_workers: Vec<String>,
+    pub laravel_events: BTreeSet<String>,
     pub php_dispatches: BTreeSet<String>,
     pub php_imports: BTreeSet<String>,
     pub php_classes: Vec<PhpClass>,
@@ -148,7 +151,6 @@ impl LangFactMap {
         self.files.insert(file.path.clone(), file);
     }
 }
-
 pub fn configured_roots(root: &Path, entries: &[String]) -> Vec<PathBuf> {
     entries
         .iter()
@@ -160,7 +162,6 @@ pub fn configured_roots(root: &Path, entries: &[String]) -> Vec<PathBuf> {
         })
         .collect()
 }
-
 pub(crate) fn index_parsed_files(mut files: Vec<LangFileFacts>) -> LangFactMap {
     files.sort_by(|left, right| left.path.cmp(&right.path));
     let mut facts = LangFactMap::default();
@@ -169,7 +170,6 @@ pub(crate) fn index_parsed_files(mut files: Vec<LangFileFacts>) -> LangFactMap {
     }
     facts
 }
-
 pub(crate) fn files_under(
     all_files: &[PathBuf],
     roots: &[PathBuf],

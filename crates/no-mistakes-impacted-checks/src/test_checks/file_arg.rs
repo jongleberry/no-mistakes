@@ -11,10 +11,15 @@ pub fn split_runner_file_arg(
     if matches!(runner, "dotnet" | "swift" | "cargo" | "java" | "kotlin") {
         return (args, None);
     }
-    let end = selector_boundary(runner, &args);
-    if end < args.len() && end > 0 && last_arg_selects_test_file(&args[end - 1], test_file) {
-        let file_arg = args.remove(end - 1);
-        return (args, Some(file_arg));
+    // Group encoded selectors without interpreting the runner's syntax.
+    if matches!(runner, "node" | "jest" | "bun" | "vitest" | "playwright") {
+        // Older Playwright targets put the filter after the project pairs.
+        let end = match args.as_slice() {
+            [.., flag, _] if flag == "--project" => selector_boundary(runner, &args),
+            _ => args.len(),
+        };
+        let selector = end.checked_sub(1).map(|index| args.remove(index));
+        return (args, selector);
     }
     let file_arg = if args
         .last()
@@ -28,7 +33,7 @@ pub fn split_runner_file_arg(
 }
 
 // Playwright consumes every positional argument after --project as a project.
-pub(super) fn selector_boundary(runner: &str, args: &[String]) -> usize {
+pub fn selector_boundary(runner: &str, args: &[String]) -> usize {
     if runner == "playwright" {
         if let Some(index) = args.iter().position(|arg| arg == "--project") {
             return index;
@@ -39,7 +44,7 @@ pub(super) fn selector_boundary(runner: &str, args: &[String]) -> usize {
 
 fn last_arg_selects_test_file(last: &str, test_file: &str) -> bool {
     let file = RepoPath::slash_portable_display(Path::new(test_file));
-    if last == file || last == regex_escape(&file) {
+    if last == file {
         return true;
     }
     let last = RepoPath::slash_portable_display(Path::new(last));
@@ -59,18 +64,4 @@ fn last_arg_selects_test_file(last: &str, test_file: &str) -> bool {
         }
     }
     false
-}
-
-fn regex_escape(value: &str) -> String {
-    let mut escaped = String::with_capacity(value.len());
-    for ch in value.chars() {
-        if matches!(
-            ch,
-            '\\' | '.' | '+' | '*' | '?' | '(' | ')' | '|' | '[' | ']' | '{' | '}' | '^' | '$'
-        ) {
-            escaped.push('\\');
-        }
-        escaped.push(ch);
-    }
-    escaped
 }

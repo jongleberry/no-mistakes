@@ -1,12 +1,10 @@
 use super::swift_projects::xcode::XcodeTargetArgs;
 use super::types::TestRunner;
-
 mod collisions;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
-pub(super) use collisions::narrow_filters;
-
 pub use crate::codebase::testing_analysis::discovered_tests::TestExecutionTarget;
+pub(super) use collisions::narrow_filters;
 
 pub(super) fn target_for(
     runner: TestRunner,
@@ -95,6 +93,7 @@ pub(super) fn target_for_with_options(
     };
 
     TestExecutionTarget {
+        cwd: None,
         runner: runner.as_str().to_string(),
         config: config.map(str::to_string),
         workspace,
@@ -116,6 +115,7 @@ fn dotnet_target_for(
     runner_args.push("--no-restore".to_string());
 
     TestExecutionTarget {
+        cwd: None,
         runner: TestRunner::Dotnet.as_str().to_string(),
         config: project_path.map(str::to_string),
         workspace: false,
@@ -153,6 +153,7 @@ fn swift_target_for(
     );
 
     TestExecutionTarget {
+        cwd: None,
         runner: TestRunner::Swift.as_str().to_string(),
         config: package.map(str::to_string),
         workspace: false,

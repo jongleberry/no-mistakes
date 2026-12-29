@@ -64,3 +64,11 @@ async function optional(flag) {
   await second();
   await third();
 }
+
+import { expect } from "@playwright/test";
+
+await expect(async () => {
+  await readJuniperLedger();
+  await readWillowLedger();
+  await readMapleLedger();
+}).toPass();

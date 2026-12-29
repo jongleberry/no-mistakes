@@ -1,7 +1,7 @@
 use super::{context::Context, field::Field};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::config::v2::NoMistakesConfig;
-use anyhow::{Context as _, Result};
+use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -54,17 +54,12 @@ pub(crate) fn runner_warnings(
     files: &[std::path::PathBuf],
 ) -> Result<Vec<String>> {
     use crate::codebase::ts_source::relative_slash_path;
-    use no_mistakes_rule_kernel::paths::without_dot_slash;
+    use no_mistakes_config::v2::discover::compile_runner_glob;
 
     let mut warnings = Vec::new();
     for (field, pattern) in collect::test_paths::runner_globs(config, false) {
-        let matcher = globset::Glob::new(without_dot_slash(&pattern))
-            .with_context(|| {
-                format!(
-                    "{}: invalid runner config glob `{pattern}`; fix the glob syntax or remove this entry",
-                    field.label
-                )
-            })?
+        let matcher = compile_runner_glob(&field.label, &pattern)
+            .map_err(anyhow::Error::msg)?
             .compile_matcher();
         if !files
             .iter()

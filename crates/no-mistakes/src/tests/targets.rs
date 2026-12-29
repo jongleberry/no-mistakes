@@ -7,11 +7,10 @@ use no_mistakes::config::v2::load_v2_config;
 use serde::Serialize;
 use std::process::ExitCode;
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod tests;
-
 #[path = "targets/paths.rs"]
 mod paths;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;
 use paths::{relative_slash, resolve_input_file};
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
@@ -136,7 +135,7 @@ pub fn generate_targets(args: &TargetsArgs) -> Result<TestsTargetsReport> {
         } else if !discovered.failed_projects.is_empty() {
             unowned.push(rel);
         } else {
-            let framework = framework_name(args.framework);
+            let framework = runner_for(args.framework).as_str();
             let message = if discovered.support.contains(&abs) {
                 format!("`{rel}` holds no tests. Run the tests that `tests plan {framework} --changed-file {rel}` selects")
             } else {
@@ -165,30 +164,31 @@ pub fn generate_targets(args: &TargetsArgs) -> Result<TestsTargetsReport> {
             .join("; ");
         bail!(
             "cannot resolve {} test targets for {files} because configured project(s) failed to load: {failed}",
-            framework_name(args.framework)
+            runner_for(args.framework).as_str()
         );
+    }
+    let directories = &config.tests.vitest.working_directories;
+    for row in &mut tests {
+        directory::apply_directory(&root, &mut row.targets, directories);
     }
     tests.sort_by(|a, b| a.test_file.cmp(&b.test_file));
     warnings
         .sort_by(|a, b| (&a.file, &a.r#type, &a.message).cmp(&(&b.file, &b.r#type, &b.message)));
     Ok(TestsTargetsReport {
-        framework: framework_name(args.framework).to_string(),
+        framework: runner_for(args.framework).as_str().to_string(),
         tests,
         warnings,
     })
 }
 
 mod commands;
+pub(super) mod directory;
 pub(crate) use commands::command_list_size_exceeds;
 pub(super) use commands::fits_cargo_command;
 use commands::render_targets;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 use commands::target_command;
 pub use commands::{commands_for_plan, ensure_plan_commands_available, shell_join};
-
-fn framework_name(framework: TestFramework) -> &'static str {
-    runner_for(framework).as_str()
-}
 
 impl TargetWarning {
     fn advisory(&self) -> bool {

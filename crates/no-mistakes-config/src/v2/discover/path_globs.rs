@@ -31,17 +31,26 @@ pub(super) fn validate_globs(
     origin: impl Fn(usize) -> ConfigPath,
 ) -> Result<()> {
     for (index, pattern) in patterns.iter().enumerate() {
-        GlobBuilder::new(without_dot_slash(pattern))
-            .literal_separator(false)
-            .build()
-            .map_err(|error| {
-                field_error(
-                    origin(index),
-                    format!("{label}[{index}]: contains invalid glob `{pattern}`: {error}"),
-                )
-            })?;
+        validate_glob(pattern, &format!("{label}[{index}]"), || origin(index))?;
     }
     Ok(())
+}
+
+pub(super) fn validate_glob(
+    pattern: &str,
+    label: &str,
+    origin: impl FnOnce() -> ConfigPath,
+) -> Result<()> {
+    GlobBuilder::new(without_dot_slash(pattern))
+        .literal_separator(false)
+        .build()
+        .map(|_| ())
+        .map_err(|error| {
+            field_error(
+                origin(),
+                format!("{label}: contains invalid glob `{pattern}`: {error}"),
+            )
+        })
 }
 
 pub(super) fn annotate_with_origin(

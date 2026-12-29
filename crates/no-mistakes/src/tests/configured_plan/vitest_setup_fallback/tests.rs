@@ -63,6 +63,7 @@ fn discovered() -> DiscoveredTests {
     let unit = PathBuf::from("/repo/unit/a.test.ts");
     let other = PathBuf::from("/repo/other/b.test.ts");
     let target = |project: Option<&str>| TestExecutionTarget {
+        cwd: None,
         runner: "vitest".to_string(),
         config: Some("vitest.config.ts".to_string()),
         workspace: false,

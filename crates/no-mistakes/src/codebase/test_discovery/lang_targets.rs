@@ -108,6 +108,7 @@ fn language_target(
     runner_args: Vec<String>,
 ) -> TestExecutionTarget {
     TestExecutionTarget {
+        cwd: None,
         runner: runner.as_str().to_string(),
         config: config.map(str::to_string),
         workspace: false,

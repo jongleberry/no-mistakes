@@ -23,6 +23,7 @@ impl OwnedTarget {
 
     fn as_selected(&self) -> SelectedTestTarget<'_> {
         SelectedTestTarget {
+            cwd: None,
             test_file: &self.file,
             target: TestTarget {
                 runner: &self.runner,

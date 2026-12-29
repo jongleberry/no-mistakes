@@ -136,7 +136,7 @@ fn missing_literal_commonjs_workspace_require_is_a_safe_empty_export() {
     let projects =
         crate::integration_tests::runner_config::with_program(&path, &source, |program, source| {
             crate::integration_tests::test_config::vitest::parse_program_with_resolver(
-                program, source, &path, &root, &root, &resolver,
+                program, source, &path, &root, &root, &resolver, None,
             )
         })
         .unwrap()

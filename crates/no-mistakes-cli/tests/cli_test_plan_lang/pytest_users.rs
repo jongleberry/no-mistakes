@@ -278,3 +278,22 @@ fn python_join_reports_a_broken_plugin_once_across_impacted_checks() {
     assert_eq!(warnings[0]["file"], "plugin.py");
     assert_eq!(warnings[0]["type"], "python-fixture-unanalyzable");
 }
+
+#[test]
+fn literal_fixture_choices_limit_unknown_users_to_the_named_providers() {
+    assert_traced(
+        &layout("matrix"),
+        "tests/conftest.py",
+        &["tests/test_stock.py"],
+    );
+    for (case, lookup) in [
+        ("dynamic", "tests/test_other.py"),
+        ("override", "tests/test_lookup.py"),
+    ] {
+        assert_falls_back(
+            &layout(case),
+            "tests/conftest.py",
+            &[lookup, "tests/test_stock.py"],
+        );
+    }
+}

@@ -86,6 +86,7 @@ fn caller_entries_merges_duplicate_callers_and_sorts() {
     ];
 
     let extra = vec![CallerEntry {
+        possible: false,
         file: "src/a.mts".to_string(),
         symbol: Some("alpha".to_string()),
         depth: 2,

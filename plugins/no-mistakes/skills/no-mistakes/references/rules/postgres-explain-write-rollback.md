@@ -171,6 +171,8 @@ to inspect the plan without executing the write.
 
 ## Suppression
 
+[Suppress a finding inside an executed SQL template](../docs/configuration/suppressions.md#executed-sql-templates).
+
 - Standalone SQL: `-- no-mistakes-disable-file postgres-explain-write-rollback`,
   `-- no-mistakes-disable-line postgres-explain-write-rollback`, or
   `-- no-mistakes-disable-next-line postgres-explain-write-rollback`.

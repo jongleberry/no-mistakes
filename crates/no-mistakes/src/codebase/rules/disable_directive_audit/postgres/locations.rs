@@ -27,16 +27,16 @@ pub(super) fn collect(
     if !sql.contains("no-mistakes-disable-") {
         return;
     }
-    for named in disable_directives(sql, true) {
-        if named.rule != rule {
-            continue;
-        }
-        let sql_line = match named.directive {
-            DisableDirective::NextLine { line } => line,
-            _ => continue,
-        };
-        let line_text = sql.lines().nth(sql_line as usize - 1).unwrap_or_default();
-        let column = line_text.len() - line_text.trim_start().len() + 1;
+    let leading = disable_directives(sql, true)
+        .into_iter()
+        .filter_map(|named| {
+            let DisableDirective::NextLine { line } = named.directive else {
+                return None;
+            };
+            let raw = sql.lines().nth(line as usize - 1)?;
+            (named.rule == rule).then_some((line, raw.len() - raw.trim_start().len() + 1, None))
+        });
+    for (sql_line, column, trailing) in leading.chain(trailing_comments(sql, rule)) {
         let origin = text
             .positions
             .partition_point(|origin| {
@@ -62,10 +62,21 @@ pub(super) fn collect(
         else {
             continue;
         };
-        let directive = DisableDirective::NextLine { line };
-        if !has_disable_comment(&source, line.saturating_add(1), rule) {
-            continue;
-        }
+        let directive = match trailing {
+            Some(comment)
+                if source
+                    .lines()
+                    .nth(line as usize - 1)
+                    .is_some_and(|raw| raw.contains(&comment)) =>
+            {
+                DisableDirective::Line { line }
+            }
+            Some(_) => continue,
+            _ if has_disable_comment(&source, line.saturating_add(1), rule) => {
+                DisableDirective::NextLine { line }
+            }
+            _ => continue,
+        };
         comments.push(PreparedComment {
             file: relative_slash_path(root, path),
             rule: rule.to_owned(),
@@ -74,4 +85,40 @@ pub(super) fn collect(
             consumers: Vec::new(),
         });
     }
+}
+
+// Only actual PostgreSQL comments can explain a failed attempt. A quoted
+// marker or a comment on a different fragment must not change the message.
+fn trailing_comments(sql: &str, rule: &str) -> Vec<(u32, usize, Option<String>)> {
+    use no_mistakes_ts_facts::comment_parser::rule_part_matches;
+    use sqlparser::dialect::PostgreSqlDialect;
+    use sqlparser::tokenizer::{Token, Tokenizer, Whitespace};
+    if !sql.contains("no-mistakes-disable-line ") {
+        return Vec::new();
+    }
+    let Ok(tokens) = Tokenizer::new(&PostgreSqlDialect {}, sql).tokenize_with_location() else {
+        return Vec::new();
+    };
+    tokens
+        .into_iter()
+        .filter_map(|token| {
+            let Token::Whitespace(Whitespace::SingleLineComment { prefix, comment }) = token.token
+            else {
+                return None;
+            };
+            let part = comment.trim().strip_prefix("no-mistakes-disable-line ")?;
+            let line = token.span.start.line as u32;
+            let raw = sql.lines().nth(line as usize - 1)?;
+            (prefix == "--"
+                && rule_part_matches(part.trim(), rule)
+                && !raw.trim_start().starts_with("--"))
+            .then(|| {
+                (
+                    line,
+                    token.span.start.column as usize,
+                    Some(format!("--{}", comment.trim_end())),
+                )
+            })
+        })
+        .collect()
 }

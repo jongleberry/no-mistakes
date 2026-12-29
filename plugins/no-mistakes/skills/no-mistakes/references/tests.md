@@ -1122,7 +1122,11 @@ To get a narrower plan, change what hides them:
 - `usefixtures` in the pytest configuration, which concerns every `conftest.py`: put
   the mark on the tests.
 - a fixture name that is not a string literal, in `usefixtures`,
-  `getfixturevalue`, `name=` or `autouse=`: write the literal.
+  `getfixturevalue`, `name=` or `autouse=`: write the literal. A module-level
+  test can also start with `value = request.getfixturevalue(key)` after an
+  optional docstring. With `@pytest.mark.parametrize("key", ["a", "b"])`,
+  only providers of the possible names remain uncertain for that lookup.
+  Indirect parameters and computed choices still leave every provider uncertain.
 - `usefixtures` kept in a variable or in `pytest.param`, or a base class whose
   tests take fixtures: put the mark or the parameters on the tests.
 
@@ -1194,6 +1198,14 @@ The app can come from a resolved project import such as `from shop.app import ap
 If a factory with setup steps or a passed-in app prevents proving the receiver,
 the planner warns instead of adding a speculative route. Run the package tests
 to cover callers that the graph could miss.
+
+For `subprocess.run`, `call`, `check_call`, `check_output` and `Popen`, pass
+an inline list or tuple such as `[sys.executable, "-m", "shop.price"]`.
+The plan follows all matching configured modules and package entry points
+because a child can change its import path. For a script, use a literal
+`.py` path relative to the configured package or a path anchored at `__file__`.
+A computed `-m` name raises `python-import-unresolved`. Use a literal name
+or run the package tests.
 
 `python-import-unresolved` means the graph may miss an import or reference.
 Use the message to choose a fix.

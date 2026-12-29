@@ -23,7 +23,7 @@ enum LocalValue {
     Factory(String),
     Endpoint(String, Vec<ExpressPath>),
     Required(String),
-    ImportedRouter(String),
+    AwaitedImport(String),
     Hono(usize),
     Function(Callable, Option<u32>),
     ReassignedBuilder,

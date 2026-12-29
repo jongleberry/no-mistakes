@@ -25,7 +25,14 @@ or export cannot silently disable the policy.
 
 ## Valid example
 
+These handlers import the configured barrier and effect from the application.
+The examples omit the implementations of both helpers.
+
 ```ts
+// src/handlers/cached.mts
+import { cached } from "@app/data/cache";
+import { readUser } from "@app/data/users";
+
 export async function userHandler(id: string) {
   return cached(`user:${id}`, () => readUser(id));
 }
@@ -37,6 +44,9 @@ of the cache implementation path rather than an unprotected request read.
 ## Counterexample
 
 ```ts
+// src/handlers/user.mts
+import { readUser } from "@app/data/users";
+
 export async function userHandler(id: string) {
   return readUser(id);
 }

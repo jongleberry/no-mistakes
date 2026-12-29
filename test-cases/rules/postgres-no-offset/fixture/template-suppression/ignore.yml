@@ -1,0 +1,9 @@
+reportUnusedDisableDirectives: ignore
+version: 2
+rules:
+  - rule: postgres-no-offset
+    scope: repository
+    options:
+      include: ["*.ts"]
+      importSpecifier: db
+      sqlInclude: ["*.sql"]

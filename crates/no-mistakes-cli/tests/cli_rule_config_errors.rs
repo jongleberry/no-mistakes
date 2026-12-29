@@ -33,28 +33,56 @@ fn assert_rejected(config: &str, extra: &[&str], line: usize, detail: &str) {
 }
 
 #[test]
-fn missing_kind_names_the_supplied_keys_at_the_failing_mapping() {
-    for (config, line, rule, path, sibling) in [
-        ("scope-kind.yml", 5, "crap", "scope", "paths"),
+fn nested_kind_typo_names_the_unknown_key() {
+    for (config, line, rule, path) in [
+        ("scope-kind.yml", 5, "crap", "scope"),
         (
             "select-kind.yml",
             7,
             "postgres-catalog-counts",
             "shapes[0].select",
-            "shape",
         ),
         (
             "proof-kind.yml",
             8,
             "postgres-bounded-statements",
             "columnBounds.tasks.owner_id.proof",
-            "name",
         ),
     ] {
         let detail = format!(
-            "invalid options for rule `{rule}` at options.{path}: missing field `kind`. Supplied keys: [\"knid\", \"{sibling}\"]"
+            "invalid options for rule `{rule}` at options.{path}.knid: unknown field `knid`, missing field `kind`"
         );
         assert_rejected(config, &[], line, &detail);
+    }
+}
+
+#[test]
+fn nested_kind_omission_keeps_the_original_message() {
+    assert_rejected(
+        "scope-base-kind.yml",
+        &[],
+        5,
+        r#"invalid options for rule `crap` at options.scope: missing field `kind`. Supplied keys: ["base"]"#,
+    );
+    assert_rejected(
+        "scope-missing-kind.yml",
+        &[],
+        5,
+        r#"invalid options for rule `crap` at options.scope: missing field `kind`. Supplied keys: ["paths"]"#,
+    );
+}
+
+#[test]
+fn nested_kind_valid_options_load() {
+    let root = rules_path("options-audit", "fixture", "issue-8750");
+    for file in [
+        "scope-valid-kind.yml",
+        "select-valid-kind.yml",
+        "proof-valid-kind.yml",
+    ] {
+        let config =
+            no_mistakes::config::v2::load_v2_config(&root, Some(&root.join(file))).unwrap();
+        assert_eq!(config.rules.len(), 1);
     }
 }
 

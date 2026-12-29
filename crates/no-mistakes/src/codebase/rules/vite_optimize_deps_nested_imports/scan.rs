@@ -5,9 +5,9 @@ use super::include_source;
 use super::manifest::{self, PackageFacts};
 use super::specifier::{is_node_builtin, package_name};
 use super::{IncludeSource, RULE_ID};
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use anyhow::Result;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -98,7 +98,7 @@ fn invalid_mappings(
             file: file.clone(),
             line: entry.line,
             message: format!(
-                "nested include \"{}\" is not a declared dependency of {}; declare {} under dependencies, optionalDependencies, peerDependencies, or bundledDependencies, or remove the include entry",
+                "nested include \"{}\" is not a declared dependency of {}; declare {} under dependencies, optionalDependencies, peerDependencies, or bundledDependencies, or remove the include entry if there is no runtime import",
                 entry.text, entry.parent, declared_name
             ),
             import: Some(entry.text.clone()),
@@ -130,6 +130,11 @@ fn uncovered(
             {
                 continue;
             }
+            let declaration = if package.declared.contains(&import.package) {
+                String::new()
+            } else {
+                format!("declare {} in its dependencies and ", import.package)
+            };
             findings.push(RuleFinding {
                 causes: Vec::new(),
                 uncovered_lines: Vec::new(),
@@ -137,7 +142,7 @@ fn uncovered(
                 file: import.file.clone(),
                 line: import.line,
                 message: format!(
-                    "runtime import \"{}\" from {} is not covered by optimizeDeps.include; add \"{} > {}\"",
+                    "runtime import \"{}\" from {} is not covered by optimizeDeps.include; {declaration}add \"{} > {}\"",
                     import.specifier, package.name, package.name, import.specifier
                 ),
                 import: Some(format!("{} > {}", package.name, import.specifier)),

@@ -21,7 +21,7 @@ fn report_for(fixture: &str, config: &str) -> serde_json::Value {
             "ci",
         ],
     );
-    let expected = if config == ".no-mistakes.yml" { 0 } else { 1 };
+    let expected = i32::from(config != ".no-mistakes.yml");
     assert_eq!(output.status.code(), Some(expected), "{output:?}");
     serde_json::from_slice(&output.stdout).unwrap()
 }

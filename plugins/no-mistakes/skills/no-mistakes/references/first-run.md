@@ -13,6 +13,13 @@ locally and in CI. If npm reports no matching version before a date, choose a
 release old enough for the project's minimum release age or wait for the
 pinned version to qualify.
 
+Before the first check or graph query, look for committed third-party assets
+such as Swagger UI and minified scripts. Check every directory with the same
+name before adding it to `filesystem.skipDirectories`. A name matches at any
+depth. If it also matches first-party code, narrow the exclusion with
+`filesystem.skipFiles`. See [Vendored files](docs/configuration/filesystem.md#vendored-files)
+for examples and signs that bundles are slowing analysis.
+
 If the repository has no [configuration](docs/configuration/README.md), create
 `.no-mistakes.yaml`. Otherwise add the rule to the existing configuration.
 For example, this

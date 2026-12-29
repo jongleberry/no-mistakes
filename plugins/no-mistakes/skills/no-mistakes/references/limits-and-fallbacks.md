@@ -2,6 +2,13 @@
 
 These patterns need extra care when using the module-graph tools. When you hit an unsupported shape, fall back to file-search.
 
+## Expensive callers
+
+Use `valueFlowExclude` for exact root-relative files whose imports you still
+need when caller analysis is too expensive. To omit a bundle entirely, see
+[Vendored files](docs/configuration/filesystem.md#vendored-files). Either
+choice can leave results incomplete. Review warnings before relying on them.
+
 ## Built-in skip directories
 
 Tracked TS/JS files in `fixtures` join a dependency query whenever an analyzed

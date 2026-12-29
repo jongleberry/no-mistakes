@@ -1482,7 +1482,7 @@ parsed references to types and calls to top-level functions in the same
 package through `kotlin-ref` edges. Those edges alone do not cancel the
 scoped fallback. Ordinary `dependencies` and `dependents` queries omit
 these unimported references. For example, in the
-[local Kotlin package](../fixtures/lang-frontends/kotlin-local/src/main/kotlin/demo/Account.kt),
+[local Kotlin package](../fixtures/feature-parity/kotlin-local/src/main/kotlin/demo/Account.kt),
 `Account.kt` uses both `User` and `label()` from `User.kt` without an import.
 The planner can select `AccountTest.kt` for a change to `User.kt` even though
 the ordinary graph shows no dependency from `Account.kt` to `User.kt`.

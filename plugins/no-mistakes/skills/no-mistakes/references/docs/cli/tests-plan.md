@@ -145,6 +145,10 @@ matcher validation covers projects added by this fallback.
 Detailed plans highlight high-impact unaccounted changes when fallback for
 unaccounted changes is disabled and `--direct-test-owner` is not set.
 
+- `unaccounted-change` in a Rails plan names a `Gemfile.lock` or `.gemspec`
+  that no selected test accounts for. A changed gem may expose a different
+  name to `require`. Run the affected suite or enable
+  `unaccountedChangedFilesFallback`.
 - `runner-environment-unaccounted` — Vitest and Bun plans warn when a root
   `.env`, `.env.local`, `.env.test`, or `.env.test.local` file is unaccounted.
   Run the affected suite or enable `unaccountedChangedFilesFallback`.

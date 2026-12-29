@@ -174,3 +174,30 @@ fn defaults_and_module_exception_cleanup_keep_readers() {
         &["tests/test_defaults.py", "tests/test_open.py"],
     );
 }
+
+#[test]
+fn rails_warns_when_no_test_accounts_for_bundler_inputs() {
+    let root = fixture("rails-dependency-inputs");
+    let output = run(&[
+        "impacted-checks",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+        "Gemfile.lock",
+        "parcel.gemspec",
+        "README.md",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let report: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let warnings: Vec<_> = report["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|warning| {
+            assert_eq!(warning["type"], "unaccounted-change");
+            warning["file"].as_str().unwrap()
+        })
+        .collect();
+    assert_eq!(warnings, ["Gemfile.lock", "parcel.gemspec"]);
+}

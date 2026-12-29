@@ -151,7 +151,9 @@ when code computes the file name. This selection is a precaution. Only
 literal reads add dependencies. A changed non-source file that no test accounts for
 in a detailed Go, Python, Java or PHP plan gets an `unaccounted-change` warning when
 fallback for unaccounted changes is off. Symfony treats YAML as a source input
-with its own service diagnostics. Compact plans omit this warning.
+with its own service diagnostics. Rails plans give the same warning for an
+unaccounted `Gemfile.lock` or `.gemspec` change because a gem can expose a
+different name to `require`. Compact plans omit this warning.
 
 A Go command names the folder of its module, or the package's path from the root
 when a `go.work` there lists the module. It then runs from the root as printed,

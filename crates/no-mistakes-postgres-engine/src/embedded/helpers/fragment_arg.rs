@@ -45,6 +45,7 @@ impl SiteArg {
             matches!(
                 arg,
                 Self::AfterRead(_)
+                    | Self::CallResults(_)
                     | Self::WrittenImports(_)
                     | Self::Imported(_)
                     | Self::ImportedCall(_)

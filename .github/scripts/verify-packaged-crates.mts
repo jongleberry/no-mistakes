@@ -1,6 +1,9 @@
 // Package publishable workspace crates via `cargo publish --dry-run --no-verify`
 // and verify all unpacked tarballs in one `cargo check` pass so shared crates
 // (especially `no-mistakes-core`) compile once instead of once per dependent crate.
+// Trade-off: workspace-wide `cargo check` unifies features across archives and skips
+// codegen/linking; isolated per-crate feature sets and full builds remain verified by
+// `validate-packages` in `release.yml` (plus `quality-rust` and `linux-runtime`).
 
 import { spawnSync } from "node:child_process";
 import {
@@ -14,7 +17,6 @@ import {
 } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
 
 type MetadataPackage = { id: string; name: string; version: string; publish: string[] | null };
 type CargoMetadata = { workspace_members: string[]; packages: MetadataPackage[] };
@@ -150,10 +152,12 @@ function verifyPackagedCrates(options?: {
   repoRoot?: string;
   env?: EnvMap;
   runner?: Runner;
+  stderr?: { write(chunk: string): unknown };
 }): number {
   const repoRoot = options?.repoRoot ?? process.cwd();
   const env = { ...process.env, ...options?.env };
   const runner: Runner = options?.runner ?? (spawnSync as unknown as Runner);
+  const stderr = options?.stderr ?? process.stderr;
   const cargoEnv = { ...env, CARGO_PROFILE_DEV_DEBUG: env.CARGO_PROFILE_DEV_DEBUG ?? "0" };
   const targetDir = cargoEnv.CARGO_TARGET_DIR
     ? path.resolve(repoRoot, cargoEnv.CARGO_TARGET_DIR)
@@ -168,7 +172,10 @@ function verifyPackagedCrates(options?: {
     cargoEnv,
     true,
   );
-  if (meta.status !== 0) return meta.status ?? 1;
+  if (meta.status !== 0) {
+    if (meta.stderr) stderr.write(meta.stderr);
+    return meta.status ?? 1;
+  }
   const packages = publishablePackages(JSON.parse(meta.stdout ?? "{}") as CargoMetadata);
   if (packages.length === 0) throw new Error("No publishable workspace crates found.");
 
@@ -205,7 +212,7 @@ function verifyPackagedCrates(options?: {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+if (import.meta.main) {
   process.exit(verifyPackagedCrates());
 }
 

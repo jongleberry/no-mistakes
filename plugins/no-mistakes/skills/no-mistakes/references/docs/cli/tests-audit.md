@@ -3,8 +3,8 @@
 # `no-mistakes tests audit`
 
 Compare a saved targeted plan with execution observations from a full-suite run.
-Generate the targeted plan with `--full-suite-threshold off`. Audit rejects a
-compact full-suite recommendation because it omits individual selections.
+Generate the targeted plan with `--full-suite-threshold off --report-size-limit off`.
+Audit rejects a compact full-suite recommendation because it omits individual selections.
 This stateless command reads two artifacts; it does not run tests, discover files,
 rebuild the graph, persist coverage, or verify the current checkout.
 
@@ -194,7 +194,7 @@ const sameProvenance = (left, right) => ['checkoutRevision', 'sourceDigest', 'sc
   .every(key => left?.[key] === right[key]);
 const provenance = capture();
 const plan = await testsPlan({
-  root, framework: 'vitest', changedFiles: ['src/api.mts'], fullSuiteThreshold: 'off',
+  root, framework: 'vitest', changedFiles: ['src/api.mts'], fullSuiteThreshold: 'off', reportSizeLimit: 'off',
 });
 const planJson = { schemaVersion: 1, provenance, plan,
   changedFiles: plan.changedFiles, changedSymbols: [] };

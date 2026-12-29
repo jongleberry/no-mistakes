@@ -171,6 +171,7 @@ impl TsConfigCatalog {
         let (config, mode, _) = self.resolver_scope_at(index);
         let mut resolver = ImportResolver::new_owned(std::sync::Arc::new(config.clone()));
         resolver.bundler = mode == Some("bundler");
+        resolver.set_module_resolution(mode);
         if let Some(index) = index {
             resolver = resolver.with_custom_conditions(&self.configs[index].custom_conditions);
         }

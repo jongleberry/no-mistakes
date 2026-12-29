@@ -1,0 +1,14 @@
+version: 2
+rules:
+  - rule: test-no-skips
+    scope: repository
+    include: ["tests/**/*.py"]
+    options: {pythonTestBases: [lab.support.Fixture]}
+  - rule: test-no-duplicate-bodies
+    scope: repository
+    include: ["tests/**/*.py"]
+    options: {pythonTestBases: [lab.support.Fixture]}
+  - rule: duplication
+    scope: repository
+    include: ["[ab].py"]
+    options: {minLines: 4, minTokens: 20, includeGenerated: true}

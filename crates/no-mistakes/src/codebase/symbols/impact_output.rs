@@ -120,7 +120,11 @@ fn export_location(
     Ok(symbols
         .exports
         .iter()
-        .find(|export| export_matches_symbol(&export.kind, &export.name, symbol, allow_star_reexport))
+        .filter(|export| {
+            export_matches_symbol(&export.kind, &export.name, symbol, allow_star_reexport)
+        })
+        // An explicit export takes precedence even when a wildcard appears first.
+        .min_by_key(|export| export.name == "*")
         .map(|export| SymbolLocation {
             file: relative_slash_path(root, file),
             symbol: symbol.to_string(),

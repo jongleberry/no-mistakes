@@ -351,3 +351,15 @@ fn conditional_execute_occurrences_use_the_same_literal_projection() {
     assert!(matches!(nested[0].statements[0].facts, Other));
     assert!(!block.complete);
 }
+
+#[test]
+fn single_quoted_language_preserves_do_body() {
+    let facts = facts("do-language.sql");
+    assert!(facts.diagnostics.is_empty(), "{:?}", facts.diagnostics);
+    let PostgresSqlStatementKind::DoBlock { block } = &facts.statements[0].facts else {
+        panic!("expected a DO block");
+    };
+    assert_eq!(block.language, "plpgsql");
+    assert!(block.complete);
+    assert_eq!(block.statements[0].sql, "CREATE TABLE inbox (id int);");
+}

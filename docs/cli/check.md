@@ -1,5 +1,9 @@
 # `no-mistakes check`
 
+With `lcovProviders`, [patch coverage](../rules/coverage-patch.md) and
+[CRAP](../rules/crap.md) can combine Bun and Vitest V8 reports without
+counting declaration-only misses against exercised functions.
+
 A named-file check gives quick local feedback on findings that can be decided
 from one file. Human, Markdown, GitHub, JSON and YAML reports identify partial
 coverage and list skipped rules even when clean. The paths format lists finding

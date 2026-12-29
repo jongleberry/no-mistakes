@@ -1,5 +1,6 @@
 pub(crate) mod actions;
 pub(crate) mod dynamodb;
+mod lcov;
 pub(crate) mod quality;
 pub(crate) mod queues;
 pub(crate) mod testing;
@@ -11,6 +12,7 @@ pub(crate) fn rules() -> &'static RuleSet {
     static RULES: RuleSet = RuleSet {
         actions: &actions::RULES,
         dynamodb: &dynamodb::RULES,
+        postgres: &no_mistakes_register_postgres::RULES,
         quality: &quality::RULES,
         testing: &testing::RULES,
         web: &no_mistakes_rules_web::RULES,

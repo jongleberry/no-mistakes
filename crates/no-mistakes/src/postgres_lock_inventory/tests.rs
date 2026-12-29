@@ -1,4 +1,5 @@
 use super::*;
+use crate::codebase::rules::postgres_lock_inventory as rule;
 use std::path::Path;
 
 fn fixture(name: &str) -> PathBuf {

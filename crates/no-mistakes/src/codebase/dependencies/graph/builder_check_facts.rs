@@ -86,11 +86,18 @@ impl DepGraph {
             playwright,
             prepared,
         } = request;
-        let graph_files = GraphFiles::from_files(files);
+        let owned;
+        let (graph_files, policy) = if let Some(projection) = &facts.export_projection {
+            projection.validate(prepared, plan, &files, tsconfig_catalog)?;
+            (&projection.files, SuppliedFactPolicy::ScopedExports)
+        } else {
+            owned = GraphFiles::from_files(files);
+            (&owned, SuppliedFactPolicy::RequireComplete)
+        };
         let workspace = prepared.workspace();
         let import_resolution_cache = playwright
             .and_then(|playwright| playwright.module_resolution())
-            .and_then(|resolver| resolver.graph_classifications(tsconfig_catalog, workspace, &graph_files));
+            .and_then(|resolver| resolver.graph_classifications(tsconfig_catalog, workspace, graph_files));
         Self::build_with_plan_files_options_and_facts(
             GraphEdgeBuildInputs {
                 route_projection: Default::default(),
@@ -98,7 +105,7 @@ impl DepGraph {
                 tsconfig,
                 tsconfig_catalog: Some(tsconfig_catalog),
                 plan: prepared.effective_plan(plan),
-                graph_files: &graph_files,
+                graph_files,
                 workspace: Some(workspace),
                 config_options: prepared.options.as_ref(),
                 playwright_settings: prepared.playwright_scope(),
@@ -112,7 +119,7 @@ impl DepGraph {
                 interner: session.interner_arc(),
             },
             Some(facts as &dyn TsFactLookup),
-            SuppliedFactPolicy::RequireComplete,
+            policy,
             session,
         )
     }

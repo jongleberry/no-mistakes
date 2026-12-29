@@ -1,0 +1,19 @@
+version: 2
+rules:
+  - rule: postgres-explain-write-rollback
+    scope: repository
+    options:
+      importSpecifier: "parcel-store"
+      executorNames: [inspectParcel, dispatch]
+      trustedSqlTags: [{ module: "parcel-store", name: sql }]
+      unanalyzable: report
+  - rule: postgres-json-relation-ids
+    scope: repository
+    options:
+      importSpecifier: "parcel-store"
+      executorNames: [inspectParcel, dispatch]
+      trustedSqlTags: [{ module: "parcel-store", name: sql }]
+      schemaCatalogPath: schema.json
+      idKeyPattern: '_id$'
+      keyColumnMap: {parcel_id: parcel_id}
+      unanalyzable: report

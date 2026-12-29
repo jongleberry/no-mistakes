@@ -39,10 +39,7 @@ pub(super) fn classify<'a>(
     visitor: &ScopeVisitor<'_>,
     call: &'a CallExpression<'a>,
 ) -> Option<(Vec<SiteArg>, Option<&'a Expression<'a>>)> {
-    // Arguments evaluate in order before the call reads any of them: a
-    // mutation one carries may rewrite what a sibling's snapshot already
-    // recorded, and nothing connects the write to the objects the sibling
-    // holds, so the call classifies only when no argument can mutate.
+    // Evaluating one argument can mutate a sibling before the call.
     if call.arguments.len() > 1
         && call.arguments.iter().any(|argument| {
             argument
@@ -76,6 +73,16 @@ pub(super) fn classify<'a>(
         let arg = match unwrap_ts_wrappers(expression) {
             Expression::Identifier(ident) if is_builder(visitor, ident.name.as_str()) => {
                 SiteArg::Builder
+            }
+            // A fresh global Date binds as data. A shadowing constructor
+            // can return a fragment instead.
+            Expression::NewExpression(new)
+                if new.arguments.is_empty()
+                    && matches!(unwrap_ts_wrappers(&new.callee), Expression::Identifier(id)
+                    if id.name == "Date" && !visitor.functions.imported_sql_tags().locally_bound(id.span.start)
+                        && visitor.binding("Date").is_none()) =>
+            {
+                SiteArg::ProvenScalar
             }
             Expression::TaggedTemplateExpression(_) => {
                 static_fragment(expression, visitor)?;

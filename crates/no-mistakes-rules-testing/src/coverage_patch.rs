@@ -47,7 +47,18 @@ impl PatchCoverage {
     }
 
     pub fn add_lcov(&mut self, source: &[u8]) -> Vec<ParseDiagnostic> {
-        let parsed = parse_lcov_bytes(source, &self.parse);
+        self.add_filtered(source, |_, _| {})
+    }
+
+    pub fn add_filtered(
+        &mut self,
+        source: &[u8],
+        filter: impl Fn(&str, &mut BTreeMap<u32, u64>),
+    ) -> Vec<ParseDiagnostic> {
+        let mut parsed = parse_lcov_bytes(source, &self.parse);
+        for (file, record) in &mut parsed.report.files {
+            filter(file, &mut record.lines);
+        }
         merge_into(&mut self.report, &parsed.report);
         if !parsed.report.files.is_empty() {
             let shard_lines = parsed

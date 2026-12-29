@@ -1,0 +1,10 @@
+import { sql } from "@example/db";
+const closed = sql`select * from ${config.table}`;
+closed.append(" where active");
+const qualified = sql`select * from ${config.schema}`;
+qualified.append(".events");
+const chain = sql`select * from `.append(config.items);
+chain.append(" where active");
+const prefix = sql`select * from `.append(config.prefix);
+prefix.append(".events");
+sql`select * from ${config.opaque}`.append(clause);

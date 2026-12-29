@@ -2,8 +2,9 @@
 
 ## Why
 
-Next.js reads `metadata` and `generateMetadata` from App Router `page` and
-`layout` files. Exporting them from ordinary components implies behavior
+Next.js reads `metadata` and `generateMetadata` from App Router `page`,
+`layout`, and `not-found` files. A missing page can set its own title.
+Exporting metadata from ordinary components implies behavior
 Next.js will not use.
 
 ## Disallowed
@@ -52,8 +53,8 @@ This rule has no options.
 
 ## Fix
 
-Move the export to an App Router `page` or `layout` file
-(`app/**/page.{js,jsx,ts,tsx}` or `app/**/layout.{js,jsx,ts,tsx}`), or use an
+Move the export to an App Router `page`, `layout`, or `not-found` file
+(`app/**/{page,layout,not-found}.{js,jsx,ts,tsx}`), or use an
 ordinary component constant instead. `app/template.tsx` and `pages/page.tsx`
 are still reported. Give a CommonJS property a static name so the rule can
 tell whether it is `metadata` or `generateMetadata`.

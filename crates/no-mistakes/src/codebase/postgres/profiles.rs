@@ -42,7 +42,14 @@ struct CatalogRuleOptions {
     sql_include_locked: bool,
 }
 
-pub(crate) fn validate_embedded_sql_rule_options(rule: &RuleDef) -> Result<()> {
+#[derive(Default, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+struct GeneratedColumnPredicateCatalogOptions {
+    schema_catalog_paths: Vec<String>,
+}
+
+#[doc(hidden)]
+pub fn validate_embedded_sql_rule_options(rule: &RuleDef) -> Result<()> {
     if PREPARED_EMBEDDED_SQL_RULE_IDS.contains(&rule.rule.as_str()) {
         rule.try_rule_options::<EmbeddedSqlRuleOptions>()?;
     }
@@ -85,8 +92,7 @@ pub fn configured_schema_catalog_paths(
         for rule in config.rule_applications(rule_id) {
             let options: CatalogRuleOptions = rule.try_rule_options()?;
             if *rule_id == "postgres-generated-column-predicates" {
-                let predicate: no_mistakes_postgres_rules::generated_column_predicates::Options =
-                    rule.try_rule_options()?;
+                let predicate: GeneratedColumnPredicateCatalogOptions = rule.try_rule_options()?;
                 for path in predicate.schema_catalog_paths {
                     paths.push(no_mistakes_invocation::RepoPath::slash_os_display(
                         &super::catalog::normalize_catalog_path(&path)?,
@@ -160,7 +166,8 @@ pub(crate) mod scans;
 #[doc(hidden)]
 pub use lock_inventory::configure_lock_inventory_helper_call_sites;
 pub(crate) use lock_inventory::helper_call_site_files;
-pub(crate) use prepare::prepare_rule_sql_facts;
+#[doc(hidden)]
+pub use prepare::prepare_rule_sql_facts;
 mod annotation_effort;
 mod collect;
 pub(crate) mod plan;

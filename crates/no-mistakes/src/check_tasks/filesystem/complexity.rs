@@ -52,6 +52,7 @@ pub(super) fn run(
                     root,
                     config,
                     files,
+                    facts,
                     &prepared.sources,
                     prepared.session,
                     defer_suppression,

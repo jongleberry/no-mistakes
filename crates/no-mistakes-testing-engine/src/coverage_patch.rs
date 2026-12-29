@@ -4,7 +4,10 @@ use no_mistakes_coverage::NormalizeOptions;
 use no_mistakes_rule_kernel::baseline::{
     relative_baseline_path, relative_glob_path, BaselineEntry, BaselineIndex,
 };
+use no_mistakes_rule_kernel::lcov_providers::has_glob_meta;
+use no_mistakes_rule_kernel::paths::is_portably_absolute_path;
 use serde::Deserialize;
+use std::path::Path;
 
 pub const TARGET: &str = "uncovered-lines";
 
@@ -25,6 +28,8 @@ pub struct CoveragePatchRuleOptions {
     #[serde(default)]
     pub ignore_whitespace_eol: bool,
     pub lcov_files: Vec<String>,
+    #[serde(default)]
+    pub lcov_providers: no_mistakes_rule_kernel::lcov_providers::LcovProviders,
     #[serde(default)]
     pub require_records: bool,
     pub min: u32,
@@ -56,6 +61,10 @@ impl CoveragePatchRuleOptions {
             "{RULE_ID}: lcovFiles must name at least one report"
         );
         for path in &mut self.lcov_files {
+            // Resolution checks that an absolute literal stays inside the repository.
+            if is_portably_absolute_path(Path::new(path)) && !has_glob_meta(path) {
+                continue;
+            }
             *path = relative_glob_path(RULE_ID, "options.lcovFiles", path)?;
         }
         self.lcov_files.sort();

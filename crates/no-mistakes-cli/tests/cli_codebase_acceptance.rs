@@ -22,6 +22,8 @@ mod resolve_check_alias;
 mod rsc_callers;
 #[path = "cli_codebase_acceptance/workspace.rs"]
 mod workspace;
+#[path = "cli_codebase_acceptance/workspace_main_field.rs"]
+mod workspace_main_field;
 #[path = "cli_codebase_acceptance/workspace_resolve.rs"]
 mod workspace_resolve;
 

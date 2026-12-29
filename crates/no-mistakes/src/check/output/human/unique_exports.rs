@@ -1,7 +1,7 @@
 use super::diagnostic_line;
 use no_mistakes::codebase::unique_exports::UniqueExportFinding;
 
-pub(super) fn print(findings: &[UniqueExportFinding]) {
+pub(super) fn print(findings: &[UniqueExportFinding]) -> std::io::Result<()> {
     const SUFFIX: &str = "; rename or consolidate this exported API";
     let shared = findings.len() > 1 && findings.iter().all(|f| f.message.ends_with(SUFFIX));
     if shared {
@@ -21,4 +21,5 @@ pub(super) fn print(findings: &[UniqueExportFinding]) {
             f.line
         );
     }
+    Ok(())
 }

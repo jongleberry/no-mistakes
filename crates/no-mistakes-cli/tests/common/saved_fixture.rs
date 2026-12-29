@@ -39,13 +39,16 @@ fn copy_tree(source: &Path, destination: &Path) {
         } else {
             std::fs::create_dir_all(target.parent().unwrap()).unwrap();
             let bytes = std::fs::read(entry.path()).unwrap();
-            let encoded = std::str::from_utf8(&bytes)
-                .ok()
-                .filter(|text| text.contains("{{FORM_FEED}}") || text.contains("{{VERTICAL_TAB}}"));
+            let encoded = std::str::from_utf8(&bytes).ok().filter(|text| {
+                text.contains("{{FIXTURE_ROOT}}")
+                    || text.contains("{{FORM_FEED}}")
+                    || text.contains("{{VERTICAL_TAB}}")
+            });
             if let Some(text) = encoded {
-                // Saved fixtures use explicit text tokens for control bytes that
-                // repository checks intentionally reject in committed files.
+                // The materialized root and control bytes cannot be stored in
+                // the committed fixture.
                 let materialized = text
+                    .replace("{{FIXTURE_ROOT}}", &destination.display().to_string())
                     .replace("{{FORM_FEED}}", "\u{000c}")
                     .replace("{{VERTICAL_TAB}}", "\u{000b}");
                 std::fs::write(target, materialized).unwrap();

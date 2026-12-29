@@ -10,7 +10,7 @@ is explained as if no project had failed.
 
 A saved full-suite recommendation omits the test details needed to explain
 individual selections. The command rejects it with the original reason and asks
-for a plan generated with `--full-suite-threshold off`.
+for a plan generated with `--full-suite-threshold off --report-size-limit off`.
 
 A source that a live Cargo analysis cannot read is treated the same way. It
 cannot disprove a path that was found, but it could hold the missing one.

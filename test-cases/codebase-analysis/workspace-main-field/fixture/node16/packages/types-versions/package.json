@@ -1,0 +1,13 @@
+{
+  "name": "types-versions",
+  "main": "index.js",
+  "module": "other.js",
+  "types": "types.d.ts",
+  "typesVersions": {
+    "*": {
+      "*": [
+        "selected.d.ts"
+      ]
+    }
+  }
+}

@@ -50,3 +50,33 @@ fn matches_macro_keeps_bare_constant_patterns_opaque() {
     collect_references(&file, None, &mut captures, &mut members, false);
     assert!(members.has_opaque_ref("STEP"), "{:?}", members.opaque_refs);
 }
+
+#[test]
+fn rust_imports_modules_and_qualified_calls_keep_their_names() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/lang-frontends/name-resolution/lib.rs"
+    ));
+    let file = syn::parse_file(source).unwrap();
+    let members = super::super::extract_rust_syn(&file, None, true).members;
+    let modules: Vec<_> = members
+        .items
+        .definitions
+        .iter()
+        .filter(|def| def.kind == "module")
+        .map(|def| &def.name)
+        .collect();
+    let conversion = members
+        .items
+        .uses
+        .iter()
+        .find(|usage| usage.name == "from")
+        .unwrap();
+    insta::assert_debug_snapshot!((
+        modules,
+        members.local_names,
+        members.renames,
+        conversion.written.segments.as_slice(),
+        members.exports_complete,
+    ));
+}

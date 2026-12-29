@@ -9,6 +9,7 @@ use writes::Scope;
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum Lookup {
     Options,
+    Export,
     Receiver,
     Registration,
 }
@@ -64,7 +65,7 @@ fn follow(
     let mut outward = Vec::new();
     let mut path = spec.to_path_buf();
     let mut name = local.to_owned();
-    let mut exported = false;
+    let mut exported = lookup == Lookup::Export;
     let mut called = false;
     let mut seen = std::collections::HashSet::new();
     while seen.insert((path.clone(), name.clone(), exported)) {
@@ -95,13 +96,26 @@ fn follow(
             };
             (module, &binding.local)
         } else if let Some(i) = import(&name) {
-            if let Some(Binding::Object(value)) = file
+            if let Some(local) = file
                 .visits
                 .as_ref()
                 .filter(|_| resolver.writes.is_some())
-                .and_then(|v| v.bindings.get(&name))
+                .and_then(|v| match v.bindings.get(&name)? {
+                    Binding::WrittenImport(entries) => entries.get(&None),
+                    _ => None,
+                })
             {
-                return (!called).then(|| Value::Object(value.clone()));
+                if called {
+                    return None;
+                }
+                // The declaration joins this writer with the initializer and
+                // sibling writers. Keep local evidence for unresolved imports.
+                let scope = Scope {
+                    modules: resolver.modules,
+                    writes: None,
+                };
+                let target = resolve_object(files, &scope, &path, &name, budget);
+                return Some(resolver.written_object(local, target));
             }
             (&i.specifier, &i.imported)
         } else {
@@ -110,6 +124,7 @@ fn follow(
                 Binding::Function(_) | Binding::Object(_) | Binding::Override if called => {
                     return None
                 }
+                Binding::WrittenImport(_) => return None,
                 Binding::Object(object) => return Some(resolver.object(object)),
                 Binding::Local(alias) => {
                     name.clone_from(alias);

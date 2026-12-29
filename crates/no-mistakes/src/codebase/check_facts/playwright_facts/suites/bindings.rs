@@ -18,6 +18,7 @@ pub(in super::super) enum Binding {
     Local(String),
     Override,
     Object(ObjectBinding),
+    WrittenImport(std::collections::HashMap<Option<String>, super::resolve::writes::Write>),
     Factory(String, Option<Vec<String>>),
     Extended(String, Vec<super::layers::LayerDefinition>),
     ExtendedMember(String, String, Vec<super::layers::LayerDefinition>),

@@ -7,8 +7,8 @@ use std::path::PathBuf;
 
 #[derive(Default)]
 pub(in super::super::super) struct Write {
-    bases: Vec<String>,
-    may_replace_page: bool,
+    pub(in super::super) bases: Vec<String>,
+    pub(in super::super) may_replace_page: bool,
 }
 
 pub(in super::super::super) type Writes = FxHashMap<LayerId, Write>;
@@ -20,6 +20,27 @@ pub(in super::super) struct Scope<'a> {
 }
 
 impl Scope<'_> {
+    pub(super) fn written_object(&self, local: &Write, target: Option<ObjectBinding>) -> Value {
+        let mut bases = local.bases.clone();
+        let mut may_replace_page = local.may_replace_page;
+        let id = target.and_then(|object| {
+            may_replace_page |= object.may_replace_page;
+            add_candidates(&mut bases, object.options);
+            object.id
+        });
+        if let Some(write) = id.as_ref().and_then(|id| self.writes?.get(id)) {
+            may_replace_page |= write.may_replace_page;
+            bases.extend_from_slice(&write.bases);
+        }
+        bases.sort_unstable();
+        bases.dedup();
+        Value::Object(ObjectBinding {
+            id,
+            may_replace_page,
+            options: SuiteOptions::Unreadable(bases),
+        })
+    }
+
     pub(super) fn object(&self, object: &ObjectBinding) -> Value {
         let mut object = object.clone();
         if let Some(write) = object.id.as_ref().and_then(|id| self.writes?.get(id)) {
@@ -27,6 +48,14 @@ impl Scope<'_> {
             object.options = SuiteOptions::Unreadable(write.bases.clone());
         }
         Value::Object(object)
+    }
+}
+
+fn add_candidates(bases: &mut Vec<String>, options: SuiteOptions) {
+    match options {
+        SuiteOptions::InitialBase(base) | SuiteOptions::Base(base) => bases.push(base),
+        SuiteOptions::Unreadable(other) => bases.extend(other),
+        _ => {}
     }
 }
 
@@ -45,29 +74,41 @@ pub(in super::super::super) fn imported_writes(
     for (path, file) in files {
         let Some(visits) = &file.visits else { continue };
         for (name, binding) in &visits.bindings {
-            let Binding::Object(ObjectBinding {
-                id: None,
-                may_replace_page,
-                options: SuiteOptions::Unreadable(bases),
-            }) = binding
-            else {
+            let Binding::WrittenImport(entries) = binding else {
                 continue;
             };
-            let Some(Value::Object(target)) =
-                follow(files, &scope, path, name, &mut 256, super::Lookup::Options)
-            else {
-                continue;
-            };
-            if let Some(id) = target.id {
-                let mut possible = bases.clone();
-                match target.options {
-                    SuiteOptions::InitialBase(base) | SuiteOptions::Base(base) => {
-                        possible.push(base);
-                    }
-                    SuiteOptions::Unreadable(other) => possible.extend(other),
-                    _ => {}
+            for (member, write) in entries {
+                let target = if let Some(member) = member {
+                    use crate::codebase::dependencies::extract::ImportedBindingKind;
+                    let Some(import) = file.ts.imported_bindings.iter().find(|i| {
+                        !i.is_type_only
+                            && i.local == *name
+                            && i.kind == ImportedBindingKind::Namespace
+                    }) else {
+                        continue;
+                    };
+                    let Some(source) = modules.support_path(&import.specifier, path) else {
+                        continue;
+                    };
+                    follow(
+                        files,
+                        &scope,
+                        &source,
+                        member,
+                        &mut 256,
+                        super::Lookup::Export,
+                    )
+                } else {
+                    follow(files, &scope, path, name, &mut 256, super::Lookup::Options)
+                };
+                let Some(Value::Object(target)) = target else {
+                    continue;
+                };
+                if let Some(id) = target.id {
+                    let mut possible = write.bases.clone();
+                    add_candidates(&mut possible, target.options);
+                    pending.push((path, id, possible, write.may_replace_page));
                 }
-                pending.push((path, id, possible, *may_replace_page));
             }
         }
     }

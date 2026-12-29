@@ -24,6 +24,7 @@ struct Visitor<'s> {
     aliases: HashMap<SymbolId, Vec<SymbolId>>,
     written: Writes,
     base_writes: Writes,
+    imports: collect::ImportWrites,
 }
 
 impl Visitor<'_> {
@@ -138,6 +139,7 @@ impl<'a> Visit<'a> for Visitor<'_> {
                 self.alias(alias, &node.right);
             }
         }
+        self.record_literal(node);
         walk::walk_assignment_expression(self, node);
     }
 

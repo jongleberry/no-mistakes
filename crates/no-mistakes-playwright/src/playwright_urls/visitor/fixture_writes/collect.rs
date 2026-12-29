@@ -6,21 +6,84 @@ pub(in super::super) fn collect(program: &Program<'_>, scope: &Scoping) -> Write
     collect_writes(program, scope, false, |_| false).0
 }
 
+#[derive(Default)]
+pub struct OptionWrite {
+    pub bases: Vec<String>,
+    pub may_replace_page: bool,
+}
+
+pub(super) type ImportWrites = HashMap<(SymbolId, Option<String>), OptionWrite>;
+
 pub fn option_writes<'a>(
     program: &'a Program<'a>,
     scope: &Scoping,
     skip: impl FnMut(&'a oxc_ast::ast::Statement<'a>) -> bool,
-) -> Vec<(SymbolId, bool)> {
-    let (page, bases) = collect_writes(program, scope, true, skip);
-    bases
-        .difference(&page)
-        .map(|&id| (id, false))
-        .chain(page.iter().map(|&id| (id, true)))
-        .collect()
+) -> ImportWrites {
+    let (page, bases, mut writes) = collect_writes(program, scope, true, skip);
+    for id in bases {
+        writes.entry((id, None)).or_default();
+    }
+    for id in page {
+        writes.entry((id, None)).or_default().may_replace_page = true;
+    }
+    writes
 }
 
 impl Visitor<'_> {
+    // Preserve the export name until module resolution can verify that the
+    // receiver really is a namespace import.
+    fn imported_target(
+        &self,
+        target: &super::Expression<'_>,
+    ) -> Option<(SymbolId, Option<String>)> {
+        if !self.options {
+            return None;
+        }
+        let target = target.get_inner_expression();
+        let (object, member) = if let Some(field) = target.as_member_expression() {
+            (
+                field.object().get_inner_expression(),
+                Some(field.static_property_name()?.as_str()?.to_owned()),
+            )
+        } else {
+            (target, None)
+        };
+        let super::Expression::Identifier(id) = object else {
+            return None;
+        };
+        let symbol = self.symbol(id)?;
+        self.scope
+            .symbol_flags(symbol)
+            .is_import()
+            .then_some((symbol, member))
+    }
+
+    pub(super) fn record_literal(&mut self, node: &super::AssignmentExpression<'_>) {
+        let Some(field) = node.left.as_member_expression() else {
+            return;
+        };
+        if !node.operator.is_assign()
+            || field.static_property_name().and_then(|k| k.as_str()) != Some("baseURL")
+        {
+            return;
+        }
+        if let super::Expression::StringLiteral(text) = node.right.get_inner_expression() {
+            if let (Some(key), Some(base)) =
+                (self.imported_target(field.object()), text.value.as_str())
+            {
+                self.imports
+                    .entry(key)
+                    .or_default()
+                    .bases
+                    .push(base.to_owned());
+            }
+        }
+    }
+
     pub(super) fn record_target(&mut self, target: &oxc_ast::ast::Expression<'_>, base_only: bool) {
+        if let Some(key @ (_, Some(_))) = self.imported_target(target) {
+            self.imports.entry(key).or_default().may_replace_page |= !base_only;
+        }
         self.record_member_path(target);
         let sources = self.sources(target);
         if base_only {
@@ -55,7 +118,7 @@ fn collect_writes<'a>(
     scope: &Scoping,
     options: bool,
     mut skip: impl FnMut(&'a oxc_ast::ast::Statement<'a>) -> bool,
-) -> (Writes, Writes) {
+) -> (Writes, Writes, ImportWrites) {
     let mut visitor = Visitor {
         scope,
         options,
@@ -65,6 +128,7 @@ fn collect_writes<'a>(
         aliases: HashMap::new(),
         written: Writes::new(),
         base_writes: Writes::new(),
+        imports: ImportWrites::default(),
     };
     visitor.declare_keys(&program.body);
     for statement in &program.body {
@@ -77,7 +141,7 @@ fn collect_writes<'a>(
         .connect(&mut visitor.aliases, &mut visitor.written, options);
     propagate(&visitor.aliases, &mut visitor.written);
     propagate(&visitor.aliases, &mut visitor.base_writes);
-    (visitor.written, visitor.base_writes)
+    (visitor.written, visitor.base_writes, visitor.imports)
 }
 
 fn propagate(aliases: &HashMap<SymbolId, Vec<SymbolId>>, writes: &mut Writes) {

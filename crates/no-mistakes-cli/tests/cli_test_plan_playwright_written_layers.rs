@@ -103,3 +103,63 @@ fn later_base_settles_the_url_but_cannot_restore_a_written_page() {
         ],
     );
 }
+
+#[test]
+fn imported_writes_combine_local_initializer_and_sibling_destinations() {
+    let case = "playwright-combined-writes";
+    let check = report_status(case, &["playwright", "check", "--json"], 1);
+    let uncertain = [
+        "extend-combined",
+        "extend-conditional",
+        "extend-namespace",
+        "extend-replaced",
+        "use-combined",
+        "use-conditional",
+        "use-namespace",
+        "use-replaced",
+    ];
+    assert_eq!(
+        check["warnings"].as_array().unwrap().len(),
+        uncertain.len(),
+        "{check}"
+    );
+    let stable = ["extend-stable", "use-stable"];
+    let photo = check_route_and_plan(case, &check, "photo", &stable, &uncertain);
+    assert_selection(
+        &photo,
+        &[
+            "extend-combined",
+            "extend-conditional",
+            "extend-namespace",
+            "extend-stable",
+            "use-combined",
+            "use-conditional",
+            "use-namespace",
+            "use-replaced",
+            "use-stable",
+        ],
+    );
+    let home = check_route_and_plan(case, &check, "home", &[], &uncertain);
+    assert_selection(
+        &home,
+        &[
+            "extend-combined",
+            "extend-conditional",
+            "use-combined",
+            "use-conditional",
+            "use-replaced",
+        ],
+    );
+    let cart = check_route_and_plan(case, &check, "cart", &[], &uncertain);
+    assert_selection(
+        &cart,
+        &[
+            "extend-combined",
+            "extend-namespace",
+            "use-combined",
+            "use-namespace",
+        ],
+    );
+    let checkout = check_route_and_plan(case, &check, "checkout", &[], &uncertain);
+    assert_selection(&checkout, &["extend-replaced", "use-replaced"]);
+}

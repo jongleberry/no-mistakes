@@ -1,4 +1,4 @@
-use super::super::layers::ObjectBinding;
+use super::super::resolve::writes::Write;
 use super::{Binding, Bindings, Expression, Program, Statement, SuiteOptions};
 use oxc_ast::ast::IdentifierReference;
 use oxc_semantic::Scoping;
@@ -6,43 +6,37 @@ use oxc_semantic::Scoping;
 // Skip only proven assignments to the original object. A write to an
 // alias or import must still reach the shared mutation analysis.
 pub(super) fn apply(program: &Program<'_>, bindings: &mut Bindings, scope: &Scoping) {
-    let mut candidates = crate::fx::fx_map::<_, Vec<String>>();
     let written =
         no_mistakes_playwright::playwright_urls::option_writes(program, scope, |statement| {
             let Some((id, base)) = direct(statement) else {
                 return false;
             };
-            if let Some(symbol) = scope
-                .get_root_binding(id.name)
-                .filter(|&s| scope.symbol_flags(s).is_import())
-            {
-                candidates.entry(symbol).or_default().push(base);
-                return false;
-            }
             let Some(Binding::Object(object)) = bindings.get_mut(id.name.as_str()) else {
                 return false;
             };
             object.options = SuiteOptions::Base(base);
             true
         });
-    for (symbol, may_replace_page) in written {
+    for ((symbol, member), write) in written {
         let ident = scope.symbol_ident(symbol);
         if scope.get_root_binding(ident) != Some(symbol) {
             continue;
         }
         if scope.symbol_flags(symbol).is_import() {
-            bindings.insert(
-                ident.to_string(),
-                Binding::Object(ObjectBinding {
-                    may_replace_page,
-                    options: SuiteOptions::Unreadable(
-                        candidates.remove(&symbol).unwrap_or_default(),
-                    ),
-                    id: None,
-                }),
-            );
+            let binding = bindings
+                .entry(ident.to_string())
+                .or_insert_with(|| Binding::WrittenImport(Default::default()));
+            if let Binding::WrittenImport(entries) = binding {
+                entries.insert(
+                    member,
+                    Write {
+                        may_replace_page: write.may_replace_page,
+                        bases: write.bases,
+                    },
+                );
+            }
         } else if let Some(Binding::Object(object)) = bindings.get_mut(ident.as_str()) {
-            object.may_replace_page = may_replace_page;
+            object.may_replace_page = write.may_replace_page;
             let possible = match &mut object.options {
                 SuiteOptions::Base(text) | SuiteOptions::InitialBase(text) => {
                     vec![std::mem::take(text)]

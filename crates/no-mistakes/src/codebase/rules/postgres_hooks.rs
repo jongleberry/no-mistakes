@@ -3,7 +3,7 @@
 
 use super::rule_set::{
     PostgresCatalogIncompleteWarnings, PostgresFilesystemRequest, PostgresGraphRequest,
-    PostgresLockInventoryHooks, PostgresRules,
+    PostgresLockInventoryHooks, PostgresPathMatcher, PostgresRules,
 };
 use super::validate_options::ValidationContext;
 use crate::codebase::check_facts::CheckFactMap;
@@ -23,17 +23,24 @@ const MOVED_SCHEMA_RULE_IDS: &[&str] = &[
     super::POSTGRES_COLUMN_CHECK_CONSTRAINTS,
     super::POSTGRES_COLUMN_NAMING,
     super::POSTGRES_COLUMN_REQUIRES_TRIGGER,
+    super::POSTGRES_CONFLICT_ORDERING,
     super::POSTGRES_CONSTRAINT_VALIDATE,
     super::POSTGRES_DUPLICATE_FUNCTION_BODY,
     super::POSTGRES_FINITE_TEXT_COLUMNS,
     super::POSTGRES_FK_INDEX,
+    super::POSTGRES_GROUPING_NOT_AGGREGATION,
     super::POSTGRES_IDENTIFIER_LENGTH,
+    super::POSTGRES_JSON_RELATION_IDS,
     super::POSTGRES_KEY_COLUMN_TYPES,
     super::POSTGRES_LOCK_INVENTORY,
+    super::POSTGRES_LOCK_ORDERING,
     super::POSTGRES_LOCK_REASON,
     super::POSTGRES_LOCK_WRITTEN_ROWS_ONLY,
     super::POSTGRES_MATERIALIZED_VIEW_SHAPE,
     super::POSTGRES_NO_ADD_COLUMN,
+    super::POSTGRES_NO_DUPLICATE_KEYED_LOOKUPS,
+    super::POSTGRES_NO_OFFSET,
+    super::POSTGRES_NO_TEST_STATE_MUTATION,
     super::POSTGRES_OBJECT_NAMING,
     super::POSTGRES_POLYMORPHIC_TARGET,
     super::POSTGRES_REDUNDANT_INDEX,
@@ -62,6 +69,7 @@ pub static CORE_RULES: PostgresRules = PostgresRules {
     },
     lock_written_rows_only_requires_catalog,
     lock_written_rows_only_uses_migration_evidence,
+    test_state_mutation_matcher,
 };
 
 pub(crate) fn registered_fallback(
@@ -173,4 +181,8 @@ fn lock_written_rows_only_uses_migration_evidence(
     files: &[PathBuf],
 ) -> Result<bool> {
     super::postgres_lock_written_rows_only::uses_migration_evidence(root, config, rule, files)
+}
+
+fn test_state_mutation_matcher(_rule: &RuleDef, _allow_rust: bool) -> Result<PostgresPathMatcher> {
+    Ok(Box::new(|_, _| false))
 }

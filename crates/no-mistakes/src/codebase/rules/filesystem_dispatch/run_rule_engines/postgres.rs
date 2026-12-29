@@ -5,14 +5,10 @@ use std::{
     path::{Path, PathBuf},
     sync::Arc,
 };
-mod duplicate_keyed_lookups;
 mod generated_predicates;
-mod grouping;
 mod indexed_predicates;
-mod no_offset;
 mod no_transformed_uuid_predicates;
 mod prepared_schema;
-mod schema;
 mod shapes;
 mod statement_policy;
 use prepared_schema::{bounded_statements, explicit_columns, required_predicates};
@@ -26,8 +22,7 @@ pub(super) fn run(
     facts: Option<&CheckFactMap>,
     scope: statement_policy::Scope<'_>,
 ) -> Option<Result<Vec<RuleFinding>>> {
-    let result = schema::run(rule_id, root, config, files, sources, facts)
-        .or_else(|| run_embedded_rules(rule_id, root, config, files, sources, facts, scope))
+    let result = run_embedded_rules(rule_id, root, config, files, sources, facts, scope)
         .or_else(|| run_query_rules(rule_id, root, config, files, sources, facts))?;
     Some(result.and_then(|mut findings| {
         // This advisory judges literal JSON writes only; opaque SQL is explicitly out of scope.
@@ -61,27 +56,6 @@ fn run_embedded_rules(
     scope: statement_policy::Scope<'_>,
 ) -> Option<Result<Vec<RuleFinding>>> {
     Some(match rule_id {
-        rules::POSTGRES_GROUPING_NOT_AGGREGATION => {
-            grouping::check(root, config, files, sources, facts)
-        }
-        rules::POSTGRES_JSON_RELATION_IDS => match facts {
-            Some(facts) => rules::postgres_json_relation_ids::check_with_files_sources_and_facts(
-                root, config, files, sources, facts,
-            ),
-            None => rules::postgres_json_relation_ids::check_with_files_and_sources(
-                root, config, files, sources,
-            ),
-        },
-        rules::POSTGRES_NO_TEST_STATE_MUTATION => match facts {
-            Some(facts) => {
-                rules::postgres_no_test_state_mutation::check_with_files_sources_and_facts(
-                    root, config, files, sources, facts,
-                )
-            }
-            None => rules::postgres_no_test_state_mutation::check_with_files_and_sources(
-                root, config, files, sources,
-            ),
-        },
         rules::POSTGRES_SQL_STATEMENT_POLICY => {
             statement_policy::run(root, config, files, sources, facts, scope)
         }
@@ -115,10 +89,6 @@ fn run_query_rules(
                 root, config, files, sources,
             ),
         },
-        rules::POSTGRES_NO_OFFSET => no_offset::run(root, config, files, sources, facts),
-        rules::POSTGRES_NO_DUPLICATE_KEYED_LOOKUPS => {
-            duplicate_keyed_lookups::run(root, config, files, sources, facts)
-        }
         rules::POSTGRES_INDEXED_PREDICATES => {
             indexed_predicates::run(root, config, files, sources, facts)
         }

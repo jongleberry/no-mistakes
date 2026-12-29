@@ -61,6 +61,12 @@ pub struct FileFacts {
     pub recovered_statements: std::sync::OnceLock<literal_projection::RecoveredStatements>,
 }
 impl FileFacts {
+    pub fn has_recovery_sink(&self, profile: &EmbeddedSqlOptions, span: Span) -> bool {
+        self.recovery
+            .sinks
+            .get(profile)
+            .is_some_and(|sinks| sinks.contains(&span))
+    }
     #[cfg(feature = "test-support")]
     pub fn has_recovery_calls(&self) -> bool {
         !self.recovery.calls.is_empty()

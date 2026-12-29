@@ -1717,6 +1717,7 @@ test("bare fixtures/test-cases root joins with relative literals still select th
     "no-mistakes-core",
     "no-mistakes-postgres-engine",
     "no-mistakes-postgres-sql",
+    "no-mistakes-register-postgres",
   ]);
   assert.equal(select([sqlLocationPath]).jobs["rust-postgres"], true);
 

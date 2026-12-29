@@ -5,7 +5,7 @@ impl CheckFactMap {
         &self,
         rule: &str,
         catalog: &crate::codebase::postgres::SchemaCatalog,
-        deferred: no_mistakes_postgres_rules::Deferred,
+        deferred: no_mistakes_postgres_engine::Deferred,
     ) {
         if let Some(origin) = deferred
             .0

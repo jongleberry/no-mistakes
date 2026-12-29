@@ -1,8 +1,7 @@
 //! PostgreSQL rule evaluation over borrowed, request-scoped SQL facts.
 
 pub mod array_columns;
-mod deferred;
-pub use deferred::Deferred;
+pub use no_mistakes_postgres_engine::Deferred;
 pub mod bounded_statements;
 pub mod catalog_counts;
 pub mod column_check_constraints;
@@ -28,8 +27,8 @@ pub mod lock_ordering;
 pub mod lock_reason;
 pub mod lock_written_rows_only;
 pub mod materialized_view_shape;
-mod migration_history;
-pub use migration_history::{HistoryCache, HistoryGap};
+pub use no_mistakes_postgres_engine::migration_history;
+pub use no_mistakes_postgres_engine::{HistoryCache, HistoryGap};
 pub mod native_sql_advice;
 pub mod no_add_column;
 pub mod no_duplicate_keyed_lookups;

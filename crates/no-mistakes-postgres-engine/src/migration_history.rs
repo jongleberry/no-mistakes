@@ -16,12 +16,12 @@ mod statements;
 mod steps;
 pub use cache::HistoryCache;
 use moved_indexes::{MovedIndexes, UnknownMoves};
-pub(crate) use recorded::{Fate, Recorded, Statement};
+pub use recorded::{Fate, Recorded, Statement};
 use rollbacks::Rollbacks;
 use statements::StatementNames;
-pub(crate) use steps::same_migration;
+pub use steps::same_migration;
 
-pub(crate) struct MigrationHistory {
+pub struct MigrationHistory {
     state: SchemaState,
     default_search_path: bool,
     statements: StatementNames,
@@ -85,7 +85,7 @@ impl MigrationHistory {
         }
     }
 
-    pub(crate) fn skipped_addition(
+    pub fn skipped_addition(
         &self,
         file: &str,
         key: &no_mistakes_postgres_sql::SqlForeignKeyMetadata,
@@ -98,18 +98,18 @@ impl MigrationHistory {
         })
     }
 
-    pub(crate) fn relations(&self) -> impl Iterator<Item = &SchemaRelation> {
+    pub fn relations(&self) -> impl Iterator<Item = &SchemaRelation> {
         self.state.relations.values()
     }
 
     /// Whether a statement only undoes its migration. The replay left it out.
-    pub(crate) fn only_undoes(&self, file: &str, line: usize) -> bool {
+    pub fn only_undoes(&self, file: &str, line: usize) -> bool {
         self.rollbacks.contains(file, line)
     }
 
     /// Whether a removal may be the rollback of the migration that made the object, or come
     /// from another database. Then it does not show that the object is gone.
-    pub(crate) fn is_rollback(
+    pub fn is_rollback(
         &self,
         declared: &SchemaProvenance,
         removed: &SchemaProvenance,
@@ -122,7 +122,7 @@ impl MigrationHistory {
     }
 
     /// Whether no uncertain statement can have validated or replaced the constraint `name`.
-    pub(crate) fn constraint_is_proven(&self, relation: &SchemaRelation, name: &str) -> bool {
+    pub fn constraint_is_proven(&self, relation: &SchemaRelation, name: &str) -> bool {
         relation.coverage.constraints.is_proven()
             || self
                 .doubts(relation, SchemaCoverageCategory::Constraints)
@@ -160,12 +160,12 @@ impl MigrationHistory {
     }
 
     /// The place of a file in the order of the replay.
-    pub(crate) fn place(&self, file: &str) -> Option<usize> {
+    pub fn place(&self, file: &str) -> Option<usize> {
         self.state.migration_order.iter().position(|it| it == file)
     }
 
     /// `public.items` and `items` are one table while no migration changes the search path.
-    pub(crate) fn table_key<'a>(&self, table: &'a str) -> &'a str {
+    pub fn table_key<'a>(&self, table: &'a str) -> &'a str {
         match table.strip_prefix("public.") {
             Some(name) if self.default_search_path => name,
             _ => table,
@@ -173,19 +173,19 @@ impl MigrationHistory {
     }
 }
 
-pub(crate) fn names_table(written: &str, schema: &str, name: &str) -> bool {
+pub fn names_table(written: &str, schema: &str, name: &str) -> bool {
     match written.rsplit_once('.') {
         Some((qualifier, last)) => same_name(qualifier, schema) && same_name(last, name),
         None => same_name(written, name),
     }
 }
 
-pub(crate) fn same_name(written: &str, name: &str) -> bool {
+pub fn same_name(written: &str, name: &str) -> bool {
     written.trim_matches('"').eq_ignore_ascii_case(name)
 }
 
 /// Statements that already have a parse diagnostic of their own.
-pub(crate) fn diagnosed(root: &Path, files: &[&SqlSchemaFileFacts]) -> BTreeSet<(String, usize)> {
+pub fn diagnosed(root: &Path, files: &[&SqlSchemaFileFacts]) -> BTreeSet<(String, usize)> {
     files
         .iter()
         .flat_map(|file| {

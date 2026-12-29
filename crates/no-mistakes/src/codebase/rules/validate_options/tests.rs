@@ -67,6 +67,7 @@ fn every_registered_configurable_rule_id_has_a_unique_option_validator() {
     .chain(
         VALIDATORS
             .iter()
+            .chain(POSTGRES_VALIDATORS.iter())
             .flat_map(|group| group.iter().map(|(id, _)| *id)),
     ) {
         assert!(

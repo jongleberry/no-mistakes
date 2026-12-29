@@ -307,44 +307,63 @@ fn cargo_targets_and_plan_warn_without_inventing_ambiguous_commands() {
         .all(|command| command.contains("-p renamed-package --lib")));
 }
 
-#[test]
-fn target_and_impact_discovery_read_automatic_config_in_their_session() {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/test-plan/shared-config-discovery")
+fn discovery_fixture(name: &str) -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan")
+        .join(name)
         .canonicalize()
-        .unwrap();
-    let test = "tests/test_total.py";
-    for targets in [true, false] {
-        let observer = crate::diagnostics::InvocationObserver::new(true);
-        let _guard = crate::diagnostics::InvocationGuard::install(observer.clone());
-        if targets {
-            let report = generate_targets(&TargetsArgs {
-                framework: TestFramework::Python,
-                files: vec![test.into()],
-                root: root.clone(),
-                config: None,
-                format: None,
-                json: true,
-            })
-            .unwrap();
-            assert_eq!(report.tests[0].test_file, test);
-        } else {
-            crate::tests::impact::generate_impact_plan(&crate::tests::ImpactArgs {
-                entrypoints: vec![test.into()],
-                entrypoint_symbols: Vec::new(),
-                include_symbols: false,
-                root: root.clone(),
-                config: None,
-                tsconfig: None,
-                format: None,
-                json: true,
-            })
-            .unwrap();
-        }
-        assert_eq!(observer.snapshot().work["discovery.roots"], 1);
-        assert_eq!(
-            observer.source_read_snapshot()[&root.join(".no-mistakes.yml")],
-            1
-        );
+        .unwrap()
+}
+
+#[test]
+fn targets_share_discovery_without_skipping_tsconfig_or_python_support() {
+    let root = discovery_fixture("shared-config-discovery");
+    let observer = crate::diagnostics::InvocationObserver::new(true);
+    let _guard = crate::diagnostics::InvocationGuard::install(observer.clone());
+    let report = generate_targets(&TargetsArgs {
+        framework: TestFramework::Python,
+        files: vec!["tests/helper.py".into(), "tests/test_total.py".into()],
+        root: root.clone(),
+        config: None,
+        format: None,
+        json: true,
+    })
+    .unwrap();
+    assert_eq!(report.tests.len(), 1);
+    assert_eq!(report.tests[0].test_file, "tests/test_total.py");
+    assert_eq!(report.warnings.len(), 1);
+    assert_eq!(report.warnings[0].r#type, "unmatched-test");
+    assert_eq!(report.warnings[0].file, "tests/helper.py");
+    assert!(report.warnings[0].message.contains("holds no tests"));
+    assert_eq!(observer.snapshot().work["discovery.roots"], 1);
+    let reads = observer.source_read_snapshot();
+    for file in [".no-mistakes.yml", "tsconfig.json", "tests/helper.py"] {
+        assert_eq!(reads[&root.join(file)], 1, "{file}");
+    }
+}
+
+#[test]
+fn impact_shares_discovery_without_skipping_intermediate_imports() {
+    let root = discovery_fixture("shared-impact-discovery");
+    let observer = crate::diagnostics::InvocationObserver::new(true);
+    let _guard = crate::diagnostics::InvocationGuard::install(observer.clone());
+    let plan = crate::tests::impact::generate_impact_plan(&crate::tests::ImpactArgs {
+        entrypoints: vec!["total.ts".into()],
+        entrypoint_symbols: Vec::new(),
+        include_symbols: false,
+        root: root.clone(),
+        config: None,
+        tsconfig: None,
+        format: None,
+        json: true,
+    })
+    .unwrap();
+    assert_eq!(plan.selected_tests.len(), 1);
+    assert_eq!(plan.selected_tests[0].test_file, "sum.test.ts");
+    assert!(plan.warnings.is_empty());
+    assert_eq!(observer.snapshot().work["discovery.roots"], 1);
+    let reads = observer.source_read_snapshot();
+    for file in [".no-mistakes.yml", "bridge.ts"] {
+        assert_eq!(reads[&root.join(file)], 1, "{file}");
     }
 }

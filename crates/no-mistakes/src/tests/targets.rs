@@ -76,7 +76,10 @@ pub fn generate_targets(args: &TargetsArgs) -> Result<TestsTargetsReport> {
     let root = no_mistakes::codebase::ts_resolver::normalize_path(&root);
     let root = root.canonicalize().unwrap_or(root);
     let session = AnalysisSession::new(crate::diagnostics::current());
-    let config = session.config(&root, args.config.as_deref())?;
+    // Keep runner metadata and support files readable regardless of filesystem limits.
+    let config = session
+        .dataset(&root)
+        .source_config(args.config.as_deref())?;
     let runner = runner_for(args.framework);
     let discovered =
         discover_tests_with_snapshot(&root, &config, runner, &session.visible_paths(&root))?;

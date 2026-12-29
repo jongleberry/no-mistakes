@@ -92,9 +92,11 @@ pub(crate) fn build_test_impact_graph(
     let session = no_mistakes::codebase::analysis_session::AnalysisSession::new(
         crate::diagnostics::current(),
     );
-    let config = session.config(root, config_path)?;
+    // Impact needs imports even through files excluded from ordinary source reads.
+    let dataset = session.dataset(root);
+    let config = dataset.source_config(config_path)?;
     let visible = session.visible_paths(root);
-    let sources = session.dataset(root).sources_for(root);
+    let sources = dataset.sources_for(root);
     let prepared = build_test_impact_graph_for_request(PreparedImpactGraphRequest {
         root,
         tsconfig_path,

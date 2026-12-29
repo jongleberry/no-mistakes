@@ -823,6 +823,9 @@ Python f-strings such as `requests.get(f"/users/{uid}")` also link when the
 client and local path are known. Calls using `.format()`, `%` or `+` retain possible local routes. URLs on external
 hosts produce no edge. Both entrypoints are the async functions the CLI JSON commands
 call.
+Read `DeadExportResult.reason` alongside `uncertain` for [implicit consumers](cli/dead-exports.md).
+Use `anyDead` for the gate in both direct and batched reports.
+
 `symbols`, `deadExports`, and `callSites` return the same JSON rows as the
 CLI for a configured Swift, .NET, Python, Go, Rust, Rails, PHP, Java, Kotlin,
 Elixir, or Dart file. Language symbols report the recorded declaration line.

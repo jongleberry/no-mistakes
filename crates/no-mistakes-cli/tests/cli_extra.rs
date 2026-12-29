@@ -470,3 +470,17 @@ fn check_unions_selected_vitest_executions_before_excluding_tests() {
 
 #[path = "cli_extra/dynamic_imports.rs"]
 mod dynamic_imports;
+
+#[test]
+fn duplicate_exports_share_advice_but_keep_both_locations() {
+    let root = fixture("codebase-analysis", "unique-exports-advice");
+    let output = run(&["check", "--root", root.to_str().unwrap()]);
+    assert_eq!(output.status.code(), Some(1));
+    insta::with_settings!({
+        snapshot_path => "common/snapshots",
+        prepend_module_to_snapshot => false,
+        omit_expression => true,
+    }, {
+        insta::assert_snapshot!("unique_exports_shared_advice", stdout(&output));
+    });
+}

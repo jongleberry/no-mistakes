@@ -14,11 +14,7 @@ fn configuration(rule: &str, options: &str) -> NoMistakesConfig {
         rules: vec![RuleDef {
             rule: rule.into(),
             scope: Some(RuleScope::Repository),
-            options: if rule == POSTGRES_KEY_COLUMN_TYPES {
-                serde_yaml::from_str(options).unwrap()
-            } else {
-                crate::codebase::postgres::tests::fixture_rule_options(options)
-            },
+            options: crate::codebase::postgres::tests::fixture_rule_options(options),
             ..Default::default()
         }],
         ..Default::default()
@@ -50,10 +46,6 @@ fn standalone_and_prepared_dispatch_preserve_real_postgres_findings() {
          "test-cases/rules/postgres-grouping-not-aggregation/fixture",
          "schemaCatalogPath: schema.json\nsqlInclude: ['review/raw/**/*.sql']",
          vec!["schema.json", "review/raw/review-controls.sql"], "review/raw/review-controls.sql"),
-        (POSTGRES_KEY_COLUMN_TYPES,
-         "test-cases/rules/postgres-key-column-types/fixture/fail",
-         "schemaCatalogPath: schema.json\nallowedTypes: [uuid]",
-         vec!["schema.json"], "schema.json"),
         (POSTGRES_LOCK_ORDERING,
          "test-cases/rules/postgres-lock-ordering/fixture/fail-multi-target",
          "{}", vec!["src/lock.ts"], "src/lock.ts"),
@@ -74,45 +66,4 @@ fn standalone_and_prepared_dispatch_preserve_real_postgres_findings() {
             .unwrap().unwrap();
         assert_eq!(prepared, standalone, "{rule}");
     }
-}
-
-#[test]
-fn standalone_catalog_count_dispatch_matches_prepared_facts() {
-    use crate::codebase::postgres::{catalog_checks, CatalogCheckInputs};
-    use crate::codebase::rules::filesystem_dispatch::call_site_facts::prepare_call_site_facts;
-
-    let root = fixture("test-cases/rules/postgres-catalog-counts/fixture");
-    let config = crate::config::v2::load_v2_config(&root, None).unwrap();
-    let files = [root.join("schema.sql"), root.join("baseline.json")];
-    let sources = crate::codebase::rules::source_store_for_files(&files);
-    let rule = POSTGRES_CATALOG_COUNTS;
-    let standalone = run(rule, &root, &config, &files, &sources, None, None)
-        .unwrap()
-        .unwrap();
-    assert_eq!(standalone.len(), 5);
-    let facts = prepare_call_site_facts(&root, &config, &files, &sources, None)
-        .unwrap()
-        .unwrap();
-    let projection = catalog_checks(CatalogCheckInputs {
-        root: &root,
-        config: &config,
-        facts: &facts,
-        files: &files,
-        sources: &sources,
-        request: Default::default(),
-    })
-    .unwrap()
-    .unwrap();
-    let prepared = run(
-        rule,
-        &root,
-        &projection.config,
-        &files,
-        &sources,
-        Some(&projection.facts),
-        None,
-    )
-    .unwrap()
-    .unwrap();
-    assert_eq!(standalone, prepared);
 }

@@ -80,18 +80,25 @@ pub use super::suppression::{suppress_rule_findings_for_path, suppress_rule_find
 pub use super::finding::rule_enabled;
 pub use no_mistakes_rule_kernel::finding::{FindingCause, RuleFinding};
 
+#[doc(hidden)]
+pub use super::catalog_rule::run_catalog_rule;
 pub(crate) use super::entrypoints::{
     borrowed_source_rule_entrypoints, diagnostic_source_rule_entrypoints,
     prepared_rule_entrypoints, prepared_source_rule_entrypoints,
     registered_borrowed_source_rule_entrypoints, registered_prepared_check_entrypoints,
-    schema_rule_with_config_entries, source_rule_entrypoints,
+    source_rule_entrypoints,
 };
 pub(crate) use super::masked_source::{scan_masked_file, scan_masked_files, MaskedFileContext};
 pub(crate) use super::postgres_findings::{LocatedRuleFinding, PostgresFindings};
 #[doc(hidden)]
-pub use super::prepared_facts::check_with_borrowed_source_store;
-pub(crate) use super::prepared_facts::*;
-pub(crate) use super::rule_context::PreparedRuleContext;
+pub use super::prepared_facts::{
+    check_prepared_schema_rule, check_prepared_sql_rule, check_with_borrowed_source_store,
+    check_with_source_store, prepare_sql_rule_facts, run_prepared_file_rule, run_rule_applications,
+    selected_schema_catalog,
+};
+pub(crate) use super::prepared_facts::{run_included_postgres_rule, schema_options};
+#[doc(hidden)]
+pub use super::rule_context::PreparedRuleContext;
 pub(crate) use super::selected_files::*;
 #[doc(hidden)]
 pub use super::sort_findings::{sort_by_file, sort_findings};
@@ -100,10 +107,8 @@ pub use super::target_roots::{file_allowed_by_roots_and_skip, skip_dir_set, targ
 pub(crate) use super::target_roots::{target_project_root, target_roots_with_inferred};
 pub(crate) use super::variant_findings::{index_sql_variants, VariantFindingDedup};
 pub(crate) use super::{
-    catalog_rule::run_catalog_rule,
     prepared_postgres_scan::{
         collect_prepared_sql_inputs, prepared_statements, ts_and_rust_sql_files,
     },
-    simple_schema_rule::{collect_schema_facts_with_stale_audit, run_simple_schema_rule},
     sql_glob_rules::run_sql_rule_with_glob_filters,
 };

@@ -1,21 +1,54 @@
 //! PostgreSQL rule registration above `no-mistakes-core`.
 
 use no_mistakes_core::codebase::rules::postgres_hooks;
-use no_mistakes_core::codebase::rules::rule_set::{
-    PostgresCatalogIncompleteWarnings, PostgresLockInventoryHooks, PostgresRules,
+use no_mistakes_core::codebase::rules::rule_set::{PostgresLockInventoryHooks, PostgresRules};
+
+mod catalog_incomplete;
+mod entrypoints;
+mod native_sql_advice;
+pub mod postgres_array_columns;
+pub mod postgres_catalog_counts;
+pub mod postgres_column_check_constraints;
+pub mod postgres_column_naming;
+pub mod postgres_column_requires_trigger;
+pub mod postgres_constraint_validate;
+pub mod postgres_duplicate_function_body;
+pub mod postgres_finite_text_columns;
+pub mod postgres_fk_index;
+pub mod postgres_identifier_length;
+pub mod postgres_key_column_types;
+pub mod postgres_materialized_view_shape;
+pub mod postgres_no_add_column;
+pub mod postgres_object_naming;
+pub mod postgres_polymorphic_target;
+pub mod postgres_redundant_index;
+pub mod postgres_relational_storage;
+pub mod postgres_require_fk_on_delete;
+pub mod postgres_require_named_constraints;
+pub mod postgres_required_comments;
+pub mod postgres_status_with_lifecycle_timestamps;
+pub mod postgres_table_shape;
+mod schema_rules;
+mod simple_schema_rule;
+mod validate;
+
+pub(crate) use entrypoints::{prepared_rule_entrypoints, schema_rule_with_config_entries};
+pub(crate) use no_mistakes_core::codebase::rules::{
+    allow_audit, catalog_rule, check_prepared_schema_rule, check_prepared_sql_rule,
+    check_with_source_store, config_diagnostic, file_allowed_by_roots_and_skip, path_filter,
+    run_catalog_rule, run_prepared_file_rule, run_rule_applications,
+    selected_rule_files_with_sources, selected_schema_catalog, skip_dir_set, sort_findings,
+    source_store_for_files, standalone_migration, target_roots, PreparedRuleContext, RuleFinding,
+};
+pub(crate) use simple_schema_rule::{
+    collect_schema_facts_with_stale_audit, run_simple_schema_rule,
 };
 
 pub static RULES: PostgresRules = PostgresRules {
-    validate: postgres_hooks::validate,
-    run_filesystem: postgres_hooks::run_filesystem,
+    validate: validate::validate,
+    run_filesystem: schema_rules::run_filesystem,
     run_graph: postgres_hooks::run_graph,
-    catalog_incomplete_warnings: PostgresCatalogIncompleteWarnings {
-        finite_text_first_unknown_type: postgres_hooks::finite_text_first_unknown_type,
-        table_shape_checks_column_types: postgres_hooks::table_shape_checks_column_types,
-        lifecycle_first_unknown_type: postgres_hooks::lifecycle_first_unknown_type,
-        catalog_counts_trigger_functions_unresolved:
-            postgres_hooks::catalog_counts_trigger_functions_unresolved,
-    },
+    catalog_incomplete_warnings: catalog_incomplete::HOOKS,
     lock_inventory: PostgresLockInventoryHooks {
         require_standalone_application: postgres_hooks::require_standalone_lock_inventory,
         collect_inventory: postgres_hooks::collect_lock_inventory,

@@ -15,7 +15,8 @@ pub(crate) use specs::{
 };
 
 /// Compile each application before path filtering, then read its prepared catalog.
-pub(crate) fn run_catalog_rule<C>(
+#[doc(hidden)]
+pub fn run_catalog_rule<C>(
     root: &Path,
     config: &NoMistakesConfig,
     facts: &CheckFactMap,
@@ -35,7 +36,8 @@ pub(crate) fn run_catalog_rule<C>(
     })
 }
 
-pub(super) fn locate_catalog_rule_findings(
+#[doc(hidden)]
+pub fn locate_catalog_rule_findings(
     root: &Path,
     config: &NoMistakesConfig,
     rule: &RuleDef,
@@ -55,7 +57,8 @@ pub(super) fn locate_catalog_rule_findings(
     locate_shape_findings(root, config, rule, catalog, path, findings)
 }
 
-pub(super) fn locate_shape_findings(
+#[doc(hidden)]
+pub fn locate_shape_findings(
     root: &Path,
     config: &NoMistakesConfig,
     rule: &RuleDef,
@@ -83,7 +86,8 @@ pub(super) fn locate_shape_findings(
     Ok(findings)
 }
 
-pub(crate) fn run_audited_catalog_rule<C>(
+#[doc(hidden)]
+pub fn run_audited_catalog_rule<C>(
     context: super::PreparedRuleContext<'_>,
     rule_id: &str,
     option: &str,

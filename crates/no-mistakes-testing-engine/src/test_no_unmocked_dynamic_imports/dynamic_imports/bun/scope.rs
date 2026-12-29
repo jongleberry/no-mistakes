@@ -8,6 +8,8 @@ use oxc_semantic::Semantic;
 use oxc_span::GetSpan;
 use std::collections::HashSet;
 
+type Active<'a> = (&'a super::Registration, &'a super::factory::Factory);
+
 impl Bun {
     pub(super) fn classify(&mut self, semantic: &Semantic<'_>) {
         self.classify_callbacks();
@@ -107,7 +109,7 @@ impl Bun {
             resolve(
                 &factories
                     .iter()
-                    .filter_map(|f| f.name.clone())
+                    .filter_map(|(_, f)| f.name.clone())
                     .collect::<Vec<_>>(),
             )
         })
@@ -117,7 +119,7 @@ impl Bun {
         &self,
         position: &[u32],
         possible: bool,
-        mut resolve: impl FnMut(&[&super::factory::Factory]) -> HashSet<T>,
+        mut resolve: impl FnMut(&[Active<'_>]) -> HashSet<T>,
     ) -> Option<HashSet<T>> {
         let placements = self.hooks.iter().filter(|h| h.body.contains(&position[0]));
         // Optional placements can be skipped on the optimistic path. If
@@ -129,7 +131,7 @@ impl Bun {
         let mut targets = |hook| {
             let mut at = |test| {
                 let factories = self.active(position, possible, hook, test);
-                if possible && factories.iter().any(|f| f.name.is_none()) {
+                if possible && factories.iter().any(|(_, f)| f.name.is_none()) {
                     None
                 } else {
                     Some(resolve(&factories))
@@ -169,7 +171,7 @@ impl Bun {
         possible: bool,
         hook: Option<&super::callbacks::Hook>,
         test: Option<u32>,
-    ) -> Vec<&super::factory::Factory> {
+    ) -> Vec<Active<'_>> {
         let offset = position[0];
         let collection = self.suites.iter().any(|range| range.contains(&offset));
         self.registrations
@@ -178,7 +180,7 @@ impl Bun {
                 (possible || !m.uncertain)
                     && m.active(position, test, hook, collection, &self.suites)
             })
-            .map(|m| &self.factories[m.factory])
+            .map(|m| (m, &self.factories[m.factory]))
             .collect()
     }
 
@@ -190,7 +192,7 @@ impl Bun {
     pub fn deferred_names(&self, possible: bool) -> Vec<String> {
         self.active(&[u32::MAX], possible, None, None)
             .into_iter()
-            .filter_map(|f| f.name.clone())
+            .filter_map(|(_, f)| f.name.clone())
             .collect()
     }
 }

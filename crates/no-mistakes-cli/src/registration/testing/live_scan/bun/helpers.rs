@@ -16,10 +16,14 @@ pub(super) struct Replacement {
     before: Vec<NodeId>,
     after: Vec<NodeId>,
     uncertain: Vec<NodeId>,
+    opaque: Vec<NodeId>,
 }
 
 impl Replacement {
-    pub(super) fn record(&mut self, node: &NodeId, order: Order) {
+    pub(super) fn record(&mut self, node: &NodeId, order: Order, opaque: bool) {
+        if opaque {
+            self.opaque.push(node.clone());
+        }
         let entries = match order {
             Order::Before => &mut self.before,
             Order::Unknown => &mut self.uncertain,
@@ -65,6 +69,7 @@ impl Cuts {
                 if !reached.contains(&caller) {
                     continue;
                 }
+                let local = key(&self.replacements, path, export_path);
                 let preload = key(&self.windows, path, export_path);
                 if let Some(window) = self.windows.get(&preload) {
                     let projection = windows
@@ -82,15 +87,12 @@ impl Cuts {
                         self.preload_call(path, export_path)
                     };
                     if replacement != PreloadCall::Original {
-                        let overridden =
-                            self.replacements
-                                .get(&(path.clone(), None))
-                                .is_some_and(|mock| {
-                                    overrides
-                                        .entry(path)
-                                        .or_insert_with(|| calls.sources(graph, &mock.uncertain))
-                                        .contains(&caller)
-                                });
+                        let overridden = self.replacements.get(&local).is_some_and(|mock| {
+                            overrides
+                                .entry(local.clone())
+                                .or_insert_with(|| calls.sources(graph, &mock.opaque))
+                                .contains(&caller)
+                        });
                         if order == Order::Unknown
                             || replacement == PreloadCall::Unknown
                             || overridden
@@ -104,7 +106,6 @@ impl Cuts {
                         continue;
                     }
                 }
-                let local = key(&self.replacements, path, export_path);
                 let Some(mock) = self.replacements.get(&local) else {
                     continue;
                 };

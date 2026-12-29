@@ -138,3 +138,34 @@ impl Bun {
         }
     }
 }
+
+#[derive(PartialEq, Eq, PartialOrd, Ord)]
+enum Phase {
+    Module,
+    Collection,
+    BeforeAll,
+    BeforeEach,
+    Test,
+}
+
+impl Registration {
+    fn phase(&self) -> Phase {
+        match &self.hook {
+            Some((_, true, _)) => Phase::BeforeEach,
+            Some(_) => Phase::BeforeAll,
+            None if self.collection => Phase::Collection,
+            None if self.scope.is_none() => Phase::Module,
+            None => Phase::Test,
+        }
+    }
+
+    /// Compare execution paths only within one callback placement. Source
+    /// offsets in distinct hooks or suites cannot establish execution order.
+    pub fn certainly_follows(&self, earlier: &Self) -> bool {
+        !self.uncertain
+            && (self.phase() > earlier.phase()
+                || (self.scope == earlier.scope
+                    && self.hook == earlier.hook
+                    && self.after > earlier.after))
+    }
+}

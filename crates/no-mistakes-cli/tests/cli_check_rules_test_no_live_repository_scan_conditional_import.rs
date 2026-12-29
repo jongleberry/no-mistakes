@@ -319,3 +319,38 @@ fn bun_opaque_registration() {
         assert!(rows.iter().all(|row| row["target"] == target), "{name}");
     }
 }
+
+#[test]
+fn bun_later_literal() {
+    let cases = ["bun-later-literal", "bun-later-literal-preload"].map(|name| {
+        let root = crate::check_json_snapshot::rules_path("test-no-live-repository-scan", name, "");
+        (name, root.clone(), root.join(".no-mistakes.yml"))
+    });
+    let report = crate::check_json_snapshot::assert_saved_fixture_report(
+        "bun_later_literal",
+        &cases,
+        &[],
+        &[],
+    );
+    let rows = report["bun-later-literal"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert!(rows.iter().all(|row| row["target"] == "unanalyzable"));
+    assert_eq!(
+        rows.iter()
+            .map(|row| row["file"].as_str().unwrap())
+            .collect::<Vec<_>>(),
+        [
+            "conditional.test.ts",
+            "hooks.test.ts",
+            "other.test.ts",
+            "repeated.test.ts",
+            "shared-hook.test.ts",
+            "suites.test.ts",
+        ]
+    );
+    assert!(report["bun-later-literal-preload"]["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .is_empty());
+}

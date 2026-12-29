@@ -1,10 +1,10 @@
 //! Shared call-time evidence for direct calls, helper entry points and preloads.
 use super::{mocks::Target, preload::Order, PathBuf};
 use no_mistakes_rules_testing::test_no_unmocked_dynamic_imports::TestFacts;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 pub(super) struct Coverage {
-    opaque: HashSet<PathBuf>,
+    restored: HashMap<PathBuf, HashSet<String>>,
     certain: HashSet<Target>,
     possible: Option<HashSet<Target>>,
 }
@@ -17,11 +17,13 @@ impl Coverage {
     ) -> Self {
         // Literal replacements must agree across callback placements. An opaque
         // factory in any possible placement can affect every export of its module.
-        let mut opaque = HashSet::new();
+        let mut restored = HashMap::<PathBuf, HashSet<String>>::new();
         let mut active = |possible| {
             test.bun.covered_factories(pos, possible, |factories| {
                 let mut targets = HashSet::new();
-                for factory in factories {
+                let mut literals = Vec::new();
+                let mut opaque = Vec::new();
+                for &(registration, factory) in factories {
                     let Some(name) = &factory.name else { continue };
                     for path in resolve(std::slice::from_ref(name)) {
                         if let Some(exports) = &factory.exports {
@@ -31,12 +33,28 @@ impl Coverage {
                                     .map(|export| (path.clone(), Some(export.clone()))),
                             );
                             if possible {
-                                targets.insert((path, None));
+                                targets.insert((path.clone(), None));
+                                literals.push((path, registration, exports));
                             }
                         } else if possible {
-                            opaque.insert(path);
+                            opaque.push((path, registration));
                         }
                     }
+                }
+                // A name must be replaced after every possible opaque write,
+                // including those in other placements of a shared callback.
+                for (path, earlier) in opaque {
+                    let names: HashSet<_> = literals
+                        .iter()
+                        .filter(|(module, later, _)| {
+                            module == &path && later.certainly_follows(earlier)
+                        })
+                        .flat_map(|(_, _, exports)| exports.iter().cloned())
+                        .collect();
+                    restored
+                        .entry(path)
+                        .and_modify(|prior| prior.retain(|name| names.contains(name)))
+                        .or_insert(names);
                 }
                 targets
             })
@@ -44,7 +62,7 @@ impl Coverage {
         Self {
             certain: active(false).unwrap_or_default(),
             possible: active(true),
-            opaque,
+            restored,
         }
     }
 
@@ -53,7 +71,11 @@ impl Coverage {
     }
 
     pub(super) fn opaque(&self, target: &Target) -> bool {
-        !self.resolved() || self.opaque.contains(&target.0)
+        !self.resolved()
+            || self
+                .restored
+                .get(&target.0)
+                .is_some_and(|names| target.1.as_ref().is_none_or(|name| !names.contains(name)))
     }
 
     // Without an initialized preload, an unnamed local export still needs

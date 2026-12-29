@@ -125,7 +125,11 @@ impl Cuts {
                 let active = Coverage::at(test, pos, targets);
                 if let Some(node) = &site.target_node {
                     for (target, replacement) in &mut self.replacements {
-                        replacement.record(node, active.local_order(target, &self.blocked));
+                        replacement.record(
+                            node,
+                            active.local_order(target, &self.blocked),
+                            active.opaque(target),
+                        );
                     }
                 }
                 // A local opaque mock can also change a preloaded replacement.

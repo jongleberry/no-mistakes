@@ -163,3 +163,23 @@ fn imported_writes_combine_local_initializer_and_sibling_destinations() {
     let checkout = check_route_and_plan(case, &check, "checkout", &[], &uncertain);
     assert_selection(&checkout, &["extend-replaced", "use-replaced"]);
 }
+
+#[test]
+fn fixture_writes_through_an_imported_helper_remove_original_route_credit() {
+    let case = "playwright-option-helper";
+    let edges = report_status(case, &["playwright", "edges", "--json"], 0);
+    assert_eq!(edges["edges"], serde_json::json!([]));
+    let check = report_status(case, &["playwright", "check", "--json"], 1);
+    let warnings = check["warnings"]
+        .as_array()
+        .expect("uncertain fixture chains");
+    for spec in ["first", "second"] {
+        assert!(
+            warnings.iter().any(|warning| warning
+                .as_str()
+                .is_some_and(|text| text.contains(&format!("specs/{spec}.spec.ts"))
+                    && text.contains("fixture chain"))),
+            "{check}"
+        );
+    }
+}

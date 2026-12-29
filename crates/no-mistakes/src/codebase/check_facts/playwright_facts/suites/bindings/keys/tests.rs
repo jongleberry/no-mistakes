@@ -21,3 +21,40 @@ fn imported_options_require_write_syntax_before_semantic_analysis() {
         assert_eq!(super::has_options(&parsed.program), expected, "{file}");
     }
 }
+
+#[test]
+fn fixture_writes_to_imports_always_pass_the_syntax_gate() {
+    use no_mistakes_playwright::playwright_urls::option_writes;
+    use oxc_semantic::SemanticBuilder;
+
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/codebase-analysis");
+    for (case, names) in [
+        (
+            "playwright-option-helper",
+            &["call.ts", "alias.ts", "spread.ts"][..],
+        ),
+        (
+            "playwright-option-read",
+            &["assign.ts", "delete.ts", "reflect.ts", "object.ts"][..],
+        ),
+    ] {
+        for name in names {
+            let file = root.join(case).join("fixture").join(name);
+            let source = std::fs::read_to_string(file).expect("saved writer");
+            let allocator = Allocator::default();
+            let parsed = Parser::new(&allocator, &source, SourceType::ts()).parse();
+            assert!(parsed.diagnostics.is_empty());
+            let program = &parsed.program;
+            let built = SemanticBuilder::new().build(program);
+            let scope = built.semantic.scoping();
+            let writes = option_writes(program, scope, |_| false);
+            assert!(
+                writes
+                    .keys()
+                    .any(|(id, _)| scope.symbol_flags(*id).is_import()),
+                "{name}"
+            );
+            assert!(super::has_options(program), "{name}");
+        }
+    }
+}

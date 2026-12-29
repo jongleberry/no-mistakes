@@ -104,11 +104,13 @@ impl<'a> Visit<'a> for PossibleWrite {
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-        if call
-            .callee
-            .get_inner_expression()
-            .as_member_expression()
-            .is_some_and(|member| {
+        // link_arguments treats arguments to an unknown helper as writes.
+        // Only semantic analysis can follow aliases and spread arguments.
+        let callee = call.callee.get_inner_expression();
+        let passes_arguments =
+            matches!(callee, Expression::Identifier(_)) && !call.arguments.is_empty();
+        if passes_arguments
+            || callee.as_member_expression().is_some_and(|member| {
                 matches!(member.object().get_inner_expression(),
                 Expression::Identifier(id) if matches!(id.name.as_str(), "Object" | "Reflect"))
             })

@@ -5,8 +5,6 @@ use super::super::words::{self, Command, Word};
 use super::{Hit, Scope, SkipAnnotationScope, Walk};
 use crate::shell_options::command_script;
 
-const MAX_NESTED_DEPTH: usize = 4;
-
 impl Walk<'_> {
     /// `$(...)`, backticks, `<(...)` or `>(...)`, starting on `line`. A subshell
     /// inherits the whole of the enclosing shell. The shell ignores the status
@@ -79,7 +77,7 @@ impl Walk<'_> {
     fn nest(&mut self, body: &str, scope: Scope<'_, '_>) {
         if self.skip_scope == Some(SkipAnnotationScope::Step) && url::has_skip(body) {
             self.step_skipped = true;
-        } else if scope.depth < MAX_NESTED_DEPTH {
+        } else if scope.depth < super::MAX_NESTED_DEPTH {
             self.script(
                 body,
                 Scope {

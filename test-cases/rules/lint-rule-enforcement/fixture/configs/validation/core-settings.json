@@ -1,0 +1,1 @@
+{"plugins":["typescript"],"globals":{"signal":"readonly"},"settings":{},"categories":{"restriction":"off"},"options":{"typeAware":false},"rules":{"no-eval":"error"}}

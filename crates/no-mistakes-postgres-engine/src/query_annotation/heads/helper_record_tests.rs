@@ -43,3 +43,21 @@ fn record_text_shapes_require_own_data_fields_and_paired_destructuring() {
     let (source, _, heads) = fixture("record-text-shapes.mts");
     assert_eq!(assert_markers(&source, &heads), 10);
 }
+
+#[test]
+fn destructured_builder_field_preserves_only_unambiguous_heads() {
+    use super::super::HeadProof::{Literal, Missing, Unproven};
+    let (source, _, heads) =
+        super::support::fixture_in("builder-result", "builder-result.mts", false, false);
+    let proofs = source
+        .match_indices("read(stmt)")
+        .map(|(start, _)| {
+            heads
+                .calls
+                .get(&(start as u32, (start + "read(stmt)".len()) as u32))
+                .copied()
+                .unwrap_or(Unproven)
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(proofs, [Literal, Missing, Unproven, Unproven]);
+}

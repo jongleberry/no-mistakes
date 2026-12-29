@@ -736,7 +736,9 @@ For Go, use literal `os.ReadFile`, `os.Open` or `os.ReadDir` paths in
 For Python, use a file-relative expression such as
 `(Path(__file__).parent / "data.json").read_bytes()` or
 `open(os.path.join(os.path.dirname(__file__), "data.json"))`.
-In detailed plans, check `unaccounted-change` warnings for inputs that may need a wider run.
+In detailed Go, Python, Java and PHP plans, check `unaccounted-change` warnings
+for inputs that may need a wider run. For example, run the suite if a JUnit
+classpath resource or a file read by PHPUnit appears in these warnings.
 
 In TypeScript and JavaScript, literal runtime filesystem resources (`fs` reads/directories and supported
 static glob calls) are part of ordinary test impact, also when the read is

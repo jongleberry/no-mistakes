@@ -62,7 +62,10 @@ pub(crate) fn check(
     };
     let config_file = super::configured_root::config_rel(root, all_files);
     let mut findings = Vec::new();
-    for rule in config.rule_applications(rule_id) {
+    // Partial dispatch omits skipped query sites. Restore them only for the
+    // absence check, with the same project and application filters as imports.
+    let skipped = sources.skipped_sources();
+    'applications: for rule in config.rule_applications(rule_id) {
         let mut opts: Options = rule.try_rule_options()?;
         if rule_id == "postgres-no-test-state-mutation" {
             opts.include = opts
@@ -79,8 +82,9 @@ pub(crate) fn check(
         let exclude = GlobMatcher::new(&opts.exclude, &format!("{rule_id} exclude"))?;
         let target_roots = super::target_roots(root, config, rule);
         let skip = super::skip_dir_set(config);
-        let files: Vec<PathBuf> = all_files
-            .iter()
+        let files: Vec<PathBuf> = skipped
+            .keys()
+            .chain(all_files)
             .filter(|path| super::file_allowed_by_roots_and_skip(root, &skip, path, &target_roots))
             .cloned()
             .collect();
@@ -90,11 +94,16 @@ pub(crate) fn check(
         for path in files.iter().filter(|path| {
             let rel = relative_slash_path(root, path);
             (crate::codebase::dependencies::extract::is_indexable(path)
-                || matches!(path.extension().and_then(|ext| ext.to_str()), Some("cs" | "swift")))
+                || matches!(
+                    path.extension().and_then(|ext| ext.to_str()),
+                    Some("cs" | "swift")
+                ))
                 && (include.is_empty() || include.is_match(&rel))
                 && (exclude.is_empty() || !exclude.is_match(&rel))
         }) {
-            // A file that failed to parse has no facts; it cannot prove a match.
+            if skipped.contains_key(path) {
+                continue 'applications;
+            }
             let Ok(file) = facts.embedded_sql(path, &profile) else {
                 continue;
             };

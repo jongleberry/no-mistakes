@@ -52,9 +52,7 @@ pub(super) fn project_packages(
             continue;
         };
         for (options, embedded) in &mut postgres.embedded_sql {
-            if embedded.pending_relative.candidates.is_empty()
-                && embedded.pending_relative.typed.requests.is_empty()
-            {
+            if !embedded.pending_relative.needs_projection() {
                 continue;
             }
             let package_root = cached_package_root(
@@ -170,4 +168,14 @@ pub(super) fn release_receiver_types(files: &mut FileIdMap<CheckFileFacts>) {
             }
         }
     }
+}
+
+pub(super) fn has_relative_candidates(files: &FileIdMap<CheckFileFacts>) -> bool {
+    files.into_iter().any(|(_, facts)| {
+        facts
+            .postgres()
+            .embedded_sql
+            .iter()
+            .any(|(_, embedded)| !embedded.pending_relative.candidates.is_empty())
+    })
 }

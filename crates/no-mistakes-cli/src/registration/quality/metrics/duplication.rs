@@ -140,6 +140,8 @@ pub(crate) fn evaluate_application(
             .suppressed
             .extend(suppression::collect(inputs, evaluated.before_suppression));
     }
+    // Clones are never looked for outside `include`, so a committed row is judged within it.
+    // Inline exceptions keep the wider scope of the other exception lists.
     for (audit, within_include) in [(&inline, false), (&committed, true)] {
         output.findings.extend(audit.finish_application(
             root,

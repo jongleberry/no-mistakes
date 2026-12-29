@@ -59,7 +59,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 4,
-          "message": "schema.sql: materialized-view:summary: cannot verify the required refresh and read indexes after migration replay; supply a complete schema catalog or a live database to verify which indexes remain",
+          "message": "schema.sql: materialized-view:summary: cannot verify the required refresh and read indexes after migration replay because schema.sql:7 may change the schema; supply a complete schema catalog or a live database to verify which indexes remain",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "CREATE MATERIALIZED VIEW public.summary AS SELECT 1 AS id;",
           "target": "materialized-view:summary"
@@ -129,7 +129,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 11,
-          "message": "schema.sql: materialized-view:ordinary: cannot verify the required refresh and read indexes after migration replay; supply a complete schema catalog or a live database to verify which indexes remain",
+          "message": "schema.sql: materialized-view:ordinary: cannot verify the required refresh and read indexes after migration replay because schema.sql:14 may change the schema; supply a complete schema catalog or a live database to verify which indexes remain",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "CREATE MATERIALIZED VIEW public.ordinary AS SELECT 'ok'::public.token AS code;",
           "target": "materialized-view:ordinary"
@@ -137,7 +137,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 6,
-          "message": "schema.sql: materialized-view:summary: cannot verify the required refresh and read indexes after migration replay; supply a complete schema catalog or a live database to verify which indexes remain",
+          "message": "schema.sql: materialized-view:summary: cannot verify the required refresh and read indexes after migration replay because schema.sql:9 may change the schema; supply a complete schema catalog or a live database to verify which indexes remain",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "CREATE MATERIALIZED VIEW public.summary AS SELECT 1 AS id;",
           "target": "materialized-view:summary"
@@ -169,7 +169,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 12,
-          "message": "schema.sql: materialized-view:range_test: cannot verify the required refresh and read indexes after migration replay; supply a complete schema catalog or a live database to verify which indexes remain",
+          "message": "schema.sql: materialized-view:range_test: cannot verify the required refresh and read indexes after migration replay because schema.sql:31 may change the schema; supply a complete schema catalog or a live database to verify which indexes remain",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "CREATE MATERIALIZED VIEW public.range_test AS SELECT 'a'::text AS id;",
           "target": "materialized-view:range_test"
@@ -177,7 +177,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 15,
-          "message": "schema.sql: materialized-view:listed: cannot verify the required refresh and read indexes after migration replay; supply a complete schema catalog or a live database to verify which indexes remain",
+          "message": "schema.sql: materialized-view:listed: cannot verify the required refresh and read indexes after migration replay because schema.sql:31 may change the schema; supply a complete schema catalog or a live database to verify which indexes remain",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "CREATE MATERIALIZED VIEW public.listed AS SELECT 'a'::text AS id;",
           "target": "materialized-view:listed"
@@ -185,7 +185,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 19,
-          "message": "schema.sql: materialized-view:subquery: cannot verify the required refresh and read indexes after migration replay; supply a complete schema catalog or a live database to verify which indexes remain",
+          "message": "schema.sql: materialized-view:subquery: cannot verify the required refresh and read indexes after migration replay because schema.sql:31 may change the schema; supply a complete schema catalog or a live database to verify which indexes remain",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "CREATE MATERIALIZED VIEW public.subquery AS SELECT 'a'::text AS id;",
           "target": "materialized-view:subquery"
@@ -193,7 +193,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 22,
-          "message": "schema.sql: materialized-view:any_test: cannot verify the required refresh and read indexes after migration replay; supply a complete schema catalog or a live database to verify which indexes remain",
+          "message": "schema.sql: materialized-view:any_test: cannot verify the required refresh and read indexes after migration replay because schema.sql:31 may change the schema; supply a complete schema catalog or a live database to verify which indexes remain",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "CREATE MATERIALIZED VIEW public.any_test AS SELECT 'a'::text AS id;",
           "target": "materialized-view:any_test"
@@ -201,7 +201,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 25,
-          "message": "schema.sql: materialized-view:all_test: cannot verify the required refresh and read indexes after migration replay; supply a complete schema catalog or a live database to verify which indexes remain",
+          "message": "schema.sql: materialized-view:all_test: cannot verify the required refresh and read indexes after migration replay because schema.sql:31 may change the schema; supply a complete schema catalog or a live database to verify which indexes remain",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "CREATE MATERIALIZED VIEW public.all_test AS SELECT 'a'::text AS id;",
           "target": "materialized-view:all_test"
@@ -209,7 +209,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 3,
-          "message": "schema.sql: materialized-view:pattern: cannot verify the required refresh and read indexes after migration replay; supply a complete schema catalog or a live database to verify which indexes remain",
+          "message": "schema.sql: materialized-view:pattern: cannot verify the required refresh and read indexes after migration replay because schema.sql:31 may change the schema; supply a complete schema catalog or a live database to verify which indexes remain",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "CREATE MATERIALIZED VIEW public.pattern AS SELECT 'a'::text AS id;",
           "target": "materialized-view:pattern"
@@ -217,7 +217,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 6,
-          "message": "schema.sql: materialized-view:folded: cannot verify the required refresh and read indexes after migration replay; supply a complete schema catalog or a live database to verify which indexes remain",
+          "message": "schema.sql: materialized-view:folded: cannot verify the required refresh and read indexes after migration replay because schema.sql:31 may change the schema; supply a complete schema catalog or a live database to verify which indexes remain",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "CREATE MATERIALIZED VIEW public.folded AS SELECT 'a'::text AS id;",
           "target": "materialized-view:folded"
@@ -225,7 +225,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 9,
-          "message": "schema.sql: materialized-view:\"similar\": cannot verify the required refresh and read indexes after migration replay; supply a complete schema catalog or a live database to verify which indexes remain",
+          "message": "schema.sql: materialized-view:\"similar\": cannot verify the required refresh and read indexes after migration replay because schema.sql:31 may change the schema; supply a complete schema catalog or a live database to verify which indexes remain",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "CREATE MATERIALIZED VIEW public.similar AS SELECT 'a'::text AS id;",
           "target": "materialized-view:\"similar\""

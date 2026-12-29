@@ -215,3 +215,142 @@ fn bun_live_scan_loads_and_factory_users() {
         assert_eq!(case["report"]["advisories"][0]["file"], "scanner.ts");
     }
 }
+
+#[test]
+fn bun_live_scan_export_identity() {
+    let name = "bun-export-identity";
+    let root = crate::check_json_snapshot::rules_path("test-no-live-repository-scan", name, "");
+    let report = crate::check_json_snapshot::assert_saved_fixture_report(
+        "bun_live_scan_export_identity",
+        &[(name, root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let rows = report[name]["report"]["rules"].as_array().unwrap();
+    let findings: Vec<_> = rows
+        .iter()
+        .map(|row| {
+            (
+                row["file"].as_str().unwrap(),
+                row["target"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        findings,
+        [
+            ("getter.test.ts", "unanalyzable"),
+            ("partial.ts", "live repository scan"),
+            ("partial.ts", "live repository scan"),
+        ]
+    );
+}
+
+#[test]
+fn bun_local_after_preload() {
+    let name = "bun-local-after-preload";
+    let root = crate::check_json_snapshot::rules_path("test-no-live-repository-scan", name, "");
+    let report = crate::check_json_snapshot::assert_saved_fixture_report(
+        "bun_local_after_preload",
+        &[(name, root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let rows = report[name]["report"]["rules"].as_array().unwrap();
+    let lines: Vec<_> = rows
+        .iter()
+        .map(|row| {
+            assert_eq!(row["target"], "live repository scan");
+            row["line"].as_u64().unwrap()
+        })
+        .collect();
+    // Only the two timely replacements (direct and through a helper) cut calls.
+    assert_eq!(lines, [5, 6, 7, 8, 9]);
+}
+
+#[test]
+fn bun_registration_order() {
+    let name = "bun-registration-order";
+    let root = crate::check_json_snapshot::rules_path("test-no-live-repository-scan", name, "");
+    let report = crate::check_json_snapshot::assert_saved_fixture_report(
+        "bun_registration_order",
+        &[(name, root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let rows = report[name]["report"]["rules"].as_array().unwrap();
+    assert_eq!(rows.len(), 3);
+    for (row, line) in rows.iter().zip(3..=5) {
+        assert_eq!(row["line"], line);
+        assert_eq!(row["target"], "live repository scan");
+    }
+}
+
+#[test]
+fn bun_opaque_registration() {
+    let cases = [
+        "bun-opaque-isolated",
+        "bun-opaque-override",
+        "bun-opaque-registration",
+        "bun-opaque-preload-first",
+        "bun-opaque-preload-last",
+        "bun-opaque-preload-scoped",
+    ]
+    .map(|name| {
+        let root = crate::check_json_snapshot::rules_path("test-no-live-repository-scan", name, "");
+        (name, root.clone(), root.join(".no-mistakes.yml"))
+    });
+    let report = crate::check_json_snapshot::assert_saved_fixture_report(
+        "bun_opaque_registration",
+        &cases,
+        &[],
+        &[],
+    );
+    for (name, _, _) in cases {
+        let rows = report[name]["report"]["rules"].as_array().unwrap();
+        let (count, target) = match name {
+            "bun-opaque-isolated" => (3, "live repository scan"),
+            "bun-opaque-preload-last" => (0, "unanalyzable"),
+            "bun-opaque-registration" => (6, "unanalyzable"),
+            "bun-opaque-override" => (2, "unanalyzable"),
+            _ => (1, "unanalyzable"),
+        };
+        assert_eq!(rows.len(), count, "{name}");
+        assert!(rows.iter().all(|row| row["target"] == target), "{name}");
+    }
+}
+
+#[test]
+fn bun_later_literal() {
+    let cases = ["bun-later-literal", "bun-later-literal-preload"].map(|name| {
+        let root = crate::check_json_snapshot::rules_path("test-no-live-repository-scan", name, "");
+        (name, root.clone(), root.join(".no-mistakes.yml"))
+    });
+    let report = crate::check_json_snapshot::assert_saved_fixture_report(
+        "bun_later_literal",
+        &cases,
+        &[],
+        &[],
+    );
+    let rows = report["bun-later-literal"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert!(rows.iter().all(|row| row["target"] == "unanalyzable"));
+    assert_eq!(
+        rows.iter()
+            .map(|row| row["file"].as_str().unwrap())
+            .collect::<Vec<_>>(),
+        [
+            "conditional.test.ts",
+            "hooks.test.ts",
+            "other.test.ts",
+            "repeated.test.ts",
+            "shared-hook.test.ts",
+            "suites.test.ts",
+        ]
+    );
+    assert!(report["bun-later-literal-preload"]["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .is_empty());
+}

@@ -6,6 +6,7 @@ use no_mistakes_postgres_engine::executor_warnings::{append_warnings, calls, omi
 use rayon::prelude::*;
 use serde::Deserialize;
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 pub use crate::codebase::postgres_analysis::executor_warning_scan::ExecutorWarningScan;
@@ -72,12 +73,18 @@ pub fn configure_executor_warnings(
 pub fn executor_config_warnings(root: &Path, facts: &CheckFactMap) -> Vec<String> {
     let mut warnings = Vec::new();
     for scan in facts.postgres_executor_warning_scans.iter() {
+        let complete = AtomicBool::new(true);
         let examples = facts
             .files()
             .par_iter()
             .filter(|path| scan.includes(root, path))
             .filter_map(|path| {
                 let file = facts.ts.get(path)?;
+                // Omitted calls are positive evidence. An unused exclusion
+                // needs every selected source to have been analyzed.
+                if file.parse_error.is_some() {
+                    complete.store(false, Ordering::Relaxed);
+                }
                 let module = file.ts.module_bindings.as_deref()?;
                 let calls = calls::omitted_calls(
                     module,
@@ -101,6 +108,7 @@ pub fn executor_config_warnings(root: &Path, facts: &CheckFactMap) -> Vec<String
             &scan.import_specifier,
             &scan.exclusions,
             examples,
+            complete.into_inner(),
         );
     }
     warnings.sort();

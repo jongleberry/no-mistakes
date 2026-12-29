@@ -4,6 +4,13 @@ use std::collections::HashMap;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Binding {
+    PathNamespace,
+    DirectoryPath,
+    Dirname,
+    ModuleDirectory,
+    ChildProcessNamespace,
+    SyncLaunch,
+    ScriptPath(usize),
     HtmlBundle,
     BunServe,
     BunFile,
@@ -20,6 +27,17 @@ pub(super) enum Binding {
 
 pub(super) fn import_binding(module: &str, imported: &str) -> Option<Binding> {
     match module {
+        "path" | "node:path" => match imported {
+            "*" | "default" => Some(Binding::PathNamespace),
+            "dirname" => Some(Binding::Dirname),
+            "join" | "resolve" => Some(Binding::DirectoryPath),
+            _ => None,
+        },
+        "child_process" | "node:child_process" => match imported {
+            "*" | "default" => Some(Binding::ChildProcessNamespace),
+            "execFileSync" | "spawnSync" => Some(Binding::SyncLaunch),
+            _ => None,
+        },
         "bun" if imported == "serve" => Some(Binding::BunServe),
         "bun" if imported == "file" => Some(Binding::BunFile),
         "fs" | "node:fs" => match imported {
@@ -97,10 +115,7 @@ pub(super) fn require_module<'a>(expr: &'a Expression<'a>) -> Option<std::borrow
     let Expression::CallExpression(call) = expr else {
         return None;
     };
-    let Expression::Identifier(callee) = &call.callee else {
-        return None;
-    };
-    if callee.name != "require" {
+    if !matches!(&call.callee, Expression::Identifier(id) if id.name == "require") {
         return None;
     }
     match call.arguments.first() {

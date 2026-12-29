@@ -11,10 +11,12 @@ pub(in crate::template_relations) fn read(
     facts: &mut TemplateRelationFacts,
 ) {
     let Units {
+        dynamic,
         texts: units,
         composed: parts,
         trusted_arg_calls: _,
     } = units;
+    dynamic.publish(facts);
     let inside = |line| {
         units
             .iter()
@@ -73,6 +75,17 @@ pub(in crate::template_relations) fn read(
             facts
                 .unresolved
                 .insert((unit.line, Unresolved::UnreadStatement));
+        }
+        if !parts.contains(&unit.start) && !unit.rendered.unread {
+            for (slot, access) in found.dynamic_slots {
+                if let Some((line, path)) = unit.members.get(&slot) {
+                    if access != no_mistakes_postgres_sql::SqlAccess::Unknown {
+                        facts
+                            .dynamic_relations
+                            .insert((*line, path.clone(), access));
+                    }
+                }
+            }
         }
         for (line, _) in found.dynamic_names {
             facts

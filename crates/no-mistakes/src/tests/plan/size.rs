@@ -35,7 +35,7 @@ impl std::str::FromStr for ReportSizeLimit {
 
 impl ReportSizeLimit {
     pub(in crate::tests) fn compact(self, plan: &mut TestPlan) {
-        let size = self.0.saturating_add(1);
+        let size = self.0 + 1;
         let reason = format!("Run the full suite. Selected test report needs at least {size} characters, exceeding the report size limit of {}.", self.0);
         plan.compact(reason);
         plan.execution_targets.clear();

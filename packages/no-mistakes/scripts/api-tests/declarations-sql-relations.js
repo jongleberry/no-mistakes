@@ -10,6 +10,11 @@ test("SQL relation declarations cover the call and the analyzeProject report", (
     /options: WithInvocationOptions<SqlRelationsOptions>,\n\): Promise<WithInvocationResult<SqlRelationsResult>>;/,
   );
   const sqlRelationsTypes = readFileSync(join(packageRoot, "sql-relation-types.d.ts"), "utf8");
+  assert.match(sqlRelationsTypes, /dynamicRelations\?: SqlDynamicRelation\[\];/);
+  assert.match(
+    sqlRelationsTypes,
+    /export interface SqlDynamicRelation \{[^}]*memberPath: string;\s+access: "read" \| "write";/,
+  );
   assert.match(
     sqlRelationsTypes,
     /reason: SqlRelationsUnresolvedReason;\s+[^}]*message\?: string;/,

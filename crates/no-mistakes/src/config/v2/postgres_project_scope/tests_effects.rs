@@ -44,7 +44,7 @@ rules:
     assert_eq!(config.effects["postgres"].returned_executors.len(), 1);
     assert_eq!(config.effects["postgres"].typed_executors.len(), 1);
     // `apply` itself is idempotent when the config-level flag is not what stops the call.
-    let expanded = super::effects::apply(&mut config).unwrap();
+    let expanded = super::apply_postgres_project_scope_effects(&mut config).unwrap();
     assert!(!expanded);
     assert_eq!(config.effects["postgres"].returned_executors.len(), 1);
     assert_eq!(config.effects["postgres"].typed_executors.len(), 1);

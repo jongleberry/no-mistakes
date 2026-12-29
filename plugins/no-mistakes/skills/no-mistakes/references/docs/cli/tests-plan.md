@@ -510,10 +510,9 @@ use `no-mistakes tests impact <FILE>` for explicit entrypoint
 traversal. Detailed results contain one `direct-test-owner` group. Above the
 output threshold, `fallback_triggered` is true and `fallback_reason` recommends
 the full suite. The compact result omits the group and targets and leaves
-`selected_tests` empty. Use `--full-suite-threshold off --report-size-limit off`
-to list individual owners. Both forms report canonical graph warnings for dynamic
-resource calls and globs that cannot be parsed in changed files, because they can
-make reverse owner selection incomplete.
+`selected_tests` empty. Use `--full-suite-threshold off --report-size-limit off` to list individual
+owners. Both forms report canonical graph warnings for dynamic resource calls
+and globs that cannot be parsed in changed files, because they can make reverse owner selection incomplete.
 
 Configured `fullSuiteTriggers.projects` entries may use `{ paths, targets }` to
 select only the named Vitest or Playwright runner projects. These selections

@@ -23,6 +23,12 @@ A clean `CheckReport` with `partial: true` covers only named files and eligible
 one-file rules. `skippedRules` explains omissions. Baseline writes require the
 full scope.
 
+Async `check()` and the check report in `analyzeProject()` enforce configured
+[`package-json-no-exact-versions`](rules/package-json-no-exact-versions.md)
+applications with the same manifest-local findings and `unanalyzable` policy as
+CLI `check`. Configuration authors can use `PackageJsonNoExactVersionsOptions`
+and `PackageJsonNoExactVersionsAllowedManifest` from the package.
+
 Async `check()` and the `check` report in `analyzeProject()` enforce
 `postgres-required-predicates` key matches on SQL files and recovered executor
 SQL. Configuration authors can use `PostgresRequiredPredicatesOptions` and
@@ -251,6 +257,11 @@ constants with `sqlConstants`. A missing export rejects the request with the
 file and name. Existing exports without a qualifying literal are ignored.
 Rows point to the source of the SQL even when
 another file executes it. A declaration alone gives no evidence of execution.
+
+Both `sqlRelations()` and the batched report expose `dynamicRelations` when
+a trusted append chain identifies a runtime relation position. Each
+`SqlDynamicRelation` gives the source file, line, member path and access.
+The table name remains unknown and the unresolved diagnostics stay in place.
 
 `sqlRelations()` keeps skipped files in `unresolved` with reason
 `unreadable-file` and a `message` naming the filesystem setting.

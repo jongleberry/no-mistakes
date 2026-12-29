@@ -6,7 +6,7 @@ use super::{
     docker, env, execution_scope, nested_step_definitely_runs, shell_env, step_success_correlated,
     ExportedEnv,
 };
-use crate::shell_commands::{parse_script, RunStep};
+use crate::shell_commands::{parse_script, MaskedGitHubExpressions, RunStep};
 use crate::yaml_document::Document;
 use no_mistakes_rule_kernel::allow_usage::AuditContext;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
@@ -87,6 +87,7 @@ pub(super) fn scan_step(
     let termination = TerminationStates::new(&script.commands, &script.functions);
     let shell_options = ShellOptionStates::new(&script.commands, &termination, &script.functions);
     let docker_shadowing = function_shadows::DockerShadowing::new(&script.functions);
+    let expressions = MaskedGitHubExpressions::new(&step.text);
     let mut context_use = context_use::ContextUse::default();
     let mut and_builds: FxHashMap<String, Vec<std::ops::Range<usize>>> = FxHashMap::default();
     let mut visit = |command_index: usize, effective: &FxHashMap<String, String>| {
@@ -97,7 +98,7 @@ pub(super) fn scan_step(
         let remote = execution_scope::remote(&script.commands, command);
         let mutates_context = context_use::mutation(
             command,
-            &step.text,
+            &expressions,
             effective,
             noexec != NoexecState::Noexec && !unreachable,
             remote,
@@ -139,7 +140,7 @@ pub(super) fn scan_step(
             BuildCertainty::SameStep(step.step_node)
         };
         let shadowed = docker_shadowing.shadows(command_start(command));
-        for fact in docker::facts(command, &step.text, effective, shadowed) {
+        for fact in docker::facts(command, &expressions, effective, shadowed) {
             let fact = if remote {
                 execution_scope::fact_with_unknown_target(fact)
             } else {

@@ -1662,6 +1662,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "no-mistakes-config"
+version = "0.119.1"
+dependencies = [
+ "anyhow",
+ "clap",
+ "globset",
+ "granit-parser",
+ "jsonc-parser",
+ "konomanoasa-tree-sitter-gowork",
+ "no-mistakes-invocation",
+ "no-mistakes-rule-kernel",
+ "regex",
+ "rustc-hash",
+ "serde",
+ "serde_json",
+ "serde_path_to_error",
+ "serde_yaml",
+ "tree-sitter",
+]
+
+[[package]]
 name = "no-mistakes-core"
 version = "0.119.1"
 dependencies = [
@@ -1682,11 +1703,11 @@ dependencies = [
  "insta",
  "is-terminal",
  "jsonc-parser",
- "konomanoasa-tree-sitter-gowork",
  "libc",
  "memchr",
  "nix 0.32.0",
  "no-mistakes-actions-engine",
+ "no-mistakes-config",
  "no-mistakes-impacted-checks",
  "no-mistakes-invocation",
  "no-mistakes-lockfile",
@@ -2100,6 +2121,7 @@ dependencies = [
  "no-mistakes-ts-analysis",
  "no-mistakes-ts-facts",
  "no-mistakes-workflow-topology",
+ "nodejs-semver",
  "oxc_allocator",
  "oxc_ast",
  "oxc_ast_visit",

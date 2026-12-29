@@ -1,7 +1,8 @@
 use super::status_visitor::StatusAwareVisitor;
 use super::text_locator_calls::extract_text_locator_call;
 use crate::facts::text::PlaywrightTextLocator;
-use crate::playwright_tests;
+use crate::playwright_tests::{self, registration::Registration};
+use crate::playwright_urls;
 use no_mistakes_ts_analysis::text::byte_offset_to_line;
 use oxc_ast::ast::CallExpression;
 use oxc_ast_visit::Visit;
@@ -25,10 +26,23 @@ mod tests;
 
 pub fn extract_playwright_text_locator_occurrences_from_program(
     program: &oxc_ast::ast::Program<'_>,
-    source: &str,
+    _source: &str,
 ) -> Vec<playwright_tests::TestOccurrence<PlaywrightTextLocator>> {
+    let built = oxc_semantic::SemanticBuilder::new()
+        .with_build_nodes(true)
+        .build(program);
+    text_locators_with_semantic(program, &built.semantic)
+}
+
+pub fn text_locators_with_semantic(
+    program: &oxc_ast::ast::Program<'_>,
+    semantic: &oxc_semantic::Semantic<'_>,
+) -> Vec<playwright_tests::TestOccurrence<PlaywrightTextLocator>> {
+    // Match the URL visitor’s suite receivers so fixture aliases share its test identity.
+    let (bindings, _) = playwright_urls::test_bindings(program);
     let mut visitor = PlaywrightTextLocatorVisitor {
-        source,
+        semantic,
+        bindings,
         status: playwright_tests::TestStatus::Active,
         annotation_status: playwright_tests::TestStatus::Active,
         locators: Vec::new(),
@@ -42,7 +56,8 @@ pub fn extract_playwright_text_locator_occurrences_from_program(
 }
 
 struct PlaywrightTextLocatorVisitor<'a> {
-    source: &'a str,
+    bindings: playwright_urls::Receivers,
+    semantic: &'a oxc_semantic::Semantic<'a>,
     status: playwright_tests::TestStatus,
     annotation_status: playwright_tests::TestStatus,
     locators: Vec<playwright_tests::TestOccurrence<PlaywrightTextLocator>>,
@@ -52,8 +67,14 @@ struct PlaywrightTextLocatorVisitor<'a> {
 }
 
 impl<'ast> Visit<'ast> for PlaywrightTextLocatorVisitor<'_> {
+    fn visit_variable_declarator(&mut self, declaration: &oxc_ast::ast::VariableDeclarator<'ast>) {
+        self.bindings
+            .remember_declaration(declaration, self.semantic.scoping(), None);
+        oxc_ast_visit::walk::walk_variable_declarator(self, declaration);
+    }
+
     fn visit_call_expression(&mut self, call: &CallExpression<'ast>) {
-        if let Some(locator) = extract_text_locator_call(call, self.source) {
+        if let Some(locator) = extract_text_locator_call(call, self.semantic) {
             self.locators.push(playwright_tests::TestOccurrence {
                 suite_path: Vec::new(),
                 value: locator,
@@ -61,19 +82,37 @@ impl<'ast> Visit<'ast> for PlaywrightTextLocatorVisitor<'_> {
                 scope: self.current_scope,
                 test_name: self.current_test_name.clone(),
                 describe_path: self.describe_stack.clone(),
-                line: byte_offset_to_line(self.source, call.span.start as usize),
+                line: byte_offset_to_line(self.semantic.source_text(), call.span.start as usize),
             });
         }
 
-        let traversal = playwright_tests::test_callback_traversal(call, self.annotation_status);
+        let registration =
+            playwright_urls::project_test(call, &self.bindings, self.semantic.scoping())
+                .then(|| Registration::bound(call))
+                .flatten();
+        let traversal = registration
+            .as_ref()
+            .and_then(|reg| reg.callback(call, self.annotation_status))
+            .or_else(|| playwright_tests::test_callback_traversal(call, self.annotation_status));
         if let Some((callback_index, callback_status)) = traversal {
-            self.visit_playwright_callback(call, callback_index, callback_status);
+            self.visit_playwright_callback(
+                call,
+                callback_index,
+                callback_status,
+                registration.as_ref(),
+            );
             return;
         }
 
         let callback_index = playwright_tests::callback_argument_index(call);
-        if playwright_tests::annotation_status_for_call(call).is_some() {
-            self.apply_annotation_call(call);
+        if let Some(status) = registration
+            .as_ref()
+            .and_then(|reg| reg.annotation(call))
+            .or_else(|| playwright_tests::annotation_status_for_call(call))
+        {
+            let status = playwright_tests::merge_annotation_status(self.status, status);
+            self.annotation_status =
+                playwright_tests::merge_annotation_status(self.annotation_status, status);
             for (index, argument) in call.arguments.iter().enumerate() {
                 if Some(index) != callback_index {
                     self.visit_argument(argument);
@@ -81,7 +120,11 @@ impl<'ast> Visit<'ast> for PlaywrightTextLocatorVisitor<'_> {
             }
             return;
         }
-        if let Some((callback_index, hook_kind)) = playwright_tests::hook_callback(call) {
+        if let Some((callback_index, hook_kind)) = registration
+            .as_ref()
+            .and_then(|reg| reg.hook(call))
+            .or_else(|| playwright_tests::hook_callback(call))
+        {
             self.visit_hook_callback(call, callback_index, hook_kind);
             return;
         }
@@ -104,82 +147,4 @@ impl<'ast> Visit<'ast> for PlaywrightTextLocatorVisitor<'_> {
     }
 }
 
-impl PlaywrightTextLocatorVisitor<'_> {
-    fn visit_playwright_callback(
-        &mut self,
-        call: &CallExpression<'_>,
-        callback_index: usize,
-        callback_status: playwright_tests::TestStatus,
-    ) {
-        if let Some(describe) = playwright_tests::describe_name(call) {
-            self.describe_stack.push(describe);
-            self.visit_callback_arguments(call, callback_index, callback_status);
-            self.describe_stack.pop();
-            return;
-        }
-        let test_name = playwright_tests::test_callback_identity(call);
-        let previous_test_name = self.current_test_name.clone();
-        let previous_scope = self.current_scope;
-        self.current_test_name = test_name;
-        self.current_scope = playwright_tests::TestOccurrenceScope::Test;
-        self.visit_callback_arguments(call, callback_index, callback_status);
-        self.current_test_name = previous_test_name;
-        self.current_scope = previous_scope;
-    }
-
-    fn visit_hook_callback(
-        &mut self,
-        call: &CallExpression<'_>,
-        callback_index: usize,
-        hook_kind: playwright_tests::HookKind,
-    ) {
-        let previous_scope = self.current_scope;
-        self.current_scope = match hook_kind {
-            playwright_tests::HookKind::Setup => playwright_tests::TestOccurrenceScope::Hook,
-            playwright_tests::HookKind::Teardown => {
-                playwright_tests::TestOccurrenceScope::TeardownHook
-            }
-        };
-        self.visit_argument(&call.arguments[callback_index]);
-        self.current_scope = previous_scope;
-    }
-
-    fn visit_callback_arguments(
-        &mut self,
-        call: &CallExpression<'_>,
-        callback_index: usize,
-        callback_status: playwright_tests::TestStatus,
-    ) {
-        for (index, argument) in call.arguments.iter().enumerate() {
-            if index == callback_index {
-                self.with_status(callback_status, |visitor| {
-                    visitor.with_annotation_scope(|visitor| visitor.visit_argument(argument));
-                });
-            } else {
-                self.visit_argument(argument);
-            }
-        }
-    }
-
-    fn with_status(&mut self, status: playwright_tests::TestStatus, visit: impl FnOnce(&mut Self)) {
-        let previous = self.status;
-        self.status = previous.merge(status);
-        visit(self);
-        self.status = previous;
-    }
-
-    fn with_annotation_scope(&mut self, visit: impl FnOnce(&mut Self)) {
-        let previous = self.annotation_status;
-        self.annotation_status = playwright_tests::TestStatus::Active;
-        visit(self);
-        self.annotation_status = previous;
-    }
-
-    fn apply_annotation_call(&mut self, call: &CallExpression<'_>) {
-        if let Some(status) = playwright_tests::annotation_status_for_call(call) {
-            let status = playwright_tests::merge_annotation_status(self.status, status);
-            self.annotation_status =
-                playwright_tests::merge_annotation_status(self.annotation_status, status);
-        }
-    }
-}
+mod callbacks;

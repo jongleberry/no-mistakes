@@ -2,6 +2,17 @@
 
 ## Options and defaults
 
+To keep the default executors (`query`, `read`, `write`) and add a pool,
+use `extraExecutorNames: [readPool]`. To replace the defaults, use
+`executorNames` instead. Choose only one. `excludeExecutorNames: [query]`
+removes a name from the resulting selection. By default there are no
+additions or exclusions.
+
+For clients created by an imported factory, set `executorFactoryNames: [connect]`
+to check calls such as `const client = connect()` followed by `client.query(...)`.
+Set `executorTypeNames: [Client]` to check `tx.query(...)` on a parameter
+declared as `tx: Client` with an imported type. Both lists default to empty.
+
 Enable this rule for large tables where a full scan is a problem.
 
 ```yaml
@@ -94,6 +105,8 @@ against the query. Keep the column collation and index key metadata in
 the catalog so the check can distinguish an incompatible index from an
 unknown one. A local indexed lookup also counts inside a derived table
 or CTE. An outer filter alone cannot prove coverage of the base table.
+For a grouping key filtered in `HAVING`, check the scan condition with
+`EXPLAIN`. An indexed `WHERE` condition can already cover the same lookup.
 For an unanalyzable result, make the predicate static, separate a joined
 lookup or supply complete schema evidence.
 

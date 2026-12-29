@@ -814,6 +814,8 @@ exceptions. `options.allowDeprecatedLicenseIds` accepts deprecated SPDX IDs
 and legacy GNU `+` syntax. Both default to `false`. Missing, unreadable, or
 malformed JSON input follows `options.unanalyzable`.
 
+Use [`package-json-no-exact-versions`](../../rules/package-json-no-exact-versions.md) to report exact npm semver versions in `dependencies`, `devDependencies`, `optionalDependencies`, and `peerDependencies`. `options.allowedPackages` exempts exact package names in one repository-relative manifest, and `options.excludePaths` excludes fixture or eval trees. Ranges, ranged npm aliases, `workspace:`, `catalog:`, `file:`, and `link:` specifiers pass; malformed manifests follow `options.unanalyzable`.
+
 Use [`docker-build-secrets`](../../rules/docker-build-secrets.md) to report secrets
 matching `options.secretNames` or `${{ secrets.* }}` expressions (controlled by
 `options.reportSecretExpressions`) reaching Docker image layers via

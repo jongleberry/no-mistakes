@@ -36,7 +36,8 @@ They omit `unaccounted_changed_files` and the
 `unaccounted-change` warnings. Determining which changes lack a matching
 test requires the reasons the planner stopped collecting. A missing list
 on a compact plan leaves that question open. Use both
-`--full-suite-threshold off` and `--report-size-limit off` when checking unaccounted changes.
+`--full-suite-threshold off` and `--report-size-limit off` when checking
+unaccounted changes.
 
 In a Python plan, assigning a request URL to a variable preserves the
 HTTP reason for selecting a test. For example, `url = "/health"` followed
@@ -141,8 +142,9 @@ a Bun test imports Vitest.
 A change in a Go package's `testdata/` directory selects its tests even
 when code computes the file name. This selection is a precaution. Only
 literal reads add dependencies. A changed non-source file that no test accounts for
-in a detailed Go or Python plan gets an `unaccounted-change` warning when
-fallback for unaccounted changes is off. Compact plans omit this warning.
+in a detailed Go, Python, Java or PHP plan gets an `unaccounted-change` warning when
+fallback for unaccounted changes is off. Symfony treats YAML as a source input
+with its own service diagnostics. Compact plans omit this warning.
 
 A Go command names the folder of its module, or the package's path from the root
 when a `go.work` there lists the module. It then runs from the root as printed,

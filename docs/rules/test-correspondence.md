@@ -20,6 +20,10 @@ span multiple files. Using only a sibling export or leaving `draw` unused
 doesn't count. A read of a re-exported mutable binding counts for the file
 that declares it, even when its value can change.
 
+A module that re-exports a TypeScript `import X = …` alias does not declare
+the underlying value. If the graph cannot trace that alias to its source,
+the read stays unresolved, even when the module exports it under a new name.
+
 If two star exports supply the same name and neither comes from the expected
 source, the subject check still reports the mismatch. Even a conflict between
 two external packages matters when a parent index also exports the expected

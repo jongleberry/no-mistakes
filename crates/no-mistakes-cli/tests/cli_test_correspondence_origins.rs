@@ -60,3 +60,23 @@ fn correspondence_conflict_namespace_member() {
     assert_eq!(namespace["rules"], serde_json::json!([]), "{namespace}");
     assert_eq!(namespace["advisories"][0]["target"], "unanalyzable");
 }
+
+#[test]
+fn correspondence_import_equals_exports_are_not_local_declarations() {
+    let cases = [
+        ("require", "equals-require", "caldra.test.mts"),
+        ("member", "equals-member", "orlin.test.mts"),
+        ("alias", "equals-alias", "sarvo.test.mts"),
+    ];
+    let inputs = cases.map(|(label, folder, _)| {
+        let root = format!("test-cases/rules/test-correspondence/{folder}");
+        case(label, &root, ".no-mistakes.yml")
+    });
+    let report = assert_saved_fixture_report("correspondence_import_equals", &inputs, &[], &[]);
+    for (label, _, test) in cases {
+        let result = &report[label]["report"];
+        assert_eq!(result["rules"], serde_json::json!([]), "{result}");
+        assert_eq!(result["advisories"][0]["file"], test);
+        assert_eq!(result["advisories"][0]["target"], "unanalyzable");
+    }
+}

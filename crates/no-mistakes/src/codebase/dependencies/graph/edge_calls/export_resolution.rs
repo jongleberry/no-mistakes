@@ -150,6 +150,9 @@ fn resolve_exported_callable(
                         || indexes.value_imports
                             && !file.imported.contains_key(&binding.local)
                             && !file.type_imported.contains_key(&binding.local)
+                            && facts.get_ts_facts(path).is_some_and(|source| {
+                                !is_import_equals_alias(source, &binding.local)
+                            })
                     {
                         ExportedCallableResolution::Value(path.to_path_buf(), binding.local.clone())
                     } else {
@@ -172,6 +175,15 @@ fn resolve_exported_callable(
         indexes.exports.insert(key, result.clone());
     }
     result
+}
+
+// Import-equals bindings live outside the ES import maps. The namespace
+// collector sorts each list by local name, including renamed exports' locals.
+fn is_import_equals_alias(source: &TsFileFacts, local: &str) -> bool {
+    let ns = &source.namespaces;
+    ns.import_equals_requires.binary_search_by_key(&local, |(name, _)| name.as_str()).is_ok()
+        || ns.import_equals_members.binary_search_by_key(&local, |(name, ..)| name.as_str()).is_ok()
+        || ns.import_equals_aliases.binary_search_by_key(&local, |(name, _)| name.as_str()).is_ok()
 }
 
 include!("export_resolution_population.rs");

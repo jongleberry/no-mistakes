@@ -140,6 +140,13 @@ evaluates local dependency license reports (`pnpm licenses list --json`,
 `inputFormat`) against denied SPDX license IDs/prefixes, aliases, and reasoned
 exceptions across Rust, CLI `check`, async Node `check()`, and
 `analyzeProject()` check reports with no network lookups.
+
+The opt-in [`package-json-no-exact-versions`](rules/package-json-no-exact-versions.md)
+reports exact dependency versions across Rust, CLI `check`, async Node `check()`,
+and `analyzeProject()` check reports. Its evaluation is manifest-local, but
+`package.json` remains a repository configuration input, so named-file checks
+cannot select it.
+
 [`package-json-registry-only`](rules/package-json-registry-only.md) and
 [`forbidden-workspace-closure`](rules/forbidden-workspace-closure.md) also
 support configured `pnpm`, `npm`, `yarn`, and text `bun.lock` lockfiles
@@ -976,6 +983,10 @@ are configured domain extractors on top of it.
 | HTTP clients     | `fetch` `http` edge       | `requests` / `httpx`, sessions, Django and Flask test clients with literal, formatted or concatenated paths         |
 | Queues           | BullMQ / glide-mq         | Celery `@shared_task` / `@app.task`, `.delay(` / `.apply_async(`          |
 | Lockfile         | pnpm / npm / yarn / bun   | `poetry.lock`, `uv.lock`, and `Pipfile.lock` (`lockfile diff`)            |
+
+Python plans follow scripts and modules launched by Python subprocesses.
+A change to a module, a package’s `__main__.py`, or one of their imports
+selects the launching test even when another test imports the changed file directly.
 
 Python plans follow literal module names in dynamic imports and mock targets.
 A change to a patched module can select tests that never import it directly.

@@ -1,0 +1,7 @@
+{
+  "name": "exact-version-excluded-fixture",
+  "version": "1.0.0",
+  "dependencies": {
+    "aa-test-only-pin": "1.2.3"
+  }
+}

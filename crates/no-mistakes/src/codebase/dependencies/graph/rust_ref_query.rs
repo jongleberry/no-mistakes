@@ -4,6 +4,7 @@ fn lang_name_files(
     declaration: &Path,
     name: &str,
     linked: &BTreeSet<PathBuf>,
+    symbols: Option<&crate::codebase::lang_frontends::CorrespondenceFacts>,
 ) -> BTreeSet<PathBuf> {
     let mut sources = BTreeSet::new();
     let Some(target) = facts.files.get(declaration) else {
@@ -12,7 +13,11 @@ fn lang_name_files(
     // A package function and a receiver method can share a name. In that case
     // also collect conservative method references from the exported-name lookup.
     if kind == EdgeKind::GoReference {
-        if let Some(names) = target.go_names.as_ref().filter(|n| n.declarations.contains(name)) {
+        if let Some(names) = target
+            .go_names
+            .as_ref()
+            .filter(|n| n.declarations.contains(name))
+        {
             sources = go_name_files(facts, target, &names.namespace, name, linked);
             if !names.go_methods.contains(name) {
                 return sources;
@@ -26,8 +31,20 @@ fn lang_name_files(
     {
         return sources;
     }
+    // A selector or interface member can refer to a receiver method. A
+    // qualified type such as testing.T cannot. Keep package-level uses above.
+    let method = kind == EdgeKind::GoReference
+        && target
+            .go_names
+            .as_ref()
+            .is_some_and(|n| n.go_methods.contains(name));
     for file in linked.iter().filter_map(|path| facts.files.get(path)) {
         if file.path == declaration
+            || (method
+                && file
+                    .go_names
+                    .as_ref()
+                    .is_some_and(|n| !n.go_fields.contains(name)))
             || (kind != EdgeKind::PythonReference
                 && !file.references.iter().any(|item| item == name))
         {
@@ -36,7 +53,8 @@ fn lang_name_files(
         let matched = if kind == EdgeKind::RustUse {
             rust_name_matches(facts, file, target, name)
         } else {
-            reference_target_allowed(kind, facts, file, target, name, (&[], &[]))
+            symbols.is_some_and(|s| same_jvm_namespace(file, target, name, kind, s))
+                || reference_target_allowed(kind, facts, file, target, name, (&[], &[]))
                 || rust_name_is_open(kind, facts, file, target, name)
         };
         if matched {

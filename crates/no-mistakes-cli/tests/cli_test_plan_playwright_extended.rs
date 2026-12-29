@@ -461,3 +461,6 @@ fn suite_choice_nested_spreads_and_deleted_imports() {
             .collect(),
     );
 }
+
+#[path = "cli_test_plan_playwright_written_layers.rs"]
+mod written_layers;

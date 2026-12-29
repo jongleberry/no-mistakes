@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 mod cargo_config;
 pub(crate) mod default_features;
 pub(crate) mod invocations;
+mod links;
 mod literal_includes;
 mod manifest_files;
 mod manifests;
@@ -129,8 +130,7 @@ pub(super) fn collect(
         .iter()
         .map(|(d, a, l)| ((d.as_path(), a.as_str()), *l))
         .collect();
-    let mut edges = Vec::new();
-    let resolver = Resolver {
+    let make_resolver = || Resolver {
         modules: &modules,
         packages: &prep.crates,
         crate_names: &crate_names,
@@ -142,6 +142,7 @@ pub(super) fn collect(
         rivals: Default::default(),
         globs: Default::default(),
     };
+    let resolver = make_resolver();
     resolver.index_globs();
     let proven = literal_includes::classify_failed(
         literal_includes::ClassifyInputs {
@@ -154,25 +155,7 @@ pub(super) fn collect(
         },
         &mut facts,
     );
-    for (file, _, parsed) in &parsed {
-        let Some(parsed) = parsed else { continue };
-        if modules.test_module(file, parsed) {
-            facts.test_only_modules.insert((*file).clone());
-        }
-        let has_tests = parsed.has_test_functions || !parsed.inline.is_empty();
-        if !parsed.has_product_code {
-            facts.test_only_files.insert((*file).clone());
-        } else if has_tests {
-            facts.files_with_tests.insert((*file).clone());
-        }
-        if !parsed.inline.is_empty() {
-            facts.record_inline_tests(file, &parsed.inline, &resolver);
-        }
-        let inline_paths = parsed.inline.iter().flat_map(|t| &t.paths);
-        let paths = parsed.paths.iter().chain(inline_paths);
-        let added = &mut facts.added_links;
-        resolver.link(paths, file, interner, added, &mut edges);
-    }
+    let mut edges = links::collect(&parsed, &resolver, make_resolver, interner, &mut facts);
     for (parent, child) in modules.attachments() {
         edges.push((
             NodeId::file_in(interner, parent),

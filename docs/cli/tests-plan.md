@@ -27,7 +27,17 @@ collects edge and resource warnings for every selected path, including
 paths from later changed files. Markdown and explain output keep the warnings
 and the incomplete dependency coverage notice.
 
-Compact plans omit `unaccounted_changed_files` and the
+A few selected tests can still produce a large report when many changes
+reach each one. After the file threshold, the planner checks the requested
+format, including the final newline. The report size limit defaults to
+536,870,888 UTF-16 code units, the longest string Node can hold. A report
+exactly at the limit stays intact. At the first unit over, counting stops
+and the full-suite recommendation gives the minimum observed size and the
+limit. The recommendation itself can exceed a small limit. Paths and
+commands fail without printing a partial list.
+
+Compact plans keep warnings about unresolved Kotlin tasks and Cargo targets.
+They omit `unaccounted_changed_files` and the
 `runner-environment-unaccounted`, `typescript-config-unaccounted` and
 `unaccounted-change` warnings. Determining which changes lack a matching
 test requires the reasons the planner stopped collecting. A missing list
@@ -136,8 +146,9 @@ a Bun test imports Vitest.
 A change in a Go package's `testdata/` directory selects its tests even
 when code computes the file name. This selection is a precaution. Only
 literal reads add dependencies. A changed non-source file that no test accounts for
-in a detailed Go or Python plan gets an `unaccounted-change` warning when
-fallback for unaccounted changes is off. Compact plans omit this warning.
+in a detailed Go, Python, Java or PHP plan gets an `unaccounted-change` warning when
+fallback for unaccounted changes is off. Symfony treats YAML as a source input
+with its own service diagnostics. Compact plans omit this warning.
 
 A Go command names the folder of its module, or the package's path from the root
 when a `go.work` there lists the module. It then runs from the root as printed,

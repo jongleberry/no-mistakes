@@ -24,6 +24,7 @@ pub(super) fn push_dynamic_confirmed(
 pub(super) fn defer_named(visitor: &mut ScopeVisitor<'_>, call: &CallExpression<'_>, name: &str) {
     let mut recovered = executor::executor_call(visitor, call, name.to_owned());
     super::super::super::transaction::annotate(visitor, call, &mut recovered, false);
+    visitor.record_query_text(call, &recovered, 0);
     let span = (call.span.start, call.span.end);
     visitor
         .member_query_proof

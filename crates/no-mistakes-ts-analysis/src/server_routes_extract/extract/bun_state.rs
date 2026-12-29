@@ -3,7 +3,7 @@ use oxc_ast::ast::{
     ArrowFunctionExpression, BindingPattern, CatchClause, Class, ClassType, FormalParameters,
     Function, FunctionType, VariableDeclaration, VariableDeclarationKind,
 };
-use oxc_ast_visit::walk;
+use oxc_ast_visit::{walk, Visit};
 use std::collections::HashSet;
 
 struct BunShadowScope {
@@ -110,7 +110,15 @@ impl<'a> ServerRouteVisitor<'a> {
     pub(super) fn visit_bun_var_decl(&mut self, decl: &VariableDeclaration<'a>) {
         let prev = self.bun.in_var_decl;
         self.bun.in_var_decl = matches!(decl.kind, VariableDeclarationKind::Var);
-        walk::walk_variable_declaration(self, decl);
+        if decl.kind == VariableDeclarationKind::Const {
+            // Each initializer can use the bindings of earlier declarators.
+            for binding in &decl.declarations {
+                self.visit_variable_declarator(binding);
+                self.record_awaited_imports(binding);
+            }
+        } else {
+            walk::walk_variable_declaration(self, decl);
+        }
         self.bun.in_var_decl = prev;
     }
 

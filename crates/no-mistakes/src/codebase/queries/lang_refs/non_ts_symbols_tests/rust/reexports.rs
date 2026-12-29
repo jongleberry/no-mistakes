@@ -181,3 +181,19 @@ fn rust_raw_identifier_reexport_preserves_spelling_for_callers() {
     assert!(has_caller(&raw_orig, "src/lib.rs", 1));
     assert!(has_caller(&raw_orig, "src/caller.rs", 2));
 }
+
+#[test]
+fn rust_value_and_module_share_a_name() {
+    let root = fixture("rust-value-prefix");
+    for name in ["shade", "tint"] {
+        let report = impact_val(&root, "src/tint.rs", name);
+        assert!(
+            has_export(&report, "src/lib.rs", name, "re-export"),
+            "{report}"
+        );
+        assert!(
+            caller_files(&report["productionCallers"]).contains(&"src/usage.rs"),
+            "{report}"
+        );
+    }
+}

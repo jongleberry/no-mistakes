@@ -35,7 +35,11 @@ receiver diagnostic.
 
 ## Valid example
 
+The database type and the query that reads pending orders are application code omitted here.
+
 ```ts
+import { Queue } from "bullmq";
+
 const ordersQueue = new Queue("orders");
 
 export async function enqueuePendingOrders(db: Database) {
@@ -48,11 +52,13 @@ export async function enqueuePendingOrders(db: Database) {
 ## Counterexample
 
 ```ts
+import { Queue } from "bullmq";
+
 const ordersQueue = new Queue("orders");
 
 export async function retryOrder(id: string) {
   const job = await ordersQueue.getJob(id);
-  if ((await job?.getState()) === "failed") {
+  if (job && (await job.getState()) === "failed") {
     await job.retry();
   }
 }

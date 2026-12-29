@@ -2,7 +2,7 @@ use super::{
     classify, identifier_positions::parsed_identifier_positions, value_call_at, Bindings, Graph,
     Provenance, SqlCall, ValueExpression,
 };
-use no_mistakes_ts_facts::extract::{CallableId, ValueCall, ValueFlowFacts};
+use no_mistakes_ts_facts::extract::{ValueCall, ValueFlowFacts};
 use std::collections::BTreeSet;
 use std::fmt::Write;
 
@@ -72,13 +72,8 @@ impl Bindings<'_> {
             if !positions.contains(&(index as u32 + 1)) {
                 continue;
             }
-            if flow
-                .identifiers
-                .compound_parameter_holes
-                .contains(&(return_index, index))
-            {
-                out.insert(Provenance::UnresolvedHelper);
-            } else if let Some(source) = source(flow, *id, helper, hole) {
+            let input = flow.identifiers.parameter_holes.get(&(return_index, index));
+            if let Some(source) = source(flow, helper, hole, input) {
                 // A locally bound process object is not Node's environment.
                 if !shadowed_process(source) {
                     classify(graph, self.facts, file, source, &mut out, self);
@@ -91,32 +86,19 @@ impl Bindings<'_> {
     }
 }
 
-// A formal is not itself an unbounded source. Only substitute a direct,
-// unchanged parameter with its actual argument at this invocation.
+// A formal is not itself an unbounded source. Only substitute an unchanged
+// parameter or a chain of const aliases with its actual argument at this invocation.
 fn source<'a>(
     flow: &ValueFlowFacts,
-    owner: CallableId,
     helper: &'a ValueCall,
     hole: &'a ValueExpression,
+    input: Option<&Option<usize>>,
 ) -> Option<&'a ValueExpression> {
-    let root = member_root(hole);
-    let ValueExpression::Named {
-        name,
-        scope: Some(scope),
-        ..
-    } = root
-    else {
+    let Some(input) = input else {
         return Some(hole);
     };
-    let Some(param) = flow
-        .parameters
-        .iter()
-        .find(|param| param.owner == owner && param.scope == *scope && param.name == *name)
-    else {
-        return Some(hole);
-    };
-    if !matches!(hole, ValueExpression::Named { .. })
-        || param.has_default
+    let param = flow.parameters.get((*input)?)?;
+    if param.has_default
         || !param.projection.is_empty()
         || param.invalidated_at.is_some()
         || !param.mutation_contexts.is_empty()

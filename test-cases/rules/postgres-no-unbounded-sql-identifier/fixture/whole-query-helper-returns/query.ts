@@ -107,3 +107,80 @@ function limited(schema: string, count: number) {
   return `SELECT * FROM ${schema + "_archive"}.stock WHERE units > ${count}`;
 }
 query(limited("public", Number(process.env.MIN)));
+
+function alias(schema: string) {
+  const table = schema;
+  return `SELECT * FROM ${table}.stock`;
+}
+query(alias("public"));
+query(alias(process.env.INPUT));
+
+function localArchive(schema: string) {
+  const table = schema + "_archive";
+  return `SELECT * FROM ${table}.stock`;
+}
+query(localArchive("public"));
+query(localArchive(process.env.INPUT));
+
+function localLower(schema: string) {
+  const table = schema.toLowerCase();
+  return `SELECT * FROM ${table}.stock`;
+}
+query(localLower("public"));
+query(localLower(process.env.INPUT));
+
+function viaAlias(schema: string) {
+  const alias = schema;
+  const table = alias;
+  return `SELECT * FROM ${table.toLowerCase()}.stock`;
+}
+query(viaAlias("public"));
+query(viaAlias(process.env.INPUT));
+
+function indirect(schema: string) {
+  const alias = schema;
+  const table = alias + "_archive";
+  return `SELECT * FROM ${table}.stock`;
+}
+query(indirect("public"));
+query(indirect(process.env.INPUT));
+
+function destructured(options: { name: string }) {
+  const { name: table } = options;
+  return `SELECT * FROM ${table}.stock`;
+}
+query(destructured({ name: "public" }));
+query(destructured({ name: process.env.INPUT }));
+
+function restSchema(...schemas: string[]) {
+  return `SELECT * FROM ${schemas[0]}.stock`;
+}
+query(restSchema("public"));
+query(restSchema(process.env.INPUT));
+
+function restAlias(...schemas: string[]) {
+  const [table] = schemas;
+  return `SELECT * FROM ${table}.stock`;
+}
+query(restAlias("public"));
+query(restAlias(process.env.INPUT));
+
+function aliasChain(schema: string) {
+  const name = schema;
+  const table = name;
+  return `SELECT * FROM ${table}.stock`;
+}
+query(aliasChain("public"));
+query(aliasChain(process.env.INPUT));
+
+function parameterField({ name }: { name: string }) {
+  return `SELECT * FROM ${name}.stock`;
+}
+query(parameterField({ name: "public" }));
+query(parameterField({ name: process.env.INPUT }));
+
+function independent(schema: string) {
+  const table = process.env.SEPARATE;
+  return `SELECT * FROM ${table}.stock WHERE sku = ${schema}`;
+}
+query(independent("public"));

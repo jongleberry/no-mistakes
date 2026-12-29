@@ -162,7 +162,7 @@ impl ImportCollector {
                     .iter()
                     .all(|part| part.value.cooked.is_some())
             {
-                self.note_compound_holes(owner, template);
+                self.note_parameter_holes(owner, template);
                 let parts = template
                     .quasis
                     .iter()

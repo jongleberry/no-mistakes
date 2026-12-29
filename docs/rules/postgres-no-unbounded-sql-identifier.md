@@ -17,10 +17,11 @@ helper with one proven template return. For example, if `inventory()` returns
 `` `SELECT sku FROM ${process.env.WAREHOUSE}.stock` ``, then
 `query(inventory())` reports `process.env.WAREHOUSE`. A substitution in
 `WHERE units > ${count}` alone does not name a relation. When the schema is
-a plain parameter, the rule checks the argument supplied at that call.
-If the helper transforms the parameter inside an identifier substitution or
-the rule cannot reconstruct and parse the SQL, the configured
-`unanalyzable` policy applies.
+a plain parameter or a chain of `const` aliases such as `const table = schema`,
+the rule checks the argument supplied at that call. Transformations such as
+`schema.toLowerCase()` follow the configured `unanalyzable` policy whether
+written inline or assigned to a local. The same policy applies to destructured
+and rest inputs and to SQL the rule cannot reconstruct and parse.
 
 At maximum effort, a helper in an identifier position can return a finite
 set of names. For example, a switch returning only `"id"` or `"email"` passes.

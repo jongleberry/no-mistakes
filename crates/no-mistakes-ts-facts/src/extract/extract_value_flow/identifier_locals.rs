@@ -23,6 +23,9 @@ impl ImportCollector {
         let Some(init) = &declarator.init else {
             return;
         };
+        if self.collect_identifier_provenance {
+            self.note_template_local(kind, &declarator.id, init);
+        }
         // A `const` already has a binding unless `||` made its value opaque.
         // `var` can redeclare a parameter, so it keeps the ordinary binding.
         if kind == VariableDeclarationKind::Var || !rebindable && !logical_or(init) {

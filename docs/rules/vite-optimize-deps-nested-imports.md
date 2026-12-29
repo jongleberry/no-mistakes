@@ -28,8 +28,12 @@ or `bundledDependencies`. `bundleDependencies` is that same field. An array
 adds those package names. `true` means every dependency already declared in
 `dependencies`, `optionalDependencies`, and `peerDependencies`, and `false`
 adds none. Any other value cannot be read. `devDependencies` does not count.
-A child that starts with `#` is a `package.json` `imports` alias and needs no
-dependency declaration. The finding points at that include string.
+A child that starts with `#` is resolved through the parent package's
+`imports` map. A local script target needs no dependency declaration. A package
+target must satisfy that package's declaration and include requirements; the
+alias spelling in an include is resolved to that target for coverage. An alias
+missing from `imports` is an invalid include, and a target that cannot be
+resolved is unanalyzable. The finding points at that include string.
 
 For each package directory in `packages`, runtime package imports in the
 published-entry closure must each have a matching `name > specifier`
@@ -43,7 +47,11 @@ entry does not import them. Wildcard targets use the shared package export
 resolver under the `import` condition. From each of those files the check
 follows relative runtime `import`, `export … from`, `export * from`, static
 `import()`, and `require()` edges with one cached shared import resolver for
-the whole closure, staying inside the package directory. A relative import
+the whole closure, staying inside the package directory. A runtime `imports`
+alias whose target is a local script is followed as another closure edge. An
+alias whose target is a package is treated as an import of that package: the
+diagnostic quotes the alias as written, while the declaration and canonical
+include entry use the resolved package specifier. A relative import
 that resolves outside that directory is not followed. The closure does not
 leave the package. `.` and `..` are relative specifiers. A resolved
 target is followed only when its extension is `.js`, `.mjs`, `.cjs`, `.jsx`,

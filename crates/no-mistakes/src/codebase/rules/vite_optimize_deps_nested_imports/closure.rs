@@ -1,6 +1,8 @@
 //! Published-entry closure: dot entry, export targets, and relative runtime edges.
 
+use super::closure_aliases;
 use super::entry_imports::{self, RuntimeImport};
+use super::imports_map::ImportAliases;
 use super::manifest::{self, entry_path, published_entry};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::ts_resolver::{self, ImportResolver, TsConfig};
@@ -17,6 +19,7 @@ pub(super) fn runtime_imports(
     sources: &SourceStore,
     all_files: &[PathBuf],
     declared: &BTreeSet<String>,
+    aliases: &ImportAliases,
 ) -> Result<Vec<RuntimeImport>, Box<RuleFinding>> {
     let tsconfig = TsConfig::default();
     let resolver = ImportResolver::new(&tsconfig);
@@ -74,7 +77,11 @@ pub(super) fn runtime_imports(
                     "cannot parse published entry",
                 ))
             })?;
-        for specifier in collected.relative {
+        let entry_imports::ModuleImports {
+            imports: mut module_imports,
+            relative,
+        } = collected;
+        for specifier in relative {
             let specifier = script_relative_specifier(&specifier);
             let Some(target_path) = resolver.resolve(specifier, &path) else {
                 continue;
@@ -84,7 +91,18 @@ pub(super) fn runtime_imports(
                 pending.push_back(target_path);
             }
         }
-        imports.extend(collected.imports);
+        for import in &mut module_imports {
+            closure_aliases::apply(
+                root,
+                dir,
+                &resolver,
+                &mut pending,
+                import,
+                aliases,
+                own_package,
+            )?;
+        }
+        imports.extend(module_imports);
     }
     Ok(imports)
 }
@@ -120,7 +138,7 @@ fn seed_published_entry(
     }
 }
 
-fn non_script_entry_target_exists(path: &Path) -> bool {
+pub(super) fn non_script_entry_target_exists(path: &Path) -> bool {
     ["json", "node"]
         .iter()
         .any(|extension| path.with_extension(extension).is_file())
@@ -129,7 +147,7 @@ fn non_script_entry_target_exists(path: &Path) -> bool {
             .any(|name| path.join(name).is_file())
 }
 
-fn entry_specifier(entry: &str) -> String {
+pub(super) fn entry_specifier(entry: &str) -> String {
     if entry.starts_with("./") || entry.starts_with("../") || entry.starts_with('/') {
         entry.to_string()
     } else {

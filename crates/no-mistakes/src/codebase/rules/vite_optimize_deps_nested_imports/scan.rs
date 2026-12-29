@@ -3,7 +3,7 @@
 use super::include_config::{parse_vite_config, NestedInclude, ParsedConfig};
 use super::include_source;
 use super::manifest::{self, PackageFacts};
-use super::specifier::{is_node_builtin, package_name};
+use super::mappings;
 use super::{IncludeSource, RULE_ID};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use anyhow::Result;
@@ -66,46 +66,27 @@ pub(super) fn evaluate(
             Err(finding) => findings.push(*finding),
         }
     }
-    findings.extend(invalid_mappings(&includes, &packages));
+    findings.extend(mappings::normalize_include_aliases(&mut includes, &packages));
+    findings.extend(mappings::invalid_mappings(&includes, &packages));
     if configs_known {
         let ignore: BTreeSet<_> = ignore_packages.iter().cloned().collect();
         let configured: BTreeSet<_> = packages.keys().cloned().collect();
         findings.extend(uncovered(&includes, &packages, &configured, &ignore));
     }
+    dedupe_import_alias_gaps(&mut findings);
     Ok(findings)
 }
 
-fn invalid_mappings(
-    includes: &[(String, NestedInclude)],
-    packages: &BTreeMap<String, PackageFacts>,
-) -> Vec<RuleFinding> {
-    let mut findings = Vec::new();
-    for (file, entry) in includes {
-        let Some(package) = packages.get(&entry.parent) else {
-            continue;
-        };
-        let Some(declared_name) = package_name(&entry.child) else {
-            continue;
-        };
-        let declared = package.declared.contains(&declared_name);
-        if entry.child.starts_with('#') || declared || is_node_builtin(&entry.child) {
-            continue;
+fn dedupe_import_alias_gaps(findings: &mut Vec<RuleFinding>) {
+    let mut seen = BTreeSet::new();
+    findings.retain(|finding| {
+        if finding.target.as_deref() != Some("unanalyzable")
+            || !finding.message.contains("imports alias")
+        {
+            return true;
         }
-        findings.push(RuleFinding {
-            causes: Vec::new(),
-            uncovered_lines: Vec::new(),
-            rule: RULE_ID.to_string(),
-            file: file.clone(),
-            line: entry.line,
-            message: format!(
-                "nested include \"{}\" is not a declared dependency of {}; declare {} under dependencies, optionalDependencies, peerDependencies, or bundledDependencies, or remove the include entry if there is no runtime import",
-                entry.text, entry.parent, declared_name
-            ),
-            import: Some(entry.text.clone()),
-            target: Some("invalid-nested-child".to_string()),
-        });
-    }
-    findings
+        seen.insert(finding.message.clone())
+    });
 }
 
 fn uncovered(
@@ -130,11 +111,16 @@ fn uncovered(
             {
                 continue;
             }
-            let alias = import.specifier.starts_with('#');
+            let alias = import.package.starts_with('#');
             let declaration = if package.declared.contains(&import.package) || alias {
                 String::new()
             } else {
                 format!("declare {} in its dependencies and ", import.package)
+            };
+            let written = if import.text.starts_with('#') {
+                &import.text
+            } else {
+                &import.specifier
             };
             findings.push(RuleFinding {
                 causes: Vec::new(),
@@ -144,7 +130,7 @@ fn uncovered(
                 line: import.line,
                 message: format!(
                     "runtime import \"{}\" from {} is not covered by optimizeDeps.include; {declaration}add \"{} > {}\"",
-                    import.specifier, package.name, package.name, import.specifier
+                    written, package.name, package.name, import.specifier
                 ),
                 import: Some(format!("{} > {}", package.name, import.specifier)),
                 target: Some("uncovered-runtime-import".to_string()),

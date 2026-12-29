@@ -28,6 +28,7 @@ fn closure_packages_in(scenario: &str, package_dir: &str) -> BTreeSet<(String, S
         &sources,
         &[],
         &BTreeSet::new(),
+        &super::imports_map::parse(&manifest),
     )
     .expect("published entry stays analyzable");
     imports
@@ -124,6 +125,7 @@ fn closure_reports_a_missing_extensionless_entry_as_unanalyzable() {
         &sources,
         &[],
         &BTreeSet::new(),
+        &super::imports_map::parse(&manifest),
     ) else {
         panic!("a missing extensionless entry is unanalyzable");
     };
@@ -159,6 +161,7 @@ fn closure_skips_dependency_directories_and_imports_outside_the_package() {
             PathBuf::from("packages/widgets/index.ts"),
         ],
         &BTreeSet::new(),
+        &super::imports_map::parse(&manifest),
     )
     .unwrap();
     assert!(
@@ -166,17 +169,19 @@ fn closure_skips_dependency_directories_and_imports_outside_the_package() {
         "a relative import that resolves outside the package is not followed"
     );
     assert!(imports.is_empty());
+    let node_modules_manifest = serde_json::json!({
+        "name": "widgets",
+        "main": "node_modules/items/index.ts"
+    });
     let skipped = runtime_imports(
         &root,
         &dir,
-        &serde_json::json!({
-            "name": "widgets",
-            "main": "node_modules/items/index.ts"
-        }),
+        &node_modules_manifest,
         "widgets",
         &sources,
         &[],
         &BTreeSet::new(),
+        &super::imports_map::parse(&node_modules_manifest),
     )
     .unwrap();
     assert!(skipped.is_empty());

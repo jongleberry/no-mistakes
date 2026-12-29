@@ -1,5 +1,6 @@
 use super::declared::{dependency_names, versioned_dependency_names, workspace_dependency_names};
 use super::entry_imports::collect;
+use super::imports_map::{parse as parse_import_aliases, AliasTarget};
 use super::manifest::published_entry;
 use super::specifier::{coverage_name, is_node_builtin, nested_pairs, package_name};
 use std::collections::BTreeSet;
@@ -175,6 +176,52 @@ fn published_entry_walks_nested_condition_objects() {
         "exports": { "import": "./index.ts", "default": "./index.ts" }
     });
     assert_eq!(published_entry(&top_level).as_deref(), Some("./index.ts"));
+}
+
+#[test]
+fn imports_map_resolves_exact_pattern_and_conditional_targets() {
+    let value = serde_json::json!({
+        "imports": {
+            "#internal/util": "./src/util.js",
+            "#dep": "items/sub",
+            "#features/*": "./src/features/*.js",
+            "#pattern-dep/*": "items/*",
+            "#conditional": { "import": "./src/esm.js", "require": "./src/cjs.js" },
+            "#blocked": null
+        }
+    });
+    let aliases = parse_import_aliases(&value);
+    assert_eq!(
+        aliases.resolve("#internal/util"),
+        Some(AliasTarget::Local("./src/util.js".to_string()))
+    );
+    assert_eq!(
+        aliases.resolve("#dep"),
+        Some(AliasTarget::Package {
+            package: "items".to_string(),
+            specifier: "items/sub".to_string()
+        })
+    );
+    assert_eq!(
+        aliases.resolve("#features/button"),
+        Some(AliasTarget::Local("./src/features/button.js".to_string()))
+    );
+    assert_eq!(
+        aliases.resolve("#pattern-dep/shape"),
+        Some(AliasTarget::Package {
+            package: "items".to_string(),
+            specifier: "items/shape".to_string()
+        })
+    );
+    assert_eq!(
+        aliases.resolve("#conditional"),
+        Some(AliasTarget::Local("./src/esm.js".to_string()))
+    );
+    assert!(matches!(
+        aliases.resolve("#blocked"),
+        Some(AliasTarget::Unanalyzable(_))
+    ));
+    assert_eq!(aliases.resolve("#missing"), None);
 }
 
 #[test]

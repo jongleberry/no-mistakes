@@ -3,5 +3,6 @@
   "version": "1.0.0",
   "type": "module",
   "main": "./index.js",
-  "imports": { "#internal/util": "./src/util.js" }
+  "imports": { "#internal/util": "./src/util.js" },
+  "dependencies": { "items": "1.0.0" }
 }

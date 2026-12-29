@@ -1,1 +1,3 @@
-export const label = "label";
+import { item } from "items";
+
+export const label = item;

@@ -146,8 +146,7 @@ pub(crate) fn validate(
                     return Err(error);
                 }
                 let mut supplied = rule.clone();
-                supplied.options["schemaCatalogPath"] =
-                    serde_yaml::Value::String("<schema-catalog>".into());
+                supplied.options["schemaCatalogPath"] = "<schema-catalog>".into();
                 validate(&supplied, context)?;
             }
             no_mistakes_core::codebase::postgres::validate_embedded_sql_rule_options(rule)?;

@@ -8,7 +8,7 @@ use std::sync::{Arc, OnceLock};
 /// Cached failure while loading a YAML document.
 #[derive(Debug, Clone)]
 #[doc(hidden)]
-pub enum YamlLoadError {
+pub(crate) enum YamlLoadError {
     Io(Arc<io::Error>),
     Syntax(Arc<serde_yaml::Error>),
 }
@@ -46,12 +46,12 @@ impl std::error::Error for YamlLoadError {
 }
 
 #[doc(hidden)]
-pub type YamlParseOutcome = Result<Arc<serde_yaml::Value>, YamlLoadError>;
+pub(crate) type YamlParseOutcome = Result<Arc<serde_yaml::Value>, YamlLoadError>;
 
 /// Every YAML document in one file that parsed. A later broken document does
 /// not drop the documents before it. An empty failure is a syntax error.
 #[doc(hidden)]
-pub type YamlDocumentsOutcome = Result<Arc<[Arc<serde_yaml::Value>]>, YamlLoadError>;
+pub(crate) type YamlDocumentsOutcome = Result<Arc<[Arc<serde_yaml::Value>]>, YamlLoadError>;
 
 #[derive(Clone, Copy, Default, Eq, Hash, PartialEq)]
 pub(super) struct YamlProjection {
@@ -91,7 +91,7 @@ impl CachedYaml {
 
 impl super::SourceStore {
     #[doc(hidden)]
-    pub fn parse_yaml_path(&self, path: &Path) -> YamlParseOutcome {
+    pub(crate) fn parse_yaml_path(&self, path: &Path) -> YamlParseOutcome {
         self.parse_single_yaml(self.load_yaml(path))
     }
 
@@ -125,7 +125,7 @@ impl super::SourceStore {
     /// The single-document view rejects an empty, partial, or multi-document
     /// stream. A later call does not deserialize the file again.
     #[doc(hidden)]
-    pub fn parse_yaml_documents_path(&self, path: &Path) -> YamlDocumentsOutcome {
+    pub(crate) fn parse_yaml_documents_path(&self, path: &Path) -> YamlDocumentsOutcome {
         self.load_yaml(path)
             .get()
             .expect("yaml cache is initialized")

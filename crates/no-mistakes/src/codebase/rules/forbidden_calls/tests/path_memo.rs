@@ -33,7 +33,7 @@ fn path_policy_checks_are_bounded_by_candidate_files_per_application() {
     for traversal in ["direct", "transitive", "file"] {
         let mut config = crate::config::v2::load_v2_config(&root, None).unwrap();
         for application in &mut config.rules {
-            application.options["traversal"] = serde_yaml::Value::String(traversal.to_string());
+            application.options["traversal"] = traversal.into();
         }
         let observer = crate::diagnostics::InvocationObserver::new(true);
         let findings = crate::diagnostics::with_observer(Some(observer.clone()), || {

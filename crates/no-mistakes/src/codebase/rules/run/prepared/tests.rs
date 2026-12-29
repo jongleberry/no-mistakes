@@ -123,7 +123,7 @@ fn malformed_fragment_options_keep_the_graph_plan_and_options_error() {
     let mut config =
         crate::config::v2::load_v2_config(&directory, Some(&directory.join("empty-tags.yml")))
             .unwrap();
-    config.rules[0].options["trustedSqlTags"] = serde_yaml::Value::String("invalid".to_string());
+    config.rules[0].options["trustedSqlTags"] = "invalid".into();
     config.rules[0].include.push("[".to_string());
 
     assert!(try_canonical_graph_plan(&config).unwrap().is_some());

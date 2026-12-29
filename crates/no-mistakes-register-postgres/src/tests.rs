@@ -51,7 +51,7 @@ fn schema_validators_reject_invalid_options_for_all_22_rules() {
     for &(rule_id, _) in SCHEMA_VALIDATORS {
         let rule = RuleDef {
             rule: rule_id.to_string(),
-            options: serde_yaml::Value::Bool(false),
+            options: no_mistakes_rule_kernel::config::rules::RuleOptions::new(false).unwrap(),
             ..Default::default()
         };
         let result = (RULES.validate)(&rule, &context).expect("schema rule validated");

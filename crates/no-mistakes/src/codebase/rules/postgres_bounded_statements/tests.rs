@@ -59,13 +59,13 @@ fn body_policy_yaml_probes_match_materialized_bodies_settings() {
         ("!advise null", true, true),
         ("!report null", true, false),
     ] {
-        let value: serde_yaml::Value =
+        let value: crate::config::v2::schema::RuleOptions =
             serde_yaml::from_str(&format!("materializedBodies: {name}")).unwrap();
         assert_eq!(super::body_bounds_requested(&value), requested, "{name}");
         assert_eq!(super::body_advice_requested(&value), advice, "{name}");
     }
     for raw in ["{}", "materializedBodies: unexpected"] {
-        let value: serde_yaml::Value = serde_yaml::from_str(raw).unwrap();
+        let value: crate::config::v2::schema::RuleOptions = serde_yaml::from_str(raw).unwrap();
         assert!(!super::body_bounds_requested(&value), "{raw}");
         assert!(!super::body_advice_requested(&value), "{raw}");
     }

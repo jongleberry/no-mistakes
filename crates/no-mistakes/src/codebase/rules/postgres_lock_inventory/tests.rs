@@ -201,7 +201,7 @@ fn scopes_helper_only_and_native_applications_to_their_own_baselines() {
     );
 
     let mut duplicate = config.as_ref().clone();
-    duplicate.rules[1].options["baselineFile"] = serde_yaml::Value::String("./helpers.json".into());
+    duplicate.rules[1].options["baselineFile"] = "./helpers.json".into();
     assert!(check(&duplicate)
         .unwrap_err()
         .to_string()
@@ -331,7 +331,10 @@ fn baseline_unanalyzed_ratchets_counts_and_default_mode_prunes_stale_entries() {
     assert_eq!(default_clean.unanalyzed_removed.len(), 1);
     let stale_findings = findings::report_findings(default_clean);
     assert_eq!(stale_findings.len(), 1);
-    assert_eq!(stale_findings[0].1.target.as_deref(), Some("stale-baseline"));
+    assert_eq!(
+        stale_findings[0].1.target.as_deref(),
+        Some("stale-baseline")
+    );
     assert!(stale_findings[0].1.message.contains("2 fewer unanalyzed"));
 }
 

@@ -61,7 +61,7 @@ pub fn vitest_roots_configured(config: &NoMistakesConfig) -> bool {
         if application
             .options
             .get("language")
-            .and_then(serde_yaml::Value::as_str)
+            .and_then(|value| value.as_str())
             == Some("rust")
         {
             return false;
@@ -69,7 +69,7 @@ pub fn vitest_roots_configured(config: &NoMistakesConfig) -> bool {
         application
             .options
             .get("roots")
-            .and_then(serde_yaml::Value::as_sequence)
-            .is_none_or(|roots| roots.iter().any(|root| root.get("vitest").is_some()))
+            .and_then(|value| value.as_sequence())
+            .is_none_or(|mut roots| roots.any(|root| root.get("vitest").is_some()))
     })
 }

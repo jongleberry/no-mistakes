@@ -24,20 +24,17 @@ fn run(shared: bool) -> Outcome {
         &crate::test_support::rule_fixture_root(LEGACY),
     );
     for rule in &mut config.rules {
-        let options = rule.options.as_mapping_mut().unwrap();
-        options.insert("importSpecifier".into(), "db".into());
-        options.insert(
-            "include".into(),
-            serde_yaml::to_value(["embedded.ts", "invalid.ts"]).unwrap(),
-        );
-        options.insert(
-            "sqlInclude".into(),
-            serde_yaml::to_value(Vec::<String>::new()).unwrap(),
-        );
+        rule.options["importSpecifier"] = "db".into();
+        rule.options
+            .set("include", ["embedded.ts", "invalid.ts"])
+            .unwrap();
+        rule.options
+            .set("sqlInclude", Vec::<String>::new())
+            .unwrap();
     }
     let mut legacy = config.rules[0].clone();
     legacy.rule = LEGACY.into();
-    legacy.options.as_mapping_mut().unwrap().retain(|key, _| {
+    legacy.options.retain_keys(|key| {
         matches!(
             key.as_str(),
             Some(
@@ -49,11 +46,7 @@ fn run(shared: bool) -> Outcome {
             )
         )
     });
-    legacy
-        .options
-        .as_mapping_mut()
-        .unwrap()
-        .insert("unanalyzableSql".into(), "fail".into());
+    legacy.options["unanalyzableSql"] = "fail".into();
     if !shared {
         config.rules.clear();
     }

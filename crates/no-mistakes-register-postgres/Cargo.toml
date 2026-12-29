@@ -34,7 +34,7 @@ no-mistakes-postgres-rules.workspace = true
 no-mistakes-postgres-sql.workspace = true
 no-mistakes-rule-kernel.workspace = true
 serde = { version = "1", features = ["derive"] }
-serde_yaml = "0.9"
+serde_yaml.workspace = true
 
 [dev-dependencies]
 no-mistakes-core = { workspace = true, features = ["test-support"] }

@@ -40,10 +40,7 @@ fn prepare_mode(
     }
     if mixed {
         let mut max = config.rules[0].clone();
-        max.options
-            .as_mapping_mut()
-            .unwrap()
-            .insert("effort".into(), "max".into());
+        max.options["effort"] = "max".into();
         config.rules.push(max);
     }
     let files = [

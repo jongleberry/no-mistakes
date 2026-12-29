@@ -1,6 +1,6 @@
-use super::configure_effort_plan;
 use super::super::tests::{config, empty_resolver, fixture, same_resolver};
 use super::super::{check, runner};
+use super::configure_effort_plan;
 use crate::codebase::check_facts::CheckFactPlan;
 use crate::config::v2::{Effort, NoMistakesConfig, Unanalyzable};
 
@@ -131,11 +131,7 @@ fn effort_demand_skips_dynamic_facts_only_for_low_only_storybook() {
             cfg.effort = Some(Effort::Max);
         }
         if mode == "mixed" {
-            cfg.rules[0]
-                .options
-                .as_mapping_mut()
-                .unwrap()
-                .insert("effort".into(), "max".into());
+            cfg.rules[0].options["effort"] = "max".into();
         }
         crate::codebase::rules::analysis_policy::prepare_rule_analysis(
             &root, &mut cfg, &files, &sources,

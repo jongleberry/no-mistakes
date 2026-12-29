@@ -79,8 +79,10 @@ fn rust_source_roots_validate_the_same_paths_the_rule_scans() {
         (root.join(".."), INLINE_TESTS),
         (root.join("../missing-labels"), RULE),
     ] {
-        config.rules[1].options =
-            serde_yaml::to_value(BTreeMap::from([("roots", [&option_root])])).unwrap();
+        config.rules[1].options = no_mistakes_rule_kernel::config::rules::RuleOptions::new(
+            BTreeMap::from([("roots", [&option_root])]),
+        )
+        .unwrap();
         let findings = run_filesystem_rules_with_config(&root, &config, &files).unwrap();
         assert_eq!(findings.len(), 1, "{option_root:?}: {findings:?}");
         assert_eq!(findings[0].rule, expected_rule, "{option_root:?}");

@@ -159,7 +159,7 @@ fn explicit_inputs(
         if let Some(path) = rule
             .options
             .get("inputPath")
-            .and_then(serde_yaml::Value::as_str)
+            .and_then(|value| value.as_str())
         {
             checked_paths.push(normalized(path.trim()));
         }
@@ -179,7 +179,7 @@ fn explicit_inputs(
     } else if let Some(path) = rule
         .options
         .get("schemaCatalogPath")
-        .and_then(serde_yaml::Value::as_str)
+        .and_then(|value| value.as_str())
     {
         checked_paths.push(crate::config::resolve(root, Path::new(path.trim())));
     }

@@ -1,9 +1,9 @@
-use crate::codebase::rules::postgres_no_unbounded_sql_identifier::CheckFactMap;
-use crate::codebase::dependencies::graph::TsFactLookup;
 use super::*;
 use crate::codebase::check_facts::CheckFileFacts;
 use crate::codebase::dependencies::extract::GuardKind;
 use crate::codebase::dependencies::graph::GraphBuildPlan;
+use crate::codebase::dependencies::graph::TsFactLookup;
+use crate::codebase::rules::postgres_no_unbounded_sql_identifier::CheckFactMap;
 use crate::codebase::rules::postgres_sql_cross_file::{compile, graph_plan, Options};
 use crate::codebase::ts_resolver::{normalize_path, TsConfig};
 use crate::codebase::ts_source::facts::{collect_ts_facts, TsFactPlan};
@@ -145,13 +145,13 @@ fn disabled_low_and_name_only_validator_options_do_not_demand_module_catalogs() 
     disabled.rules[0].enabled = false;
     assert!(graph_plan(&disabled).is_none());
     let mut names = config();
-    names.rules[0]
-        .options
-        .get_mut("identifierValidators")
+    let validators = &mut names.rules[0].options["identifierValidators"];
+    *validators = validators
+        .as_sequence()
         .unwrap()
-        .as_sequence_mut()
-        .unwrap()
-        .retain(|validator| validator.get("module").is_none());
+        .filter(|validator| validator.get("module").is_none())
+        .cloned()
+        .collect();
     assert!(!graph_plan(&names).unwrap().effect_selectors);
     let mut mixed = config();
     mixed.rules[0].resolved_analysis = Some(EffectiveRuleAnalysis {

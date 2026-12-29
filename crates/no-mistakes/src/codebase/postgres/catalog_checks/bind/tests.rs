@@ -154,10 +154,7 @@ fn apply_projection_keeps_sql_only_lock_ordering_and_downgrades_partition_keys_w
         &mut reports,
     );
     assert!(pred_eff.enabled);
-    assert_eq!(
-        pred_eff.options["partitionKeys"],
-        serde_yaml::Value::String("off".into())
-    );
+    assert_eq!(pred_eff.options["partitionKeys"], "off");
     assert!(pred_eff.options.get("schemaCatalogPath").is_none());
     assert!(reports.warnings.contains(
         "postgres-required-predicates skipped partitionKeys checks and used explicit requirements because PostgreSQL catalog evidence is unavailable"
@@ -206,7 +203,8 @@ fn apply_projection_handles_sql_shape_policy_lock_without_rewrites_and_catalog_r
     assert!(shape_eff.options.get("schemaCatalogPath").is_none());
     assert_eq!(
         shape_eff.options["bannedShapes"],
-        serde_yaml::from_str::<serde_yaml::Value>("[union-arm-per-item]").unwrap()
+        serde_yaml::from_str::<crate::config::v2::schema::RuleOptions>("[union-arm-per-item]")
+            .unwrap()
     );
     assert!(reports.warnings.contains(
         "postgres-sql-shape-policy skipped catalog-dependent shapes because PostgreSQL evidence is unavailable"

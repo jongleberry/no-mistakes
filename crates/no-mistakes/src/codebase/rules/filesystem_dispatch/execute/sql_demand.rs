@@ -48,7 +48,7 @@ pub(super) fn files(
                 && rule
                     .options
                     .get("reportRawSqlLiterals")
-                    .and_then(serde_yaml::Value::as_bool)
+                    .and_then(|value| value.as_bool())
                     == Some(true);
             if !raw_sql
                 && crate::codebase::postgres::configured_embedded_sql_options(&scoped, &[consumer])?

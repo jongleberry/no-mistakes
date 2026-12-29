@@ -141,7 +141,7 @@ fn standalone_shape_config(
         .iter()
         .map(|path| relative_slash_path(root, path))
         .collect();
-    let include_value = serde_yaml::to_value(&rel_paths).ok()?;
+    let include_value = crate::config::v2::schema::RuleOptions::new(&rel_paths).ok()?;
     let mut standalone = config.clone();
     standalone
         .rules
@@ -155,14 +155,11 @@ fn standalone_shape_config(
         rule.scope = Some(RuleScope::Repository);
         rule.include = rel_paths.clone();
         rule.exclude.clear();
-        if let serde_yaml::Value::Mapping(map) = &mut rule.options {
-            map.insert(
-                serde_yaml::Value::String("include".into()),
-                include_value.clone(),
-            );
-            map.remove(serde_yaml::Value::String("exclude".into()));
-            map.remove(serde_yaml::Value::String("sqlInclude".into()));
-            map.remove(serde_yaml::Value::String("sqlIncludeLocked".into()));
+        if rule.options.is_mapping() {
+            rule.options["include"] = include_value.clone();
+            for key in ["exclude", "sqlInclude", "sqlIncludeLocked"] {
+                rule.options.remove(key);
+            }
         }
     }
     Some(standalone)

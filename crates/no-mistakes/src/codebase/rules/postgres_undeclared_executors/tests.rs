@@ -100,13 +100,9 @@ fn ignore_without_ledger_does_no_diagnostic_work_and_scope_excludes_calls() {
 
 #[test]
 fn absent_null_and_empty_module_profiles_do_not_request_facts() {
-    for value in [None, Some(serde_yaml::Value::Null), Some("".into())] {
+    for value in [None, Some(Default::default()), Some("".into())] {
         let (root, mut config, files) = inputs("report");
-        config.rules[0]
-            .options
-            .as_mapping_mut()
-            .unwrap()
-            .remove(serde_yaml::Value::String("importSpecifier".into()));
+        config.rules[0].options.remove("importSpecifier");
         if let Some(value) = value {
             config.rules[0].options["importSpecifier"] = value;
         }
@@ -140,7 +136,7 @@ fn invalid_policy_options_and_scopes_are_errors_not_silent_omissions() {
         ),
     ] {
         let (root, mut config, files) = inputs("report");
-        config.rules[0].options[key] = value;
+        config.rules[0].options.set(key, value).unwrap();
         assert!(
             check(&root, &config, RULE, &files, &CheckFactMap::default()).is_err(),
             "invalid {key} must not hide the configuration error"

@@ -77,7 +77,7 @@ pub(super) fn report_unresolved_vitest(
     };
     let applications = config.rule_applications(consumer);
     let option = |rule: &crate::config::v2::schema::RuleDef, name: &str| {
-        rule.options.get(name).and_then(serde_yaml::Value::as_bool)
+        rule.options.get(name).and_then(|value| value.as_bool())
     };
     let explicit_only = |rule| option(rule, "explicitProjectsOnly") == Some(true);
     let needs_projects = match consumer {

@@ -68,8 +68,8 @@ fn reads_js(
                 || rule
                     .options
                     .get("helpers")
-                    .and_then(serde_yaml::Value::as_sequence)
-                    .is_some_and(|helpers| !helpers.is_empty())
+                    .and_then(|value| value.as_sequence())
+                    .is_some_and(|helpers| helpers.len() != 0)
         }
         _ => {
             executors

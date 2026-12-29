@@ -119,7 +119,7 @@ fn standalone_sql_entrypoints_reject_malformed_options_instead_of_using_defaults
             .iter_mut()
             .find(|item| item.rule == rule)
             .unwrap()
-            .options = serde_yaml::Value::Bool(false);
+            .options = crate::config::v2::schema::RuleOptions::new(false).unwrap();
         let files = discover_files(&root, &config.filesystem.skip_directories);
         assert!(!files.is_empty(), "{rule}");
         match check(&root, &config, &files) {

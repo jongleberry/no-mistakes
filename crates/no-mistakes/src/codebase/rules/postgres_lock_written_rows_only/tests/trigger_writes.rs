@@ -9,7 +9,10 @@ fn unreadable_trigger_source_keeps_fileless_allowances_unaudited() {
     let incomplete = root.join("db/missing.sql");
     let baseline = check_with_files(&root, &config, std::slice::from_ref(&schema)).unwrap();
     assert_eq!(
-        baseline.iter().filter(|finding| finding.rule == "unused-allow-entry").count(),
+        baseline
+            .iter()
+            .filter(|finding| finding.rule == "unused-allow-entry")
+            .count(),
         2,
         "{baseline:?}"
     );
@@ -20,26 +23,27 @@ fn unreadable_trigger_source_keeps_fileless_allowances_unaudited() {
         .collect();
     assert_eq!(allowances.len(), 1, "{findings:?}");
     assert!(allowances[0].message.contains("allow[2]"));
-    assert!(findings.iter().any(|finding| finding.target.as_deref() == Some(TRIGGER_LOCK)));
+    assert!(findings
+        .iter()
+        .any(|finding| finding.target.as_deref() == Some(TRIGGER_LOCK)));
 }
 
 #[test]
 fn standalone_trigger_preparation_uses_only_enabled_applications() {
     let root = fixture("trigger-only");
-    let config = crate::config::v2::load_v2_config(
-        &root,
-        Some(&root.join("mixed.yml")),
-    )
-    .unwrap();
+    let config = crate::config::v2::load_v2_config(&root, Some(&root.join("mixed.yml"))).unwrap();
     let findings = check_with_files(
         &root,
         &config,
         &[root.join("src/query.ts"), root.join("db/schema.sql")],
     )
     .unwrap();
-    assert!(findings.iter().any(|finding| {
-        finding.target.as_deref() == Some("row-lock-in-trigger-function") && finding.line == 3
-    }), "{findings:?}");
+    assert!(
+        findings.iter().any(|finding| {
+            finding.target.as_deref() == Some("row-lock-in-trigger-function") && finding.line == 3
+        }),
+        "{findings:?}"
+    );
 }
 
 #[test]
@@ -72,7 +76,7 @@ fn omitted_catalog_keeps_trigger_relations_unproven() {
 fn trigger_depth_bound_retains_reports_beyond_proven_relations() {
     let root = fixture("trigger-depth");
     let mut config = config();
-    config.rules[0].options["schemaCatalogPath"] = serde_yaml::to_value("schema.json").unwrap();
+    config.rules[0].options["schemaCatalogPath"] = "schema.json".into();
     let findings = check(&root, &config).unwrap();
     assert_eq!(findings.len(), 1, "{findings:?}");
     assert_eq!(findings[0].line, 11);
@@ -105,7 +109,7 @@ fn upsert_update_fires_only_matching_update_triggers() {
 fn dynamic_setting_names_disable_only_trigger_evidence() {
     let root = fixture("trigger-dynamic-setting");
     let mut config = config();
-    config.rules[0].options["schemaCatalogPath"] = serde_yaml::to_value("schema.json").unwrap();
+    config.rules[0].options["schemaCatalogPath"] = "schema.json".into();
     let findings = check(&root, &config).unwrap();
     assert_eq!(findings.len(), 2, "{findings:?}");
     assert_eq!(
@@ -135,7 +139,7 @@ fn excluded_catalog_keeps_trigger_relations_unproven() {
 #[test]
 fn missing_trigger_catalog_reports_the_configured_path() {
     let mut config = config();
-    config.rules[0].options["schemaCatalogPath"] = serde_yaml::to_value("absent.json").unwrap();
+    config.rules[0].options["schemaCatalogPath"] = "absent.json".into();
     let error = check(&fixture("trigger-writes"), &config).unwrap_err();
     assert!(error.to_string().contains("absent.json"), "{error}");
 }

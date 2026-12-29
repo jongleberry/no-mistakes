@@ -38,12 +38,12 @@ fn needs_module_validators(config: &NoMistakesConfig) -> bool {
                 .any(|key| {
                     rule.options
                         .get(*key)
-                        .and_then(serde_yaml::Value::as_sequence)
-                        .is_some_and(|validators| {
-                            validators.iter().any(|validator| {
+                        .and_then(|value| value.as_sequence())
+                        .is_some_and(|mut validators| {
+                            validators.any(|validator| {
                                 validator
                                     .get("module")
-                                    .and_then(serde_yaml::Value::as_str)
+                                    .and_then(|value| value.as_str())
                                     .is_some_and(|module| !module.is_empty())
                             })
                         })

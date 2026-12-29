@@ -62,14 +62,15 @@ pub(crate) fn report_unresolved_vitest(
         return;
     };
     // A project declared in `tests.vitest.projects` does not depend on a config.
-    let declared =
-        |name: &serde_yaml::Value| name.as_str().is_some_and(|name| catalog.declares(name));
+    let declared = |name: &crate::config::v2::schema::RuleOptions| {
+        name.as_str().is_some_and(|name| catalog.declares(name))
+    };
     let every_project = rule == TEST_NO_LIVE_REPOSITORY_SCAN_RULE_ID
         && super::test_no_live_repository_scan::uses_default_roots(config);
     let needs_configs = every_project
         || catalog_roots(config, rule, "vitest").iter().any(|root| {
             root.as_sequence()
-                .is_none_or(|names| !names.iter().all(declared))
+                .is_none_or(|mut names| !names.all(declared))
         });
     if needs_configs {
         super::vitest_project_catalog::record_unresolved_vitest_projects(
@@ -85,7 +86,11 @@ fn catalog_root_configured(config: &NoMistakesConfig, key: &str) -> bool {
 }
 
 /// The value of every catalog root of this kind, such as `true` or a name list.
-fn catalog_roots(config: &NoMistakesConfig, rule: &str, key: &str) -> Vec<serde_yaml::Value> {
+fn catalog_roots(
+    config: &NoMistakesConfig,
+    rule: &str,
+    key: &str,
+) -> Vec<crate::config::v2::schema::RuleOptions> {
     config
         .rule_applications(rule)
         .iter()

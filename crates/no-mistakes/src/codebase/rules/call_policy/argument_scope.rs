@@ -16,9 +16,9 @@ pub(crate) fn requires_arguments(application: &RuleDef) -> bool {
     application
         .options
         .get("targets")
-        .and_then(serde_yaml::Value::as_sequence)
-        .is_some_and(|targets| {
-            targets.iter().any(|target| {
+        .and_then(|value| value.as_sequence())
+        .is_some_and(|mut targets| {
+            targets.any(|target| {
                 target
                     .get("whenArguments")
                     .is_some_and(|value| !value.is_null())

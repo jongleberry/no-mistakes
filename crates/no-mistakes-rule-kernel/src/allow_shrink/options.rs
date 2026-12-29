@@ -1,3 +1,4 @@
+use crate::config::rules::RuleOptions;
 use anyhow::{Context, Result};
 use jsonc_parser::ParseOptions;
 use serde::Deserialize;
@@ -17,7 +18,7 @@ struct RuleRow {
     #[serde(default = "enabled")]
     enabled: bool,
     #[serde(default)]
-    options: Value,
+    options: RuleOptions,
 }
 
 fn enabled() -> bool {
@@ -30,7 +31,11 @@ fn enabled() -> bool {
 /// A document that cannot be parsed is an error: the caller must not treat
 /// that as an empty allow list. `path` selects the same formats as config
 /// load: YAML, JSON, and JSONC (comments and trailing commas).
-pub fn enabled_rule_options(document: &str, path: &Path, rule_id: &str) -> Result<Vec<Value>> {
+pub fn enabled_rule_options(
+    document: &str,
+    path: &Path,
+    rule_id: &str,
+) -> Result<Vec<RuleOptions>> {
     let parsed = parse_document(document, path).with_context(|| {
         format!(
             "parse config while comparing allow lists for {rule_id} ({})",

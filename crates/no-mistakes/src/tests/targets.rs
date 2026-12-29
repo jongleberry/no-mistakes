@@ -1,11 +1,10 @@
 use super::prepared_plan::{javascript_dependency_framework, test_runner as runner_for};
+use crate::codebase::testing_analysis::discovered_tests::DiscoveryProjectWarning;
 use crate::tests::{TargetsArgs, TargetsFormat, TestFramework};
 use anyhow::{bail, Context, Result};
 use no_mistakes::codebase::test_discovery::{discover_tests, TestExecutionTarget};
 use no_mistakes::config::v2::load_v2_config;
 use serde::Serialize;
-use std::collections::BTreeMap;
-use std::path::PathBuf;
 use std::process::ExitCode;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
@@ -78,17 +77,17 @@ pub fn generate_targets(args: &TargetsArgs) -> Result<TestsTargetsReport> {
     let config = load_v2_config(&root, args.config.as_deref())?;
     let discovered = discover_tests(&root, &config, runner_for(args.framework))?;
 
-    let by_path: BTreeMap<PathBuf, Vec<TestExecutionTarget>> =
-        discovered.targets_by_path.into_iter().collect();
+    let mut command_warnings = discovered.command_warnings;
     let mut tests = Vec::new();
+    let convert_warning = |warning: DiscoveryProjectWarning| TargetWarning {
+        r#type: warning.r#type,
+        message: warning.message,
+        file: warning.file,
+    };
     let mut warnings: Vec<TargetWarning> = discovered
         .warnings
         .into_iter()
-        .map(|warning| TargetWarning {
-            r#type: warning.r#type,
-            message: warning.message,
-            file: warning.file,
-        })
+        .map(convert_warning)
         .collect();
     if args.framework == TestFramework::Kotlin {
         let requested: std::collections::BTreeSet<_> = args
@@ -104,7 +103,7 @@ pub fn generate_targets(args: &TargetsArgs) -> Result<TestsTargetsReport> {
         let rel = relative_slash(&root, &abs);
         // A .NET target with no project is the file-name fallback, not an owner.
         // A project that failed to load could be the owner it stands in for.
-        let targets = by_path.get(&abs).filter(|targets| {
+        let targets = discovered.targets_by_path.get(&abs).filter(|targets| {
             discovered.failed_projects.is_empty()
                 || targets.iter().any(|target| target.config.is_some())
         });
@@ -115,6 +114,11 @@ pub fn generate_targets(args: &TargetsArgs) -> Result<TestsTargetsReport> {
                     message: format!("No unambiguous enabled Cargo test target owns `{rel}`; no execution command was generated. Check the visible Cargo.toml and target entrypoints."),
                     file: rel.clone(),
                 });
+            }
+            if args.framework == TestFramework::Vitest {
+                if let Some(warning) = command_warnings.remove(&abs) {
+                    warnings.push(convert_warning(warning));
+                }
             }
             tests.push(TestTargetRow {
                 test_file: rel,
@@ -190,7 +194,7 @@ impl TargetWarning {
     fn advisory(&self) -> bool {
         matches!(
             self.r#type.as_str(),
-            "dotnet-msbuild-fallback" | "kotlin-task-unresolved"
+            "dotnet-msbuild-fallback" | "kotlin-task-unresolved" | "vitest-substring-filter"
         )
     }
 }

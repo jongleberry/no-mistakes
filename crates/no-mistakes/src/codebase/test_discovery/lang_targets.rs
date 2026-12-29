@@ -137,20 +137,6 @@ fn package_dir_from_test(test_file: &str) -> String {
         .unwrap_or_else(|| ".".to_string())
 }
 
-fn relative_to_config(config: Option<&str>, path: &str) -> String {
-    let Some(config) = config
-        .map(slash)
-        .filter(|value| !value.is_empty() && value != ".")
-    else {
-        return path.trim_start_matches("./").to_string();
-    };
-    let prefix = format!("{config}/");
-    path.strip_prefix(&prefix)
-        .unwrap_or(path)
-        .trim_start_matches("./")
-        .to_string()
-}
-
 fn slash(path: &str) -> String {
     no_mistakes_invocation::RepoPath::slash_os_display(std::path::Path::new(path))
 }

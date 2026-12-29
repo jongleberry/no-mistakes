@@ -11,6 +11,12 @@ pub fn split_runner_file_arg(
     if matches!(runner, "dotnet" | "swift" | "cargo" | "java" | "kotlin") {
         return (args, None);
     }
+    // These runners always append the encoded selector after the shared flags.
+    // Keep it opaque so grouping cannot diverge from the runner's syntax.
+    if matches!(runner, "node" | "jest" | "bun" | "vitest" | "playwright") {
+        let selector = args.pop();
+        return (args, selector);
+    }
     let file_arg = if args
         .last()
         .is_some_and(|last| last_arg_selects_test_file(last, test_file))
@@ -24,7 +30,7 @@ pub fn split_runner_file_arg(
 
 fn last_arg_selects_test_file(last: &str, test_file: &str) -> bool {
     let file = RepoPath::slash_portable_display(Path::new(test_file));
-    if last == file || last == regex_escape(&file) {
+    if last == file {
         return true;
     }
     let last = RepoPath::slash_portable_display(Path::new(last));
@@ -44,18 +50,4 @@ fn last_arg_selects_test_file(last: &str, test_file: &str) -> bool {
         }
     }
     false
-}
-
-fn regex_escape(value: &str) -> String {
-    let mut escaped = String::with_capacity(value.len());
-    for ch in value.chars() {
-        if matches!(
-            ch,
-            '\\' | '.' | '+' | '*' | '?' | '(' | ')' | '|' | '[' | ']' | '{' | '}' | '^' | '$'
-        ) {
-            escaped.push('\\');
-        }
-        escaped.push(ch);
-    }
-    escaped
 }

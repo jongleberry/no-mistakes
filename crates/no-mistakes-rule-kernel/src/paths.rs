@@ -156,6 +156,14 @@ pub fn rebase_glob(root: &Path, base: &Path, pattern: &str) -> String {
     }
 }
 
+/// Runner patterns use slash-separated paths. A backslash in a generated
+/// directory prefix escapes a literal metacharacter even on Windows.
+pub fn runner_glob(pattern: &str) -> Result<globset::Glob, globset::Error> {
+    globset::GlobBuilder::new(pattern)
+        .backslash_escape(true)
+        .build()
+}
+
 /// Detect absolute paths from either native or Windows syntax. Finding paths
 /// are external input at suppression boundaries, so host-native `Path`
 /// parsing alone is not enough to recognize a foreign Windows absolute path.

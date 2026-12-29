@@ -192,12 +192,16 @@ fn postgres_no_offset_check_json_snapshot() {
         .collect();
     // Lines 7, 14, 22, 36, 51, 53 with targets offset, offset#2, offset#3,
     // offset#4, unanalyzable, unanalyzable. branched(true) makes the helper OFFSET real.
+    // The include limits findings, but every source in the root is parsed.
+    let alias = tempfile::tempdir().unwrap();
+    crate::saved_fixture::copy_file(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/postgres-facts/embedded"),
+        alias.path(),
+        "composed-helper-alias.ts".as_ref(),
+    );
     cases.push((
         "helper_alias_appends",
-        no_mistakes::codebase::ts_resolver::normalize_path(
-            &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                .join("../../fixtures/postgres-facts/embedded"),
-        ),
+        alias.path().to_path_buf(),
         rules_path(rule, "configs", "helper-alias.yml"),
     ));
     assert_saved_fixture("postgres_no_offset", &cases);

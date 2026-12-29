@@ -1,0 +1,3 @@
+api:
+  postgres:
+    sqlInclude: ["db/[0-9*.sql"]

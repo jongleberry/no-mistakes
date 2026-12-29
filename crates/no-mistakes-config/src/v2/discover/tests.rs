@@ -457,3 +457,44 @@ fn legacy_project_triggers_without_a_top_level_project_still_validate() {
         .to_string();
     assert!(error.contains("must not be blank"), "{error}");
 }
+
+#[test]
+fn invalid_config_globs_name_the_declaring_file_and_field() {
+    let root =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/config/invalid-config-globs");
+    for (case, field) in [
+        ("catalog", "postgresCatalog.sqlInclude[0]"),
+        ("project", "projects.api.postgres.sqlInclude[0]"),
+        ("selector", "tests.playwright.selectorExclude[0]"),
+        ("runner", "tests.vitest.configs"),
+        ("list", "tests.jest.configs[1]"),
+        ("bun", "tests.bun.configs"),
+    ] {
+        let dir = root.join(case);
+        let config = if case == "project" {
+            ".no-mistakes/projects/api.yml"
+        } else {
+            ".no-mistakes.yml"
+        };
+        let result = super::load_v2_config_from_visible(&dir, None, &[dir.join(config)]);
+        let error = result.unwrap_err().to_string();
+        let file = match case {
+            "project" => "projects/api.yml:3",
+            "catalog" => ".no-mistakes.yml:2",
+            _ => ".no-mistakes.yml:1",
+        };
+        assert!(error.contains(&format!("{file}: {field}:")), "{error}");
+        assert!(error.contains("missing ']'"), "{error}");
+        let pattern = match case {
+            "runner" => "apps/[ab*/vitest.config.ts",
+            "list" => "apps/[ab*/jest.config.js",
+            "bun" => "apps/[ab*/bunfig.toml",
+            _ => continue,
+        };
+        let expected = format!(
+            "{file}: {field}: contains invalid glob `{pattern}`: unclosed character class; \
+             missing ']'. Fix the glob syntax or remove this entry."
+        );
+        assert!(error.ends_with(&expected), "{error}");
+    }
+}

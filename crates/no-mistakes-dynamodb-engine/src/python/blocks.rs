@@ -69,6 +69,8 @@ impl Walker<'_> {
         self.eval_expr(&node.test, scope, false);
         let mut body_scope = scope.clone();
         let prev_retry = self.retry;
+        let prev_cursor = self.cursor;
+        self.cursor = super::cursor::continuation(node);
         if !self.collect_only {
             self.retry = retry::inside(
                 &node.body,
@@ -83,6 +85,7 @@ impl Walker<'_> {
         let exits = self.loop_exits.take().unwrap_or_default();
         self.loop_exits = prev_exits;
         self.retry = prev_retry;
+        self.cursor = prev_cursor;
         self.finish_while(node, scope, live.then_some(body_scope), exits, ())
     }
 }

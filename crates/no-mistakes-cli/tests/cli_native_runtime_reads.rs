@@ -275,3 +275,61 @@ fn junit_discovery_later_task_cannot_disable_enabled_task() {
 fn junit_discovery_nested_provider_uses_outer_source_file() {
     assert_junit_warning("nested/src/main/java/nested/Outer.java", "nested");
 }
+
+#[test]
+fn symfony_warns_only_for_unaccounted_test_data() {
+    assert_php_data_warnings(
+        "php-symfony-test-data",
+        &[
+            "tests/value.yaml",
+            "tests/services.yml",
+            "config/services.yaml",
+            "docs/example.yml",
+            "data/extra.yml",
+        ],
+        &["data/extra.yml", "tests/value.yaml"],
+    );
+}
+
+#[test]
+fn warns_for_data_beside_discovered_php_tests() {
+    assert_php_data_warnings(
+        "php-discovered-test-data",
+        &[
+            "Tests/value.yaml",
+            "src/Foo/data.json",
+            "src/Other/data.json",
+        ],
+        &["Tests/value.yaml", "src/Foo/data.json"],
+    );
+}
+
+fn assert_php_data_warnings(project: &str, changes: &[&str], expected: &[&str]) {
+    let root = fixture(project);
+    let mut args = vec![
+        "test",
+        "plan",
+        "--full-suite-threshold=off",
+        "php",
+        "--root",
+        root.to_str().unwrap(),
+        "--json",
+    ];
+    for file in changes {
+        args.extend(["--changed-file", *file]);
+    }
+    let output = run(&args);
+    assert!(output.status.success(), "{output:?}");
+    let report: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert_eq!(report["selected_tests"], serde_json::json!([]));
+    assert_eq!(report["fallback_triggered"], false);
+    let warnings = report["warnings"].as_array().unwrap();
+    let files: Vec<_> = warnings
+        .iter()
+        .map(|warning| {
+            assert_eq!(warning["type"], "unaccounted-change");
+            warning["file"].as_str().unwrap()
+        })
+        .collect();
+    assert_eq!(files, expected, "{report}");
+}

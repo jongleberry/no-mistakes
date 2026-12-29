@@ -107,9 +107,10 @@ fn a_scalar_cast_does_not_trust_ambiguous_or_unbounded_derived_columns() {
         ["accounts"],
         "statement 0: {first:?}"
     );
-    assert!(
-        !second.is_empty(),
-        "statement 1 should report unbounded tables: {second:?}"
+    assert_eq!(
+        second.iter().map(|o| o.table.as_str()).collect::<Vec<_>>(),
+        ["orders", "accounts"],
+        "statement 1: {second:?}"
     );
 }
 

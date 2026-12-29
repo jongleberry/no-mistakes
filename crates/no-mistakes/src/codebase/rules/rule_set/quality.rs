@@ -12,11 +12,13 @@ mod package_config;
 mod path_layout;
 mod rust_manifest;
 mod swift;
+mod ts_graph;
 pub use metrics::*;
 pub use package_config::PackageConfigQualityRules;
 pub use path_layout::PathLayoutQualityRules;
 pub use rust_manifest::*;
 pub use swift::*;
+pub use ts_graph::*;
 
 pub type PreparedMarkdownFacts = Box<dyn Any + Send + Sync>;
 
@@ -75,4 +77,5 @@ pub struct QualityRules {
     pub path_layout: &'static PathLayoutQualityRules,
     pub rust_manifest: &'static RustManifestQualityRules,
     pub swift: &'static SwiftQualityRules,
+    pub ts_graph: &'static TsGraphQualityRules,
 }

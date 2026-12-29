@@ -159,7 +159,8 @@ pub struct CheckFileFacts {
     #[doc(hidden)]
     pub exported_project_lists: Option<ExportedProjectLists>,
     pub(crate) vitest_default_excludes: CollectedExcludes,
-    pub(crate) csp_allowed_origins: Option<Box<dyn Any + Send + Sync>>,
+    #[doc(hidden)]
+    pub csp_allowed_origins: Option<Box<dyn Any + Send + Sync>>,
     #[doc(hidden)]
     pub dynamodb_access_safety: Option<Box<dyn Any + Send + Sync>>,
     #[doc(hidden)]

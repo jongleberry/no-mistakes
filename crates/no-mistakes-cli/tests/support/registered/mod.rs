@@ -12,6 +12,7 @@ mod correspondence_baseline;
 mod coverage_patch;
 mod coverage_patch_scope;
 mod crap;
+mod csp_allowed_origins;
 mod dependabot_cooldown_reuse;
 mod docker_build_secrets;
 mod download_integrity_effort;
@@ -48,6 +49,7 @@ mod ratchet;
 mod repository_config;
 mod require_files_in_subdirs;
 mod require_test_per_subdir;
+mod required_companion_imports;
 mod rule_input_warnings;
 #[cfg(unix)]
 mod runner_audit;

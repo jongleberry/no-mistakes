@@ -1,11 +1,13 @@
-use super::{check_with_files, diagnostics_with_files};
+use crate::codebase::rules::csp_allowed_origins::{
+    check_prepared, check_with_files, diagnostics_with_files,
+};
 use std::path::PathBuf;
 
 #[test]
 fn reports_invalid_options_unreadable_csp_files_and_unanalyzable_modes() {
     let errors_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/csp-allowed-origins/fixture/errors");
-    let load = |f| crate::config::v2::load_v2_config_with_path(&errors_root, Some(&errors_root.join(f)));
+    let load = |f| crate::config::v2::load_v2_config(&errors_root, Some(&errors_root.join(f)));
     for (cfg_name, expected) in [
         ("unknown-option.yml", "bogusOption"),
         ("empty-csp-files.yml", "requires non-empty options.cspFiles"),
@@ -20,28 +22,24 @@ fn reports_invalid_options_unreadable_csp_files_and_unanalyzable_modes() {
         ("empty-csp-directives.yml", "no static CSP directives found"),
         ("broken-ts-csp.yml", "Repair the CSP file"),
     ] {
-        let err = check_with_files(&errors_root, &load(cfg_name).unwrap().0, &[]).unwrap_err();
+        let err = check_with_files(&errors_root, &load(cfg_name).unwrap(), &[]).unwrap_err();
         assert!(err.to_string().contains(expected), "{cfg_name}: {err}");
     }
 
     let report_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/csp-allowed-origins/fixture/report");
-    let default_off = crate::config::v2::load_v2_config_with_path(
-        &report_root,
-        Some(&report_root.join("default-off.yml")),
-    )
-    .unwrap()
-    .0;
+    let default_off =
+        crate::config::v2::load_v2_config(&report_root, Some(&report_root.join("default-off.yml")))
+            .unwrap();
     assert!(check_with_files(&report_root, &default_off, &[])
         .unwrap()
         .is_empty());
 
-    let enabled = crate::config::v2::load_v2_config_with_path(
+    let enabled = crate::config::v2::load_v2_config(
         &report_root,
         Some(&report_root.join(".no-mistakes.yml")),
     )
-    .unwrap()
-    .0;
+    .unwrap();
     let files = vec![
         report_root.join("src/csp.ts"),
         report_root.join("src/violations.tsx"),
@@ -51,7 +49,7 @@ fn reports_invalid_options_unreadable_csp_files_and_unanalyzable_modes() {
     assert_eq!(findings.len(), 7);
 
     let sources = crate::codebase::rules::source_store_for_files(&files);
-    assert!(super::check_prepared(&report_root, &enabled, &files, None, &sources, None).is_err());
+    assert!(check_prepared(&report_root, &enabled, &files, None, &sources, None).is_err());
 
     let unanalyzable_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/csp-allowed-origins/fixture/unanalyzable-and-urls");
@@ -59,12 +57,11 @@ fn reports_invalid_options_unreadable_csp_files_and_unanalyzable_modes() {
         unanalyzable_root.join("src/csp.ts"),
         unanalyzable_root.join("src/page.tsx"),
     ];
-    let advise_cfg = crate::config::v2::load_v2_config_with_path(
+    let advise_cfg = crate::config::v2::load_v2_config(
         &unanalyzable_root,
         Some(&unanalyzable_root.join("advise.yml")),
     )
-    .unwrap()
-    .0;
+    .unwrap();
     let diag = diagnostics_with_files(&unanalyzable_root, &advise_cfg, &u_files).unwrap();
     assert_eq!(diag.findings.len(), 2);
     assert_eq!(diag.advisories.len(), 9);
@@ -95,9 +92,7 @@ fn covers_bare_arrays_binary_concat_and_expression_edge_cases() {
         ("overlap.yml", "src/bare-overlap.ts"),
         ("concat.yml", "src/concat.ts"),
     ] {
-        let cfg = crate::config::v2::load_v2_config_with_path(&root, Some(&root.join(cfg_name)))
-            .unwrap()
-            .0;
+        let cfg = crate::config::v2::load_v2_config(&root, Some(&root.join(cfg_name))).unwrap();
         let files = vec![root.join(csp_file), root.join("src/page.tsx")];
         let diag = diagnostics_with_files(&root, &cfg, &files).unwrap();
         assert!(
@@ -126,12 +121,11 @@ fn covers_bare_arrays_binary_concat_and_expression_edge_cases() {
 
     let errors_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/csp-allowed-origins/fixture/errors");
-    let broken_target_cfg = crate::config::v2::load_v2_config_with_path(
+    let broken_target_cfg = crate::config::v2::load_v2_config(
         &errors_root,
         Some(&errors_root.join("broken-target.yml")),
     )
-    .unwrap()
-    .0;
+    .unwrap();
     let broken_findings = check_with_files(
         &errors_root,
         &broken_target_cfg,
@@ -149,12 +143,9 @@ fn covers_bare_arrays_binary_concat_and_expression_edge_cases() {
         parse_root.join("src/csp.ts"),
         parse_root.join("src/broken.ts"),
     ];
-    let advise_parse_cfg = crate::config::v2::load_v2_config_with_path(
-        &parse_root,
-        Some(&parse_root.join("advise.yml")),
-    )
-    .unwrap()
-    .0;
+    let advise_parse_cfg =
+        crate::config::v2::load_v2_config(&parse_root, Some(&parse_root.join("advise.yml")))
+            .unwrap();
     let advise_parse =
         diagnostics_with_files(&parse_root, &advise_parse_cfg, &parse_files).unwrap();
     assert!(advise_parse.findings.is_empty());
@@ -164,12 +155,9 @@ fn covers_bare_arrays_binary_concat_and_expression_edge_cases() {
         Some("unanalyzable")
     );
 
-    let ignore_parse_cfg = crate::config::v2::load_v2_config_with_path(
-        &parse_root,
-        Some(&parse_root.join("ignore.yml")),
-    )
-    .unwrap()
-    .0;
+    let ignore_parse_cfg =
+        crate::config::v2::load_v2_config(&parse_root, Some(&parse_root.join("ignore.yml")))
+            .unwrap();
     let ignore_parse =
         diagnostics_with_files(&parse_root, &ignore_parse_cfg, &parse_files).unwrap();
     assert!(ignore_parse.findings.is_empty());
@@ -177,15 +165,14 @@ fn covers_bare_arrays_binary_concat_and_expression_edge_cases() {
 
     let headers_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/csp-allowed-origins/fixture/headers-text");
-    let headers_cfg = crate::config::v2::load_v2_config_with_path(
+    let headers_cfg = crate::config::v2::load_v2_config(
         &headers_root,
         Some(&headers_root.join(".no-mistakes.yml")),
     )
-    .unwrap()
-    .0;
+    .unwrap();
     let header_files = vec![headers_root.join("src/page.tsx")];
     let header_sources = crate::codebase::rules::source_store_for_files(&header_files);
-    assert!(super::check_prepared(
+    assert!(check_prepared(
         &headers_root,
         &headers_cfg,
         &header_files,
@@ -196,9 +183,7 @@ fn covers_bare_arrays_binary_concat_and_expression_edge_cases() {
     .is_err());
 
     let mut custom_cfg =
-        crate::config::v2::load_v2_config_with_path(&root, Some(&root.join("concat.yml")))
-            .unwrap()
-            .0;
+        crate::config::v2::load_v2_config(&root, Some(&root.join("concat.yml"))).unwrap();
     custom_cfg.rules[0].message = Some("Custom CSP hint".into());
     let custom_files = vec![root.join("src/concat.ts"), root.join("src/page.tsx")];
     let custom_diag = diagnostics_with_files(&root, &custom_cfg, &custom_files).unwrap();

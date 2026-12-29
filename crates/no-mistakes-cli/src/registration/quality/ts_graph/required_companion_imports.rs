@@ -1,19 +1,31 @@
-use super::PreparedCompanionImportPlan;
-use crate::codebase::dependencies::graph::TsFactLookup;
-use crate::codebase::ts_source::SourceStore;
 use anyhow::Result;
+use no_mistakes_core::codebase::check_facts::PreparedCompanionImportPlan;
+use no_mistakes_core::codebase::dependencies::graph::TsFactLookup;
+use no_mistakes_core::codebase::ts_source::SourceStore;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use no_mistakes_rules_quality::required_companion_imports::{self, CompanionImportFacts};
+use no_mistakes_rules_quality::required_companion_imports::{
+    self, CompanionImportFacts, CompanionImportSourceCheck,
+};
 use no_mistakes_ts_facts::extract::ExtractedImport;
 use std::path::Path;
+use std::sync::Arc;
 
-pub(super) fn findings(
+pub(crate) fn findings(
     prepared: &PreparedCompanionImportPlan,
     facts: &dyn TsFactLookup,
     sources: &SourceStore,
 ) -> Result<Vec<RuleFinding>> {
+    let checks = prepared
+        .checks
+        .iter()
+        .map(|check| CompanionImportSourceCheck {
+            rel: check.rel.clone(),
+            expected: check.expected.clone(),
+            companions: Arc::clone(&check.companions),
+        })
+        .collect::<Vec<_>>();
     required_companion_imports::findings(
-        &prepared.checks,
+        &checks,
         &prepared.import_paths,
         &PreparedFacts { facts, sources },
     )

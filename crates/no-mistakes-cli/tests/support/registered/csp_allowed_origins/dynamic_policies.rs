@@ -1,4 +1,4 @@
-use super::super::diagnostics_with_files;
+use crate::codebase::rules::csp_allowed_origins::diagnostics_with_files;
 use std::path::PathBuf;
 
 #[test]
@@ -7,12 +7,8 @@ fn handles_nonce_templates_and_unresolvable_dynamic_csp_expressions() {
         .join("../../test-cases/rules/csp-allowed-origins/fixture/dynamic-policies");
     let page = root.join("src/page.tsx");
 
-    let nonce_cfg = crate::config::v2::load_v2_config_with_path(
-        &root,
-        Some(&root.join("nonce-join.yml")),
-    )
-    .unwrap()
-    .0;
+    let nonce_cfg =
+        crate::config::v2::load_v2_config(&root, Some(&root.join("nonce-join.yml"))).unwrap();
     let nonce_diag = diagnostics_with_files(
         &root,
         &nonce_cfg,
@@ -26,12 +22,9 @@ fn handles_nonce_templates_and_unresolvable_dynamic_csp_expressions() {
         .iter()
         .all(|f| f.message.contains("unlisted-")));
 
-    let dyn_cfg = crate::config::v2::load_v2_config_with_path(
-        &root,
-        Some(&root.join("dynamic-join-advise.yml")),
-    )
-    .unwrap()
-    .0;
+    let dyn_cfg =
+        crate::config::v2::load_v2_config(&root, Some(&root.join("dynamic-join-advise.yml")))
+            .unwrap();
     let dyn_diag = diagnostics_with_files(
         &root,
         &dyn_cfg,
@@ -46,12 +39,8 @@ fn handles_nonce_templates_and_unresolvable_dynamic_csp_expressions() {
         Some("unanalyzable")
     );
 
-    let forms_cfg = crate::config::v2::load_v2_config_with_path(
-        &root,
-        Some(&root.join("dynamic-forms.yml")),
-    )
-    .unwrap()
-    .0;
+    let forms_cfg =
+        crate::config::v2::load_v2_config(&root, Some(&root.join("dynamic-forms.yml"))).unwrap();
     let forms_diag = diagnostics_with_files(
         &root,
         &forms_cfg,
@@ -71,18 +60,11 @@ fn abstains_on_origins_when_dynamic_csp_builder_coexists_with_static_policy() {
         .join("../../test-cases/rules/csp-allowed-origins/fixture/mixed-static-dynamic");
     let page = root.join("src/page.tsx");
 
-    let report_cfg = crate::config::v2::load_v2_config_with_path(
-        &root,
-        Some(&root.join("report.yml")),
-    )
-    .unwrap()
-    .0;
-    let report_diag = diagnostics_with_files(
-        &root,
-        &report_cfg,
-        &[root.join("src/csp.ts"), page.clone()],
-    )
-    .unwrap();
+    let report_cfg =
+        crate::config::v2::load_v2_config(&root, Some(&root.join("report.yml"))).unwrap();
+    let report_diag =
+        diagnostics_with_files(&root, &report_cfg, &[root.join("src/csp.ts"), page.clone()])
+            .unwrap();
     assert_eq!(report_diag.findings.len(), 1, "{:?}", report_diag.findings);
     assert_eq!(report_diag.findings[0].file, "src/csp.ts");
     assert_eq!(report_diag.findings[0].line, 10);
@@ -92,12 +74,8 @@ fn abstains_on_origins_when_dynamic_csp_builder_coexists_with_static_policy() {
     );
     assert!(report_diag.advisories.is_empty());
 
-    let extra_cfg = crate::config::v2::load_v2_config_with_path(
-        &root,
-        Some(&root.join("extra-builders.yml")),
-    )
-    .unwrap()
-    .0;
+    let extra_cfg =
+        crate::config::v2::load_v2_config(&root, Some(&root.join("extra-builders.yml"))).unwrap();
     let extra_diag = diagnostics_with_files(
         &root,
         &extra_cfg,
@@ -105,7 +83,12 @@ fn abstains_on_origins_when_dynamic_csp_builder_coexists_with_static_policy() {
     )
     .unwrap();
     assert!(extra_diag.findings.is_empty(), "{:?}", extra_diag.findings);
-    assert_eq!(extra_diag.advisories.len(), 23, "{:?}", extra_diag.advisories);
+    assert_eq!(
+        extra_diag.advisories.len(),
+        23,
+        "{:?}",
+        extra_diag.advisories
+    );
     assert!(extra_diag.advisories.iter().all(|item| {
         item.file == "src/extra-builders.ts" && item.target.as_deref() == Some("unanalyzable")
     }));

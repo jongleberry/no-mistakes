@@ -4,6 +4,7 @@ pub(crate) mod package_config;
 pub(crate) mod path_layout;
 pub(crate) mod rust_manifest;
 pub(crate) mod swift;
+pub(crate) mod ts_graph;
 
 use no_mistakes_core::codebase::rules::rule_set::QualityRules;
 
@@ -13,6 +14,7 @@ pub(crate) static RULES: QualityRules = QualityRules {
     path_layout: &path_layout::RULES,
     rust_manifest: &rust_manifest::RULES,
     swift: &swift::RULES,
+    ts_graph: &ts_graph::RULES,
     validate_agents_md_max_size: markdown::validate_agents_md_max_size,
     validate_markdown_child_links: markdown::validate_markdown_child_links,
     validate_markdown_eval_tests: markdown::validate_markdown_eval_tests,

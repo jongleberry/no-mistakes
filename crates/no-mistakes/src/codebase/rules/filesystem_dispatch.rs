@@ -71,6 +71,7 @@ use actions_ids::{
 mod call_site_facts;
 mod candidate_helpers;
 mod candidate_index;
+mod candidate_inventory;
 pub(in crate::codebase::rules) use super::dependabot_cooldown_policy;
 mod entrypoints;
 mod execute;

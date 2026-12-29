@@ -37,7 +37,9 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         },
     ),
     (rules::csp_allowed_origins::RULE_ID, |rule, _| {
-        rules::csp_allowed_origins::validate_options(&rule.strict_rule_options()?).map(drop)
+        (rules::rule_set::quality()
+            .ts_graph
+            .validate_csp_allowed_origins)(rule)
     }),
     (rules::dependency_license_policy::RULE_ID, |rule, _| {
         rules::dependency_license_policy::validate_rule(rule)

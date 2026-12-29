@@ -153,7 +153,8 @@ impl SourceStore {
     pub fn inventory(&self) -> &Arc<FileInventory> {
         &self.inventory
     }
-    pub(crate) fn observer(&self) -> Option<&Arc<crate::diagnostics::InvocationObserver>> {
+    #[doc(hidden)]
+    pub fn observer(&self) -> Option<&Arc<crate::diagnostics::InvocationObserver>> {
         self.observer.as_ref()
     }
 }

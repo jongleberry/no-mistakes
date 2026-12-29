@@ -2,4 +2,4 @@ rules:
   - rule: coverage-patch
     scope: repository
     include: ['src/**/*.ts']
-    options: {base: HEAD, min: 100, lcovFiles: ["vitest.info", "{{FIXTURE_ROOT}}/bun.info"], lcovProviders: {"vit*.info": vitest-v8, "bun.info": bun}}
+    options: {base: HEAD, min: 100, lcovFiles: ["vitest.info", '{{FIXTURE_ROOT}}/bun.info'], lcovProviders: {"vit*.info": vitest-v8, "bun.info": bun}}

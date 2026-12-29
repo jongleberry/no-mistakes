@@ -48,10 +48,7 @@ fn copy_tree(source: &Path, destination: &Path) {
                 // The materialized root and control bytes cannot be stored in
                 // the committed fixture.
                 let materialized = text
-                    .replace(
-                        "{{FIXTURE_ROOT}}",
-                        &no_mistakes_invocation::RepoPath::slash_os_display(destination),
-                    )
+                    .replace("{{FIXTURE_ROOT}}", &destination.display().to_string())
                     .replace("{{FORM_FEED}}", "\u{000c}")
                     .replace("{{VERTICAL_TAB}}", "\u{000b}");
                 std::fs::write(target, materialized).unwrap();

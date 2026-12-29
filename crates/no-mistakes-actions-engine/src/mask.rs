@@ -1,3 +1,24 @@
+use std::ops::Range;
+
+/// Closed `${{ ... }}` byte ranges in `text`, in ascending order.
+pub fn closed_github_expression_ranges(text: &str) -> Vec<Range<usize>> {
+    if !text.contains("${{") {
+        return Vec::new();
+    }
+    let mut ranges = Vec::new();
+    let mut at = 0;
+    while let Some(rel) = text[at..].find("${{") {
+        let start = at + rel;
+        let Some(end) = expr_close(&text[start + 3..]) else {
+            break;
+        };
+        let close = start + 3 + end + 2;
+        ranges.push(start..close);
+        at = close;
+    }
+    ranges
+}
+
 /// Mask closed `${{ ... }}` spans with `_` (preserving newlines) so bash parsers see valid words.
 pub fn mask_github_expressions(text: &str) -> Option<String> {
     if !text.contains("${{") {

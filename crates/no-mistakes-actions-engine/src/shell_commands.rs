@@ -34,7 +34,7 @@ pub use nested::{
 pub(crate) use place::Place;
 pub use run_steps::run_step_occurrences;
 pub use run_steps::{run_steps, RunStep};
-pub use text::Text;
+pub use text::{MaskedGitHubExpressions, Text};
 pub use walk::FunctionDefinition;
 use walk::{read, walk};
 

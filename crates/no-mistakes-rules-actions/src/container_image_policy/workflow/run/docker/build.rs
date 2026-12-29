@@ -1,7 +1,7 @@
 //! Tags that a shell command builds in the local Docker store.
 
 use super::{reference, DockerTarget, Fact};
-use crate::shell_commands::Word;
+use crate::shell_commands::{MaskedGitHubExpressions, Word};
 use rustc_hash::FxHashMap;
 
 mod exporter;
@@ -14,7 +14,7 @@ use options::{expanded_word, long_width, short_width, ScanState};
 pub(super) fn docker_build(
     words: &[Word],
     index: usize,
-    script: &str,
+    script: &MaskedGitHubExpressions<'_>,
     target: DockerTarget,
     env: &FxHashMap<String, String>,
 ) -> Vec<Fact> {
@@ -24,7 +24,7 @@ pub(super) fn docker_build(
 pub(super) fn buildx_build(
     words: &[Word],
     index: usize,
-    script: &str,
+    script: &MaskedGitHubExpressions<'_>,
     target: DockerTarget,
     env: &FxHashMap<String, String>,
 ) -> Vec<Fact> {
@@ -34,7 +34,7 @@ pub(super) fn buildx_build(
 fn build_fact(
     words: &[Word],
     mut index: usize,
-    script: &str,
+    script: &MaskedGitHubExpressions<'_>,
     default_write: LocalWrite,
     target: DockerTarget,
     env: &FxHashMap<String, String>,
@@ -85,7 +85,7 @@ fn build_fact(
 pub(super) fn tag_fact(
     words: &[Word],
     start: usize,
-    script: &str,
+    script: &MaskedGitHubExpressions<'_>,
     target: DockerTarget,
     env: &FxHashMap<String, String>,
 ) -> Vec<Fact> {

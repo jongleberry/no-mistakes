@@ -157,9 +157,6 @@ fn ancestors(node: Node<'_>) -> impl Iterator<Item = Node<'_>> {
 }
 
 fn qualified_name(node: Node<'_>, source: &str) -> String {
-    if node.kind() == "identifier" {
-        return text(node, source).to_owned();
-    }
     named_children(node)
         .into_iter()
         .map(|child| text(child, source))

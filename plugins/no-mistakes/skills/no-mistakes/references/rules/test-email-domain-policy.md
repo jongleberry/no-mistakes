@@ -70,12 +70,14 @@ that original spelling, including HTML or URL encoding.
 ## Valid example
 
 ```text
+// apps/web/contact.txt
 tests+profile@example.test
 ```
 
 ## Counterexample
 
 ```text
+// apps/web/contact.txt
 owner@example.com
 ```
 

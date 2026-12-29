@@ -1,0 +1,5 @@
+tests:
+  vitest:
+    configs: [vitest.workspace.json]
+    workingDirectories:
+      vitest.workspace.json: pkg

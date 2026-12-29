@@ -157,7 +157,7 @@ pub struct TsFileFacts {
     pub(crate) project_http_calls: Vec<domain::ProjectHttpCall>,
     pub process_spawns: Vec<SpawnEdge>,
     pub(crate) process_spawn_gaps: Vec<LaunchGap>,
-    pub(crate) server_routes: Option<react_analysis::server::FileFacts>,
+    pub(crate) server_routes: Option<Box<react_analysis::server::FileFacts>>,
     pub react_components: Arc<Vec<react_analysis::component::ComponentFacts>>,
     pub effect_calls: Vec<EffectCallFact>,
     pub rsc_environment: Option<RscEnvironmentFact>,

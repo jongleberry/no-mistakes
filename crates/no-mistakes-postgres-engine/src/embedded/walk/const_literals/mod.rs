@@ -48,7 +48,7 @@ pub(super) struct LiteralObjects {
     pub(in crate::embedded::walk) mutable_holders: Vec<HashSet<String>>,
     poisoned: HashSet<String>,
     literals: RefCell<Vec<Splice>>,
-    /// What `spliced_template` put in each hole, to map the lines of its text.
+    /// What `spliced_template` or `compose::tagged::splice` put in each hole, to map the lines of its text.
     pub(in crate::embedded::walk) expansions: RefCell<Expansions>,
     pub(super) read_spans: Vec<u32>,
     pub(super) member_uses: Vec<oxc_span::Span>,

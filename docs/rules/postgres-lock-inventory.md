@@ -81,6 +81,28 @@ a spread copy or a helper that receives the whole object. A direct read of
 an unchanged `options.page` or a field written with a known number or boolean
 still binds as data.
 
+A query result starts as data. Passing a field to a call can change what a
+later SQL helper receives. Here `appendLock` pushes a `FOR UPDATE` fragment
+into the same array that `findMembers` binds as IDs. The inventory can no
+longer prove that the array contains only data, so it records a gap in
+`unanalyzed` at the query that reads it.
+
+```ts
+function appendLock(filters) { filters.push(lock) }
+
+export async function earlier() {
+  const row = await query(selectRow())
+  appendLock(row.ids)
+  await query(findMembers(row.ids)) // GAP
+  return row.ids
+}
+```
+
+Calling `row.ids.push(lock)` directly has the same effect. Even a call
+below the query in a loop can run first on the previous iteration when
+the row is shared across iterations. Passing `row.id` to two read-only
+builders in succession leaves it analyzable.
+
 Fixed reads and writes without locks add nothing. A transaction reaching
 `query(buildStatement())` produces one gap at the query if the builder cannot
 be resolved. Passing it to an opaque method such as `adapter.lock(query)`

@@ -1,0 +1,4 @@
+package maven;
+public class Hook implements org.junit.jupiter.api.extension.BeforeEachCallback {
+    public void beforeEach(org.junit.jupiter.api.extension.ExtensionContext context) {}
+}

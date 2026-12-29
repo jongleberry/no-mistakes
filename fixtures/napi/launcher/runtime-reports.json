@@ -1,0 +1,4 @@
+[
+  { "platform": "linux", "arch": "x64", "header": { "glibcVersionRuntime": "2.35" } },
+  { "platform": "darwin", "arch": "arm64", "header": {} }
+]

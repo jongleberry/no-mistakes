@@ -1,7 +1,7 @@
 "use strict";
 
 const { posix } = require("node:path");
-const { rule } = require("../helpers");
+const { isTestFile, rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
 const { unwrapExpression } = require("./async-ast");
 const { resolveVariable, stableConstInitializer } = require("./async-target-bindings");
@@ -17,7 +17,6 @@ const {
 const { forEachPathArgument } = require("./test-no-fixed-temp-paths-sinks");
 
 const RULE_NAME = "test-no-fixed-temp-paths";
-const TEST_FILE_PATTERN = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
 const TEMP_PATH_PATTERN = /^\/(?:var\/)?tmp\//;
 const TEMP_ROOTS = new Set(["/tmp", "/tmp/", "/var/tmp", "/var/tmp/"]);
 
@@ -101,7 +100,7 @@ module.exports = rule(
     },
   },
   (context) => {
-    if (!TEST_FILE_PATTERN.test(context.filename)) return {};
+    if (!isTestFile(context.filename)) return {};
     const suppressed = ruleSuppression(context, RULE_NAME);
     const resolve = bindingResolver(context);
     const findings = new Set();

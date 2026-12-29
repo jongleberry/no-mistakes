@@ -86,6 +86,28 @@ pub(crate) fn extend(warnings: &mut Vec<Warning>, root: &Path, facts: &DotnetFac
     }
 }
 
+pub(super) fn copied_inputs(
+    warnings: &mut Vec<Warning>,
+    root: &Path,
+    facts: &DotnetFactMap,
+    changed: &[std::path::PathBuf],
+) {
+    let copied: std::collections::HashSet<_> = facts
+        .projects
+        .values()
+        .flat_map(|project| &project.copied_files)
+        .collect();
+    for path in changed.iter().filter(|path| copied.contains(path)) {
+        let file = relative_slash_path(root, path);
+        warnings.push(Warning {
+            r#type: "unaccounted-change".into(),
+            message: format!("MSBuild copies `{file}` to output. Individual test readers are unknown. Run the affected project’s suite."),
+            file,
+            line: None,
+        });
+    }
+}
+
 #[cfg(test)]
 #[path = "dotnet_warnings_tests.rs"]
 mod dotnet_warnings_tests;

@@ -1,12 +1,6 @@
 use super::{EmbeddedSqlOptions, ProfileMap};
 use std::path::Path;
 
-impl<T> ProfileMap<T> {
-    pub(crate) fn is_empty(&self) -> bool {
-        self.0.is_empty()
-    }
-}
-
 #[test]
 fn batches_merge_by_profile_and_keep_every_file() {
     let profile = |name| EmbeddedSqlOptions::configured(name, &[]);

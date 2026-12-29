@@ -43,33 +43,12 @@ impl TsConfigCatalog {
                 roots.extend(files.iter().cloned());
             }
             for rule in matcher.includes.iter().flatten() {
-                roots.push(rule.possible_owner_root()?);
+                if rule.absolute {
+                    return None;
+                }
+                roots.push(rule.base.clone());
             }
         }
         Some(roots)
-    }
-}
-
-impl GlobRule {
-    /// Relative matches without parent segments stay under the declaring
-    /// config's base, even for an inherited include. For `../shared/**`,
-    /// the literal 's' prevents the glob matching another parent segment.
-    /// Wildcards in that position (e.g. `../**`) need full selection.
-    fn possible_owner_root(&self) -> Option<PathBuf> {
-        if self.absolute {
-            return None;
-        }
-        let mut root = normalize_path(&self.base);
-        if self.allow_parent {
-            let mut pattern = self.matcher.glob().glob();
-            while let Some(rest) = pattern.strip_prefix("../") {
-                root = root.parent()?.to_path_buf();
-                pattern = rest;
-            }
-            if !pattern.starts_with(|c: char| c.is_ascii_alphanumeric()) {
-                return None;
-            }
-        }
-        Some(root)
     }
 }

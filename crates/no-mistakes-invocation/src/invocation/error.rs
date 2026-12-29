@@ -29,6 +29,7 @@ impl InvocationErrorKind {
 pub struct InvocationError {
     kind: InvocationErrorKind,
     message: String,
+    node_options: bool,
     phase: Option<String>,
     holder: Option<LockHolder>,
 }
@@ -38,6 +39,7 @@ impl InvocationError {
         Self {
             kind,
             message: message.into(),
+            node_options: false,
             phase: None,
             holder: None,
         }
@@ -51,6 +53,11 @@ impl InvocationError {
     pub(super) fn with_holder(mut self, holder: Option<LockHolder>) -> Self {
         self.holder = holder;
         self
+    }
+
+    /// Select JavaScript option names for both the rejection and its JSON details.
+    pub fn use_node_options(&mut self) {
+        self.node_options = true;
     }
 
     pub fn kind(&self) -> InvocationErrorKind {
@@ -68,7 +75,22 @@ impl InvocationError {
 
 impl std::fmt::Display for InvocationError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        formatter.write_str(&self.message)
+        formatter.write_str(&self.message)?;
+        match self.kind {
+            InvocationErrorKind::LockTimeout => formatter.write_str(if self.node_options {
+                ". Set lockTimeout in seconds to control this wait (0 waits indefinitely). timeout in seconds limits the command itself."
+            } else {
+                "; control this wait with --lock-timeout (0 waits indefinitely; --timeout limits the command itself)"
+            }),
+            InvocationErrorKind::CommandTimeout if self.phase() == Some("invocation.lock") => {
+                formatter.write_str(if self.node_options {
+                    " Try again later or increase invocationTimeoutMs (milliseconds)."
+                } else {
+                    " Try again later or increase --invocation-timeout-ms."
+                })
+            }
+            _ => Ok(()),
+        }
     }
 }
 

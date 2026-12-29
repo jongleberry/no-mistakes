@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 mod any_folder;
+mod validate;
 
 #[derive(Default, Clone)]
 pub(in crate::integration_tests::test_config) struct Options {
@@ -102,17 +103,17 @@ impl Options {
         is_outdated: impl Fn(&ListSource) -> bool,
     ) {
         let is_stale = |source: &ListSource| source.module == module && is_outdated(source);
+        for list in &mut self.suites.in_source {
+            list.incomplete |= is_stale(&list.source);
+        }
         if self.test_alias_sources.iter().any(is_stale) {
             self.test_aliases = RuntimeAliases::Unknown;
         }
         if self.alias_sources.iter().any(is_stale) {
             self.aliases = RuntimeAliases::Unknown;
         }
-        for source in self
-            .include_sources
-            .iter()
-            .filter(|source| is_stale(source))
-        {
+        let includes = self.include_sources.iter();
+        for source in includes.filter(|source| is_stale(source)) {
             self.unread_include = true;
             // The new field can also be `projects`, which replaces the config's own patterns.
             self.incomplete_projects |= source.bare;
@@ -137,6 +138,7 @@ impl Options {
         let sources = self
             .include_sources
             .iter()
+            .chain(self.suites.in_source.iter().map(|list| &list.source))
             .chain(&self.exclude_sources)
             .chain(&self.test_alias_sources)
             .chain(&self.alias_sources);

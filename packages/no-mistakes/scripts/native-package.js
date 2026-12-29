@@ -45,7 +45,7 @@ function unsupportedGlibcMessage(report = process.report) {
   const detected = version
     ? `Detected glibc ${version}.`
     : "Could not detect a supported glibc runtime.";
-  return `Linux native packages require glibc 2.35 or newer. ${detected} Install with \`cargo install no-mistakes\` instead.`;
+  return `Linux native packages require glibc 2.35 or newer. ${detected} On Alpine and other musl systems, switch to a glibc image such as \`node:24-bookworm\` for both the CLI and the Node API. To build only the CLI from source, install a Rust toolchain and run \`cargo install no-mistakes\`.`;
 }
 
 function missingPackageMessage(name, { staged, unusableCli = false }) {
@@ -91,6 +91,8 @@ function resolveNativePackage({
     let cliPath;
     try {
       const candidate = resolve(`${name}/bin/no-mistakes${platform === "win32" ? ".exe" : ""}`);
+      // Node can append .node to the extensionless CLI request in addon-only packages.
+      if (candidate === addonPath) return { name, cliPath: undefined, addonPath };
       if (isUsableCli(candidate, platform)) cliPath = candidate;
       else unusableCli = true;
     } catch {

@@ -1,6 +1,6 @@
 "use strict";
 
-const { rule } = require("../helpers");
+const { isTestFile, rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
 const { isReassigned } = require("./async-target-bindings");
@@ -10,7 +10,6 @@ const { frameworkBindingOpaque, isFrameworkBinding } = require("./module-mock-fr
 const { reportUnanalyzable, UNANALYZABLE_SCHEMA } = require("./rule-unanalyzable");
 const { resolveVariable } = require("./test-no-shared-state-aliases");
 
-const TEST_FILE_PATTERN = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
 const MOCK_TEST_FILE_PATTERN = /\.mock\.test\.[cm]?[jt]sx?$/;
 // Only module-level mocking requires a `.mock.test` filename. `vi.fn()`,
 // `vi.spyOn`, env stubs, and `.mock*()` chain helpers are test doubles, not
@@ -36,10 +35,6 @@ function isDefaultImport(node, context, seen = new Set()) {
     current = unwrapExpression(def.node.init);
   }
   return false;
-}
-
-function isTestFile(filename) {
-  return TEST_FILE_PATTERN.test(filename.replace(/\\/g, "/"));
 }
 
 function isMockTestFile(filename) {

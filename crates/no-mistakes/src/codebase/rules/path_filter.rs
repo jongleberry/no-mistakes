@@ -81,7 +81,8 @@ impl RulePathFilter {
         self.0.may_match_below(directory)
     }
 
-    pub(crate) fn matches_path(
+    #[doc(hidden)]
+    pub fn matches_path(
         root: &Path,
         config: &NoMistakesConfig,
         rule: &RuleDef,

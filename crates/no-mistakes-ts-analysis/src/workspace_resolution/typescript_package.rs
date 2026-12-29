@@ -25,11 +25,44 @@ impl IndexedWorkspaceMap {
         visible: &dyn VisiblePathLookup,
         request: TypeScriptLoad<'_>,
     ) -> Option<PathBuf> {
+        let mut compiler = CompilerConditions {
+            ranges: &self.type_versions.conditions,
+            installed: self.type_versions.compiler(importer),
+            current: None,
+            pending: Vec::new(),
+        };
+        let resolve = |compiler: &mut CompilerConditions<'_>| {
+            self.typescript_target_for_compiler(specifier, importer, visible, &request, compiler)
+        };
+        let first = resolve(&mut compiler);
+        if compiler.pending.is_empty() {
+            return first;
+        }
+        let mut outcomes = std::collections::BTreeSet::from([first]);
+        while let Some(range) = compiler.pending.pop() {
+            compiler.current = Some(range);
+            outcomes.insert(resolve(&mut compiler));
+        }
+        if outcomes.len() == 1 {
+            return outcomes.pop_first().flatten();
+        }
+        self.record_version_gap(specifier, importer, visible, outcomes.into_iter().flatten().collect());
+        request.runtime.map(Path::to_path_buf)
+    }
+
+    fn typescript_target_for_compiler(
+        &self,
+        specifier: &str,
+        importer: &Path,
+        visible: &dyn VisiblePathLookup,
+        request: &TypeScriptLoad<'_>,
+        compiler: &mut CompilerConditions<'_>,
+    ) -> Option<PathBuf> {
         if request.mode == TypeScriptResolutionMode::Classic {
             return None;
         }
         if !specifier.starts_with('#') {
-            return self.typescript_package_target(specifier, specifier, importer, visible, request);
+            return self.typescript_package_target(specifier, specifier, importer, visible, request, compiler);
         }
         if !request.mode.uses_exports() {
             return None;
@@ -39,9 +72,8 @@ impl IndexedWorkspaceMap {
             package.imports.as_ref()?,
             specifier,
             true,
-            request.kind,
-            request.mode,
-            request.conditions,
+            request,
+            compiler,
         )?;
         // A bare redirect ends the list of local alternatives. It may
         // still provide types ahead of an earlier JavaScript fallback.
@@ -49,7 +81,7 @@ impl IndexedWorkspaceMap {
             .unwrap_or(targets.candidates.len());
         resolve_typescript_candidates(&package.dir, &targets.candidates[..end], visible, || {
             self.typescript_package_target(
-                targets.candidates.get(end)?, specifier, importer, visible, request,
+                targets.candidates.get(end)?, specifier, importer, visible, request, compiler,
             )
         })
     }
@@ -60,9 +92,10 @@ impl IndexedWorkspaceMap {
         original: &str,
         importer: &Path,
         visible: &dyn VisiblePathLookup,
-        request: TypeScriptLoad<'_>,
+        request: &TypeScriptLoad<'_>,
+        compiler: &mut CompilerConditions<'_>,
     ) -> Option<PathBuf> {
-        let TypeScriptLoad { kind: load, mode, conditions, runtime } = request;
+        let TypeScriptLoad { kind: load, mode, runtime, .. } = *request;
         let (name, subpath) = package_name_and_subpath(specifier)?;
         let package = self
             .package_by_name(&name)
@@ -88,9 +121,8 @@ impl IndexedWorkspaceMap {
                     package.exports.as_ref()?,
                     &subpath,
                     false,
-                    load,
-                    mode,
-                    conditions,
+                    request,
+                    compiler,
                 )?;
                 return resolve_typescript_candidates(&package.dir, &targets.candidates, visible, || None);
             }
@@ -102,7 +134,7 @@ impl IndexedWorkspaceMap {
         if mode.uses_exports() && package.exports.is_some() {
             let exports = package.exports.as_ref()?;
             let root = exports.get(".").unwrap_or(exports);
-            let targets = typescript_conditional_root(root, false, load, mode, conditions);
+            let targets = typescript_conditional_root(root, false, request, compiler);
             let resolved = resolve_typescript_candidates(&package.dir, &targets.candidates, visible, || None);
             if resolved.is_some() || targets.blocked || targets.candidates.is_empty() {
                 return resolved;

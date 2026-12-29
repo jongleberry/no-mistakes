@@ -292,9 +292,15 @@ The statement stays unanalyzable when the value is `let`, written by any module,
 spread or computed, has no `as const` (for string lists and catalogs), is
 missing, sits behind a cycle or `export *`, or is used in a form not listed here.
 One write to any export of a module keeps all of that module's lists and catalogs
-unproven, so move a list that code writes into its own module. A barrel that no
-query imports through is ignored only when it is written `export … from`: an
-`export *`, or an `import` followed by `export`, still counts as a write.
+unproven, so move a list that code writes into its own module. A named re-export forwards
+the check to its consumers, including `import { tables } from "./tables"`
+followed by `export { tables }`. Keep the export explicit instead of using
+`export *`.
+
+When another module iterates the imported list, a synchronous `for...of`
+is safe for strings. Iterating objects exposes the original rows, and
+`for await...of` keeps either kind of list open. See the
+[importer reads](postgres-bounded-statements.md) for other accepted uses.
 
 ## SQL built from a closed set of values
 

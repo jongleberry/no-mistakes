@@ -1,4 +1,4 @@
-use super::*;
+use super::{playwright_tests, CallExpression, PlaywrightTextLocatorVisitor, Registration, Visit};
 
 impl PlaywrightTextLocatorVisitor<'_> {
     pub(super) fn visit_playwright_callback(

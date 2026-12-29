@@ -162,11 +162,12 @@ matcher validation covers projects added by this fallback.
 
 `tests plan dotnet` without `--direct-test-owner` and `impacted-checks`
 emit the `unaccounted-change` warning for files copied to output by a project.
-A literal `Include` or `Update` on `None`, `Content`, or
+A literal or wildcard `Include` or `Update` on `None`, `Content`, or
 `EmbeddedResource` with `CopyToOutputDirectory` as an attribute or child
-element selects the project’s tests through dependencies. Run that suite
-because individual readers are unknown. Check glob and computed paths
-separately.
+element selects the project’s tests through dependencies. A linked item uses
+its `Include` source path, and `Exclude` on that `Include` removes matching
+inputs. Run that suite because individual readers are unknown. MSBuild
+expressions in copy paths are not expanded; check them separately.
 
 Detailed plans highlight high-impact unaccounted changes when fallback for
 unaccounted changes is disabled and `--direct-test-owner` is not set.

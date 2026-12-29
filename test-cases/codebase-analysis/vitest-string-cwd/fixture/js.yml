@@ -1,0 +1,5 @@
+tests:
+  vitest:
+    configs: ["strings.config.js"]
+    workingDirectories:
+      "strings.config.js": pkg

@@ -173,6 +173,39 @@ fn dynamodb_budgets_cli_evaluates_sanitized_metrics_and_rejects_raw_items() {
 }
 
 #[test]
+fn dynamodb_budgets_renders_violations_before_exiting_unsuccessfully() {
+    let root =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/dynamodb-budget-output");
+    let render = |flags: &[&str]| {
+        let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args(["--lock-timeout", "0", "dynamodb", "budgets", "--root"])
+            .arg(&root)
+            .args(["--metrics", "metrics.json"])
+            .args(flags)
+            .output()
+            .unwrap();
+        assert_eq!(
+            output.status.code(),
+            Some(1),
+            "{flags:?}: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        String::from_utf8(output.stdout).unwrap()
+    };
+
+    let human = render(&["--format", "human"]);
+    assert!(human.contains("1 scenario(s), 1 violation(s)"), "{human}");
+    assert!(human.contains("[checkout] lost-updates:"), "{human}");
+    assert_eq!(render(&["--format", "paths"]).trim(), "metrics.json");
+
+    let json: serde_json::Value = serde_json::from_str(&render(&["--json"])).unwrap();
+    assert_eq!(json["violations"][0]["target"], "lost-updates");
+    assert_eq!(json["violations"][0]["scenario"], "checkout");
+    let yaml: serde_json::Value = serde_yaml::from_str(&render(&["--format", "yml"])).unwrap();
+    assert_eq!(yaml, json);
+}
+
+#[test]
 fn dynamodb_budgets_project_scope_exclusions_and_discovery_contracts() {
     let base = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/dynamodb-access-budgets");
@@ -355,4 +388,38 @@ fn dynamodb_neutral_sender_resolves_only_the_sdk_factory_pair() {
             serde_json::json!([2, 16, 19])
         );
     }
+}
+
+#[test]
+fn dynamodb_api_budgets_validates_inputs_and_applies_budget_overrides() {
+    use no_mistakes::dynamodb_api::{budgets, DynamodbBudgetsApiOptions};
+    use no_mistakes_dynamodb_engine::budgets::model::DynamoScenarioBudget;
+
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-budgets/fixture/cost-amplification");
+    let err = budgets(&DynamodbBudgetsApiOptions {
+        root: Some(root.clone()),
+        ..Default::default()
+    })
+    .expect_err("empty metrics should error");
+    assert!(err.to_string().contains("metricsPaths"));
+
+    let report = budgets(&DynamodbBudgetsApiOptions {
+        root: Some(root),
+        metrics_paths: vec![PathBuf::from("metrics/cost.json")],
+        budgets: vec![DynamoScenarioBudget {
+            scenario: Some("history-sortkey-range".to_owned()),
+            max_requests: Some(5),
+            ..Default::default()
+        }],
+        default_budget: Some(DynamoScenarioBudget {
+            max_requests: Some(5),
+            max_evaluated_items: Some(500),
+            ..Default::default()
+        }),
+        ..Default::default()
+    })
+    .expect("budget overrides succeed");
+    assert_eq!(report.scenarios.len(), 4);
+    assert!(!report.violations.is_empty());
 }

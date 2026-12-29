@@ -1,0 +1,7 @@
+rules:
+  - rule: postgres-idempotent-insert
+    scope: repository
+    options: {sqlInclude: ["after.sql"], schemaCatalogPath: schema.json, executorNames: []}
+  - rule: postgres-conflict-ordering
+    scope: repository
+    options: {sqlInclude: ["after.sql"], schemaCatalogPath: schema.json, executorNames: []}

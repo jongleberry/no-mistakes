@@ -4,8 +4,8 @@ pub(crate) use crate::codebase::playwright_facts::paths::{
 use no_mistakes_rule_kernel::paths::without_dot_slash;
 use std::path::{Path, PathBuf};
 
-/// `build_globset` for `testInclude`, `testExclude` and route coverage globs,
-/// which ignore a leading `./`.
+/// `build_globset` for `testInclude`, `testExclude`, `selectorInclude`,
+/// `selectorExclude` and route coverage globs, which ignore a leading `./`.
 pub(crate) fn build_config_globset(patterns: &[String]) -> anyhow::Result<globset::GlobSet> {
     let patterns: Vec<String> = patterns
         .iter()

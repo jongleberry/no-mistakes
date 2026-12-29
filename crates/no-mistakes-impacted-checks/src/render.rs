@@ -23,11 +23,23 @@ pub fn render<W: WarningRecord + Serialize>(
         RenderFormat::Paths => report
             .checks
             .iter()
-            .map(|check| format!("{}\n", shell_join(&check.command)))
+            .map(|check| format!("{}\n", render_command(check.cwd.as_deref(), &check.command)))
             .collect(),
         RenderFormat::Md => render_text(report, "- "),
         RenderFormat::Human => render_text(report, ""),
     })
+}
+
+/// Run a mapped command in a subshell so subsequent commands still start at the root.
+pub fn render_command(cwd: Option<&str>, argv: &[String]) -> String {
+    in_directory(cwd, shell_join(argv))
+}
+
+pub fn in_directory(cwd: Option<&str>, command: String) -> String {
+    match cwd {
+        Some(dir) => format!("(cd {} && {command})", shell_quote(&format!("./{dir}"))),
+        None => command,
+    }
 }
 
 /// POSIX-quote a single shell argument token when it contains unsafe characters.
@@ -46,7 +58,7 @@ pub fn shell_quote(token: &str) -> String {
 
 /// Join command tokens with POSIX shell quoting so the `paths` output is safe to
 /// `eval` even when a file path contains spaces or shell metacharacters.
-fn shell_join(command: &[String]) -> String {
+pub fn shell_join(command: &[String]) -> String {
     command
         .iter()
         .map(|token| shell_quote(token))
@@ -60,7 +72,11 @@ fn render_text<W: WarningRecord>(report: &ImpactedChecksReport<W>, bullet: &str)
         out.push_str("No checks for the changed files.\n");
     }
     for check in &report.checks {
-        out.push_str(&format!("{bullet}{}\n", check.command.join(" ")));
+        let command = match check.cwd.as_deref() {
+            Some(dir) => render_command(Some(dir), &check.command),
+            None => check.command.join(" "),
+        };
+        out.push_str(&format!("{bullet}{command}\n"));
     }
     for warning in &report.warnings {
         out.push_str(&format!(

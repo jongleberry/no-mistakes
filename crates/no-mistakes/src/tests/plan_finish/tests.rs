@@ -6,6 +6,7 @@ use crate::tests::{
 
 fn target(runner: &str, project: Option<&str>, base: &[&str]) -> TestExecutionTarget {
     TestExecutionTarget {
+        cwd: None,
         runner: runner.to_string(),
         config: None,
         workspace: false,

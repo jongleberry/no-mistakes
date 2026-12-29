@@ -5,7 +5,8 @@ use anyhow::Result;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use std::path::Path;
 
-pub(crate) use no_mistakes_rule_kernel::file_diagnostics::{sorted, InputUncertainty};
+#[doc(hidden)]
+pub use no_mistakes_rule_kernel::file_diagnostics::{sorted, InputUncertainty};
 
 #[doc(hidden)]
 pub fn application(
@@ -153,7 +154,8 @@ pub fn diagnostics_with_files_and_sources(
     Ok(sorted(diagnostics))
 }
 
-pub(crate) fn collect_prepared_applications<App: Send>(
+#[doc(hidden)]
+pub fn collect_prepared_applications<App: Send>(
     rule_id: &str,
     root: &Path,
     apps: Vec<App>,
@@ -188,5 +190,7 @@ pub(crate) fn collect_prepared_applications<App: Send>(
 }
 
 mod applications;
-pub(crate) use applications::{classified_applications, FileRuleInputs};
-pub(crate) use no_mistakes_rule_kernel::file_diagnostics::ClassifiedInputFindings;
+#[doc(hidden)]
+pub use applications::{classified_applications, FileRuleInputs};
+#[doc(hidden)]
+pub use no_mistakes_rule_kernel::file_diagnostics::ClassifiedInputFindings;

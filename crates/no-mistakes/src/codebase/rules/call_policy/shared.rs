@@ -88,3 +88,51 @@ pub fn expand_roots(request: SharedRoots<'_>) -> Result<SelectedRoots> {
         },
     )
 }
+
+impl SharedRoots<'_> {
+    /// Only implicit roots combine runner catalogs. An explicit Vitest selector
+    /// must still fail when it matches nothing.
+    pub fn with_default_files(self, extra: &[PathBuf]) -> Result<SelectedRoots> {
+        if self.roots.is_some() || extra.is_empty() {
+            return expand_roots(self);
+        }
+        let mut files = self
+            .vitest
+            .map(|catalog| catalog.matching_files(self.root, &[], self.graph_files))
+            .transpose()?
+            .unwrap_or_default()
+            .0;
+        files.extend_from_slice(extra);
+        files.sort();
+        files.dedup();
+        let patterns = self
+            .exclude_roots
+            .map(StringOrList::values)
+            .unwrap_or_default();
+        let exclude = super::super::path_filter::GlobMatcher::new(
+            &patterns,
+            &format!("{} excludeRoots", self.rule),
+        )?;
+        files.retain(|file| !super::root_files::excludes_root(self.root, file, &exclude));
+        anyhow::ensure!(
+            !files.is_empty(),
+            "{}: excludeRoots excluded all configured roots",
+            self.rule
+        );
+        for file in &files {
+            super::root_files::reject_parse_error(self.rule, self.graph, self.root, file)?;
+        }
+        let nodes = self.graph.expand_call_roots(&[
+            crate::codebase::dependencies::graph::CallRoot::Files {
+                files: files.clone(),
+            },
+        ]);
+        Ok((
+            nodes
+                .into_iter()
+                .map(|node| (node.as_file().expect("file root").to_owned(), node))
+                .collect(),
+            files,
+        ))
+    }
+}

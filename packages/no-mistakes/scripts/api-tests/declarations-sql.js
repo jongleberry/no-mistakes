@@ -14,6 +14,7 @@ test("TypeScript module facts expose named contracts and async invocation option
   assert.match(types, /sourceFacts\?: boolean/);
   assert.match(types, /sourceFacts\?: TypeScriptSourceFacts/);
   assert.match(types, /initializerBindingId: number \| null/);
+  assert.match(types, /mayBeSkipped: boolean/);
   for (const name of [
     "ModulesOptions",
     "ModuleSpan",

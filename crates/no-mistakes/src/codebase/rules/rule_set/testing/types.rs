@@ -100,7 +100,7 @@ pub struct LiveScanGraphRequest<'a> {
     pub graph: &'a DepGraph,
     pub vitest: Option<&'a crate::codebase::rules::PreparedVitestProjectCatalog>,
     pub graph_files: &'a [PathBuf],
-    pub facts: &'a dyn crate::codebase::dependencies::graph::TsFactLookup,
+    pub facts: &'a CheckFactMap,
     pub tsconfig_catalog: Option<&'a crate::codebase::ts_resolver::TsConfigCatalog>,
     pub prepared_graph: Option<&'a crate::codebase::dependencies::graph::PreparedGraphConfig>,
     pub session: Option<&'a AnalysisSession>,

@@ -79,6 +79,37 @@ fn source_facts_match_disk_and_preserve_default_fields() {
         facts["writes"][0]["bindingId"],
         calls[5]["callee"]["bindingId"]
     );
+    assert!(calls
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|call| call["mayBeSkipped"] == false));
+    let optional = query(serde_json::json!({
+        "root": root, "files": ["source-optional-calls.ts"], "sourceFacts": true
+    }));
+    assert_eq!(optional["modules"][0]["complete"], true);
+    let rows = optional["modules"][0]["sourceFacts"]["calls"]
+        .as_array()
+        .unwrap();
+    assert_eq!(
+        rows.iter()
+            .map(|call| [
+                call["optional"].as_bool().unwrap(),
+                call["mayBeSkipped"].as_bool().unwrap()
+            ])
+            .collect::<Vec<_>>(),
+        vec![
+            [true, true],
+            [false, true],
+            [false, true],
+            [true, true],
+            [false, true],
+            [false, false],
+            [false, false],
+            [false, true],
+            [false, true],
+        ]
+    );
     let objects = &facts["objects"];
     assert_eq!(objects[0]["properties"][1]["effective"], true);
     assert_eq!(objects[1]["properties"][0]["effective"], false);

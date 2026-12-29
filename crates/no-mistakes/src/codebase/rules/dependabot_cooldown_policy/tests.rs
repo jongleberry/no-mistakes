@@ -264,38 +264,3 @@ fn rejects_invalid_rule_options_even_when_input_is_absent() {
         assert!(error.to_string().contains(expected), "{error:#}");
     }
 }
-
-#[test]
-fn co_configured_pnpm_release_age_policy_reuses_the_dependabot_parse() {
-    let pnpm_rule = rules::pnpm_release_age_policy::RULE_ID;
-    let root = root("merge-keys");
-    let files = [FILE, "pnpm-workspace.yaml", "package.json"].map(|path| root.join(path));
-    let sources = rules::source_store_for_files(&files);
-    let mut config = config("minimumDays: 7");
-    config.rules.push(RuleDef {
-        rule: pnpm_rule.into(),
-        scope: Some(RuleScope::Repository),
-        options: serde_yaml::from_str(
-            "permanentPackages: [{name: example-library, reason: first-party}]",
-        )
-        .unwrap(),
-        ..Default::default()
-    });
-    let cooldown = check_prepared(&root, &config, &files, &sources, None).unwrap();
-    assert_eq!(cooldown.len(), 1, "{cooldown:?}");
-    assert_eq!(cooldown[0].target.as_deref(), Some("cooldown.default-days"));
-    assert!(cooldown[0].message.contains("update #4 (cargo)"));
-    assert_eq!(cooldown[0].line, 21);
-    assert_eq!(sources.physical_read_count(), 1);
-
-    let pnpm = rules::pnpm_release_age_policy::check_with_files_and_sources(
-        &root, &config, &files, &sources,
-    )
-    .unwrap();
-    // The merge-key-expanded cooldown excludes the one permanent package.
-    assert!(pnpm.is_empty(), "{pnpm:?}");
-    let cached = sources.parse_yaml_path(&files[0]).unwrap();
-    assert!(cached["updates"][0]["cooldown"]["<<"].is_mapping());
-    assert_eq!(sources.physical_read_count(), files.len());
-    assert_eq!(sources.yaml_parse_count(), 1);
-}

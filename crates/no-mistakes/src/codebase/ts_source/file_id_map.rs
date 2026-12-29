@@ -119,7 +119,8 @@ impl<T> FileIdMap<T> {
         self.overflow.remove(path)
     }
 
-    pub(crate) fn contains_key(&self, path: &Path) -> bool {
+    #[doc(hidden)]
+    pub fn contains_key(&self, path: &Path) -> bool {
         self.get(path).is_some()
     }
 
@@ -127,7 +128,8 @@ impl<T> FileIdMap<T> {
         self.len() == 0
     }
 
-    pub(crate) fn len(&self) -> usize {
+    #[doc(hidden)]
+    pub fn len(&self) -> usize {
         self.slots.iter().filter(|slot| slot.is_some()).count() + self.overflow.len()
     }
 

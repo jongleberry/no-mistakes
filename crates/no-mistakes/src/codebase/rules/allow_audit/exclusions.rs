@@ -85,8 +85,10 @@ pub fn findings(
                 .runner_policy
                 .selector_paths)(&host, &probe)?;
         } else if rule.rule == package_json_registry_only::RULE_ID {
-            let options: package_json_registry_only::Options = rule.try_rule_options()?;
-            if let Some(lockfile) = options.lockfile {
+            if let Some(lockfile) = (super::super::rule_set::quality()
+                .package_config
+                .registry_only_lockfile)(rule)?
+            {
                 checked_paths.extend(
                     target_roots_with_inferred(root, config, rule, &mut inferred)
                         .into_iter()
@@ -142,12 +144,8 @@ fn explicit_inputs(
         crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(root, Path::new(path)))
     };
     if rule.rule == dynamodb_access_budgets::RULE_ID {
-        let options: dynamodb_access_budgets::Options = rule.try_rule_options()?;
         checked_paths.extend(
-            options
-                .metrics_paths
-                .iter()
-                .map(|path| crate::config::resolve(root, Path::new(path))),
+            (crate::codebase::rules::rule_set::dynamodb().budgets_explicit_inputs)(root, rule)?
         );
     } else if rule.rule == doc_consistency::RULE_ID {
         let options: doc_consistency::options::Options = rule.try_rule_options()?;
@@ -166,20 +164,9 @@ fn explicit_inputs(
             checked_paths.push(normalized(path.trim()));
         }
     } else if rule.rule == pnpm_release_age_policy::RULE_ID {
-        let options: pnpm_release_age_policy::Options = rule.try_rule_options()?;
-        if options.configured() {
-            checked_paths.extend(
-                [
-                    options.workspace_yaml,
-                    options.bunfig_path,
-                    options.dependabot_path,
-                    options.lockfile_path,
-                ]
-                .into_iter()
-                .flatten()
-                .map(|path| crate::config::resolve(root, Path::new(&path))),
-            );
-        }
+        checked_paths.extend((super::super::rule_set::quality()
+            .package_config
+            .pnpm_release_age_explicit_inputs)(root, rule)?);
     } else if rule.rule == vitest_default_excludes::RULE_ID {
         let options: no_mistakes_testing_engine::vitest_default_excludes::Options =
             rule.try_rule_options()?;

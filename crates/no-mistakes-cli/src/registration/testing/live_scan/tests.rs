@@ -103,18 +103,10 @@ fn json_config_read_errors_poison_and_absolute_paths_stay_unpoisoned_when_missin
 
 #[test]
 fn check_with_graph_skips_non_typescript_rule_applications() {
-    use no_mistakes_core::codebase::dependencies::graph::{from_raw_maps, TsFactLookup};
+    use no_mistakes_core::codebase::dependencies::graph::from_raw_maps;
     use no_mistakes_core::codebase::rules::rule_set::LiveScanGraphRequest;
-    use no_mistakes_core::codebase::ts_source::facts::TsFileFacts;
     use no_mistakes_core::config::v2::schema::RuleDef;
     use no_mistakes_core::config::v2::NoMistakesConfig;
-
-    struct EmptyFacts;
-    impl TsFactLookup for EmptyFacts {
-        fn get_ts_facts(&self, _: &std::path::Path) -> Option<&TsFileFacts> {
-            None
-        }
-    }
 
     let root = std::path::PathBuf::from("/repo");
     let graph = from_raw_maps(root.clone(), Default::default(), Default::default());
@@ -131,7 +123,7 @@ fn check_with_graph_skips_non_typescript_rule_applications() {
         graph: &graph,
         vitest: None,
         graph_files: &[],
-        facts: &EmptyFacts,
+        facts: &Default::default(),
         tsconfig_catalog: None,
         prepared_graph: None,
         session: None,

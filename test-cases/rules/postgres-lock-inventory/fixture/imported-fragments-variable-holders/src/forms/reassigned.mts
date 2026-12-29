@@ -15,10 +15,21 @@ export async function reassignedFilter() {
   if (on) {
     filter = SECOND_LOCKED;
   }
-  await query(filtered({ filter }));  // GAP
+  await query(filtered({ filter }));  // LOCK
   let plain = PLAIN_TAIL;
   if (on) {
     plain = PLAIN_TAIL;
   }
   await query(filtered({ filter: plain }));
+}
+
+// A reassignment inside a loop keeps the prior cautious read: a later
+// iteration can observe effects the bounded either/or proof does not model.
+export async function reassignedFilterInLoop() {
+  let filter = ACTIVE_LOCKED;
+  while (on) {
+    filter = SECOND_LOCKED;
+    break;
+  }
+  await query(filtered({ filter })); // GAP
 }

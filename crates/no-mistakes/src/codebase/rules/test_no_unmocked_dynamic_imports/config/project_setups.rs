@@ -46,7 +46,8 @@ pub fn all_runner_projects(config: &NoMistakesConfig) -> bool {
 pub fn rule_selects_all_runners(config: &NoMistakesConfig, rule: &RuleDef) -> bool {
     // Application scope narrows an explicit runner selection; it does not turn
     // that selection into a broad Vitest/Jest execution.
-    rule.tests.vitest.is_empty()
+    rule.tests.bun.is_empty()
+        && rule.tests.vitest.is_empty()
         && rule.tests.playwright.is_empty()
         && (rule.applies_to_repository()
             || rule

@@ -1,0 +1,16 @@
+version: 2
+projects: { app: { root: ".", include: [outside.test.ts] } }
+tests:
+  bun:
+    configs: bunfig.toml
+    projects: { unit: { include: [shared.test.ts] } }
+  vitest:
+    projects:
+      unit:
+        include: [shared.test.ts]
+        setup_files: [setup.ts]
+rules:
+  - rule: test-no-unmocked-dynamic-imports
+    projects: [app]
+  - rule: test-no-unmocked-dynamic-imports
+    tests: { bun: [unit] }

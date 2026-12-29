@@ -34,6 +34,8 @@ impl RuleSeverity {
 #[serde(rename_all = "camelCase", default, deny_unknown_fields)]
 pub struct RuleTestTargets {
     pub dotnet: Vec<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub bun: Vec<String>,
     pub vitest: Vec<String>,
     pub playwright: Vec<String>,
     pub swift: Vec<String>,

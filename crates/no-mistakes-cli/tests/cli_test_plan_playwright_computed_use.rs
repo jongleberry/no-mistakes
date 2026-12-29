@@ -404,6 +404,62 @@ fn suite_options_follow_factory_results_and_warn_on_unresolved_arguments() {
 #[path = "cli_test_plan_playwright_option_writes.rs"]
 mod option_writes;
 
+#[test]
+fn factory_page_replacement_keeps_route_dependent_text_links_possible() {
+    let case = "playwright-factory-locator";
+    let component = "app/photo/tools/ToolPanel.tsx";
+    let spec = "specs/tools.spec.ts";
+    let related = report_for(case, &["playwright", "related", component, "--json"]);
+    assert_eq!(related["tests"], serde_json::json!([spec]));
+
+    let edges = report_for(case, &["playwright", "edges", "--json"]);
+    assert_eq!(edges["edges"], serde_json::json!([]));
+    let possible = edges["possibleEdges"].as_array().unwrap();
+    assert!(possible.iter().any(|edge| edge["kind"] == "route"));
+    assert!(
+        possible.iter().any(|edge| {
+            edge["kind"] == "locatorText"
+                && edge["appFile"] == component
+                && edge["testFile"] == spec
+                && edge["reasons"] == serde_json::json!(["route-signal"])
+        }),
+        "{edges}"
+    );
+
+    // The page import also selects this spec, but only the text locator
+    // gives the graph a direct link from the component to the spec.
+    let plan = report_for(
+        case,
+        &[
+            "tests",
+            "plan",
+            "playwright",
+            "--changed-file",
+            component,
+            "--json",
+        ],
+    );
+    let selected = &plan["selected_tests"][0];
+    assert_eq!(selected["test_file"], spec);
+    assert_eq!(
+        selected["reasons"][0]["via"],
+        serde_json::json!(["selector"])
+    );
+
+    let graph = report_for(case, &["dependents", component, "--format", "json"]);
+    assert!(
+        graph["files"].as_array().unwrap().iter().any(|file| {
+            file["path"] == spec
+                && file["via"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|kind| kind == "selector")
+        }),
+        "{graph}"
+    );
+}
+
 #[path = "cli_test_plan_playwright_extended.rs"]
 mod extended;
 

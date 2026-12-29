@@ -1,0 +1,15 @@
+version: 2
+tests:
+  bun:
+    configs: bunfig.toml
+    projects: { unit: { include: [shared.test.ts] } }
+  vitest:
+    projects:
+      unit:
+        include: [shared.test.ts]
+        setup_files: [setup.ts]
+rules:
+  - rule: test-no-unmocked-dynamic-imports
+    scope: repository
+  - rule: test-no-unmocked-dynamic-imports
+    tests: { bun: [unit] }

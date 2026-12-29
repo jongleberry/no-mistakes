@@ -93,6 +93,8 @@ pub struct NoMistakesConfig {
     pub analysis_fallbacks: Vec<super::AnalysisFallback>,
     #[serde(skip)]
     pub only_rules_selected: bool,
+    #[serde(skip)]
+    pub partial_files: Vec<std::path::PathBuf>,
     #[doc(hidden)]
     #[serde(skip, default)]
     pub rule_execution_scope: Option<RuleExecutionScope>,

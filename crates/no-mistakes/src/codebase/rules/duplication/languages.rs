@@ -3,7 +3,7 @@ use std::path::Path;
 
 /// Language family used to select tokenizer, suppression syntax, and comparison bucket.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub(crate) enum DuplicationLanguage {
+pub enum DuplicationLanguage {
     JsTs,
     Rust,
     Python,
@@ -20,7 +20,7 @@ pub(crate) enum DuplicationLanguage {
 }
 
 impl DuplicationLanguage {
-    pub(crate) fn from_path(path: &Path) -> Option<Self> {
+    pub fn from_path(path: &Path) -> Option<Self> {
         if is_ts_source(path) {
             return Some(Self::JsTs);
         }

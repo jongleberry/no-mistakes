@@ -6,12 +6,44 @@ use std::path::{Path, PathBuf};
 
 pub(in super::super) struct PreparedConfig {
     test_filter: TestFilter,
+    broad: Option<TestFilter>,
+    sibling_bun: Vec<super::rule_targets::BunSelection>,
+    executions: Vec<super::rule_targets::ExecutionGlobs>,
     setup_data: Vec<ConfigSetupData>,
     unreadable: super::unreadable_matchers::Unreadable,
     unresolved_vitest: BTreeMap<PathBuf, u32>,
 }
 
 impl PreparedConfig {
+    pub(in super::super) fn runner_ownership(&self, rel: &str) -> (bool, bool) {
+        use no_mistakes_core::integration_tests::types::Framework;
+        let mut bun = false;
+        // The CLI can evaluate a broad entry alone. Its files have already
+        // passed test_filter. A real runner can own a file without setup files.
+        let broad = match &self.broad {
+            Some(filter) => filter.is_match(rel),
+            None => self.executions.is_empty(),
+        };
+        let owns = |data: &ConfigSetupData| !data.unproven && data.filter_matches(rel);
+        let mut other = broad && self.setup_data.iter().any(owns);
+        for execution in &self.executions {
+            if execution.filter.is_match(rel) {
+                if execution.framework == Framework::Bun {
+                    bun = true;
+                } else {
+                    other = true;
+                }
+            }
+        }
+        (bun, other)
+    }
+
+    pub(in super::super) fn separate_bun_run(&self, file: &Path, rel: &str) -> bool {
+        self.sibling_bun
+            .iter()
+            .any(|(scope, project)| scope.is_match(file) && project.is_match(rel))
+    }
+
     pub(in super::super) fn unreadable_matchers(
         &self,
     ) -> &[no_mistakes_core::codebase::rules::RuleFinding] {
@@ -127,6 +159,13 @@ pub(super) fn prepare_inner(
         .collect();
     let default_names = !names_tests
         && !facts.is_some_and(|facts| super::jest_projects::name_their_tests(&jest, facts));
+    // Keep the broad test matcher independent of selectors. Otherwise a selector
+    // can both hide tests outside its project and replace runs inside it.
+    let separate = super::project_setups::all_runner_projects(config)
+        && targets.executions.iter().any(|execution| {
+            execution.framework == no_mistakes_core::integration_tests::types::Framework::Bun
+        });
+    let selected = separate.then(|| std::mem::take(&mut targets.executions));
     let test_filter = super::filter::rule_filter(
         root,
         &others,
@@ -135,8 +174,22 @@ pub(super) fn prepare_inner(
         candidates,
         default_names,
     )?;
+    let (test_filter, broad, executions) = if let Some(executions) = selected {
+        let mut filters = vec![test_filter.clone()];
+        filters.extend(executions.iter().map(|execution| execution.filter.clone()));
+        (
+            TestFilter::union(filters, &[])?,
+            Some(test_filter),
+            executions,
+        )
+    } else {
+        (test_filter, None, targets.executions)
+    };
     Ok(PreparedConfig {
         test_filter,
+        broad,
+        sibling_bun: super::rule_targets::sibling_bun(root, config)?,
+        executions,
         setup_data,
         unreadable,
         unresolved_vitest,

@@ -8,7 +8,7 @@ use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use no_mistakes_rule_kernel::baseline::BaselineEntry;
 use std::path::Path;
 
-pub(crate) struct DeletedRows<'a> {
+pub struct DeletedRows<'a> {
     root: &'a Path,
     config: &'a NoMistakesConfig,
     rule: &'a RuleDef,
@@ -18,7 +18,7 @@ pub(crate) struct DeletedRows<'a> {
 }
 
 impl<'a> DeletedRows<'a> {
-    pub(crate) fn new(
+    pub fn new(
         root: &'a Path,
         config: &'a NoMistakesConfig,
         rule: &'a RuleDef,
@@ -36,7 +36,7 @@ impl<'a> DeletedRows<'a> {
     }
 
     /// `lists` are the row lists of the committed `baselineFile`; `inline` is the rule's `exceptions`.
-    pub(crate) fn findings(
+    pub fn findings(
         &self,
         baseline_file: Option<&str>,
         lists: &[(&str, &[BaselineEntry])],

@@ -4,8 +4,12 @@ use oxc_semantic::Semantic;
 use oxc_span::GetSpan;
 use serde::Serialize;
 
+mod calls;
 mod objects;
 pub use objects::*;
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;
 
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct SourceFacts {
@@ -22,6 +26,7 @@ pub struct SourceCall {
     pub arguments: Vec<SourceExpression>,
     pub initializer_binding_id: Option<usize>,
     pub optional: bool,
+    pub may_be_skipped: bool,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -124,6 +129,7 @@ impl SourceFacts {
                         .collect(),
                     initializer_binding_id,
                     optional: call.optional,
+                    may_be_skipped: calls::may_be_skipped(call, semantic),
                 });
             }
             AstKind::ObjectExpression(obj) => self.objects.push(SourceObject::from(obj)),

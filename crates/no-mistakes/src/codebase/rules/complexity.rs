@@ -8,23 +8,23 @@ use anyhow::Result;
 use no_mistakes_metrics::{
     collect_ts_complexity, collect_ts_declarations, ComplexityOptions, FunctionComplexity,
 };
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 mod api;
-mod evaluate;
-mod options;
+mod inputs;
 mod report;
 
 pub use api::{analyze_complexity, ComplexityApiOptions};
+#[doc(hidden)]
+pub use inputs::{
+    collect_inputs, is_rust_source, is_supported_source, is_ts_js_source,
+    is_ts_js_source as is_ts_source, CollectedFileComplexity,
+};
 pub(crate) use no_mistakes_metrics::DeclarationSpan as TsDeclarationSpan;
-pub(super) use evaluate::collect_inputs;
-pub use evaluate::{diagnostics_prepared, diagnostics_with_files};
-pub(super) use options::validate_options;
-use options::{applications, is_ts_js_source};
-pub(super) use options::{is_supported_source, is_ts_js_source as is_ts_source};
 pub use report::{collect_report, ComplexityReport, ComplexityUnanalyzableFile};
 
 pub const RULE_ID: &str = "complexity";
@@ -58,9 +58,10 @@ impl ComplexityDemand {
 
 /// Complexity facts collected during the single `oxc` AST pass for one TS/JS file.
 #[derive(Debug, Clone, Default)]
-pub(crate) struct CollectedComplexity {
-    pub(crate) standard: Option<Vec<FunctionComplexity>>,
-    pub(crate) duplication: Option<Vec<no_mistakes_metrics::duplication::SourceToken>>,
+#[doc(hidden)]
+pub struct CollectedComplexity {
+    pub standard: Option<Vec<FunctionComplexity>>,
+    pub duplication: Option<Vec<no_mistakes_metrics::duplication::SourceToken>>,
     pub(crate) optional_chaining: Option<Vec<FunctionComplexity>>,
     pub(crate) declarations: Option<Vec<TsDeclarationSpan>>,
 }
@@ -123,13 +124,14 @@ pub fn required_files(
     session: Option<&AnalysisSession>,
 ) -> Result<Arc<BTreeMap<PathBuf, ComplexityDemand>>> {
     let mut demand_map: BTreeMap<PathBuf, ComplexityDemand> = BTreeMap::new();
-    for app in applications(root, config, files)? {
-        let demand = ComplexityDemand::for_optional_chaining(app.options.count_optional_chaining);
-        for path in app.target_files {
-            if is_ts_js_source(&path) {
-                demand_map.entry(path).or_default().include(demand);
-            }
-        }
+    if !config.rule_applications(RULE_ID).is_empty() {
+        (super::rule_set::quality().metrics.add_complexity_demands)(
+            root,
+            config,
+            files,
+            session,
+            &mut demand_map,
+        )?;
     }
     super::crap::add_demands(root, config, files, session, &mut demand_map)?;
     super::coverage_patch::add_demands(root, config, files, session, &mut demand_map)?;
@@ -137,14 +139,7 @@ pub fn required_files(
     Ok(Arc::new(demand_map))
 }
 
-/// Check configured TS/JS and Rust files for functions exceeding cyclomatic complexity limits.
-pub fn check_with_files(
-    root: &Path,
-    config: &NoMistakesConfig,
-    files: &[PathBuf],
-) -> Result<Vec<RuleFinding>> {
-    diagnostics_with_files(root, config, files).map(|diagnostics| diagnostics.findings)
-}
+super::quality_metrics::registered_metrics_rule_entrypoints!(complexity_diagnostics_prepared);
 
 pub(crate) fn check_prepared(
     root: &Path,
@@ -157,6 +152,3 @@ pub(crate) fn check_prepared(
     diagnostics_prepared(root, config, files, facts, sources, session, true)
         .map(|diagnostics| diagnostics.findings)
 }
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod tests;

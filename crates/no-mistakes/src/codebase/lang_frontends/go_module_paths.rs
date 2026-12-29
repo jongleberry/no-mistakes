@@ -33,7 +33,7 @@ fn read_go_module(
 /// The import path of a listed folder: the module line of the nearest `go.mod`
 /// at or above it, within `repository`, and the folder below that file. Unknown
 /// when that file gives no module: one further up does not name the folder.
-pub(crate) fn folder_import_path(
+pub fn folder_import_path(
     folder: &Path,
     repository: &Path,
     sources: &SourceStore,

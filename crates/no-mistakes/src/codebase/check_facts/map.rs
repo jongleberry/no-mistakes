@@ -27,7 +27,6 @@ use crate::codebase::{
     dependencies::extract::ExtractedImport, rules::nextjs_no_caching::NextjsCachingFinding,
     storybook::StorybookFileFacts, ts_symbols::FileSymbols,
 };
-use no_mistakes_dynamodb_engine::ts::PreparedDynamoFile;
 use std::{
     any::Any,
     collections::{BTreeMap, HashMap},
@@ -160,9 +159,12 @@ pub struct CheckFileFacts {
     #[doc(hidden)]
     pub exported_project_lists: Option<ExportedProjectLists>,
     pub(crate) vitest_default_excludes: CollectedExcludes,
-    pub(crate) csp_allowed_origins: Option<Box<dyn Any + Send + Sync>>,
-    pub(crate) dynamodb_access_safety: Vec<(Vec<String>, PreparedDynamoFile)>,
-    pub(crate) complexity: crate::codebase::rules::complexity::CollectedComplexity,
+    #[doc(hidden)]
+    pub csp_allowed_origins: Option<Box<dyn Any + Send + Sync>>,
+    #[doc(hidden)]
+    pub dynamodb_access_safety: Option<Box<dyn Any + Send + Sync>>,
+    #[doc(hidden)]
+    pub complexity: crate::codebase::rules::complexity::CollectedComplexity,
     pub(crate) sql_source_prerequisites: super::SqlSourcePrerequisites,
     pub ts: Arc<TsFileFacts>,
     pub(crate) lint_suppressions: Option<Box<dyn Any + Send + Sync>>,

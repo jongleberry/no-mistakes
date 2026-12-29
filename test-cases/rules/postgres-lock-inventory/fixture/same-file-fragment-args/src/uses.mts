@@ -27,7 +27,7 @@ export async function forms(...args: { filter: SQLStatement }[]) {
   await query(here(on ? { filter: PLAIN_TAIL } : { filter: PLAIN_TAIL }));
   await query(here(on ? { filter: ACTIVE_LOCKED } : { filter: args[0].filter })); // GAP
   await query(here(...args)); // GAP
-  await query(filtered(on ? { filter: ACTIVE_LOCKED } : { filter: SECOND_LOCKED })); // GAP
+  await query(filtered(on ? { filter: ACTIVE_LOCKED } : { filter: SECOND_LOCKED })); // LOCK
   await query(memberFiltered({ filter: DESTRUCTURED_LOCKED })); // GAP
   await query(memberFiltered({ filter: DEFAULTED_LOCKED })); // GAP
   await query(here({ filter: DEFAULTED_LOCKED })); // GAP

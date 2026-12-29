@@ -61,7 +61,7 @@ pub struct SourceStore {
     go: OnceLock<go::Slots>,
     python: OnceLock<python::Slots>,
     queue: OnceLock<go::Slots>,
-    native_dynamo: OnceLock<go::DynamoSlots>,
+    native_dynamo: OnceLock<go::NativeDynamoSlots>,
     rust_complexity: OnceLock<rust_complexity::Slots>,
     task_configs: OnceLock<json::TaskConfigSlots>,
     json_parses: JsonParseSlots,
@@ -153,7 +153,8 @@ impl SourceStore {
     pub fn inventory(&self) -> &Arc<FileInventory> {
         &self.inventory
     }
-    pub(crate) fn observer(&self) -> Option<&Arc<crate::diagnostics::InvocationObserver>> {
+    #[doc(hidden)]
+    pub fn observer(&self) -> Option<&Arc<crate::diagnostics::InvocationObserver>> {
         self.observer.as_ref()
     }
 }

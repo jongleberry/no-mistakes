@@ -7,11 +7,18 @@ use std::sync::Arc;
 pub struct PreparedCompanionImportPlan {
     root: PathBuf,
     config: NoMistakesConfig,
-    pub(crate) checks: Vec<CompanionImportSourceCheck>,
-    pub(crate) import_paths: Vec<PathBuf>,
+    #[doc(hidden)]
+    pub checks: Vec<CompanionImportSourceCheck>,
+    #[doc(hidden)]
+    pub import_paths: Vec<PathBuf>,
 }
 
-pub(crate) use no_mistakes_rules_quality::required_companion_imports::CompanionImportSourceCheck;
+#[doc(hidden)]
+pub struct CompanionImportSourceCheck {
+    pub rel: String,
+    pub expected: String,
+    pub companions: Arc<Vec<PathBuf>>,
+}
 
 impl PreparedCompanionImportPlan {
     pub(crate) fn new(

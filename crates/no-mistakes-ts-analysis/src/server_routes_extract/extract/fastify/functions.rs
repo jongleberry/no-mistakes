@@ -22,6 +22,19 @@ impl<'a> ServerRouteVisitor<'a> {
     ) {
         for statement in &program.body {
             self.runtime.index_factory(statement);
+            match statement {
+                Statement::ExpressionStatement(stmt) => self.index_rebindings(&stmt.expression),
+                Statement::VariableDeclaration(vars) => {
+                    for init in vars
+                        .declarations
+                        .iter()
+                        .filter_map(|decl| decl.init.as_ref())
+                    {
+                        self.index_rebindings(init);
+                    }
+                }
+                _ => {}
+            }
             if let Statement::ExportAllDeclaration(export) = statement {
                 if !export.export_kind.is_type() && export.exported.is_none() {
                     self.facts
@@ -32,6 +45,20 @@ impl<'a> ServerRouteVisitor<'a> {
         }
         for (name, params) in handlers {
             self.index_function(name, params);
+        }
+    }
+
+    // Only plain assignment chains guarantee that their right side executes.
+    // Stop at conditional expressions and short-circuiting operators.
+    fn index_rebindings(&mut self, mut value: &Expression<'_>) {
+        while let Expression::AssignmentExpression(assign) = value.get_inner_expression() {
+            if !assign.operator.is_assign() {
+                break;
+            }
+            if assign.left.get_identifier_name() == Some("exports") {
+                self.runtime.direct_rebindings.insert(assign.span);
+            }
+            value = &assign.right;
         }
     }
 

@@ -50,46 +50,49 @@ pub(super) fn diagnostics_with_files(
     )
 }
 
-macro_rules! metric_rule {
-    ($id:expr, $evaluate:path $(, $prepare:path)?) => {
+#[doc(hidden)]
+macro_rules! registered_metrics_rule_entrypoints {
+    ($field:ident) => {
         pub fn check_with_files(
-            root: &std::path::Path,
-            config: &$crate::config::v2::NoMistakesConfig,
-            files: &[std::path::PathBuf],
-        ) -> anyhow::Result<Vec<no_mistakes_rule_kernel::finding::RuleFinding>> {
-            super::quality_metrics::diagnostics_with_files(
-                root,
-                config,
-                files,
-                diagnostics_prepared,
-            )
-            .map(|diagnostics| diagnostics.findings)
+            root: &Path,
+            config: &NoMistakesConfig,
+            files: &[PathBuf],
+        ) -> Result<Vec<no_mistakes_rule_kernel::finding::RuleFinding>> {
+            diagnostics_with_files(root, config, files).map(|diagnostics| diagnostics.findings)
+        }
+
+        #[doc(hidden)]
+        pub fn diagnostics_with_files(
+            root: &Path,
+            config: &NoMistakesConfig,
+            files: &[PathBuf],
+        ) -> Result<AnalysisDiagnostics> {
+            super::quality_metrics::diagnostics_with_files(root, config, files, diagnostics_prepared)
         }
 
         #[doc(hidden)]
         pub fn diagnostics_prepared(
-            root: &std::path::Path,
-            config: &$crate::config::v2::NoMistakesConfig,
-            files: &[std::path::PathBuf],
-            facts: Option<&$crate::codebase::check_facts::CheckFactMap>,
-            sources: &$crate::codebase::ts_source::SourceStore,
-            session: Option<&$crate::codebase::analysis_session::AnalysisSession>,
+            root: &Path,
+            config: &NoMistakesConfig,
+            files: &[PathBuf],
+            facts: Option<&CheckFactMap>,
+            sources: &SourceStore,
+            session: Option<&AnalysisSession>,
             defer_suppression: bool,
-        ) -> anyhow::Result<no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics> {
-            let root = $crate::codebase::ts_resolver::normalize_path(root);
-            // Share optional pass-local inputs across concurrent applications.
-            $(let facts = &$prepare(facts);)?
-            super::file_diagnostics::collect_prepared_applications(
-                $id,
-                &root,
-                config.rule_applications($id),
+        ) -> Result<AnalysisDiagnostics> {
+            if config.rule_applications(RULE_ID).is_empty() {
+                return Ok(AnalysisDiagnostics::default());
+            }
+            (super::rule_set::quality().metrics.$field)(
+                root,
+                config,
+                files,
+                facts,
                 sources,
                 session,
                 defer_suppression,
-                |rule| $evaluate(&root, config, files, facts, sources, session, rule),
             )
         }
     };
 }
-
-pub(super) use metric_rule;
+pub(crate) use registered_metrics_rule_entrypoints;

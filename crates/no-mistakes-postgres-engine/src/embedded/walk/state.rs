@@ -133,6 +133,8 @@ pub(crate) struct ScopeVisitor<'a> {
     pub(crate) variant_paths: Vec<Vec<(u64, u32)>>,
     pub(super) append_decision_offs: RefCell<FxHashMap<u64, (u32, u32)>>,
     pub(super) variant_guard_owner: Option<usize>,
+    /// RHS of the single optional write whose two outcomes are exhaustive.
+    pub(super) optional_write: Option<oxc_span::Span>,
     pub(crate) control_depth: usize,
     pub(super) caught_effect_depth: usize,
     pub(super) caught_try: Option<(u32, usize)>,

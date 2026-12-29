@@ -3,32 +3,30 @@ use crate::codebase::rules;
 
 pub(super) const VALIDATORS: &[RuleValidator] = &[
     (rules::banned_paths::RULE_ID, |rule, _| {
-        rules::banned_paths::compile_bans(&rule.strict_rule_options()?).map(drop)
+        (rules::rule_set::quality().path_layout.validate_banned_paths)(rule)
     }),
     (rules::banned_renamed_files::RULE_ID, |rule, _| {
-        rules::banned_renamed_files::matching::compile_basenames(&rule.strict_rule_options()?)
-            .map(drop)
+        (rules::rule_set::quality()
+            .path_layout
+            .validate_banned_renamed_files)(rule)
     }),
     (rules::duplication::RULE_ID, |rule, _| {
-        no_mistakes_rules_quality::duplication::CompiledDuplicationOptions::compile(
-            rule.strict_rule_options()?,
-        )
-        .map(drop)
+        (rules::rule_set::quality().metrics.validate_duplication)(rule)
     }),
     (rules::COVERAGE_PATCH, |rule, _| {
         rule.strict_rule_options::<no_mistakes_testing_engine::coverage_patch::CoveragePatchRuleOptions>()?
             .validate().map(drop)
     }),
     (rules::crap::RULE_ID, |rule, _| {
-        rules::crap::validate_options(rule.strict_rule_options()?).map(drop)
+        (rules::rule_set::quality().metrics.validate_crap)(rule)
     }),
     (rules::complexity::RULE_ID, |rule, _| {
-        rules::complexity::validate_options(rule.strict_rule_options()?).map(drop)
+        (rules::rule_set::quality().metrics.validate_complexity)(rule)
     }),
     (rules::config_path_references::RULE_ID, |rule, _| {
-        rule.strict_rule_options::<rules::config_path_references::Options>()?
-            .validate()
-            .map(drop)
+        (rules::rule_set::quality()
+            .package_config
+            .validate_config_path_references)(rule)
     }),
     (
         rules::coverage_producer_assertion_owner::RULE_ID,
@@ -39,7 +37,9 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         },
     ),
     (rules::csp_allowed_origins::RULE_ID, |rule, _| {
-        rules::csp_allowed_origins::validate_options(&rule.strict_rule_options()?).map(drop)
+        (rules::rule_set::quality()
+            .ts_graph
+            .validate_csp_allowed_origins)(rule)
     }),
     (rules::dependency_license_policy::RULE_ID, |rule, _| {
         rules::dependency_license_policy::validate_rule(rule)

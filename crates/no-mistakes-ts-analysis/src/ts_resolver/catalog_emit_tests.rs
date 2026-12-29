@@ -57,7 +57,7 @@ fn emitted_output_maps_root_dir_and_out_dir_including_extends_and_extensions() {
 fn emitted_output_handles_outdir_dot_and_jsx_preserve_and_negative_controls() {
     let outdir_dot = fixture_root("catalog-layouts/outdir-dot");
     let visible = [outdir_dot.join("tsconfig.json"), outdir_dot.join("src/tone.ts")];
-    let catalog = TsConfigCatalog::from_visible_covering(&outdir_dot, &[outdir_dot.clone()], &visible);
+    let catalog = TsConfigCatalog::from_visible_covering(&outdir_dot, std::slice::from_ref(&outdir_dot), &visible);
     assert!(catalog.has_emit_layouts());
     assert_eq!(
         catalog.emitted_output_for(&outdir_dot.join("src/tone.ts")),
@@ -70,7 +70,7 @@ fn emitted_output_handles_outdir_dot_and_jsx_preserve_and_negative_controls() {
 
     let jsx_preserve = fixture_root("catalog-layouts/jsx-preserve");
     let visible = [jsx_preserve.join("tsconfig.json"), jsx_preserve.join("src/view.tsx")];
-    let catalog = TsConfigCatalog::from_visible_covering(&jsx_preserve, &[jsx_preserve.clone()], &visible);
+    let catalog = TsConfigCatalog::from_visible_covering(&jsx_preserve, std::slice::from_ref(&jsx_preserve), &visible);
     assert_eq!(
         catalog.emitted_output_for(&jsx_preserve.join("src/view.tsx")),
         Some(jsx_preserve.join("dist/view.jsx"))
@@ -84,7 +84,7 @@ fn emitted_output_handles_outdir_dot_and_jsx_preserve_and_negative_controls() {
     ] {
         let dir = fixture_root(case);
         let visible = [dir.join("tsconfig.json"), dir.join(file)];
-        let catalog = TsConfigCatalog::from_visible_covering(&dir, &[dir.clone()], &visible);
+        let catalog = TsConfigCatalog::from_visible_covering(&dir, std::slice::from_ref(&dir), &visible);
         assert!(!catalog.has_emit_layouts(), "{case} should not have emit layout");
         assert_eq!(catalog.emitted_output_for(&dir.join(file)), None, "{case}");
     }

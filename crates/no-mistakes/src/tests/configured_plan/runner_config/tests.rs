@@ -1,3 +1,4 @@
+use super::super::tests::vitest_setup_args;
 use super::*;
 
 #[test]

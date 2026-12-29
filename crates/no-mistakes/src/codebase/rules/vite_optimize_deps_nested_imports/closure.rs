@@ -15,6 +15,7 @@ pub(super) struct ManifestFacts<'a> {
     pub value: &'a Value,
     pub declared: &'a BTreeSet<String>,
     pub aliases: &'a ImportAliases,
+    pub include_children: &'a [&'a str],
 }
 
 pub(super) fn runtime_imports(
@@ -51,6 +52,12 @@ pub(super) fn runtime_imports(
             }
         }
     }
+    seeds.extend(closure_aliases::include_seeds(
+        dir,
+        &resolver,
+        manifest.aliases,
+        manifest.include_children,
+    ));
     let mut pending: VecDeque<PathBuf> = seeds.into_iter().collect();
     let mut seen = BTreeSet::new();
     let mut imports = Vec::new();

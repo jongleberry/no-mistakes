@@ -1,6 +1,5 @@
 ---
 source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
-assertion_line: 156
 ---
 {
   "asset_imports": {
@@ -523,6 +522,28 @@ assertion_line: 156
       "queues": [],
       "react": [],
       "rules": [],
+      "warnings": []
+    }
+  },
+  "import_alias_include_closure": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/widgets/src/util.js",
+          "import": "widgets > items",
+          "line": 1,
+          "message": "runtime import \"items\" from widgets is not covered by optimizeDeps.include; add \"widgets > items\"",
+          "rule": "vite-optimize-deps-nested-imports",
+          "sourceLine": "import { item } from \"items\";",
+          "target": "uncovered-runtime-import"
+        }
+      ],
       "warnings": []
     }
   },

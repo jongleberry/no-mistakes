@@ -52,9 +52,22 @@ pub(super) fn evaluate(
         &mut findings,
         &mut configs_known,
     );
+    let mut include_children: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    for (_, entry) in &includes {
+        include_children
+            .entry(entry.parent.as_str())
+            .or_default()
+            .push(entry.child.as_str());
+    }
     let mut packages = BTreeMap::new();
     for package_dir in package_dirs {
-        match manifest::load(root, &resolve(root, package_dir), sources, all_files) {
+        match manifest::load(
+            root,
+            &resolve(root, package_dir),
+            sources,
+            all_files,
+            &include_children,
+        ) {
             Ok(package) => {
                 if packages.contains_key(&package.name) {
                     let manifest = resolve(root, package_dir).join("package.json");

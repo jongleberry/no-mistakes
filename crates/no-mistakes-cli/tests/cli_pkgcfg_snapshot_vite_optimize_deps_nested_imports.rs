@@ -20,6 +20,10 @@ fn vite_optimize_deps_nested_imports_json_matches_snapshot() {
         case("import_alias", "import-alias"),
         case("import_alias_covered", "import-alias-covered"),
         case("import_alias_local_gap", "import-alias-local-gap"),
+        case(
+            "import_alias_include_closure",
+            "import-alias-include-closure",
+        ),
         case("import_alias_package_dev", "import-alias-package-dev"),
         case(
             "import_alias_package_uncovered",

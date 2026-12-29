@@ -7,7 +7,7 @@ use super::imports_map::{self, ImportAliases};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use serde_json::Value;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -22,11 +22,12 @@ pub(super) struct PackageFacts {
     pub unknown: Option<RuleFinding>,
 }
 
-pub(super) fn load(
+pub(super) fn load<'a>(
     root: &Path,
     dir: &Path,
     sources: &SourceStore,
     all_files: &[PathBuf],
+    include_children: &BTreeMap<&'a str, Vec<&'a str>>,
 ) -> Result<PackageFacts, Box<RuleFinding>> {
     let manifest = dir.join("package.json");
     let source = read_required(root, &manifest, sources)?;
@@ -49,10 +50,15 @@ pub(super) fn load(
     let workspace = declared::workspace_dependency_names(&value);
     let versioned = declared::versioned_dependency_names(&value);
     let import_aliases = imports_map::parse(&value);
+    let include_children = include_children
+        .get(name.as_str())
+        .map(Vec::as_slice)
+        .unwrap_or(&[]);
     let manifest_facts = closure::ManifestFacts {
         value: &value,
         declared: &declared,
         aliases: &import_aliases,
+        include_children,
     };
     match closure::runtime_imports(root, dir, &manifest_facts, &name, sources, all_files) {
         Ok(imports) => Ok(PackageFacts {

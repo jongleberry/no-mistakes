@@ -26,6 +26,20 @@ fn noop_validate_with_root(_: &RuleDef, _: &Path) -> Result<()> {
     Ok(())
 }
 
+fn noop_uses_csharp(_: &Path, _: &NoMistakesConfig, _: &[PathBuf]) -> bool {
+    false
+}
+
+fn noop_production_exports(
+    _: &Path,
+    _: &NoMistakesConfig,
+    _: &DepGraph,
+    _: &CheckFactMap,
+    _: Option<&AnalysisSession>,
+) -> Result<AnalysisDiagnostics> {
+    Ok(AnalysisDiagnostics::default())
+}
+
 fn noop_workspace_closure(
     _: &Path,
     _: &NoMistakesConfig,
@@ -108,6 +122,9 @@ fn noop_relative_imports_check(
 
 pub(in crate::codebase::rules::rule_set::graph_policy) const CORE_FALLBACK: ExportDepRules =
     ExportDepRules {
+        production_exports_validate: noop_validate_with_root,
+        production_exports_uses_csharp_projects: noop_uses_csharp,
+        production_exports_check: noop_production_exports,
         forbidden_workspace_closure_validate: noop_validate,
         forbidden_workspace_closure_check: noop_workspace_closure,
         forbidden_calls_validate: noop_validate,

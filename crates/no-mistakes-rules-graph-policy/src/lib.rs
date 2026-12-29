@@ -8,6 +8,7 @@ pub mod forbidden_dependencies;
 pub mod forbidden_workspace_closure;
 pub mod no_cross_package_relative_imports;
 pub mod no_single_enqueue_in_loop;
+pub mod production_exports_test_only;
 pub mod query_reached_per_item;
 pub mod required_entrypoint_reachability;
 pub mod unconstructed_error_class;
@@ -31,6 +32,9 @@ pub static RULES: GraphPolicyRules = GraphPolicyRules {
     required_entrypoint_reachability_check:
         required_entrypoint_reachability::check_with_graph_and_inferred,
     export_dep: ExportDepRules {
+        production_exports_validate: production_exports_test_only::validate_rule,
+        production_exports_uses_csharp_projects: production_exports_test_only::uses_csharp_projects,
+        production_exports_check: production_exports_test_only::check_with_graph_and_session,
         forbidden_workspace_closure_validate: forbidden_dependencies::validate::workspace_closure,
         forbidden_workspace_closure_check:
             forbidden_workspace_closure::check_with_files_and_sources,

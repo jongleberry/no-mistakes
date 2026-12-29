@@ -22,6 +22,14 @@ pub(super) use fallback::CORE_FALLBACK;
 #[cfg(test)]
 mod tests;
 
+pub type ProductionExportsCheck = fn(
+    &Path,
+    &NoMistakesConfig,
+    &DepGraph,
+    &CheckFactMap,
+    Option<&AnalysisSession>,
+) -> Result<AnalysisDiagnostics>;
+
 pub type ForbiddenWorkspaceClosureCheck =
     fn(&Path, &NoMistakesConfig, &[PathBuf], &SourceStore) -> Result<Vec<RuleFinding>>;
 
@@ -64,6 +72,9 @@ pub type RelativeImportsCheck = fn(
 ) -> Result<AnalysisDiagnostics>;
 
 pub struct ExportDepRules {
+    pub production_exports_validate: fn(&RuleDef, &Path) -> Result<()>,
+    pub production_exports_uses_csharp_projects: fn(&Path, &NoMistakesConfig, &[PathBuf]) -> bool,
+    pub production_exports_check: ProductionExportsCheck,
     pub forbidden_workspace_closure_validate: fn(&RuleDef) -> Result<()>,
     pub forbidden_workspace_closure_check: ForbiddenWorkspaceClosureCheck,
     pub forbidden_calls_validate: fn(&RuleDef) -> Result<()>,

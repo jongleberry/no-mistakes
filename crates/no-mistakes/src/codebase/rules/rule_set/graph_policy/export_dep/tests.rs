@@ -20,6 +20,15 @@ fn core_fallback_export_dep_hooks_are_safe_noops() {
     let session = AnalysisSession::disabled();
     let workspace = session.workspace(root);
 
+    (table.production_exports_validate)(&rule, root).unwrap();
+    assert!(!(table.production_exports_uses_csharp_projects)(
+        root,
+        &config,
+        &[]
+    ));
+    let out = (table.production_exports_check)(root, &config, &graph, &facts, None).unwrap();
+    assert!(out.findings.is_empty() && out.advisories.is_empty());
+
     (table.forbidden_workspace_closure_validate)(&rule).unwrap();
     assert!(
         (table.forbidden_workspace_closure_check)(root, &config, &[], &sources)

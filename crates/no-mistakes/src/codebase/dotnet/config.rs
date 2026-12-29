@@ -27,7 +27,7 @@ pub(crate) fn config_projects(
         .collect()
 }
 
-pub(crate) fn configured_projects(
+pub fn configured_projects(
     root: &Path,
     config: &crate::config::v2::schema::DotnetConfig,
 ) -> Vec<DotnetConfigProject> {

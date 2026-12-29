@@ -259,7 +259,7 @@ when a whole file is an intentional exception.
 ## SQL built from imported constants
 
 Executed SQL stays readable when its parts come from another module, by name,
-alias or one `export … from` re-export:
+alias or one named re-export:
 
 - `list.map((item) => `…${item}…`).join(sep)` directly in the template, over an
   exported `as const` string tuple. The callback may only paste its one item.
@@ -292,9 +292,10 @@ The statement stays unanalyzable when the value is `let`, written by any module,
 spread or computed, has no `as const` (for string lists and catalogs), is
 missing, sits behind a cycle or `export *`, or is used in a form not listed here.
 One write to any export of a module keeps all of that module's lists and catalogs
-unproven, so move a list that code writes into its own module. A barrel that no
-query imports through is ignored only when it is written `export … from`: an
-`export *`, or an `import` followed by `export`, still counts as a write.
+unproven, so move a list that code writes into its own module.
+For string lists, `check` follows named re-exports to their readers. This
+includes a named import followed by `export { bins }`. `export *` still
+counts as a write.
 
 ## SQL built from a closed set of values
 

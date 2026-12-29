@@ -10,7 +10,8 @@ struct TrustedTagOptions {
     trusted_sql_tags: Vec<TrustedSqlTag>,
 }
 
-pub(crate) fn demands_analysis(config: &NoMistakesConfig) -> bool {
+#[doc(hidden)]
+pub fn demands_analysis(config: &NoMistakesConfig) -> bool {
     config.rule_applications(RULE_ID).iter().any(|application| {
         application
             .try_rule_options::<TrustedTagOptions>()

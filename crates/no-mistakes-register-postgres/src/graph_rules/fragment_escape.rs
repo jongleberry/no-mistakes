@@ -29,7 +29,11 @@ pub(super) fn collect(
         let result = (|| -> Result<()> {
             let resolution = session
                 .zip(request.tsconfig_catalog.zip(prepared_graph))
-                .filter(|_| fragment_escape::demands_analysis(config))
+                .filter(|_| {
+                    no_mistakes_core::codebase::rules::postgres_sql_fragment_escape::demands_analysis(
+                        config,
+                    )
+                })
                 .map(|(session, (catalog, prepared))| {
                     fragment_escape::FragmentImportResolution::new(
                         session,

@@ -145,14 +145,6 @@ fn ordinary_esm_lookup_does_not_build_require_or_export_indexes() {
     let file = root.join("src/query.ts");
     let facts = collect_facts(vec![file.clone()]);
     let graph = from_typed_maps(root.clone(), Default::default(), Default::default());
-    assert!(check_with_graph(
-        &root,
-        &no_mistakes_core::config::v2::NoMistakesConfig::default(),
-        Some(&graph),
-        &facts,
-    )
-    .unwrap()
-    .is_empty());
     let routes = RegistryRoutes::new(&facts);
     assert_eq!(routes.work.get(), [0; 3]);
     for _ in 0..2 {
@@ -160,4 +152,54 @@ fn ordinary_esm_lookup_does_not_build_require_or_export_indexes() {
         // Only the two import rows are demanded: the raw query call is not read.
         assert_eq!(routes.work.get(), [1, 2, 0]);
     }
+}
+
+#[test]
+fn check_with_graph_reports_mutated_commonjs_registry() {
+    use no_mistakes_core::codebase::check_facts::{collect_check_facts, CheckFactPlan};
+    use no_mistakes_core::codebase::dependencies::graph::DepGraph;
+    use no_mistakes_core::codebase::rules::postgres_sql_cross_file::graph_plan;
+    use no_mistakes_core::codebase::ts_resolver::TsConfig;
+    use no_mistakes_core::config::v2::load_v2_config;
+
+    let root = fixture_root("fail-many-const-requires");
+    let config = load_v2_config(&root, Some(&root.join(".no-mistakes.yml"))).unwrap();
+    let options: crate::postgres_sql_cross_file::Options =
+        config.rules[0].try_rule_options().unwrap();
+    let compiled = crate::postgres_sql_cross_file::compile(super::RULE_ID, &options).unwrap();
+    let plan = graph_plan(&config).unwrap();
+    let files = vec![
+        root.join("src/tables.ts"),
+        root.join("src/mutate.ts"),
+        root.join("src/query.ts"),
+    ];
+    let facts = collect_check_facts(
+        &root,
+        files.clone(),
+        CheckFactPlan {
+            graph: plan.ts_fact_plan(),
+            embedded_sql: true,
+            embedded_sql_options: vec![compiled.embedded],
+            ..Default::default()
+        },
+    );
+    let graph = DepGraph::build_with_plan_file_list_and_check_facts(
+        &root,
+        &TsConfig {
+            dir: root.clone(),
+            paths_dir: root.clone(),
+            ..Default::default()
+        },
+        plan,
+        files,
+        &facts,
+    )
+    .unwrap();
+    let findings = check_with_graph(&root, &config, Some(&graph), &facts).unwrap();
+    assert_eq!(findings.len(), 1, "{findings:?}");
+    assert_eq!(findings[0].rule, super::RULE_ID);
+    assert_eq!(findings[0].file, "src/query.ts");
+    assert_eq!(findings[0].line, 3);
+    assert_eq!(findings[0].target.as_deref(), Some("src/tables.ts"));
+    assert_eq!(findings[0].import.as_deref(), Some("tables"));
 }

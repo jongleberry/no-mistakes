@@ -30,10 +30,6 @@ mod workflow;
 mod session;
 
 pub use session::validate_rule_options_for_session;
-#[doc(hidden)]
-pub fn validate_low_alias(rule: &RuleDef) -> Result<()> {
-    crate::config::v2::validate_low_alias(rule)
-}
 pub use targets::rule_target_errors;
 pub(super) use targets::ASSERT_NO_FETCH;
 

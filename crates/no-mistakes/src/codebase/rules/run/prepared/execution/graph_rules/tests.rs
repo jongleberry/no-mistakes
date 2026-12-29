@@ -137,8 +137,6 @@ fn failed_consumers_do_not_dispatch_without_their_canonical_graph() {
         UNCONSTRUCTED_ERROR_CLASS,
         "query-reached-per-item",
         "no-single-enqueue-in-loop",
-        "postgres-no-mutable-sql-registry",
-        "postgres-no-unbounded-sql-identifier",
     ] {
         let config = invalid_filter_config(consumer, "{}");
         let shared = crate::codebase::check_facts::CheckFactMap::default();

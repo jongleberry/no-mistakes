@@ -36,7 +36,7 @@ fn cross_file_options(
 ) -> anyhow::Result<()> {
     // Project materialization owns this key and rejects authored copies of it.
     if rule.options.get("sqlIncludeLocked").is_none() {
-        no_mistakes_core::codebase::rules::validate_options::validate_low_alias(rule)?;
+        no_mistakes_rule_kernel::config::analysis_policy::validate_low_alias(rule)?;
     }
     postgres_sql_cross_file::compile(&rule.rule, &rule.strict_rule_options()?).map(drop)
 }

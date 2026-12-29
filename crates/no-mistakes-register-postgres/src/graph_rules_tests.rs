@@ -109,3 +109,107 @@ fn propagates_sql_cross_file_filter_errors() {
         );
     }
 }
+
+#[test]
+fn fragment_escape_skips_when_graph_prerequisite_failed_with_partial_checks_off() {
+    use no_mistakes_core::codebase::analysis_session::AnalysisSession;
+    use no_mistakes_core::codebase::check_facts::{collect_check_facts, CheckFactPlan};
+    use no_mistakes_core::codebase::check_outcome::CheckFailure;
+    use no_mistakes_core::codebase::ts_resolver::{normalize_path, TsConfig, TsConfigCatalog};
+    use no_mistakes_core::codebase::ts_source::facts::TsFactPlan;
+    use no_mistakes_core::config::v2::load_v2_config;
+    use std::path::PathBuf;
+
+    let fixtures = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test-cases");
+    let root =
+        normalize_path(&fixtures.join("rules/postgres-sql-fragment-escape/fixtures/missing-load"));
+    let config = load_v2_config(&root, Some(&root.join(".no-mistakes.yml"))).unwrap();
+    let shared = collect_check_facts(
+        &root,
+        vec![root.join("columns.ts"), root.join("relevant.ts")],
+        CheckFactPlan {
+            graph: TsFactPlan {
+                imports: true,
+                value_flow: true,
+                ..Default::default()
+            },
+            ..Default::default()
+        },
+    );
+    let session = AnalysisSession::disabled();
+    assert!(!session.partial_checks_enabled());
+    let prerequisite = CheckFailure::new(
+        crate::postgres_sql_fragment_escape::RULE_ID,
+        "graph build failed",
+    );
+    session.record_check_failure(prerequisite.clone());
+    assert!(!session.check_consumer_ready(crate::postgres_sql_fragment_escape::RULE_ID));
+
+    let tsconfig = TsConfig {
+        dir: root.clone(),
+        paths_dir: root.clone(),
+        ..Default::default()
+    };
+    let catalog = TsConfigCatalog::forced(&root, tsconfig, None);
+    let mut request = GraphRuleRequest::for_test(&root, &config, &shared, None);
+    request.tsconfig_catalog = Some(&catalog);
+    let projection = OnceLock::new();
+    let mut findings = Vec::new();
+    let mut advisories = Vec::new();
+    crate::graph_rules::collect(
+        PostgresGraphRequest {
+            request: &request,
+            prepared_graph: None,
+            session: Some(&session),
+            projection: &projection,
+        },
+        &mut findings,
+        &mut advisories,
+    )
+    .expect("skipped consumer does not re-fail");
+    assert!(findings.is_empty());
+    assert!(advisories.is_empty());
+    assert_eq!(session.check_failures(), vec![prerequisite]);
+}
+
+#[test]
+fn failed_sql_graph_consumers_do_not_dispatch_without_their_canonical_graph() {
+    use no_mistakes_core::codebase::analysis_session::AnalysisSession;
+    use no_mistakes_core::codebase::check_outcome::CheckFailure;
+
+    let root = Path::new("/repo");
+    for consumer in [
+        crate::postgres_no_mutable_sql_registry::RULE_ID,
+        crate::postgres_no_unbounded_sql_identifier::RULE_ID,
+    ] {
+        let config = invalid_filter_config(consumer, "importSpecifier: \"@example/db\"");
+        let shared = CheckFactMap::default();
+        let session = AnalysisSession::disabled();
+        session.enable_partial_checks();
+        let recorded = CheckFailure {
+            consumer: consumer.into(),
+            file: Some(root.join("broken.ts")),
+            property: None,
+            message: "canonical graph input could not be parsed".into(),
+        };
+        session.record_check_failure(recorded.clone());
+        let request = GraphRuleRequest::for_test(root, &config, &shared, None);
+        let projection = OnceLock::new();
+        let mut findings = Vec::new();
+        let mut advisories = Vec::new();
+        crate::graph_rules::collect(
+            PostgresGraphRequest {
+                request: &request,
+                prepared_graph: None,
+                session: Some(&session),
+                projection: &projection,
+            },
+            &mut findings,
+            &mut advisories,
+        )
+        .unwrap();
+        assert!(findings.is_empty(), "{consumer}");
+        assert!(advisories.is_empty(), "{consumer}");
+        assert_eq!(session.check_failures(), vec![recorded], "{consumer}");
+    }
+}

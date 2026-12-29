@@ -7,36 +7,6 @@ use std::path::{Path, PathBuf};
 
 pub(crate) mod manifest;
 
-#[doc(hidden)]
-pub fn needs_manifest_imports(config: &NoMistakesConfig) -> bool {
-    manifest_rules(config).next().is_some()
-}
-
-fn manifest_rules(
-    config: &NoMistakesConfig,
-) -> impl Iterator<Item = &no_mistakes_core::config::v2::schema::RuleDef> {
-    config
-        .rule_applications(RULE_ID)
-        .into_iter()
-        .filter(|rule| {
-            rule.options
-                .get("planEvidence")
-                .and_then(|plan| plan.get("scenarioManifests"))
-                .is_some()
-        })
-}
-
-#[doc(hidden)]
-pub fn manifest_project_roots(root: &Path, config: &NoMistakesConfig) -> Vec<PathBuf> {
-    let mut roots: Vec<_> = manifest_rules(config)
-        .flat_map(|rule| super::target_roots(root, config, rule))
-        .map(|path| no_mistakes_core::codebase::ts_resolver::normalize_path(&path))
-        .collect();
-    roots.sort();
-    roots.dedup();
-    roots
-}
-
 mod raw_sql;
 mod scan;
 pub(crate) use no_mistakes_postgres_rules::sql_statement_policy::Options;
@@ -65,7 +35,9 @@ pub(crate) fn check_with_files_and_sources(
     all_files: &[PathBuf],
     sources: &std::sync::Arc<no_mistakes_core::codebase::ts_source::SourceStore>,
 ) -> Result<Vec<RuleFinding>> {
-    if needs_manifest_imports(config) {
+    if no_mistakes_core::codebase::rules::postgres_sql_statement_policy::needs_manifest_imports(
+        config,
+    ) {
         return super::nextjs_redirect_destinations::with_standalone_resolver(
             root,
             config,

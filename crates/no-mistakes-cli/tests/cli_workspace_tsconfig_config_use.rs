@@ -19,6 +19,9 @@ fn broken_folders(problems: &Value, text: &str) -> Vec<String> {
         .as_array()
         .unwrap()
         .iter()
+        .filter(|problem| {
+            problem["kind"] != "source-parse-error" && problem["type"] != "source-parse-error"
+        })
         .map(|problem| {
             let config = problem[text].as_str().unwrap().replace('\\', "/");
             let (before, _) = config
@@ -40,6 +43,11 @@ fn a_dependents_query_reports_a_broken_config_only_above_a_file_that_can_read_it
     assert!(importers.contains(&"relative/area.ts"), "{report:#?}");
     // This importer is missing, which only the warning says.
     assert!(!importers.contains(&"alias/area.ts"), "{report:#?}");
+    assert!(report["diagnostics"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|row| { row["kind"] == "source-parse-error" && row["file"] == "unparsed/area.ts" }));
     assert_eq!(
         broken_folders(&report["diagnostics"], "config"),
         REPORTED,
@@ -55,6 +63,11 @@ fn a_vitest_plan_reports_a_broken_config_only_above_a_file_that_can_read_it() {
         plan["selected_tests"][0]["test_file"], "relative/area.test.ts",
         "{plan:#?}"
     );
+    assert!(plan["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|row| { row["type"] == "source-parse-error" && row["file"] == "unparsed/area.ts" }));
     assert_eq!(
         broken_folders(&plan["warnings"], "message"),
         REPORTED,

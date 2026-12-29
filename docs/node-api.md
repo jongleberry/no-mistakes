@@ -246,6 +246,11 @@ file and name. Existing exports without a qualifying literal are ignored.
 Rows point to the source of the SQL even when
 another file executes it. A declaration alone gives no evidence of execution.
 
+Both `sqlRelations()` and the batched report expose `dynamicRelations` when
+a trusted append chain identifies a runtime relation position. Each
+`SqlDynamicRelation` gives the source file, line, member path and access.
+The table name remains unknown and the unresolved diagnostics stay in place.
+
 `sqlRelations()` keeps skipped files in `unresolved` with reason
 `unreadable-file` and a `message` naming the filesystem setting.
 `complexity()` names skipped files and their reasons in `unanalyzable`.

@@ -52,6 +52,8 @@ For Next.js routes, pages, selectors, or Playwright tests, also run
 [lifecycle recipes](references/lifecycle.md) for package additions, hook
 context, option propagation, and safe command execution.
 
+For package-local Vitest runs, map each config in [`tests.vitest.workingDirectories`](references/docs/configuration/tests.md) and honor target `cwd`.
+
 ## Output and scope contract
 
 - Use `--format json` for parsing when the command accepts it. `no-mistakes playwright`

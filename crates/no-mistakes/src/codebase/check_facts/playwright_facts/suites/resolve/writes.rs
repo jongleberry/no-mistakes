@@ -126,14 +126,32 @@ pub(in super::super::super) fn imported_writes(
     if pending.is_empty() {
         return writes;
     }
+    // Only imports reachable from a spec can carry a write back to it.
+    // Keep every incoming edge, but expand shared support modules once.
     let mut importers = fx_map::<_, Vec<_>>();
+    let mut paths = fx_map();
+    let mut reachable = Vec::new();
     for (path, file) in files {
+        paths.insert(path, file);
+        if file.playwright.is_some() {
+            reachable.push(path);
+        }
+    }
+    let mut expanded = fx_set();
+    while let Some(path) = reachable.pop() {
+        if !expanded.insert(path) {
+            continue;
+        }
+        let file = paths[path];
         for import in &file.ts.imports {
             if matches!(import.kind, ImportKind::Type | ImportKind::RequireResolve) {
                 continue;
             }
             if let Some(source) = modules.support_path(&import.specifier, path) {
-                importers.entry(source).or_default().push(path);
+                if let Some((&target, _)) = paths.get_key_value(&source) {
+                    reachable.push(target);
+                    importers.entry(target).or_default().push(path);
+                }
             }
         }
     }

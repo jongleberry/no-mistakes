@@ -35,6 +35,7 @@ pub(super) fn collect_helper_facts(path: &Path, program: &oxc_ast::ast::Program<
     let plan = graph_only_plan.as_ref().unwrap_or(plan);
     let facts = crate::codebase::fact_panic::isolate_untracked(&path, || {
         crate::codebase::check_facts::file_program_with_discovery(
+            None,
             &crate::codebase::check_facts::CheckFactVariant {
                 root: &request.root,
                 plan,

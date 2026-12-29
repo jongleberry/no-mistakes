@@ -32,8 +32,12 @@ pub enum RecoveryPath {
     Variants,
 }
 
-type CollectProgram =
-    fn(&CheckFactVariant<'_>, FileInput<'_, '_>, Option<Arc<str>>) -> CheckFileFacts;
+type CollectProgram = fn(
+    Option<&SourceStore>,
+    &CheckFactVariant<'_>,
+    FileInput<'_, '_>,
+    Option<Arc<str>>,
+) -> CheckFileFacts;
 type FileSelection = fn(&Path, &Path, &CheckFactPlan) -> bool;
 pub struct LiteralSupport<'a> {
     pub facts: FileIdMap<CheckFileFacts>,

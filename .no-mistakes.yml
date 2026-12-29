@@ -918,8 +918,8 @@ checks:
       include:
         - "crates/no-mistakes-dynamodb-engine/**"
         - crates/no-mistakes-cli/tests/dynamodb_engine_contract.rs
-        - crates/no-mistakes-cli/src/registration/dynamodb.rs
-        - "crates/no-mistakes-cli/src/registration/dynamodb/**"
+        - crates/no-mistakes-register-ops/src/dynamodb.rs
+        - "crates/no-mistakes-register-ops/src/dynamodb/**"
       command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "dynamodb_engine_contract::"]
       fileArgs: none
     # Explicit opt-in: integration sources are modules of shared Cargo suites.
@@ -1717,6 +1717,7 @@ tests:
       - crates/no-mistakes-postgres-engine
       - crates/no-mistakes-postgres-rules
       - crates/no-mistakes-register-postgres
+      - crates/no-mistakes-register-ops
       - crates/no-mistakes-dynamodb-engine
       - crates/no-mistakes-coverage
       - crates/no-mistakes-rules-quality

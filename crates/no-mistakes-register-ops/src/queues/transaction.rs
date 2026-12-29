@@ -1,5 +1,5 @@
-pub(crate) mod asynq;
-pub(crate) mod celery;
+pub mod asynq;
+pub mod celery;
 mod native;
 
 use super::transaction_typescript;
@@ -16,7 +16,7 @@ use no_mistakes_rules_queues::queue_no_enqueue_in_transaction::RULE_ID;
 use std::path::Path;
 use std::sync::OnceLock;
 
-pub(crate) const RULE: GraphRule = GraphRule {
+pub const RULE: GraphRule = GraphRule {
     validate: transaction_typescript::validate_options,
     check,
 };

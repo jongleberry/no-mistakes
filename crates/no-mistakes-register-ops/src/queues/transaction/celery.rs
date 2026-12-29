@@ -21,10 +21,7 @@ use ruff_python_ast::ModModule;
 use std::path::Path;
 use std::sync::Arc;
 
-pub(crate) fn collect(
-    request: &GraphRuleRequest<'_>,
-    output: &mut AnalysisDiagnostics,
-) -> Result<()> {
+pub fn collect(request: &GraphRuleRequest<'_>, output: &mut AnalysisDiagnostics) -> Result<()> {
     let Some(sources) = request.sources else {
         return Ok(());
     };
@@ -150,7 +147,7 @@ fn has_celery_publisher(targets: &Targets<'_>) -> bool {
         .any(|method| targets.publishers.contains(&("celery", method)))
 }
 
-pub(crate) fn input(
+pub fn input(
     sources: &SourceStore,
     root: &Path,
     path: &Path,

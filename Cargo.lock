@@ -1609,6 +1609,7 @@ dependencies = [
  "no-mistakes-metrics",
  "no-mistakes-postgres-rules",
  "no-mistakes-postgres-sql",
+ "no-mistakes-register-ops",
  "no-mistakes-register-postgres",
  "no-mistakes-rule-kernel",
  "no-mistakes-rules-actions",
@@ -2048,6 +2049,29 @@ dependencies = [
  "serde",
  "serde_json",
  "serde_yaml",
+]
+
+[[package]]
+name = "no-mistakes-register-ops"
+version = "0.119.1"
+dependencies = [
+ "anyhow",
+ "git2",
+ "no-mistakes-core",
+ "no-mistakes-dynamodb-engine",
+ "no-mistakes-invocation",
+ "no-mistakes-rule-kernel",
+ "no-mistakes-rules-actions",
+ "no-mistakes-rules-queues",
+ "no-mistakes-rules-tsconfig-gate",
+ "oxc_ast",
+ "rayon",
+ "ruff_python_ast",
+ "ruff_text_size",
+ "serde",
+ "serde_json",
+ "serde_yaml",
+ "tree-sitter",
 ]
 
 [[package]]

@@ -1,7 +1,7 @@
 use crate::codebase::dependencies::graph::{ResolvedCallSite, ResolvedCallTarget};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::config::v2::schema::NoMistakesConfig;
-use crate::registration::queues::{transaction::RULE, transaction_typescript::check};
+use no_mistakes_register_ops::queues::{transaction::RULE, transaction_typescript::check};
 
 fn is_ambiguous(site: &ResolvedCallSite) -> bool {
     !site.alternatives.is_empty() || matches!(site.target, ResolvedCallTarget::Alternatives(_))

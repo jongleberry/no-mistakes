@@ -6,7 +6,7 @@ mod diagnostics;
 use no_mistakes_rules_actions::docker_build_secrets::Options;
 pub use no_mistakes_rules_actions::docker_build_secrets::RULE_ID;
 
-pub(crate) fn validate_rule(rule: &no_mistakes_core::config::v2::schema::RuleDef) -> Result<()> {
+pub fn validate_rule(rule: &no_mistakes_core::config::v2::schema::RuleDef) -> Result<()> {
     let options: Options = rule.strict_rule_options()?;
     no_mistakes_rules_actions::docker_build_secrets::validate_options(&options)
 }

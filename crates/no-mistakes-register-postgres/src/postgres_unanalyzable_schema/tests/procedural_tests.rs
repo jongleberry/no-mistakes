@@ -2,6 +2,7 @@ use super::*;
 
 #[test]
 fn procedural_cursor_queries_retain_each_function_call_at_its_source_line() {
+    crate::tests::install_for_test();
     for (name, expected) in [
         ("cursor-sql-facts.sql", &[5, 6, 11, 17, 27, 28, 33, 39][..]),
         ("cursor-first-parameter.sql", &[3, 14][..]),
@@ -32,6 +33,7 @@ fn procedural_cursor_queries_retain_each_function_call_at_its_source_line() {
 
 #[test]
 fn procedural_bodies_filter_commands_but_retain_unknown_sql_markers() {
+    crate::tests::install_for_test();
     let root = fixture().join("procedural");
     let config = load_v2_config(&root, Some(&root.join("report.yml"))).unwrap();
     for (name, expected) in [
@@ -170,7 +172,7 @@ fn procedural_bodies_filter_commands_but_retain_unknown_sql_markers() {
         }
 
         let files = vec![path];
-        let facts = crate::codebase::postgres::prepare_rule_sql_facts(
+        let facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
             &root,
             &files,
             source_store_for_files(&files),

@@ -1,9 +1,9 @@
 use super::path_filter::GlobMatcher;
-use crate::codebase::check_facts::CheckFactMap;
-use crate::codebase::postgres::embedded_profile_for_rule;
-use crate::codebase::ts_source::{relative_slash_path, SourceStore};
-use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_core::codebase::check_facts::CheckFactMap;
+use no_mistakes_core::codebase::postgres::embedded_profile_for_rule;
+use no_mistakes_core::codebase::ts_source::{relative_slash_path, SourceStore};
+use no_mistakes_core::config::v2::NoMistakesConfig;
 use no_mistakes_postgres_engine::unmatched_executors::ExecutorMatches;
 use no_mistakes_postgres_rules::unmatched_executors;
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -48,9 +48,11 @@ pub fn check(
     let facts = match facts {
         Some(facts) => facts,
         None => {
-            let profiles =
-                crate::codebase::postgres::configured_embedded_sql_options(config, &[rule_id])?;
-            standalone = crate::codebase::postgres::prepare_embedded_sql_facts(
+            let profiles = no_mistakes_core::codebase::postgres::configured_embedded_sql_options(
+                config,
+                &[rule_id],
+            )?;
+            standalone = no_mistakes_core::codebase::postgres::prepare_embedded_sql_facts(
                 root,
                 all_files,
                 Arc::clone(sources),
@@ -93,7 +95,7 @@ pub fn check(
         let mut matched = ExecutorMatches::default();
         for path in files.iter().filter(|path| {
             let rel = relative_slash_path(root, path);
-            (crate::codebase::dependencies::extract::is_indexable(path)
+            (no_mistakes_core::codebase::dependencies::extract::is_indexable(path)
                 || matches!(
                     path.extension().and_then(|ext| ext.to_str()),
                     Some("cs" | "swift")
@@ -126,5 +128,5 @@ pub fn check(
     super::sort_findings(&mut findings);
     Ok(findings)
 }
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+#[cfg(test)]
 mod tests;

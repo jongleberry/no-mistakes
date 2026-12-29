@@ -66,7 +66,7 @@ pub(crate) fn check_with_files_and_sources(
     sources: &std::sync::Arc<no_mistakes_core::codebase::ts_source::SourceStore>,
 ) -> Result<Vec<RuleFinding>> {
     if needs_manifest_imports(config) {
-        return no_mistakes_core::codebase::rules::nextjs_redirect_destinations::with_standalone_resolver(
+        return super::nextjs_redirect_destinations::with_standalone_resolver(
             root,
             config,
             all_files,

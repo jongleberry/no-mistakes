@@ -13,9 +13,9 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 pub(crate) fn run_diagnostics(
     request: PostgresFilesystemRequest<'_>,
 ) -> Option<Result<AnalysisDiagnostics>> {
-    if request.rule_id == postgres_explain_write_rollback::RULE_ID {
+    if request.rule_id == postgres_lock_reason::RULE_ID {
         return Some(
-            postgres_explain_write_rollback::diagnostics_with_files_sources_and_facts(
+            postgres_lock_reason::diagnostics_with_files_sources_and_facts(
                 request.root,
                 request.config,
                 request.files,
@@ -25,9 +25,9 @@ pub(crate) fn run_diagnostics(
             ),
         );
     }
-    if request.rule_id == postgres_lock_reason::RULE_ID {
+    if request.rule_id == postgres_explain_write_rollback::RULE_ID {
         return Some(
-            postgres_lock_reason::diagnostics_with_files_sources_and_facts(
+            postgres_explain_write_rollback::diagnostics_with_files_sources_and_facts(
                 request.root,
                 request.config,
                 request.files,

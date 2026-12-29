@@ -27,7 +27,7 @@ fn recursive_view_heads_match_canonical_facts_messages_and_targets() {
             .collect::<Vec<_>>(),
         expected
     );
-    let statements = crate::codebase::postgres::extract_sql_statement_facts(&sql);
+    let statements = no_mistakes_core::codebase::postgres::extract_sql_statement_facts(&sql);
     assert_eq!(
         statements
             .parse_failures

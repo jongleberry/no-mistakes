@@ -68,22 +68,28 @@ pub mod postgres_explain_write_rollback;
 pub mod postgres_held_client;
 pub mod postgres_no_mutable_sql_registry;
 pub mod postgres_no_unbounded_sql_identifier;
-pub mod postgres_sql_cross_file;
+mod postgres_sql_cross_file;
 pub mod postgres_sql_fragment_escape;
 pub mod postgres_sql_statement_policy;
+pub mod postgres_unanalyzable_schema;
+pub mod postgres_undeclared_executors;
+pub mod postgres_unmatched_executors;
 
-pub(crate) use entrypoints::{prepared_rule_entrypoints, schema_rule_with_config_entries};
+pub(crate) use entrypoints::{
+    check_prepared_sql_rule, prepared_rule_entrypoints, schema_rule_with_config_entries,
+};
 pub(crate) use no_mistakes_core::codebase::rules::selected_files::{
     selected_rule_files, RuleGlobFilter,
 };
 pub(crate) use no_mistakes_core::codebase::rules::{
-    allow_audit, catalog_rule, check_prepared_schema_rule, check_prepared_sql_rule,
-    check_with_source_store, collect_prepared_sql_inputs, config_diagnostic,
-    file_allowed_by_roots_and_skip, path_filter, postgres_unanalyzable_schema, run_catalog_rule,
-    run_included_postgres_rule, run_prepared_file_rule, run_rule_applications,
-    selected_rule_files_with_sources, selected_schema_catalog, skip_dir_set, sort_findings,
-    source_store_for_files, standalone_migration, target_roots, PostgresFindings,
-    PreparedRuleContext, RuleFinding,
+    allow_audit, catalog_rule, check_prepared_schema_rule, check_with_source_store,
+    collect_prepared_sql_inputs, config_diagnostic, configured_root, entry_messages,
+    file_allowed_by_roots_and_skip, nextjs_redirect_destinations, path_filter, rule_enabled,
+    run_catalog_rule, run_included_postgres_rule, run_prepared_file_rule, run_rule_applications,
+    schema_options, selected_rule_files_with_sources, selected_schema_catalog, skip_dir_set,
+    sort_findings, source_store_for_files, standalone_migration,
+    suppress_rule_findings_with_sources, target_roots, PostgresFindings, PreparedRuleContext,
+    RuleFinding,
 };
 pub(crate) use simple_schema_rule::{
     collect_schema_facts_with_stale_audit, run_simple_schema_rule,
@@ -114,22 +120,15 @@ pub static RULES: PostgresRules = PostgresRules {
     empty_replay_finding: embedded_rules::empty_replay_finding,
     test_state_mutation_matcher: embedded_rules::test_state_mutation_matcher,
     benchmark_bounds: postgres_bounded_statements::benchmark_offenders,
-    unanalyzable_schema_diagnostics: |_, _, _, _| {
-        Ok(no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics::default())
-    },
-    unanalyzable_schema_diagnostics_for_rule: |_, _, _, _, _| {
-        Ok(no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics::default())
-    },
-    undeclared_executors_check:
-        no_mistakes_core::codebase::rules::postgres_undeclared_executors::check,
+    unanalyzable_schema_diagnostics: postgres_unanalyzable_schema::diagnostics,
+    unanalyzable_schema_diagnostics_for_rule: postgres_unanalyzable_schema::diagnostics_for_rule,
+    undeclared_executors_check: postgres_undeclared_executors::check,
     explain_write_rollback_required_files: postgres_explain_write_rollback::required_files,
     held_client: PostgresHeldClientHooks {
         checkout_methods: postgres_held_client::checkout_methods,
         factory_end_groups: postgres_held_client::factory_end_groups,
     },
 };
-
-pub(crate) use no_mistakes_core::codebase::rules::suppress_rule_findings_with_sources;
 
 #[cfg(test)]
 mod graph_rules_tests;

@@ -2,12 +2,11 @@ mod fragment_escape;
 
 use crate::{
     postgres_explain_write_rollback, postgres_held_client, postgres_no_mutable_sql_registry,
-    postgres_no_unbounded_sql_identifier,
+    postgres_no_unbounded_sql_identifier, postgres_undeclared_executors,
 };
 use anyhow::Result;
 use no_mistakes_core::codebase::analysis_session::AnalysisSession;
 use no_mistakes_core::codebase::dependencies::graph::DepGraph;
-use no_mistakes_core::codebase::rules::postgres_undeclared_executors;
 use no_mistakes_core::codebase::rules::rule_enabled;
 use no_mistakes_core::codebase::rules::rule_set::{PostgresGraphProjection, PostgresGraphRequest};
 use no_mistakes_core::codebase::rules::run::GraphRuleRequest;

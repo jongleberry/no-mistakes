@@ -38,7 +38,10 @@ fn recovered_copy_inside_do_does_not_consume_outer_backslash_statement() {
     let sql = std::fs::read_to_string(root.join("migrations/procedural.sql")).unwrap();
     let markers = extract_migration_facts(&sql).unanalyzable_statements;
     assert_eq!(
-        markers.iter().map(|marker| (marker.line, marker.procedural_body)).collect::<Vec<_>>(),
+        markers
+            .iter()
+            .map(|marker| (marker.line, marker.procedural_body))
+            .collect::<Vec<_>>(),
         [(2, true), (3, false)],
         "{markers:?}"
     );

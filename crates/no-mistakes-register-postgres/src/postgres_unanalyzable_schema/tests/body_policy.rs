@@ -42,7 +42,7 @@ fn default_body_advisories_keep_line_and_file_suppressions() {
     let (config, mut files, _) = prepared(&root, "default.yml");
     files.push(root.join("migrations/file-suppressed.sql"));
     let sources = source_store_for_files(&files);
-    let facts = crate::codebase::postgres::prepare_rule_sql_facts(
+    let facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
         &root,
         &files,
         sources.clone(),

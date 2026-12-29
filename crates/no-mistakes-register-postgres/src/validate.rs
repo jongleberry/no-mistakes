@@ -163,7 +163,7 @@ pub(crate) fn validate(
             }
             no_mistakes_core::codebase::postgres::validate_embedded_sql_rule_options(rule)?;
             if rule.options.get("reportUnmatchedExecutorNames").is_some() {
-                rule.try_rule_options::<no_mistakes_core::codebase::rules::postgres_unmatched_executors::Options>()?;
+                rule.try_rule_options::<crate::postgres_unmatched_executors::Options>()?;
             }
             Ok(BTreeSet::new())
         })());

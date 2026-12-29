@@ -22,6 +22,18 @@ different inputs to one body.
 
 ## Options and defaults
 
+Python follows imports through selected modules from the analysis root.
+For example, `from django.test import TestCase as Case` makes `class Checks(Case)`
+a unittest suite. A local class named `TestCase` alone does not.
+Django’s `TestCase`, `SimpleTestCase`, `TransactionTestCase` and `LiveServerTestCase`
+and their `API` counterparts in `rest_framework.test` are built in.
+
+Include the base module alongside its subclasses. For other external frameworks,
+set `options.pythonTestBases: [lab.support.Fixture]` on each applicable rule.
+The default is `[]`. Use qualified names as exported, even for aliased imports.
+Bare names fail configuration validation. Unknown bases retain the
+`unanalyzable` policy.
+
 Set the required rule-level `include` to the JavaScript, TypeScript, Rust
 (`.rs`), C# (`.cs`), Swift (`.swift`), Go (`.go`), Python (`.py`), PHP, Ruby, Java,
 and Kotlin test files to compare.

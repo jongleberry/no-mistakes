@@ -1,0 +1,204 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "default": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "test_probe.py",
+          "line": 5,
+          "message": "test disabled by `unittest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@skip(\"offline\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_probe.py",
+          "line": 9,
+          "message": "Identical test bodies: \"test_blue\" at test_probe.py:9, \"test_red\" at test_probe.py:13. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_blue(self):"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-duplicate-bodies",
+            "test-no-skips"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "extended": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "a.py",
+          "line": 3,
+          "message": "duplicated code also appears at b.py:3–6 (26 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "def adjust(value):",
+          "target": "b.py#422de038487eac90:422de038487eac90"
+        },
+        {
+          "file": "tests/test_paths.py",
+          "line": 13,
+          "message": "Identical test bodies: \"test_one\" at tests/test_paths.py:13, \"test_two\" at tests/test_paths.py:16. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_one(self):"
+        },
+        {
+          "file": "tests/test_paths.py",
+          "line": 20,
+          "message": "test disabled by `unittest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@skip(\"relative\")",
+          "target": "skip"
+        },
+        {
+          "file": "tests/test_paths.py",
+          "line": 25,
+          "message": "test disabled by `unittest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@skip(\"direct\")",
+          "target": "skip"
+        },
+        {
+          "file": "tests/test_paths.py",
+          "line": 30,
+          "message": "test disabled by `unittest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@skip(\"custom\")",
+          "target": "skip"
+        },
+        {
+          "file": "tests/test_paths.py",
+          "line": 34,
+          "message": "Identical test bodies: \"test_upper\" at tests/test_paths.py:34, \"test_capital\" at tests/test_paths.py:37. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_upper(self):"
+        },
+        {
+          "file": "tests/test_paths.py",
+          "line": 9,
+          "message": "test disabled by `unittest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@skip(\"package\")",
+          "target": "skip"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-duplicate-bodies",
+            "test-no-skips"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "invalid_duplicate": {
+    "exitCode": 2,
+    "stderr": "error: test-no-duplicate-bodies.yml:6: invalid options for rule `test-no-duplicate-bodies` at options.pythonTestBases: pythonTestBases expects qualified Python class names like framework.tests.Base, got \"TestCase\"\n"
+  },
+  "invalid_skip": {
+    "exitCode": 2,
+    "stderr": "error: test-no-skips.yml:6: invalid options for rule `test-no-skips` at options.pythonTestBases: pythonTestBases expects qualified Python class names like framework.tests.Base, got \"TestCase\"\n"
+  },
+  "unknown": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "tests/test_paths.py",
+          "line": 29,
+          "message": "Cannot resolve the base class. Test bodies in this class were not compared. Check the base declaration.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "class Custom(External):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/test_paths.py",
+          "line": 30,
+          "message": "Cannot determine whether this skip affects tests because the base class is unresolved. Check the base declaration and test framework.",
+          "rule": "test-no-skips",
+          "sourceLine": "@skip(\"custom\")",
+          "target": "skip"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "a.py",
+          "line": 3,
+          "message": "duplicated code also appears at b.py:3–6 (26 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "def adjust(value):",
+          "target": "b.py#422de038487eac90:422de038487eac90"
+        },
+        {
+          "file": "tests/test_paths.py",
+          "line": 13,
+          "message": "Identical test bodies: \"test_one\" at tests/test_paths.py:13, \"test_two\" at tests/test_paths.py:16. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_one(self):"
+        },
+        {
+          "file": "tests/test_paths.py",
+          "line": 20,
+          "message": "test disabled by `unittest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@skip(\"relative\")",
+          "target": "skip"
+        },
+        {
+          "file": "tests/test_paths.py",
+          "line": 25,
+          "message": "test disabled by `unittest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@skip(\"direct\")",
+          "target": "skip"
+        },
+        {
+          "file": "tests/test_paths.py",
+          "line": 9,
+          "message": "test disabled by `unittest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@skip(\"package\")",
+          "target": "skip"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-duplicate-bodies",
+            "test-no-skips"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

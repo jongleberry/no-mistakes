@@ -1,5 +1,12 @@
 pub use crate::test_no_skips::is_native_source as is_native_test_source;
 
+#[derive(Debug, Default, serde::Deserialize)]
+#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
+pub struct Options {
+    #[serde(deserialize_with = "crate::test_no_skips::python_bases")]
+    pub python_test_bases: Vec<String>,
+}
+
 #[derive(Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct Segment {
     pub tokens: Vec<u8>,

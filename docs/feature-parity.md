@@ -338,7 +338,8 @@ finds identical test bodies and same-suite statement prefixes in selected
 JavaScript, TypeScript, Rust, C#, Swift, Go, Python, PHP, Ruby, Java, and Kotlin test files. It recognizes direct
 registrations from Vitest, Jest, Playwright, Node’s test runner, Rust `#[test]`,
 xUnit/NUnit/MSTest, Swift Testing/XCTest, Go `testing.T`, pytest, unittest, PHPUnit,
-RSpec, and JUnit.
+RSpec, and JUnit. Both Python test checks trace Django and Django REST Framework
+bases through selected modules and recognize configured external test classes.
 
 Portable native test lint checks also run through CLI `check`, async Node
 `check()`, and `analyzeProject()`:

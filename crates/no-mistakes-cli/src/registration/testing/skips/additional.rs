@@ -58,6 +58,7 @@ impl Cases {
 
 #[derive(Default)]
 pub(in crate::registration::testing) struct Bases {
+    python: python::Index,
     used_traits: BTreeSet<String>,
     parents: BTreeMap<String, Option<String>>,
     files: BTreeMap<PathBuf, PhpFile>,
@@ -70,8 +71,16 @@ struct PhpFile {
 }
 
 impl Bases {
-    pub(in crate::registration::testing) fn new(files: &[PathBuf], sources: &SourceStore) -> Self {
-        let mut bases = Self::default();
+    pub(in crate::registration::testing) fn new(
+        root: &Path,
+        files: &[PathBuf],
+        sources: &SourceStore,
+        extra: &[String],
+    ) -> Self {
+        let mut bases = Self {
+            python: python::Index::new(root, files, sources, extra),
+            ..Self::default()
+        };
         let mut uses = Vec::new();
         for path in files
             .iter()
@@ -139,7 +148,7 @@ pub(in crate::registration::testing) fn collect(
     .map_err(|e| e.to_string())?;
     if path.extension().is_some_and(|e| e == "py") {
         let module = sources.python_module(path, &source)?;
-        return Ok(python::collect(&module, &source));
+        return Ok(python::collect(&module, &source, &bases.python, path));
     }
     let tree = sources.queue_tree(path, &source).ok_or("parser stopped")?;
     if tree.root_node().has_error() {

@@ -6,6 +6,8 @@ mod classes;
 mod declarations;
 mod expressions;
 mod imports;
+mod index;
+pub(super) use index::Index;
 mod lineage;
 mod marks;
 mod suite_marks;
@@ -15,6 +17,8 @@ use ruff_text_size::Ranged;
 use std::collections::BTreeMap;
 
 struct Reader<'a> {
+    index: &'a Index,
+    package: &'a str,
     source: &'a str,
     tokens: tokens::Tokens,
     starts: Vec<usize>,
@@ -25,22 +29,34 @@ struct Reader<'a> {
     in_function: bool,
 }
 
-pub(super) fn collect(module: &ModModule, source: &str) -> Cases {
+impl<'a> Reader<'a> {
+    fn new(source: &'a str, index: &'a Index, path: &std::path::Path) -> Self {
+        Self {
+            index,
+            package: index.package(path),
+            source,
+            tokens: tokens::Tokens::new(source),
+            starts: std::iter::once(0)
+                .chain(source.match_indices('\n').map(|(i, _)| i + 1))
+                .collect(),
+            imports: BTreeMap::new(),
+            cases: Cases::default(),
+            guarded: false,
+            unittest: false,
+            in_function: false,
+        }
+    }
+}
+pub(super) fn collect(
+    module: &ModModule,
+    source: &str,
+    index: &Index,
+    path: &std::path::Path,
+) -> Cases {
     if imports::excluded(&module.body) == Some(true) {
         return Cases::default();
     }
-    let mut reader = Reader {
-        source,
-        tokens: tokens::Tokens::new(source),
-        starts: std::iter::once(0)
-            .chain(source.match_indices('\n').map(|(i, _)| i + 1))
-            .collect(),
-        imports: BTreeMap::new(),
-        cases: Cases::default(),
-        guarded: false,
-        unittest: false,
-        in_function: false,
-    };
+    let mut reader = Reader::new(source, index, path);
     // A module mark also applies to tests defined before the assignment.
     let parametrized = reader.suite_marks(&module.body);
     let globals = std::mem::take(&mut reader.imports);

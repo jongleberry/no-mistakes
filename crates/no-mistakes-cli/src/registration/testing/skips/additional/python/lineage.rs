@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 pub(super) type Bindings = BTreeMap<String, String>;
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) enum Kind {
     Plain,
     Unknown,
@@ -63,20 +63,12 @@ impl<'a> Classes<'a> {
             } else if let Some(local) = self.0.get(&name) {
                 parents.push(local.as_ref());
                 local.kind
+            } else if name.is_empty() && base.as_name_expr().is_some_and(|n| n.id == "object") {
+                Kind::Plain
             } else {
-                match name.as_str() {
-                    "unittest.TestCase" => Kind::Unit,
-                    "unittest.IsolatedAsyncioTestCase" => Kind::Async,
-                    "" if base.as_name_expr().is_some_and(|n| n.id == "object") => Kind::Plain,
-                    _ => Kind::Unknown,
-                }
+                reader.index.kind(&name)
             };
-            kind = match (kind, parent) {
-                (Kind::Async, _) | (_, Kind::Async) => Kind::Async,
-                (Kind::Unit, _) | (_, Kind::Unit) => Kind::Unit,
-                (Kind::Unknown, _) | (_, Kind::Unknown) => Kind::Unknown,
-                _ => Kind::Plain,
-            };
+            kind = kind.max(parent);
         }
         let mut order = vec![Rc::new(Definition {
             node,

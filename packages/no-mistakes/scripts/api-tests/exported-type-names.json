@@ -764,6 +764,7 @@
   "TestFixtureSizeCapOptions",
   "TestForRow",
   "TestGraph",
+  "TestNoDuplicateBodiesOptions",
   "TestNoLiveRepositoryScanAnalyzer",
   "TestNoLiveRepositoryScanEnumerator",
   "TestNoLiveRepositoryScanLanguage",

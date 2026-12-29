@@ -5,6 +5,13 @@
 Reports repeated JavaScript, TypeScript, Rust, C#, Swift, Go, Python, PHP, Ruby, Java, and Kotlin test bodies
 within the configured scope.
 
+Python follows imports through selected modules from the analysis root.
+For example, `from django.test import TestCase as Case` makes `class Checks(Case)`
+a unittest suite. A local class named `TestCase` alone does not.
+Django’s `TestCase`, `SimpleTestCase`, `TransactionTestCase` and `LiveServerTestCase`
+and their `API` counterparts in `rest_framework.test` are built in.
+Other frameworks can declare external bases through `pythonTestBases`.
+
 Python compares pytest functions and test methods in `Test*` or unittest
 classes, excluding parametrized tests and modules or classes with `__test__ = False`.
 It follows local subclasses of `unittest.TestCase` and `IsolatedAsyncioTestCase`.

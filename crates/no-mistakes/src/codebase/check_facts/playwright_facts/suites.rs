@@ -108,15 +108,26 @@ pub(super) fn link(
             }
             unknown.push(usage.clone());
         };
+        let optional_base = matches!(options, SuiteOptions::OptionalBases(_));
         match (receiver, options) {
             // An opaque call alone is no evidence that middleware sets page options.
             (receiver, SuiteOptions::Inherit | SuiteOptions::Nullish | SuiteOptions::False)
                 if !matches!(receiver, Some(Value::UnknownTest)) => {}
-            (None, SuiteOptions::Unknown | SuiteOptions::Unreadable(_)) if !usage.bare_import => {}
-            (Some(Value::Test(_)), SuiteOptions::Unreadable(possible)) => {
+            (
+                None,
+                SuiteOptions::Unknown
+                | SuiteOptions::Unreadable(_)
+                | SuiteOptions::OptionalBases(_),
+            ) if !usage.bare_import => {}
+            (
+                Some(Value::Test(_)),
+                SuiteOptions::Unreadable(possible) | SuiteOptions::OptionalBases(possible),
+            ) => {
                 // Keep existing planner selections without claiming coverage,
                 // and add every readable destination an uncertain object may use.
                 let mut project = Base::new(usage, None, true);
+                // Even a static choice can leave the project base in effect.
+                project.retain_project |= optional_base;
                 project.uncertain = true;
                 bases.push(project);
                 for text in possible {

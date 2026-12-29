@@ -74,6 +74,7 @@ fn combine(parts: impl Iterator<Item = SuiteOptions>, conditional: bool) -> Suit
 
 fn conditional_combine(parts: impl Iterator<Item = SuiteOptions>) -> SuiteOptions {
     let mut result = SuiteOptions::Inherit;
+    let mut inherits = false;
     let mut candidates = Vec::new();
     for part in parts {
         match part {
@@ -82,7 +83,7 @@ fn conditional_combine(parts: impl Iterator<Item = SuiteOptions>) -> SuiteOption
                 candidates.extend(nested);
                 result = SuiteOptions::Unreadable(Vec::new());
             }
-            SuiteOptions::Inherit | SuiteOptions::Nullish | SuiteOptions::False => {}
+            SuiteOptions::Inherit | SuiteOptions::Nullish | SuiteOptions::False => inherits = true,
             SuiteOptions::Unknown | SuiteOptions::UnknownBase
                 if result == SuiteOptions::Inherit || result == part =>
             {
@@ -96,5 +97,9 @@ fn conditional_combine(parts: impl Iterator<Item = SuiteOptions>) -> SuiteOption
     }
     candidates.sort_unstable();
     candidates.dedup();
-    SuiteOptions::Unreadable(candidates)
+    if inherits {
+        SuiteOptions::OptionalBases(candidates)
+    } else {
+        SuiteOptions::Unreadable(candidates)
+    }
 }

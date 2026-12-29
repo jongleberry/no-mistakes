@@ -162,32 +162,83 @@ fn check_route_and_plan(
 fn suite_choices_keep_readable_destinations_without_claiming_coverage() {
     let case = "playwright-suite-choices";
     let check = report_status(case, &["playwright", "check", "--json"], 1);
-    let uncertain = ["imported", "local", "mixed"];
+    let optional = [
+        "empty",
+        "false",
+        "held",
+        "helper",
+        "null",
+        "spreadChoice",
+        "undefined",
+    ];
+    let both = ["imported", "local", "mixed"];
+    let uncertain = [optional.as_slice(), &both, &["computed", "computedSpread"]].concat();
     let warnings = check["warnings"].as_array().unwrap();
     assert_eq!(warnings.len(), uncertain.len(), "{check}");
-    for name in uncertain {
+    for name in &uncertain {
         assert!(warnings.iter().any(|warning| warning
             .as_str()
             .unwrap()
             .starts_with(&format!("specs/{name}.spec.ts:"))));
     }
-    for (base, covered) in [("cart", &["literal", "spread"][..]), ("photo", &[])] {
+    // Imported choices already retain the project candidate. A static choice
+    // between two known bases must not add an unrelated project destination.
+    let home = [optional.as_slice(), &["imported"]].concat();
+    let cart = [uncertain.as_slice(), &["literal", "spread"]].concat();
+    for (base, covered, selected) in [
+        ("cart", &["literal", "spread"][..], cart.as_slice()),
+        ("photo", &[], both.as_slice()),
+        ("home", &[], home.as_slice()),
+    ] {
         let plan = check_route_and_plan(case, &check, base, covered, &uncertain);
-        for name in uncertain {
+        let actual: Vec<_> = plan["selected_tests"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|test| test["test_file"].as_str().unwrap())
+            .collect();
+        let mut expected: Vec<_> = selected
+            .iter()
+            .map(|name| format!("specs/{name}.spec.ts"))
+            .collect();
+        expected.sort_unstable();
+        assert_eq!(actual, expected, "{base}");
+    }
+}
+
+#[test]
+fn suite_choices_select_the_project_page_when_the_other_arm_inherits() {
+    for (case, specs) in [
+        ("playwright-use-guards", &["branch", "held-branch"][..]),
+        (
+            "playwright-use-matrix",
+            &[
+                "receiver-default-conditional-base",
+                "receiver-local-conditional-base",
+                "source-conditional-base-named",
+            ],
+        ),
+    ] {
+        let plan = report_for(
+            case,
+            &[
+                "tests",
+                "plan",
+                "playwright",
+                "--changed-file",
+                "app/photo/tools/page.tsx",
+                "--json",
+            ],
+        );
+        assert_eq!(plan["fallback_triggered"], false);
+        let selected = plan["selected_tests"].as_array().unwrap();
+        for spec in specs {
             assert!(
-                plan["selected_tests"]
-                    .as_array()
-                    .unwrap()
+                selected
                     .iter()
-                    .any(|test| test["test_file"] == format!("specs/{name}.spec.ts")),
-                "{name} missing from {base}: {plan}"
+                    .any(|test| test["test_file"] == format!("specs/{spec}.spec.ts")),
+                "{case} omitted {spec}"
             );
         }
     }
-    // The imported choice already retained the project candidate before linking.
-    let home = check_route_and_plan(case, &check, "home", &[], &uncertain);
-    assert_eq!(
-        home["selected_tests"][0]["test_file"],
-        "specs/imported.spec.ts"
-    );
 }

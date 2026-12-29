@@ -122,3 +122,19 @@ fn complexity_advisory_distinguishes_replaced_first_anonymous_functions() {
         json!({"baselined": 0, "exempted": 0, "new": 2, "stale": 2})
     );
 }
+
+#[test]
+fn named_method_in_anonymous_class_survives_baseline_refresh() {
+    let workspace = super::saved_fixture::materialize_path(&fixture("complexity-anonymous-method"));
+    let root = workspace.path();
+    let (status, refreshed) = check(root, &["--write-baseline"]);
+    assert_eq!(status, 0, "{refreshed}");
+
+    fs::copy(root.join("formatted.txt"), root.join("Outer.java")).unwrap();
+    let (status, formatted) = check(root, &[]);
+    assert_eq!(status, 0, "{formatted}");
+    assert_eq!(
+        formatted["baselineRatchet"]["counts"]["advisory:complexity"],
+        json!({"baselined": 1, "exempted": 0, "new": 0, "stale": 0})
+    );
+}

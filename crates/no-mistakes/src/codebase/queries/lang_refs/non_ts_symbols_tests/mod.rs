@@ -121,6 +121,20 @@ fn caller_files(list: &Value) -> Vec<&str> {
 }
 
 #[test]
+fn go_qualified_type_call_sites() {
+    let root = no_mistakes_invocation::RepoPath::resolve_os_path(
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/symbols/go-qualified-type",
+    );
+    let report = call_val(&root, "cart.go", "T");
+    assert_eq!(
+        caller_files(&report["callSites"]),
+        ["use_test.go"],
+        "{report}"
+    );
+}
+
+#[test]
 fn rust_parent_glob_uses_the_recorded_import_line() {
     let root = no_mistakes_invocation::RepoPath::resolve_os_path(
         Path::new(env!("CARGO_MANIFEST_DIR")),

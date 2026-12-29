@@ -22,21 +22,7 @@ pub(super) fn watch_deadline(
             if cancel.load(Ordering::Acquire) || !deadline_still_active(expires_at) {
                 return;
             }
-            let phase = current_phase();
-            let error: anyhow::Error = crate::invocation::InvocationError::new(
-                crate::invocation::InvocationErrorKind::CommandTimeout,
-                timeout_diagnostic(timeout, phase),
-            )
-            .with_phase(phase)
-            .into();
-            if let Some(report) = output.report_or_wait(&error) {
-                output::emit(format!("{report}\n"), output.clone());
-            }
-            output.emit_stderr(&error, || {
-                // There is no partial analysis to snapshot during acquisition.
-                let observer = observer.filter(|_| phase != "invocation.lock");
-                crate::hooks::render_timeout_stderr(observer, error.to_string());
-            });
+            report_timeout(timeout, current_phase(), observer, output);
             crate::invocation::child::process_tree::terminate_registered_groups();
             terminate_now(124);
         }
@@ -46,6 +32,28 @@ pub(super) fn watch_deadline(
                 .min(Duration::from_millis(200)),
         );
     }
+}
+
+pub(super) fn report_timeout(
+    timeout: Duration,
+    phase: &str,
+    observer: Option<Arc<dyn crate::hooks::DiagnosticsObserver>>,
+    output: crate::invocation::CliErrorOutput,
+) {
+    let error: anyhow::Error = crate::invocation::InvocationError::new(
+        crate::invocation::InvocationErrorKind::CommandTimeout,
+        timeout_diagnostic(timeout, phase),
+    )
+    .with_phase(phase)
+    .into();
+    if let Some(report) = output.report_or_wait(&error) {
+        output::emit(format!("{report}\n"), output.clone());
+    }
+    output.emit_stderr(&error, || {
+        // There is no partial analysis to snapshot during acquisition.
+        let observer = observer.filter(|_| phase != "invocation.lock");
+        crate::hooks::render_timeout_stderr(observer, error.to_string());
+    });
 }
 
 fn terminate_now(code: i32) -> ! {

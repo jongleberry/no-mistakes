@@ -106,3 +106,32 @@ fn finish_probe_keeps_label_when_process_did_not_exit_before_expiry() {
     );
     drop(guard);
 }
+
+#[test]
+fn lock_watchdog_claims_stderr_without_requesting_a_partial_snapshot() {
+    struct UnexpectedSnapshot;
+
+    impl crate::hooks::DiagnosticsObserver for UnexpectedSnapshot {
+        fn progress_enabled(&self) -> bool {
+            false
+        }
+
+        fn render_timeout_stderr(self: Arc<Self>, _: String) {
+            panic!("no analysis has started during lock acquisition");
+        }
+
+        fn render_progress_signal_stderr(&self) {}
+    }
+
+    let output = crate::invocation::CliErrorOutput::new(false);
+    watch::report_timeout(
+        Duration::from_millis(1500),
+        "invocation.lock",
+        Some(Arc::new(UnexpectedSnapshot)),
+        output.clone(),
+    );
+    let error = InvocationError::new(InvocationErrorKind::CommandTimeout, "expired")
+        .with_phase("invocation.lock")
+        .into();
+    output.emit_stderr(&error, || panic!("boundary repeated the watchdog error"));
+}

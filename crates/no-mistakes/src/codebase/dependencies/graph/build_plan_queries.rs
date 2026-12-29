@@ -74,6 +74,7 @@ impl GraphBuildPlan {
                 || self.symbols
                 || self.builtin_receivers,
             symbol_references: self.calls
+                || self.value_import_selectors
                 || self.extends
                 || self.symbol_import_selectors
                 || self.symbols,

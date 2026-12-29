@@ -10,6 +10,7 @@ use serde::Deserialize;
 #[serde(rename_all = "camelCase", tag = "kind", deny_unknown_fields)]
 pub enum CrapScope {
     #[default]
+    #[serde(deserialize_with = "no_mistakes_rule_kernel::validate_options::deserialize_no_fields")]
     Project,
     File {
         paths: Vec<String>,

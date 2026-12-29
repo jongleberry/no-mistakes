@@ -312,3 +312,18 @@ fn test_impact_and_symbol_queries_follow_an_unknown_name() {
         ]
     );
 }
+
+#[test]
+fn a_module_does_not_hide_a_glob_reexported_function_from_its_caller() {
+    let root = fixture("rust-glob-value");
+    let found = report(&root, &["dead-exports", "src/lantern/prism.rs"]);
+    assert_eq!(
+        found["results"],
+        serde_json::json!([
+            {"name": "ember", "referenced": false, "importerCount": 0},
+            {"name": "prism", "referenced": true, "importerCount": 1}
+        ])
+    );
+    assert_eq!(found["anyDead"], true);
+    assert_eq!(found["partial"], false);
+}

@@ -1,5 +1,6 @@
 ---
 source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+assertion_line: 156
 ---
 {
   "asset_imports": {
@@ -485,6 +486,28 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "runtime import \"items\" from widgets is not covered by optimizeDeps.include; add \"widgets > items\"",
           "rule": "vite-optimize-deps-nested-imports",
           "sourceLine": "import { shape } from \"items\";",
+          "target": "uncovered-runtime-import"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "import_alias": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/widgets/index.js",
+          "import": "widgets > #internal/util",
+          "line": 1,
+          "message": "runtime import \"#internal/util\" from widgets is not covered by optimizeDeps.include; add \"widgets > #internal/util\"",
+          "rule": "vite-optimize-deps-nested-imports",
+          "sourceLine": "export { label } from \"#internal/util\";",
           "target": "uncovered-runtime-import"
         }
       ],

@@ -28,31 +28,38 @@ pub(super) fn warn_unaccounted_environment(
     prepared: &PreparedTestPlanRequest,
     plan: &mut TestPlan,
 ) {
+    let symfony = framework == TestFramework::Php
+        && prepared
+            .config
+            .tests
+            .php
+            .framework
+            .as_deref()
+            .is_some_and(|name| name.eq_ignore_ascii_case("symfony"));
     let source_suffixes: &[&str] = match framework {
         TestFramework::Go => &[".go"],
         TestFramework::Python => &[".py"],
         TestFramework::Java => &[".java"],
-        // Symfony loads YAML as PHP language input with its own service diagnostics.
-        TestFramework::Php
-            if prepared
-                .config
-                .tests
-                .php
-                .framework
-                .as_deref()
-                .is_some_and(|name| name.eq_ignore_ascii_case("symfony")) =>
-        {
-            &[".php", ".yaml", ".yml"]
-        }
         TestFramework::Php => &[".php"],
         _ => &[],
     };
     if !source_suffixes.is_empty() {
-        // Language inputs already have import and deletion diagnostics.
+        // Language inputs already have import and deletion diagnostics. In
+        // Symfony only service containers and their YAML imports do.
+        let service_files = if symfony && prepared.graph_is_initialized() {
+            prepared
+                .graph()
+                .ok()
+                .map(|graph| super::symfony::service_container_files(graph, prepared))
+                .unwrap_or_default()
+        } else {
+            HashSet::new()
+        };
         for file in plan
             .unaccounted_changed_files
             .iter()
             .filter(|path| !source_suffixes.iter().any(|suffix| path.ends_with(suffix)))
+            .filter(|path| !service_files.contains(*path))
         {
             plan.warnings.push(Warning {
                 r#type: "unaccounted-change".into(),

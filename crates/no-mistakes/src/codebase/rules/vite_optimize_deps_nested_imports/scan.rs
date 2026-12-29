@@ -10,7 +10,6 @@ use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
-
 pub(super) fn evaluate(
     root: &Path,
     sources: &SourceStore,
@@ -130,7 +129,8 @@ fn uncovered(
             {
                 continue;
             }
-            let declaration = if package.declared.contains(&import.package) {
+            let alias = import.specifier.starts_with('#');
+            let declaration = if package.declared.contains(&import.package) || alias {
                 String::new()
             } else {
                 format!("declare {} in its dependencies and ", import.package)
@@ -193,7 +193,6 @@ fn config_gap(file: &str, line: usize, reason: &str) -> RuleFinding {
         target: Some("unanalyzable".to_string()),
     }
 }
-
 fn resolve(root: &Path, value: &str) -> PathBuf {
     // `Path::join` keeps an absolute configured path instead of prefixing root.
     crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(root, Path::new(value)))

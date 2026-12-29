@@ -224,7 +224,8 @@ export const widget = shape;
 ## Fix
 
 Declare the child under `dependencies`, `optionalDependencies`,
-`peerDependencies`, or `bundledDependencies`, or remove the include entry.
+`peerDependencies`, or `bundledDependencies`, or remove the include entry if there is
+no runtime import.
 For an uncovered import, add `"widgets > items"` to `optimizeDeps.include`
 or to an `includeSources` export. For an uncovered subpath, add the exact
 specifier, such as `"widgets > items/shape"`. An undeclared Node built-in, an import of

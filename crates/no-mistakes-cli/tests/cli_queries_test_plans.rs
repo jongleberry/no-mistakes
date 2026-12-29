@@ -30,6 +30,8 @@ mod cli_test_plan_json_assets;
 mod cli_test_plan_bun_followups;
 #[path = "cli_test_plan_lang.rs"]
 mod cli_test_plan_lang;
+#[path = "cli_test_plan_symfony_yaml.rs"]
+mod cli_test_plan_symfony_yaml;
 #[path = "cli_test_plan_deleted_helpers.rs"]
 mod cli_test_plan_deleted_helpers;
 #[path = "cli_test_plan_namespace_peers.rs"]

@@ -1,0 +1,11 @@
+tests:
+  php:
+    framework: symfony
+    apps: ["."]
+testPlan:
+  php:
+    environments:
+      pre-push:
+        groups:
+          - type: direct
+          - type: dependencies

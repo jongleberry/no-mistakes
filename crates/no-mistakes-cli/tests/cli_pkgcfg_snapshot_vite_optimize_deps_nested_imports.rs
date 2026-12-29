@@ -17,6 +17,7 @@ fn vite_optimize_deps_nested_imports_json_matches_snapshot() {
         case("reported", "reported"),
         case("covered", "covered"),
         case("development_only", "development-only"),
+        case("import_alias", "import-alias"),
         case("builtins", "builtins"),
         case("unanalyzable_configs", "unanalyzable-configs"),
         case("manifest_gaps", "manifest-gaps"),

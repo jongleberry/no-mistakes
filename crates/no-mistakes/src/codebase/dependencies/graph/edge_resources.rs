@@ -135,11 +135,12 @@ fn collect_timed_resource_edges(
     let expansion_cache: HashMap<ResourceResolutionKey, Option<Vec<PathBuf>>> = unique_keys
         .into_par_iter()
         .map(|key| {
-            let targets = match &key {
+            let linked = resolvers.links.and_then(|links| links.resource(&key));
+            let targets = match linked.as_ref().unwrap_or(&key) {
                 // Never read a page outside the prepared safe inventory.
                 ResourceResolutionKey::HtmlBundle(page) => exact_candidate(page, &candidates)
                     .first().and_then(|path| html_scripts::targets(path, &candidates, resolvers.session)),
-                _ => expand_resource_key(&key, &candidates),
+                probe => expand_resource_key(probe, &candidates),
             };
             (key, targets)
         })

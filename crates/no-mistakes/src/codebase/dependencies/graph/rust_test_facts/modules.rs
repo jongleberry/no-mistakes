@@ -65,6 +65,7 @@ impl<'a> Modules<'a> {
         roots: &'a PathSet,
         build_files: &PathSet,
         plan_mode: bool,
+        links: Option<&super::super::LinkedInputs>,
     ) -> Self {
         let mut index = Self {
             files,
@@ -88,7 +89,7 @@ impl<'a> Modules<'a> {
             .extend(parsed.iter().filter_map(|(file, owner, source)| {
                 Some((file.as_path(), (*owner, source.as_ref()?)))
             }));
-        index.register_modules(parsed, build_files, plan_mode);
+        index.register_modules(parsed, build_files, plan_mode, links);
         if plan_mode {
             index.sources = index.child_sources();
             index.included_imports = index.list_included_imports();

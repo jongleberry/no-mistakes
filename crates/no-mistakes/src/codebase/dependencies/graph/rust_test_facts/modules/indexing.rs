@@ -1,5 +1,5 @@
-use super::files::DeclaredFile;
-use super::{declared_files, Attachment, Module, Modules, ParsedFile};
+use super::files::{DeclaredFile, ModuleFiles};
+use super::{Attachment, Module, Modules, ParsedFile};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::fx::FxHashSet;
 use std::path::{Path, PathBuf};
@@ -10,12 +10,17 @@ impl<'a> Modules<'a> {
         parsed: &[ParsedFile<'a>],
         build_files: &crate::fx::PathSet,
         plan_mode: bool,
+        links: Option<&super::super::super::LinkedInputs>,
     ) {
+        let files = ModuleFiles {
+            inventory: self.files,
+            links,
+        };
         let mut visited = FxHashSet::default();
         let entries = parsed.iter().map(|(file, _, _)| file.as_path());
         for file in entries.clone() {
             if self.roots.contains(file) {
-                self.register_tree(file, true, plan_mode, &mut visited);
+                self.register_tree(file, true, plan_mode, &files, &mut visited);
             }
         }
         for file in entries {
@@ -25,7 +30,7 @@ impl<'a> Modules<'a> {
             {
                 continue;
             }
-            self.register_tree(file, false, plan_mode, &mut visited);
+            self.register_tree(file, false, plan_mode, &files, &mut visited);
         }
     }
 
@@ -34,6 +39,7 @@ impl<'a> Modules<'a> {
         file: &'a Path,
         directory_owned: bool,
         plan_mode: bool,
+        files: &ModuleFiles<'a, '_>,
         visited: &mut FxHashSet<(&'a Path, bool)>,
     ) {
         let mut pending = vec![(file, directory_owned)];
@@ -49,8 +55,7 @@ impl<'a> Modules<'a> {
                     file,
                     inline: declaration.scope.clone(),
                 };
-                let files = self.files;
-                for child in declared_files(file, declaration, files, directory_owned, plan_mode) {
+                for child in files.declared_files(file, declaration, directory_owned, plan_mode) {
                     self.record_child_link(parent.clone(), &declaration.name, &child);
                     let owns_directory = self.roots.contains(child.file) || child.by_path;
                     pending.push((child.file, owns_directory));
@@ -72,8 +77,7 @@ impl<'a> Modules<'a> {
                 } else {
                     file.parent().unwrap_or(file)
                 };
-                let Some(child) = self
-                    .files
+                let Some(child) = files
                     .get(&normalize_path(&base.join(&inc.path)))
                     .map(PathBuf::as_path)
                 else {

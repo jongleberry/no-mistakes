@@ -78,6 +78,7 @@ pub(crate) struct LangFactMap {
     pub resolved_references: BTreeMap<PathBuf, BTreeMap<String, BTreeSet<PathBuf>>>,
     pub reference_lines: BTreeMap<PathBuf, BTreeMap<PathBuf, BTreeMap<String, u32>>>,
     pub python_clients: BTreeMap<PathBuf, Vec<String>>,
+    pub unresolved_loads: BTreeMap<PathBuf, Vec<PathBuf>>,
     pub template_users: BTreeMap<PathBuf, Vec<PathBuf>>,
     pub implicit_initializers: BTreeMap<PathBuf, BTreeSet<PathBuf>>,
     pub pytest: BTreeMap<PathBuf, BTreeSet<PathBuf>>, // Test, helper or `conftest.py` to the files of its fixtures.
@@ -89,6 +90,7 @@ pub(crate) struct LangFactMap {
     /// Vendored Go imports keyed by the folder containing `vendor/`.
     pub vendored_modules: BTreeMap<String, BTreeMap<PathBuf, String>>,
     pub files_by_package: HashMap<String, BTreeSet<PathBuf>>,
+    pub import_roots: BTreeMap<String, BTreeSet<PathBuf>>,
     pub package_roots: BTreeMap<String, PathBuf>,
     pub package_path_deps: BTreeSet<(String, String)>,
     /// Files handed to the per-file extractor, including reads that yielded no facts.
@@ -148,7 +150,6 @@ impl LangFactMap {
         self.files.insert(file.path.clone(), file);
     }
 }
-
 pub fn configured_roots(root: &Path, entries: &[String]) -> Vec<PathBuf> {
     entries
         .iter()
@@ -160,7 +161,6 @@ pub fn configured_roots(root: &Path, entries: &[String]) -> Vec<PathBuf> {
         })
         .collect()
 }
-
 pub(crate) fn index_parsed_files(mut files: Vec<LangFileFacts>) -> LangFactMap {
     files.sort_by(|left, right| left.path.cmp(&right.path));
     let mut facts = LangFactMap::default();

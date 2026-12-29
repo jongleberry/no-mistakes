@@ -15,8 +15,77 @@ pub(in super::super) struct DeclaredFile<'a> {
     pub(in super::super) test_only: bool,
 }
 
-/// Every file `declaration` may stand for: the one read without a `cfg_attr`,
-/// and, for a plan, each one a `cfg_attr` can name instead.
+pub(super) struct ModuleFiles<'a, 'b> {
+    pub(super) inventory: &'a PathSet,
+    pub(super) links: Option<&'b super::super::super::LinkedInputs>,
+}
+
+impl<'a> ModuleFiles<'a, '_> {
+    pub(super) fn get(&self, path: &Path) -> Option<&'a PathBuf> {
+        self.inventory
+            .get(path)
+            .or_else(|| self.inventory.get(&self.links?.target(path)?))
+    }
+    /// Every file `declaration` may stand for: the one read without a `cfg_attr`,
+    /// and, for a plan, each one a `cfg_attr` can name instead.
+    pub(super) fn declared_files(
+        &self,
+        file: &Path,
+        declaration: &Module,
+        directory_owned: bool,
+        plan_mode: bool,
+    ) -> Vec<DeclaredFile<'a>> {
+        let plain = self
+            .declared_file(file, declaration, directory_owned)
+            .map(|file| DeclaredFile {
+                file,
+                by_path: declaration.path.is_some(),
+                conditional: false,
+                test_only: declaration.test_only,
+            });
+        let conditional = declaration.conditional_paths.iter().filter(|_| plan_mode);
+        let named = conditional.filter_map(|(path, test_only)| {
+            let base = module_directory(file, declaration, directory_owned)?;
+            Some(DeclaredFile {
+                file: self.named_file(file, declaration, &base, path)?,
+                by_path: true,
+                conditional: true,
+                test_only: declaration.test_only || *test_only,
+            })
+        });
+        plain.into_iter().chain(named).collect()
+    }
+
+    fn declared_file(
+        &self,
+        file: &Path,
+        declaration: &Module,
+        directory_owned: bool,
+    ) -> Option<&'a Path> {
+        let base = module_directory(file, declaration, directory_owned)?;
+        if let Some(path) = &declaration.path {
+            return self.named_file(file, declaration, &base, path);
+        }
+        let [flat, nested] = ordinary_paths(&base, declaration);
+        match (self.get(&flat), self.get(&nested)) {
+            (Some(file), None) | (None, Some(file)) => Some(file.as_path()),
+            _ => None,
+        }
+    }
+
+    /// The file a `path` attribute on `declaration` names.
+    fn named_file(
+        &self,
+        file: &Path,
+        declaration: &Module,
+        base: &Path,
+        path: &Path,
+    ) -> Option<&'a Path> {
+        let resolved = explicit_mod_path(file, !declaration.scope.is_empty(), base, path)?;
+        self.get(&resolved).map(PathBuf::as_path)
+    }
+}
+
 pub(in super::super) fn declared_files<'a>(
     file: &Path,
     declaration: &Module,
@@ -24,23 +93,11 @@ pub(in super::super) fn declared_files<'a>(
     directory_owned: bool,
     plan_mode: bool,
 ) -> Vec<DeclaredFile<'a>> {
-    let plain = declared_file(file, declaration, files, directory_owned).map(|file| DeclaredFile {
-        file,
-        by_path: declaration.path.is_some(),
-        conditional: false,
-        test_only: declaration.test_only,
-    });
-    let conditional = declaration.conditional_paths.iter().filter(|_| plan_mode);
-    let named = conditional.filter_map(|(path, test_only)| {
-        let base = module_directory(file, declaration, directory_owned)?;
-        Some(DeclaredFile {
-            file: named_file(file, declaration, &base, path, files)?,
-            by_path: true,
-            conditional: true,
-            test_only: declaration.test_only || *test_only,
-        })
-    });
-    plain.into_iter().chain(named).collect()
+    ModuleFiles {
+        inventory: files,
+        links: None,
+    }
+    .declared_files(file, declaration, directory_owned, plan_mode)
 }
 
 pub(in super::super) fn declared_file<'a>(
@@ -49,15 +106,11 @@ pub(in super::super) fn declared_file<'a>(
     files: &'a PathSet,
     directory_owned: bool,
 ) -> Option<&'a Path> {
-    let base = module_directory(file, declaration, directory_owned)?;
-    if let Some(path) = &declaration.path {
-        return named_file(file, declaration, &base, path, files);
+    ModuleFiles {
+        inventory: files,
+        links: None,
     }
-    let [flat, nested] = ordinary_paths(&base, declaration);
-    match (files.get(&flat), files.get(&nested)) {
-        (Some(file), None) | (None, Some(file)) => Some(file.as_path()),
-        _ => None,
-    }
+    .declared_file(file, declaration, directory_owned)
 }
 
 fn ordinary_paths(base: &Path, declaration: &Module) -> [PathBuf; 2] {
@@ -122,16 +175,4 @@ pub(in super::super) fn explicit_mod_path(
         file.parent()?
     };
     Some(normalize_path(&directory.join(explicit)))
-}
-
-/// The file a `path` attribute on `declaration` names.
-fn named_file<'a>(
-    file: &Path,
-    declaration: &Module,
-    base: &Path,
-    path: &Path,
-    files: &'a PathSet,
-) -> Option<&'a Path> {
-    let resolved = explicit_mod_path(file, !declaration.scope.is_empty(), base, path)?;
-    files.get(&resolved).map(PathBuf::as_path)
 }

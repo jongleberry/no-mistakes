@@ -175,3 +175,115 @@ fn parent_links_select_import_through_two_links() {
     assert_eq!(tests[0]["reasons"][0]["changed_file"], "src/price.ts");
     assert_eq!(plan["fallback_triggered"], false);
 }
+
+fn linked_directory(framework: &str, changed: &str, tests: &[&str], via: &[&str]) {
+    let dir = tempfile::tempdir().unwrap();
+    copy_dir_all(&fixture_dir("linked-target/native"), dir.path());
+    symlink("src", dir.path().join("alias")).unwrap();
+    symlink(".", dir.path().join("back")).unwrap();
+    symlink(".", dir.path().join("lib")).unwrap();
+    assert_linked_plan(dir.path(), framework, changed, tests, via);
+}
+
+fn assert_linked_plan(root: &Path, framework: &str, changed: &str, tests: &[&str], via: &[&str]) {
+    let plan = report(
+        root,
+        &["tests", "plan", framework, "--full-suite-threshold", "off"],
+        &["--changed-file", changed],
+    );
+    assert_eq!(plan["changed_files"], json!([changed]));
+    // A package fallback can also select the test. Require the import itself.
+    assert_eq!(plan["fallback_triggered"], false, "{plan}");
+    let selected = plan["selected_tests"].as_array().unwrap();
+    for test in tests {
+        assert!(
+            selected.iter().any(|item| {
+                item["test_file"] == *test
+                    && item["reasons"].as_array().unwrap().iter().any(|reason| {
+                        reason["changed_file"] == changed && reason["via"] == json!(via)
+                    })
+            }),
+            "{test}: {plan}"
+        );
+    }
+}
+
+#[test]
+fn linked_directory_python() {
+    linked_directory(
+        "python",
+        "src/price.py",
+        &["test_total.py", "test_nested.py"],
+        &["python"],
+    );
+}
+
+#[test]
+fn linked_directory_go() {
+    linked_directory("go", "src/price.go", &["total_test.go"], &["go"]);
+}
+
+#[test]
+fn linked_directory_rails() {
+    linked_directory("rails", "src/price.rb", &["test/total_test.rb"], &["ruby"]);
+}
+
+#[test]
+fn linked_directory_elixir() {
+    linked_directory(
+        "elixir",
+        "src/price.ex",
+        &["test/total_test.exs"],
+        &["elixir"],
+    );
+}
+
+#[test]
+fn linked_directory_dart() {
+    linked_directory(
+        "dart",
+        "src/price.dart",
+        &["test/total_test.dart", "test/package_test.dart"],
+        &["dart"],
+    );
+}
+
+#[test]
+fn linked_directory_cargo() {
+    linked_directory("cargo", "src/price.rs", &["tests/cart.rs"], &["rust"]);
+}
+
+#[test]
+fn linked_directory_vitest() {
+    linked_directory(
+        "vitest",
+        "src/price.txt",
+        &["read.test.ts", "dir.test.ts", "glob.test.ts", "url.test.ts"],
+        &["resource"],
+    );
+}
+
+#[test]
+fn linked_directory_terraform() {
+    linked_directory(
+        "vitest",
+        "src/cost.tf",
+        &["check.test.ts"],
+        &["terraform-module", "resource"],
+    );
+}
+
+#[test]
+fn linked_directory_go_without_manifest() {
+    let dir = tempfile::tempdir().unwrap();
+    copy_dir_all(&fixture_dir("linked-target/native"), dir.path());
+    std::fs::remove_file(dir.path().join("go.mod")).unwrap();
+    symlink("src", dir.path().join("alias")).unwrap();
+    assert_linked_plan(
+        dir.path(),
+        "go",
+        "src/price.go",
+        &["total_test.go"],
+        &["go"],
+    );
+}

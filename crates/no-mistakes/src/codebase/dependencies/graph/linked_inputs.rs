@@ -10,6 +10,13 @@ pub(crate) struct LinkedInputs {
 
 impl LinkedInputs {
     fn target(&self, path: &Path) -> Option<PathBuf> {
+        self.project(path)
+            .filter(|target| self.changed.contains(target))
+    }
+
+    // Go imports and directory reads name a folder. Resolve that prefix first,
+    // then intersect its children with the consumer's prepared inventory.
+    fn project(&self, path: &Path) -> Option<PathBuf> {
         let link = path.ancestors().find(|p| self.links.contains_key(*p))?;
         if crate::codebase::ts_source::is_under_configured_skip_directories(
             &self.root, path, &self.skip,
@@ -23,7 +30,7 @@ impl LinkedInputs {
                 target.clone_from(next);
             }
         }
-        self.changed.contains(&target).then_some(target)
+        Some(target)
     }
 }
 
@@ -74,5 +81,54 @@ impl GraphFiles {
             None,
             session,
         )
+    }
+}
+
+impl LinkedInputs {
+    // Both Terraform module calls and output references use the projected
+    // directory as the key into the configured module inventory.
+    fn project_module_sources(&self, facts: &mut TerraformFactMap) {
+        let blocks = facts.files.values_mut().flat_map(|file| &mut file.blocks);
+        let dirs = blocks.filter_map(|block| block.module_source_dir.as_mut());
+        for path in dirs.chain(facts.module_sources.values_mut()) {
+            if let Some(target) = self.project(path) {
+                *path = target;
+            }
+        }
+    }
+
+    // Keep the original call site and key for diagnostics. Only the lookup
+    // changes, and expansion still runs against the safe candidate list.
+    fn resource(&self, key: &ResourceResolutionKey) -> Option<ResourceResolutionKey> {
+        use ResourceResolutionKey as Key;
+        // Direct file links already have their own selection roots.
+        let project_file = |path: &Path| {
+            if self.links.contains_key(path) {
+                return None;
+            }
+            self.project(path)
+        };
+        match key {
+            Key::Exact(path) => project_file(path).map(Key::Exact),
+            Key::Directory(path) => self.project(path).map(Key::Directory),
+            Key::Glob { cwd, pattern } => {
+                let prefix = literal_directory(pattern);
+                let dir = crate::codebase::ts_resolver::normalize_path(&cwd.join(prefix));
+                Some(Key::Glob {
+                    cwd: self.project(&dir)?,
+                    pattern: pattern[prefix.len()..].to_string(),
+                })
+            }
+            Key::Emitted(paths) => {
+                let mut places = paths.clone();
+                for place in &mut places {
+                    if let Some(target) = project_file(place) {
+                        *place = target;
+                    }
+                }
+                Some(Key::Emitted(places))
+            }
+            Key::HtmlBundle(path) => project_file(path).map(Key::HtmlBundle),
+        }
     }
 }

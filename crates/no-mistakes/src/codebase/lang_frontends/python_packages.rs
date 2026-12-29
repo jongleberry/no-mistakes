@@ -4,7 +4,7 @@ fn packages(
     names: &[String],
     regular: &FxHashSet<&Path>,
     absolute: &FxHashSet<String>,
-    facts: &LangFactMap,
+    facts: &mut LangFactMap,
 ) -> Vec<Package> {
     let mut packages: Vec<Package> = dirs
         .iter()
@@ -55,6 +55,12 @@ fn packages(
                 }
             }
         }
+    }
+    for package in &packages {
+        let paths = package.roots.iter().map(|(dir, _)| dir.clone());
+        facts
+            .import_roots
+            .insert(package.name.clone(), paths.collect());
     }
     packages
 }

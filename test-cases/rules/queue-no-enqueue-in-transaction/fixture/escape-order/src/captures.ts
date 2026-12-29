@@ -66,3 +66,43 @@ export async function hoistedAfterClose() {
     return inspectBatch(batch);
   }
 }
+
+export async function captureAfterCommit(first: boolean) {
+  const batch = await openBatch();
+  await announce();
+  await batch.commit();
+  if (first) {
+    schedule(() => batch.inspect());
+  } else {
+    await announce();
+  }
+  await announce();
+}
+
+export async function nestedCaptureAfterCommit(first: boolean, second: boolean) {
+  const batch = await openBatch();
+  await batch.commit();
+  if (first) {
+    await announce();
+  } else if (second) {
+    await announce();
+  } else {
+    schedule(() => inspectBatch(batch));
+  }
+  await announce();
+}
+
+export async function nestedThenAfterCommit(first: boolean, second: boolean) {
+  const batch = await openBatch();
+  await batch.commit();
+  if (first) {
+    if (second) {
+      schedule(() => inspectBatch(batch));
+    } else {
+      await announce();
+    }
+  } else {
+    await announce();
+  }
+  await announce();
+}

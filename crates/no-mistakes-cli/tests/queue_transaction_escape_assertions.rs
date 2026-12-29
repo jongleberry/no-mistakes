@@ -177,7 +177,7 @@ fn queue_transaction_escape_order_json_matches_snapshot() {
         .filter(|row| row["file"] == "src/captures.ts")
         .map(|row| row["line"].as_u64().unwrap())
         .collect();
-    assert_eq!(lines, [13, 23, 39, 49, 57]);
+    assert_eq!(lines, [13, 23, 39, 49, 57, 72]);
     assert_eq!(reports["early"]["exitCode"], 1);
     assert_eq!(reports["early"]["report"]["rules"][0]["line"], 6);
     assert_eq!(reports["early"]["report"]["advisories"][0]["line"], 5);

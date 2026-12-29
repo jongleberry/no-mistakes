@@ -150,6 +150,33 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "src/captures.ts",
+          "import": "openBatch",
+          "line": 71,
+          "message": "transaction handle escapes or may close outside the straight-line scope; keep the handle local and await commit or rollback directly",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "const batch = await openBatch();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/captures.ts",
+          "import": "openBatch",
+          "line": 83,
+          "message": "transaction handle escapes or may close outside the straight-line scope; keep the handle local and await commit or rollback directly",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "const batch = await openBatch();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/captures.ts",
+          "import": "openBatch",
+          "line": 96,
+          "message": "transaction handle escapes or may close outside the straight-line scope; keep the handle local and await commit or rollback directly",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "const batch = await openBatch();",
+          "target": "unanalyzable"
+        },
+        {
           "file": "src/commit.ts",
           "import": "announce",
           "line": 72,
@@ -564,6 +591,15 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/captures.ts",
           "import": "announce",
           "line": 57,
+          "message": "Move this enqueue after the transaction commits. Await the handle's commit before publishing.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "await announce();",
+          "target": "@kiln/feed#announce"
+        },
+        {
+          "file": "src/captures.ts",
+          "import": "announce",
+          "line": 72,
           "message": "Move this enqueue after the transaction commits. Await the handle's commit before publishing.",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "await announce();",

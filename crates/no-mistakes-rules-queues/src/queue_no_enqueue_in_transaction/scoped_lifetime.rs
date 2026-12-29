@@ -30,11 +30,12 @@ pub(in super::super) fn collect_lifetimes<'a>(
     let escaped = !excluded.is_empty();
     excluded.sort_unstable_by_key(|range| range.start);
     for range in excluded {
-        if start < range.start {
+        let segment_end = range.start.min(end);
+        if start < segment_end {
             out.push(Lifetime {
                 owner: handle.owner,
                 start,
-                end: range.start.min(end),
+                end: segment_end,
                 method_calls: &handle.method_calls,
             });
         }

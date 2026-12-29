@@ -265,3 +265,25 @@ fn forbidden_calls_shows_application_number_only_when_configured_more_than_once(
         "{stdout}"
     );
 }
+
+#[test]
+fn closed_check_pipe_reports_an_output_error() {
+    let locks = tempfile::tempdir().unwrap();
+    for format in ["json", "yml", "human", "md", "paths", "github"] {
+        let (reader, writer) = std::io::pipe().unwrap();
+        drop(reader);
+        let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args(["--jobs", "1", "check", "--format", format, "--root"])
+            .arg(case("closed-pipe"))
+            .env("NO_MISTAKES_LOCK_DIR", locks.path())
+            .stdout(writer)
+            .output()
+            .unwrap();
+        let stderr = String::from_utf8(output.stderr).unwrap();
+        assert_eq!(output.status.code(), Some(2), "{format}: {stderr}");
+        assert!(
+            stderr.contains("writing check report to stdout"),
+            "{format}: {stderr}"
+        );
+    }
+}

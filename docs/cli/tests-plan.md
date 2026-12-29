@@ -29,6 +29,13 @@ links from configured clients so their tests remain eligible. The
 The plan identifies tests relevant to a change. It records selection reasons and
 fallback decisions so reviewers can judge the scope of the proposed run.
 
+A Vitest project with `test.typecheck.enabled: true` runs type tests during
+a plain run. Changing an exported type can therefore select a file such as
+`count.test-d.ts` even when the runtime test patterns exclude it. Each suite
+applies its own include and exclude patterns within the project. Project
+policy exclusions apply to both suites. Inline projects inherit root type
+checking by default in Vitest 5 and opt in with `extends: true` in Vitest 4.
+
 A test path can be a pattern to a runner. For example, Node can interpret
 `[id].test.js` as a glob and pass after running only `i.test.js`. Plans protect
 literal paths and narrow ambiguous filters where the runner supports it.

@@ -36,7 +36,8 @@ pub fn diagnostics(
 ) -> Result<AnalysisDiagnostics> {
     diagnostics_for_ids(root, config, files, facts, RULE_IDS, false)
 }
-pub(crate) fn diagnostics_for_rule(
+#[doc(hidden)]
+pub fn diagnostics_for_rule(
     root: &Path,
     config: &NoMistakesConfig,
     files: &[PathBuf],

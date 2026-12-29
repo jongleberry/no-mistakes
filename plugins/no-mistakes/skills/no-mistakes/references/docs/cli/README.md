@@ -84,16 +84,17 @@ an error or a warning instead:
   deleted file counts as missing.
 - The certain warning (`not on disk; deleted in an earlier commit`) means that
   Git history confirmed an earlier deletion; omit the path if you want a clean
-  run. The neutral warning (`not on disk and not known to Git: deleted earlier
-  or misspelled`), emitted by `ci impact`, `tests impact`, and
-  by the four list queries in a shallow or unreadable Git repository, means the
-  file was deleted earlier or its path is misspelled. Correct the path if it is
-  a typo. If an earlier commit deleted the file, ignore the warning, or pass
-  the `--base` that still has it (which also includes the diff from that
-  revision in the plan). `ci impact` has no `--base`.
-- For manual paths, `tests plan` and `impacted-checks` warn that results may
-  be incomplete. Check the spelling. After a committed rename, pass the new
-  path or use `--base <revision-before-rename>` to include the whole comparison.
+  run.
+- `ci impact`, `tests impact` and `tests plan --entrypoint` use the neutral
+  warning (`not on disk and not known to Git: deleted earlier or misspelled`)
+  for unknown paths. The four list queries also use it when Git history is
+  shallow or unreadable. Check the spelling or omit an earlier deletion.
+  `ci impact` has no `--base`.
+- For `tests plan --changed-file` and `impacted-checks`, a path missing from
+  disk and the Git inputs triggers a warning that results may be incomplete.
+  Check the spelling. If the file was deleted before `HEAD`, pass a `--base`
+  revision that still contains it. After a committed rename, pass the new path
+  or use `--base <revision-before-rename>` to include the whole comparison.
   An empty result with this warning does not prove that no tests are affected.
 - `dependents`, `dependencies` and `related` also take package names. `flow` and
   `import-usages` take only files and reject package names. A missing name is a

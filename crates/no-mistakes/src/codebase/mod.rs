@@ -12,6 +12,7 @@ pub(crate) mod dockerfile_document;
 pub mod dotnet;
 #[doc(hidden)]
 pub mod fact_panic;
+pub(crate) mod generated_sources;
 pub(crate) mod glob_normalize;
 pub mod import_lookup;
 pub mod import_usages;
@@ -38,7 +39,8 @@ pub(crate) mod relative_path;
 #[doc(hidden)]
 pub mod rule_analysis_hooks;
 pub mod rules;
-pub(crate) mod storybook;
+#[doc(hidden)]
+pub mod storybook;
 pub(crate) mod storybook_mdx;
 #[doc(hidden)]
 pub mod structured_value;

@@ -8,6 +8,8 @@ use crate::fx::{FxHashMap, FxHashSet};
 pub struct IdentifierRuleFacts {
     /// Cooked template segments keyed by the matching value-flow return index.
     pub template_returns: FxHashMap<usize, Vec<String>>,
+    /// Return and substitution indexes where a parameter is used indirectly.
+    pub compound_parameter_holes: FxHashSet<(usize, usize)>,
     /// Computed return index to the lexical record read by that return.
     pub record_returns: FxHashMap<usize, (usize, String)>,
     pub opaque_identifier_returns: FxHashSet<CallableId>,

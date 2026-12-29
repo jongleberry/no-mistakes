@@ -6,6 +6,8 @@ use super::{
 
 #[path = "text_origin_facts.rs"]
 pub(super) mod origins;
+#[path = "returned_holes.rs"]
+mod returned_holes;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct TaggedTemplateInfo {
@@ -142,8 +144,7 @@ pub(super) fn literal_argument(value: &Expression<'_>) -> bool {
 }
 
 impl ImportCollector {
-    /// Unknown represents both literals and unsupported expressions. Only
-    /// literal returns can prove a closed set of identifiers.
+    /// Only literal returns can prove a closed set of identifiers.
     pub(super) fn note_opaque_identifier_return(
         &mut self,
         owner: super::CallableId,
@@ -161,6 +162,7 @@ impl ImportCollector {
                     .iter()
                     .all(|part| part.value.cooked.is_some())
             {
+                self.note_compound_holes(owner, template);
                 let parts = template
                     .quasis
                     .iter()

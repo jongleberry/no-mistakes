@@ -1,6 +1,6 @@
 use super::{
-    classify, execution_identifier_positions, value_call_at, Bindings, Graph, Provenance, SqlCall,
-    ValueExpression,
+    classify, identifier_positions::parsed_identifier_positions, value_call_at, Bindings, Graph,
+    Provenance, SqlCall, ValueExpression,
 };
 use no_mistakes_ts_facts::extract::{CallableId, ValueCall, ValueFlowFacts};
 use std::collections::BTreeSet;
@@ -56,21 +56,29 @@ impl Bindings<'_> {
             .iter()
             .enumerate()
             .filter(|(_, (owner, _))| owner == id);
-        let Some((index, (_, ValueExpression::Derived(holes)))) = returns.next() else {
+        let Some((return_index, (_, ValueExpression::Derived(holes)))) = returns.next() else {
             return out;
         };
-        let Some(parts) = flow.identifiers.template_returns.get(&index) else {
+        let Some(parts) = flow.identifiers.template_returns.get(&return_index) else {
             return out;
         };
-        if returns.next().is_some() || parts.len() != holes.len() + 1 {
+        if returns.next().is_some() {
             return out;
         }
-        let positions = positions(parts);
+        let Some(positions) = positions(parts).filter(|_| parts.len() == holes.len() + 1) else {
+            return BTreeSet::from([Provenance::UnresolvedHelper]);
+        };
         for (index, hole) in holes.iter().enumerate() {
             if !positions.contains(&(index as u32 + 1)) {
                 continue;
             }
-            if let Some(source) = source(flow, *id, helper, hole) {
+            if flow
+                .identifiers
+                .compound_parameter_holes
+                .contains(&(return_index, index))
+            {
+                out.insert(Provenance::UnresolvedHelper);
+            } else if let Some(source) = source(flow, *id, helper, hole) {
                 // A locally bound process object is not Node's environment.
                 if !shadowed_process(source) {
                     classify(graph, self.facts, file, source, &mut out, self);
@@ -130,16 +138,16 @@ fn shadowed_process(source: &ValueExpression) -> bool {
     matches!(member_root(source), ValueExpression::Named { name, scope: Some(_), .. } if name == "process")
 }
 
-fn positions(parts: &[String]) -> BTreeSet<u32> {
+fn positions(parts: &[String]) -> Option<BTreeSet<u32>> {
     let mut sql = String::new();
     for (index, part) in parts.iter().enumerate() {
         if part.to_ascii_lowercase().contains("sql_placeholder_") {
-            return BTreeSet::new();
+            return None;
         }
         if index > 0 {
             let _ = write!(sql, "sql_placeholder_{index}");
         }
         sql.push_str(part);
     }
-    execution_identifier_positions(&sql).unwrap_or_default()
+    parsed_identifier_positions(&sql)
 }

@@ -8,10 +8,98 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "advisories": [
         {
           "file": "query.ts",
+          "line": 104,
+          "message": "query.ts:104: Cannot verify the helper's SQL identifier. Return only literal names or pass data as bind values.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(sorted(process.env.SCHEMA, \"ASC\"));",
+          "target": "identifier-provenance"
+        },
+        {
+          "file": "query.ts",
+          "line": 109,
+          "message": "query.ts:109: Cannot verify the helper's SQL identifier. Return only literal names or pass data as bind values.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(limited(\"public\", Number(process.env.MIN)));",
+          "target": "identifier-provenance"
+        },
+        {
+          "file": "query.ts",
+          "line": 43,
+          "message": "query.ts:43: Cannot verify the helper's SQL identifier. Return only literal names or pass data as bind values.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(collision());",
+          "target": "identifier-provenance"
+        },
+        {
+          "file": "query.ts",
           "line": 54,
           "message": "query.ts:54: Cannot verify the helper's SQL identifier. Return only literal names or pass data as bind values.",
           "rule": "postgres-no-unbounded-sql-identifier",
           "sourceLine": "query(unknownSchema());",
+          "target": "identifier-provenance"
+        },
+        {
+          "file": "query.ts",
+          "line": 67,
+          "message": "query.ts:67: Cannot verify the helper's SQL identifier. Return only literal names or pass data as bind values.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(archive(process.env.INPUT));",
+          "target": "identifier-provenance"
+        },
+        {
+          "file": "query.ts",
+          "line": 72,
+          "message": "query.ts:72: Cannot verify the helper's SQL identifier. Return only literal names or pass data as bind values.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(nested(process.env.INPUT));",
+          "target": "identifier-provenance"
+        },
+        {
+          "file": "query.ts",
+          "line": 77,
+          "message": "query.ts:77: Cannot verify the helper's SQL identifier. Return only literal names or pass data as bind values.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(coalesced(process.env.INPUT));",
+          "target": "identifier-provenance"
+        },
+        {
+          "file": "query.ts",
+          "line": 82,
+          "message": "query.ts:82: Cannot verify the helper's SQL identifier. Return only literal names or pass data as bind values.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(fallback(process.env.INPUT));",
+          "target": "identifier-provenance"
+        },
+        {
+          "file": "query.ts",
+          "line": 86,
+          "message": "query.ts:86: Cannot verify the helper's SQL identifier. Return only literal names or pass data as bind values.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(forwarded(\"public\"));",
+          "target": "identifier-provenance"
+        },
+        {
+          "file": "query.ts",
+          "line": 87,
+          "message": "query.ts:87: Cannot verify the helper's SQL identifier. Return only literal names or pass data as bind values.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(forwarded(process.env.INPUT));",
+          "target": "identifier-provenance"
+        },
+        {
+          "file": "query.ts",
+          "line": 91,
+          "message": "query.ts:91: Cannot verify the helper's SQL identifier. Return only literal names or pass data as bind values.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(lower(\"PUBLIC\"));",
+          "target": "identifier-provenance"
+        },
+        {
+          "file": "query.ts",
+          "line": 96,
+          "message": "query.ts:96: Cannot verify the helper's SQL identifier. Return only literal names or pass data as bind values.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(chosen(process.env.INPUT));",
           "target": "identifier-provenance"
         }
       ],

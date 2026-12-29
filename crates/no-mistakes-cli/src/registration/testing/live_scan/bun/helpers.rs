@@ -1,6 +1,6 @@
 //! A helper inherits registration order from its entry calls, never from
 //! comparing byte offsets across files.
-use super::mocks::PreloadCall;
+use super::mocks::{key, PreloadCall, Target};
 use super::preload::Order;
 use super::{BTreeMap, Cuts, DepGraph, NodeId, PathBuf};
 use no_mistakes_core::codebase::{
@@ -9,11 +9,10 @@ use no_mistakes_core::codebase::{
 };
 use no_mistakes_core::fx::FxHashSet;
 
-pub(super) type Replacements = BTreeMap<PathBuf, Replacement>;
+pub(super) type Replacements = BTreeMap<Target, Replacement>;
 
 #[derive(Clone, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) struct Replacement {
-    pub exports: Vec<String>,
     pub opaque: bool,
     before: Vec<NodeId>,
     after: Vec<NodeId>,
@@ -21,10 +20,6 @@ pub(super) struct Replacement {
 }
 
 impl Replacement {
-    pub(super) fn omits(&self, export: &str) -> bool {
-        !self.opaque && !self.exports.iter().any(|name| name == export)
-    }
-
     pub(super) fn record(&mut self, node: &NodeId, possible: bool, certain: bool) {
         let entries = if certain {
             &mut self.after
@@ -72,9 +67,10 @@ impl Cuts {
                 if !reached.contains(&caller) {
                     continue;
                 }
-                if let Some(window) = self.windows.get(path) {
+                let preload = key(&self.windows, path, export_path);
+                if let Some(window) = self.windows.get(&preload) {
                     let projection = windows
-                        .entry(path)
+                        .entry(preload.clone())
                         .or_insert_with(|| window.project(graph, calls));
                     let order = projection.order(site, &caller);
                     if order == Order::Before {
@@ -92,13 +88,14 @@ impl Cuts {
                         continue;
                     }
                 }
-                let Some(mock) = self.replacements.get(path) else {
+                let local = key(&self.replacements, path, export_path);
+                let Some(mock) = self.replacements.get(&local) else {
                     continue;
                 };
-                if self.windows.contains_key(path) && mock.omits(export_path) {
+                if self.windows.contains_key(&preload) && local.1.is_none() && !mock.opaque {
                     continue;
                 }
-                let (before, after, uncertain) = timing.entry(path).or_insert_with(|| {
+                let (before, after, uncertain) = timing.entry(local.clone()).or_insert_with(|| {
                     let mut before = mock.before.clone();
                     before.extend_from_slice(initializers);
                     (
@@ -111,10 +108,7 @@ impl Cuts {
                 if before.contains(&caller) {
                     continue;
                 }
-                if uncertain.contains(&caller)
-                    || !after.contains(&caller)
-                    || !mock.exports.contains(export_path)
-                {
+                if uncertain.contains(&caller) || !after.contains(&caller) || local.1.is_none() {
                     gap = true;
                     if self.probe {
                         continue;

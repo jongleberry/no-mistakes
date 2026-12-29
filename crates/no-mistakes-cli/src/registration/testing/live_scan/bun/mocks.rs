@@ -14,12 +14,44 @@ pub(in super::super) struct Cuts {
     // No target to project, e.g. a missing preload. Other gaps are scoped.
     pub gap: bool,
     pub(super) conditional: BTreeSet<PathBuf>,
-    pub(super) preload_exports: super::BTreeMap<PathBuf, BTreeSet<String>>,
     pub(super) opaque: BTreeSet<PathBuf>,
     pub(super) uncertain_sites: BTreeSet<u32>,
     pub(super) probe: bool,
-    pub(super) windows: std::sync::Arc<super::BTreeMap<PathBuf, super::preload::Window>>,
+    pub(super) windows: std::sync::Arc<super::BTreeMap<Target, super::preload::Window>>,
     pub(super) replacements: super::helpers::Replacements,
+}
+
+// The module key retains timing for opaque factories and unknown exports.
+// A named key is active only once that export has actually been replaced.
+pub(super) type Target = (PathBuf, Option<String>);
+
+pub(super) fn key<V>(map: &super::BTreeMap<Target, V>, path: &Path, export: &str) -> Target {
+    let mut key = (path.to_owned(), Some(export.to_owned()));
+    if !map.contains_key(&key) {
+        key.1 = None;
+    }
+    key
+}
+
+pub(super) fn active(
+    test: &TestFacts,
+    pos: &[u32],
+    possible: bool,
+    resolve: &dyn Fn(&[String]) -> HashSet<PathBuf>,
+) -> Option<HashSet<Target>> {
+    test.bun.covered_factories(pos, possible, |factories| {
+        let mut targets = HashSet::new();
+        for factory in factories {
+            let Some(name) = &factory.name else { continue };
+            for path in resolve(std::slice::from_ref(name)) {
+                for export in factory.exports.iter().flatten() {
+                    targets.insert((path.clone(), Some(export.clone())));
+                }
+                targets.insert((path, None));
+            }
+        }
+        targets
+    })
 }
 
 pub(super) type Resolve<'a> = dyn Fn(&[String], &Path) -> HashSet<PathBuf> + 'a;
@@ -37,9 +69,8 @@ impl Cuts {
             return PreloadCall::Unknown;
         }
         if self
-            .preload_exports
-            .get(path)
-            .is_some_and(|names| names.contains(export))
+            .windows
+            .contains_key(&(path.to_owned(), Some(export.to_owned())))
         {
             return PreloadCall::Replaced;
         }
@@ -98,7 +129,6 @@ impl Cuts {
                 continue;
             };
             let paths = targets(std::slice::from_ref(specifier));
-            let matches = |active: HashSet<PathBuf>| !paths.is_disjoint(&active);
             let preload = self
                 .blocked
                 .iter()
@@ -112,10 +142,15 @@ impl Cuts {
                 self.sites.push(site.offset);
                 continue;
             }
+            let keys: Vec<_> = paths
+                .iter()
+                .map(|path| key(&self.replacements, path, export_path))
+                .collect();
+            let matches = |active: HashSet<Target>| keys.iter().any(|k| active.contains(k));
             let mut uncertain = false;
             let mut covered = true;
             for pos in super::preload::positions(test, specifier, &site.offset) {
-                let active = |maybe| test.bun.covered(pos, maybe, targets);
+                let active = |maybe| active(test, pos, maybe, targets);
                 let certain = active(false);
                 let possible = active(true);
                 if let Some(node) = &site.target_node {
@@ -134,25 +169,14 @@ impl Cuts {
             }
             // An initialized export survives two partial literal mocks.
             if preload == Some(PreloadCall::Original)
-                && paths.iter().all(|path| {
-                    self.replacements
-                        .get(path)
-                        .is_some_and(|mock| mock.omits(export_path))
+                && keys.iter().all(|k| {
+                    k.1.is_none() && self.replacements.get(k).is_some_and(|mock| !mock.opaque)
                 })
             {
                 continue;
             }
             if covered {
-                uncertain |= !test.bun.factories.iter().any(|factory| {
-                    factory
-                        .name
-                        .as_ref()
-                        .is_some_and(|name| matches(targets(std::slice::from_ref(name))))
-                        && factory
-                            .exports
-                            .as_ref()
-                            .is_some_and(|exports| exports.contains(export_path))
-                });
+                uncertain |= !keys.iter().any(|k| k.1.is_some());
                 if uncertain {
                     self.uncertain_sites.insert(site.offset);
                 }

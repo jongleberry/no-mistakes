@@ -103,6 +103,22 @@ impl Bun {
         possible: bool,
         resolve: impl Fn(&[String]) -> HashSet<T>,
     ) -> Option<HashSet<T>> {
+        self.covered_factories(position, possible, |factories| {
+            resolve(
+                &factories
+                    .iter()
+                    .filter_map(|f| f.name.clone())
+                    .collect::<Vec<_>>(),
+            )
+        })
+    }
+
+    pub fn covered_factories<T: Eq + std::hash::Hash>(
+        &self,
+        position: &[u32],
+        possible: bool,
+        resolve: impl Fn(&[&super::factory::Factory]) -> HashSet<T>,
+    ) -> Option<HashSet<T>> {
         let placements = self.hooks.iter().filter(|h| h.body.contains(&position[0]));
         // Optional placements can be skipped on the optimistic path. If
         // all are optional, at least one must actually admit the mock.
@@ -112,11 +128,11 @@ impl Bun {
         // constrains the intersection even when another hook is unreadable.
         let targets = |hook| {
             let at = |test| {
-                let names = self.active(position, possible, hook, test);
-                if possible && names.iter().any(Option::is_none) {
+                let factories = self.active(position, possible, hook, test);
+                if possible && factories.iter().any(|f| f.name.is_none()) {
                     None
                 } else {
-                    Some(resolve(&names.into_iter().flatten().collect::<Vec<_>>()))
+                    Some(resolve(&factories))
                 }
             };
             // Different suites can supply different registrations of the same target.
@@ -153,7 +169,7 @@ impl Bun {
         possible: bool,
         hook: Option<&super::callbacks::Hook>,
         test: Option<u32>,
-    ) -> Vec<Option<String>> {
+    ) -> Vec<&super::factory::Factory> {
         let offset = position[0];
         let collection = self.suites.iter().any(|range| range.contains(&offset));
         self.registrations
@@ -162,7 +178,7 @@ impl Bun {
                 (possible || !m.uncertain)
                     && m.active(position, test, hook, collection, &self.suites)
             })
-            .map(|m| m.name.clone())
+            .map(|m| &self.factories[m.factory])
             .collect()
     }
 
@@ -174,7 +190,7 @@ impl Bun {
     pub fn deferred_names(&self, possible: bool) -> Vec<String> {
         self.active(&[u32::MAX], possible, None, None)
             .into_iter()
-            .flatten()
+            .filter_map(|f| f.name.clone())
             .collect()
     }
 }

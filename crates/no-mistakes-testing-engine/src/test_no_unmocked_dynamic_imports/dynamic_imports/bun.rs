@@ -31,6 +31,7 @@ pub struct Bun {
 
 #[derive(Clone)]
 pub struct Registration {
+    factory: usize,
     pub name: Option<String>,
     collection: bool,
     uncertain: bool,
@@ -121,9 +122,11 @@ impl Bun {
                 return;
             }
         }
+        let factory = self.factories.len();
         self.factories.push(factory::inspect(call, name.clone()));
         for site in execution::sites(semantic, call.node_id.get(), call.span.end) {
             self.registrations.push(Registration {
+                factory,
                 name: name.clone(),
                 after: site.position,
                 expanded: site.expanded,

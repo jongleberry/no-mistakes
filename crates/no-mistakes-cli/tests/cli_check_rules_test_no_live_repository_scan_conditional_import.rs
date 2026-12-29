@@ -267,3 +267,21 @@ fn bun_local_after_preload() {
     // Only the two timely replacements (direct and through a helper) cut calls.
     assert_eq!(lines, [5, 6, 7, 8, 9]);
 }
+
+#[test]
+fn bun_registration_order() {
+    let name = "bun-registration-order";
+    let root = crate::check_json_snapshot::rules_path("test-no-live-repository-scan", name, "");
+    let report = crate::check_json_snapshot::assert_saved_fixture_report(
+        "bun_registration_order",
+        &[(name, root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let rows = report[name]["report"]["rules"].as_array().unwrap();
+    assert_eq!(rows.len(), 3);
+    for (row, line) in rows.iter().zip(3..=5) {
+        assert_eq!(row["line"], line);
+        assert_eq!(row["target"], "live repository scan");
+    }
+}

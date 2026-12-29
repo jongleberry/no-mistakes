@@ -27,6 +27,11 @@ impl Cuts {
             cuts.gap |= !setup.bun.unread.is_empty();
             cuts.conditional
                 .extend(possible.difference(&certain).cloned());
+            let mut targets = possible
+                .iter()
+                .cloned()
+                .map(|path| (path, None))
+                .collect::<std::collections::HashSet<_>>();
             for factory in &setup.bun.factories {
                 let Some(name) = &factory.name else {
                     cuts.gap = true;
@@ -46,10 +51,13 @@ impl Cuts {
                     .collect();
                 for target in resolve(std::slice::from_ref(name), path) {
                     if let Some(exports) = &factory.exports {
-                        cuts.preload_exports
-                            .entry(target.clone())
-                            .or_default()
-                            .extend(exports.iter().cloned());
+                        if possible.contains(&target) {
+                            targets.extend(
+                                exports
+                                    .iter()
+                                    .map(|name| (target.clone(), Some(name.clone()))),
+                            );
+                        }
                     } else {
                         cuts.opaque.insert(target.clone());
                     }
@@ -68,7 +76,7 @@ impl Cuts {
                 &cuts.preloads,
                 path,
                 setup,
-                &possible,
+                &targets,
                 &|names| resolve(names, path),
             );
             for (target, window) in windows {

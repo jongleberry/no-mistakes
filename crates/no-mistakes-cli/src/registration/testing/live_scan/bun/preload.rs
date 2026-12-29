@@ -1,5 +1,6 @@
 //! Preloads execute in order. A registration cuts later test calls, but
 //! the registering module and its dependencies can still call the original.
+use super::mocks::{active, Target};
 use super::{BTreeMap, DepGraph, NodeId, Path, PathBuf};
 use no_mistakes_core::codebase::dependencies::graph::{
     EdgeKind, ResolvedCallSite, ResolvedCallTarget, TestRuntimeCalls,
@@ -29,9 +30,9 @@ impl Window {
         preloads: &[PathBuf],
         file: &Path,
         setup: &TestFacts,
-        targets: &HashSet<PathBuf>,
+        targets: &HashSet<Target>,
         resolve: &dyn Fn(&[String]) -> HashSet<PathBuf>,
-    ) -> BTreeMap<PathBuf, Self> {
+    ) -> BTreeMap<Target, Self> {
         let mut windows = BTreeMap::new();
         if targets.is_empty() {
             return windows;
@@ -75,8 +76,8 @@ impl Window {
             };
             let positions = positions(setup, specifier, &site.offset);
             for pos in positions {
-                let certain = setup.bun.covered(pos, false, resolve);
-                let possible = setup.bun.covered(pos, true, resolve);
+                let certain = active(setup, pos, false, resolve);
+                let possible = active(setup, pos, true, resolve);
                 for (path, window) in &mut windows {
                     let order = if certain.as_ref().is_some_and(|paths| paths.contains(path)) {
                         Order::After

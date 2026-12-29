@@ -1,0 +1,13 @@
+{
+  "changed_files": [
+    "tests/executed.test.mts",
+    "tests/missed.test.mts",
+    "tests/skipped.test.mts",
+    "tests/unknown.test.mts",
+    "tests/partial.test.mts"
+  ],
+  "selected_tests": [],
+  "warnings": [],
+  "fallback_triggered": true,
+  "fallback_reason": "Run the full suite. Selected 5 of 5 tests, exceeding the threshold of 2."
+}

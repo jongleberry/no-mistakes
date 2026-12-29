@@ -1,4 +1,4 @@
-use super::check_json_snapshot::{assert_saved_fixture, rules_path};
+use super::check_json_snapshot::{assert_saved_fixture_with_env_and_args, rules_path};
 use std::path::PathBuf;
 
 fn embedded() -> PathBuf {
@@ -18,7 +18,7 @@ fn postgres_undeclared_executors_check_json_snapshot() {
     // add findings beside undeclared-executor messages, so an isolated
     // findings.len() is not rules.length. SQL verdict ledger fields are absent
     // from check --format json.
-    assert_saved_fixture(
+    assert_saved_fixture_with_env_and_args(
         "postgres_undeclared_executors",
         &[
             // Nine undeclared-executor messages must remain in rules: PoolClient,
@@ -59,5 +59,8 @@ fn postgres_undeclared_executors_check_json_snapshot() {
                 config("empty-specifier.yml"),
             ),
         ],
+        &[],
+        // Coverage builds parse the entire embedded corpus even for a single included file.
+        &["--timeout", "120"],
     );
 }

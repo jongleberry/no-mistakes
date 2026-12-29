@@ -49,7 +49,7 @@ fn tests_plan_json_asset_fallback_matches_policy_disabled() {
     let diff = std::fs::read_to_string(fixture.path().join("phrases.diff")).unwrap();
     let plan = |config| {
         let output = tests_plan_json_impl(crate::options::test_json_arg(
-            json!({ "root": fixture.path(), "framework": "vitest", "diff": diff, "config": config }).to_string(),
+            json!({ "fullSuiteThreshold": "off", "root": fixture.path(), "framework": "vitest", "diff": diff, "config": config }).to_string(),
         ))
         .unwrap();
         serde_json::from_str::<serde_json::Value>(&output).unwrap()

@@ -6,6 +6,7 @@ fn plan(name: &str, framework: &str, changed: &str) -> Value {
     let output = run(&[
         "tests",
         "plan",
+        "--full-suite-threshold=off",
         framework,
         "--changed-file",
         changed,

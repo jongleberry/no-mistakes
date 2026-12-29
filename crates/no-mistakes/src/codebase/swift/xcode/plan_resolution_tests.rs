@@ -112,7 +112,7 @@ fn subfolder_test_plan_resolves_container_prefix_for_explicit_and_inferred_plans
         "xcodebuild test -project 'ios/App.xcodeproj' -scheme 'App' -testPlan 'App' '-only-testing:EnabledTests'"
     );
 
-    let plan = crate::tests::plan::generate_plan(&plan_args(&root, "ios/Sources/Core.swift"))
+    let plan = crate::tests::plan::detailed_plan(&plan_args(&root, "ios/Sources/Core.swift"))
         .expect("generate explicit subfolder test plan");
     assert!(plan.warnings.is_empty(), "{:?}", plan.warnings);
     assert_eq!(plan.selected_tests.len(), 1, "{plan:?}");

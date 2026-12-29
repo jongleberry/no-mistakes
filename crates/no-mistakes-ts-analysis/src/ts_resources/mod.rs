@@ -12,6 +12,7 @@ mod visitor_aggregates;
 mod visitor_bindings;
 mod visitor_bun;
 mod visitor_calls;
+mod visitor_node;
 mod visitor_paths;
 mod visitor_scopes;
 mod visitor_urls;

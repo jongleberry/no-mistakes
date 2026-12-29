@@ -194,6 +194,12 @@ prove, such as a conditional commit or a commit without `await`. A `break`,
 `continue`, or `throw` that can skip the close makes it conditional. Unresolved publisher targets
 while a handle is live follow the same policy.
 
+Passing a handle to unknown code still leaves an earlier publish reportable.
+For example, `await announce(); inspectBatch(batch);` publishes while the
+handle is live. Reversing those statements leaves the publish uncertain.
+The opposite arm of an `if` cannot run the escape on the same path. In a loop
+that reuses the handle, an earlier iteration may already have passed it on.
+
 ### Unanalyzable calls
 
 Shapes the rule cannot soundly prove are recorded as `unanalyzable` (never

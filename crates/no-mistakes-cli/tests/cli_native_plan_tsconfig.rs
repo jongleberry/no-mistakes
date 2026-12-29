@@ -13,7 +13,7 @@ fn plan(framework: &str, changed: &str, config: &str) -> Value {
     let root = root();
     let output = run(&[
         "tests",
-        "plan",
+        "plan", "--full-suite-threshold=off",
         framework,
         "--root",
         root.to_str().unwrap(),

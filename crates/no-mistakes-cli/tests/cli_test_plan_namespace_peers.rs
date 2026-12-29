@@ -10,6 +10,7 @@ fn assert_peers<const N: usize>(case: &str, framework: &str, source: &str, expec
         "tests",
         "plan",
         framework,
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--changed-file",
@@ -124,8 +125,8 @@ fn parsed_reference_alone_keeps_fallback_for_dynamic_users() {
     let root = fixture("php-namespace-peers");
     let output = run(&[
         "tests",
-        "plan",
-        "php",
+        "plan", "php",
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--changed-file",

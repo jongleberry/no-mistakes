@@ -166,7 +166,7 @@ test("local Rust validation runs both Actions packages for parser changes", () =
 
 test("workspace graph loads Cargo manifests and transitive reverse dependencies", () => {
   const expectedMembers =
-    "no-mistakes no-mistakes-core no-mistakes-napi no-mistakes-lockfile no-mistakes-invocation no-mistakes-metrics no-mistakes-rules-quality no-mistakes-coverage no-mistakes-rule-kernel no-mistakes-config no-mistakes-queue-engine no-mistakes-rules-queues no-mistakes-testing-engine no-mistakes-rules-testing no-mistakes-playwright no-mistakes-impacted-checks no-mistakes-rules-tsconfig-gate no-mistakes-workflow-topology no-mistakes-dynamodb-engine no-mistakes-ts-facts";
+    "no-mistakes no-mistakes-core no-mistakes-napi no-mistakes-lockfile no-mistakes-invocation no-mistakes-metrics no-mistakes-rules-quality no-mistakes-coverage no-mistakes-rule-kernel no-mistakes-config no-mistakes-queue-engine no-mistakes-rules-queues no-mistakes-testing-engine no-mistakes-rules-testing no-mistakes-rules-web no-mistakes-playwright no-mistakes-impacted-checks no-mistakes-rules-tsconfig-gate no-mistakes-workflow-topology no-mistakes-dynamodb-engine no-mistakes-ts-facts";
   for (const m of expectedMembers.split(" ")) assert.ok(graph.names.has(m), m);
   for (const { dir } of graph.members) assert.match(dir, /^crates\//);
   const fromCoverage = expandReverseDeps(["no-mistakes-coverage"], graph);
@@ -306,6 +306,7 @@ test("leaf crate and no-mistakes changes select crates plus transitive reverse d
     "no-mistakes",
     "no-mistakes-core",
     "no-mistakes-napi",
+    "no-mistakes-rules-web",
   ]);
 });
 
@@ -597,13 +598,23 @@ test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
       lines(
         true,
         ["rust-lockfile", "rust-napi"],
-        ["no-mistakes", "no-mistakes-core", "no-mistakes-lockfile", "no-mistakes-napi"],
+        [
+          "no-mistakes",
+          "no-mistakes-core",
+          "no-mistakes-lockfile",
+          "no-mistakes-napi",
+          "no-mistakes-rules-web",
+        ],
       ),
     ],
     [
       [],
       "M\0crates/no-mistakes/src/lib.rs\0",
-      lines(true, ["rust-napi"], ["no-mistakes", "no-mistakes-core", "no-mistakes-napi"]),
+      lines(
+        true,
+        ["rust-napi"],
+        ["no-mistakes", "no-mistakes-core", "no-mistakes-napi", "no-mistakes-rules-web"],
+      ),
     ],
     [
       [],
@@ -620,7 +631,13 @@ test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
       lines(
         true,
         ["rust-queues-rules", "rust-napi"],
-        ["no-mistakes", "no-mistakes-core", "no-mistakes-napi", "no-mistakes-queue-engine"],
+        [
+          "no-mistakes",
+          "no-mistakes-core",
+          "no-mistakes-napi",
+          "no-mistakes-queue-engine",
+          "no-mistakes-rules-web",
+        ],
       ),
     ],
     [
@@ -629,7 +646,13 @@ test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
       lines(
         true,
         ["rust-actions-rules", "rust-napi"],
-        ["no-mistakes", "no-mistakes-core", "no-mistakes-napi", "no-mistakes-rules-actions"],
+        [
+          "no-mistakes",
+          "no-mistakes-core",
+          "no-mistakes-napi",
+          "no-mistakes-rules-actions",
+          "no-mistakes-rules-web",
+        ],
       ),
     ],
     [
@@ -647,7 +670,13 @@ test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
       lines(
         true,
         ["rust-playwright", "rust-napi"],
-        ["no-mistakes", "no-mistakes-core", "no-mistakes-napi", "no-mistakes-playwright"],
+        [
+          "no-mistakes",
+          "no-mistakes-core",
+          "no-mistakes-napi",
+          "no-mistakes-playwright",
+          "no-mistakes-rules-web",
+        ],
       ),
     ],
     [[], "M\0README.md\0", lines(false, [], [], false)],
@@ -821,7 +850,10 @@ test("CRATE_JOBS matches ci.yml step package flags and covers all non-core works
     }
   }
   const nonCore = [...graph.names]
-    .filter((name) => name !== "no-mistakes" && name !== "no-mistakes-core")
+    .filter(
+      (name) =>
+        name !== "no-mistakes" && name !== "no-mistakes-core" && name !== "no-mistakes-rules-web",
+    )
     .sort();
   assert.deepEqual([...coveredCrates].sort(), nonCore);
 });
@@ -1420,6 +1452,7 @@ test("pruned shared containers still attribute child fixtures loaded via contain
     "no-mistakes",
     "no-mistakes-core",
     "no-mistakes-napi",
+    "no-mistakes-rules-web",
   ]);
   assert.deepEqual(
     ownersForPath("fixtures/performance/postgres-annotations/src/entry-00.mts", graph),
@@ -1438,6 +1471,7 @@ test("pruned shared containers still attribute child fixtures loaded via contain
     "no-mistakes-core",
     "no-mistakes-napi",
     "no-mistakes-rules-queues",
+    "no-mistakes-rules-web",
   ]);
   assert.deepEqual(ownersForPath(nestedCoverageFixture, graph), [
     "no-mistakes",

@@ -27,6 +27,7 @@ test-instrumentation = ["no-mistakes-core/test-instrumentation"]
 no-mistakes-rules-actions.workspace = true
 no-mistakes-rules-quality.workspace = true
 no-mistakes-rules-testing.workspace = true
+no-mistakes-rules-web.workspace = true
 # Merman 0.8 requires explicit diagram selection; validation supports every family.
 merman-analysis = { version = "=0.13.1", optional = true, features = ["all-diagrams"] }
 no-mistakes-ts-facts.workspace = true

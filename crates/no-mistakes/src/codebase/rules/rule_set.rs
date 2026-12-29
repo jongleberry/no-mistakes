@@ -12,10 +12,12 @@ mod actions;
 mod dynamodb;
 mod quality;
 mod testing;
+mod web;
 pub use actions::*;
 pub use dynamodb::*;
 pub use quality::*;
 pub use testing::*;
+pub use web::*;
 
 /// A rule that reads the prepared dependency graph.
 pub struct GraphRule {
@@ -28,6 +30,7 @@ pub struct RuleSet {
     pub dynamodb: &'static DynamodbRules,
     pub quality: &'static QualityRules,
     pub testing: &'static TestingRules,
+    pub web: &'static WebRules,
     pub tsconfig_gate_coverage: &'static dyn TsconfigGateHooks,
     pub queue_no_enqueue_in_transaction: GraphRule,
     pub queue_rate_limit_error_delay: GraphRule,
@@ -35,8 +38,16 @@ pub struct RuleSet {
 
 static RULES: OnceLock<&'static RuleSet> = OnceLock::new();
 
+#[cfg(feature = "test-support")]
+static WEB_TEST_OVERRIDE: OnceLock<&'static WebRules> = OnceLock::new();
+
 pub fn install(rules: &'static RuleSet) {
     RULES.get_or_init(|| rules);
+}
+
+#[cfg(feature = "test-support")]
+pub fn install_web_for_tests(rules: &'static WebRules) {
+    WEB_TEST_OVERRIDE.get_or_init(|| rules);
 }
 
 pub(crate) fn installed() -> &'static RuleSet {
@@ -59,6 +70,17 @@ pub(crate) fn quality() -> &'static QualityRules {
 
 pub(crate) fn testing() -> &'static TestingRules {
     installed().testing
+}
+
+pub(crate) fn web() -> &'static WebRules {
+    if let Some(rules) = RULES.get() {
+        return rules.web;
+    }
+    #[cfg(feature = "test-support")]
+    if let Some(rules) = WEB_TEST_OVERRIDE.get() {
+        return rules;
+    }
+    &web::CORE_FALLBACK
 }
 
 /// Dispatch through the installed adapter with the caller's prepared sources.

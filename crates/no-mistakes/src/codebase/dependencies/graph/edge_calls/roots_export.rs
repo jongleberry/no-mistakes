@@ -2,7 +2,7 @@ impl DepGraph {
     /// Resolve an exported root through the canonical export resolution built
     /// alongside call edges. This is populated for every exported spelling,
     /// including exports with no inbound call site.
-    pub(crate) fn resolve_exported_callable_root(
+    pub fn resolve_exported_callable_root(
         &self,
         file: &std::path::Path,
         symbol: &str,
@@ -25,7 +25,7 @@ impl DepGraph {
         }
     }
 
-    pub(crate) fn resolve_exported_value_binding(
+    pub fn resolve_exported_value_binding(
         &self,
         file: &std::path::Path,
         symbol: &str,

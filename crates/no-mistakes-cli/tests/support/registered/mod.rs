@@ -83,5 +83,6 @@ mod validation;
 mod vitest_ci_path_coverage;
 mod vitest_project_mapping;
 mod vitest_project_policy;
+mod web_rules;
 mod whole_file_snapshots;
 mod workflow_topology_policy;

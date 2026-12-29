@@ -13,6 +13,7 @@ pub(crate) fn rules() -> &'static RuleSet {
         dynamodb: &dynamodb::RULES,
         quality: &quality::RULES,
         testing: &testing::RULES,
+        web: &no_mistakes_rules_web::RULES,
         queue_no_enqueue_in_transaction: queues::transaction::RULE,
         queue_rate_limit_error_delay: queues::rate_limit::RULE,
         tsconfig_gate_coverage: &tsconfig_gate::RULE,

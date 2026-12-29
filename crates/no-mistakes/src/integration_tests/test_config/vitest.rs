@@ -94,16 +94,7 @@ pub(in crate::integration_tests) fn unread_project(input: ConfigProjectInput<'_>
     project
 }
 
-pub(crate) fn is_vitest_project_array_path(path: &Path) -> bool {
-    const EXTENSIONS: &[&str] = &["mts", "ts", "mjs", "js", "cjs", "cts", "json"];
-    let Some(extension) = path.extension().and_then(|extension| extension.to_str()) else {
-        return false;
-    };
-    EXTENSIONS.contains(&extension)
-        && path.file_stem().is_some_and(|stem| {
-            matches!(stem.to_str(), Some("vitest.workspace" | "vitest.projects"))
-        })
-}
+pub(crate) use patterns::is_vitest_project_array_path;
 
 pub(in crate::integration_tests) fn parse_json_with_resolver(
     source: &str,
@@ -162,6 +153,13 @@ fn to_project(
     let exclude = options
         .exclude
         .unwrap_or_else(|| defaults::exclude(config_dir));
+    patterns::include_source(
+        &mut include,
+        &options.suites.in_source,
+        &exclude,
+        &project_root,
+        resolver,
+    );
     ConfigProject {
         config: None,
         run_config: options.standalone_config_path.map(|path| {

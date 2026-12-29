@@ -1,6 +1,6 @@
 use super::{
-    assets, bun, config, evaluate, findings, links, path_filter, reachable, registry, requires,
-    site_source_node, sources, subprocess, target_roots, trace, AnalysisDiagnostics,
+    assets, bun, config, evaluate, findings, groups, links, path_filter, reachable, registry,
+    requires, site_source_node, sources, subprocess, target_roots, trace, AnalysisDiagnostics,
     InvocationKind, LiveScanGraphRequest, Options, Resolution, Result, SharedRoots, RULE_ID,
 };
 

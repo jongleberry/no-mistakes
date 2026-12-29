@@ -3,7 +3,7 @@ use crate::tests::targets::commands_for_plan;
 use crate::tests::{PlanArgs, TestFramework};
 use std::path::{Path, PathBuf};
 
-fn plan(root: &Path) -> crate::tests::TestPlan {
+fn plan(root: &Path, changed: &str) -> crate::tests::TestPlan {
     crate::tests::plan::generate_plan(&PlanArgs {
         framework: Some(TestFramework::Swift),
         root: root.to_path_buf(),
@@ -12,7 +12,7 @@ fn plan(root: &Path) -> crate::tests::TestPlan {
         base: None,
         head: None,
         from_git_diff: None,
-        changed_file: vec![root.join("clients/core-extra/Tests/ExtraTests/ExtraTests.swift")],
+        changed_file: vec![root.join(changed)],
         changed_files: None,
         changes: None,
         diff: None,
@@ -44,7 +44,10 @@ fn swift_prefix_package_renders_the_longer_package_path() {
         .join("../../fixtures/test-plan/swift-prefix-packages");
     let fixture = materialize_saved_fixture(&source);
     let root = fixture.path().canonicalize().unwrap();
-    let plan = plan(&root);
+    let plan = plan(
+        &root,
+        "clients/core-extra/Tests/ExtraTests/ExtraTests.swift",
+    );
     let commands = commands_for_plan(&plan);
 
     assert!(
@@ -61,4 +64,27 @@ fn swift_prefix_package_renders_the_longer_package_path() {
         }),
         "{commands:#?}\n{plan:#?}"
     );
+}
+
+#[test]
+fn swift_resource_selects_only_the_declaring_test_target() {
+    let source =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/swift-resources");
+    let fixture = materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    for (input, expected) in [
+        (
+            "Tests/InkTests/shade.txt",
+            "Tests/InkTests/ShadeTests.swift",
+        ),
+        (
+            "Tests/PaperTests/Samples/size.txt",
+            "Tests/PaperTests/PaperTests.swift",
+        ),
+    ] {
+        let plan = plan(&root, input);
+        assert_eq!(plan.selected_tests.len(), 1, "{plan:#?}");
+        assert_eq!(plan.selected_tests[0].test_file, expected);
+        assert!(plan.unaccounted_changed_files.is_empty(), "{plan:#?}");
+    }
 }

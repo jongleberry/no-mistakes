@@ -230,6 +230,11 @@ local package it links, so a change in the package also selects the tests of the
 app. This holds when the project and the package are only side by side in one
 workspace and the project file stores nothing but the product name.
 
+SwiftPM bundles a declared resource for the entire target. Changing a file
+named by a literal `.copy`, `.process` or `.embedInCode` path, including a
+file inside a declared directory, selects tests through the owning target.
+An unrelated file beside the bundle input does not select those tests.
+
 A `Package.swift` is a program, and many packages build their targets with a
 small helper function. The plan reads such calls, so these modules select their
 tests like targets written out. Code that only a Swift run can answer, such as a

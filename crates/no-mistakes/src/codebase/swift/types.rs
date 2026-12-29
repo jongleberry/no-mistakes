@@ -55,6 +55,7 @@ pub(crate) struct SwiftTargetFacts {
     pub import_packages: BTreeSet<String>,
     pub guessed_root: bool,
     pub roots: Vec<PathBuf>,
+    pub resources: Vec<PathBuf>,
     pub sources: Option<Vec<PathBuf>>,
     pub exclude: Vec<PathBuf>,
     pub root_excludes: BTreeMap<PathBuf, Vec<PathBuf>>,

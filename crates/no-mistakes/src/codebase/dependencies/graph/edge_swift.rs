@@ -15,6 +15,7 @@ pub(crate) struct SwiftReverseSeeds {
 }
 
 struct SwiftEdgeInputs<'a> {
+    resource_candidates: &'a [PathBuf],
     route_projection: Arc<RouteProjection>,
     root: &'a Path,
     tsconfig: &'a TsConfig,
@@ -74,6 +75,7 @@ fn collect_swift_edges_with_facts(
         collect_swift_manifest_edges(facts, inputs.all_files, &mut edges, interner);
         collect_swift_route_edges(inputs.root, facts, config_options, &mut edges, interner);
     }
+    collect_swift_resources(facts, inputs.resource_candidates, &mut edges, interner);
     collect_swift_http_edges(
         SwiftRouteDefInputs {
             route_projection: inputs.route_projection.clone(),
@@ -97,3 +99,44 @@ include!("edge_swift_seeded_roots.rs");
 include!("edge_swift_seeded_maps.rs");
 include!("edge_swift_seeded_helpers.rs");
 include!("edge_swift_seeded.rs");
+
+/// SwiftPM bundles these inputs for the target as a whole. A file need
+/// not mention the resource by name to depend on the resulting bundle.
+fn collect_swift_resources(
+    facts: &crate::codebase::swift::SwiftFactMap,
+    candidates: &[PathBuf],
+    edges: &mut Vec<Edge>,
+    interner: &PathInterner,
+) {
+    let mut owners = crate::fx::FxHashMap::<PathBuf, Vec<&PathBuf>>::default();
+    for package in &facts.packages {
+        for target in package.targets.values().filter(|t| !t.resources.is_empty()) {
+            let members = swift_target_members(facts, package, target);
+            for root in &target.roots {
+                for resource in &target.resources {
+                    let path = crate::codebase::ts_resolver::normalize_path(&root.join(resource));
+                    owners
+                        .entry(path)
+                        .or_default()
+                        .extend(members.iter().copied());
+                }
+            }
+        }
+    }
+    if owners.is_empty() {
+        return;
+    }
+    for file in candidates {
+        for readers in file.ancestors().filter_map(|path| owners.get(path)) {
+            for reader in readers {
+                push_file_edges(
+                    edges,
+                    reader,
+                    [file],
+                    EdgeKind::SwiftPackageDependency,
+                    interner,
+                );
+            }
+        }
+    }
+}

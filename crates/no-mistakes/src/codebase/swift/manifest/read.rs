@@ -36,6 +36,7 @@ pub(crate) fn parse_manifest_targets(tree: &Tree, source: &str) -> Vec<SwiftTarg
                 import_packages: deps.import_packages,
                 guessed_root,
                 roots,
+                resources: target_resources(tree, source, call.body),
                 sources: source_paths(call.body, "sources"),
                 exclude: source_paths(call.body, "exclude").unwrap_or_default(),
                 root_excludes: Default::default(),
@@ -78,9 +79,48 @@ pub(super) fn dependency_list<'t>(
     source: &str,
     arguments: &str,
 ) -> Option<Node<'t>> {
+    target_argument(tree, source, arguments, "dependencies")
+}
+
+fn target_argument<'t>(
+    tree: &'t Tree,
+    source: &str,
+    arguments: &str,
+    name: &str,
+) -> Option<Node<'t>> {
     let open = arguments.as_ptr() as usize - source.as_ptr() as usize - 1;
     let mut values = labeled_values(argument_list(tree, open)?, source).into_iter();
-    values.find_map(|(label, value)| (label == "dependencies").then_some(value))
+    values.find_map(|(label, value)| (label == name).then_some(value))
+}
+
+fn target_resources(tree: &Tree, source: &str, body: &str) -> Vec<std::path::PathBuf> {
+    let mut paths = Vec::new();
+    if let Some(list) = target_argument(tree, source, body, "resources") {
+        read_items(list, &mut |item| {
+            if let Some(path) = resource_path(item, source) {
+                paths.push(path);
+            }
+            true
+        });
+    }
+    paths
+}
+
+fn resource_path(item: Node<'_>, source: &str) -> Option<std::path::PathBuf> {
+    let callee = super::names::called(item)?;
+    let (_, kind) = source[callee.byte_range()].rsplit_once('.')?;
+    if !matches!(kind, "copy" | "process" | "embedInCode") {
+        return None;
+    }
+    let args = item.named_child(1)?.named_child(0)?;
+    let (None, path) = super::written::argument_values(args, source)
+        .into_iter()
+        .next()?
+    else {
+        return None;
+    };
+    super::written::is_literal(path, source)
+        .then(|| source[path.byte_range()].trim_matches('"').into())
 }
 
 /// The arguments whose parenthesis opens at `open`.

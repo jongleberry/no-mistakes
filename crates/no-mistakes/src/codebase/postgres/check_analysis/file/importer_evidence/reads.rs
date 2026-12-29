@@ -1,6 +1,5 @@
 //! The uses of an imported literal list that cannot hand out a row or write
-//! one: `.length`, `list[i].field`, `const row = list[key]`, numeric reads of
-//! string lists, safe `.find` reads, and a field-only iteration callback.
+//! one. Named imports have separate edges for their local re-exports.
 
 use oxc_ast::ast::{BindingPattern, Expression, UnaryOperator};
 use oxc_ast::AstKind;
@@ -14,10 +13,7 @@ pub(super) mod lookup;
 #[path = "records.rs"]
 mod records;
 
-/// Methods whose result holds only what the callback returns, or nothing.
 const METHODS: [&str; 5] = ["every", "findIndex", "forEach", "map", "some"];
-
-/// Built-in searches return a primitive without sharing the array.
 const SEARCHES: [&str; 2] = ["includes", "indexOf"];
 
 /// The mutation scan follows arguments back to the list. Discount a hit
@@ -39,7 +35,12 @@ pub(super) fn only_reads_symbol(
                 (!mutated || name == "length" || SEARCHES.contains(&name))
                     && reads_member(semantic, id, name, strings)
             }
-            // An array spread copies primitive values into a fresh array.
+            AstKind::ExportSpecifier(_) => matches!(
+                semantic
+                    .nodes()
+                    .kind(semantic.scoping().symbol_declaration(symbol)),
+                AstKind::ImportSpecifier(_)
+            ),
             AstKind::SpreadElement(_) => {
                 let container = semantic.nodes().parent_kind(id);
                 strings && matches!(container, AstKind::ArrayExpression(_))
@@ -65,12 +66,11 @@ pub(super) fn only_reads_symbol(
     })
 }
 
-/// `list.method`, at `member`.
 fn reads_member(semantic: &Semantic<'_>, member: NodeId, method: &str, strings: bool) -> bool {
     let callback = || field_callback(semantic, member, strings);
     (method == "length" && only_evaluated(semantic, member))
         || (strings && SEARCHES.contains(&method) && called(semantic, member))
-        || ((METHODS.contains(&method) || (strings && method == "filter")) && callback())
+        || ((METHODS.contains(&method) || (strings && matches!(method, "filter" | "flatMap"))) && callback())
         // A filtered list shares the rows, so it must be read the same way as
         // the list itself.
         || (method == "filter" && callback() && find_read::safe_filtered_binding(semantic, member))
@@ -80,7 +80,6 @@ fn reads_member(semantic: &Semantic<'_>, member: NodeId, method: &str, strings: 
         || (!strings && records::copies_field(semantic, member))
 }
 
-/// `list[index]`, at `element`.
 fn reads_element(
     semantic: &Semantic<'_>,
     element: NodeId,

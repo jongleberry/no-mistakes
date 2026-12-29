@@ -1,0 +1,5 @@
+apis:
+  demo:
+    root: api.yaml
+    x-openapi-ts:
+      output: client.d.ts

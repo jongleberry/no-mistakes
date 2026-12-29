@@ -37,7 +37,7 @@ fn an_assigned_matcher_is_added_to_the_one_in_the_object() {
 
 #[test]
 fn an_assignment_that_is_not_certain_selects_every_file() {
-    use crate::codebase::test_discovery::compile_candidate_filter;
+    use crate::codebase::test_discovery::{runner_candidate_filter, TestRunner};
     for source in [
         r#"const config = {}; if (process.env.CI) config.testMatch = ["**/*.check.ts"]; export default config;"#,
         r#"const config = {}; config.testMatch = readPatterns(); export default config;"#,
@@ -46,7 +46,7 @@ fn an_assignment_that_is_not_certain_selects_every_file() {
         r#"const web = {}; web.testMatch = ["**/*.check.ts"]; export default { projects: [web] };"#,
     ] {
         let project = parse_one("jest.config.ts", source, &FILES);
-        let plan_filter = compile_candidate_filter(&project).unwrap();
+        let plan_filter = runner_candidate_filter(TestRunner::Jest, &project).unwrap();
         let planned: Vec<_> = FILES
             .into_iter()
             .filter(|f| plan_filter.is_match(f))

@@ -10,7 +10,7 @@ use std::path::Path;
 
 mod glob;
 pub(crate) use glob::may_load;
-pub(crate) use glob::may_load_glob as glob_may_load;
+pub use glob::may_load_glob as glob_may_load;
 
 const CALL_MESSAGE: &str = "An import() or require() builds its path at run time; reverse results \
                             may omit its target";

@@ -86,6 +86,22 @@ fn collect_remaining_edges(
     let dotnet_diagnostics = merge_independent_remaining_edges(forward, independent);
 
     crate::invocation::check_timeout()?;
+    crate::perf_trace::trace("graph.generated_sources", || {
+        if plan.generated_sources {
+            if let Some(options) = config_options {
+                merge_edges(
+                    forward,
+                    collect_generated_source_edges(
+                        root,
+                        &options.generated_sources,
+                        graph_files,
+                        &edge_inputs.interner,
+                    ),
+                );
+            }
+        }
+    });
+    crate::invocation::check_timeout()?;
     crate::perf_trace::trace("graph.ci", || {
         if plan.ci {
             add_ci_edges(

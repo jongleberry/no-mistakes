@@ -38,3 +38,9 @@ pub(super) fn contract(target: &Target) -> Option<&'static str> {
         .any(|dep| dep.name == "next")
         .then_some(reason)
 }
+
+pub(super) fn is_default_value(export: &crate::codebase::ts_symbols::Export) -> bool {
+    !export.is_type_only
+        && (export.kind == crate::codebase::ts_symbols::ExportKind::Default
+            || export.name == "default")
+}

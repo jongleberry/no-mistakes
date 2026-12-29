@@ -29,6 +29,15 @@ impl<'a> Visit<'a> for ResourceVisitor<'a> {
         walk::walk_import_declaration(self, import);
     }
 
+    fn visit_variable_declaration(&mut self, declaration: &VariableDeclaration<'a>) {
+        for declarator in &declaration.declarations {
+            self.visit_variable_declarator(declarator);
+            if declaration.kind == VariableDeclarationKind::Const {
+                self.bind_script_path(declarator);
+            }
+        }
+    }
+
     fn visit_variable_declarator(&mut self, declarator: &VariableDeclarator<'a>) {
         self.visit_variable_declarator_impl(declarator);
     }
@@ -166,6 +175,7 @@ impl<'a> Visit<'a> for ResourceVisitor<'a> {
             self.mock_candidate = matches!(method, Some("mock" | "doMock"));
         }
         self.record_import_meta_resolve(call);
+        self.record_node_script(call);
         self.record_call(call);
         walk::walk_call_expression(self, call);
     }

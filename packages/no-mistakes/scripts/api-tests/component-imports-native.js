@@ -105,8 +105,7 @@ test(
       relationships: ["import"],
     });
     assert.ok(
-      swatchDeps.entries?.some((e) => e.file === "pigment.ts" || e.node === "pigment.ts") ||
-        swatchDeps.dependencies?.some((e) => e.file === "pigment.ts"),
+      swatchDeps.files?.some((e) => e.path === "pigment.ts"),
       `expected dependencies Swatch.vue --relationship import to include pigment.ts: ${JSON.stringify(swatchDeps)}`,
     );
 

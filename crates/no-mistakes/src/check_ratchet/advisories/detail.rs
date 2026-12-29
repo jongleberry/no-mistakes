@@ -101,7 +101,20 @@ pub(super) fn site(mut input: SiteInput<'_>) -> BaselineSite {
         None => {
             let mut legacy = Vec::new();
             let mut identity = text.as_str();
-            if whole_file {
+            // Named complexity findings already carry the qualified symbol used by
+            // the rule's own baseline. Keep line text for anonymous ordinals and
+            // diagnostics shared by multiple sites, such as stale baseline rows.
+            let named_function = input.rule == "complexity"
+                && !matches!(
+                    target.as_ref(),
+                    "" | "stale-baseline" | "unanalyzable" | "<file>"
+                )
+                && !target.contains('#')
+                && !matches!(
+                    target.rsplit("::").next(),
+                    Some("<closure>" | "<lambda>" | "<anonymous>")
+                );
+            if whole_file || named_function {
                 legacy.push(fingerprint([scope, text.as_str(), target.as_ref(), import]));
                 identity = "";
             }

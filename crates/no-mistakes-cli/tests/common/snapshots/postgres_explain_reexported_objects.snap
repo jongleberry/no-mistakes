@@ -1,0 +1,42 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "explain": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "explain.ts",
+          "line": 3,
+          "message": "explain.ts:3: EXPLAIN ANALYZE executes UPDATE with autocommit enabled. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "direct({ text: \"EXPLAIN ANALYZE UPDATE orders SET account_id = $1\", values: [id] });",
+          "target": "UPDATE"
+        },
+        {
+          "file": "explain.ts",
+          "line": 4,
+          "message": "explain.ts:4: EXPLAIN ANALYZE executes UPDATE with autocommit enabled. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "indirect({ text: \"EXPLAIN ANALYZE UPDATE orders SET account_id = $1\", values: [id] });",
+          "target": "UPDATE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explain-write-rollback"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

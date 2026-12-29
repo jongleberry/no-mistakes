@@ -1,0 +1,24 @@
+effects:
+  postgres:
+    targets:
+      - { module: '@app/data/users', export: readUser }
+queues:
+  jobStateAsRecord:
+    allowPaths: []
+rules:
+  - rule: entrypoint-effect-barrier
+    scope: repository
+    options:
+      entrypoints: [src/handlers/**/*.mts]
+      effects: [postgres]
+      barriers:
+        - { module: '@app/data/cache', export: cached }
+  - rule: postgres-explain-write-rollback
+    scope: repository
+    options:
+      importSpecifier: '@acme/db'
+      executorFactoryNames: [getClient]
+      transactionFactories:
+        - module: src/db.ts
+          export: beginTransaction
+          rollbackOnDispose: true

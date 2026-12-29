@@ -143,7 +143,7 @@ comment is not a marker. These places are not read:
 - Above a constant written as a template literal without a tag that has a
   `${...}` hole. Put the marker above the executor call.
 
-Use `no-mistakes-disable-next-line postgres-lock-ordering` or
+Outside query templates, use `no-mistakes-disable-next-line postgres-lock-ordering` or
 `no-mistakes-disable-line` for a one-off, or `no-mistakes-disable-file`
 when a whole file is an intentional exception.
 
@@ -273,7 +273,9 @@ recovered lock SQL parse failures.
 
 ## Suppression
 
-Use `no-mistakes-disable-next-line postgres-lock-ordering` or
+[Suppress a finding inside an executed SQL template](../docs/configuration/suppressions.md#executed-sql-templates).
+
+Outside query templates, use `no-mistakes-disable-next-line postgres-lock-ordering` or
 `no-mistakes-disable-line` (including for `unanalyzable` findings, which point
 at the executor call); reserve the file directive for a file whose locking
 contract is enforced elsewhere.

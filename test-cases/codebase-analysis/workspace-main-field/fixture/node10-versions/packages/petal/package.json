@@ -1,0 +1,1 @@
+{"name":"petal","types":"index.d.ts","typesVersions":{"*":{"*":["dist/*"]}},"exports":{".":"./modern.js","./sub":"./modern.js"}}

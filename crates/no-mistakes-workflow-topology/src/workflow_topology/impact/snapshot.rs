@@ -86,7 +86,8 @@ fn collect_workflows(
 }
 
 fn is_workflow_tree(path: &str) -> bool {
-    path == ".github" || path == ".github/workflows" || path.starts_with(".github/workflows/")
+    // GitHub only discovers direct children. Nested YAML can be data for a job.
+    matches!(path, ".github" | ".github/workflows")
 }
 
 #[cfg(test)]

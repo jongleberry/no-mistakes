@@ -121,6 +121,7 @@ pub fn project_relative_scoped_facts(
     if promoted.is_empty() {
         return;
     }
+    transactions::promote_rollback(facts, &mut pending.typed, &promoted);
     transactions::mark_proven_helper_definitions(facts, &mut promoted);
     (facts.calls, facts.call_spans) = merge_calls(
         std::mem::take(&mut facts.calls)

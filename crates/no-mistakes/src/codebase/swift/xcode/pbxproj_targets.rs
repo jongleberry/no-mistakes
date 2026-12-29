@@ -57,6 +57,7 @@ pub(super) fn build_target(
         import_packages: BTreeSet::new(),
         guessed_root: false,
         roots: sync.roots,
+        resources: Vec::new(),
         sources: None,
         exclude: Vec::new(),
         root_excludes: sync.root_excludes,

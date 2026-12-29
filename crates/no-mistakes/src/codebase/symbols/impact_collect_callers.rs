@@ -50,6 +50,7 @@ fn local_caller_entries(
             merge_caller_entry(
                 &mut callers,
                 CallerEntry {
+                    possible: false,
                     file: relative_slash_path(root, &file),
                     symbol,
                     depth: 1,
@@ -178,6 +179,7 @@ fn insert_caller(
             merge_via(&mut existing.via, &via);
         })
         .or_insert(CallerEntry {
+            possible: false,
             file,
             symbol,
             depth: entry.depth,

@@ -1,3 +1,5 @@
+include!("export_scope.rs");
+
 fn allowed_requests_language_frontends(allowed: &HashSet<EdgeKind>) -> bool {
     [
         EdgeKind::PythonImport,

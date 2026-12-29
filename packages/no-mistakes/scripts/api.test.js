@@ -424,6 +424,7 @@ test("check rule options compile from the package root", () => {
   assertFixturesCompile(
     [
       join(repositoryRoot, "fixtures/node-api/check-selectors/public.mts"),
+      join(repositoryRoot, "fixtures/node-api/check-contracts/public.ts"),
       join(repositoryRoot, "fixtures/node-api/complexity/public.mts"),
       join(repositoryRoot, "fixtures/node-api/dependabot-cooldown-policy/public.mts"),
       join(repositoryRoot, "fixtures/node-api/dynamodb-access-safety/public.mts"),
@@ -580,6 +581,11 @@ test("SQL executor profiles expose rule-local identifier and raw tag contracts",
   assert.match(report, /import type \{ PostgresRawSqlTag \} from/);
   assert.match(report, /sqlIdentifierAssertions\?: PostgresSqlIdentifierAssertion\[\];/);
   assert.match(report, /rawSqlTags\?: PostgresRawSqlTag\[\];/);
+});
+
+test("signature impact marks possible extension callers", () => {
+  const impact = readFileSync(join(packageRoot, "signature-impact-types.d.ts"), "utf8");
+  assert.match(impact, /export interface SignatureImpactCaller \{[^}]*possible\?: true;/);
 });
 
 test("signature impact exposes scoped unanalyzed files", () => {
@@ -1352,6 +1358,7 @@ test("required PR path filters export the workflow scope type", () => {
 test("CRAP exports its options and scopes", () => {
   const types = readFileSync(join(packageRoot, "crap-types.d.ts"), "utf8");
   assert.match(types, /export interface CrapRuleOptions/);
+  assert.match(types, /lcovProviders\?: LcovProviders;/);
   assert.match(types, /export type CrapScope/);
   assert.match(types, /export type CrapUnknownCoverage = "unanalyzable" \| "complexity"/);
   assert.match(types, /unknownCoverage\?: CrapUnknownCoverage/);
@@ -1476,7 +1483,7 @@ test("check baseline has named public report types and an asynchronous writer", 
   assert.match(baseline, /growth\?: CheckBaselineGrowth\[\];/);
   assert.match(
     traversal,
-    /export interface WriteCheckBaselineOptions extends CheckOptions \{[\s\S]*?allowGrowth\?: boolean;/,
+    /export interface WriteCheckBaselineOptions extends CheckOptions \{[\s\S]*?files\?: never;[\s\S]*?allowGrowth\?: boolean;/,
   );
   assert.match(
     index,
@@ -1499,6 +1506,7 @@ test("ImpactedChecksReport publicly exports the skills field and its type", () =
     /export interface ImpactedChecksSkill \{[\s\S]*?name: string;[\s\S]*?files\?: string\[\];/,
   );
   assert.match(declarations, /skills\?: ImpactedChecksSkill\[\];/);
+  assert.match(declarations, /warnings: TestPlanWarning\[\];/);
 });
 
 test("coverage-patch options expose aggregation, Git range and LCOV path controls", () => {
@@ -1506,6 +1514,9 @@ test("coverage-patch options expose aggregation, Git range and LCOV path control
   assert.match(declaration, /export interface CoveragePatchRuleOptions \{/);
   assert.match(declaration, /export type CoveragePatchAggregate = "diff" \| "file";/);
   assert.match(declaration, /aggregate\?: CoveragePatchAggregate;/);
+  assert.match(declaration, /export type LcovProvider = "bun" \| "vitest-v8";/);
+  assert.match(declaration, /export type LcovProviders = Record<string, LcovProvider>;/);
+  assert.match(declaration, /lcovProviders\?: LcovProviders;/);
   assert.match(declaration, /head\?: string;/);
   assert.match(declaration, /ignoreWhitespaceEol\?: boolean;/);
   assert.match(declaration, /requireRecords\?: boolean;/);

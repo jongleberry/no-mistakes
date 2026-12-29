@@ -64,6 +64,18 @@ fn every_unread_vitest_config_part_json_matches_snapshot() {
 }
 
 #[test]
+fn vitest_mapping_skips_bun_tests_but_keeps_mixed_and_type_only_imports() {
+    assert_saved_fixture(
+        "vitest_project_mapping_bun",
+        &[super::check_json_case::case(
+            "bun",
+            "test-cases/rules/vitest-project-mapping/bun",
+            ".no-mistakes.yml",
+        )],
+    );
+}
+
+#[test]
 fn vitest_mapping_skips_playwright_ownership_and_test_imports() {
     let case = super::check_json_case::case(
         "mixed",

@@ -72,7 +72,7 @@ pub(crate) fn tests_plan_json_impl(options: serde_json::Value) -> napi::Result<S
         .map_err(napi::Error::from_reason)?
         .unwrap_or_default();
     let args = build_plan_args(options).map_err(to_napi_error)?;
-    let plan = no_mistakes::tests::plan::generate_plan_with_threshold(&args, threshold)
+    let plan = no_mistakes::tests::plan::generate_plan_with_report_size(&args, threshold, size)
         .map_err(to_napi_error)?;
     no_mistakes::perf_trace::trace("tests_plan.render", || {
         size.node_json(plan).map_err(to_napi_error)

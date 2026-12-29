@@ -44,15 +44,15 @@ pub trait ImportResolverFacade: Sync {
         )
     }
 
-    /// A type-only import can read a declaration beside the JavaScript
-    /// implementation. Keep the shared raw lookup independent of load kind.
+    /// Keep the shared raw lookup independent of load kind.
     fn resolve_for_load(
         &self,
         specifier: &str,
         importing_file: &Path,
         kind: ImportKind,
     ) -> Option<PathBuf> {
-        local_target(self, self.resolve(specifier, importing_file), kind)
+        let load = local_load(importing_file, kind);
+        local_target(self, self.resolve(specifier, importing_file), load)
     }
 
     /// True when the importing file's project uses `verbatimModuleSyntax`,

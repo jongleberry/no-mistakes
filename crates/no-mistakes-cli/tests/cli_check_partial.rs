@@ -290,3 +290,100 @@ fn check_json_snapshot_partial_prerequisites() {
     ));
     crate::check_json_snapshot::assert_saved_fixture("partial_prerequisites", &cases);
 }
+
+#[test]
+fn fallback_keeps_forbidden_import() {
+    use no_mistakes::check_runner::graph_plan;
+    use no_mistakes::codebase::analysis_session::AnalysisSession;
+    use no_mistakes::codebase::check_facts::{collect_prepared_check_facts, CheckFactPlan};
+    use no_mistakes::codebase::check_outcome::Prerequisite;
+    use no_mistakes::codebase::rules;
+    use no_mistakes::codebase::ts_resolver::{TsConfig, TsConfigCatalog};
+    use no_mistakes::codebase::ts_source::VisiblePathSnapshot;
+    use std::sync::Arc;
+
+    let root = fixture("partial-export-fallback");
+    let config_path = root.join(".no-mistakes.yml");
+    let config = no_mistakes::config::v2::load_v2_config(&root, Some(&config_path)).unwrap();
+    let session = AnalysisSession::new(None);
+    session.enable_partial_checks();
+    let reader = root.join("broken.test.mts");
+    session.register_check_demand("test-correspondence", [reader.clone()]);
+    let visible = VisiblePathSnapshot::new(&root);
+    let sources = visible.source_store_for(&root);
+    let tsconfig = TsConfig {
+        dir: root.clone(),
+        paths_dir: root.clone(),
+        ..Default::default()
+    };
+    let catalog = Arc::new(TsConfigCatalog::forced(&root, tsconfig.clone(), None));
+    let mut plan = CheckFactPlan {
+        query_annotation_catalog: Some(catalog.clone()),
+        ..Default::default()
+    };
+    let graph = graph_plan::prepare(
+        &root,
+        &config,
+        graph_plan::PreparedInputs {
+            session: &session,
+            codebase_config: &Default::default(),
+            tsconfig: &tsconfig,
+            workspace: None,
+            visible_paths: &visible,
+            workflow_documents: None,
+        },
+        rules::try_canonical_graph_plan(&config).unwrap(),
+        &mut None,
+        &mut plan,
+    )
+    .unwrap()
+    .unwrap();
+    let files = visible.paths_for(&root).as_ref().clone();
+    let shared = collect_prepared_check_facts(
+        &session,
+        &root,
+        (files.clone(), files),
+        Vec::new(),
+        plan,
+        None,
+        sources.clone(),
+    );
+    assert!(shared.ts.get(&reader).unwrap().parse_error.is_some());
+    // The excluded vendor file blocks the canonical graph. The broken reader
+    // leaves only the independent import check eligible for fallback.
+    let findings =
+        rules::run_check_with_config_and_facts_and_playwright(rules::PreparedRulesCheck {
+            session: session.clone(),
+            root: &root,
+            config_path: Some(&config_path),
+            tsconfig_path: None,
+            shared: &shared,
+            prepared_playwright: None,
+            config: &config,
+            prepared_graph: Some(&graph),
+            prepared_tsconfig: &tsconfig,
+            prepared_tsconfig_catalog: &catalog,
+            prepared_vitest_projects: None,
+            prepared_playwright_projects: None,
+            inferred_roots: None,
+            sources: Some(&sources),
+        })
+        .unwrap();
+    assert!(matches!(
+        session.check_prerequisite("codebase.canonical-graph"),
+        Some(Prerequisite::Failed(_))
+    ));
+    assert!(session.check_failures().iter().any(|failure| {
+        failure.consumer == "test-correspondence" && failure.file.as_ref() == Some(&reader)
+    }));
+    assert!(
+        findings
+            .iter()
+            .any(|finding| finding.rule == "forbidden-dependencies"
+                && finding.file == "entry.mts"
+                && finding.target.as_deref() == Some("private.mts")),
+        "{findings:?} {:?}",
+        session.check_failures()
+    );
+    assert!(session.check_consumer_ready("forbidden-dependencies"));
+}

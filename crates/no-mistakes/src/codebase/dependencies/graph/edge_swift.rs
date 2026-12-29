@@ -15,6 +15,7 @@ pub(crate) struct SwiftReverseSeeds {
 }
 
 struct SwiftEdgeInputs<'a> {
+    resource_candidates: &'a [PathBuf],
     route_projection: Arc<RouteProjection>,
     root: &'a Path,
     tsconfig: &'a TsConfig,
@@ -74,6 +75,7 @@ fn collect_swift_edges_with_facts(
         collect_swift_manifest_edges(facts, inputs.all_files, &mut edges, interner);
         collect_swift_route_edges(inputs.root, facts, config_options, &mut edges, interner);
     }
+    collect_swift_resources(facts, inputs.resource_candidates, &mut edges, interner);
     collect_swift_http_edges(
         SwiftRouteDefInputs {
             route_projection: inputs.route_projection.clone(),
@@ -97,3 +99,72 @@ include!("edge_swift_seeded_roots.rs");
 include!("edge_swift_seeded_maps.rs");
 include!("edge_swift_seeded_helpers.rs");
 include!("edge_swift_seeded.rs");
+
+struct ResourceOwner<'a> {
+    members: Vec<&'a PathBuf>,
+    root: &'a Path,
+    excluded: &'a [PathBuf],
+}
+
+/// SwiftPM bundles these inputs for the target as a whole. A file need
+/// not mention the resource by name to depend on the resulting bundle.
+fn collect_swift_resources(
+    facts: &crate::codebase::swift::SwiftFactMap,
+    candidates: &[PathBuf],
+    edges: &mut Vec<Edge>,
+    interner: &PathInterner,
+) {
+    let mut owners = crate::fx::FxHashMap::<PathBuf, Vec<ResourceOwner<'_>>>::default();
+    for package in &facts.packages {
+        for target in package.targets.values().filter(|t| !t.resources.is_empty()) {
+            let members = swift_target_members(facts, package, target);
+            for root in &target.roots {
+                for resource in &target.resources {
+                    let path =
+                        no_mistakes_invocation::RepoPath::resolve_os_path(root, &resource.path);
+                    // SwiftPM checks the directory itself before deciding whether to descend.
+                    if swift_resource_excluded(root, &path, &target.exclude) {
+                        continue;
+                    }
+                    owners.entry(path).or_default().push(ResourceOwner {
+                        members: members.iter().copied().collect(),
+                        root,
+                        excluded: if resource.copies_whole {
+                            &[]
+                        } else {
+                            &target.exclude
+                        },
+                    });
+                }
+            }
+        }
+    }
+    if owners.is_empty() {
+        return;
+    }
+    for file in candidates {
+        for owner in file
+            .ancestors()
+            .filter_map(|path| owners.get(path))
+            .flatten()
+        {
+            if swift_resource_excluded(owner.root, file, owner.excluded) {
+                continue;
+            }
+            for reader in &owner.members {
+                push_file_edges(
+                    edges,
+                    reader,
+                    [file],
+                    EdgeKind::SwiftPackageDependency,
+                    interner,
+                );
+            }
+        }
+    }
+}
+
+fn swift_resource_excluded(root: &Path, file: &Path, excluded: &[PathBuf]) -> bool {
+    file.strip_prefix(root)
+        .is_ok_and(|relative| excluded.iter().any(|entry| relative.starts_with(entry)))
+}

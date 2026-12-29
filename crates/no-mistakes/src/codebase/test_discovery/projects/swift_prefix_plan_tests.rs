@@ -3,8 +3,12 @@ use crate::tests::targets::commands_for_plan;
 use crate::tests::{PlanArgs, TestFramework};
 use std::path::{Path, PathBuf};
 
-fn plan(root: &Path) -> crate::tests::TestPlan {
-    crate::tests::plan::generate_plan(&PlanArgs {
+fn plan(root: &Path, changed: &str) -> crate::tests::TestPlan {
+    crate::tests::plan::generate_plan(&plan_args(root, changed)).unwrap()
+}
+
+fn plan_args(root: &Path, changed: &str) -> PlanArgs {
+    PlanArgs {
         framework: Some(TestFramework::Swift),
         root: root.to_path_buf(),
         config: None,
@@ -12,7 +16,7 @@ fn plan(root: &Path) -> crate::tests::TestPlan {
         base: None,
         head: None,
         from_git_diff: None,
-        changed_file: vec![root.join("clients/core-extra/Tests/ExtraTests/ExtraTests.swift")],
+        changed_file: vec![root.join(changed)],
         changed_files: None,
         changes: None,
         diff: None,
@@ -32,8 +36,7 @@ fn plan(root: &Path) -> crate::tests::TestPlan {
         json: false,
         include_comment: false,
         include_glob: Vec::new(),
-    })
-    .unwrap()
+    }
 }
 
 /// The saved package list puts `clients/core` first. Core-extra tests must
@@ -44,7 +47,10 @@ fn swift_prefix_package_renders_the_longer_package_path() {
         .join("../../fixtures/test-plan/swift-prefix-packages");
     let fixture = materialize_saved_fixture(&source);
     let root = fixture.path().canonicalize().unwrap();
-    let plan = plan(&root);
+    let plan = plan(
+        &root,
+        "clients/core-extra/Tests/ExtraTests/ExtraTests.swift",
+    );
     let commands = commands_for_plan(&plan);
 
     assert!(
@@ -61,4 +67,99 @@ fn swift_prefix_package_renders_the_longer_package_path() {
         }),
         "{commands:#?}\n{plan:#?}"
     );
+}
+
+#[test]
+fn swift_resource_selects_only_the_declaring_test_target() {
+    let source =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/swift-resources");
+    let fixture = materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    for (input, expected) in [
+        (
+            "Tests/InkTests/shade.txt",
+            "Tests/InkTests/ShadeTests.swift",
+        ),
+        (
+            "Tests/PaperTests/Samples/size.txt",
+            "Tests/PaperTests/PaperTests.swift",
+        ),
+    ] {
+        let plan = plan(&root, input);
+        assert_eq!(plan.selected_tests.len(), 1, "{plan:#?}");
+        assert_eq!(plan.selected_tests[0].test_file, expected);
+        assert!(plan.unaccounted_changed_files.is_empty(), "{plan:#?}");
+    }
+}
+
+#[test]
+fn swift_resource_exclusions_follow_merged_targets_and_copy_boundaries() {
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/swift-resource-exclusions");
+    let fixture = materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    crate::test_support::git_init(&root);
+    crate::test_support::git_commit_all(&root, "Track resources before deletion");
+    for (path, selected) in [
+        ("Samples/Drafts/note.txt", false),
+        ("Samples/unused.txt", false),
+        ("Samples/Drafts/deleted.txt", false),
+        ("Samples/shared.txt", true),
+        ("Samples/deleted.txt", true),
+        ("Raw/note.txt", true),
+        ("Raw/Old/deleted.txt", true),
+        ("Skip/deleted.txt", false),
+    ] {
+        let input = format!("Tests/InkTests/{path}");
+        let mut args = plan_args(&root, &input);
+        if path.ends_with("deleted.txt") {
+            std::fs::remove_file(root.join(&input)).unwrap();
+            crate::test_support::git_commit_all(&root, "Delete resource");
+            args.changed_file.clear();
+            args.base = Some("HEAD~1".into());
+            args.head = Some("HEAD".into());
+        }
+        let result = crate::tests::plan::generate_plan(&args).unwrap();
+        assert_eq!(result.changed_files, [input.as_str()]);
+        let files: Vec<_> = result
+            .selected_tests
+            .iter()
+            .map(|test| test.test_file.as_str())
+            .collect();
+        let expected = selected.then_some("Tests/InkTests/InkTests.swift");
+        assert_eq!(files, expected.as_slice(), "{input}");
+    }
+}
+
+fn assert_manual_resource_deletion(from_list: bool) {
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/swift-resource-exclusions");
+    let fixture = materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    crate::test_support::git_init(&root);
+    crate::test_support::git_commit_all(&root, "Track SwiftPM resource");
+    let input = "Tests/InkTests/Samples/deleted.txt";
+    std::fs::remove_file(root.join(input)).unwrap();
+    let mut args = plan_args(&root, input);
+    if from_list {
+        args.changed_file.clear();
+        args.changed_files = Some(root.join("changed-files.txt"));
+    }
+    let result = crate::tests::plan::generate_plan(&args).unwrap();
+    assert_eq!(result.changed_files, [input]);
+    assert_eq!(result.selected_tests.len(), 1);
+    assert_eq!(
+        result.selected_tests[0].test_file,
+        "Tests/InkTests/InkTests.swift"
+    );
+}
+
+#[test]
+fn swift_resource_exclusions_changed_file_tracks_missing_input() {
+    assert_manual_resource_deletion(false);
+}
+
+#[test]
+fn swift_resource_exclusions_changed_files_tracks_missing_input() {
+    assert_manual_resource_deletion(true);
 }

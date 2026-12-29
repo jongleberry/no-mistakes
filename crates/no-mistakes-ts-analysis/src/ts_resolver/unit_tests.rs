@@ -14,6 +14,7 @@ fn import_resolution_cache_clear_removes_raw_and_classified_entries() {
     };
     cache.raw_entries.insert(key.clone(), Some(target.clone()));
     let classification_key = ClassificationKey {
+        local_types: false,
         importing_file: Arc::clone(&key.importing_file),
         specifier: Arc::clone(&key.specifier),
         policy: ClassificationPolicy::Standard,
@@ -28,6 +29,7 @@ fn import_resolution_cache_clear_removes_raw_and_classified_entries() {
             resolver_target: Some(target),
             workspace_target: None,
             workspace_recognized: false,
+            typescript_workspace_checked: false,
         },
     );
 
@@ -42,6 +44,7 @@ fn classification_keys_include_workspace_projection() {
     let workspace = crate::workspace_resolution::IndexedWorkspaceMap::default();
     let other_workspace = crate::workspace_resolution::IndexedWorkspaceMap::default();
     let key = ClassificationKey {
+        local_types: false,
         importing_file: Arc::from(Path::new("src/a.ts")),
         specifier: Arc::from("./b"),
         policy: ClassificationPolicy::Standard,
@@ -55,6 +58,13 @@ fn classification_keys_include_workspace_projection() {
     };
 
     assert_ne!(key, other);
+    assert_ne!(
+        key,
+        ClassificationKey {
+            local_types: true,
+            ..key.clone()
+        }
+    );
 }
 
 #[test]

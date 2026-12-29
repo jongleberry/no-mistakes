@@ -76,6 +76,72 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "rollback-opaque": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/2.sql",
+          "line": 5,
+          "message": "gauges.by_slot: SQL replay cannot verify whether this index and implicit index on (slot) survive on the same table because migrations/1.sql:2 may change the schema",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX by_slot ON gauges (slot);",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "rollback-unparsed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/1.sql",
+          "line": 2,
+          "message": "migrations/1.sql:2: SQL statement `CREATE TABLE broken (` could not be analyzed for postgres-redundant-index (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-redundant-index: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE TABLE broken (;",
+          "target": "CREATE TABLE broken ("
+        },
+        {
+          "file": "migrations/2.sql",
+          "line": 5,
+          "message": "gauges.by_slot: SQL replay cannot verify whether this index and implicit index on (slot) survive on the same table because migrations/1.sql:2 may change the schema",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX by_slot ON gauges (slot);",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "shared": {
     "exitCode": 1,
     "report": {

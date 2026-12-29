@@ -1,0 +1,9 @@
+unanalyzable: advise
+rules:
+  - rule: test-correspondence
+    scope: repository
+    include: ['*.mts']
+    options:
+      language: typescript
+      direction: test-to-source
+      checks: [subject]

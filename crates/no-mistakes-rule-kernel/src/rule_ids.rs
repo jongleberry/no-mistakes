@@ -5,7 +5,7 @@ pub fn closest_rule_id(
     candidates.min_by_key(|candidate| (edit_distance(id, candidate), *candidate))
 }
 
-fn edit_distance(input: &str, candidate: &str) -> usize {
+pub(crate) fn edit_distance(input: &str, candidate: &str) -> usize {
     let mut row: Vec<_> = (0..=candidate.len()).collect();
     for (i, input_char) in input.chars().enumerate() {
         let mut diagonal = row[0];

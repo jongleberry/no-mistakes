@@ -32,6 +32,51 @@ fn either(left: FragmentEdges, right: FragmentEdges) -> FragmentEdges {
 }
 
 impl<'a> Bindings<'_, 'a> {
+    /// None means only SQL spacing so far. The next link can still qualify the name.
+    pub(super) fn closes_name(
+        &self,
+        expression: &'a ast::Expression<'a>,
+        depth: usize,
+    ) -> Option<bool> {
+        if depth > MAX_DEPTH {
+            return Some(false);
+        }
+        match unwrap_ts_wrappers(expression) {
+            ast::Expression::TaggedTemplateExpression(tagged)
+                if self.tag(&tagged.tag) == Trust::Trusted =>
+            {
+                let first = &tagged.quasi.quasis[0];
+                let prefix = closes(&no_mistakes_ts_facts::ast::template_quasi_text(first));
+                prefix.or_else(|| (!tagged.quasi.expressions.is_empty()).then_some(false))
+            }
+            ast::Expression::Identifier(name) => self
+                .symbol(name)
+                .and_then(|symbol| self.initializer(symbol))
+                .map_or(Some(false), |init| self.closes_name(init, depth + 1)),
+            ast::Expression::ConditionalExpression(choice) => {
+                let left = self.closes_name(&choice.consequent, depth + 1);
+                let right = self.closes_name(&choice.alternate, depth + 1);
+                if left == right {
+                    left
+                } else {
+                    Some(false)
+                }
+            }
+            ast::Expression::CallExpression(call) => {
+                let Some(receiver) = super::receivers::appended_to(call) else {
+                    return Some(false);
+                };
+                self.closes_name(receiver, depth + 1).or_else(|| {
+                    super::dynamic::argument(call)
+                        .map_or(Some(false), |arg| self.closes_name(arg, depth + 1))
+                })
+            }
+            _ => self
+                .literal(expression)
+                .map_or(Some(false), |(text, _)| closes(&text)),
+        }
+    }
+
     /// What is proven of every text a fragment can be. Nothing is proven of
     /// one that is not followed.
     pub(super) fn edges(&self, expression: &'a ast::Expression<'a>, depth: usize) -> FragmentEdges {
@@ -107,4 +152,28 @@ fn template(quasi: &ast::TemplateLiteral<'_>) -> FragmentEdges {
         may_be_empty: quasi.quasis.iter().all(|part| text(part).is_empty()),
         empty: false,
     }
+}
+
+fn delimiter(c: char) -> bool {
+    c.is_ascii() && !c.is_ascii_alphanumeric() && !matches!(c, '.' | '_' | '$')
+}
+
+pub(super) fn closes(text: &str) -> Option<bool> {
+    use sqlparser::{
+        dialect::PostgreSqlDialect,
+        tokenizer::{Token, Tokenizer},
+    };
+    if !text.starts_with(delimiter) {
+        return Some(false);
+    }
+    let mut tokens = Vec::new();
+    // A template prefix may end mid-token. Only its first token matters.
+    let result =
+        Tokenizer::new(&PostgreSqlDialect {}, text).tokenize_with_location_into_buf(&mut tokens);
+    for token in tokens {
+        if !matches!(token.token, Token::Whitespace(_)) {
+            return Some(token.token != Token::Period);
+        }
+    }
+    result.is_err().then_some(false)
 }

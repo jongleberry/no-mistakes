@@ -28,6 +28,15 @@ pub fn finish(mut errors: Vec<String>) -> Result<()> {
 #[serde(deny_unknown_fields)]
 pub struct NoOptions {}
 
+/// Serde normally ignores leftover fields on internally tagged unit variants,
+/// even when the enum denies unknown fields. Decode the remaining map strictly
+/// so the shared missing-tag diagnostic can confirm a misspelled key.
+pub fn deserialize_no_fields<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<(), D::Error> {
+    <NoOptions as serde::Deserialize>::deserialize(deserializer).map(|_| ())
+}
+
 pub struct ValidationContext<'a, Config> {
     pub root: &'a std::path::Path,
     pub config: &'a Config,

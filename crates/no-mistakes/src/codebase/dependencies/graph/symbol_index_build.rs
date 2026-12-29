@@ -37,10 +37,11 @@ impl SymbolIndex {
                     let importer = intern.path(path);
 
                     let classify = |source: &str, kind| {
-                        resolver
-                            .classify_import(source, path, workspace, graph_files, kind)
-                            .preferred_path()
-                            .and_then(|target| graph_files.visible_path(target))
+                        let found = resolver.classify_import(source, path, workspace, graph_files, kind);
+                        [found.typescript_preferred_path(), found.additional_runtime_path(kind)]
+                            .map(|target| target.and_then(|file| graph_files.visible_path(file)))
+                            .into_iter()
+                            .flatten()
                     };
                     let resolve_created = |key: &str, _kind, from: &Path| {
                         created_require_file_import(
@@ -57,7 +58,7 @@ impl SymbolIndex {
                             .push(SourceBucketEntry::File(importer.clone()));
                     };
                     for import in file.imports.iter().filter(|import| file_import(import)) {
-                        if let Some(target) = classify(&import.specifier, import.kind) {
+                        for target in classify(&import.specifier, import.kind) {
                             record(target);
                         }
                     }
@@ -83,7 +84,7 @@ impl SymbolIndex {
                     }
 
                     for ni in &symbols.imports {
-                        if let Some(target) = classify(&ni.source, ni.import_kind()) {
+                        for target in classify(&ni.source, ni.import_kind()) {
                             insert_source_bucket_entry(
                                 &mut buckets,
                                 intern.path(target),
@@ -99,7 +100,7 @@ impl SymbolIndex {
                             imported,
                         } = &exp.kind
                         {
-                            if let Some(target) = classify(source, exp.import_kind()) {
+                            for target in classify(source, exp.import_kind()) {
                                 insert_source_bucket_entry(
                                     &mut buckets,
                                     intern.path(target),
@@ -115,10 +116,11 @@ impl SymbolIndex {
                         intern: &mut intern,
                         file: &importer,
                         resolve: &|source, kind| {
-                            let read = (source, kind);
-                            let (target, kind) =
-                                resolve_module_read(read, path, resolver, workspace, graph_files)?;
-                            Some((graph_files.visible_path(&target)?, kind))
+                            resolve_module_reads((source, kind), path, resolver, workspace, graph_files)
+                                .map(|entry| {
+                                    let (target, edge) = entry?;
+                                    Some((graph_files.visible_path(&target)?, edge))
+                                })
                         },
                     };
                     readers.insert_reads(file, symbols);

@@ -392,6 +392,7 @@ fn cjs_namespace_overloads_and_shadowed_symbols() {
 #[test]
 fn exports_of_resolves_workspace_and_hash_reexports_with_parity() {
     let root = fixture_path("ts-workspace-reexport-exports-of");
+    assert!(!root.join("tsconfig.json").exists());
     let root_s = root.to_str().unwrap();
     for extra in [&[][..], &["--no-importers"][..]] {
         let mut args = vec!["exports-of", "--root", root_s, "packages/app/src/barrel.ts"];
@@ -429,6 +430,7 @@ fn exports_of_resolves_workspace_and_hash_reexports_with_parity() {
 #[test]
 fn cjs_reexports_resolve_require_condition_in_dual_package() {
     let root = fixture_path("ts-cjs-dual-reexport");
+    assert!(!root.join("tsconfig.json").exists());
     let root_s = root.to_str().unwrap();
     for (file, export_name, expected) in [
         (

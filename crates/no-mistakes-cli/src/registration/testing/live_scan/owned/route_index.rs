@@ -93,7 +93,7 @@ pub(super) fn note_nondirect(
                 visible,
                 ImportKind::Static,
             );
-            if let Some(target) = class.preferred_path() {
+            if let Some(target) = class.visible_load_path(ImportKind::Static, visible) {
                 push(hits, file, site.start, site.line, site.kind, detail, target);
             }
         }

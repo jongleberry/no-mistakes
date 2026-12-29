@@ -29,7 +29,7 @@ pub(super) struct Options {
 }
 
 /// Borrow the existing request fact map, with each application's normal scope.
-pub(crate) fn check(
+pub fn check(
     root: &Path,
     config: &NoMistakesConfig,
     rule_id: &str,

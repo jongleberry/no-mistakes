@@ -27,7 +27,7 @@ pub(crate) fn source_import(
     let kind = no_mistakes_ts_facts::extract::ImportKind::Static;
     resolver
         .classify_import(specifier, from, workspace, files, kind)
-        .preferred_path()
+        .visible_load_path(kind, files)
         .and_then(|path| files.visible_path(path))
         .filter(|path| {
             path.extension()

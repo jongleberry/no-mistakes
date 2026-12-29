@@ -113,6 +113,8 @@ pub(crate) struct ScopeVisitor<'a> {
     pub(crate) calls: Vec<EmbeddedSqlCall>,
     pub(super) object_queries: BTreeMap<(u32, u32), crate::embedded::ObjectQuery>,
     pub(super) query_starts: super::call_fragments::starts::QueryStarts,
+    pub(super) confirmed_executors: FxHashSet<(u32, u32)>,
+    pub(super) query_results: FxHashSet<u32>,
     pub(crate) call_spans: Vec<(u32, u32)>,
     /// Local names bound by value imports; a call to one is an imported helper.
     pub(crate) imported_names: FxHashSet<String>,
@@ -162,7 +164,7 @@ pub(crate) struct ScopeVisitor<'a> {
     pub(super) declaring_var: bool,
     pub(super) clause_unions: FxHashSet<(usize, String)>,
     pub(crate) exported_constants: FxHashMap<String, super::super::helpers::ExportedConstant>,
-    pub(crate) function_return_fragments: FxHashMap<String, bool>,
+    pub(crate) function_return_fragments: FxHashMap<String, crate::embedded::helpers::ReturnKind>,
     pub(crate) exported_const_records:
         FxHashMap<String, super::super::helpers::ExportedConstRecord>,
     pub(super) imported_record_escapes: FxHashSet<super::super::helpers::ImportedRecordEscape>,
@@ -171,4 +173,14 @@ pub(crate) struct ScopeVisitor<'a> {
     pub(super) frozen_aliases: Vec<FrozenAlias>,
     pub(super) arrays: super::local_arrays::LocalArrays,
     pub(super) site_groups: RefCell<FxHashMap<usize, u32>>,
+}
+
+impl ScopeVisitor<'_> {
+    pub(super) fn note_confirmed_span(&mut self, span: (u32, u32)) {
+        self.call_spans.push(span);
+        self.confirmed_executors.insert(span);
+        if let Some(result) = self.functions.imported_sql_tags().awaited_result(span) {
+            self.query_results.insert(result);
+        }
+    }
 }

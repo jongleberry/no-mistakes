@@ -31,6 +31,12 @@ fn project_standalone_export_reads(
     }
 }
 
+#[derive(Default)]
+struct ExportReads {
+    files: Vec<Option<PathBuf>>,
+    ambiguous: Vec<PathBuf>,
+}
+
 fn project_export_reads(
     inputs: &GraphEdgeBuildInputs<'_>,
     facts: &dyn TsFactLookup,
@@ -49,7 +55,7 @@ fn project_export_reads(
         .par_iter()
         .filter(|path| inputs.plan.calls || scope.is_none_or(|paths| paths.contains(*path)))
         .map(|path| {
-            let mut used = Vec::new();
+            let mut used = ExportReads::default();
             let edges = value_imports_in_file(inputs, facts, resolver, indexes, path, &mut used);
             (path, edges, used)
         })
@@ -57,8 +63,10 @@ fn project_export_reads(
     let mut edges = Vec::new();
     for (path, file_edges, used) in files {
         edges.extend(file_edges);
-        if !used.is_empty() {
-            imports.entry(path.clone()).or_default().used_exports = used;
+        if !used.files.is_empty() || !used.ambiguous.is_empty() {
+            let targets = imports.entry(path.clone()).or_default();
+            targets.used_exports = used.files;
+            targets.ambiguous_exports = used.ambiguous.into_boxed_slice();
         }
     }
     edges
@@ -70,14 +78,14 @@ fn value_imports_in_file(
     resolver: &dyn ImportResolution,
     indexes: &CallableResolutionIndexes,
     path: &std::path::Path,
-    used: &mut Vec<Option<PathBuf>>,
+    used: &mut ExportReads,
 ) -> Vec<Edge> {
     use crate::codebase::dependencies::extract::{ImportedBinding, ImportedBindingKind};
     let Some(file) = facts.get_ts_facts(path) else {
         return Vec::new();
     };
     if !value_import_facts_complete(file) {
-        used.push(None);
+        used.files.push(None);
         return Vec::new();
     }
     let projection = ValueImportProjection {

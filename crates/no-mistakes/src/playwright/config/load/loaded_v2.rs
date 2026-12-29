@@ -184,7 +184,13 @@ pub(super) fn settings_from_loaded_v2(
             visible_paths,
         )
     } else {
-        settings_from_defaults(root, cli_playwright_configs, cli_project, visible_paths)
+        settings_from_defaults(
+            root,
+            config,
+            cli_playwright_configs,
+            cli_project,
+            visible_paths,
+        )
     }
 }
 

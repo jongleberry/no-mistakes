@@ -95,6 +95,7 @@ fn resolve_imported_call_target(
         }
         ExportedCallableResolution::Value(_, _) => direct_target(),
         ExportedCallableResolution::Absent | ExportedCallableResolution::Unknown
+        | ExportedCallableResolution::Ambiguous(_)
         | ExportedCallableResolution::Namespace(_)
         | ExportedCallableResolution::ExternalNamespace(_) => {
             ResolvedCallTarget::Unknown

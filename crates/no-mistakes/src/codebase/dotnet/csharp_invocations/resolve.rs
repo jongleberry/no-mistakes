@@ -90,6 +90,8 @@ pub(crate) fn resolve_dotnet_invocations(
         for inv in &file.invocations.invocations {
             let result = if inv.in_error_node {
                 Err("syntax recovery overlaps the call")
+            } else if inv.conditional {
+                Err("call depends on build symbols")
             } else {
                 ctx.resolve(inv)
             };

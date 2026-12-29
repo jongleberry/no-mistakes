@@ -2,8 +2,9 @@
 
 ## Why
 
-Next.js reads `metadata` and `generateMetadata` from App Router `page` and
-`layout` files. Exporting them from ordinary components implies behavior
+Next.js reads `metadata` and `generateMetadata` from App Router `page`,
+`layout`, and `not-found` files. A missing page can set its own title.
+Exporting metadata from ordinary components implies behavior
 Next.js will not use.
 
 ## Disallowed

@@ -1,0 +1,42 @@
+[package]
+name = "no-mistakes-register-postgres"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "PostgreSQL rule registration and orchestration above no-mistakes-core"
+repository.workspace = true
+documentation = "https://github.com/jongleberry/no-mistakes"
+exclude = [
+    "**/tests/**",
+    "**/benches/**",
+    "**/fixtures/**",
+    "**/test-cases/**",
+    "**/AGENTS.md",
+    "**/*_tests.rs",
+    "**/tests.rs",
+    "**/snapshots/**",
+    "**/integration_tests/**",
+]
+
+[lints]
+workspace = true
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+anyhow = "1"
+no-mistakes-core.workspace = true
+no-mistakes-invocation.workspace = true
+no-mistakes-postgres-engine.workspace = true
+no-mistakes-postgres-rules.workspace = true
+no-mistakes-postgres-sql.workspace = true
+no-mistakes-rule-kernel.workspace = true
+serde = { version = "1", features = ["derive"] }
+serde_yaml = "0.9"
+
+[dev-dependencies]
+no-mistakes-core = { workspace = true, features = ["test-support"] }
+serde_json = "1"
+tempfile = "3"

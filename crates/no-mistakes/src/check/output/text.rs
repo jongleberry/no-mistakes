@@ -1,17 +1,19 @@
 use super::SafeText;
 use crate::human_findings::{without_location_prefix, MessageWithoutLocation};
 use std::borrow::Cow;
+use std::io::Write as _;
 
 macro_rules! diagnostic_line {
     ($($args:tt)*) => {
-        $crate::check::output::text::print(format_args!($($args)*))
+        $crate::check::output::text::print(format_args!($($args)*))?
     };
 }
 pub(super) use diagnostic_line;
 
-pub(super) fn print(args: std::fmt::Arguments<'_>) {
+pub(super) fn print(args: std::fmt::Arguments<'_>) -> std::io::Result<()> {
     let line = args.to_string();
-    println!("{}", escaped(&line));
+    writeln!(std::io::stdout(), "{}", escaped(&line))?;
+    Ok(())
 }
 
 pub(super) fn usable_path(path: &str) -> Cow<'_, str> {
@@ -79,7 +81,9 @@ pub(super) fn site_column(site: &no_mistakes::check_ratchet::BaselineSite) -> St
         .map_or_else(String::new, |column| format!(":{column}"))
 }
 
-pub(super) fn print_baseline(report: &no_mistakes::check_ratchet::BaselineReport) {
+pub(super) fn print_baseline(
+    report: &no_mistakes::check_ratchet::BaselineReport,
+) -> std::io::Result<()> {
     if report.baseline_updated {
         diagnostic_line!("Updated check baseline {}", SafeText(&report.baseline_file));
     }
@@ -122,6 +126,7 @@ pub(super) fn print_baseline(report: &no_mistakes::check_ratchet::BaselineReport
             entry.count
         );
     }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -129,9 +134,9 @@ mod tests;
 
 pub(super) fn print_skipped_rules_human(
     skipped: &[no_mistakes::codebase::rules::rule_selectors::SkippedRule],
-) {
+) -> std::io::Result<()> {
     if skipped.is_empty() {
-        return;
+        return Ok(());
     }
     use no_mistakes::codebase::rules::rule_selectors::SkippedRuleReason;
     let noun = if skipped.len() == 1 { "rule" } else { "rules" };
@@ -154,11 +159,13 @@ pub(super) fn print_skipped_rules_human(
         .map(skipped_rule_label)
         .collect::<Vec<_>>()
         .join(", ");
-    println!(
+    writeln!(
+        std::io::stdout(),
         "skipped {} {noun} ({}): {rules}",
         skipped.len(),
         selectors.join("; ")
-    );
+    )?;
+    Ok(())
 }
 
 pub(super) fn skipped_rule_label(

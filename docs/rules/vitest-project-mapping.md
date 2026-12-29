@@ -6,6 +6,11 @@ configured Vitest project.
 Counterexample: a test file matches no Vitest project include glob, or it
 matches multiple project include globs after excludes are applied.
 
+A file that imports `test`, `it` or `describe` from `bun:test` belongs to Bun,
+even under a local alias. Running it with Vitest can fail before collection.
+The rule skips these files unless they also import a Vitest test API.
+Type-only imports and `expect` alone do not establish Bun ownership.
+
 ## Why and when
 
 Use this rule when each Vitest test needs one owning project for deterministic

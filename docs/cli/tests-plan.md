@@ -1,5 +1,9 @@
 # `no-mistakes tests plan`
 
+An unfinished TypeScript or JavaScript edit can hide a path to a test.
+A `source-parse-error` warning names the file even when the selection is empty.
+Recovered imports still select tests. The warning alone never selects a full suite.
+
 An `incomplete-checkout` warning counts missing tracked JavaScript and
 TypeScript sources in the plan's ordinary discovery scope. The plan counts
 them as skipped. An empty selection can mean that Git left out a test or an
@@ -81,6 +85,21 @@ modules, the plan warns and selects the owning project's tests unless a
 later value settles the option. When `extends` is undecidable, changes to
 root modules, setup files and global setup can select the project too.
 An explicit `extends: false` keeps it independent.
+
+Vitest 5 gives inline projects the parent setup files and aliases by
+default. A change to a file behind a relative alias selects tests that
+import it. Referenced configs can declare projects of their own, so the
+plan uses the full project name, such as `pkg (unit)`. A local Vitest
+dependency range that excludes version 5 and later keeps the earlier
+project defaults. The planner also checks the installed runner, including
+a hoisted copy. When the version is unknown it includes the newer
+dependencies to avoid missing tests.
+
+A Next.js proxy can affect every request. Global configuration fallback
+recognizes a proxy with a compound suffix such as `proxy.page.js` when
+the project's `pageExtensions` includes `page.js` and the file sits at
+the project root or directly in its `src` directory. If the planner cannot
+determine the extensions, it triggers fallback and names the config to check.
 
 A Vitest plan keeps tests that reach a source module through a literal
 `vi.importActual`, `jest.requireActual` or Node `createRequire` load. A

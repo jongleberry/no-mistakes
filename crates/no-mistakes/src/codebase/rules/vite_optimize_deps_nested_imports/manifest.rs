@@ -3,15 +3,18 @@
 use super::closure;
 use super::declared;
 use super::entry_imports::RuntimeImport;
+use super::imports_map::{self, ImportAliases};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use serde_json::Value;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 pub(super) struct PackageFacts {
     pub name: String,
+    pub dir: PathBuf,
+    pub import_aliases: ImportAliases,
     pub declared: BTreeSet<String>,
     pub workspace: BTreeSet<String>,
     pub versioned: BTreeSet<String>,
@@ -19,11 +22,12 @@ pub(super) struct PackageFacts {
     pub unknown: Option<RuleFinding>,
 }
 
-pub(super) fn load(
+pub(super) fn load<'a>(
     root: &Path,
     dir: &Path,
     sources: &SourceStore,
     all_files: &[PathBuf],
+    include_children: &BTreeMap<&'a str, Vec<&'a str>>,
 ) -> Result<PackageFacts, Box<RuleFinding>> {
     let manifest = dir.join("package.json");
     let source = read_required(root, &manifest, sources)?;
@@ -45,9 +49,22 @@ pub(super) fn load(
         .map_err(|reason| Box::new(unanalyzable(root, &manifest, reason)))?;
     let workspace = declared::workspace_dependency_names(&value);
     let versioned = declared::versioned_dependency_names(&value);
-    match closure::runtime_imports(root, dir, &value, &name, sources, all_files, &declared) {
+    let import_aliases = imports_map::parse(&value);
+    let include_children = include_children
+        .get(name.as_str())
+        .map(Vec::as_slice)
+        .unwrap_or(&[]);
+    let manifest_facts = closure::ManifestFacts {
+        value: &value,
+        declared: &declared,
+        aliases: &import_aliases,
+        include_children,
+    };
+    match closure::runtime_imports(root, dir, &manifest_facts, &name, sources, all_files) {
         Ok(imports) => Ok(PackageFacts {
             name,
+            dir: dir.to_path_buf(),
+            import_aliases,
             declared,
             workspace,
             versioned,
@@ -55,13 +72,21 @@ pub(super) fn load(
             unknown: None,
         }),
         Err(finding) => Ok(unknown_package(
-            name, declared, workspace, versioned, *finding,
+            name,
+            dir.to_path_buf(),
+            import_aliases,
+            declared,
+            workspace,
+            versioned,
+            *finding,
         )),
     }
 }
 
 fn unknown_package(
     name: String,
+    dir: PathBuf,
+    import_aliases: ImportAliases,
     declared: BTreeSet<String>,
     workspace: BTreeSet<String>,
     versioned: BTreeSet<String>,
@@ -69,6 +94,8 @@ fn unknown_package(
 ) -> PackageFacts {
     PackageFacts {
         name,
+        dir,
+        import_aliases,
         declared,
         workspace,
         versioned,

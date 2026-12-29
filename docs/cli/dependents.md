@@ -1,5 +1,10 @@
 # `no-mistakes dependents`
 
+A root still listed in the Git index or `HEAD` but absent from the working
+tree gets a `missing-traversal-root` diagnostic. This can happen after a
+deletion, a staged rename or a sparse checkout. Only resolved edges count,
+so an empty `files` list cannot rule out consumers of the missing file.
+
 An unfinished TypeScript or JavaScript edit can hide a dependency even in
 a query limited to workspace links, route imports, or React renders. The
 ordinary import graph keeps recovered imports. Route-import traversal skips

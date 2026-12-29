@@ -21,14 +21,14 @@ pub(crate) use entries::{config_file, loaded_config_file};
 const FALLBACK_FILE: &str = ".no-mistakes.yml";
 
 #[derive(Clone)]
-pub(crate) struct ConfigAnchor {
+pub struct ConfigAnchor {
     file: String,
     locations: Option<Arc<ConfigLocations>>,
     rule_path: Option<ConfigPath>,
 }
 
 impl ConfigAnchor {
-    pub(crate) fn resolve(
+    pub fn resolve(
         root: &Path,
         config: &NoMistakesConfig,
         sources: Option<&SourceStore>,
@@ -83,7 +83,7 @@ impl ConfigAnchor {
         }
     }
 
-    pub(crate) fn file(&self) -> &str {
+    pub fn file(&self) -> &str {
         &self.file
     }
 
@@ -98,7 +98,7 @@ impl ConfigAnchor {
             .unwrap_or(1)
     }
 
-    pub(crate) fn option_line(&self, key: &str) -> usize {
+    pub fn option_line(&self, key: &str) -> usize {
         self.located(key, None)
     }
 

@@ -142,12 +142,8 @@ fn explicit_inputs(
         crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(root, Path::new(path)))
     };
     if rule.rule == dynamodb_access_budgets::RULE_ID {
-        let options: dynamodb_access_budgets::Options = rule.try_rule_options()?;
         checked_paths.extend(
-            options
-                .metrics_paths
-                .iter()
-                .map(|path| crate::config::resolve(root, Path::new(path))),
+            (crate::codebase::rules::rule_set::dynamodb().budgets_explicit_inputs)(root, rule)?
         );
     } else if rule.rule == doc_consistency::RULE_ID {
         let options: doc_consistency::options::Options = rule.try_rule_options()?;

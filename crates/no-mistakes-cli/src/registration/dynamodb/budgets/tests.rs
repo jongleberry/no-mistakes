@@ -1,7 +1,7 @@
+use super::super::api::{budgets, DynamodbBudgetsApiOptions};
 use super::{check_with_files, diagnostics_prepared, RULE_ID};
-use crate::codebase::analysis_session::AnalysisSession;
-use crate::config::v2::NoMistakesConfig;
-use crate::dynamodb_api::{budgets, DynamodbBudgetsApiOptions};
+use no_mistakes_core::codebase::analysis_session::AnalysisSession;
+use no_mistakes_core::config::v2::NoMistakesConfig;
 use no_mistakes_dynamodb_engine::budgets::model::DynamoScenarioBudget;
 use std::path::PathBuf;
 
@@ -64,11 +64,13 @@ rules:
         panic!("missing metrics without session should fail");
     };
     assert!(
-        err.to_string().contains("Could not read DynamoDB metrics input:"),
+        err.to_string()
+            .contains("Could not read DynamoDB metrics input:"),
         "{err:#}"
     );
     assert!(
-        !err.to_string().contains("Could not read DynamoDB metrics input: . Verify"),
+        !err.to_string()
+            .contains("Could not read DynamoDB metrics input: . Verify"),
         "expected OS error detail: {err:#}"
     );
 
@@ -79,7 +81,9 @@ rules:
     assert_eq!(failures.len(), 1);
     assert_eq!(failures[0].consumer, RULE_ID);
     assert!(
-        failures[0].message.contains("Could not read DynamoDB metrics input:"),
+        failures[0]
+            .message
+            .contains("Could not read DynamoDB metrics input:"),
         "{}",
         failures[0].message
     );
@@ -201,7 +205,9 @@ rules:
         .expect("unknown visibleRows routed through unanalyzable");
     assert!(diag.findings.is_empty(), "{:?}", diag.findings);
     assert!(
-        diag.advisories.iter().any(|f| f.target.as_deref() == Some("unknown-visible-rows")),
+        diag.advisories
+            .iter()
+            .any(|f| f.target.as_deref() == Some("unknown-visible-rows")),
         "{:?}",
         diag.advisories
     );

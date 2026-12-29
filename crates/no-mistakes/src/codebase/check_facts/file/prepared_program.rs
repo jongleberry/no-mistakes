@@ -5,7 +5,6 @@ use crate::codebase::testing_analysis::reliability::{
 };
 use crate::codebase::testing_analysis::{self, vitest_excludes::CollectedExcludes};
 use crate::codebase::ts_source::facts::{self, TsFactPlan, TsFileFacts};
-use no_mistakes_dynamodb_engine::ts::PreparedDynamoFile;
 use oxc_ast::ast::{ModuleDeclaration, Program};
 use oxc_semantic::{SemanticBuilder, SemanticBuilderReturn};
 use std::{path::Path, sync::Arc};
@@ -27,7 +26,7 @@ pub(super) struct PreparedProgramFacts<'a> {
     pub fixture_initializers: Option<FixtureInitializers>,
     pub exported_project_lists: Option<ExportedProjectLists>,
     pub playwright_fetch: Option<crate::fetch::file_facts::ParsedFileFacts>,
-    pub dynamodb_access_safety: Vec<(Vec<String>, PreparedDynamoFile)>,
+    pub dynamodb_access_safety: Option<Box<dyn std::any::Any + Send + Sync>>,
 }
 
 pub(super) fn collect<'a>(
@@ -158,23 +157,14 @@ pub(super) fn collect<'a>(
                 no_mistakes_ts_facts::ast::value_binding_spans_from_semantic(&built.semantic),
             );
             let rel = crate::codebase::ts_source::relative_slash_path(root, path);
-            wrapper_sets
-                .iter()
-                .map(|w| {
-                    (
-                        w.clone(),
-                        no_mistakes_dynamodb_engine::ts::extract_ts_program_facts_with_bindings(
-                            &rel,
-                            program,
-                            source,
-                            w,
-                            Arc::clone(&bindings),
-                        ),
-                    )
-                })
-                .collect()
-        })
-        .unwrap_or_default();
+            (crate::codebase::rules::rule_set::dynamodb().extract_ts_program)(
+                &rel,
+                program,
+                source,
+                wrapper_sets,
+                bindings,
+            )
+        });
     let playwright_fetch = playwright.filter(|p| p.contains_source(path)).map(|_| {
         crate::fetch::file_facts::ParsedFileFacts::from_program(path, root, source, program)
     });

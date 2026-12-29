@@ -147,11 +147,6 @@
       "max": 24
     },
     {
-      "file": "crates/no-mistakes/src/codebase/rules/dynamodb_access_budgets.rs",
-      "symbol": "crates/no-mistakes/src/codebase/rules/terraform_iam_no_undocumented_wildcards.rs#22943545d344706c:db8e80ada379346d",
-      "max": 20
-    },
-    {
       "file": "crates/no-mistakes/src/codebase/rules/finite_set_consistency.rs",
       "symbol": "crates/no-mistakes/src/codebase/rules/nextjs_redirect_destinations.rs#306f6b9ee095f58e:a44e10b1d0e174a6",
       "max": 26

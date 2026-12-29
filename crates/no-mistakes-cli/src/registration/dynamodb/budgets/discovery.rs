@@ -1,7 +1,7 @@
 use super::Options;
-use crate::codebase::rules::config_diagnostic::ConfigAnchor;
-use crate::codebase::ts_source::SourceStore;
-use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
+use no_mistakes_core::codebase::rules::config_diagnostic::ConfigAnchor;
+use no_mistakes_core::codebase::ts_source::SourceStore;
+use no_mistakes_core::config::v2::{schema::RuleDef, NoMistakesConfig};
 use no_mistakes_dynamodb_engine::budgets::{
     append_empty_required_faults, model::DynamoBudgetViolation,
 };

@@ -11,7 +11,7 @@ pub(crate) use findings::filter_findings;
 pub(crate) use kernel::GlobMatcher;
 pub(crate) use markdown::filter_markdown_rule_files;
 
-pub(crate) fn retain_scoped(
+pub fn retain_scoped(
     root: &Path,
     label: &str,
     include: &[String],

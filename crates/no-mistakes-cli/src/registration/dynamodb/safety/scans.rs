@@ -1,10 +1,10 @@
 use super::{is_dynamodb_source, Options, RULE_ID};
-use crate::codebase::check_facts::CheckFactMap;
-use crate::codebase::rules::path_filter::retain_scoped;
-use crate::codebase::rules::selected_rule_files_matching_with_sources;
-use crate::codebase::ts_source::SourceStore;
-use crate::config::v2::NoMistakesConfig;
 use anyhow::{Context, Result};
+use no_mistakes_core::codebase::check_facts::CheckFactMap;
+use no_mistakes_core::codebase::rules::path_filter::retain_scoped;
+use no_mistakes_core::codebase::rules::selected_rule_files_matching_with_sources;
+use no_mistakes_core::codebase::ts_source::SourceStore;
+use no_mistakes_core::config::v2::NoMistakesConfig;
 use no_mistakes_dynamodb_engine::facts::{DynamoFileFacts, DynamoLanguage};
 use no_mistakes_dynamodb_engine::schema::DynamoSchema;
 use no_mistakes_dynamodb_engine::ts::has_ts_dynamodb_hint;
@@ -82,7 +82,7 @@ pub(super) fn extract_ts_from_facts(
     source: &str,
     wrappers: &[String],
     facts: Option<&CheckFactMap>,
-    resolver: &crate::codebase::ts_resolver::ImportResolver<'_>,
+    resolver: &no_mistakes_core::codebase::ts_resolver::ImportResolver<'_>,
 ) -> anyhow::Result<DynamoFileFacts> {
     if !has_ts_dynamodb_hint(source, wrappers) {
         return Ok(DynamoFileFacts {
@@ -143,7 +143,7 @@ pub(super) fn load_schema(
     let Some(path_str) = options.schema_path.as_deref() else {
         return Ok(None);
     };
-    let resolved = crate::config::resolve(root, Path::new(path_str));
+    let resolved = no_mistakes_core::config::resolve(root, Path::new(path_str));
     let content = sources
         .read_source_path(&resolved)
         .with_context(|| format!("read DynamoDB schema {}", resolved.display()))?;

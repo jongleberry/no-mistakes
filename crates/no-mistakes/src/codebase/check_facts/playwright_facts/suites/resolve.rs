@@ -2,10 +2,12 @@ use super::layers::{append_merged, definitions, ResolvedLayer, TestResolution};
 use super::{Binding, CheckFileFacts, FileIdMap, Path, PlaywrightModuleResolution, Value};
 
 mod stars;
+pub(super) mod writes;
+use writes::Scope;
 
 pub(super) fn resolve(
     files: &FileIdMap<CheckFileFacts>,
-    resolver: &PlaywrightModuleResolution,
+    resolver: &Scope<'_>,
     spec: &Path,
     local: &str,
 ) -> Option<Value> {
@@ -15,7 +17,7 @@ pub(super) fn resolve(
 
 pub(super) fn resolve_object(
     files: &FileIdMap<CheckFileFacts>,
-    resolver: &PlaywrightModuleResolution,
+    resolver: &Scope<'_>,
     spec: &Path,
     local: &str,
     budget: &mut usize,
@@ -30,7 +32,7 @@ pub(super) fn resolve_object(
 // cyclic barrels and repeated diamonds in fixture definitions.
 fn follow(
     files: &FileIdMap<CheckFileFacts>,
-    resolver: &PlaywrightModuleResolution,
+    resolver: &Scope<'_>,
     spec: &Path,
     local: &str,
     budget: &mut usize,
@@ -51,7 +53,7 @@ fn follow(
         };
         let (module, next) = if exported {
             let Some(binding) = ts.exported_bindings.iter().find(|b| b.exported == name) else {
-                match stars::target(files, resolver, &path, &name, budget)? {
+                match stars::target(files, resolver.modules, &path, &name, budget)? {
                     stars::Target::Playwright => {
                         return Some(Value::Test(TestResolution::outward(outward)));
                     }
@@ -68,15 +70,23 @@ fn follow(
             };
             (module, &binding.local)
         } else if let Some(i) = import(&name) {
-            if let Some(Binding::Object(value)) =
-                file.visits.as_ref().and_then(|v| v.bindings.get(&name))
+            if let Some(Binding::Object(value)) = file
+                .visits
+                .as_ref()
+                .filter(|_| resolver.writes.is_some())
+                .and_then(|v| v.bindings.get(&name))
             {
                 return Some(Value::Object(value.clone()));
             }
             (&i.specifier, &i.imported)
         } else {
             match file.visits.as_ref()?.bindings.get(&name)? {
-                Binding::Object(object) => return Some(Value::Object(object.clone())),
+                Binding::Object(object) => return Some(resolver.object(object)),
+                Binding::Local(alias) => {
+                    name.clone_from(alias);
+                    continue;
+                }
+                _ if resolver.writes.is_none() => return None,
                 Binding::Function(options) => return Some(Value::Function(options.clone())),
                 Binding::Override => return Some(Value::Override),
                 Binding::Extended(parent, layers) => {
@@ -106,7 +116,7 @@ fn follow(
                         return (member == "test")
                             .then_some(Value::Test(TestResolution::outward(outward)));
                     }
-                    path = resolver.support_path(&i.specifier, &path)?;
+                    path = resolver.modules.support_path(&i.specifier, &path)?;
                     name.clone_from(member);
                     exported = true;
                     continue;
@@ -116,16 +126,12 @@ fn follow(
                         import(factory).map(|i| (i.specifier.as_str(), i.imported.as_str()));
                     return factory_value(files, resolver, &path, imported, args, budget, outward);
                 }
-                Binding::Local(alias) => {
-                    name.clone_from(alias);
-                    continue;
-                }
             }
         };
         if matches!(module.as_str(), "@playwright/test" | "playwright/test") {
             return (next == "test").then_some(Value::Test(TestResolution::outward(outward)));
         }
-        path = resolver.support_path(module, &path)?;
+        path = resolver.modules.support_path(module, &path)?;
         name.clone_from(next);
         exported = true;
     }
@@ -134,7 +140,7 @@ fn follow(
 
 fn factory_value(
     files: &FileIdMap<CheckFileFacts>,
-    resolver: &PlaywrightModuleResolution,
+    resolver: &Scope<'_>,
     path: &Path,
     imported: Option<(&str, &str)>,
     args: &Option<Vec<String>>,
@@ -155,7 +161,7 @@ fn factory_value(
 
 fn merged_resolution(
     files: &FileIdMap<CheckFileFacts>,
-    resolver: &PlaywrightModuleResolution,
+    resolver: &Scope<'_>,
     path: &Path,
     args: &[String],
     budget: &mut usize,

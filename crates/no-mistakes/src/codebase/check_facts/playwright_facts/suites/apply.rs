@@ -14,6 +14,12 @@ pub(super) fn registration(
     match receiver {
         Some(Value::Test(resolution)) => match resolution.effective {
             SuiteOptions::Inherit => {}
+            SuiteOptions::Unreadable(possible) => {
+                for base in possible {
+                    uncertain(usage, false, http_base(&base), bases);
+                }
+                opaque(usage, bases, unknown);
+            }
             SuiteOptions::UnknownBase if overridden => {}
             SuiteOptions::Base(ref base) if http_base(base).is_some() => {
                 bases.push(Base::new(usage, http_base(base), false));

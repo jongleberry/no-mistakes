@@ -26,6 +26,7 @@ enum Value {
 
 mod resolve;
 use resolve::resolve;
+pub(super) use resolve::writes::{imported_writes, Writes};
 mod options;
 use options::linked;
 mod apply;
@@ -40,6 +41,7 @@ pub(super) fn link(
     files: &mut FileIdMap<CheckFileFacts>,
     resolver: &PlaywrightModuleResolution,
     spec: &Path,
+    writes: &Writes,
 ) {
     let Some(test) = files.get(spec).and_then(|f| f.playwright.as_ref()) else {
         return;
@@ -47,6 +49,10 @@ pub(super) fn link(
     if test.suite_uses.is_empty() {
         return;
     }
+    let resolver = &resolve::writes::Scope {
+        modules: resolver,
+        writes: Some(writes),
+    };
     let lookup = |name: &str| resolve(files, resolver, spec, name);
     let mut overrides = Vec::new();
     let mut bases = Vec::new();

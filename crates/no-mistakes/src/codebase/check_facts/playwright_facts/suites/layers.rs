@@ -1,11 +1,11 @@
 use no_mistakes_playwright::playwright_urls::computed::SuiteOptions;
 use std::path::{Path, PathBuf};
 
-use super::resolve::resolve_object;
-use super::{CheckFileFacts, FileIdMap, PlaywrightModuleResolution};
+use super::resolve::{resolve_object, writes::Scope};
+use super::{CheckFileFacts, FileIdMap};
 
 #[derive(Clone, PartialEq, Eq, Hash)]
-pub(super) struct LayerId {
+pub(in super::super) struct LayerId {
     path: PathBuf,
     start: u32,
 }
@@ -70,7 +70,7 @@ impl TestResolution {
 
 pub(super) fn definitions(
     files: &FileIdMap<CheckFileFacts>,
-    resolver: &PlaywrightModuleResolution,
+    resolver: &Scope<'_>,
     path: &Path,
     definitions: &[LayerDefinition],
     budget: &mut usize,
@@ -91,7 +91,7 @@ pub(super) fn definitions(
 
 fn object_layer(
     files: &FileIdMap<CheckFileFacts>,
-    resolver: &PlaywrightModuleResolution,
+    resolver: &Scope<'_>,
     path: &Path,
     key: &LayerKey,
     budget: &mut usize,
@@ -131,7 +131,7 @@ pub(super) fn append_merged(layers: &mut Vec<ResolvedLayer>, chain: &[ResolvedLa
     }
 }
 
-// Walk from the newest layer toward the root. A newer base wins, but
+// Apply layers from the root to the newest. A newer base wins, but
 // it cannot establish the origin of a page supplied by another fixture.
 // UnknownBase is uncertainty only about the base value, so a literal base can
 // settle it without erasing page-ownership uncertainty.

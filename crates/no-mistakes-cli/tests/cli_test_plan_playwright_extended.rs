@@ -226,3 +226,26 @@ fn merge_tests_do_not_reapply_shared_fixture_layers() {
         );
     }
 }
+
+#[test]
+fn third_module_writes_keep_imported_fixture_specs_without_route_credit() {
+    let case = "playwright-imported-writes";
+    let check = report_status(case, &["playwright", "check", "--json"], 1);
+    let uncertain = ["changed", "photo"];
+    assert_eq!(check["warnings"].as_array().unwrap().len(), 2, "{check}");
+    check_route_and_plan(
+        case,
+        &check,
+        "photo",
+        &["isolated", "stable", "unchanged"],
+        &uncertain,
+    );
+    let plan = check_route_and_plan(case, &check, "cart", &[], &uncertain);
+    let selected: Vec<_> = plan["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|test| test["test_file"].as_str().unwrap())
+        .collect();
+    assert_eq!(selected, ["specs/changed.spec.ts", "specs/photo.spec.ts"]);
+}

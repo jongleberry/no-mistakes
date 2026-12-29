@@ -6,11 +6,19 @@ use oxc_semantic::Scoping;
 // Skip only proven assignments to the original object. A write to an
 // alias or import must still reach the shared mutation analysis.
 pub(super) fn apply(program: &Program<'_>, bindings: &mut Bindings, scope: &Scoping) {
+    let mut candidates = crate::fx::fx_map::<_, Vec<String>>();
     let written =
         no_mistakes_playwright::playwright_urls::option_writes(program, scope, |statement| {
             let Some((id, base)) = direct(statement) else {
                 return false;
             };
+            if let Some(symbol) = scope
+                .get_root_binding(id.name)
+                .filter(|&s| scope.symbol_flags(s).is_import())
+            {
+                candidates.entry(symbol).or_default().push(base);
+                return false;
+            }
             let Some(Binding::Object(object)) = bindings.get_mut(id.name.as_str()) else {
                 return false;
             };
@@ -26,7 +34,9 @@ pub(super) fn apply(program: &Program<'_>, bindings: &mut Bindings, scope: &Scop
             bindings.insert(
                 ident.to_string(),
                 Binding::Object(ObjectBinding {
-                    options: SuiteOptions::Unreadable(Vec::new()),
+                    options: SuiteOptions::Unreadable(
+                        candidates.remove(&symbol).unwrap_or_default(),
+                    ),
                     id: None,
                 }),
             );

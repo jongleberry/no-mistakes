@@ -13,6 +13,10 @@ const ALLOWED_SUFFIXES = [
   "/layout.ts",
   "/layout.jsx",
   "/layout.js",
+  "/not-found.tsx",
+  "/not-found.ts",
+  "/not-found.jsx",
+  "/not-found.js",
 ];
 const METADATA_EXPORTS = new Set(["metadata", "generateMetadata"]);
 const NEXT_FILE_PATTERN = /(?:^|[/\\])(?:app|pages)(?:[/\\]|$)/;

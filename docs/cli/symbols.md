@@ -23,15 +23,19 @@ impact marks such caller files as possible when the namespace is visible
 and an overload accepts the argument count. It does not infer receiver
 compatibility. An enclosing namespace is visible in a child namespace,
 even without a using directive. For `this.value.Twice()`, the receiver is
-`value`, so a method on the enclosing class does not hide the call. Only
-a known accessible instance method with matching name and argument count
-takes precedence. A direct reference in the same file wins over a possible match.
+`value`, so a method on the enclosing class does not hide the call. An
+accessible instance method takes precedence when the receiver and argument
+match are clear. For example, an instance method `Read(string)` cannot hide
+a possible call to `Read(this Widget, int)` through `widget.Read(1)`.
+Unknown argument types keep the call possible. A direct reference in the
+same file wins over a possible match.
 
 A method on an imported type with the same name cannot hide an extension
-call on a type in the current or an enclosing namespace. If the owner is
-uncertain, the call stays possible. A call guarded by a build symbol such
-as `#if DEBUG` can also be a possible caller. This does not confirm that
-the call runs in every build.
+call on a type in the current or an enclosing namespace. Lookup checks
+nested types in each enclosing class before namespace types. A conditional
+`global using` in another file can leave the receiver uncertain, so the call
+stays possible. Calls guarded by a build symbol such as `#if DEBUG` can
+also appear as possible callers even if some builds omit them.
 
 A test that makes a possible call or uses a possible production caller can
 appear in `suggestedTests`. The `possible` flag belongs to callers only.

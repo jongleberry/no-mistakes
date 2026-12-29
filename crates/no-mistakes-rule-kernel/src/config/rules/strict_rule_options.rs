@@ -23,7 +23,7 @@ pub fn invalid_option(
     OptionLocation::semantic(path, message)
 }
 
-pub(super) fn option_location_from_error(
+pub(super) fn option_location_from_error<T: serde::de::DeserializeOwned>(
     rule: &RuleDef,
     error: serde_path_to_error::Error<serde_yaml::Error>,
     unknown: Option<String>,
@@ -52,22 +52,25 @@ pub(super) fn option_location_from_error(
         .map(|name| format!(" application `{name}`"))
         .unwrap_or_default();
     let mut detail = plain_expectation(&error.inner().to_string());
-    // Serde needs the tag before it can check variant fields. Show the keys
-    // at that exact mapping without guessing which one was meant or printing values.
     if detail == "missing field `kind`" {
-        let mut value = &rule.options;
-        for segment in path.as_slice().iter().skip(1) {
-            value = match segment {
-                Segment::Key(key) => &value[key.as_str()],
-                Segment::Index(index) => &value[*index],
-            };
-        }
-        let keys: Vec<_> = value
-            .as_mapping()
+        let mut options = rule.decoder_input();
+        let segments = &path.as_slice()[1..];
+        let mapping = at_path(&mut options, segments);
+        let keys: Vec<_> = mapping
+            .as_deref()
+            .and_then(Value::as_mapping)
             .into_iter()
             .flat_map(serde_yaml::Mapping::keys)
             .filter_map(Value::as_str)
+            .map(str::to_owned)
             .collect();
+        if let Some(key) = unknown_tag::<T>(&mut options, segments, &keys) {
+            return invalid_option(
+                rule,
+                path.key(key),
+                format!("unknown field `{key}`, missing field `kind`"),
+            );
+        }
         detail.push_str(&format!(". Supplied keys: {keys:?}"));
     }
     OptionLocation::semantic(
@@ -77,6 +80,40 @@ pub(super) fn option_location_from_error(
             rule.rule, detail
         ),
     )
+}
+
+// Probe only the closest spelling, allowing two edits for a transposition.
+// A legitimate sibling's value can itself be a variant name (e.g. base: file).
+fn unknown_tag<'a, T: serde::de::DeserializeOwned>(
+    options: &mut Value,
+    segments: &[Segment],
+    keys: &'a [String],
+) -> Option<&'a str> {
+    let (distance, key) = keys
+        .iter()
+        .map(|key| (crate::rule_ids::edit_distance(key, "kind"), key.as_str()))
+        .min()?;
+    if distance > 2 {
+        return None;
+    }
+    // Keep the supplied field in place so the variant must reject it by name.
+    let object = at_path(options, segments)?;
+    object["kind"] = Value::String(object[key].as_str()?.to_owned());
+    let error = T::deserialize(&*options).err()?;
+    error
+        .to_string()
+        .starts_with(&format!("unknown field `{key}`"))
+        .then_some(key)
+}
+
+fn at_path<'a>(mut value: &'a mut Value, segments: &[Segment]) -> Option<&'a mut Value> {
+    for segment in segments {
+        value = match segment {
+            Segment::Key(key) => value.get_mut(key.as_str())?,
+            Segment::Index(index) => value.get_mut(*index)?,
+        };
+    }
+    Some(value)
 }
 
 pub(super) struct WithKnownFields<'a> {

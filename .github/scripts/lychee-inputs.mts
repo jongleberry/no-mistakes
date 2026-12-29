@@ -18,6 +18,9 @@ const configPaths = [
   ".github/scripts/lychee-inputs.mts",
   gatewayScript,
   ".github/scripts/lychee-github-gateway.cjs",
+  ".github/scripts/run-lychee.sh",
+  ".github/actions/install-lychee/action.yml",
+  ".github/actions/install-lychee/install.sh",
 ];
 
 // The PR merge checkout's first parent is the base tree.
@@ -47,6 +50,10 @@ function workflowLinkArguments(revision) {
     if (step.uses?.startsWith("lycheeverse/lychee-action@")) {
       const args = step.with?.args;
       return [{ args, envArgs: /\bLYCHEE_ARGS\b/iu.test(args) ? envArgs : undefined }];
+    }
+    if (step.run?.includes("run-lychee.sh")) {
+      const args = step.env?.LYCHEE_ARGS;
+      return [{ args, envArgs: /\bLYCHEE_ARGS\b/iu.test(args) ? jobArgs : undefined }];
     }
     if (step.run?.includes(gatewayScript)) return [{ retryArgs: envArgs }];
     return [];

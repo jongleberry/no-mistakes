@@ -485,5 +485,16 @@ fn invalid_config_globs_name_the_declaring_file_and_field() {
         };
         assert!(error.contains(&format!("{file}: {field}:")), "{error}");
         assert!(error.contains("missing ']'"), "{error}");
+        let pattern = match case {
+            "runner" => "apps/[ab*/vitest.config.ts",
+            "list" => "apps/[ab*/jest.config.js",
+            "bun" => "apps/[ab*/bunfig.toml",
+            _ => continue,
+        };
+        let expected = format!(
+            "{file}: {field}: contains invalid glob `{pattern}`: unclosed character class; \
+             missing ']'. Fix the glob syntax or remove this entry."
+        );
+        assert!(error.ends_with(&expected), "{error}");
     }
 }

@@ -4,6 +4,23 @@ use crate::source_locations::ConfigPath;
 use crate::v2::schema::{RouteCoverageSource, TestPlanEnvironment, TestPlanLimit};
 use anyhow::Result;
 
+pub fn compile_runner_glob(label: &str, pattern: &str) -> Result<globset::Glob, String> {
+    use no_mistakes_rule_kernel::paths::without_dot_slash;
+
+    globset::Glob::new(without_dot_slash(pattern)).map_err(|error| {
+        format!(
+            "{label}: contains invalid glob `{pattern}`: {}. Fix the glob syntax or remove this entry.",
+            error.kind()
+        )
+    })
+}
+
+fn validate_runner_glob(field: ConfigPath, pattern: &str) -> Result<()> {
+    compile_runner_glob(&field.to_string(), pattern)
+        .map(|_| ())
+        .map_err(|message| field_error(field, message))
+}
+
 pub(super) fn validate(config: &NoMistakesConfig) -> Result<()> {
     use crate::v2::schema::StringOrList;
     for (runner, configs) in [
@@ -17,10 +34,12 @@ pub(super) fn validate(config: &NoMistakesConfig) -> Result<()> {
             .key(runner)
             .key("configs");
         match configs {
-            Some(StringOrList::One(pattern)) => {
-                super::path_globs::validate_glob(pattern, &field.to_string(), || field)?;
+            Some(StringOrList::One(pattern)) => validate_runner_glob(field, pattern)?,
+            Some(StringOrList::Many(patterns)) => {
+                for (index, pattern) in patterns.iter().enumerate() {
+                    validate_runner_glob(field.clone().index(index), pattern)?;
+                }
             }
-            Some(StringOrList::Many(patterns)) => validate_paths(patterns, &field)?,
             None => {}
         }
     }

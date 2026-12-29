@@ -48,6 +48,8 @@ use validation::validate_v2_config;
 mod swift_commands;
 mod targeted_triggers;
 mod test_config;
+#[doc(hidden)]
+pub use test_config::compile_runner_glob;
 pub fn load_v2_config_with(
     root: &Path,
     cli_config: Option<&Path>,

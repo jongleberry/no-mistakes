@@ -5,7 +5,7 @@ use super::{ResourceCallKind, ResourcePath, ResourcePathBase, ResourceVisitor};
 use oxc_ast::ast::{Argument, BindingPattern, CallExpression, Expression, VariableDeclarator};
 
 impl ResourceVisitor<'_> {
-    fn node_binding(&self, callee: &Expression<'_>) -> Option<Binding> {
+    pub(super) fn node_binding(&self, callee: &Expression<'_>) -> Option<Binding> {
         match callee {
             Expression::Identifier(id) => self.binding(id.name.as_str()),
             Expression::StaticMemberExpression(member) => {
@@ -13,6 +13,7 @@ impl ResourceVisitor<'_> {
                     return None;
                 };
                 let module = match self.binding(id.name.as_str())? {
+                    Binding::UrlNamespace => "node:url",
                     Binding::PathNamespace => "node:path",
                     Binding::ChildProcessNamespace => "node:child_process",
                     _ => return None,
@@ -38,7 +39,10 @@ impl ResourceVisitor<'_> {
             Argument::Identifier(id)
                 if id.name == "__dirname"
                     && !self.is_shadowed("__dirname")
-                    && self.binding("__dirname").is_none() => {}
+                    && matches!(
+                        self.binding("__dirname"),
+                        None | Some(Binding::ModuleDirectory)
+                    ) => {}
             _ => return None,
         }
         // Filesystem segments are literal, so preserve percent escapes and URL punctuation.
@@ -53,7 +57,14 @@ impl ResourceVisitor<'_> {
             }
             path.push_str(&segment);
         }
-        names_relative_file(&path).then_some(path)
+        if !names_relative_file(&path) {
+            return None;
+        }
+        // A bare specifier would let a bundler alias replace a missing script.
+        if !path.starts_with("./") && !path.starts_with("../") {
+            path.insert_str(0, "./");
+        }
+        Some(path)
     }
 
     pub(super) fn bind_script_path(&mut self, declaration: &VariableDeclarator<'_>) {

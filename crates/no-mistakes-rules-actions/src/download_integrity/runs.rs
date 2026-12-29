@@ -1,6 +1,7 @@
 use super::judge::{self, Hit};
 use super::words::Dialect;
 use super::{SkipAnnotationScope, RULE_ID};
+use crate::runner_policy::matrix::commands::{expand, Variant};
 use crate::script_expressions::{step_run_lines, StepRun};
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::file_diagnostics::Unanalyzable;
@@ -84,14 +85,51 @@ pub fn check_workflow(
             *scope == SkipAnnotationScope::Step
                 || line_scope_attributable(&lines, place, body.script)
         });
-        for hit in policy.hits(body.script, body.env, skip_scope, body.dialect) {
-            if skip_scope == Some(SkipAnnotationScope::Line)
-                && yaml_line_skipped(&lines, place, workflow_line(place, hit.line))
-            {
-                continue;
+        let mut seen = std::collections::BTreeSet::new();
+        // Expansion splits adjacent commands across rendered lines. Read the
+        // original shell comments once so every piece shares its source skip.
+        let source_skips = std::cell::LazyCell::new(|| {
+            judge::source_skip_lines(body.script, body.dialect, policy.strict)
+                .into_iter()
+                .filter_map(|line| place?.lines.get(line - 1).map(|(number, _)| *number))
+                .collect::<std::collections::BTreeSet<_>>()
+        });
+        let mut scan = |script: &str, variant: Variant| {
+            let remapped = variant.remap(place, script);
+            let location = remapped.as_ref().or(place);
+            let mut current = Vec::new();
+            for hit in policy.hits(script, body.env, skip_scope, body.dialect) {
+                let line = workflow_line(location, hit.line);
+                if skip_scope == Some(SkipAnnotationScope::Line)
+                    && (yaml_line_skipped(&lines, place, line)
+                        || (remapped.is_some() && source_skips.contains(&line)))
+                {
+                    continue;
+                }
+                let finding = workflow_finding(rel, &body, location, &hit, policy.strict);
+                // A literal download next to a matrix command occurs in every row.
+                if variant.expanded() || !seen.is_empty() {
+                    let key = (line, finding.message.clone());
+                    if seen.contains(&key) {
+                        continue;
+                    }
+                    current.push(key);
+                }
+                policy.record(&mut diagnostics, &hit, finding);
             }
-            let finding = workflow_finding(rel, &body, place, &hit, policy.strict);
-            policy.record(&mut diagnostics, &hit, finding);
+            seen.extend(current);
+        };
+        let complete = !action
+            && body.script.contains("${{")
+            && value
+                .get("jobs")
+                .and_then(|jobs| jobs.get(&body.job))
+                .and_then(Value::as_mapping)
+                .is_some_and(|job| {
+                    expand(job, body.script, |script, variant| scan(&script, variant))
+                });
+        if !complete {
+            scan(body.script, Variant::default());
         }
     }
     diagnostics

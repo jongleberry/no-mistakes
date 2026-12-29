@@ -5,7 +5,9 @@ use oxc_ast::ast::TSType;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 mod callable;
+pub(crate) mod text;
 use callable::Step;
+pub use text::NamedQueryText;
 mod declared;
 mod infer;
 mod prove;
@@ -96,6 +98,7 @@ pub struct Pending {
     pub choices: BTreeMap<u32, Choice>,
     /// Call sequences that require a named value export proof.
     pub named_calls: BTreeMap<u32, ((u32, u32), super::EmbeddedSqlCall)>,
+    pub named_text: BTreeMap<u32, NamedQueryText>,
     pub forwarded_factories: std::collections::BTreeSet<u32>,
     pub requests: BTreeMap<u32, Request>,
     pub proven: std::collections::BTreeSet<u32>,

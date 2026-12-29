@@ -35,6 +35,9 @@ pub struct PlanCommand {
     /// Recommend the full suite above this count or percentage (default 50% of scoped test files). Use off to list every test.
     #[arg(long)]
     pub full_suite_threshold: Option<super::plan::FullSuiteThreshold>,
+    /// Recommend the full suite above this many UTF-16 units (default 536870888, or off).
+    #[arg(long)]
+    pub report_size_limit: Option<super::plan::size::ReportSizeLimit>,
 }
 
 #[derive(Args, Debug, Clone)]

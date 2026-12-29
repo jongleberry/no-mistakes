@@ -6,16 +6,7 @@ pub(in crate::query_annotation::heads) fn source_proof(
     bindings: &Bindings<'_>,
     owner: &ModuleBinding,
 ) -> Option<Summary> {
-    let declaration = (owner.span.start, owner.span.end);
-    if !bindings.declaration_safe(declaration)
-        || owner.references.iter().any(|usage| {
-            let span = (usage.span.start, usage.span.end);
-            syntax.assignments.writes.contains_key(&span)
-                || syntax.assignments.unsupported_writes.contains(&span)
-        })
-    {
-        return None;
-    }
+    let declaration = stable_declaration(syntax, bindings, owner)?;
     let Some(recorded) = syntax.record_returns.get(&declaration) else {
         return super::super::finite_returns::builder_summary(syntax, bindings, owner);
     };
@@ -40,4 +31,22 @@ pub(in crate::query_annotation::heads) fn source_proof(
         }
     }
     (summary.proof() != HeadProof::Unproven).then_some(summary)
+}
+
+pub(super) fn stable_declaration(
+    syntax: &Syntax,
+    bindings: &Bindings<'_>,
+    owner: &ModuleBinding,
+) -> Option<super::Span> {
+    let declaration = (owner.span.start, owner.span.end);
+    if !bindings.declaration_safe(declaration)
+        || owner.references.iter().any(|usage| {
+            let span = (usage.span.start, usage.span.end);
+            syntax.assignments.writes.contains_key(&span)
+                || syntax.assignments.unsupported_writes.contains(&span)
+        })
+    {
+        return None;
+    }
+    Some(declaration)
 }

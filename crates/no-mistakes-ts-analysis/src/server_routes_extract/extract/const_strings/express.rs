@@ -2,6 +2,21 @@ use super::{ConstStringScopes, ExpressPath, Expression, LocalValue};
 use oxc_ast::ast::CallExpression;
 
 impl ConstStringScopes {
+    pub(in crate::server_routes_extract::extract) fn import_router(
+        &mut self,
+        name: &str,
+        key: String,
+    ) {
+        self.set(name, LocalValue::ImportedRouter(key));
+    }
+
+    pub(in crate::server_routes_extract::extract) fn router_key(&self, name: String) -> String {
+        match self.lookup(&name) {
+            Some(LocalValue::ImportedRouter(key)) => key.clone(),
+            _ => name,
+        }
+    }
+
     fn set(&mut self, name: &str, value: LocalValue) {
         if let Some(scope) = self.scopes.last_mut() {
             scope.insert(name.to_owned(), value);

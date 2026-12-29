@@ -1,3 +1,4 @@
+const { readFile } = require("node:fs/promises");
 const assert = require("node:assert/strict");
 const { chmodSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } = require("node:fs");
 const { tmpdir } = require("node:os");
@@ -66,6 +67,25 @@ test("accepts Linux native packages only on glibc 2.35 or newer", () => {
     }),
     false,
   );
+});
+
+test("resolves an addon-only staging package on supported Linux and macOS runtimes", async () => {
+  const fixture = join(__dirname, "../../../fixtures/napi/launcher/runtime-reports.json");
+  const reports = JSON.parse(await readFile(fixture, "utf8"));
+  for (const { platform, arch, header } of reports) {
+    const resolved = resolveNativePackage({
+      platform,
+      arch,
+      report: { getReport: () => ({ header }) },
+      resolve: () => {
+        throw new Error("not installed");
+      },
+      resolveLocalPackage: () => "/staged",
+      localArtifactExists: (file) => file.endsWith(".node"),
+    });
+    assert.equal(resolved.addonPath, join("/staged", "bin", "no-mistakes.node"));
+    assert.equal(resolved.cliPath, undefined);
+  }
 });
 
 test("rejects unsupported Linux glibc before resolving native packages", () => {

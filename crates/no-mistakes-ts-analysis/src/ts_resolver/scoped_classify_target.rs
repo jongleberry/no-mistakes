@@ -7,11 +7,11 @@ impl ScopedImportResolver<'_> {
         visible_files: &dyn VisiblePathLookup,
         kind: ImportKind,
     ) -> ImportClassification {
-        let mut kind = kind;
         if !specifier.starts_with('.') {
-            kind = workspace_import_kind(self, workspace, importing_file, kind);
             let conditions = self.conditions_for(importing_file);
             if !conditions.is_empty() {
+                let local = facade::local_load(importing_file, kind);
+                let kind = workspace_import_kind(self, workspace, importing_file, kind);
                 let resolver_target = self.resolve(specifier, importing_file);
                 let workspace_target = workspace.classify_workspace_load(
                     specifier,
@@ -52,7 +52,7 @@ impl ScopedImportResolver<'_> {
                     workspace_target,
                     typescript_workspace_checked,
                 }
-                .with_local_target(self, facade::local_load(importing_file, kind));
+                .with_local_target(self, local);
             }
         }
         if let Some(resolver) = self.fixed_resolver_for(importing_file) {

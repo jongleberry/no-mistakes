@@ -82,6 +82,7 @@ enum ClassificationPolicy {
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 struct ClassificationKey {
+    local_types: bool,
     importing_file: Arc<Path>,
     specifier: Arc<str>,
     policy: ClassificationPolicy,

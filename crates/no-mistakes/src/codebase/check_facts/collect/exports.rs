@@ -1,4 +1,4 @@
-use super::*;
+use super::{Arc, CheckFactPlan, CheckFileFacts, FileIdMap, HashSet, Path, PathBuf};
 use crate::codebase::dependencies::graph::{export_targets, ExportProjection, ExportScope};
 use crate::codebase::ts_source::SourceStore;
 

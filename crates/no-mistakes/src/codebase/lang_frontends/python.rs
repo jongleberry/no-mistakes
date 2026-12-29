@@ -9,6 +9,7 @@ use names::Names;
 mod http;
 #[path = "python_names.rs"]
 mod names;
+pub(super) use names::single_assignments;
 #[path = "python_reads.rs"]
 mod reads;
 #[path = "python_roots.rs"]

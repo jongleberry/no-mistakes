@@ -172,13 +172,14 @@ fn native_plans_warn_on_broken_typescript_route_even_when_unreached() {
             "api/lib/catalog.ts",
         ];
         let (clean, _) = run("native-routes-clean", &args, "json", 0);
-        let selected: Vec<_> = clean["selected_tests"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|test| test["test_file"].as_str().unwrap())
-            .collect();
-        assert!(selected.contains(&expected_test), "{framework}: {clean:#}");
+        assert!(
+            clean["selected_tests"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|test| test["test_file"].as_str().unwrap() == expected_test),
+            "{framework}: {clean:#}"
+        );
         assert_eq!(clean["fallback_triggered"], false, "{framework}: {clean:#}");
         assert_eq!(
             parse_error_files(&clean),
@@ -244,13 +245,14 @@ fn isolated_native_plans_stay_quiet_about_unrelated_broken_typescript() {
             changed,
         ];
         let (report, stderr) = run("native-isolated", &args, "json", 0);
-        let selected: Vec<_> = report["selected_tests"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|test| test["test_file"].as_str().unwrap())
-            .collect();
-        assert!(selected.contains(&expected_test), "{framework}: {report:#}");
+        assert!(
+            report["selected_tests"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|test| test["test_file"].as_str().unwrap() == expected_test),
+            "{framework}: {report:#}"
+        );
         assert_eq!(
             parse_error_files(&report),
             [] as [&str; 0],

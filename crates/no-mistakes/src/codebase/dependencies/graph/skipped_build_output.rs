@@ -90,17 +90,22 @@ impl GraphFiles {
                             probe.session,
                         )
                     });
-                    if ordinary
-                        .classify_import(
-                            specifier,
-                            importer,
-                            probe.workspace,
-                            ordinary_visible,
-                            kind,
-                        )
-                        .preferred_path()
-                        .is_some()
+                    let found = ordinary.classify_import(
+                        specifier,
+                        importer,
+                        probe.workspace,
+                        ordinary_visible,
+                        kind,
+                    );
+                    // A visible default can hide an earlier types condition
+                    // whose declaration was excluded as build output.
+                    let target = if kind == ImportKind::Type && found.typescript_workspace_checked()
                     {
+                        found.workspace_path()
+                    } else {
+                        found.preferred_path()
+                    };
+                    if target.is_some() {
                         return;
                     }
                     let (withheld, all) = probe_sets.get_or_init(|| {

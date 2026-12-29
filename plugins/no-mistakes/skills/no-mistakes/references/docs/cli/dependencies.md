@@ -1,5 +1,12 @@
 # `no-mistakes dependencies`
 
+For static workspace imports, the graph follows the importing file’s TypeScript
+configuration. A package with both `main` and `module` can therefore point to
+`main` in the graph while a test runner loads `module`. A declaration or
+TypeScript source can also take precedence over JavaScript. In bundler mode,
+`module-sync` only participates when listed in `customConditions`. Runtime
+lookups such as `require.resolve` keep their Node conditions.
+
 An unresolved Fastify prefix can hide the handler for a client request.
 The `omitted-server-route` diagnostic identifies the registration and the
 candidate files. The graph only shows links to known public paths.

@@ -112,3 +112,18 @@ fn workspace_package_entries_follow_typescript_node10_resolution() {
         );
     }
 }
+
+#[test]
+fn bundler_uses_main_and_ignores_implicit_module_sync() {
+    assert_eq!(
+        dependency_paths("conditions"),
+        ["packages/cedar/index.js", "plain.ts"]
+    );
+}
+
+#[test]
+fn require_keeps_the_node_module_sync_condition() {
+    let root = fixture("workspace-main-field").join("conditions");
+    let report = run_json(&root, &["resolve-check", "runtime.cts"]);
+    assert_eq!(report["imports"][0]["resolved"], "sync.ts");
+}

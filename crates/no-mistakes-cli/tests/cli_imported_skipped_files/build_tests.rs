@@ -29,7 +29,7 @@ fn tracked_build_tests_retain_runner_ownership_and_exclusions() {
     let (_copy, root) = fixture_repo("runner-build-output");
     let plan = |file: &str| report(&root, &["tests", "plan", "vitest", "--changed-file", file]);
     let source = plan("src/build/a.ts");
-    assert_eq!(source["fallback_triggered"], false);
+    assert_eq!(source["fallback_triggered"], false, "{source}");
     assert_eq!(
         selected(&source),
         [

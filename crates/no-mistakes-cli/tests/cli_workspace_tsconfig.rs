@@ -98,7 +98,7 @@ fn workspace_types_versions_patterns_and_redirects() {
         } else {
             "resolved"
         };
-        assert_eq!(row[field], target, "{specifier}");
+        assert_eq!(row[field], target, "{specifier}: {row}");
     }
     for file in [
         "modules/lagoon/index.d.ts",
@@ -153,7 +153,7 @@ fn workspace_types_versions_retains_possible_readers_without_guessing_a_compiler
         } else {
             serde_json::json!([])
         };
-        assert_eq!(query["files"], expected);
+        assert_eq!(query["files"], expected, "{file}: {query}");
         assert_eq!(query["diagnostics"][0]["kind"], "unknown-types-version");
         assert_eq!(query["diagnostics"][0]["file"], reader);
         assert_eq!(query["diagnostics"].as_array().unwrap().len(), 1);

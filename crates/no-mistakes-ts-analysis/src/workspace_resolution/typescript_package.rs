@@ -1,5 +1,12 @@
 include!("typescript_manifest.rs");
 
+pub(crate) struct TypeScriptLoad<'a> {
+    pub kind: WorkspaceLoadKind,
+    pub mode: TypeScriptResolutionMode,
+    pub conditions: &'a [String],
+    pub runtime: Option<&'a Path>,
+}
+
 impl IndexedWorkspaceMap {
     pub fn with_typescript_entries(mut self, entries: TypeScriptEntryMap) -> Self {
         self.typescript_entries = std::sync::Arc::new(
@@ -16,10 +23,9 @@ impl IndexedWorkspaceMap {
         specifier: &str,
         importer: &Path,
         visible: &dyn VisiblePathLookup,
-        load: WorkspaceLoadKind,
-        mode: TypeScriptResolutionMode,
-        conditions: &[String],
+        request: TypeScriptLoad<'_>,
     ) -> Option<PathBuf> {
+        let TypeScriptLoad { kind: load, mode, conditions, runtime } = request;
         if mode == TypeScriptResolutionMode::Classic {
             return None;
         }
@@ -67,8 +73,13 @@ impl IndexedWorkspaceMap {
             package,
             importer,
             subpath.as_deref(),
-            |base| resolve_typescript_version_target(base, visible),
+            |base| resolve_exact_workspace_path(base, Some(visible)),
         ) {
+            // An unknown compiler cannot select a declaration. Keep the
+            // independently resolved value edge. Type loads have no runtime.
+            if !result.possible.is_empty() {
+                return runtime.map(Path::to_path_buf);
+            }
             return result.certain;
         }
         if let Some(subpath) = subpath {

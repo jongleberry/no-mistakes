@@ -32,9 +32,12 @@ impl ScopedImportResolver<'_> {
                         specifier,
                         importing_file,
                         visible_files,
-                        typescript_workspace_load_kind(workspace, importing_file, kind, mode),
-                        mode,
-                        conditions,
+                        crate::workspace_resolution::TypeScriptLoad {
+                            kind: typescript_workspace_load_kind(workspace, importing_file, kind, mode),
+                            mode,
+                            conditions,
+                            runtime: workspace_target.as_deref(),
+                        },
                     );
                 }
                 let resolver_target = resolver_target.or_else(|| {

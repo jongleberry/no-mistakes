@@ -34,7 +34,7 @@ fn typescript_conditional_root(
     conditions: &[String],
 ) -> TypescriptTargets {
     let targets = typescript_conditional_candidates(value, internal, load, mode, conditions);
-    map_typescript_targets(targets, |target| target_path(target))
+    map_typescript_targets(targets, target_path)
 }
 
 // Selection precedes URL-to-file conversion: a malformed target fails hard
@@ -101,14 +101,10 @@ fn typescript_conditional_candidates(
                     WorkspaceLoadKind::Require => key == "require",
                     WorkspaceLoadKind::Import | WorkspaceLoadKind::Type => key == "import",
                 };
-                // The node-family conditions apply unconditionally, matching
-                // the runtime loader: resolve-check and the graph model the
-                // modules a runner can load, and a workspace package is
-                // consumed through Node or a bundler that honors them.
                 let applies = key == "types"
                     || key == "default"
                     || operation
-                    || matches!(key.as_str(), "node" | "node-addons" | "module-sync")
+                    || (key == "node" && mode.node_condition())
                     || conditions.contains(key);
                 if applies {
                     match typescript_conditional_candidates(

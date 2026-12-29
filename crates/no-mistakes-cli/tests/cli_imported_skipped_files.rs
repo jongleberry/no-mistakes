@@ -200,7 +200,8 @@ fn fixture_repo(name: &str) -> (tempfile::TempDir, std::path::PathBuf) {
     let copy = crate::saved_fixture::materialize_path(&source);
     let root = copy.path().canonicalize().unwrap();
     assert!(run("git", &root, &["init", "-q"]).status.success());
-    assert!(run("git", &root, &["add", "-A"]).status.success());
+    // Track saved build outputs even when global Git excludes ignore target/.
+    assert!(run("git", &root, &["add", "-f", "-A"]).status.success());
     (copy, root)
 }
 
@@ -310,7 +311,11 @@ fn value_import_does_not_hide_skipped_type_import_of_same_specifier() {
         );
         assert!(output.status.success(), "{entry}");
         let json: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
-        assert_eq!(dep_paths(&json), vec!["packages/pkg/src/api.ts"], "{entry}");
+        assert_eq!(
+            dep_paths(&json),
+            vec!["packages/pkg/src/api.ts"],
+            "{entry}: {json}"
+        );
         assert_eq!(
             json["diagnostics"][0]["kind"], "build-output-imports-skipped",
             "{entry}: {json}"

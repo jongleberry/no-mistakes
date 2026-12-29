@@ -27,9 +27,12 @@ impl ImportResolver<'_> {
                     specifier,
                     file,
                     visible,
-                    crate::workspace_resolution::WorkspaceLoadKind::Require,
-                    self.module_resolution,
-                    combined,
+                    crate::workspace_resolution::TypeScriptLoad {
+                        kind: crate::workspace_resolution::WorkspaceLoadKind::Require,
+                        mode: self.module_resolution,
+                        conditions: combined,
+                        runtime: None,
+                    },
                 )
             });
         }

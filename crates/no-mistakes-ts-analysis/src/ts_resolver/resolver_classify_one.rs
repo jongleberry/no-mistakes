@@ -26,14 +26,12 @@ impl ImportResolver<'_> {
                 specifier,
                 importing_file,
                 visible_files,
-                crate::ts_resolver::typescript_workspace_load_kind(
-                    workspace,
-                    importing_file,
-                    kind,
-                    self.module_resolution,
-                ),
-                self.module_resolution,
-                self.custom_conditions(),
+                crate::workspace_resolution::TypeScriptLoad {
+                    kind: crate::ts_resolver::typescript_workspace_load_kind(workspace, importing_file, kind, self.module_resolution),
+                    mode: self.module_resolution,
+                    conditions: self.custom_conditions(),
+                    runtime: workspace_target.as_deref(),
+                },
             );
         }
         if kind == ImportKind::Type && resolver_target.is_none() && workspace_target.is_none() {

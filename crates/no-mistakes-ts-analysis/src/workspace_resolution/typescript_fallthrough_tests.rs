@@ -29,9 +29,12 @@ fn resolve(
         "@x/api",
         importer,
         &visible,
-        load,
-        mode,
-        &[],
+        crate::workspace_resolution::TypeScriptLoad {
+            kind: load,
+            mode,
+            conditions: &[],
+            runtime: None,
+        },
     )
 }
 

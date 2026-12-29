@@ -18,9 +18,9 @@ pub(super) fn scan(
             path.file_name()
                 .and_then(|name| name.to_str())
                 .is_some_and(|name| name == "package.json")
-                && !path
-                    .components()
-                    .any(|component| component.as_os_str() == "node_modules")
+                && !relative_slash_path(root, path)
+                    .split('/')
+                    .any(|component| component == "node_modules")
                 && !prepared
                     .exclude_paths
                     .is_match(&relative_slash_path(root, path))

@@ -43,6 +43,18 @@ fn node_modules_excluded() {
 }
 
 #[test]
+fn node_modules_above_the_root_does_not_exclude_manifests() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join(
+        "../../test-cases/rules/package-json-no-exact-versions/fixture/node-modules-excluded/node_modules",
+    );
+    let pkg = root.join("aa-vendored/package.json");
+    let config = config_with_options("{}");
+    let findings = check_with_files(&root, &config, &[pkg]).unwrap();
+    assert_eq!(findings.len(), 1, "{findings:?}");
+    assert_eq!(findings[0].target.as_deref(), Some("aa-vendored-exact"));
+}
+
+#[test]
 fn check_standalone_produces_no_findings_for_empty_dir() {
     let tmp = tempfile::tempdir().unwrap();
     let config = config_with_options("{}");

@@ -56,7 +56,14 @@ pub(crate) fn generate_plan_with_prepared(
         if !matcher.is_empty() {
             retain_include_glob(&mut plan, &matcher);
         }
-        super::unaccounted::apply(args, prepared, &mut plan, cargo_view)?;
+        prepared.attribute_links(&mut plan);
+        let total = prepared.output.total(prepared, &plan, cargo_view.as_ref());
+        if !prepared.output.exceeded(plan.selected_tests.len(), total) {
+            super::unaccounted::apply(args, prepared, &mut plan, cargo_view)?;
+        }
+        // A package pick explains a run but does not prove dependency coverage.
+        // Keep it out of the accounting that decides whether to widen the plan.
+        plan.attribute_cargo_fallback();
         super::super::unresolved_config::apply(args, prepared, &mut plan)?;
         if let Some(framework) = args.framework {
             warn_about_truncation(&mut plan, framework);
@@ -93,8 +100,8 @@ pub(crate) fn generate_plan_with_prepared(
         let unread = super::unread_sources::for_plan(args, prepared, &plan);
         plan.warnings.extend(unread);
         resolve_kotlin_tasks(prepared, &mut plan);
-        plan.finish(args.include_comment, &prepared.config.tests.swift.packages);
-        prepared.apply_native_filters(&mut plan);
+        prepared.output.compact(&mut plan, total);
+        prepared.output.finish_prepared(prepared, &mut plan, args)?;
         Ok(())
     })?;
     Ok(plan)

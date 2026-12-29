@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "module": "commonjs",
+    "moduleResolution": "node10"
+  },
+  "include": [
+    "main.ts",
+    "packages/**/*.js",
+    "packages/**/*.ts"
+  ]
+}

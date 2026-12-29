@@ -6,7 +6,7 @@ pub(super) struct Targets<'a> {
     pub(super) gap: Option<usize>,
 }
 
-pub(super) fn test_name(name: &str) -> bool {
+pub(in super::super) fn test_name(name: &str) -> bool {
     name.starts_with("test") || name.starts_with("Test")
 }
 

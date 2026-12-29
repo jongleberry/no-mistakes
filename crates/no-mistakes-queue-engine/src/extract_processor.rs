@@ -16,8 +16,7 @@ pub(super) fn visit_binary<'a>(visitor: &mut QueueVisitor<'a>, expr: &BinaryExpr
     }
 }
 
-/// Record the same binding-aware evidence for expressions and statement
-/// branches. Only the entry guard proves a negative comparison is a filter.
+/// Only the entry guard proves a negative comparison is a filter.
 pub(super) fn note_condition<'a>(
     visitor: &mut QueueVisitor<'a>,
     expr: &BinaryExpression<'a>,
@@ -39,6 +38,10 @@ pub(super) fn note_condition<'a>(
 }
 
 fn note_value(visitor: &mut QueueVisitor<'_>, value: &Expression<'_>, guard: bool) -> bool {
+    if nested::unproven(visitor) {
+        note_dynamic(visitor);
+        return true;
+    }
     let (job, imported) = dispatch_value(visitor, value, guard);
     if let Some(job) = job {
         note_job(visitor, job);
@@ -162,7 +165,6 @@ fn mark_uncertain(visitor: &mut QueueVisitor<'_>) {
     visitor.workers.note_dynamic();
 }
 
-/// Record the innermost function that noted a job.
 pub(super) fn record_dispatch_scope(scopes: &mut HashSet<u32>, function_stack: &[u32]) {
     if let Some(&span) = function_stack.last() {
         scopes.insert(span);
@@ -183,6 +185,11 @@ pub(super) fn finish(visitor: &mut QueueVisitor<'_>) {
     visitor.facts.referenced_job_imports.sort();
     visitor.facts.referenced_job_imports.dedup();
 }
+
+#[path = "extract_processor_exports.rs"]
+pub(crate) mod exports;
+#[path = "extract_processor_nested.rs"]
+pub(crate) mod nested;
 
 #[path = "extract_processor_if.rs"]
 mod if_guards;

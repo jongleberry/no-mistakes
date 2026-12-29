@@ -87,10 +87,11 @@ pub(super) fn evaluate_dynamic_import(
 
 pub(super) type TimingGaps = Arc<dashmap::DashSet<(PathBuf, usize)>>;
 
+#[derive(Clone)]
 pub(super) struct Coverage {
-    certain: HashSet<PathBuf>,
+    pub(super) certain: HashSet<PathBuf>,
     // None means an unreadable registration could cover every use.
-    possible: Option<HashSet<PathBuf>>,
+    pub(super) possible: Option<HashSet<PathBuf>>,
 }
 
 impl Coverage {
@@ -107,11 +108,11 @@ impl Coverage {
 
     pub(super) fn uncertain_timing(
         certain: &HashSet<PathBuf>,
-        possible: &HashSet<PathBuf>,
+        possible: Option<&HashSet<PathBuf>>,
     ) -> Self {
         Self {
             certain: certain.clone(),
-            possible: Some(possible.clone()),
+            possible: possible.cloned(),
         }
     }
 
@@ -119,13 +120,10 @@ impl Coverage {
     // registrations, even through different aliases of the same dependency.
     pub(super) fn for_uses(
         mocks: &HashSet<PathBuf>,
-        possible: &HashSet<PathBuf>,
+        possible: Option<&HashSet<PathBuf>>,
         offsets: &[Vec<u32>],
         active: impl Fn(&[u32], bool) -> Option<HashSet<PathBuf>>,
-    ) -> Option<Self> {
-        if offsets.is_empty() && mocks == possible {
-            return None;
-        }
+    ) -> Self {
         let common = |base: &HashSet<PathBuf>, maybe| {
             if offsets.is_empty() {
                 return Some(base.clone());
@@ -138,10 +136,10 @@ impl Coverage {
             targets.extend(base.iter().cloned());
             Some(targets)
         };
-        Some(Self {
+        Self {
             certain: common(mocks, false).unwrap_or_else(|| mocks.clone()),
-            possible: common(possible, true),
-        })
+            possible: possible.and_then(|paths| common(paths, true)),
+        }
     }
 }
 

@@ -11,9 +11,7 @@ impl FragmentBindings {
         .field(key, name, true)?
     }
 
-    // A write through an alias changes the same object. Resolve after collection
-    // so closures can refer to aliases declared later. Spreads copy own fields
-    // and are not themselves aliases of the source object.
+    // Resolve aliases after collection. Spreads copy fields without aliasing the object.
     pub(in crate::embedded::tags::fragments) fn invalidate(
         &mut self,
         mut pending: Vec<(Key, Option<String>, Option<Binding>)>,
@@ -24,14 +22,15 @@ impl FragmentBindings {
             if !seen.insert((key.clone(), name.clone(), value.clone())) {
                 continue;
             }
-            // A named loop import is settled per field at the call site.
-            // A coarse link here would mark every written sibling as SQL.
+            // Index imported fields separately so scalar siblings remain projectable.
             if let Some(source) = &value {
-                if let (Some(import), Some(field)) = (self.loop_imports.get(source), &name) {
+                if let (Some(import), Some(field), Binding::Literal(at)) =
+                    (self.field_imports.get(source), &name, source)
+                {
                     self.imported_fields
                         .entry(key.1.clone())
                         .or_default()
-                        .push((field.clone(), import.clone()));
+                        .push((field.clone(), import.clone(), *at));
                 } else {
                     links.push((source.clone(), key.1.clone()));
                 }
@@ -67,9 +66,9 @@ impl FragmentBindings {
                 }
             }
         }
-        for (key, name, _) in seen {
+        for (key, name, source) in seen {
             if let Some(name) = name {
-                self.written.entry(key).or_default().insert(name);
+                self.note_write(key, name, source.as_ref());
             } else {
                 self.opaque.insert(key);
             }
@@ -87,7 +86,7 @@ impl FragmentBindings {
         // Losing the precise path matters only for a possible fragment source.
         search
             .check(&key, descendants)
-            .unwrap_or_else(|| descendants && self.related.contains(key.1.root()))
+            .unwrap_or_else(|| descendants && self.unresolved(&key))
     }
 }
 
@@ -132,7 +131,7 @@ impl Search<'_> {
         if descendants {
             for field in self.facts.objects.get(key).into_iter().flatten() {
                 let source = match field {
-                    Field::Named(name) => (key.0, key.1.clone().property(name)),
+                    Field::Named(name, _) => (key.0, key.1.clone().property(name)),
                     Field::Spread(source) => source.clone()?,
                 };
                 if self.check(&source, true)? {
@@ -153,7 +152,7 @@ impl Search<'_> {
                 .facts
                 .written
                 .get(key)
-                .is_some_and(|fields| fields.contains(name))
+                .is_some_and(|fields| fields.contains_key(name))
         {
             return None;
         }
@@ -165,7 +164,7 @@ impl Search<'_> {
             }
             for field in fields.iter().rev() {
                 match field {
-                    Field::Named(found) if name == found => {
+                    Field::Named(found, _) if name == found => {
                         return Some(Some((key.0, key.1.clone().property(name))));
                     }
                     Field::Spread(source) => {

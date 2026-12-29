@@ -137,7 +137,10 @@ fn collect_resource_edges(
         candidates,
         interner,
         false,
-        &module_urls,
+        ResourceResolvers {
+            module_urls: &module_urls,
+            session: &crate::codebase::analysis_session::AnalysisSession::disabled(),
+        },
     )
     .0
 }
@@ -292,4 +295,30 @@ fn bind_test_mapper(
     project.module_name_mapper = ModuleNameMapperResolver::new(&resolver, &[mapping])
         .unwrap()
         .bind_for_graph(&root.join("jest.config.js"));
+}
+
+#[test]
+fn bun_html_read_failure_keeps_script_targets_unknown() {
+    use crate::codebase::analysis_session::AnalysisSession;
+    use crate::codebase::dependencies::graph::html_scripts;
+
+    let saved = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/bun-resource-forms/fixture");
+    let copy = crate::test_support::materialize_saved_fixture(&saved);
+    let root = copy.path().canonicalize().unwrap();
+    let page = root.join("urls.html");
+    let scripts = [root.join("query.ts")];
+    let session = AnalysisSession::disabled();
+
+    // Simulate a page disappearing between discovery and the first read.
+    // The session must retain that failure even if the page reappears.
+    let moved = root.join("moved.html");
+    std::fs::rename(&page, &moved).unwrap();
+    assert_eq!(html_scripts::targets(&page, &scripts, &session), None);
+    std::fs::rename(&moved, &page).unwrap();
+    assert_eq!(html_scripts::targets(&page, &scripts, &session), None);
+    assert_eq!(
+        html_scripts::targets(&page, &scripts, &AnalysisSession::disabled()),
+        Some(scripts.to_vec())
+    );
 }

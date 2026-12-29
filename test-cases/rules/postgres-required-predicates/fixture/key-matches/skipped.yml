@@ -1,0 +1,15 @@
+version: 2
+rules:
+  - rule: postgres-required-predicates
+    scope: repository
+    options:
+      sqlInclude: ["proofs.sql"]
+      include: ["proofs.ts", "proofs.sql"]
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      unanalyzableSql: ignore
+      requireMatches:
+        - sourceTable: public.records
+          sourceColumn: id
+          table: public.visibility
+          column: record_id

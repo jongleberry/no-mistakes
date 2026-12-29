@@ -40,6 +40,14 @@ rebound local fails closed. Rust rules also accept `reportUnmatchedExecutorNames
 configured names no scanned file imports; it appears in `check()` results like any
 other finding.
 
+Moving a fixed query into a sibling `.sql` file can preserve the connection
+between the statement and its executor. The CLI and Node `check()` can recover
+the text when the same module loads it into a top-level `const` using
+`readFileSync(new URL('./orders.sql', import.meta.url), 'utf8')` and passes
+that constant to a configured executor. A computed filename leaves the
+statement unknown. The source-only `extractExecutedPostgresSql()` API
+does not read files from disk.
+
 Low-effort `check()` and `analyzeProject()` checks can replay configured factory
 initializers before local SQL-builder appends, including bind-only VALUES-list
 loops. Factory argument effects remain checked; opaque arguments and escaping
@@ -293,3 +301,27 @@ string-literal scenario ids. Embedded `/* plan-scenario: <id> */` markers
 checked that way do not need a plan directory or a JSON plan file.
 
 [Node/N-API guide](../node-api.md)
+
+## SQL output facts
+
+A function can call a SQL builder and discard the result. With `sqlOutputs`,
+`extractExecutedPostgresSql` reports which configured imports reach a returned
+value, an exported template, a fragment pushed into a parameter collection or an
+executor. For example, `q.append(f()); return q` carries the configured import
+behind `f` when `q` is a trusted template. In `f(); return q`, the call adds
+nothing to the result. Local shadows, replaced values and pushes into unused
+local arrays supply no evidence.
+
+The report keeps executor statements and diagnostics separate from the ordered
+output facts. Each fact gives the file, half-open UTF-8 byte span, output kind,
+recoverable text, completeness, reason for incomplete recovery and distinct
+module and export identities. An opaque imported fragment can have a known
+origin even when its SQL is unknown. Partial text and generated placeholders
+cannot establish a complete statement. The analysis follows local bindings
+and composition in the embedded SQL walk. It makes no whole-program flow claim.
+Omitting the option preserves executor-only extraction.
+
+When paths disagree, the fact includes possible contributors and marks the
+composition unresolved. Appends through aliases and later mutations of exported
+builders count. Tagged executors include helpers from interpolation holes.
+An incomplete fact can identify contributors even when no text is recoverable.

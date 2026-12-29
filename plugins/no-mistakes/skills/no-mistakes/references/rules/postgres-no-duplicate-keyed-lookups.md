@@ -5,6 +5,11 @@ target relation more than once on the same normalized key expression within a
 single query — whether through repeated joins, repeated correlated scalar
 subqueries, or a mix of both.
 
+For TypeScript and JavaScript, `importSpecifier` follows named executor
+re-exports by default, including renames and chains. Use the original export
+name in `executorNames`. If `export *` leaves the configured origin ambiguous,
+the call is unanalyzable. Re-export the name explicitly to disambiguate.
+
 ## Why and when
 
 Repeated joins and independently evaluated correlated scalar subqueries can
@@ -339,6 +344,8 @@ remain in the result. For `RIGHT JOIN` and `FULL JOIN`, also verify which
 unmatched target rows survive and how many copies the original query returns.
 
 ## Suppression
+
+[Suppress a finding inside an executed SQL template](../docs/configuration/suppressions.md#executed-sql-templates).
 
 Use the standard rule suppression directives in both `.sql` (`--`) and TS/JS
 (`//`) files:

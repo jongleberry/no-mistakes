@@ -1,10 +1,29 @@
 "use strict";
 
-const { findContainingRoot, traverse } = require("./async-ast");
+const { findContainingRoot, traverse, unwrapExpression } = require("./async-ast");
 const { resolveModuleBinding } = require("./module-binding");
-const { isTestCall } = require("./test-no-shared-state-callees");
+const { resolveVariable } = require("./async-target-bindings");
+const { isTestCall, isTestExtendCall } = require("./test-no-shared-state-callees");
 const { memberName } = require("./test-message-expect");
 const { TEST_MODULES } = require("./test-modules");
+
+function runnerCallback(call, context) {
+  const callee = unwrapExpression(call.callee);
+  if (memberName(callee) === "forEach")
+    return unwrapExpression(callee.object).type === "ArrayExpression";
+  const tag = callee.type === "TaggedTemplateExpression" ? callee.tag : callee;
+  if (tag !== callee && memberName(tag) !== "each") return false;
+  if (!isTestCall({ callee: tag }) && !isTestExtendCall(tag)) return false;
+  let root = tag;
+  while (root.type === "MemberExpression" || root.type === "CallExpression") {
+    root = unwrapExpression(root.object ?? root.callee);
+  }
+  if (root.type !== "Identifier") return false;
+  // Unbound runner globals are valid. A parameter or local wrapper can retain the callback.
+  if (!resolveVariable(root, context)?.defs.length) return true;
+  const binding = resolveModuleBinding(root, context);
+  return TEST_MODULES.has(binding?.source) && ["test", "it", "describe"].includes(binding.exported);
+}
 
 // A helper can contribute to a caller's count outside its lexical owners.
 // Keep its assertion whenever the file uses the binding, including as an alias.
@@ -13,9 +32,9 @@ function usedAsHelper(owner, context) {
   const binding = owner.type === "FunctionDeclaration" ? owner : owner.parent;
   if (binding.type !== "FunctionDeclaration" && binding.type !== "VariableDeclarator") {
     // Unknown calls can store or return a callback. Only inherit the lexical
-    // count for test bodies and iteration or retry callbacks.
+    // count for test bodies, array-literal forEach calls and retry callbacks.
     if (binding.type !== "CallExpression") return true;
-    if (isTestCall(binding) || memberName(binding.callee) === "forEach") return false;
+    if (runnerCallback(binding, context)) return false;
     const target = resolveModuleBinding(binding.callee, context);
     if (TEST_MODULES.has(target?.source) && ["it", "test"].includes(target.exported)) return false;
     return !(target?.exported === "waitFor" && target.source.startsWith("@testing-library/"));

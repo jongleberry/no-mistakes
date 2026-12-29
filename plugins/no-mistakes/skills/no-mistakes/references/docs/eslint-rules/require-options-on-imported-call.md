@@ -411,6 +411,7 @@ Another file's re-export is not visible here. `import { check } from "./barrel.m
 ## Suppression
 
 ```ts
+import { validateUrl as checkUrl } from "ssrf-guard/node";
 // no-mistakes-disable-next-line require-options-on-imported-call -- timeout is supplied by the reviewed wrapper
 await checkUrl(url, wrapperOptions);
 ```
@@ -420,6 +421,7 @@ work, with or without the `no-mistakes/` prefix. Directive-looking string
 literals do not suppress findings. Native ESLint suppression remains available:
 
 ```ts
+import { validateUrl as checkUrl } from "ssrf-guard/node";
 // eslint-disable-next-line no-mistakes/require-options-on-imported-call -- timeout is supplied by the reviewed wrapper
 await checkUrl(url, wrapperOptions);
 ```

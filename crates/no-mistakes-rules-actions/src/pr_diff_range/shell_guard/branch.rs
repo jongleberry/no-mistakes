@@ -171,7 +171,7 @@ impl GuardScan<'_> {
         let next = if exits
             && self.unconditional(start)
             && self.plain_command(idx)
-            && self.commands[idx].words.len() == 1
+            && matches!(self.commands[idx].words.as_slice(), [word] if word.text == "fi")
         {
             pending.push(fi_end..self.script.len());
             self.commands.len()

@@ -1,0 +1,14 @@
+import { beginTransaction } from '@data-stores/psql'
+import type { QueryOptions, TransactionQuery } from '@data-stores/psql/types'
+import sql from 'sql-template-strings'
+import { replace } from './other.mts'
+
+export async function f(id: string) {
+  async function inner(options: QueryOptions & { query: TransactionQuery }) {
+    replace(options)
+    const q = options.query
+    await q<{ id: string }>(sql`/* a */ SELECT id FROM topics WHERE id = ${id} FOR UPDATE`)
+  }
+  await using query = await beginTransaction()
+  await inner({ query })
+}

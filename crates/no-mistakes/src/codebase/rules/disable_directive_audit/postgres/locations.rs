@@ -1,3 +1,4 @@
+use super::super::{eslint_plugin_rules::is_eslint_plugin_rule, known_rules::known_rule};
 use super::{
     disable_directives, has_disable_comment, project, relative_slash_path, AuditScope,
     DirectiveStatus, DisableDirective, Path, PreparedComment,
@@ -8,6 +9,13 @@ pub(super) struct SqlText<'a> {
     pub(super) sql: &'a str,
     pub(super) positions: &'a [EmbeddedSqlSourcePosition],
     pub(super) base: u32,
+}
+
+struct Candidate {
+    line: u32,
+    column: usize,
+    rule: String,
+    trailing: Option<String>,
 }
 
 pub(super) fn collect(
@@ -27,16 +35,27 @@ pub(super) fn collect(
     if !sql.contains("no-mistakes-disable-") {
         return;
     }
-    for named in disable_directives(sql, true) {
-        if named.rule != rule {
-            continue;
-        }
-        let sql_line = match named.directive {
-            DisableDirective::NextLine { line } => line,
-            _ => continue,
-        };
-        let line_text = sql.lines().nth(sql_line as usize - 1).unwrap_or_default();
-        let column = line_text.len() - line_text.trim_start().len() + 1;
+    let leading = disable_directives(sql, true)
+        .into_iter()
+        .filter_map(|named| {
+            let DisableDirective::NextLine { line } = named.directive else {
+                return None;
+            };
+            let raw = sql.lines().nth(line as usize - 1)?;
+            (named.rule == rule).then_some(Candidate {
+                line,
+                column: raw.len() - raw.trim_start().len() + 1,
+                rule: named.rule,
+                trailing: None,
+            })
+        });
+    for Candidate {
+        line: sql_line,
+        column,
+        rule: name,
+        trailing,
+    } in leading.chain(sql_comments(sql, rule))
+    {
         let origin = text
             .positions
             .partition_point(|origin| {
@@ -62,16 +81,85 @@ pub(super) fn collect(
         else {
             continue;
         };
-        let directive = DisableDirective::NextLine { line };
-        if !has_disable_comment(&source, line.saturating_add(1), rule) {
-            continue;
-        }
+        let directive = match trailing {
+            Some(comment)
+                if source
+                    .lines()
+                    .nth(line as usize - 1)
+                    .is_some_and(|raw| raw.contains(&comment)) =>
+            {
+                DisableDirective::Line { line }
+            }
+            Some(_) => continue,
+            _ if has_disable_comment(&source, line.saturating_add(1), &name) => {
+                DisableDirective::NextLine { line }
+            }
+            _ => continue,
+        };
+        let status = if name == rule {
+            DirectiveStatus::Enabled
+        } else {
+            DirectiveStatus::Unknown
+        };
         comments.push(PreparedComment {
             file: relative_slash_path(root, path),
-            rule: rule.to_owned(),
+            rule: name,
             directive: project(directive),
-            status: DirectiveStatus::Enabled,
+            status,
             consumers: Vec::new(),
         });
     }
+}
+
+// Only actual PostgreSQL comments can explain a failed attempt. A quoted
+// marker or a comment on a different fragment must not change the message.
+fn sql_comments(sql: &str, rule: &str) -> Vec<Candidate> {
+    use no_mistakes_ts_facts::comment_parser::rule_part_matches;
+    use sqlparser::dialect::PostgreSqlDialect;
+    use sqlparser::tokenizer::{Token, Tokenizer, Whitespace};
+    if !sql.contains("--") {
+        return Vec::new();
+    }
+    let Ok(tokens) = Tokenizer::new(&PostgreSqlDialect {}, sql).tokenize_with_location() else {
+        return Vec::new();
+    };
+    tokens
+        .into_iter()
+        .filter_map(|token| {
+            let Token::Whitespace(Whitespace::SingleLineComment { prefix, comment }) = token.token
+            else {
+                return None;
+            };
+            if prefix != "--" || !comment.trim_start().starts_with("no-mistakes-disable-") {
+                return None;
+            }
+            let line = token.span.start.line as u32;
+            let column = token.span.start.column as usize;
+            let raw = sql.lines().nth(line as usize - 1)?;
+            if raw.trim_start().starts_with("--") {
+                // A typo has no matching application. Recognize it only in an
+                // actual SQL comment, never in a quoted value in a query.
+                let part = comment
+                    .trim()
+                    .strip_prefix("no-mistakes-disable-next-line ")?;
+                let name = no_mistakes_rule_kernel::disable_comments::named_rule(part.trim());
+                if name.is_empty() || known_rule(name) || is_eslint_plugin_rule(name) {
+                    return None;
+                }
+                return Some(Candidate {
+                    line,
+                    column,
+                    rule: name.to_owned(),
+                    trailing: None,
+                });
+            }
+            let part = comment.trim().strip_prefix("no-mistakes-disable-line ")?;
+            rule_part_matches(part.trim(), rule).then(|| Candidate {
+                line,
+                column,
+                rule: rule.to_owned(),
+                trailing: Some(format!("--{}", comment.trim_end())),
+            })
+        })
+        .collect()
 }

@@ -78,6 +78,34 @@ pub(super) fn mark_proven_helper_definitions(
     }
 }
 
+pub(super) fn promote_rollback(
+    facts: &mut EmbeddedSqlFileFacts,
+    pending: &mut crate::embedded::receiver_types::Pending,
+    promoted: &[(super::PendingRelativeCall, (u32, u32))],
+) {
+    if pending.rollback.is_empty() {
+        return;
+    }
+    for (candidate, span) in promoted {
+        // Ambiguous exports are projected only as unresolved diagnostics.
+        if candidate
+            .call
+            .unproven_receiver_evidence
+            .as_ref()
+            .is_some_and(|e| e.ambiguous_export)
+        {
+            continue;
+        }
+        if let Some(context) = pending.rollback.remove(span) {
+            facts.explain_write_rollback.push(context);
+        }
+    }
+    // The rule looks up contexts by binary search, including mixed imports.
+    facts
+        .explain_write_rollback
+        .sort_unstable_by_key(|ctx| ctx.call_span);
+}
+
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests {
     use super::*;

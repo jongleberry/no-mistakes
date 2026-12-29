@@ -61,6 +61,7 @@ fn suggested_tests_merges_duplicate_test_files() {
     ];
 
     let extra = vec![CallerEntry {
+        possible: false,
         file: "src/date.test.mts".to_string(),
         symbol: None,
         depth: 2,
@@ -115,6 +116,7 @@ fn suggested_tests_filters_file_level_edges_without_matching_target_usage() {
 #[test]
 fn markdown_report_uses_symbol_title_when_roots_are_empty() {
     let report = SignatureImpactReport {
+        selection: Default::default(),
         roots: vec![],
         symbol: "parseDate".to_string(),
         definition: SymbolLocation {
@@ -141,6 +143,7 @@ fn markdown_report_uses_symbol_title_when_roots_are_empty() {
 #[test]
 fn text_reports_render_callers_and_suggested_tests() {
     let report = SignatureImpactReport {
+        selection: Default::default(),
         roots: vec!["src/date.mts".to_string()],
         symbol: "parseDate".to_string(),
         definition: SymbolLocation {
@@ -156,12 +159,14 @@ fn text_reports_render_callers_and_suggested_tests() {
             kind: "const",
         }],
         production_callers: vec![CallerEntry {
+            possible: false,
             file: "src/app.mts".to_string(),
             symbol: Some("run".to_string()),
             depth: 1,
             via: vec!["import"],
         }],
         test_callers: vec![CallerEntry {
+            possible: false,
             file: "src/date.test.mts".to_string(),
             symbol: None,
             depth: 1,

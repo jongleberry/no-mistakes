@@ -154,7 +154,7 @@ fn candidate_files(
 }
 
 fn has_test_target(rule: &RuleDef) -> bool {
-    !rule.tests.vitest.is_empty() || !rule.tests.playwright.is_empty()
+    !rule.tests.bun.is_empty() || !rule.tests.vitest.is_empty() || !rule.tests.playwright.is_empty()
 }
 
 fn reject_removed_call_options(opts: &Options) -> Result<()> {

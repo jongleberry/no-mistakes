@@ -16,13 +16,12 @@ pub(super) fn extract_from_parsed_and_sources(
     positions: super::super::value::PlaceholderPositions<'_>,
 ) -> SqlStatementFileFacts {
     locations::work::general_fact_collection();
+    let mut resolved =
+        crate::source::ResolvedQueries::new(sql, sources.policy.collect_resolved_queries);
     let masked = fallback::mask_quoted_sql(sql);
     let (mut writes, mut json_writes, mut groups) = (Vec::new(), Vec::new(), Vec::new());
     let mut keyed_lookups = KeyedLookupFacts::default();
-    let parameters: Option<Arc<[(u32, u32)]>> = sources.policy.collect_grouping.then(|| {
-        locations::work::grouping_parameter_copy();
-        Arc::from(positions.unwrap_or_default())
-    });
+    let parameters = sources.policy.grouping_parameters(positions);
     let mut locations = (sources.locations != SqlLocationDemand::None)
         .then(|| locations::Locations::new(positions.unwrap_or_default(), sources.locations));
     let (mut inserts, mut returning_stars, mut bounds) = (Vec::new(), Vec::new(), Vec::new());
@@ -54,11 +53,9 @@ pub(super) fn extract_from_parsed_and_sources(
     let mut lifecycle = LifecycleBuilder::default();
     let mut lock_inventory = sources.policy.lock_inventory(prepared_sql, statements);
     let inventory_tokens = recovery_tokens(sources.tokens, sources.policy.tokens);
+    let starts = sources.policy.statement_locations.unwrap_or_default();
     for (index, source_statement) in statements.iter().enumerate() {
-        let recovered_source = sources
-            .tokens
-            .and_then(|sources| sources.get(index))
-            .and_then(Option::as_ref);
+        let recovered_source = sources.recovered_tokens(index);
         let source_has_table =
             recovered_source.is_some_and(|source| source.iter().any(table_keyword));
         let source_index = recovered_source
@@ -95,7 +92,8 @@ pub(super) fn extract_from_parsed_and_sources(
             if sources.policy.collect_json_writes {
                 super::super::json_writes::collect(statement, &mut json_writes);
             }
-            if sources.statement_is_complete(index) {
+            let complete = sources.statement_is_complete(index);
+            if complete {
                 keyed_lookups.collect(statement, &sources.policy);
             }
             let location_tokens = sources.location_tokens(index, tokens.all());
@@ -105,9 +103,11 @@ pub(super) fn extract_from_parsed_and_sources(
                 location_tokens,
                 &mut transformed_column_uses,
             );
+            let parsed = sources.parsed_tokens(index, tokens.all());
+            resolved.collect(statement, parsed, starts.get(index), complete);
             collect_one(
                 sql,
-                (location_tokens, sources.parsed_tokens(index, tokens.all())),
+                (location_tokens, parsed),
                 statement,
                 positions,
                 table_cursor.as_mut(),
@@ -163,6 +163,7 @@ pub(super) fn extract_from_parsed_and_sources(
         plan_queries: policy::plan_queries(prepared_sql, statements, &sources),
         inserts,
         selects,
+        resolved_queries: resolved.facts,
         index_probes,
         updates,
         deletes,
@@ -185,16 +186,14 @@ pub(super) fn extract_from_parsed_and_sources(
     };
     policy::apply(sql, prepared_sql, statements, sources.policy, &mut facts);
     Collector::finish_projection(lock_inventory, &mut facts, statements);
-    facts.variant_locations = locations.map(|locations| {
-        locations::finish(
-            locations,
-            &facts,
-            tokens.all(),
-            sql,
-            statements,
-            positions.unwrap_or_default(),
-            sources.recovery,
-        )
-    });
+    super::finish_locations(
+        locations,
+        &mut facts,
+        &tokens,
+        sql,
+        statements,
+        positions,
+        sources.recovery,
+    );
     facts
 }

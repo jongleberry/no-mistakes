@@ -5,7 +5,7 @@ pub fn closest_rule_id(
     candidates.min_by_key(|candidate| (edit_distance(id, candidate), *candidate))
 }
 
-fn edit_distance(input: &str, candidate: &str) -> usize {
+pub(crate) fn edit_distance(input: &str, candidate: &str) -> usize {
     let mut row: Vec<_> = (0..=candidate.len()).collect();
     for (i, input_char) in input.chars().enumerate() {
         let mut diagonal = row[0];
@@ -22,3 +22,4 @@ fn edit_distance(input: &str, candidate: &str) -> usize {
 }
 
 pub const UNUSED_ALLOW_ENTRY: &str = "unused-allow-entry";
+pub const GITHUB_ACTIONS_JOB_TIMEOUTS: &str = "github-actions-job-timeouts";

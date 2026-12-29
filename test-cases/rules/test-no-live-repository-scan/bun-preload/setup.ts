@@ -1,0 +1,10 @@
+import { mock } from "bun:test";
+import { scan } from "./scan";
+import "./init";
+import { later } from "./later";
+scan();
+mock.module("./scan", () => ({ scan: () => [] }));
+mock.module("./initialized", () => ({ scan: () => [] }));
+mock.module("./late", () => ({ scan: () => [] }));
+scan();
+later();

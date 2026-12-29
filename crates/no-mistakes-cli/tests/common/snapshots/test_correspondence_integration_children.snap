@@ -1,0 +1,33 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "suite": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tests/unrelated.rs",
+          "line": 1,
+          "message": "tests/unrelated.rs: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "mod parts;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-correspondence"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

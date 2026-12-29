@@ -1,10 +1,24 @@
+// Declaration files emit no runtime import. Keep the syntax edge, but
+// resolve its local target just like an explicit type import.
+pub(super) fn local_load(importer: &Path, kind: ImportKind) -> ImportKind {
+    if kind == ImportKind::Static && super::is_declaration_path(importer) {
+        ImportKind::Type
+    } else {
+        kind
+    }
+}
+
 impl ImportClassification {
     pub(super) fn with_local_target(
         mut self,
         resolver: &dyn ImportResolverFacade,
         kind: ImportKind,
     ) -> Self {
-        self.resolver_target = local_target(resolver, self.resolver_target, kind);
+        // Workspace resolution already probed declarations. An explicit
+        // typesVersions redirect must survive even beside a declaration.
+        if !self.typescript_workspace_checked {
+            self.resolver_target = local_target(resolver, self.resolver_target, kind);
+        }
         self
     }
 }

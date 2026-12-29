@@ -88,7 +88,8 @@ fn standalone_queue_and_server_apis_reject_mistyped_paths() {
                 call(api, json!({ "root": root, field: ["src/unrelated.ts"] })).unwrap();
             let deleted = call(api, json!({ "root": root, field: ["src/staged.ts"] })).unwrap();
             if name == "serverContracts" {
-                let empty = json!({ "routes": [], "clientRefs": [], "mismatches": [] });
+                let empty =
+                    json!({ "routes": [], "diagnostics": [], "clientRefs": [], "mismatches": [] });
                 assert_eq!(unmatched, empty, "{name} {field}");
                 assert_eq!(deleted, empty, "{name} {field}");
             } else {
@@ -152,7 +153,7 @@ fn standalone_queue_and_server_apis_reject_mistyped_paths() {
     .unwrap();
     assert_eq!(
         glob_only,
-        json!({ "routes": [], "clientRefs": [], "mismatches": [] })
+        json!({ "routes": [], "diagnostics": [], "clientRefs": [], "mismatches": [] })
     );
 }
 
@@ -186,7 +187,7 @@ fn analyze_project_rejects_mistyped_queue_and_server_paths() {
         if report == "serverContracts" {
             assert_eq!(
                 result,
-                &json!({ "routes": [], "clientRefs": [], "mismatches": [] }),
+                &json!({ "routes": [], "diagnostics": [], "clientRefs": [], "mismatches": [] }),
                 "{report}"
             );
         } else {

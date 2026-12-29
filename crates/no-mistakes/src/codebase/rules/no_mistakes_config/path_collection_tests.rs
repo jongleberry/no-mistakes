@@ -140,6 +140,28 @@ rules:
 }
 
 #[test]
+fn exact_version_manifest_paths_are_literal_and_normalized() {
+    let config: NoMistakesConfig = serde_yaml::from_str(
+        r#"
+rules:
+  - rule: package-json-no-exact-versions
+    options:
+      allowedPackages:
+        - manifest: packages/app/../app/package.json
+          packages: [aa-platform]
+        - manifest: "!fixtures/package.json"
+          packages: [bb-platform]
+"#,
+    )
+    .unwrap();
+    let refs = super::paths::references(&config, false);
+    assert_eq!(refs.len(), 2);
+    assert_eq!(refs[0].value, "packages/app/package.json");
+    assert_eq!(refs[1].value, "!fixtures/package.json");
+    assert!(refs.iter().all(|reference| reference.kind == super::paths::Kind::File));
+}
+
+#[test]
 fn container_image_paths_collect_only_explicit_dockerfile_globs() {
     let config: NoMistakesConfig = serde_yaml::from_str(
         r#"

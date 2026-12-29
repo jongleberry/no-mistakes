@@ -65,6 +65,7 @@ impl<'a> ImportResolver<'a> {
             visible: None,
             alias_order,
             bundler: false,
+            module_resolution: crate::workspace_resolution::TypeScriptResolutionMode::Bundler,
             custom_conditions: None,
             policy: ImportResolutionPolicy::Standard,
             cache_enabled: true,
@@ -86,19 +87,18 @@ impl<'a> ImportResolver<'a> {
         self
     }
 
-    pub fn new_with_mode(tsconfig: &'a TsConfig, mode: Option<&str>) -> Self {
-        let mut resolver = Self::new(tsconfig);
-        resolver.bundler = mode.is_some_and(|m| m.eq_ignore_ascii_case("bundler"));
-        resolver
-    }
-
     pub fn new_in_session(
         tsconfig: &'a TsConfig,
         visible: Option<&'a dyn VisiblePathLookup>,
         session: &dyn crate::ts_resolver::ResolverSession,
     ) -> Self {
         let cache = session.resolver_cache_for_visible(tsconfig, visible);
-        Self::new_in_session_with_cache(tsconfig, visible, cache, session, None)
+        // This constructor receives an explicit TsConfig without a catalog.
+        // Match new() and new_in_session_with_prepared() for package lookup
+        // without enabling bundler-specific URL suffix handling.
+        let mut resolver = Self::new_in_session_with_cache(tsconfig, visible, cache, session, None);
+        resolver.module_resolution = crate::workspace_resolution::TypeScriptResolutionMode::Bundler;
+        resolver
     }
 
     /// Build a session resolver over an already-normalized owned visible view.
@@ -131,6 +131,7 @@ impl<'a> ImportResolver<'a> {
     ) -> Self {
         let mut resolver = Self::new_observed(tsconfig, session.resolver_observer());
         resolver.bundler = mode.is_some_and(|m| m.eq_ignore_ascii_case("bundler"));
+        resolver.set_module_resolution(mode);
         resolver.cache = cache;
         resolver.session_exact_visibility =
             visible.is_some_and(|paths| paths.scope_identity().is_some());
@@ -191,3 +192,5 @@ impl<'a> ImportResolver<'a> {
             .take(match_limit)
     }
 }
+
+include!("resolver_mode.rs");

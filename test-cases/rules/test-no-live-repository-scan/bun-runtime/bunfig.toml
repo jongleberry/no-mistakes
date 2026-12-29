@@ -1,0 +1,3 @@
+[test]
+exclude = ["excluded.test.ts"]
+preload = ["./setup.ts"]

@@ -410,8 +410,7 @@ fn mixed_commands_preserve_native_groups() {
     let root = cargo_workspace_fixture().with_file_name("mixed-native");
     for report in ["report.json", "focused.json"] {
         let output = super::run(&[
-            "tests",
-            "plan",
+            "tests", "plan", "--full-suite-threshold=off",
             "--root",
             root.to_str().unwrap(),
             "--changes",

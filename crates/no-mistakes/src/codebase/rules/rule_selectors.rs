@@ -4,13 +4,17 @@ pub use super::rule_groups::{
 use super::rule_ids::configurable_rule_ids;
 use crate::text::escape_control_chars;
 use anyhow::{bail, Result};
+pub use no_mistakes_rule_kernel::config::rules::{SkippedRule, SkippedRuleReason};
 use no_mistakes_rule_kernel::rule_ids::closest_rule_id;
-use serde::{Deserialize, Serialize};
 
 #[path = "rule_selectors/catalog.rs"]
 mod catalog;
 #[path = "rule_selectors/config.rs"]
 mod config;
+mod files;
+mod local;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod shared;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum RuleSelector {
@@ -74,25 +78,9 @@ impl RuleSelector {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum SkippedRuleReason {
-    MatchedSkip,
-    ExcludedByOnly,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SkippedRule {
-    pub rule: String,
-    pub reason: SkippedRuleReason,
-    pub selector: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub application_index: Option<usize>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct RuleSelection {
+    files: Vec<std::path::PathBuf>,
     only: Vec<RuleSelector>,
     skip: Vec<RuleSelector>,
 }
@@ -100,13 +88,14 @@ pub struct RuleSelection {
 impl RuleSelection {
     pub fn parse(only: &[String], skip: &[String]) -> Result<Self> {
         Ok(Self {
+            files: Vec::new(),
             only: parse_unique(only)?,
             skip: parse_unique(skip)?,
         })
     }
 
     pub fn is_empty(&self) -> bool {
-        self.only.is_empty() && self.skip.is_empty()
+        self.files.is_empty() && self.only.is_empty() && self.skip.is_empty()
     }
 
     pub fn has_only(&self) -> bool {

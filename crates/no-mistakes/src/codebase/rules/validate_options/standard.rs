@@ -6,10 +6,9 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         rules::NEXTJS_NO_INTERRUPT_BELOW_LOADING,
         decode::<rules::nextjs_no_interrupt_below_loading::Options>,
     ),
-    (
-        rules::agents_md_max_size::RULE_ID,
-        decode::<rules::agents_md_max_size::Options>,
-    ),
+    (rules::agents_md_max_size::RULE_ID, |rule, _| {
+        (rules::rule_set::quality().validate_agents_md_max_size)(rule)
+    }),
     (
         rules::ast_grep_ignore_freshness::RULE_ID,
         decode::<rules::ast_grep_ignore_freshness::Options>,
@@ -19,17 +18,16 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         decode::<rules::declared_payload_compatibility::DeclaredPayloadCompatibilityOptions>,
     ),
     (rules::dynamodb_access_budgets::RULE_ID, |rule, _| {
-        let options: rules::dynamodb_access_budgets::Options = rule.strict_rule_options()?;
-        options.validate()
+        (rules::rule_set::dynamodb().validate_budgets_options)(rule)
     }),
     (rules::dynamodb_access_safety::RULE_ID, |rule, _| {
-        let options: rules::dynamodb_access_safety::Options = rule.strict_rule_options()?;
-        options.validate()
+        (rules::rule_set::dynamodb().validate_safety_options)(rule)
     }),
-    (
-        rules::file_extension_policy::RULE_ID,
-        decode::<rules::file_extension_policy::Options>,
-    ),
+    (rules::file_extension_policy::RULE_ID, |rule, _| {
+        (rules::rule_set::quality()
+            .path_layout
+            .validate_file_extension_policy)(rule)
+    }),
     (rules::forbidden_dependencies::RULE_ID, |rule, context| {
         rules::forbidden_dependencies::validate::dependencies(rule, context.root)
     }),
@@ -40,18 +38,15 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         rules::lockfile_allowlist::RULE_ID,
         decode::<rules::lockfile_allowlist::Options>,
     ),
-    (
-        rules::markdown_eval_tests::RULE_ID,
-        decode::<rules::markdown_eval_tests::Options>,
-    ),
-    (
-        rules::markdown_link_display_text::RULE_ID,
-        decode::<rules::markdown_link_display_text::Options>,
-    ),
-    (
-        rules::markdown_structure_budget::RULE_ID,
-        decode::<rules::markdown_structure_budget::Options>,
-    ),
+    (rules::markdown_eval_tests::RULE_ID, |rule, _| {
+        (rules::rule_set::quality().validate_markdown_eval_tests)(rule)
+    }),
+    (rules::markdown_link_display_text::RULE_ID, |rule, _| {
+        (rules::rule_set::quality().validate_markdown_link_display_text)(rule)
+    }),
+    (rules::markdown_structure_budget::RULE_ID, |rule, _| {
+        (rules::rule_set::quality().validate_markdown_structure_budget)(rule)
+    }),
     (
         rules::nextjs_redirect_destinations::RULE_ID,
         decode::<rules::nextjs_redirect_destinations::options::Options>,
@@ -66,55 +61,81 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
     }),
     (
         rules::package_json_export_target_prefix::RULE_ID,
-        decode::<rules::package_json_export_target_prefix::Options>,
+        |rule, _| {
+            (rules::rule_set::quality()
+                .rust_manifest
+                .validate_package_json_export_target_prefix)(rule)
+        },
     ),
     (
         rules::package_json_nested_workspace_coverage::RULE_ID,
-        decode::<rules::package_json_nested_workspace_coverage::Options>,
+        |rule, _| {
+            (rules::rule_set::quality()
+                .package_config
+                .validate_nested_workspace_coverage)(rule)
+        },
     ),
-    (rules::package_json_registry_only::RULE_ID, |rule, _| {
-        let options: rules::package_json_registry_only::Options = rule.strict_rule_options()?;
-        options.validate()
+    (rules::package_json_no_exact_versions::RULE_ID, |rule, _| {
+        (rules::rule_set::quality()
+            .package_config
+            .validate_no_exact_versions)(rule)
     }),
-    (
-        rules::package_json_required_fields::RULE_ID,
-        decode::<rules::package_json_required_fields::Options>,
-    ),
+    (rules::package_json_registry_only::RULE_ID, |rule, _| {
+        (rules::rule_set::quality()
+            .package_config
+            .validate_registry_only)(rule)
+    }),
+    (rules::package_json_required_fields::RULE_ID, |rule, _| {
+        (rules::rule_set::quality()
+            .rust_manifest
+            .validate_package_json_required_fields)(rule)
+    }),
     (
         rules::package_json_workspace_coverage::RULE_ID,
-        decode::<rules::package_json_workspace_coverage::Options>,
+        |rule, _| {
+            (rules::rule_set::quality()
+                .package_config
+                .validate_workspace_coverage)(rule)
+        },
     ),
     (rules::pnpm_release_age_policy::RULE_ID, |rule, _| {
-        let options: rules::pnpm_release_age_policy::Options = rule.strict_rule_options()?;
-        options.validate()
+        (rules::rule_set::quality()
+            .package_config
+            .validate_pnpm_release_age_policy)(rule)
     }),
-    (
-        rules::require_files_in_subdirs::RULE_ID,
-        decode::<rules::require_files_in_subdirs::Options>,
-    ),
-    (
-        rules::require_test_per_subdir::RULE_ID,
-        decode::<rules::require_test_per_subdir::Options>,
-    ),
-    (
-        rules::RUST_MAX_LINES_PER_FILE,
-        decode::<rules::rust_max_lines_per_file::Options>,
-    ),
-    (
-        rules::RUST_NO_INLINE_ALLOWS,
-        decode::<rules::rust_max_lines_per_file::Options>,
-    ),
-    (
-        rules::RUST_NO_INLINE_TESTS,
-        decode::<rules::rust_max_lines_per_file::Options>,
-    ),
+    (rules::require_files_in_subdirs::RULE_ID, |rule, _| {
+        (rules::rule_set::quality()
+            .path_layout
+            .validate_require_files_in_subdirs)(rule)
+    }),
+    (rules::require_test_per_subdir::RULE_ID, |rule, _| {
+        (rules::rule_set::quality()
+            .path_layout
+            .validate_require_test_per_subdir)(rule)
+    }),
+    (rules::RUST_MAX_LINES_PER_FILE, |rule, _| {
+        (rules::rule_set::quality()
+            .rust_manifest
+            .validate_rust_source)(rule)
+    }),
+    (rules::RUST_NO_INLINE_ALLOWS, |rule, _| {
+        (rules::rule_set::quality()
+            .rust_manifest
+            .validate_rust_source)(rule)
+    }),
+    (rules::RUST_NO_INLINE_TESTS, |rule, _| {
+        (rules::rule_set::quality()
+            .rust_manifest
+            .validate_rust_source)(rule)
+    }),
     (rules::shellcheck_runner::RULE_ID, |rule, context| {
         rule.strict_rule_options::<rules::shellcheck_runner::Options>()?
             .validate_paths(rule, context.root)
     }),
     (rules::structured_config_policy::RULE_ID, |rule, _| {
-        let options: rules::structured_config_policy::Options = rule.strict_rule_options()?;
-        options.validate()
+        (rules::rule_set::quality()
+            .rust_manifest
+            .validate_structured_config_policy)(rule)
     }),
     (
         rules::tsconfig_alias_folder_mapping::RULE_ID,

@@ -19,6 +19,10 @@ impl<'a> NavPass<'a, '_, '_> {
         line: u32,
     ) -> Result<(NavValue<'a>, NavCount), &'static str> {
         match value {
+            Value::RestItem(id, index) => Ok((
+                super::super::helpers::rest_item(frame.bindings.get(id), *index)?,
+                NavCount::Exact(0),
+            )),
             Value::Binding(id) => Ok((
                 frame.bindings.get(id).cloned().unwrap_or(NavValue::Other),
                 NavCount::Exact(0),

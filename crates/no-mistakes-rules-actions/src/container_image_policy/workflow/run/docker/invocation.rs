@@ -4,7 +4,7 @@ use super::super::env::command_environment;
 use super::globals;
 use super::target::DockerTarget;
 use crate::launchers::wrappers::{read_wrappers, WrapperOutcome, WrapperWord};
-use crate::shell_commands::{launcher_command, Command, Word};
+use crate::shell_commands::{launcher_command, Command, MaskedGitHubExpressions, Word};
 use rustc_hash::FxHashMap;
 
 pub(super) enum Invocation {
@@ -19,18 +19,31 @@ pub(super) enum Invocation {
 
 pub(super) fn parse(
     command: &Command,
-    script: &str,
+    script: &MaskedGitHubExpressions<'_>,
     env: &FxHashMap<String, String>,
 ) -> Invocation {
     if command.prints_arguments() || command.array_literal {
         return Invocation::None;
     }
     let words = &command.words;
+    // Resolve only a single executable word. Do not reinterpret an expansion
+    // containing arguments as shell syntax.
+    let docker = words
+        .first()
+        .filter(|word| !word.literal)
+        .is_some_and(|word| {
+            super::super::env::resolve_shell(word.text(), env).is_ok_and(|value| value == "docker")
+        });
     let wrapper_words: Vec<_> = words
         .iter()
-        .map(|word| WrapperWord {
-            text: word.text(),
-            dynamic: !word.literal,
+        .enumerate()
+        .map(|(i, word)| WrapperWord {
+            text: if i == 0 && docker {
+                "docker"
+            } else {
+                word.text()
+            },
+            dynamic: !word.literal && !(i == 0 && docker),
             may_split: false,
         })
         .collect();
@@ -71,15 +84,16 @@ pub(super) fn parse(
             }
         }
     }
-    if !words
-        .get(index)
-        .is_some_and(|word| word.literal && word.base_name() == "docker")
+    if !(docker && index == 0)
+        && !words
+            .get(index)
+            .is_some_and(|word| word.literal && word.base_name() == "docker")
     {
         return Invocation::None;
     }
     let docker_index = index;
     index += 1;
-    let process_env = command_environment(env, command, script);
+    let process_env = command_environment(env, command, script.original());
     match globals::scan(words, index, script, env, &process_env) {
         Ok(globals) => {
             if globals.help {
@@ -98,7 +112,7 @@ pub(super) fn parse(
 /// Whether this command may change the persistent default Docker context.
 pub(in crate::container_image_policy::workflow::run) fn context_use(
     command: &Command,
-    script: &str,
+    script: &MaskedGitHubExpressions<'_>,
     env: &FxHashMap<String, String>,
 ) -> bool {
     match parse(command, script, env) {

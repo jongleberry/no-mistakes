@@ -1,7 +1,8 @@
 use super::resolve::{candidates, simple_name};
 use super::{AttributeUsage, Import};
 use crate::codebase::dotnet::{normalize_path, DotnetFactMap};
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use crate::fx::FxHashSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 pub(super) use crate::codebase::dotnet::SCENARIO_BLOCKER as BLOCKER;
@@ -14,7 +15,7 @@ pub(super) fn feature_folders(all_files: &[PathBuf]) -> BTreeMap<PathBuf, BTreeS
             .filter(move |path| path.extension().and_then(|ext| ext.to_str()) == Some(wanted))
             .map(|path| normalize_path(path))
     };
-    let projects: HashSet<PathBuf> = with_extension("csproj")
+    let projects: FxHashSet<PathBuf> = with_extension("csproj")
         .filter_map(|path| path.parent().map(Path::to_path_buf))
         .collect();
     let mut folders: BTreeMap<PathBuf, BTreeSet<PathBuf>> = BTreeMap::new();
@@ -35,7 +36,7 @@ pub(super) fn binding_classes(
     facts: &DotnetFactMap,
     paths: &BTreeSet<PathBuf>,
     globals: &[Import],
-) -> HashSet<String> {
+) -> FxHashSet<String> {
     paths
         .iter()
         .filter_map(|path| facts.files.get(path))
@@ -52,7 +53,7 @@ pub(super) fn binding_classes(
 pub(super) fn is_step(
     usage: &AttributeUsage,
     targets: &BTreeSet<String>,
-    bindings: &HashSet<String>,
+    bindings: &FxHashSet<String>,
 ) -> bool {
     usage
         .owner

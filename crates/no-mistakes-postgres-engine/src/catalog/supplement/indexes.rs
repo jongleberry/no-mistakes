@@ -81,6 +81,7 @@ pub(super) fn merge<'a>(
         // Downstream prefix checks must see the casts that distinguish them.
         if reprinted {
             known.predicate.clone_from(&supplied.predicate);
+            known.predicate_ast = None;
             known.predicate_requires_operator_identity = true;
         }
         known.valid = supplied.valid;
@@ -92,6 +93,7 @@ pub(super) fn merge<'a>(
         let preserve_replay = supplied.valid && supplied.ready && supplied.live.is_none();
         known.static_uniqueness &= preserve_replay;
         known.migration_index_proof &= preserve_replay;
+        known.migration_lookup_proof &= preserve_replay;
         known.attached_partition = known.attached_partition.or(supplied.attached_partition);
         for (left, right) in known.keys.iter_mut().zip(&supplied.keys) {
             left.ordering_supported = right.ordering_supported.or(left.ordering_supported);

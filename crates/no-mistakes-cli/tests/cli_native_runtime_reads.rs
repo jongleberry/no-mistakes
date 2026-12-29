@@ -11,7 +11,14 @@ fn query(args: &[&str]) -> Value {
 }
 
 fn plan(framework: &str, input: &str, tests: &[&str]) -> Value {
-    let result = query(&["tests", "plan", framework, "--changed-file", input]);
+    let result = query(&[
+        "tests",
+        "plan",
+        "--full-suite-threshold=off",
+        framework,
+        "--changed-file",
+        input,
+    ]);
     let files: Vec<_> = result["selected_tests"]
         .as_array()
         .unwrap()
@@ -72,7 +79,12 @@ fn reads_trace_to_tests_through_imports_and_literal_directories() {
 
 #[test]
 fn computed_inputs_are_unaccounted() {
-    for (framework, file) in [("go", "a/unknown.txt"), ("python", "tests/unused.txt")] {
+    for (framework, file) in [
+        ("go", "a/unknown.txt"),
+        ("python", "tests/unused.txt"),
+        ("java", "src/test/resources/value.txt"),
+        ("php", "tests/value.txt"),
+    ] {
         let report = plan(framework, file, &[]);
         assert_eq!(
             report["warnings"][0]["type"], "unaccounted-change",
@@ -126,6 +138,20 @@ fn readers_respect_deferred_imports_and_local_bindings() {
                 "tests/test_sibling.py",
             ],
         );
+        let union = query(&[
+            "tests",
+            "plan",
+            "--full-suite-threshold=off",
+            "--changed-file",
+            "shared/linked.txt",
+        ]);
+        let selected: Vec<_> = union["selected_tests"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|test| test["test_file"].as_str().unwrap())
+            .collect();
+        assert_eq!(selected, ["tests/test_link.py", "tests/test_resolved.py"]);
         plan("python", "shared/sibling.txt", &["tests/test_sibling.py"]);
         plan(
             "python",
@@ -147,4 +173,105 @@ fn defaults_and_module_exception_cleanup_keep_readers() {
         "tests/other.txt",
         &["tests/test_defaults.py", "tests/test_open.py"],
     );
+}
+
+#[test]
+fn rails_warns_when_no_test_accounts_for_bundler_inputs() {
+    let root = fixture("rails-dependency-inputs");
+    let output = run(&[
+        "impacted-checks",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+        "Gemfile.lock",
+        "parcel.gemspec",
+        "README.md",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let report: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let warnings: Vec<_> = report["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|warning| {
+            assert_eq!(warning["type"], "unaccounted-change");
+            warning["file"].as_str().unwrap()
+        })
+        .collect();
+    assert_eq!(warnings, ["Gemfile.lock", "parcel.gemspec"]);
+}
+
+fn junit_plan(changed: &str, format: &str) -> std::process::Output {
+    let root = fixture("junit-discovery");
+    let output = run(&[
+        "tests",
+        "plan",
+        "java",
+        "--root",
+        root.to_str().unwrap(),
+        "--changed-file",
+        changed,
+        "--format",
+        format,
+        "--lock-timeout",
+        "0",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    output
+}
+
+#[test]
+fn junit_discovery_prints_warning_on_stderr_for_paths_and_commands() {
+    let changed = "plain/src/main/java/plain/Hook.java";
+    let expected = format!(
+        "warning: {changed}: Tests using a JUnit extension registered in `plain/src/test/resources/META-INF/services/org.junit.jupiter.api.extension.Extension` may be missing. Run the suites that load this descriptor with extension autodetection enabled."
+    );
+    for format in ["paths", "commands"] {
+        let output = junit_plan(changed, format);
+        let stderr = String::from_utf8(output.stderr.clone()).unwrap();
+        assert!(
+            stderr.lines().any(|line| line == expected),
+            "{format}: {stderr}"
+        );
+        assert!(stdout(&output).contains("DirectTest"));
+        assert!(!stdout(&output).contains("warning:"));
+    }
+}
+
+fn assert_junit_warning(changed: &str, module: &str) {
+    let report: Value = serde_json::from_slice(&junit_plan(changed, "json").stdout).unwrap();
+    let descriptor = format!(
+        "{module}/src/test/resources/META-INF/services/org.junit.jupiter.api.extension.Extension"
+    );
+    assert!(
+        report["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|warning| {
+                warning["type"] == "junit-extension-autodetection"
+                    && warning["file"] == changed
+                    && warning["message"].as_str().unwrap().contains(&descriptor)
+            }),
+        "{report}"
+    );
+}
+
+#[test]
+fn junit_discovery_sibling_build_cannot_disable_enabled_module() {
+    assert_junit_warning(
+        "modules/first/src/main/java/first/Hook.java",
+        "modules/first",
+    );
+}
+
+#[test]
+fn junit_discovery_later_task_cannot_disable_enabled_task() {
+    assert_junit_warning("tasks/src/main/java/tasks/Hook.java", "tasks");
+}
+
+#[test]
+fn junit_discovery_nested_provider_uses_outer_source_file() {
+    assert_junit_warning("nested/src/main/java/nested/Outer.java", "nested");
 }

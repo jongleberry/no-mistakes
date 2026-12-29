@@ -1,5 +1,6 @@
 use super::changed_files::ChangedFiles;
 use super::dotnet_dependency_changes::DotnetDependencyAnalysis;
+use super::json_assets::{JsonAssetChanges, JsonAssetSelection};
 use super::lockfile_changes::LockfileAnalysis;
 use super::package_manifest_changes::PackageManifestAnalysis;
 use super::swift_manifest_changes::SwiftManifestAnalysis;
@@ -16,9 +17,6 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicUsize;
 use std::sync::{Arc, Mutex, OnceLock};
-
-use super::json_assets::{JsonAssetChanges, JsonAssetSelection};
-
 mod closure;
 mod closure_edges;
 #[path = "../prepared_plan/closure_facts.rs"]
@@ -31,6 +29,7 @@ mod graph_inputs_finalize;
 mod helpers;
 mod ignored_runners;
 mod inputs;
+mod linked_targets;
 mod native_filters;
 mod plan_inputs_guard;
 mod queue_glob_warnings;
@@ -132,6 +131,7 @@ pub(crate) struct LockfileChangedPackage {
 }
 
 pub(crate) struct PreparedTestPlanRequest {
+    pub(in crate::tests) output: super::plan::threshold::PlanOutput,
     args: PlanArgs,
     pub(crate) root: PathBuf,
     pub(crate) visible_paths: Arc<VisiblePathSnapshot>,
@@ -144,6 +144,7 @@ pub(crate) struct PreparedTestPlanRequest {
     pub(in crate::tests) tsconfig_catalog: Arc<no_mistakes::codebase::ts_resolver::TsConfigCatalog>,
     pub(crate) collected: ChangedFiles,
     pub(crate) changed_files: Vec<PathBuf>,
+    linked_targets: HashMap<String, String>,
     json_assets: JsonAssetChanges,
     pub(crate) package_manifest_analysis: PackageManifestAnalysis,
     pub(crate) lockfile_analysis: LockfileAnalysis,

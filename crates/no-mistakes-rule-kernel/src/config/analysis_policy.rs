@@ -8,8 +8,8 @@ pub mod legacy;
 pub use crate::file_diagnostics::Unanalyzable;
 pub use fallback::AnalysisFallback;
 pub use legacy::{
-    canonical_sql_policy, legacy_sql_options, project_sql_policy, sql_policy_rule,
-    validate_inventory_policy, validate_low_alias,
+    canonical_sql_policy, default_unanalyzable, legacy_sql_options, project_sql_policy,
+    sql_policy_rule, validate_inventory_policy, validate_low_alias,
 };
 
 #[derive(

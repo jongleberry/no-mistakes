@@ -7,7 +7,7 @@ pub(super) struct StructDecl {
     pub(super) name: String,
     /// The name and the type of each field.
     fields: Vec<(String, String)>,
-    pub(super) has_embedded: bool,
+    pub(super) has_unknown_embedding: bool,
 }
 
 pub(super) fn collect_structs(root: Node<'_>, ctx: &GoCtx<'_>) -> Vec<StructDecl> {
@@ -31,11 +31,11 @@ pub(super) fn collect_structs(root: Node<'_>, ctx: &GoCtx<'_>) -> Vec<StructDecl
             if ty_node.kind() != "struct_type" {
                 continue;
             }
-            let (fields, has_embedded) = collect_struct_fields(ty_node, ctx);
+            let (fields, has_unknown_embedding) = collect_struct_fields(ty_node, ctx);
             structs.push(StructDecl {
                 name: ctx.text(name_node).to_owned(),
                 fields,
-                has_embedded,
+                has_unknown_embedding,
             });
         }
     }
@@ -66,7 +66,7 @@ pub(super) fn classify_fields(structs: &[StructDecl], ctx: &GoCtx<'_>) -> Struct
 
 fn collect_struct_fields(struct_node: Node<'_>, ctx: &GoCtx<'_>) -> (Vec<(String, String)>, bool) {
     let mut out = Vec::new();
-    let mut has_embedded = false;
+    let mut has_unknown_embedding = false;
     let mut cur = struct_node.walk();
     for child in struct_node.named_children(&mut cur) {
         if child.kind() != "field_declaration_list" {
@@ -85,11 +85,11 @@ fn collect_struct_fields(struct_node: Node<'_>, ctx: &GoCtx<'_>) -> (Vec<(String
             };
             let mut ncur = field.walk();
             let names: Vec<_> = field.children_by_field_name("name", &mut ncur).collect();
-            has_embedded |= names.is_empty();
+            has_unknown_embedding |= names.is_empty() && !super::types::is_transaction(&ty, ctx);
             for name in names {
                 out.push((ctx.text(name).to_owned(), ty.clone()));
             }
         }
     }
-    (out, has_embedded)
+    (out, has_unknown_embedding)
 }

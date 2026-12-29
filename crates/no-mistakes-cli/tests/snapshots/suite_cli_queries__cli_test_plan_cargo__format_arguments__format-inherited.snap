@@ -12,9 +12,9 @@ expression: "serde_json::to_string_pretty(&plan).unwrap()"
       "confidence": "high",
       "reasons": [
         {
-          "changed_file": "",
+          "changed_file": "src/lib.rs",
           "path": [
-            "",
+            "src/lib.rs",
             "tests/exact.rs"
           ],
           "via": [
@@ -57,9 +57,9 @@ expression: "serde_json::to_string_pretty(&plan).unwrap()"
       "confidence": "high",
       "reasons": [
         {
-          "changed_file": "",
+          "changed_file": "src/lib.rs",
           "path": [
-            "",
+            "src/lib.rs",
             "tests/render/child.rs"
           ],
           "via": [
@@ -92,9 +92,9 @@ expression: "serde_json::to_string_pretty(&plan).unwrap()"
       "confidence": "high",
       "reasons": [
         {
-          "changed_file": "",
+          "changed_file": "src/lib.rs",
           "path": [
-            "",
+            "src/lib.rs",
             "tests/render/main.rs"
           ],
           "via": [
@@ -127,9 +127,9 @@ expression: "serde_json::to_string_pretty(&plan).unwrap()"
       "confidence": "high",
       "reasons": [
         {
-          "changed_file": "",
+          "changed_file": "src/lib.rs",
           "path": [
-            "",
+            "src/lib.rs",
             "tests/unrelated.rs"
           ],
           "via": [

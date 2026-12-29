@@ -3,6 +3,10 @@
 Comparing client route references with server declarations exposes mismatches
 between requested and available endpoints.
 
+Route warnings in `diagnostics` explain gaps in the inventory. For example,
+an unknown Express mount prefix can hide a handler even when the client
+requests its URL. These warnings leave the exit status unchanged.
+
 For NestJS handlers, a named `@Query("key")` from `@nestjs/common` declares
 a query parameter, including when the import is aliased. A whole-object
 `@Query()` supplies no static keys.

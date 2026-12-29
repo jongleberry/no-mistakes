@@ -3,7 +3,10 @@ use super::{rule_option, Unanalyzable};
 use anyhow::Result;
 
 pub fn validate_inventory_policy(rule: &RuleDef) -> Result<()> {
-    if rule.rule == "postgres-lock-inventory" {
+    if matches!(
+        rule.rule.as_str(),
+        "postgres-lock-inventory" | "postgres-indexed-predicates"
+    ) {
         for key in ["unanalyzable", "unanalyzableSql"] {
             anyhow::ensure!(
                 rule.options.get(key).is_none(),
@@ -127,5 +130,20 @@ pub fn canonical_sql_policy(rule: &str, policy: Unanalyzable) -> &'static str {
         Unanalyzable::Report | Unanalyzable::Error => "fail",
         Unanalyzable::Advise => "advise",
         Unanalyzable::Ignore => "ignore",
+    }
+}
+
+pub fn default_unanalyzable(rule: &str) -> Unanalyzable {
+    if matches!(
+        rule,
+        "no-cross-package-relative-imports"
+            | "config-path-references"
+            | "vitest-ci-path-coverage"
+            | "no-placeholder-never-type-reexports"
+            | "playwright-consistent-component-attribute"
+    ) {
+        Unanalyzable::Advise
+    } else {
+        Unanalyzable::Report
     }
 }

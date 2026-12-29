@@ -1,0 +1,483 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "chain": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "b.ts",
+          "import": "./dep",
+          "line": 1,
+          "message": "dynamic import dependency `dep.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const load = import(\"./dep\");",
+          "target": "dep.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "helper": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "early.ts",
+          "import": "./a",
+          "line": 1,
+          "message": "dynamic import dependency `a.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const early = import(\"./a\");",
+          "target": "a.ts"
+        },
+        {
+          "file": "loaders.ts",
+          "import": "./a",
+          "line": 1,
+          "message": "dynamic import dependency `a.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const loadEarly = () => import(\"./a\");",
+          "target": "a.ts"
+        },
+        {
+          "file": "sample.test.ts",
+          "line": 6,
+          "message": "sample.test.ts:6: cannot prove Bun mock.module runs before this import. Register unconditionally before loading.",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "test(\"conditional\", () => import(\"./conditional\"));",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "missing": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "shared.ts",
+          "import": "./b",
+          "line": 2,
+          "message": "dynamic import dependency `b.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const loadB = () => import(\"./b\");",
+          "target": "b.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "named": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sample.test.ts",
+          "import": "./a",
+          "line": 4,
+          "message": "dynamic import dependency `a.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "async function other() { await import(\"./a\"); }",
+          "target": "a.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "outer": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sample.test.ts",
+          "import": "./control",
+          "line": 4,
+          "message": "dynamic import dependency `a.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "test(\"real\", () => import(\"./control\"));",
+          "target": "a.ts"
+        },
+        {
+          "file": "sample.test.ts",
+          "import": "./control",
+          "line": 4,
+          "message": "dynamic import dependency `control.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "test(\"real\", () => import(\"./control\"));",
+          "target": "control.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "preload": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "preload.ts",
+          "line": 2,
+          "message": "preload.ts:2: cannot read Bun mock.module registration. Use a literal module name and a factory.",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "mock.module(process.env.TARGET!, () => ({ value: \"a\" }));",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "preload-cut": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "b.ts",
+          "import": "./dep",
+          "line": 1,
+          "message": "dynamic import dependency `dep.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const load = import(\"./dep\");",
+          "target": "dep.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "preload-ignore": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "preload-order": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "early.ts",
+          "import": "./dep",
+          "line": 1,
+          "message": "dynamic import dependency `dep.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const load = import(\"./dep\");",
+          "target": "dep.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "retry": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sample.test.ts",
+          "line": 3,
+          "message": "Bun retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "const options = { retry: 2 };",
+          "target": "Bun retry"
+        },
+        {
+          "file": "sample.test.ts",
+          "line": 5,
+          "message": "Cannot determine Bun retry options. Use an unchanged local object with a numeric retry count at or below 0.",
+          "rule": "test-no-retries",
+          "sourceLine": "const unknown = { retry: Number(process.env.N) };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "sample.test.ts",
+          "line": 8,
+          "message": "Cannot determine Bun retry options. Use an unchanged local object with a numeric retry count at or below 0.",
+          "rule": "test-no-retries",
+          "sourceLine": "test(\"dynamic\", () => {}, dynamic);",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-retries"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "retry-alias": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sample.test.ts",
+          "line": 5,
+          "message": "Cannot determine Bun retry options. Use an unchanged local object with a numeric retry count at or below 0.",
+          "rule": "test-no-retries",
+          "sourceLine": "test(\"alias\", run, options);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "sample.test.ts",
+          "line": 6,
+          "message": "Cannot determine Bun retry options. Use an unchanged local object with a numeric retry count at or below 0.",
+          "rule": "test-no-retries",
+          "sourceLine": "test(\"direct\", run, importedOptions);",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-retries"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "retry-ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sample.test.ts",
+          "line": 3,
+          "message": "Bun retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "const options = { retry: 2 };",
+          "target": "Bun retry"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-retries"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "setup-preload": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "suites": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sample.test.ts",
+          "import": "./other",
+          "line": 4,
+          "message": "dynamic import dependency `other.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import(\"./other\");",
+          "target": "other.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unknown": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "shared.ts",
+          "import": "./a",
+          "line": 1,
+          "message": "dynamic import dependency `a.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const loadA = () => import(\"./a\");",
+          "target": "a.ts"
+        },
+        {
+          "file": "shared.ts",
+          "import": "./b",
+          "line": 2,
+          "message": "dynamic import dependency `b.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const loadB = () => import(\"./b\");",
+          "target": "b.ts"
+        },
+        {
+          "file": "shared.ts",
+          "import": "./unused",
+          "line": 3,
+          "message": "dynamic import dependency `unused.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const unused = () => import(\"./unused\");",
+          "target": "unused.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -42,13 +42,13 @@ export function Input(props: React.ComponentProps<"input">) {
 }
 
 export function RestInput({ className, ...rest }: React.ComponentProps<"input">) {
-  return <input data-pw="input" className={className} {...rest} />;
+  return <input data-pw="rest-input" className={className} {...rest} />;
 }
 
 const examples = (
   <>
     <button data-pw="save">Save</button>
-    <button {...{ className: "save" }}>Save</button>
+    <button data-pw="save-copy" {...{ className: "save" }}>Save copy</button>
   </>
 );
 ```
@@ -68,9 +68,6 @@ Rename recognized non-canonical attributes to the configured canonical name.
 
 ```tsx
 // eslint-disable-next-line no-mistakes/playwright-consistent-attribute -- vendor component contract requires data-testid
-// no-mistakes-disable-next-line playwright-consistent-attribute -- vendor component contract requires data-testid
-// no-mistakes-disable-line playwright-consistent-attribute -- vendor component contract requires data-testid
-// no-mistakes-disable-file playwright-consistent-attribute -- vendor component contract requires data-testid
 const vendorButton = <button data-testid="vendor-save">Save</button>;
 ```
 

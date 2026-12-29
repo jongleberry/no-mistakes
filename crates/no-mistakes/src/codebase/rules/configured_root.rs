@@ -7,7 +7,7 @@
 use super::RuleFinding;
 use std::path::{Path, PathBuf};
 
-pub(crate) fn normalize_configured_root(repo: &Path, configured: &Path) -> PathBuf {
+pub fn normalize_configured_root(repo: &Path, configured: &Path) -> PathBuf {
     let joined = if configured.is_absolute() {
         configured.to_path_buf()
     } else {
@@ -16,7 +16,7 @@ pub(crate) fn normalize_configured_root(repo: &Path, configured: &Path) -> PathB
     crate::codebase::ts_resolver::normalize_path(&joined)
 }
 
-pub(crate) fn escapes_repository(repo: &Path, candidate: &Path) -> bool {
+pub fn escapes_repository(repo: &Path, candidate: &Path) -> bool {
     let repo = crate::codebase::ts_resolver::normalize_path(repo);
     let candidate = crate::codebase::ts_resolver::normalize_path(candidate);
     // `normalize_path(".")` is empty, and every path starts with an empty path.
@@ -27,7 +27,7 @@ pub(crate) fn escapes_repository(repo: &Path, candidate: &Path) -> bool {
     !candidate.starts_with(&repo)
 }
 
-pub(crate) fn escape_finding(rule: &str, configured: &Path, config_file: &str) -> RuleFinding {
+pub fn escape_finding(rule: &str, configured: &Path, config_file: &str) -> RuleFinding {
     let display = no_mistakes_invocation::RepoPath::slash_portable_display(configured);
     RuleFinding {
         causes: Vec::new(),
@@ -55,7 +55,7 @@ pub(crate) fn config_file_for_finding(
     repository_relative(root, path)
 }
 
-pub(crate) fn config_file_for_rule(
+pub fn config_file_for_rule(
     root: &Path,
     config: &crate::config::v2::NoMistakesConfig,
     rule: &crate::config::v2::schema::RuleDef,
@@ -100,7 +100,7 @@ fn without_verbatim_prefix(path: &str) -> String {
     rest.strip_prefix("UNC/").unwrap_or(rest).to_string()
 }
 
-pub(crate) fn run_with_origin<O: serde::de::DeserializeOwned + Default>(
+pub fn run_with_origin<O: serde::de::DeserializeOwned + Default>(
     root: &Path,
     config: &crate::config::v2::NoMistakesConfig,
     files: &[PathBuf],

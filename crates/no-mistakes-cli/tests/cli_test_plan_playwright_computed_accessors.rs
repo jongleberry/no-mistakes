@@ -35,7 +35,7 @@ fn playwright_preserves_runner_labels_for_uncertain_dependency_names() {
         ("land.txt", "finch"),
     ] {
         for input in [trigger.to_string(), format!("{label}.json")] {
-            let plan = query(&["tests", "plan", "playwright", "--changed-file", &input]);
+            let plan = query(&["tests", "plan", "playwright", "--full-suite-threshold=off", "--changed-file", &input]);
             let selected = plan["selected_tests"].as_array().unwrap();
             let test = selected
                 .iter()
@@ -69,7 +69,7 @@ fn playwright_preserves_runner_labels_for_uncertain_dependency_names() {
             confirmed,
             "{report}"
         );
-        let plan = query(&["tests", "plan", "playwright", "--changed-file", &input]);
+        let plan = query(&["tests", "plan", "playwright", "--full-suite-threshold=off", "--changed-file", &input]);
         let reader = plan["selected_tests"]
             .as_array()
             .unwrap()
@@ -96,8 +96,8 @@ fn computed_directory_accessors_preserve_uncertainty_in_test_plans() {
     ] {
         let plan = run_plan(&[
             "tests",
-            "plan",
-            "playwright",
+            "plan", "playwright",
+            "--full-suite-threshold=off",
             "--root",
             root_str,
             "--config",
@@ -115,8 +115,8 @@ fn computed_directory_accessors_preserve_uncertainty_in_test_plans() {
 
         let strict = run(&[
             "tests",
-            "plan",
-            "playwright",
+            "plan", "playwright",
+            "--full-suite-threshold=off",
             "--root",
             root_str,
             "--config",
@@ -140,8 +140,8 @@ fn computed_directory_accessors_preserve_uncertainty_in_test_plans() {
     for config in [".project-computed.yml", ".root-computed-inherited.yml"] {
         let sibling = run_plan(&[
             "tests",
-            "plan",
-            "playwright",
+            "plan", "playwright",
+            "--full-suite-threshold=off",
             "--root",
             root_str,
             "--config",
@@ -173,8 +173,8 @@ fn computed_directory_accessors_preserve_uncertainty_in_test_plans() {
     for config in [".project-computed-settled.yml", ".root-computed-settled.yml"] {
         let plan = run_plan(&[
             "tests",
-            "plan",
-            "playwright",
+            "plan", "playwright",
+            "--full-suite-threshold=off",
             "--root",
             root_str,
             "--config",
@@ -200,8 +200,8 @@ fn computed_directory_accessors_preserve_uncertainty_in_test_plans() {
     for config in [".root-computed-empty.yml", ".project-computed-only.yml"] {
         let unrelated = run_plan(&[
             "tests",
-            "plan",
-            "playwright",
+            "plan", "playwright",
+            "--full-suite-threshold=off",
             "--root",
             root_str,
             "--config",
@@ -220,8 +220,8 @@ fn computed_directory_accessors_preserve_uncertainty_in_test_plans() {
 
     let explicit = run_plan(&[
         "tests",
-        "plan",
-        "playwright",
+        "plan", "playwright",
+        "--full-suite-threshold=off",
         "--root",
         root_str,
         "--config",
@@ -255,8 +255,8 @@ fn computed_directory_accessors_preserve_uncertainty_in_test_plans() {
     for changed in ["root/leak.spec.ts", "tests/e2e/unrelated.spec.ts"] {
         let unmatched = run_plan(&[
             "tests",
-            "plan",
-            "playwright",
+            "plan", "playwright",
+            "--full-suite-threshold=off",
             "--root",
             root_str,
             "--config",

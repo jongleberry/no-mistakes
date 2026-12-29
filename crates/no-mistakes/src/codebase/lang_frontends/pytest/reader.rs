@@ -10,7 +10,8 @@ use std::collections::BTreeSet;
 
 pub(super) struct Reader {
     pub(super) names: Names,
-    /// Offsets of the function names and mark ends whose tests are known.
+    /// Function name starts and the ends of marks and literal `getfixturevalue`
+    /// calls already accounted for by the reader.
     known: BTreeSet<u32>,
     pub(super) facts: Fixtures,
 }
@@ -36,11 +37,14 @@ impl Reader {
         }
         let Self {
             names,
-            known,
+            mut known,
             mut facts,
         } = reader;
         facts.module = scope;
         facts.open |= names.star;
+        if matches!(kind, Kind::Test(true)) {
+            super::parameters::lookups(&module.body, &names, &mut known, &mut facts.loose);
+        }
         Loose {
             names: &names,
             renamed: renamed && kind != Kind::Conftest,

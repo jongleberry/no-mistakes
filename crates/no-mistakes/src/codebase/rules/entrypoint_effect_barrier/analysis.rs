@@ -11,7 +11,7 @@ use crate::codebase::rules::RuleFinding;
 use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
-use no_mistakes_rules_quality::entrypoint_effect_barrier::Options;
+use super::options::Options;
 use rayon::prelude::*;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};

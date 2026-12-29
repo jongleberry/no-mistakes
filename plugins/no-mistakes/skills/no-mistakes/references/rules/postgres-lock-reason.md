@@ -6,6 +6,11 @@ through configured SQLx executors.
 
 <!-- cspell:ignore xact -->
 
+For TypeScript and JavaScript, `importSpecifier` follows named executor
+re-exports by default, including renames and chains. Use the original export
+name in `executorNames`. If `export *` leaves the configured origin ambiguous,
+the call is unanalyzable. Re-export the name explicitly to disambiguate.
+
 ## Setup
 
 Enable `postgres-lock-reason` to require a reason comment on every configured
@@ -469,6 +474,8 @@ SELECT id FROM refunds WHERE id = $1 FOR UPDATE;
 ```
 
 ## Suppression
+
+[Suppress a finding inside an executed SQL template](../docs/configuration/suppressions.md#executed-sql-templates).
 
 Standard `no-mistakes-disable-file postgres-lock-reason`,
 `no-mistakes-disable-line postgres-lock-reason`, and

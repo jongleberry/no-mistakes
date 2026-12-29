@@ -19,7 +19,14 @@ fn type_import_uses_the_declaration_beside_javascript() {
             readers["directImporters"],
             serde_json::json!(["ink.test.ts"])
         );
-        let plan = report(&["tests", "plan", "vitest", "--changed-file", target]);
+        let plan = report(&[
+            "tests",
+            "plan",
+            "vitest",
+            "--full-suite-threshold=off",
+            "--changed-file",
+            target,
+        ]);
         assert_eq!(plan["selected_tests"][0]["test_file"], "ink.test.ts");
     }
 }
@@ -45,7 +52,14 @@ fn jsx_type_import_prefers_sibling_tsx_over_declaration() {
             readers["directImporters"],
             serde_json::json!(["widget.test.ts"])
         );
-        let plan = report(&["tests", "plan", "vitest", "--changed-file", target]);
+        let plan = report(&[
+            "tests",
+            "plan",
+            "vitest",
+            "--full-suite-threshold=off",
+            "--changed-file",
+            target,
+        ]);
         assert_eq!(plan["selected_tests"][0]["test_file"], "widget.test.ts");
     }
 }
@@ -101,6 +115,7 @@ fn extends_dot_and_base_file_fixtures_resolve_expected_targets() {
                 "tests",
                 "plan",
                 "vitest",
+                "--full-suite-threshold=off",
                 "--changed-file",
                 "workspace/shared/parent.ts",
             ],
@@ -127,6 +142,7 @@ fn extends_dot_and_base_file_fixtures_resolve_expected_targets() {
                 "tests",
                 "plan",
                 "vitest",
+                "--full-suite-threshold=off",
                 "--changed-file",
                 "shared/fruit.ts",
             ],

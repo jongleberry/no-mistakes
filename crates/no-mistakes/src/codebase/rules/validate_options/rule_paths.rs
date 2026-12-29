@@ -2,7 +2,7 @@ use super::{RuleValidator, ValidationContext};
 use crate::codebase::rules;
 use crate::config::v2::schema::RuleDef;
 use anyhow::Result;
-use no_mistakes_rule_kernel::validate_options::{globs, globs_at, invalid, option};
+use no_mistakes_rule_kernel::validate_options::{globs, invalid, option};
 
 pub(super) const VALIDATORS: &[RuleValidator] = &[
     (
@@ -80,22 +80,9 @@ fn server_route_client_boundary(rule: &RuleDef, _: &ValidationContext<'_>) -> Re
 }
 
 fn strict_package_layout(rule: &RuleDef, _: &ValidationContext<'_>) -> Result<()> {
-    let options: rules::strict_package_layout::Options = rule.strict_rule_options()?;
-    globs(
-        &rule.rule,
-        "testFilePatterns",
-        &options.test_file_patterns,
-        |p| p,
-    )?;
-    for (index, package) in options.packages.iter().enumerate() {
-        globs_at(
-            &rule.rule,
-            option("packages").index(index).key("testFilePatterns"),
-            package.test_file_patterns.as_deref().unwrap_or_default(),
-            |p| p,
-        )?;
-    }
-    Ok(())
+    (rules::rule_set::quality()
+        .path_layout
+        .validate_strict_package_layout)(rule)
 }
 
 fn require_entries(rule: &RuleDef, key: &str, values: &[String]) -> Result<()> {

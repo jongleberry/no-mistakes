@@ -39,8 +39,8 @@ mod config_cmd;
 mod data_pw;
 pub mod data_pw_query;
 pub mod diagnostics;
-mod dynamodb;
-pub mod dynamodb_api;
+#[doc(hidden)]
+pub mod dynamodb;
 pub(crate) mod edge_index;
 mod effect_provenance;
 mod effects;
@@ -69,7 +69,6 @@ pub mod import_shape;
 pub mod imports;
 pub mod integration_tests;
 pub use no_mistakes_invocation as invocation;
-pub mod mermaid_validation;
 pub mod perf_trace;
 pub mod playwright;
 pub mod queue;
@@ -105,6 +104,7 @@ pub use tests::{
 pub mod postgres_catalog;
 pub mod postgres_lock_inventory;
 
+mod config_validation_registration;
 mod package_analysis_registration;
 mod postgres_analysis_registration;
 mod postgres_engine_hooks;

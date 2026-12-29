@@ -73,6 +73,7 @@ pub(super) fn collect_one(
             out.policy_arbiters,
         );
     }
+    let start = out.selects.len();
     select::collect_with_placeholder_positions(sql, statement, placeholder_positions, out.selects);
     select::collect_table_arms(statement, table_cursor, out.selects);
     out.returning_stars
@@ -86,4 +87,5 @@ pub(super) fn collect_one(
         out.mutation_column_uses,
         placeholder_positions,
     );
+    super::indirect::mark(statement, placeholder_positions, &mut out.selects[start..]);
 }

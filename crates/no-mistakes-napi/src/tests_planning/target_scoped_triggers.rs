@@ -29,6 +29,7 @@ fn tests_plan_json_exposes_target_scoped_configured_triggers() {
         crate::options::test_json_arg(
             serde_json::json!({
                 "framework": "vitest",
+                "fullSuiteThreshold": "off",
                 "root": root,
                 "config": root.join("configs/changed-tests-default.yml"),
                 "changedFiles": ["src/web/web.test.ts"]
@@ -53,6 +54,7 @@ fn tests_plan_json_exposes_target_scoped_configured_triggers() {
         crate::options::test_json_arg(
             serde_json::json!({
                 "framework": "vitest",
+                "fullSuiteThreshold": "off",
                 "root": root,
                 "config": root.join("configs/include-changed-tests.yml"),
                 "changedFiles": ["src/web/web.test.ts"]

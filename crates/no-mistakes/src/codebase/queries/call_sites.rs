@@ -49,7 +49,7 @@ struct CallSite {
     arg_count: usize,
     has_spread: bool,
     args: Vec<&'static str>,
-    /// Proven name reference. Argument fields are empty and are not a call shape.
+    /// Name reference, possibly uncertain. Argument fields are empty and are not a call shape.
     #[serde(skip_serializing_if = "is_false")]
     reference_only: bool,
 }
@@ -64,6 +64,8 @@ pub struct CallSitesReport {
     file: String,
     export: String,
     call_sites: Vec<CallSite>,
+    #[serde(flatten)]
+    selection: super::lang_refs::rust_selection::Selection,
     #[serde(flatten)]
     diagnostics: std::sync::Arc<QueryDiagnostics>,
 }
@@ -140,6 +142,7 @@ pub fn project_report(
     Ok(CallSitesReport {
         file: rel_str(file, root),
         export: export_name.to_string(),
+        selection: Default::default(),
         call_sites: sites::project_sites(root, file, canonical_export, &projection),
         diagnostics: projection.diagnostics.clone(),
     })
@@ -149,6 +152,7 @@ impl Report for CallSitesReport {
     fn write_human(&self, w: &mut dyn Write) -> io::Result<()> {
         writeln!(w, "{}#{}", self.file, self.export)?;
         self.diagnostics.write_human(w)?;
+        self.selection.write(w)?;
         for site in &self.call_sites {
             if site.reference_only {
                 writeln!(w, "  {}:{} {} reference", site.file, site.line, self.export)?;

@@ -1,6 +1,6 @@
 use crate::fx::FxHashMap;
 use no_mistakes_postgres_engine::embedded::scoped_bindings::from_configured_module;
-use no_mistakes_postgres_rules::sql_statement_policy::RawSqlExemptCall;
+use no_mistakes_postgres_engine::sql_statement_policy::RawSqlExemptCall;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{ChainElement, Expression, Program};
 use oxc_semantic::{Scoping, SymbolFlags, SymbolId};

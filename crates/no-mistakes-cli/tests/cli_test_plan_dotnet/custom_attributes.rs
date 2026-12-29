@@ -21,8 +21,8 @@ fn plan(root: &Path, changed: &str) -> Value {
         root,
         &[
             "tests",
-            "plan",
-            "dotnet",
+            "plan", "dotnet",
+            "--full-suite-threshold=off",
             "--changed-file",
             changed,
             "--json",
@@ -46,7 +46,7 @@ fn plan(root: &Path, changed: &str) -> Value {
         "selected": tests,
         "commands": output(
             root,
-            &["tests", "plan", "dotnet", "--changed-file", changed, "--format", "commands"],
+            &["tests", "plan", "dotnet", "--full-suite-threshold=off", "--changed-file", changed, "--format", "commands"],
         )
         .lines()
         .collect::<Vec<_>>(),

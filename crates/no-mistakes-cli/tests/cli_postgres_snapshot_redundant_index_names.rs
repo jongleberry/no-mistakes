@@ -55,6 +55,8 @@ fn postgres_redundant_index_identical_check_json_snapshot() {
 #[test]
 fn postgres_redundant_index_creation_replay_check_json_snapshot() {
     let cases = [
+        "shared-blocker",
+        "replay-causes",
         "identical-do",
         "identical-call",
         "identical-function",
@@ -105,6 +107,27 @@ fn postgres_prefix_peers_check_json_snapshot() {
         &[
             ("sql", root.clone(), root.join(".no-mistakes.yml")),
             ("catalog", root.clone(), root.join("catalog.yml")),
+        ],
+    );
+}
+
+#[test]
+fn postgres_redundant_index_session_blockers_check_json_snapshot() {
+    let earlier = rules_path(RULE, "fixture", "earlier-unparsed");
+    let shared = |name| {
+        let root = rules_path(RULE, "fixture", name);
+        let config = root.join(".no-mistakes.yml");
+        (name, root, config)
+    };
+    let discard = rules_path(RULE, "fixture", "discard-blocker");
+    assert_saved_fixture(
+        "postgres_redundant_index_session_blockers",
+        &[
+            ("shared", earlier.clone(), earlier.join(".no-mistakes.yml")),
+            ("per_file", earlier.clone(), earlier.join("per-file.yml")),
+            ("discard", discard.clone(), discard.join(".no-mistakes.yml")),
+            shared("rollback-unparsed"),
+            shared("rollback-opaque"),
         ],
     );
 }

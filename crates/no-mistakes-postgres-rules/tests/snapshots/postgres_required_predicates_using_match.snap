@@ -1,0 +1,97 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "on": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "reads.sql",
+          "line": 6,
+          "message": "reads.sql:6: the owning table of a referenced column could not be determined; qualify the column with its table or alias, or provide the full schema catalog",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT r.record_id FROM records r JOIN tenants o ON r.tenant_id = o.tenant_id JOIN visibility v USING (record_id);",
+          "target": "match:records.record_id=visibility.record_id"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "reads.sql",
+          "import": "r.record_id",
+          "line": 3,
+          "message": "reads.sql:3: read of records as r must match r.record_id = visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT r.record_id FROM records r LEFT JOIN visibility v USING (record_id);",
+          "target": "records"
+        },
+        {
+          "file": "reads.sql",
+          "import": "r.record_id",
+          "line": 4,
+          "message": "reads.sql:4: read of records as r must match r.record_id = visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT r.record_id FROM records r JOIN visibility v USING (tenant_id);",
+          "target": "records"
+        },
+        {
+          "file": "reads.sql",
+          "import": "r.record_id",
+          "line": 5,
+          "message": "reads.sql:5: read of records as r must match r.record_id = visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT r.record_id FROM records r JOIN other o USING (record_id);",
+          "target": "records"
+        },
+        {
+          "file": "reads.sql",
+          "import": "r.record_id",
+          "line": 8,
+          "message": "reads.sql:8: read of records as r must match r.record_id = visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT r.record_id FROM records r, other o JOIN visibility v USING (record_id);",
+          "target": "records"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
+      "sqlVerdicts": [
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "reads.sql",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [],
+            "executorTypeNames": [],
+            "importSpecifier": "",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "unknown-relation-owner"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            374,
+            489
+          ],
+          "status": "abstain",
+          "subcheck": "match:records.record_id=visibility.record_id"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "types",
+  "main": "index.js",
+  "module": "other.js",
+  "types": "types.d.ts"
+}

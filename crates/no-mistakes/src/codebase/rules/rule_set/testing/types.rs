@@ -47,7 +47,8 @@ pub type PolicyEvaluate =
     ) -> Result<no_mistakes_testing_engine::vitest_project_policy::PolicyDiagnostics>;
 pub type CorrespondenceScan = fn(&Path, &RuleDef, &str, &[PathBuf]) -> Result<Vec<RuleFinding>>;
 pub type CiPathCoverageEval = fn(CiPathCoverageRequest<'_>) -> Result<CiPathCoverageOutcome>;
-pub type CoveragePatchRequireRecords = fn(&Path, &[String], &SourceStore) -> Result<()>;
+pub type CoveragePatchRequireRecords =
+    fn(&Path, &CoveragePatchRuleOptions, &SourceStore) -> Result<()>;
 pub type CoveragePatchEvaluate =
     fn(CoveragePatchEvalRequest<'_>) -> Result<CoveragePatchEvalOutcome>;
 pub type TestCorrespondenceCheck = fn(
@@ -100,7 +101,7 @@ pub struct LiveScanGraphRequest<'a> {
     pub graph: &'a DepGraph,
     pub vitest: Option<&'a crate::codebase::rules::PreparedVitestProjectCatalog>,
     pub graph_files: &'a [PathBuf],
-    pub facts: &'a dyn crate::codebase::dependencies::graph::TsFactLookup,
+    pub facts: &'a CheckFactMap,
     pub tsconfig_catalog: Option<&'a crate::codebase::ts_resolver::TsConfigCatalog>,
     pub prepared_graph: Option<&'a crate::codebase::dependencies::graph::PreparedGraphConfig>,
     pub session: Option<&'a AnalysisSession>,
@@ -144,6 +145,7 @@ pub trait CorrespondenceBaselines {
 
 pub struct CoveragePatchEvalRequest<'a> {
     pub root: &'a Path,
+    pub facts: Option<&'a CheckFactMap>,
     pub options: &'a CoveragePatchRuleOptions,
     pub entry: Option<&'a str>,
     pub message: Option<&'a str>,

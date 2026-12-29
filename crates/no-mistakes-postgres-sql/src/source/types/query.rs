@@ -5,6 +5,9 @@ use super::{
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct PostgresSqlQuery {
+    /// Prepared read proofs only. These scopes may emit a row on empty input.
+    #[serde(skip)]
+    pub possible_empty_groups: std::collections::BTreeSet<usize>,
     pub scopes: Vec<PostgresSqlQueryScope>,
     pub relations: Vec<PostgresSqlQueryRelation>,
     pub joins: Vec<PostgresSqlQueryJoin>,

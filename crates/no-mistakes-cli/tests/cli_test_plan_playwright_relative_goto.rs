@@ -13,6 +13,10 @@ fn report_for(case: &str, args: &[&str]) -> Value {
 fn report_status(case: &str, args: &[&str], status: i32) -> Value {
     let root = fixture(case);
     let mut full = args.to_vec();
+    // Route regressions inspect individual readers even on wide routes.
+    if args.starts_with(&["tests", "plan"]) && !args.contains(&"--full-suite-threshold=off") {
+        full.extend(["--full-suite-threshold", "off"]);
+    }
     full.extend_from_slice(&["--root", root.to_str().unwrap()]);
     let output = run(&full);
     assert_eq!(output.status.code(), Some(status), "{args:?}: {output:?}");
@@ -21,16 +25,11 @@ fn report_status(case: &str, args: &[&str], status: i32) -> Value {
 
 #[test]
 fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
-    let coverage = report_status("playwright-relative-goto", &["playwright", "check", "--json"], 1);
+    let args = ["playwright", "check", "--json"];
+    let coverage = report_status("playwright-relative-goto", &args, 1);
     assert_eq!(coverage["summary"]["uncoveredRoutes"], 0, "{coverage}");
-    assert_eq!(
-        coverage["warnings"],
-        serde_json::json!([
-            "specs/linden-key.spec.ts:4: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
-        ]),
-        "{coverage}"
-    );
-    for (page, expected) in [
+    computed_use::check_relative_warnings(&coverage);
+    for (page, expected, uncertain) in [
         (
             "app/photo/[id]/page.tsx",
             vec![
@@ -39,10 +38,11 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
                 "specs/relative.spec.ts",
                 "specs/template.spec.ts",
             ],
+            vec!["specs/unknown.spec.ts"],
         ),
-        ("app/cart/page.tsx", vec!["specs/relative.spec.ts"]),
-        ("app/42/page.tsx", vec!["specs/root.spec.ts"]),
-        ("app/manual/guide/page.tsx", vec!["specs/root.spec.ts"]),
+        ("app/cart/page.tsx", vec!["specs/relative.spec.ts"], vec![]),
+        ("app/42/page.tsx", vec!["specs/root.spec.ts"], vec![]),
+        ("app/manual/guide/page.tsx", vec!["specs/root.spec.ts"], vec![]),
         (
             "app/photo/tools/page.tsx",
             vec![
@@ -99,8 +99,9 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
                 "specs/tree.spec.ts",
                 "specs/unrelated.spec.ts",
             ],
+            vec![],
         ),
-        ("app/café/page.tsx", vec!["specs/unicode.spec.ts"]),
+        ("app/café/page.tsx", vec!["specs/unicode.spec.ts"], vec![]),
     ] {
         let covered = coverage["routes"]
             .as_array()
@@ -109,15 +110,8 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
             .find(|entry| entry["file"] == page)
             .unwrap();
         assert_eq!(covered["tests"], serde_json::json!(expected), "{coverage}");
-        let plan = report(&[
-            "tests",
-            "plan",
-            "playwright",
-            "--changed-file",
-            page,
-            "--format",
-            "json",
-        ]);
+        let args = ["tests", "plan", "playwright", "--changed-file", page];
+        let plan = report(&[&args[..], &["--format", "json"]].concat());
         let mut actual: Vec<_> = plan["selected_tests"]
             .as_array()
             .unwrap()
@@ -125,11 +119,15 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
             .map(|test| test["test_file"].as_str().unwrap())
             .collect();
         actual.sort_unstable();
-        assert_eq!(actual, expected, "{plan}");
+        let mut planned = expected.clone();
+        planned.extend(uncertain);
+        planned.sort_unstable();
+        assert_eq!(actual, planned, "{plan}");
         assert_eq!(plan["fallback_triggered"], false);
         assert!(
             !navigation_warnings(&plan).iter().any(|warning| {
-                warning["file"] == "specs/scope-opaque.spec.ts" && warning["line"] == 6
+                (warning["file"] == "specs/scope-opaque.spec.ts" && warning["line"] == 6)
+                    || (warning["file"] == "specs/suite-options.spec.ts" && warning["line"] == 4)
             }),
             "{plan}"
         );

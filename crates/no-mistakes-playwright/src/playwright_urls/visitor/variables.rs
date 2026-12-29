@@ -1,4 +1,4 @@
-use super::{project_base, Receivers, UrlVisitor};
+use super::{project_base, Receivers};
 use oxc_ast::ast::SimpleAssignmentTarget;
 use oxc_semantic::{Scoping, SymbolId};
 
@@ -17,29 +17,31 @@ pub(super) fn written_symbol(
         .and_then(|member| project_base::stable_symbol(member.object(), scope))
 }
 
-impl UrlVisitor<'_, '_> {
-    pub(super) fn remember_declaration(
+impl Receivers {
+    /// Keep registration identity separate from proof that the fixture uses
+    /// the project's page. Only URL extraction needs the latter.
+    pub(crate) fn remember_declaration(
         &mut self,
         declaration: &oxc_ast::ast::VariableDeclarator<'_>,
+        scope: &Scoping,
+        project: Option<&mut Self>,
     ) {
-        use oxc_ast::ast::{BindingPattern, Expression};
-        if let BindingPattern::BindingIdentifier(binding) = &declaration.id {
-            if let Some(value) = declaration
-                .init
-                .as_ref()
-                .map(Expression::get_inner_expression)
-            {
-                if let Some(id) = binding.symbol_id.get() {
-                    self.test_bindings.remember(id, value, self.scope);
-                }
-                let classify = |bindings: &Receivers, inherit| {
-                    project_base::derived_test(value, bindings, self.scope, inherit)
-                };
-                if classify(&self.test_bindings, false) {
-                    if classify(&self.project_bindings, true) {
-                        self.project_bindings.direct.extend(binding.symbol_id.get());
-                    }
-                    self.test_bindings.direct.extend(binding.symbol_id.get());
+        use oxc_ast::ast::BindingPattern;
+        let (BindingPattern::BindingIdentifier(binding), Some(init)) =
+            (&declaration.id, &declaration.init)
+        else {
+            return;
+        };
+        let Some(id) = binding.symbol_id.get() else {
+            return;
+        };
+        let value = init.get_inner_expression();
+        self.remember(id, value, scope);
+        if project_base::derived_test(value, self, scope, false) {
+            self.direct.push(id);
+            if let Some(project) = project {
+                if project_base::derived_test(value, project, scope, true) {
+                    project.direct.push(id);
                 }
             }
         }

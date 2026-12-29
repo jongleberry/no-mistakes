@@ -63,7 +63,7 @@ fn referenced_config_limits_skipped_probes_to_possible_owners() {
 }
 
 #[test]
-fn referenced_config_keeps_unbounded_parent_globs() {
+fn referenced_config_bounds_parent_globs_to_the_selected_subtree() {
     let (_copy, root) = repository("skipped-reference-wide");
     let (files, catalog, _, _, _, _, session) = prepare_reverse_files(&root);
     let importer = root.join("src/reader.ts");
@@ -75,6 +75,8 @@ fn referenced_config_keeps_unbounded_parent_globs() {
         Some(&catalog),
         &session,
     );
-    assert!(filter.has_unrestricted_active);
+    assert!(!filter.has_unrestricted_active);
+    assert!(!filter.specifier_may_target_skipped("@grove/leaf", &importer, false, None, &mut None));
+    let importer = root.join("tools/reader.ts");
     assert!(filter.specifier_may_target_skipped("@grove/leaf", &importer, false, None, &mut None));
 }

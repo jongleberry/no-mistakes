@@ -1,0 +1,229 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "bun-opaque-isolated": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "indexer.ts",
+          "import": "readdirSync",
+          "line": 2,
+          "message": "live repository scan: `readdirSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "export function entries() { return readdirSync(process.cwd()); }",
+          "target": "live repository scan"
+        },
+        {
+          "file": "indexer.ts",
+          "import": "readdirSync",
+          "line": 3,
+          "message": "live repository scan: `readdirSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "export function viaRelay() { return readdirSync(process.cwd()); }",
+          "target": "live repository scan"
+        },
+        {
+          "file": "indexer.ts",
+          "import": "readdirSync",
+          "line": 4,
+          "message": "live repository scan: `readdirSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "export function atSetup() { return readdirSync(process.cwd()); }",
+          "target": "live repository scan"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "bun-opaque-override": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "direct.test.ts",
+          "line": 1,
+          "message": "Cannot determine which repository scans run because a Bun preload, mock factory or registration order is unresolved. Use a literal preload path and an unconditional mock.module with a literal replacement before calling the import.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "import { mock, test } from \"bun:test\";",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "helper.test.ts",
+          "line": 1,
+          "message": "Cannot determine which repository scans run because a Bun preload, mock factory or registration order is unresolved. Use a literal preload path and an unconditional mock.module with a literal replacement before calling the import.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "import { mock, test } from \"bun:test\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "bun-opaque-preload-first": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "use.test.ts",
+          "line": 1,
+          "message": "Cannot determine which repository scans run because a Bun preload, mock factory or registration order is unresolved. Use a literal preload path and an unconditional mock.module with a literal replacement before calling the import.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "import { test } from \"bun:test\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "bun-opaque-preload-last": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "bun-opaque-preload-scoped": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "use.test.ts",
+          "line": 1,
+          "message": "Cannot determine which repository scans run because a Bun preload, mock factory or registration order is unresolved. Use a literal preload path and an unconditional mock.module with a literal replacement before calling the import.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "import { mock, test } from \"bun:test\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "bun-opaque-registration": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "direct-restored.test.ts",
+          "line": 1,
+          "message": "Cannot determine which repository scans run because a Bun preload, mock factory or registration order is unresolved. Use a literal preload path and an unconditional mock.module with a literal replacement before calling the import.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "import { mock, test } from \"bun:test\";",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "direct-scoped.test.ts",
+          "line": 1,
+          "message": "Cannot determine which repository scans run because a Bun preload, mock factory or registration order is unresolved. Use a literal preload path and an unconditional mock.module with a literal replacement before calling the import.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "import { mock, test } from \"bun:test\";",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "direct-ul.test.ts",
+          "line": 1,
+          "message": "Cannot determine which repository scans run because a Bun preload, mock factory or registration order is unresolved. Use a literal preload path and an unconditional mock.module with a literal replacement before calling the import.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "import { mock, test } from \"bun:test\";",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "helper-restored.test.ts",
+          "line": 1,
+          "message": "Cannot determine which repository scans run because a Bun preload, mock factory or registration order is unresolved. Use a literal preload path and an unconditional mock.module with a literal replacement before calling the import.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "import { mock, test } from \"bun:test\";",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "helper-scoped.test.ts",
+          "line": 1,
+          "message": "Cannot determine which repository scans run because a Bun preload, mock factory or registration order is unresolved. Use a literal preload path and an unconditional mock.module with a literal replacement before calling the import.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "import { mock, test } from \"bun:test\";",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "helper-ul.test.ts",
+          "line": 1,
+          "message": "Cannot determine which repository scans run because a Bun preload, mock factory or registration order is unresolved. Use a literal preload path and an unconditional mock.module with a literal replacement before calling the import.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "import { mock, test } from \"bun:test\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

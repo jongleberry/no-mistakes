@@ -6,7 +6,7 @@ pub(crate) use no_mistakes_rules_testing::test_no_unmocked_dynamic_imports::{ast
 mod checker;
 mod config;
 mod reachable;
-mod runtime;
+pub(super) mod runtime;
 mod setup_helper_graph;
 mod standalone;
 mod with_facts;

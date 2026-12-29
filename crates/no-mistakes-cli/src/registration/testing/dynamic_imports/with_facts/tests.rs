@@ -25,7 +25,7 @@ fn tsconfig(root: &Path) -> TsConfig {
 fn dynamic_facts(path: &Path, source: &str) -> std::sync::Arc<CheckFileFacts> {
     let mut facts = CheckFileFacts::default();
     facts.source = Some(source.into());
-    facts.dynamic_imports = Some(super::super::ast::extract(path, source).unwrap());
+    facts.dynamic_imports = Some(Box::new(super::super::ast::extract(path, source).unwrap()));
     facts.into()
 }
 
@@ -58,6 +58,7 @@ fn per_test_requires_a_prepared_test_fact_entry() {
 
     let error = per_test::analyze(
         per_test::Request {
+            bun: false,
             runtime: None,
             audit: &Default::default(),
             named_roots: &[],
@@ -102,6 +103,7 @@ fn per_test_analyzes_empty_prepared_dynamic_facts() {
 
     let result = per_test::analyze(
         per_test::Request {
+            bun: false,
             runtime: None,
             audit: &Default::default(),
             named_roots: &[],
@@ -163,6 +165,7 @@ fn prepared_reachability_skips_unavailable_facts_and_keeps_disabled_origin() {
 
         let result = per_test::analyze(
             per_test::Request {
+                bun: false,
                 runtime: None,
                 audit: &Default::default(),
                 named_roots: &[],

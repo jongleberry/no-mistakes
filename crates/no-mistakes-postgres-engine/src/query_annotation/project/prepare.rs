@@ -104,7 +104,18 @@ pub fn profiles<'a>(
                         File {
                             module: Arc::clone(&modules[path]),
                             facts,
-                            executors: embedded.call_spans.iter().copied().collect(),
+                            // A literal prefix cannot prove an executor's identity.
+                            executors: embedded
+                                .call_spans
+                                .iter()
+                                .zip(&embedded.calls)
+                                .filter(|(_, call)| {
+                                    call.unproven_receiver_evidence
+                                        .as_ref()
+                                        .is_none_or(|e| !e.ambiguous_export)
+                                })
+                                .map(|(span, _)| *span)
+                                .collect(),
                         },
                     ))
                 })

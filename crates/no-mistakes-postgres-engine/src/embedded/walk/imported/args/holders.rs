@@ -1,16 +1,6 @@
-//! `const` objects and arrays in variables, classified once at the declaration.
-//!
-//! A variable holding a SQL fragment, itself or in an object or array, must
-//! not reach a helper as a plain value: the helper's tag may write it into the
-//! text. The classification is the one an inline argument gets, with a spread
-//! read as a [`SiteArg::OpenObject`], so the helper's text decides.
-//! Only a value with something in it that looks like a fragment is recorded at
-//! all: recording a plain one would poison every later use of the variable. A
-//! part whose text is not known is a [`SiteArg::Hidden`]: a tag binding every
-//! value still reads the query, only one writing a fragment into the text
-//! refuses it.
-
-use super::holder_arms::{arm_value, merge_arms};
+//! Preserve fragment-bearing holders for the helper that consumes them.
+use super::choice_merge::merge_sql_choice;
+use super::holder_arms::arm_value;
 use super::shaped::shaped_value;
 
 mod containers;
@@ -23,16 +13,10 @@ use crate::embedded::walk::ScopeVisitor;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::Expression;
 
-/// Whether a reference to `name` here resolves to the file's import of it:
-/// imported file-wide and not shadowed by a nested local binding — the same
-/// resolution the classification paths already apply.
 pub(in crate::embedded::walk) fn import_referenced(visitor: &ScopeVisitor<'_>, name: &str) -> bool {
     visitor.imported_names.contains(name) && !visitor.shadowed_locally(name)
 }
 
-/// The holder entry for a `const` object or array initializer, when something
-/// in the value looks like a fragment. Plain values stay unrecorded, so an
-/// options bag of numbers keeps reaching helpers as the scalar it is.
 pub(in crate::embedded::walk) fn const_holder(
     visitor: &ScopeVisitor<'_>,
     init: &Expression<'_>,
@@ -41,6 +25,11 @@ pub(in crate::embedded::walk) fn const_holder(
     match unwrap_ts_wrappers(init) {
         Expression::ObjectExpression(object) => containers::object_holder(visitor, object),
         Expression::ArrayExpression(array) => containers::array_holder(visitor, array),
+        // A simple copy can settle the same imports as the direct read.
+        Expression::StaticMemberExpression(field) => match member(visitor, init, field) {
+            Some(arg @ SiteArg::WrittenImports(_)) => Some(Holder::Arg(arg)),
+            _ => None,
+        },
         // A copy of a variable holds exactly what its original does, and an
         // imported name is what its export is, which the completion settles.
         Expression::Identifier(ident) => {
@@ -63,8 +52,8 @@ pub(in crate::embedded::walk) fn const_holder(
                 .then(|| Holder::Arg(SiteArg::Imported(ident.name.to_string()))),
             }
         }
-        // Each arm may be the object: what they agree on is certain, anything
-        // else is hidden rather than bound as a plain scalar.
+        // Each arm may be the object: provable alternatives stay correlated;
+        // what cannot be correlated is hidden rather than bound as a scalar.
         Expression::ConditionalExpression(conditional) => {
             if !shaped(&conditional.consequent) && !shaped(&conditional.alternate) {
                 return None;
@@ -77,9 +66,11 @@ pub(in crate::embedded::walk) fn const_holder(
                 arm_value(visitor, &conditional.consequent),
                 arm_value(visitor, &conditional.alternate),
             ) {
-                (Some(then), Some(otherwise)) => Some(Holder::Arg(merge_arms(then, otherwise))),
-                (Some(then), None) => Some(Holder::Arg(merge_arms(then, hidden()))),
-                (None, Some(otherwise)) => Some(Holder::Arg(merge_arms(hidden(), otherwise))),
+                (Some(then), Some(otherwise)) => {
+                    Some(Holder::Arg(merge_sql_choice(then, otherwise)))
+                }
+                (Some(then), None) => Some(Holder::Arg(merge_sql_choice(then, hidden()))),
+                (None, Some(otherwise)) => Some(Holder::Arg(merge_sql_choice(hidden(), otherwise))),
                 // The shape check above guarantees one arm looked like a
                 // fragment; when neither yields a value that shape could not
                 // be read, which is hidden too.
@@ -90,7 +81,6 @@ pub(in crate::embedded::walk) fn const_holder(
     }
 }
 
-/// Only a closed holder establishes which value the property selects.
 pub(super) fn selected(object: SiteArg, name: &str) -> Option<SiteArg> {
     let SiteArg::Object(fields) = object else {
         return None;
@@ -107,23 +97,29 @@ pub(super) fn member(
     expression: &Expression<'_>,
     member: &oxc_ast::ast::StaticMemberExpression<'_>,
 ) -> Option<SiteArg> {
-    // A call can replace even a known scalar, through any alias of the root.
     let read = crate::embedded::tags::fragments::Read::of(expression);
-    if visitor.functions.imported_sql_tags().writes_fragments() {
-        if let Some(read) = &read {
-            let root = read.root.name.as_str();
-            let write = visitor.fragment_written(read);
-            if visitor.call_may_write(root, read.root.span.start) || write.is_some() {
-                if super::capture_guard::has_fragment_holder(visitor, root) {
-                    return None;
-                }
-                if let Some(write) = write {
-                    return match write {
-                        SiteArg::WrittenImports(_) => scalar(visitor, expression).map(|_| write),
-                        _ => None,
-                    };
-                }
+    if let Some(read) = &read {
+        let root = read.root.name.as_str();
+        let tags = visitor.functions.imported_sql_tags();
+        let write = visitor.fragment_written(read);
+        if write.is_some()
+            || (tags.writes_fragments() && visitor.call_may_write(root, read.root.span.start))
+        {
+            if super::capture_guard::has_fragment_holder(visitor, root) {
+                return None;
             }
+            if let Some(write) = write {
+                return match write {
+                    SiteArg::WrittenImports(_) => scalar(visitor, expression).map(|_| write),
+                    _ => None,
+                };
+            }
+        }
+        if let Some(plain) = tags.query_data(read, &visitor.query_results) {
+            return plain.then_some(SiteArg::Scalar);
+        }
+        if let Some(names) = tags.data_calls(read, &visitor.query_results) {
+            return Some(SiteArg::CallResults(names));
         }
     }
     match super::value(visitor, &member.object, false) {
@@ -136,9 +132,6 @@ pub(super) fn member(
             // Only a lexical read can recover a plain sibling after the parent
             // failed. An unsupported inline expression has no binding to check.
             let read = read?;
-            // An earlier use can invalidate the whole holder even when the
-            // selected sibling is unchanged. The lexical check below rejects
-            // writes to the selected path through the holder or its aliases.
             let name = read.root.name.as_str();
             if read.called
                 || visitor
@@ -152,9 +145,6 @@ pub(super) fn member(
     }
 }
 
-/// An identifier argument: a builder refuses the text, a recorded holder
-/// answers with what it holds, an import is its export to read, and a remaining
-/// identifier binds as a scalar only if it cannot hold a SQL fragment.
 pub(super) fn identifier_arg(
     visitor: &ScopeVisitor<'_>,
     ident: &oxc_ast::ast::IdentifierReference<'_>,
@@ -174,8 +164,16 @@ pub(super) fn identifier_arg(
     {
         return Some(SiteArg::Imported(ident.name.to_string()));
     }
-    if !visitor.functions.imported_sql_tags().writes_fragments() {
-        return Some(SiteArg::Scalar);
+    let tags = visitor.functions.imported_sql_tags();
+    let read = crate::embedded::tags::fragments::Read::of(expression)?;
+    if let Some(plain) = tags.query_data(&read, &visitor.query_results) {
+        return plain.then_some(SiteArg::Scalar);
+    }
+    if let Some(names) = tags.data_calls(&read, &visitor.query_results) {
+        return Some(SiteArg::CallResults(names));
+    }
+    if !tags.writes_fragments() {
+        return (!tags.reads_written_fragment(expression)).then_some(SiteArg::Scalar);
     }
     scalar(visitor, expression)
 }
@@ -185,11 +183,15 @@ pub(super) fn identifier_arg(
 fn scalar(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>) -> Option<SiteArg> {
     use super::super::super::resolve::compose::tag_shadowed;
     use crate::embedded::tags::fragments::holds_fragment;
+    let tags = visitor.functions.imported_sql_tags();
+    if !tags.writes_fragments() && tags.reads_written_fragment(expression) {
+        return None;
+    }
     (!holds_fragment(
         expression,
         false,
         &mut |name| tag_shadowed(name, visitor),
-        visitor.functions.imported_sql_tags(),
+        tags,
     ))
     .then_some(SiteArg::Scalar)
 }

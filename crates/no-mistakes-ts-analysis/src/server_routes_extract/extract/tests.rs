@@ -102,8 +102,23 @@ fn get_lookups_preserve_saved_route_handlers() {
     let arena = oxc_allocator::Allocator::default();
     let parsed = oxc_parser::Parser::new(&arena, &source, oxc_span::SourceType::ts()).parse();
     let facts = extract_program(&file, &source, &parsed.program);
-    assert!(facts
+    let books: Vec<_> = facts
         .routes
         .iter()
-        .any(|route| route.binding == "bookRoute" && route.method == "get"));
+        .filter(|route| route.raw_path == "/books/:id")
+        .map(|route| (route.binding.as_str(), route.method.as_str()))
+        .collect();
+    assert_eq!(books, [("expressApp", "get")]);
+}
+
+#[test]
+fn deleting_a_cookie_does_not_register_a_route() {
+    let file = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/server-ast-routes/cookie-delete/fixture/app/api/clear/route.ts");
+    let source = std::fs::read_to_string(&file).unwrap();
+    let arena = oxc_allocator::Allocator::default();
+    let parsed = oxc_parser::Parser::new(&arena, &source, oxc_span::SourceType::ts()).parse();
+    assert!(parsed.diagnostics.is_empty());
+    let facts = extract_program(&file, &source, &parsed.program);
+    assert!(facts.routes.is_empty());
 }

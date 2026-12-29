@@ -1,0 +1,24 @@
+---
+source: crates/no-mistakes/src/codebase/lang_frontends/rust_syn_refs_tests.rs
+expression: "(modules, members.local_names, members.renames,\nconversion.written.segments.as_slice(), members.exports_complete,)"
+---
+(
+    [
+        "counts",
+    ],
+    [
+        "HashMap",
+        "HashSet",
+    ],
+    [
+        (
+            "HashSet",
+            "Set",
+        ),
+    ],
+    [
+        "u32",
+        "from",
+    ],
+    true,
+)

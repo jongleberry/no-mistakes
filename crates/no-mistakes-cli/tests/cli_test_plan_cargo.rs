@@ -27,7 +27,7 @@ fn includes_fixture() -> PathBuf {
 }
 
 fn plan_cargo_in(root: &std::path::Path, args: &[&str]) -> Value {
-    let mut full = vec!["tests", "plan", "cargo", "--root", root.to_str().unwrap()];
+    let mut full = vec!["tests", "plan", "cargo", "--full-suite-threshold=off", "--root", root.to_str().unwrap()];
     full.extend_from_slice(args);
     full.extend(["--format", "json"]);
     let output = run(&full);
@@ -45,7 +45,7 @@ fn plan_cargo(args: &[&str]) -> Value {
 
 fn commands_cargo(args: &[&str]) -> Vec<String> {
     let root = cargo_workspace_fixture();
-    let mut full = vec!["tests", "plan", "cargo", "--root", root.to_str().unwrap()];
+    let mut full = vec!["tests", "plan", "cargo", "--full-suite-threshold=off", "--root", root.to_str().unwrap()];
     full.extend_from_slice(args);
     full.extend(["--format", "commands"]);
     let output = run(&full);

@@ -1,0 +1,9 @@
+{
+  "scenarios": [
+    {
+      "scenario": "checkout",
+      "source": "simulated",
+      "events": [{ "operation": "putItem", "requests": 1, "lostUpdates": 1 }]
+    }
+  ]
+}

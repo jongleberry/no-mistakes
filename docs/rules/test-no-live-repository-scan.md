@@ -3,7 +3,7 @@
 
 <!-- cspell:ignore fdir realpath subshells -->
 
-Rejects directory enumeration of the live repository that a Vitest root runs.
+Rejects directory enumeration of the live repository that a Vitest or Bun test runs.
 A test that lists `.github/workflows` at module load and then reads and parses
 every file it found checks the repository, not the code under test. The result
 changes whenever an unrelated file is added, and the work repeats on every test
@@ -13,7 +13,7 @@ run.
 
 Use this rule when tests read policy from the repository itself (workflow
 policy, lint-config shape, file-layout invariants). Run that check once in a
-dedicated static CI command and keep the Vitest test for bounded fixtures that
+dedicated static CI command and keep the test for bounded fixtures that
 exercise the evaluator. The rule does not ban filesystem access: reading a
 fixture, or a directory the test created, is fine.
 
@@ -23,10 +23,34 @@ resolves inside a declared tree. For example, a loop over the existing
 can read both when that tree is declared. Adding a sibling outside the tree
 or a missing directory keeps the finding because containment is unproven.
 
+## Bun mock timing
+
+A static import runs the imported module before the test file registers
+`mock.module`. For example, if the module calls `readdirSync(process.cwd())`
+at the top level, the rule still reports that call. If only its exported
+`scan` function reads the directory, a replacement such as
+`mock.module("./scan", () => ({ scan: () => [] }))` prevents a later
+`test("scan", () => scan())` from reaching the original body. A Bun preload
+can register the replacement before the test imports the module. Calls made
+by the preload before registration still reach the original function, including
+calls made while the preload’s static imports initialize.
+A preload that imports the module and then replaces only `count` leaves
+`scan` callable. A literal `scan: () => Promise.resolve([])` replaces the
+scanner even though its body makes a call. A getter that returns the original
+scanner does not prove a replacement.
+The same timing applies when an imported helper calls `scan()`. If the test
+calls that helper both before and after registration, the first call still
+reaches the original body. If uncertain registration order or a replacement
+could change which scans run, the rule uses the configured `unanalyzable`
+policy for that uncertainty. It still reports independent scans. For example,
+an unclear mock of a logger that never scans the repository leaves a direct
+`readdirSync(process.cwd())` finding unchanged. A selected Bun test that
+fails to read or parse makes the check incomplete.
+
 ## What it catches
 
-Starting from the configured roots (every discovered or configured Vitest
-project by default), the rule
+Starting from the configured roots (Vitest projects and Bun tests that import
+`bun:test` by default), the rule
 follows the canonical call graph: the root files' own calls, their module scope,
 every function they reach, and the module scope of every module they import.
 At each reached call it reports a directory enumeration whose root is not
@@ -302,7 +326,7 @@ const entries = readdirSync(workflows).map((name) => readFileSync(join(workflows
 ```
 
 Reported at the `readdirSync` call: it enumerates a path under the test
-module's directory and a Vitest root reaches it.
+module's directory and a Bun or Vitest root reaches it.
 
 A temporary directory can still expose a checkout through a symlink. The
 rule follows indexed link chains, including relative targets interpreted from
@@ -388,3 +412,8 @@ commands and commands hidden by wrappers such as `pnpm exec`. A known, unrelated
 executable stays quiet. In Bun shell templates, interpolated strings are
 arguments. For example, a semicolon inside an interpolated string cannot
 start a second analyzer command.
+
+A direct `new Bun.Glob("*.ts").scanSync()` reads the working tree. Passing
+`"."` or `{ cwd: "." }` has the same effect. Constructing the glob alone
+reads nothing. The pattern `"*.ts"` stays within `{ cwd: "./fixtures" }`,
+but `"../*.ts"` reaches the parent and scans live files.

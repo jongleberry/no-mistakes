@@ -21,6 +21,9 @@ impl ConstStringScopes {
                 Callable::arrow(arrow, &constants),
                 Some(arrow.params.span.start),
             ),
+            Some(Expression::CallExpression(call)) if self.env_string(call) => {
+                LocalValue::DynamicPath
+            }
             Some(Expression::CallExpression(call)) => match call.callee.get_inner_expression() {
                 Expression::StaticMemberExpression(m) if m.property.name == "withTypeProvider" => {
                     super::super::helpers::object_identifier(&m.object)
@@ -34,7 +37,7 @@ impl ConstStringScopes {
                     Some(LocalValue::Function(Callable::Direct(HonoExport::PathBuilder(_)), _)) => {
                         LocalValue::DynamicPath
                     }
-                    _ => LocalValue::SavedCall(id.name.to_string()),
+                    _ => LocalValue::SavedCall(self.factory_key(id.name.as_str())),
                 },
                 _ => LocalValue::Unknown,
             },

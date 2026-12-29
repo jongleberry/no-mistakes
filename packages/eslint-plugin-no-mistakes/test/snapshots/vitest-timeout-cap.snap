@@ -23,6 +23,16 @@
       "findings": [],
       "kind": "valid",
       "options": [
+        {
+          "unknownValues": "finding"
+        }
+      ]
+    },
+    {
+      "file": "fixture.test.ts",
+      "findings": [],
+      "kind": "valid",
+      "options": [
         {}
       ]
     },

@@ -153,8 +153,9 @@ Configured Swift, .NET, Python, Go, Rust, Rails, PHP, Java, Kotlin, Elixir, and
 Dart files use `symbols`, `dead-exports`, and `call-sites` (`exports-of` stays
 TypeScript-only). Rows come from language reference facts
 in the canonical graph. Call sites set `referenceOnly` and leave argument
-fields empty; that is not a proven zero-argument call. PHP rows are `use`
-sites. Unproven calls stay absent. Language references are kept only while a
+fields empty; that is not a proven zero-argument call. PHP rows include `use`
+sites, same-namespace class references and fully qualified class references.
+Unproven calls stay absent. Language references are kept only while a
 declaration exists, so removed names have no explicit importer evidence. In a
 Rust file with a complete index (item-level declarations, `pub` inherent `impl`
 members, `doc` attributes, and strictly private `use` items, without non-doc
@@ -187,6 +188,13 @@ TypeScript `import x = require("./x")` produces a `require` row and
 `import y = x.y` adds no row. If an exported alias is the only possible runtime use
 and only a declaration is available, check the symbol with TypeScript before
 relying on the `unknown` row.
+
+For `execFileSync('node', [entry])` and `spawnSync('node', [entry])`, look for
+`kind: "url"` when the first script argument is a static path relative to the
+module. For example, `join(import.meta.dirname, 'cli.mts')` gives `./cli.mts`.
+The row shows the same target as the dependency graph, including TypeScript
+sources for emitted files. A missing target stays `unknown` and does not fail
+the check. Node does not search TypeScript aliases or workspace packages here.
 
 Each import
 is `resolved`, `external` (third-party/builtin/unknown package), `ignored` (a
@@ -238,6 +246,13 @@ The relations named by the trusted SQL templates and, when configured, named
 executor calls of the files, including fragments no executor runs. Check
 `unresolved` before treating a relation as absent. See
 [sql-relations](docs/cli/sql-relations.md).
+
+Read `dynamicRelations ?? []` separately from `relations`. For a static member
+path appended to a trusted SQL template in a proven table position, each row
+has `file`, the argument's `line`, `memberPath` (for example
+`settings.storage.bucket`) and `access` (`read` or `write`). Match paths against
+your own configuration. The relation filter only applies to known names.
+Keep checking `unresolved` even when a path matches.
 
 ```bash
 no-mistakes sql-relations src/builders.ts --sql-tag '@example/db#sql' --format json

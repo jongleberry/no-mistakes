@@ -37,7 +37,7 @@ fn plan(
 ) -> std::process::Output {
     let root = fixture(fixture_name);
     let config = format!("forms/{form}.yml");
-    let mut args = vec!["--jobs", "1", "tests", "plan", runner];
+    let mut args = vec!["--jobs", "1", "tests", "plan", "--full-suite-threshold=off", runner];
     args.extend(["--root", root.to_str().unwrap(), "--config", &config]);
     args.extend(["--changed-file", changed]);
     args.extend(options);

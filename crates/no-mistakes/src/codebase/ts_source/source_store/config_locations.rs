@@ -8,7 +8,8 @@ type LocationSlot = Arc<OnceLock<Option<Arc<ConfigLocations>>>>;
 pub(super) type LocationCache = OnceLock<DashMap<PathBuf, LocationSlot>>;
 
 impl super::SourceStore {
-    pub(crate) fn config_locations(&self, path: &Path) -> Option<Arc<ConfigLocations>> {
+    #[doc(hidden)]
+    pub fn config_locations(&self, path: &Path) -> Option<Arc<ConfigLocations>> {
         let path = crate::codebase::ts_source::normalize_discovery_path(path);
         let slots = self.config_locations.get_or_init(DashMap::new);
         let slot = super::once_lock_slot(slots, path.clone());

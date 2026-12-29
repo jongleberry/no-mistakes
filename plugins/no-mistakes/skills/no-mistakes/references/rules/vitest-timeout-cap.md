@@ -6,4 +6,6 @@ See [plugin options](../docs/eslint-plugin.md#vitest-timeout-cap).
 This file-specific capability uses the configured linter rather than a
 repository catalog scan.
 
-For `bun:test`, keep the value passed to `setDefaultTimeout` (including imported aliases) within `overrideMax`.
+For `bun:test`, keep `setDefaultTimeout` calls (including imported aliases)
+within `overrideMax`. When `requireReason` is on, a value above `defaultMax`
+also needs an adjacent `// no-mistakes-timeout-reason: <explanation>` comment.

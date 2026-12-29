@@ -27,15 +27,17 @@ impl ProjectPage {
     }
 }
 
-pub(super) fn bound_page(
+pub(super) enum Receiver {
+    Native,
+    Pending(SymbolId),
+}
+
+pub(super) fn receiver(
     call: &CallExpression<'_>,
     bindings: &Receivers,
+    suite: &Receivers,
     scope: &Scoping,
-    index: usize,
-    writes: &super::fixture_writes::Writes,
-) -> Option<ProjectPage> {
-    use no_mistakes_ts_facts::syntax_helpers::static_property_key_name;
-    use oxc_ast::ast::{Argument, BindingPattern};
+) -> Option<Receiver> {
     // Only registrations and hooks receive fixture arguments. A nested
     // step receives TestStepInfo and can still capture an outer page.
     let test = match call.callee.get_inner_expression() {
@@ -46,31 +48,12 @@ pub(super) fn bound_page(
         }
         callee => callee,
     };
-    if !bindings.matches(test.get_inner_expression(), scope) {
-        return None;
+    if bindings.matches(test.get_inner_expression(), scope) {
+        return Some(Receiver::Native);
     }
-    let params = match call.arguments.get(index)? {
-        Argument::ArrowFunctionExpression(arrow) => &arrow.params,
-        Argument::FunctionExpression(function) => &function.params,
-        _ => return None,
-    };
-    match &params.items.first()?.pattern {
-        BindingPattern::BindingIdentifier(id) => id
-            .symbol_id
-            .get()
-            .filter(|id| !writes.contains(id))
-            .map(ProjectPage::Fixtures),
-        BindingPattern::ObjectPattern(object) => object.properties.iter().find_map(|prop| {
-            let BindingPattern::BindingIdentifier(local) = &prop.value else {
-                return None;
-            };
-            if static_property_key_name(&prop.key).as_deref() != Some("page") {
-                return None;
-            }
-            local.symbol_id.get().map(ProjectPage::Destructured)
-        }),
-        _ => None,
-    }
+    let id = stable_symbol(test, scope)?;
+    (suite.candidate(id) && scope.get_root_binding(scope.symbol_name(id).into()) == Some(id))
+        .then_some(Receiver::Pending(id))
 }
 
 pub(super) fn stable_symbol(value: &Expression<'_>, scope: &Scoping) -> Option<SymbolId> {
@@ -81,7 +64,7 @@ pub(super) fn stable_symbol(value: &Expression<'_>, scope: &Scoping) -> Option<S
     (!scope.symbol_is_mutated(symbol)).then_some(symbol)
 }
 
-pub(super) fn project_test(
+pub(crate) fn project_test(
     call: &CallExpression<'_>,
     bindings: &Receivers,
     scope: &Scoping,
@@ -110,7 +93,9 @@ pub(super) fn imported_suite(
     let mut callee = call.callee.get_inner_expression();
     while let Some(member) = callee.as_member_expression() {
         if member.static_property_name().and_then(|key| key.as_str()) == Some("describe") {
-            return bindings.imported_receiver(member.object(), scope);
+            return bindings.imported_receiver(member.object(), scope)
+                || stable_symbol(member.object(), scope)
+                    .is_some_and(|id| bindings.factory_results.contains(&id));
         }
         callee = member.object().get_inner_expression();
     }

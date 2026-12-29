@@ -1,0 +1,45 @@
+{
+  "rules": [
+    {
+      "rule": "postgres-catalog-counts",
+      "target": "buds",
+      "message": "buds: count increased from 1 to 3; added objects: garden.mts:4#1@ab12, garden.mts:15#2@cd34"
+    }
+  ],
+  "sqlVerdicts": [
+    {
+      "file": "garden.mts",
+      "span": [
+        122,
+        133
+      ],
+      "profile": {
+        "executorNames": [
+          "query"
+        ]
+      },
+      "rule": "postgres-explicit-columns",
+      "subcheck": "select-star",
+      "advisory": false,
+      "status": "proven-clear",
+      "evidence": "exhaustive-union"
+    },
+    {
+      "file": "garden.mts",
+      "span": [
+        164,
+        178
+      ],
+      "profile": {
+        "executorNames": [
+          "query"
+        ]
+      },
+      "rule": "postgres-explicit-columns",
+      "subcheck": "select-star",
+      "advisory": false,
+      "status": "proven-clear",
+      "evidence": "exhaustive-union"
+    }
+  ]
+}

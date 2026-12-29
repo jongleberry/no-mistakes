@@ -19,6 +19,7 @@ pub(in super::super) enum DeclKind {
     Module,
     Item,
     Concrete,
+    Value,
     Macro,
     /// `#[macro_export]` also declares the macro at the crate root.
     ExportedMacro,
@@ -87,6 +88,7 @@ impl Parsed {
                 Item::Struct(_) | Item::Enum(_) | Item::Union(_) => DeclKind::Concrete,
                 Item::Mod(_) => DeclKind::Module,
                 item if is_proc_macro(item) => DeclKind::Macro,
+                Item::Fn(_) | Item::Const(_) | Item::Static(_) => DeclKind::Value,
                 _ => DeclKind::Item,
             };
             self.declare(name, visibility(vis), kind);

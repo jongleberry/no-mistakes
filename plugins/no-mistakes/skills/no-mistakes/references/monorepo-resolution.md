@@ -18,7 +18,7 @@ When a `tsconfig.json` is present, the binaries load `compilerOptions.paths` and
 ```
 
 **Automatic workspace resolution:** for `dependencies`, `dependents`/`related`,
-and `tests plan` with `--tsconfig` omitted, every valid git-visible `tsconfig.json`
+`symbols --mode signature-impact`, and `tests plan` with `--tsconfig` omitted, every valid git-visible `tsconfig.json`
 joins the catalog. A `jsconfig.json` joins when no visible `tsconfig.json`
 shares its directory, and project references add their referenced configs.
 These commands select the nearest valid visible config whose `files`, `include`,
@@ -146,7 +146,7 @@ Each workspace directory's `package.json` is read for `name`, `exports`, `module
 
 Dynamic `import()` always uses import mode. Type-only imports and re-exports use import mode with `types` also applicable. Literal `require()` and `require.resolve()` match `require` and `default`. Applicable conditions are evaluated in package-manifest declaration order, matching Node and TypeScript. When neither the operation's applicable condition nor `default` resolves, no-mistakes retains the compatibility fallback to the other runtime condition and then `types`. Package entry fallback then uses `module` → `main` → `types` → `src/index.mts` → `index.mts`.
 
-**Unbuilt packages:** when the selected root target does not exist, such as `./dist/index.d.ts` or `./dist/index.cjs` before a build, every import kind falls back to the package entry. A `require()` stays unresolved when its target is missing but the JavaScript `import` target exists, because that package is broken rather than unbuilt. Subpath exports have no entry fallback.
+**Unbuilt packages:** when the selected root target does not exist, such as `./dist/index.d.ts` or `./dist/index.cjs` before a build, every import kind falls back to the package entry. A `require()` and a value import selected by a tsconfig `customConditions` entry stay unresolved when their target is missing but the JavaScript `import` target exists, because that package is broken rather than unbuilt. Subpath exports have no entry fallback.
 
 **Subpath exports:** exact subpaths and single-`*` export patterns use the same import/type/require condition selection. A fixed target selected for a wildcard key resolves every matching subpath to that file; a target with one `*` receives the captured subpath text. Targets with multiple `*` are ignored.
 

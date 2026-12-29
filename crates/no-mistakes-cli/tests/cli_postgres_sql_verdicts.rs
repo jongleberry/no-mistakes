@@ -356,3 +356,21 @@ fn readable_advisories_keep_json_verdict_codes_and_format_human_prose() {
             && row["residualReasons"] == serde_json::json!(["invalid-sql"])
     }));
 }
+
+#[test]
+fn builder_result_check_json_snapshot() {
+    use super::check_json_snapshot::{assert_saved_fixture_with_env_and_args, rules_path};
+
+    let root = rules_path(
+        "postgres-require-query-annotation",
+        "fixture",
+        "builder-result",
+    );
+    let config = root.join(".no-mistakes-builder-result.yml");
+    assert_saved_fixture_with_env_and_args(
+        "postgres_builder_result",
+        &[("low", root, config)],
+        &[],
+        &["--include-sql-verdicts"],
+    );
+}

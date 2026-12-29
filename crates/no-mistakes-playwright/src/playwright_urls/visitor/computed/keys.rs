@@ -3,7 +3,7 @@ use no_mistakes_ts_facts::fx::FxHashMap;
 use oxc_ast::ast::{BindingPattern, Declaration, Expression, Statement, VariableDeclaration};
 use oxc_semantic::{Scoping, SymbolId};
 
-pub(super) fn declare(
+pub(in super::super) fn declare(
     values: &mut FxHashMap<SymbolId, bool>,
     statements: &[Statement<'_>],
     scope: &Scoping,
@@ -65,7 +65,7 @@ fn variables<'a>(statement: &'a Statement<'a>) -> Option<&'a VariableDeclaration
     }
 }
 
-pub(super) fn status(
+pub(in super::super) fn status(
     values: &FxHashMap<SymbolId, bool>,
     value: &Expression<'_>,
     scope: &Scoping,
@@ -77,4 +77,18 @@ pub(super) fn status(
             .map(|key| !crate::playwright_urls::overrides_project_page(key));
     }
     stable_symbol(value, scope).and_then(|id| values.get(&id).copied())
+}
+
+pub(super) fn key_status<'s>(
+    values: &'s FxHashMap<SymbolId, bool>,
+    devices: &'s [SymbolId],
+    scope: &'s Scoping,
+) -> impl Fn(&Expression<'_>, bool) -> Option<bool> + 's {
+    move |value, preset| {
+        if preset {
+            stable_symbol(value, scope).map(|id| devices.contains(&id))
+        } else {
+            status(values, value, scope)
+        }
+    }
 }

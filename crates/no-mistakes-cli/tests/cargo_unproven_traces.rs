@@ -37,9 +37,8 @@ fn report(fixture: &str, changed: &str, narrowing: &[&str]) -> Value {
         .join("../../test-cases/test-plan/cargo-workspace-plan")
         .join(fixture);
     let mut args = vec![
-        "tests",
-        "plan",
-        "cargo",
+        "tests", "plan", "cargo",
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--changed-file",

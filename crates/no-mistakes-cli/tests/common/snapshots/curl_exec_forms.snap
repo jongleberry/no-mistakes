@@ -2,6 +2,51 @@
 source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
 ---
 {
+  "backticks": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/branches.yml",
+          "line": 12,
+          "message": ".github/workflows/branches.yml:12: job `redirects` step 2 may save the curl response from `https://example.com/printf` because an earlier command may redirect stdout. Use a literal command name or make the response destination explicit so the integrity check can determine whether the bytes are saved.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://example.com/printf",
+          "target": "redirects"
+        },
+        {
+          "file": ".github/workflows/branches.yml",
+          "line": 18,
+          "message": ".github/workflows/branches.yml:18: job `redirects` step 4 may save the curl response from `https://example.com/dollar` because an earlier command may redirect stdout. Use a literal command name or make the response destination explicit so the integrity check can determine whether the bytes are saved.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://example.com/dollar",
+          "target": "redirects"
+        },
+        {
+          "file": ".github/workflows/branches.yml",
+          "line": 9,
+          "message": ".github/workflows/branches.yml:9: job `redirects` step 1 may save the curl response from `https://example.com/echo` because an earlier command may redirect stdout. Use a literal command name or make the response destination explicit so the integrity check can determine whether the bytes are saved.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -d x https://example.com/echo",
+          "target": "redirects"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-download-integrity"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "forms": {
     "exitCode": 1,
     "report": {

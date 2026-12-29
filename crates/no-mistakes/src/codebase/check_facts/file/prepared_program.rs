@@ -26,10 +26,7 @@ pub(super) struct PreparedProgramFacts<'a> {
     pub fixture_initializers: Option<FixtureInitializers>,
     pub exported_project_lists: Option<ExportedProjectLists>,
     pub playwright_fetch: Option<crate::fetch::file_facts::ParsedFileFacts>,
-    pub dynamodb_access_safety: Vec<(
-        Vec<String>,
-        no_mistakes_dynamodb_engine::ts::PreparedDynamoFile,
-    )>,
+    pub dynamodb_access_safety: Option<Box<dyn std::any::Any + Send + Sync>>,
 }
 
 pub(super) fn collect<'a>(
@@ -53,26 +50,28 @@ pub(super) fn collect<'a>(
     let project_list_exports = plan.request.test_reliability_project_lists && has_export;
     let local_project_lists = plan.request.test_reliability_project_lists
         && (testing_analysis::hooks().has_local_project_list_exports)(program);
-    let fixture_has_initializers = fixture_support;
     let vitest = &plan.request.vitest_default_exclude_paths;
     let selected_vitest = vitest.contains(path);
     let collect_vitest = selected_vitest
         || (!vitest.is_empty()
             && (testing_analysis::hooks().has_vitest_candidate_exports)(program));
     let dynamodb = plan.request.dynamodb_access_safety_scans.get(path);
-    let visit_targets = playwright
-        .filter(|_| has_export)
+    let support = playwright.filter(|_| has_export);
+    let visit_targets = support
         .map(|_| no_mistakes_playwright::playwright_urls::visits::targets(program))
         .unwrap_or_default();
+    let has_specs = playwright.is_some_and(|plan| plan.paths().next().is_some());
+    let options = has_specs && super::super::playwright_facts::has_options(program);
     let semantic = (collect_vitest
         || !visit_targets.is_empty()
+        || options
         || (plan.request.dynamic_imports && needs_import_semantics(source))
         || dynamodb.is_some()
         || reliability_demand.is_some()
         || plan.request.test_body_paths.contains(path)
         || (plan.ts.component_spreads && program.source_type.is_jsx())
         || plan.flow_test
-        || fixture_has_initializers
+        || fixture_support
         || local_project_lists
         || playwright.and_then(|plan| plan.file(path)).is_some())
     .then(|| {
@@ -89,9 +88,11 @@ pub(super) fn collect<'a>(
     }
     let mut ts_plan = plan.ts;
     // Barrel files can carry navigation bindings without a local target.
-    let barrel = playwright.is_some() && has_export;
-    ts_plan.symbols |= barrel;
-    ts_plan.imports |= barrel || fixture_support || project_list_exports || plan.flow_test;
+    ts_plan.symbols |= support.is_some();
+    // A read-only module can still load a writer through a side-effect import.
+    // Preserve the whole path from each spec independently of semantic demand.
+    ts_plan.imports |=
+        has_specs || support.is_some() || fixture_support || project_list_exports || plan.flow_test;
     let ts = facts::collect_file_facts_from_program_with_semantic(
         path,
         ts_plan,
@@ -114,7 +115,7 @@ pub(super) fn collect<'a>(
             });
     let fixture_initializers = semantic
         .as_ref()
-        .filter(|_| fixture_has_initializers)
+        .filter(|_| fixture_support)
         .map(|semantic| {
             (testing_analysis::hooks().collect_fixture_initializers)(
                 program,
@@ -159,23 +160,14 @@ pub(super) fn collect<'a>(
                 no_mistakes_ts_facts::ast::value_binding_spans_from_semantic(&built.semantic),
             );
             let rel = crate::codebase::ts_source::relative_slash_path(root, path);
-            wrapper_sets
-                .iter()
-                .map(|w| {
-                    (
-                        w.clone(),
-                        no_mistakes_dynamodb_engine::ts::extract_ts_program_facts_with_bindings(
-                            &rel,
-                            program,
-                            source,
-                            w,
-                            Arc::clone(&bindings),
-                        ),
-                    )
-                })
-                .collect()
-        })
-        .unwrap_or_default();
+            (crate::codebase::rules::rule_set::dynamodb().extract_ts_program)(
+                &rel,
+                program,
+                source,
+                wrapper_sets,
+                bindings,
+            )
+        });
     let playwright_fetch = playwright.filter(|p| p.contains_source(path)).map(|_| {
         crate::fetch::file_facts::ParsedFileFacts::from_program(path, root, source, program)
     });

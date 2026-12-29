@@ -1,0 +1,106 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "selection": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "shadow.mts",
+          "line": 2,
+          "message": "`Shadow.[].state` is unanalyzable: missing or unsupported property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Shadow = ReadonlyArray<{ state: 'new' }>",
+          "target": "Shadow"
+        },
+        {
+          "file": "types.mts",
+          "line": 1,
+          "message": "Board contains `ready` but expected does not",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type State = 'new' | 'done'",
+          "target": "ready"
+        },
+        {
+          "file": "types.mts",
+          "line": 1,
+          "message": "List contains `ready` but expected does not",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type State = 'new' | 'done'",
+          "target": "ready"
+        },
+        {
+          "file": "types.mts",
+          "line": 1,
+          "message": "Mutable contains `ready` but expected does not",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type State = 'new' | 'done'",
+          "target": "ready"
+        },
+        {
+          "file": "types.mts",
+          "line": 2,
+          "message": "expected contains `done` but Board does not",
+          "rule": "finite-set-consistency",
+          "sourceLine": "type Ticket = { state: 'new' | 'ready' }",
+          "target": "done"
+        },
+        {
+          "file": "types.mts",
+          "line": 2,
+          "message": "expected contains `done` but List does not",
+          "rule": "finite-set-consistency",
+          "sourceLine": "type Ticket = { state: 'new' | 'ready' }",
+          "target": "done"
+        },
+        {
+          "file": "types.mts",
+          "line": 2,
+          "message": "expected contains `done` but Mutable does not",
+          "rule": "finite-set-consistency",
+          "sourceLine": "type Ticket = { state: 'new' | 'ready' }",
+          "target": "done"
+        },
+        {
+          "file": "types.mts",
+          "line": 25,
+          "message": "`Choice.state` is unanalyzable: missing or unsupported property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "state?: 'new'",
+          "target": "Choice"
+        },
+        {
+          "file": "types.mts",
+          "line": 29,
+          "message": "`Duplicate.ticket.state` is unanalyzable: missing or unsupported property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "state: 'new'",
+          "target": "Duplicate"
+        },
+        {
+          "file": "types.mts",
+          "line": 33,
+          "message": "`Tuple.[].state` is unanalyzable: use [] for each array element, for example tickets.[].state. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Tuple = readonly [Ticket]",
+          "target": "Tuple"
+        },
+        {
+          "file": "types.mts",
+          "line": 34,
+          "message": "`Malformed.[].state` is unanalyzable: missing or unsupported property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Malformed = ReadonlyArray<Ticket, Ticket>",
+          "target": "Malformed"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

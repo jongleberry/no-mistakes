@@ -332,6 +332,7 @@ fn vitest_nested_suites_keep_unread_patterns_out_of_project_diagnostics() {
             "tests",
             "plan",
             "vitest",
+            "--full-suite-threshold=off",
             "--root",
             dir,
             "--changed-file",
@@ -408,5 +409,43 @@ fn vitest_coverage_include_does_not_select_dynamic_import_entrypoints() {
             .map(|finding| finding["file"].as_str().unwrap())
             .collect::<Vec<_>>();
         assert_eq!(files, expected, "{config}: {report:#}");
+    }
+}
+
+#[test]
+fn vitest_source_selection_keeps_marker_files_and_optional_module_extensions() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/vitest-source-selection");
+    let project_config = root.join("projects.yml");
+    for extra in [vec![], vec!["--config", project_config.to_str().unwrap()]] {
+        let mut args = vec![
+            "tests",
+            "plan",
+            "vitest",
+            "--root",
+            root.to_str().unwrap(),
+            "--changed-file",
+            "src/price.ts",
+            "--full-suite-threshold",
+            "100",
+            "--format",
+            "paths",
+        ];
+        args.extend(extra);
+        let output = run(&args);
+        assert!(output.status.success(), "{output:?}");
+        let paths = stdout(&output);
+        let mut selected = paths.lines().collect::<Vec<_>>();
+        selected.sort_unstable();
+        assert_eq!(
+            selected,
+            [
+                "spec/price.test.cts",
+                "spec/price.test.mts",
+                "spec/price.test.ts",
+                "spec/price.test.tsx",
+                "src/total.ts",
+            ]
+        );
     }
 }

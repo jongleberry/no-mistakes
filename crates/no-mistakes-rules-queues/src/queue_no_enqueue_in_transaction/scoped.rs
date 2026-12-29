@@ -5,7 +5,6 @@ use super::callbacks_deferred::CallbackContext;
 use super::host::TransactionRuleHost;
 use super::receivers::FileEnv;
 use super::reexports::{self, ResolvedApi};
-use super::scoped_callbacks::{self, SynchronousCallbacks};
 use super::scoped_candidates;
 use super::scoped_escapes::{self, is_owned_handle_call, EscapeChecks};
 use crate::call_graph::{CallSiteView, CallTargetKind};
@@ -23,32 +22,9 @@ pub(super) struct Lifetime<'a> {
     pub(super) method_calls: &'a FxHashSet<(u32, u32)>,
 }
 
-pub(super) fn lifetime<'a>(
-    flow: &'a ValueFlowFacts,
-    direct: Option<&ValueCall>,
-    synchronous_callbacks: &SynchronousCallbacks,
-) -> Result<Lifetime<'a>, &'static str> {
-    let Some(handle) =
-        direct.and_then(|call| flow.scoped_handles.starts.get(&(call.offset, call.end)))
-    else {
-        return Err("transaction handle initializer is not a direct begin call assigned to a single local binding; bind the imported call directly");
-    };
-    if handle.uncertain {
-        return Err("transaction handle escapes or may close outside the straight-line scope; keep the handle local and await commit or rollback directly");
-    }
-    let end = match handle.close {
-        Some((_, end)) => end,
-        None if handle.using => handle.scope_end,
-        None => return Err("transaction handle has no proven commit or rollback before this scope ends; await commit or rollback directly or use await using"),
-    };
-    scoped_callbacks::validate_captures(handle, end, synchronous_callbacks)?;
-    Ok(Lifetime {
-        owner: handle.owner,
-        start: handle.after_begin,
-        end,
-        method_calls: &handle.method_calls,
-    })
-}
+#[path = "scoped_lifetime.rs"]
+mod lifetime;
+pub(super) use lifetime::collect_lifetimes;
 
 pub(super) fn check<H: TransactionRuleHost>(
     env: &FileEnv<'_, H>,

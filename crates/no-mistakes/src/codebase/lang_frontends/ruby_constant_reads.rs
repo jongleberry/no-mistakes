@@ -9,6 +9,7 @@ type Scope = (Vec<String>, bool);
 #[derive(Default)]
 pub(in super::super) struct Reads {
     pub(in super::super) names: BTreeMap<String, BTreeSet<Scope>>,
+    pub(in super::super) unresolved_mixin: Option<u32>,
     pub(super) parents: Vec<Parent>,
 }
 

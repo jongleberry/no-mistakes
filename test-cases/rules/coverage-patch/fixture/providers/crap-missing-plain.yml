@@ -1,0 +1,5 @@
+rules:
+  - rule: crap
+    scope: repository
+    include: ['src/**/*.ts']
+    options: {max: 2, lcovFiles: [absent.info]}

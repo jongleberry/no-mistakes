@@ -139,14 +139,19 @@ impl Reader<'_> {
         let mut flow = flow::Flow::default();
         scope.scan(self, body, None, &mut flow);
         let outcomes = flow.finish();
-        // Return final declarations in source order, then the caller applies MRO shadowing.
         let mut selected: Vec<_> = scope
             .last
             .into_iter()
             .filter_map(|(name, mut decl)| {
                 let outcome = outcomes.get(name)?;
-                if outcome.writes.is_empty() || !outcome.writes.contains(&decl.stmt.start()) {
+                // A guarded deletion can leave an earlier definition on another path.
+                if outcome.writes.is_empty()
+                    || !decl.ambiguous && !outcome.writes.contains(&decl.stmt.start())
+                {
                     return None;
+                }
+                if !assigned::test_name(name) {
+                    decl.assignment_gap = None;
                 }
                 decl.certain = outcome.certain;
                 Some((name, decl))

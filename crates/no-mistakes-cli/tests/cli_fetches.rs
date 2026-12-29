@@ -145,7 +145,7 @@ fn v2_config_nextjs_project_root_used_for_route_scanning() {
     let _ = run_ok(&mut cmd);
 }
 
-fn binding_report(case: &str, targets: &[&str]) -> serde_json::Value {
+fn binding_routes(case: &str, targets: &[&str]) -> serde_json::Value {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/nextjs-fetches")
         .join(case)
@@ -159,6 +159,11 @@ fn binding_report(case: &str, targets: &[&str]) -> serde_json::Value {
     );
     let report: serde_json::Value = serde_json::from_str(&stdout).unwrap();
     assert!(report.get("incompleteFiles").is_none(), "{stdout}");
+    report
+}
+
+fn binding_report(case: &str, targets: &[&str]) -> serde_json::Value {
+    let report = binding_routes(case, targets);
     assert_eq!(report["summary"]["totalRoutes"], 1);
     report
 }
@@ -262,24 +267,78 @@ fn binding_identity_and_reexports_keep_only_proven_paths() {
 
 #[test]
 fn binding_imported_lazy_wrappers_keep_their_own_route_and_client_side() {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/nextjs-fetches/imported-lazy/fixture");
-    let text = run_ok(
-        fetches_cmd()
-            .arg("--root")
-            .arg(root)
-            .args(["--format", "json"]),
-    );
-    let report: serde_json::Value = serde_json::from_str(&text).unwrap();
-    assert_eq!(report["summary"]["clientApiCalls"], 2);
+    let report = binding_routes("imported-lazy", &[]);
+    assert_eq!(report["summary"]["clientApiCalls"], 3);
     assert_eq!(report["summary"]["serverApiCalls"], 0);
-    for (index, route, path) in [(0, "/metrics", "/api/Chart"), (1, "/other", "/api/Other")] {
+    for (index, route, path) in [
+        (0, "/metrics", "/api/Chart"),
+        (1, "/namespace", "/api/Chart"),
+        (2, "/other", "/api/Other"),
+    ] {
         let page = &report["routes"][index];
         assert_eq!(page["route"], route);
         assert_eq!(page["apiCalls"].as_array().unwrap().len(), 1);
         assert_eq!(page["apiCalls"][0]["path"], path);
     }
-    let filtered = binding_report("imported-lazy", &["web/components/Chart.tsx"]);
+    let filtered = binding_routes("imported-lazy", &["web/components/Chart.tsx"]);
+    assert_eq!(filtered["summary"]["totalRoutes"], 2);
+    assert_eq!(filtered["routes"][1]["route"], "/namespace");
     assert_eq!(filtered["routes"][0]["route"], "/metrics");
     assert_eq!(filtered["routes"][0]["apiCalls"][0]["path"], "/api/Chart");
+}
+
+fn framework_query(case: &str, args: &[&str]) -> serde_json::Value {
+    let root = fixture(case);
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_no-mistakes"));
+    cmd.env(
+        "CARGO_BIN_EXE_no-mistakes",
+        env!("CARGO_BIN_EXE_no-mistakes"),
+    );
+    let output = cmd
+        .args(args)
+        .arg("--root")
+        .arg(root)
+        .args(["--format", "json"])
+        .output()
+        .unwrap();
+    assert_success(&output);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        !stderr.contains("Cannot resolve Express child router"),
+        "{stderr}"
+    );
+    serde_json::from_slice(&output.stdout).unwrap()
+}
+
+#[test]
+fn awaited_bindings_keep_page_requests_and_express_mounts() {
+    let fetches = framework_query("awaited-bindings", &["fetches"]);
+    assert_eq!(fetches["summary"]["totalApiCalls"], 1);
+    let request = &fetches["routes"][0]["apiCalls"][0];
+    assert_eq!(request["path"], "/api/items");
+    assert_eq!(request["method"], "POST");
+    assert_eq!(request["file"], "data.ts");
+
+    let routes = framework_query("awaited-bindings", &["server", "routes"]);
+    assert_eq!(routes.as_array().unwrap().len(), 1);
+    assert_eq!(routes[0]["route"], "/api/items");
+    assert_eq!(routes[0]["file"], "items.ts");
+}
+
+#[test]
+fn awaited_bindings_respect_lexical_scopes() {
+    let case = "awaited-bindings-scopes";
+    let fetches = framework_query(case, &["fetches"]);
+    assert_eq!(fetches["summary"]["totalRoutes"], 1);
+    assert_eq!(fetches["summary"]["totalApiCalls"], 0);
+
+    let routes = framework_query(case, &["server", "routes"]);
+    let mut paths: Vec<_> = routes
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| row["route"].as_str().unwrap())
+        .collect();
+    paths.sort_unstable();
+    assert_eq!(paths, ["/one/first", "/two/second"]);
 }

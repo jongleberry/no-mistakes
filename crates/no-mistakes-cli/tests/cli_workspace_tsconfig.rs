@@ -98,7 +98,7 @@ fn workspace_types_versions_patterns_and_redirects() {
         } else {
             "resolved"
         };
-        assert_eq!(row[field], target, "{specifier}");
+        assert_eq!(row[field], target, "{specifier}: {row}");
     }
     for file in [
         "modules/lagoon/index.d.ts",
@@ -153,10 +153,17 @@ fn workspace_types_versions_retains_possible_readers_without_guessing_a_compiler
         } else {
             serde_json::json!([])
         };
-        assert_eq!(query["files"], expected);
-        assert_eq!(query["diagnostics"][0]["kind"], "unknown-types-version");
-        assert_eq!(query["diagnostics"][0]["file"], reader);
-        assert_eq!(query["diagnostics"].as_array().unwrap().len(), 1);
+        assert_eq!(query["files"], expected, "{file}: {query}");
+        let diagnostics = query["diagnostics"].as_array().unwrap();
+        assert_eq!(diagnostics.len(), 2);
+        for (diagnostic, importer) in diagnostics.iter().zip([reader, "runtime.ts"]) {
+            assert_eq!(diagnostic["kind"], "unknown-types-version");
+            assert_eq!(diagnostic["file"], importer);
+            assert_eq!(
+                diagnostic["candidates"],
+                serde_json::json!([legacy, modern])
+            );
+        }
         let mut reverse = cli_command();
         let report = run_json(
             reverse
@@ -193,12 +200,12 @@ fn workspace_types_versions_retains_possible_readers_without_guessing_a_compiler
         );
         assert_eq!(symbol_plan["selected_tests"][0]["test_file"], reader);
         assert_eq!(symbol_plan["warnings"][0]["type"], "unknown-types-version");
-        assert_eq!(report["incompleteFiles"].as_array().unwrap().len(), 1);
-        assert_eq!(report["incompleteFiles"][0]["file"], reader);
-        assert_eq!(
-            report["incompleteFiles"][0]["reason"],
-            "unknown-types-version"
-        );
+        let incomplete = report["incompleteFiles"].as_array().unwrap();
+        assert_eq!(incomplete.len(), 2);
+        for (entry, importer) in incomplete.iter().zip([reader, "runtime.ts"]) {
+            assert_eq!(entry["file"], importer);
+            assert_eq!(entry["reason"], "unknown-types-version");
+        }
         let plan = vitest_plan_for_change(&root, file);
         assert_eq!(plan["selected_tests"][0]["test_file"], reader);
         assert_eq!(plan["selected_tests"].as_array().unwrap().len(), 1);
@@ -305,7 +312,13 @@ pub(super) fn modules(report: &Value) -> Vec<&str> {
 pub(super) fn vitest_plan_for_change(root: &Path, changed_file: &str) -> Value {
     let mut command = cli_command();
     command
-        .args(["tests", "plan", "vitest", "--root"])
+        .args([
+            "tests",
+            "plan",
+            "vitest",
+            "--full-suite-threshold=off",
+            "--root",
+        ])
         .arg(root)
         .args(["--changed-file", changed_file, "--format", "json"]);
     run_json(&mut command)
@@ -342,7 +355,13 @@ pub(super) fn flow_dependencies(root: &Path, file: &str, tsconfig: Option<&str>)
 fn test_plan(root: &Path) -> Value {
     let mut command = cli_command();
     command
-        .args(["tests", "plan", "vitest", "--root"])
+        .args([
+            "tests",
+            "plan",
+            "vitest",
+            "--full-suite-threshold=off",
+            "--root",
+        ])
         .arg(root)
         .args([
             "--changed-file",
@@ -420,7 +439,13 @@ fn framework_config_alias_discovers_project_tests_with_the_importers_tsconfig() 
     let root = framework_project_alias_fixture_root();
     let mut command = cli_command();
     command
-        .args(["tests", "plan", "vitest", "--root"])
+        .args([
+            "tests",
+            "plan",
+            "vitest",
+            "--full-suite-threshold=off",
+            "--root",
+        ])
         .arg(&root)
         .args([
             "--changed-file",
@@ -450,51 +475,7 @@ fn symlinked_workspace_root_keeps_alias_targets_in_graph_namespace() {
     assert_eq!(report["tsconfig_provenance"][0]["config"], "tsconfig.json");
 }
 
-#[test]
-fn automatic_workspace_diagnostics_are_stable_and_identify_ambiguous_ownership() {
-    let root = fixture_root();
-    let first = dependencies(&root, "apps/ambiguous/src/entry.ts", None);
-    let second = dependencies(&root, "apps/ambiguous/src/entry.ts", None);
-
-    assert_eq!(first["diagnostics"], second["diagnostics"]);
-    let diagnostics = first["diagnostics"].as_array().unwrap();
-    let ambiguous = diagnostics
-        .iter()
-        .find(|diagnostic| diagnostic.to_string().contains("ambiguous"))
-        .unwrap_or_else(|| panic!("expected an ambiguous ownership diagnostic: {diagnostics:#?}"));
-    let rendered = ambiguous.to_string();
-    assert!(rendered.contains("tsconfig.a.json"), "{ambiguous:#?}");
-    assert!(rendered.contains("tsconfig.b.json"), "{ambiguous:#?}");
-}
-
-#[test]
-fn invalid_automatic_root_config_warns_instead_of_aborting() {
-    let root = fixture_root().join("invalid-extends");
-    let report = dependencies(&root, "src/entry.ts", None);
-    assert!(report["diagnostics"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|diagnostic| diagnostic["kind"] == "invalid-extends"));
-}
-
-#[test]
-fn unresolved_package_extends_warns_but_keeps_local_aliases() {
-    let root = unresolved_package_extends_fixture_root();
-    let report = dependencies(&root, "src/entry.ts", None);
-
-    assert!(paths(&report).contains(&"src/value.ts"), "{report:#?}");
-    assert!(report["diagnostics"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|diagnostic| {
-            diagnostic["kind"] == "invalid-extends"
-                && diagnostic["detail"]
-                    .as_str()
-                    .is_some_and(|detail| detail.contains("@missing/tsconfig"))
-        }));
-}
+include!("cli_workspace_tsconfig/diagnostics.rs");
 
 #[path = "cli_workspace_tsconfig_versioned_readers.rs"]
 mod versioned_readers;

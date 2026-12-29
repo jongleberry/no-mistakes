@@ -7,7 +7,8 @@ use super::{
     Arc, NoMistakesConfig, Path, PathBuf, Result, PREPARED_EMBEDDED_SQL_RULE_IDS,
 };
 
-pub(crate) fn prepare_rule_sql_facts(
+#[doc(hidden)]
+pub fn prepare_rule_sql_facts(
     root: &Path,
     files: &[PathBuf],
     sources: Arc<crate::codebase::ts_source::SourceStore>,
@@ -113,6 +114,8 @@ pub(crate) fn prepare_rule_sql_facts(
             && super::plan::grouping_requested(config),
         postgres_catalog_usage: rule_ids.contains(&"postgres-table-shape")
             && super::plan::projections::catalog_usage_requested(config),
+        postgres_resolved_queries: rule_ids.contains(&"postgres-required-predicates")
+            && super::plan::projections::resolved_queries_requested(config),
         postgres_index_probes: rule_ids.contains(&"postgres-required-predicates"),
         postgres_fragments: fragments_requested(config, rule_ids),
         postgres_sql_include: patterns,

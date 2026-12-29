@@ -406,7 +406,10 @@ fn postgres_bounded_statements_more_check_json_snapshot() {
             rules_path("postgres-bounded-statements", "configs", config),
         )
     });
-    assert_saved_fixture("postgres_bounded_statements_more", &cases);
+    super::cli_postgres_snapshot_bounded_statements::assert_bounded_snapshot(
+        "postgres_bounded_statements_more",
+        &cases,
+    );
 }
 
 #[test]
@@ -452,5 +455,14 @@ fn postgres_bounded_statements_issue_6181_snapshot() {
     assert_saved_fixture(
         "postgres_bounded_statements_issue_6181",
         &[("issue_6181", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}
+
+#[test]
+fn postgres_bounded_statements_scalar_page_check_json_snapshot() {
+    let root = rules_path("postgres-bounded-statements", "fixture", "scalar-page");
+    assert_saved_fixture(
+        "postgres_bounded_statements_scalar_page",
+        &[("page", root.clone(), root.join("config.yml"))],
     );
 }

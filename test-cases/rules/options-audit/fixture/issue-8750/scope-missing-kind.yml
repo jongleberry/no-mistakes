@@ -1,0 +1,5 @@
+rules:
+  - rule: crap
+    scope: repository
+    options:
+      scope: { paths: [src/jobs.ts] }

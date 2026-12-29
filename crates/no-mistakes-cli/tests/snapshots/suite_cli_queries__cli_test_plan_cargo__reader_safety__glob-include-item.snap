@@ -12,9 +12,9 @@ expression: "serde_json::to_string_pretty(&plan).unwrap()"
       "confidence": "high",
       "reasons": [
         {
-          "changed_file": "macros",
+          "changed_file": "fixtures/data.txt",
           "path": [
-            "macros",
+            "fixtures/data.txt",
             "macros/src/lib.rs"
           ],
           "via": [
@@ -46,9 +46,9 @@ expression: "serde_json::to_string_pretty(&plan).unwrap()"
       "confidence": "high",
       "reasons": [
         {
-          "changed_file": "",
+          "changed_file": "fixtures/data.txt",
           "path": [
-            "",
+            "fixtures/data.txt",
             "src/lib.rs"
           ],
           "via": [
@@ -80,9 +80,9 @@ expression: "serde_json::to_string_pretty(&plan).unwrap()"
       "confidence": "high",
       "reasons": [
         {
-          "changed_file": "",
+          "changed_file": "fixtures/data.txt",
           "path": [
-            "",
+            "fixtures/data.txt",
             "tests/exact.rs"
           ],
           "via": [

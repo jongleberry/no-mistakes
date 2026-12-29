@@ -10,6 +10,8 @@ mod php;
 mod calls;
 #[path = "python_clients.rs"]
 mod python_clients;
+#[path = "python_exits.rs"]
+mod python_exits;
 #[path = "python_scope.rs"]
 mod scope;
 #[path = "python_templates.rs"]
@@ -43,7 +45,8 @@ fn query(root: &Path, config: &str, args: &[&str]) -> String {
 
 pub(super) fn plan(root: &Path, config: &str, changed: &str, extra: &[&str]) -> Value {
     let mut args = vec!["tests", "plan", "python", "--format", "json"];
-    args.extend(["--changed-file", changed]);
+    // These tests inspect individual readers and native fallback reasons.
+    args.extend(["--full-suite-threshold", "off", "--changed-file", changed]);
     args.extend(extra);
     serde_json::from_str(&query(root, config, &args)).unwrap()
 }

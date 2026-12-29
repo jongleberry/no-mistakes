@@ -118,22 +118,10 @@ fn analyze_project_with_prepared_inner<T>(
                 let mut failed = FileFacts::default();
                 failed.diagnostics.push((1, message.clone()));
                 facts.insert(path.clone(), failed);
-            } else if let Some(routes) = &source.server_routes {
+            } else if let Some(routes) = source.server_routes.as_deref() {
                 if matches_cli {
                     facts.insert(path.clone(), routes.clone());
-                } else if autoload::is_index(path)
-                    || !routes.hono_exports.is_empty()
-                    || !routes.autoloads.is_empty()
-                    || !routes.plugin_mounts.is_empty()
-                    || !routes.plugin_stars.is_empty()
-                    || !routes.reexports.is_empty()
-                    || !routes.exports.is_empty()
-                    || !routes.hono_mount_lines.is_empty()
-                    || !routes.commonjs_mounts.is_empty()
-                    || routes.commonjs_export.is_some()
-                    || routes.commonjs_middleware
-                    || routes.commonjs_forwards.is_some()
-                {
+                } else if autoload::is_index(path) || super::model::has_mount_evidence(routes) {
                     facts.insert(path.clone(), super::model::mount_evidence(routes));
                 }
             }

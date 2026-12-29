@@ -5,7 +5,10 @@ use crate::fetch::visitor::FetchVisitor;
 use crate::fx::FxHashMap;
 use crate::react_traits::analyze::same_file::loaded;
 use no_mistakes_ts_facts::{ast::js_literal, extract::static_import_specifier};
-use oxc_ast::ast::{CallExpression, Expression, IdentifierReference, JSXElementName, Program};
+use oxc_ast::ast::{
+    CallExpression, Expression, IdentifierReference, JSXElementName, JSXMemberExpressionObject,
+    Program,
+};
 use oxc_ast::AstKind;
 use oxc_semantic::{Semantic, SymbolId};
 use oxc_syntax::operator::BinaryOperator;
@@ -14,6 +17,7 @@ pub(super) fn collect(
     program: &Program<'_>,
     semantic: &Semantic<'_>,
     visitor: &FetchVisitor<'_>,
+    used_imports: &mut Vec<String>,
 ) -> PathFacts {
     let mut paths = PathFacts::exports(program, semantic);
     let dynamic: FxHashMap<_, _> = visitor
@@ -25,6 +29,21 @@ pub(super) fn collect(
         .collect();
     for node in semantic.nodes().iter() {
         match node.kind() {
+            AstKind::VariableDeclaration(decl) => {
+                no_mistakes_ts_analysis::awaited_imports::for_each_binding(
+                    decl,
+                    |source, _, id| {
+                        if id.symbol_id.get().is_some_and(|symbol| {
+                            semantic
+                                .scoping()
+                                .get_resolved_references(symbol)
+                                .any(|r| r.is_value())
+                        }) {
+                            used_imports.push(source.to_owned());
+                        }
+                    },
+                );
+            }
             AstKind::CallExpression(call) => {
                 if let Some(index) = dynamic.get(&call.span) {
                     if let Some(value) = argument(call, semantic) {
@@ -33,16 +52,30 @@ pub(super) fn collect(
                 }
             }
             AstKind::JSXOpeningElement(opening) => {
-                if let JSXElementName::IdentifierReference(id) = &opening.name {
-                    if let Some(value) = symbol(semantic, id).and_then(|id| binding(semantic, id)) {
-                        paths.rendered.push(value);
-                    }
+                if let Some(value) = rendered(&opening.name, semantic) {
+                    paths.rendered.push(value);
                 }
             }
             _ => {}
         }
     }
     paths
+}
+
+fn rendered(name: &JSXElementName<'_>, semantic: &Semantic<'_>) -> Option<Value> {
+    match name {
+        JSXElementName::IdentifierReference(id) => binding(semantic, symbol(semantic, id)?),
+        JSXElementName::MemberExpression(member) => {
+            let JSXMemberExpressionObject::IdentifierReference(id) = &member.object else {
+                return None;
+            };
+            let (module, None) = imported(semantic, symbol(semantic, id)?)? else {
+                return None;
+            };
+            Some(Value::Import(module, member.property.name.to_string()))
+        }
+        _ => None,
+    }
 }
 
 fn argument(call: &CallExpression<'_>, semantic: &Semantic<'_>) -> Option<Value> {

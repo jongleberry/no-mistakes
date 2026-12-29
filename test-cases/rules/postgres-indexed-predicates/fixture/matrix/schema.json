@@ -1,0 +1,98 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "idx_btree": {
+      "columns": {"name": {"dataType": "text"}, "active": {"dataType": "boolean"}, "tags": {"dataType": "text[]"}, "attrs": {"dataType": "jsonb"}, "visible": {"dataType": "boolean"}},
+      "indexes": {
+        "btree_name": {"accessMethod": "btree", "keys": [{"column": "name", "expression": "name"}], "valid": true, "ready": true, "live": true},
+        "btree_active": {"accessMethod": "btree", "keys": [{"column": "active", "expression": "active"}], "valid": true, "ready": true, "live": true},
+        "btree_tags": {"accessMethod": "btree", "keys": [{"column": "tags", "expression": "tags"}], "valid": true, "ready": true, "live": true},
+        "btree_attrs": {"accessMethod": "btree", "keys": [{"column": "attrs", "expression": "attrs"}], "valid": true, "ready": true, "live": true}
+      }
+    },
+    "idx_hash": {
+      "columns": {"name": {"dataType": "text"}, "active": {"dataType": "boolean"}, "tags": {"dataType": "text[]"}, "attrs": {"dataType": "jsonb"}, "visible": {"dataType": "boolean"}},
+      "indexes": {
+        "hash_name": {"accessMethod": "hash", "keys": [{"column": "name", "expression": "name"}], "valid": true, "ready": true, "live": true},
+        "hash_active": {"accessMethod": "hash", "keys": [{"column": "active", "expression": "active"}], "valid": true, "ready": true, "live": true},
+        "hash_tags": {"accessMethod": "hash", "keys": [{"column": "tags", "expression": "tags"}], "valid": true, "ready": true, "live": true},
+        "hash_attrs": {"accessMethod": "hash", "keys": [{"column": "attrs", "expression": "attrs"}], "valid": true, "ready": true, "live": true}
+      }
+    },
+    "idx_brin": {
+      "columns": {"name": {"dataType": "text"}, "active": {"dataType": "boolean"}, "tags": {"dataType": "text[]"}, "attrs": {"dataType": "jsonb"}, "visible": {"dataType": "boolean"}},
+      "indexes": {
+        "brin_name": {"accessMethod": "brin", "keys": [{"column": "name", "expression": "name"}], "valid": true, "ready": true, "live": true},
+        "brin_active": {"accessMethod": "brin", "keys": [{"column": "active", "expression": "active"}], "valid": true, "ready": true, "live": true},
+        "brin_tags": {"accessMethod": "brin", "keys": [{"column": "tags", "expression": "tags"}], "valid": true, "ready": true, "live": true},
+        "brin_attrs": {"accessMethod": "brin", "keys": [{"column": "attrs", "expression": "attrs"}], "valid": true, "ready": true, "live": true}
+      }
+    },
+    "idx_gin": {
+      "columns": {"name": {"dataType": "text"}, "active": {"dataType": "boolean"}, "tags": {"dataType": "text[]"}, "attrs": {"dataType": "jsonb"}, "visible": {"dataType": "boolean"}},
+      "indexes": {
+        "gin_name": {"accessMethod": "gin", "keys": [{"column": "name", "expression": "name"}], "valid": true, "ready": true, "live": true},
+        "gin_active": {"accessMethod": "gin", "keys": [{"column": "active", "expression": "active"}], "valid": true, "ready": true, "live": true},
+        "gin_tags": {"accessMethod": "gin", "keys": [{"column": "tags", "expression": "tags"}], "valid": true, "ready": true, "live": true},
+        "gin_attrs": {"accessMethod": "gin", "keys": [{"column": "attrs", "expression": "attrs"}], "valid": true, "ready": true, "live": true}
+      }
+    },
+    "idx_gist": {
+      "columns": {"name": {"dataType": "text"}, "active": {"dataType": "boolean"}, "tags": {"dataType": "text[]"}, "attrs": {"dataType": "jsonb"}, "visible": {"dataType": "boolean"}},
+      "indexes": {
+        "gist_name": {"accessMethod": "gist", "keys": [{"column": "name", "expression": "name"}], "valid": true, "ready": true, "live": true},
+        "gist_active": {"accessMethod": "gist", "keys": [{"column": "active", "expression": "active"}], "valid": true, "ready": true, "live": true},
+        "gist_tags": {"accessMethod": "gist", "keys": [{"column": "tags", "expression": "tags"}], "valid": true, "ready": true, "live": true},
+        "gist_attrs": {"accessMethod": "gist", "keys": [{"column": "attrs", "expression": "attrs"}], "valid": true, "ready": true, "live": true}
+      }
+    },
+    "idx_partial": {
+      "columns": {"name": {"dataType": "text"}, "active": {"dataType": "boolean"}, "tags": {"dataType": "text[]"}, "attrs": {"dataType": "jsonb"}, "visible": {"dataType": "boolean"}},
+      "indexes": {
+        "partial_name": {"accessMethod": "btree", "keys": [{"column": "name", "expression": "name"}], "valid": true, "ready": true, "live": true, "predicate": "visible"},
+        "partial_active": {"accessMethod": "btree", "keys": [{"column": "active", "expression": "active"}], "valid": true, "ready": true, "live": true, "predicate": "visible"},
+        "partial_tags": {"accessMethod": "btree", "keys": [{"column": "tags", "expression": "tags"}], "valid": true, "ready": true, "live": true, "predicate": "visible"},
+        "partial_attrs": {"accessMethod": "btree", "keys": [{"column": "attrs", "expression": "attrs"}], "valid": true, "ready": true, "live": true, "predicate": "visible"}
+      }
+    },
+    "idx_expression": {
+      "columns": {"name": {"dataType": "text"}, "active": {"dataType": "boolean"}, "tags": {"dataType": "text[]"}, "attrs": {"dataType": "jsonb"}, "visible": {"dataType": "boolean"}},
+      "indexes": {
+        "expression_name": {"accessMethod": "btree", "keys": [{"expression": "lower(name)"}], "valid": true, "ready": true, "live": true},
+        "expression_active": {"accessMethod": "btree", "keys": [{"expression": "name::integer"}], "valid": true, "ready": true, "live": true}
+      }
+    },
+    "idx_collation": {
+      "columns": {"name": {"dataType": "text", "collation": "pg_catalog.\"POSIX\""}, "active": {"dataType": "boolean"}, "tags": {"dataType": "text[]"}, "attrs": {"dataType": "jsonb"}, "visible": {"dataType": "boolean"}},
+      "indexes": {
+        "collation_name": {"accessMethod": "btree", "keys": [{"column": "name", "expression": "name", "collation": "pg_catalog.\"C\""}], "valid": true, "ready": true, "live": true},
+        "collation_active": {"accessMethod": "btree", "keys": [{"column": "active", "expression": "active"}], "valid": true, "ready": true, "live": true},
+        "collation_tags": {"accessMethod": "btree", "keys": [{"column": "tags", "expression": "tags"}], "valid": true, "ready": true, "live": true},
+        "collation_attrs": {"accessMethod": "btree", "keys": [{"column": "attrs", "expression": "attrs"}], "valid": true, "ready": true, "live": true}
+      }
+    },
+    "idx_opclass": {
+      "columns": {"name": {"dataType": "text"}, "active": {"dataType": "boolean"}, "tags": {"dataType": "text[]"}, "attrs": {"dataType": "jsonb"}, "visible": {"dataType": "boolean"}},
+      "indexes": {
+        "opclass_name": {"accessMethod": "btree", "keys": [{"column": "name", "expression": "name", "opclass": "pg_catalog.text_pattern_ops"}], "valid": true, "ready": true, "live": true},
+        "opclass_active": {"accessMethod": "btree", "keys": [{"column": "active", "expression": "active"}], "valid": true, "ready": true, "live": true},
+        "opclass_tags": {"accessMethod": "btree", "keys": [{"column": "tags", "expression": "tags"}], "valid": true, "ready": true, "live": true},
+        "opclass_attrs": {"accessMethod": "btree", "keys": [{"column": "attrs", "expression": "attrs"}], "valid": true, "ready": true, "live": true}
+      }
+    },
+    "idx_invalid": {
+      "columns": {"name": {"dataType": "text"}, "active": {"dataType": "boolean"}, "tags": {"dataType": "text[]"}, "attrs": {"dataType": "jsonb"}, "visible": {"dataType": "boolean"}},
+      "indexes": {
+        "invalid_name": {"accessMethod": "btree", "keys": [{"column": "name", "expression": "name"}], "valid": false, "ready": true, "live": true},
+        "invalid_active": {"accessMethod": "btree", "keys": [{"column": "active", "expression": "active"}], "valid": false, "ready": true, "live": true},
+        "invalid_tags": {"accessMethod": "btree", "keys": [{"column": "tags", "expression": "tags"}], "valid": false, "ready": true, "live": true},
+        "invalid_attrs": {"accessMethod": "btree", "keys": [{"column": "attrs", "expression": "attrs"}], "valid": false, "ready": true, "live": true}
+      }
+    },
+    "other": {
+      "columns": {"name": {"dataType": "text"}, "active": {"dataType": "boolean"}, "tags": {"dataType": "text[]"}, "attrs": {"dataType": "jsonb"}, "visible": {"dataType": "boolean"}}
+    }
+  }
+}

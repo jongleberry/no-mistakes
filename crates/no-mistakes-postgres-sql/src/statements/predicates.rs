@@ -1,34 +1,34 @@
 mod constrain;
+mod having;
+pub(super) use having::scan_filters;
 mod output_labels;
 mod outputs;
 mod projection;
 pub(crate) use projection::Identity;
 pub use projection::Projection;
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod coverage_soundness_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod coverage_tests;
 #[cfg(test)]
 mod tests;
-
 use super::SqlRelationPredicateFact;
 use crate::idents::{ident_key, object_name_key};
 use constrain::Instance;
+use having::Filters;
 use sqlparser::ast::{
     Expr, JoinConstraint, JoinOperator, ObjectName, ObjectNamePart, Select, Spanned, TableFactor,
     TableWithJoins,
 };
-
 pub(super) fn select_relations_projected(
-    sql: &str,
+    _sql: &str,
     select: &Select,
     ctes: &[String],
     positions: super::value::PlaceholderPositions<'_>,
     projection: &impl Projection,
 ) -> Vec<SqlRelationPredicateFact> {
     relations_for(
-        sql,
+        scan_filters(select, positions),
         &select.from,
         select.selection.as_ref(),
         ctes,
@@ -36,17 +36,16 @@ pub(super) fn select_relations_projected(
         projection,
     )
 }
-
 pub(super) fn write_relations(
-    sql: &str,
+    _sql: &str,
     tables: &[TableWithJoins],
     selection: Option<&Expr>,
     ctes: &[String],
     positions: super::value::PlaceholderPositions<'_>,
 ) -> Vec<SqlRelationPredicateFact> {
-    relations_for(sql, tables, selection, ctes, positions, &Identity)
+    let having = Filters::default();
+    relations_for(having, tables, selection, ctes, positions, &Identity)
 }
-
 /// Base table name when `name` is not an in-scope CTE. Schema-qualified
 /// references stay tables even if a CTE reuses the unqualified name.
 pub(super) fn base_table(name: &ObjectName, ctes: &[String]) -> Option<String> {
@@ -65,9 +64,8 @@ pub(super) fn base_table(name: &ObjectName, ctes: &[String]) -> Option<String> {
         Some(table)
     }
 }
-
 fn relations_for(
-    _sql: &str,
+    having: Filters<'_>,
     tables: &[TableWithJoins],
     selection: Option<&Expr>,
     ctes: &[String],
@@ -124,6 +122,9 @@ fn relations_for(
             );
         }
     }
+    let index_filter = having
+        .index_filter(selection, tables, positions)
+        .map(std::sync::Arc::new);
     let constrained = constrain::constrain_projected(
         &gathered.instances,
         selection,
@@ -138,6 +139,7 @@ fn relations_for(
         .iter()
         .zip(constrained)
         .map(|(instance, projected)| SqlRelationPredicateFact {
+            index_filter: index_filter.clone(),
             line: instance.line,
             table: instance.table.clone(),
             alias: instance.alias.clone(),
@@ -155,7 +157,6 @@ fn relations_for(
         })
         .collect()
 }
-
 pub(super) fn join_filters_left(op: &JoinOperator) -> bool {
     matches!(
         op,
@@ -165,7 +166,6 @@ pub(super) fn join_filters_left(op: &JoinOperator) -> bool {
             | JoinOperator::RightOuter(_)
     )
 }
-
 pub(super) fn join_filters_right(op: &JoinOperator) -> bool {
     matches!(
         op,
@@ -175,7 +175,6 @@ pub(super) fn join_filters_right(op: &JoinOperator) -> bool {
             | JoinOperator::LeftOuter(_)
     )
 }
-
 pub(super) fn non_full_using_columns(op: &JoinOperator) -> Vec<String> {
     let constraint = match op {
         JoinOperator::Join(c)

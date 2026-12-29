@@ -1,3 +1,4 @@
+import { writeCheckBaseline } from "no-mistakes";
 import type {
   BatchedCheckOptions,
   CheckOptions,
@@ -7,6 +8,7 @@ import type {
   CheckRuleSelector,
   SkippedRule,
   SkippedRuleReason,
+  WriteCheckBaselineOptions,
 } from "no-mistakes";
 
 export const group: CheckRuleGroup = "postgres";
@@ -16,6 +18,9 @@ export const selectors: CheckRuleSelector[] = [
   `requires:${requirement}`,
   "postgres-object-naming",
 ];
+export const partialOptions: CheckOptions = { files: ["changed.test.ts"] };
+export const partial = (report: CheckReport): true | undefined => report.partial;
+export const fullOnly: SkippedRuleReason = "requires-full-check";
 export const options: CheckOptions = {
   only: ["requires:schemaCatalogPath"],
   skip: ["group:postgres", "postgres-object-naming"],
@@ -31,3 +36,4 @@ export const skipped: SkippedRule = {
   selector: "group:postgres",
 };
 export const checkSkipped = (report: CheckReport): SkippedRule[] | undefined => report.skippedRules;
+export const writeBaseline = (input: WriteCheckBaselineOptions) => writeCheckBaseline(input);

@@ -6,6 +6,7 @@ use super::{
 };
 
 pub(super) struct TraceChangedContext<'a> {
+    pub limit: usize,
     pub args: &'a PlanArgs,
     pub graph: &'a DepGraph,
     pub test_filter: &'a TestFileFilter,
@@ -21,6 +22,7 @@ pub(super) struct TraceChangedState<'a> {
 
 pub(super) fn trace_changed_files(context: TraceChangedContext<'_>, state: TraceChangedState<'_>) {
     let TraceChangedContext {
+        limit,
         args,
         graph,
         test_filter,
@@ -50,24 +52,19 @@ pub(super) fn trace_changed_files(context: TraceChangedContext<'_>, state: Trace
 
         // If the changed file is a test file itself, select it directly
         if test_filter.is_match(root, changed) {
+            let detailed = selected_map.len() <= limit;
             let entry = selected_map
                 .entry(changed.clone())
-                .or_insert_with(|| SelectedTest {
-                    kind: None,
-                    native_scope: Default::default(),
-                    test_file: rel_changed.clone(),
-                    confidence: Confidence::High,
-                    targets: Vec::new(),
-                    reasons: Vec::new(),
-                });
+                .or_insert_with(|| SelectedTest::without_reasons(rel_changed.clone()));
             entry.confidence = Confidence::High;
-            let reason = ImpactReason::new(
-                rel_changed.clone(),
-                vec![rel_changed.clone()],
-                vec!["self".to_string()],
-                Vec::new(),
-            );
-            entry.reasons.push(reason);
+            if detailed {
+                entry.reasons.push(ImpactReason::new(
+                    rel_changed.clone(),
+                    vec![rel_changed.clone()],
+                    vec!["self".to_string()],
+                    Vec::new(),
+                ));
+            }
             if !test_filter.trace_test_consumers(root, changed)
                 && !graph.is_playwright_prerequisite(changed)
             {
@@ -84,6 +81,17 @@ pub(super) fn trace_changed_files(context: TraceChangedContext<'_>, state: Trace
                     NodeId::File(p) => p.to_path_buf(),
                     _ => continue,
                 };
+                if selected_map.len() > limit {
+                    let steps =
+                        std::iter::successors(path_parents.get(&test_node), |(parent, _)| {
+                            path_parents.get(parent)
+                        });
+                    collect_path_warnings(graph, root, &test_node, steps, warnings, warnings_seen);
+                    selected_map.entry(test_path.clone()).or_insert_with(|| {
+                        SelectedTest::without_reasons(relative_path(root, &test_path))
+                    });
+                    continue;
+                }
                 let rel_test = relative_path(root, &test_path);
 
                 // Compute confidence of the path
@@ -152,5 +160,26 @@ pub(super) fn trace_changed_files(context: TraceChangedContext<'_>, state: Trace
     }
     for test in selected_map.values_mut() {
         test.dedup_reasons_from(0);
+    }
+}
+
+/// Follow the same edges as a detailed reason without allocating display paths.
+pub(in crate::tests) fn collect_path_warnings<'a>(
+    graph: &DepGraph,
+    root: &Path,
+    mut current: &'a NodeId,
+    path: impl Iterator<Item = &'a (NodeId, super::EdgeKind)>,
+    warnings: &mut Vec<Warning>,
+    seen: &mut HashSet<WarningKey>,
+) {
+    for (parent, kind) in path {
+        if let Some(file) = current.as_file() {
+            push_resource_diagnostics(graph, root, file, warnings, seen);
+        }
+        crate::tests::push_edge_warning(root, current, parent, *kind, warnings, seen);
+        current = parent;
+    }
+    if let Some(file) = current.as_file() {
+        push_resource_diagnostics(graph, root, file, warnings, seen);
     }
 }

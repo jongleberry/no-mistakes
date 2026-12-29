@@ -186,8 +186,8 @@ fn an_untested_plugin_triggers_full_suite_fallback_when_allowed() {
     let run_with = |flag: &str| -> serde_json::Value {
         let output = crate::common::run(&[
             "tests",
-            "plan",
-            "python",
+            "plan", "python",
+            "--full-suite-threshold=off",
             "--root",
             root.to_str().unwrap(),
             "--changed-file",
@@ -277,4 +277,24 @@ fn python_join_reports_a_broken_plugin_once_across_impacted_checks() {
     assert_eq!(warnings.len(), 1, "{report}");
     assert_eq!(warnings[0]["file"], "plugin.py");
     assert_eq!(warnings[0]["type"], "python-fixture-unanalyzable");
+}
+
+#[test]
+fn literal_fixture_choices_limit_unknown_users_to_the_named_providers() {
+    assert_traced(
+        &layout("matrix"),
+        "tests/conftest.py",
+        &["tests/test_stock.py"],
+    );
+    for (case, lookup) in [
+        ("dynamic", "tests/test_other.py"),
+        ("override", "tests/test_lookup.py"),
+        ("rebound", "tests/test_other.py"),
+    ] {
+        assert_falls_back(
+            &layout(case),
+            "tests/conftest.py",
+            &[lookup, "tests/test_stock.py"],
+        );
+    }
 }

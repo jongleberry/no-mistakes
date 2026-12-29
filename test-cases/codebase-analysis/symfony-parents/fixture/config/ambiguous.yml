@@ -1,0 +1,3 @@
+services:
+  second: { abstract: true, parent: duplicate, class: App\Order }
+  derived: { parent: second }

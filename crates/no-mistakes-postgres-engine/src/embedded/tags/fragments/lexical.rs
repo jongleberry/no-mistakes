@@ -5,13 +5,18 @@ use oxc_ast::ast::{
     Expression, IdentifierReference, ObjectExpression, ObjectPropertyKind, Program, Statement,
     VariableDeclaration, VariableDeclarationKind,
 };
+mod calls;
 mod evidence;
+mod inputs;
 mod plain;
 mod writes;
 pub(in crate::embedded) use writes::Source;
+mod projections;
 mod properties;
 #[path = "lexical/read.rs"]
 mod read;
+mod results;
+mod setters;
 pub(in crate::embedded) use read::Read;
 
 #[derive(Clone, PartialEq, Eq, Hash)]
@@ -33,7 +38,7 @@ impl Binding {
 pub(super) type Key = (bool, Binding);
 
 pub(super) enum Field {
-    Named(String),
+    Named(String, bool), // name and whether the initializer is proven plain
     Spread(Option<Key>),
 }
 
@@ -63,7 +68,11 @@ pub(super) fn read_in_place<'e, 'a>(expr: &'e Expression<'a>) -> Option<&'e Expr
         })
 }
 
-/// A number, text or boolean literal.
+/// Null, like a numeric, text or boolean initializer, cannot hold a SQL fragment.
+pub(super) fn plain_initializer(init: &Expression<'_>) -> bool {
+    is_plain_literal(init) || matches!(unwrap_ts_wrappers(init), Expression::NullLiteral(_))
+}
+
 fn is_plain_literal(init: &Expression<'_>) -> bool {
     matches!(
         unwrap_ts_wrappers(init),
@@ -79,18 +88,24 @@ pub(in crate::embedded::tags) struct FragmentBindings {
     pub(super) offsets: FxHashMap<u32, u32>,
     pub(super) aliases: FxHashMap<Key, Vec<Key>>,
     pub(super) objects: FxHashMap<Key, Vec<Field>>,
+    pub(super) inputs: inputs::Inputs,
     pub(super) related: FxHashSet<Binding>,
+    pub(super) written_related: FxHashSet<Binding>,
+    pub(super) non_plain_subtrees: results::WritePaths,
+    pub(super) calls: calls::Calls,
     pub(super) opaque: FxHashSet<Key>,
     pub(super) sources: FxHashMap<Binding, Source>,
     pub(super) parameter_writes: FxHashMap<Binding, Vec<(String, Source)>>,
-    pub(super) written: FxHashMap<Key, FxHashSet<String>>,
+    pub(super) written: FxHashMap<Key, FxHashMap<String, evidence::FieldWrites>>,
+    pub(super) awaited: FxHashMap<(u32, u32), u32>,
     pub(super) keys: FxHashSet<Key>,
     pub(super) plain_writes: FxHashSet<Binding>,
+    pub(super) template_helpers: FxHashSet<u32>,
     pub(super) scalar_helpers: FxHashSet<u32>,
     pub(super) arrays: FxHashSet<u32>,
     pub(super) defaults: FxHashMap<Binding, Source>,
-    pub(super) loop_imports: FxHashMap<Binding, String>,
-    pub(super) imported_fields: FxHashMap<Binding, Vec<(String, String)>>,
+    pub(super) field_imports: FxHashMap<Binding, String>,
+    pub(super) imported_fields: FxHashMap<Binding, Vec<(String, String, u32)>>,
     pub(super) plain: FxHashSet<Binding>,
     /// A parameter in a returned expression needs the caller's actual argument.
     pub(super) parameters: FxHashSet<Binding>,
@@ -174,18 +189,9 @@ impl super::SqlTagNames {
         for name in path.iter().rev() {
             key = self.fragments.receiver_field(&key, name)?;
         }
-        // A spread has its own literal. Only direct aliases name the same object.
-        for _ in 0..=self.fragments.aliases.len() {
-            match self.fragments.aliases.get(&key).map(Vec::as_slice) {
-                Some([source]) if !source.0 => key = source.clone(),
-                _ => {
-                    return match key.1 {
-                        Binding::Local(id) | Binding::Literal(id) => Some(id),
-                        _ => None,
-                    }
-                }
-            }
+        match self.fragments.receiver(key)?.1 {
+            Binding::Local(id) | Binding::Literal(id) => Some(id),
+            _ => None,
         }
-        None // An alias cycle has no unique receiver.
     }
 }

@@ -86,6 +86,10 @@ pub(crate) const CATALOG_RULE_SPECS: &[CatalogRuleSpec] = &[
     },
     spec("postgres-array-columns", Complete),
     spec("postgres-key-column-types", SupplementalKeys),
+    CatalogRuleSpec {
+        prepare_offline: keep_offline,
+        ..spec("postgres-indexed-predicates", QuerySchema)
+    },
     spec("postgres-no-transformed-uuid-predicates", QuerySchema),
     CatalogRuleSpec {
         prepare_offline: required_predicates_offline,

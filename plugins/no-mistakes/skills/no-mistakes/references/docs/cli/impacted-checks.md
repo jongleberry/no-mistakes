@@ -166,8 +166,10 @@ traversal for another check's `entrypoints`. Invalid inputs still fail early:
 an invalid explicit `--tsconfig` or graph configuration errors with the same
 message whether or not the graph is prepared. A framework-less run without `--generic-only` follows the
 same rule. When the step runs, the shared request resolves `entrypoints`
-against the canonical graph lazily. Its report contains only `generic` checks,
-an empty `warnings` array, and `fallback_triggered: false`. With timings enabled, its
+against the canonical graph lazily. The report contains only `generic` checks
+and sets `fallback_triggered: false`. Inspect `warnings` even when no checks
+match. For `unconfigured-language`, add the project to the setting named in
+the warning and rerun the query. With timings enabled, its
 stable phases are `prepare`, `generic-checks` (which includes any lazy graph
 build for `entrypoints`), and `total`.
 

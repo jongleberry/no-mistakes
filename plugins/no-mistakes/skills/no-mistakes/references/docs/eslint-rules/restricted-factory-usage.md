@@ -67,6 +67,7 @@ Move creation to an owner and expose the resulting object.
 Use `no-mistakes-disable-file`, `no-mistakes-disable-line` or `no-mistakes-disable-next-line`.
 
 ```ts
+import { loom } from "weaving";
 // no-mistakes-disable-next-line restricted-factory-usage -- isolated demonstration
 loom();
 ```

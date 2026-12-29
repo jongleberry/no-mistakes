@@ -1,3 +1,4 @@
+use crate::check_json_snapshot::{assert_saved_fixture_report, rules_path};
 use serde_json::Value;
 use std::path::PathBuf;
 use std::process::Command;
@@ -83,4 +84,63 @@ fn check_json_snapshot_postgres_disables_in_helpers_and_variants() {
     let cases = [("max", ".no-mistakes.yml"), ("low", "low.yml")]
         .map(|(label, config)| (label, root.clone(), root.join(config)));
     crate::check_json_snapshot::assert_saved_fixture("postgres_disables_in_helpers", &cases);
+}
+
+#[test]
+fn postgres_template_suppression() {
+    let root = rules_path("postgres-no-offset", "fixture", "template-suppression");
+    let hosts = root.with_file_name("template-suppression-hosts");
+    let mut cases = [".no-mistakes.yml", "ignore.yml", "ratchet.yml"]
+        .map(|f| (f, root.clone(), root.join(f)))
+        .to_vec();
+    cases.push(("hosts", hosts.clone(), hosts.join(".no-mistakes.yml")));
+    let reports = assert_saved_fixture_report("postgres_template_suppression", &cases, &[], &[]);
+    let findings = reports["hosts"]["report"]["rules"].as_array().unwrap();
+    // Each file pairs a failed attempt with the same query using the printed directive.
+    let cases = [
+        ("later.ts", 3, "--"),
+        ("load.cs", 5, "//"),
+        ("load.js", 2, "//"),
+        ("load.py", 4, "#"),
+        ("load.rs", 2, "//"),
+        ("load.swift", 4, "//"),
+        ("wrapped.js", 3, "//"),
+        ("wrapped.py", 5, "#"),
+    ];
+    assert_eq!(findings.len(), cases.len());
+    for (file, line, marker) in cases {
+        let finding = findings.iter().find(|f| f["file"] == file).unwrap();
+        assert_eq!(finding["line"], line, "{file}");
+        let directive = format!("{marker} no-mistakes-disable-next-line postgres-no-offset");
+        let context = if marker == "--" {
+            "Inside the SQL string"
+        } else {
+            "In host code, including above an opening quote"
+        };
+        let advice = format!("{context}, use {directive}");
+        assert!(
+            finding["message"].as_str().unwrap().contains(&advice),
+            "{file}"
+        );
+        let source = std::fs::read_to_string(hosts.join(file)).unwrap();
+        assert!(
+            source.lines().any(|text| text.trim() == directive),
+            "{file}"
+        );
+    }
+}
+
+#[test]
+fn check_json_snapshot_postgres_unknown_next_line() {
+    let root = root().parent().unwrap().join("unknown");
+    let cases = [("advise", ".no-mistakes.yml"), ("ignore", "ignore.yml")]
+        .map(|(label, config)| (label, root.clone(), root.join(config)));
+    let reports = assert_saved_fixture_report("postgres_unknown_next_line", &cases, &[], &[]);
+    for (label, _, _) in cases {
+        let report = &reports[label]["report"];
+        let rows = report["advisories"].as_array().unwrap();
+        assert_eq!(rows.len(), 1, "{report}");
+        assert_eq!(rows[0]["target"], "postgres-no-ofset");
+        assert_eq!(rows[0]["line"], 3);
+    }
 }

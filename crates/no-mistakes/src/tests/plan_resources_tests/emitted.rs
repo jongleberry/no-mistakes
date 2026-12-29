@@ -26,7 +26,7 @@ fn a_module_url_reaches_the_emitted_file_and_its_source() {
                     |path| no_mistakes_invocation::RepoPath::resolve_os_path(&root, path);
                 let mut args = resource_plan_args(&root, in_root(changed));
                 args.config = Some(in_root(config));
-                let plan = generate_plan(&args).unwrap();
+                let plan = detailed_plan(&args).unwrap();
                 let tests = plan.selected_tests.iter().map(|test| test.test_file.as_str());
                 assert_eq!(
                     tests.collect::<Vec<_>>(),
@@ -57,7 +57,7 @@ fn literal_import_meta_resolve_selects_only_relative_consumers() {
     let changed = no_mistakes_invocation::RepoPath::resolve_os_path(&root, "cli.mts");
     let mut args = resource_plan_args(&root, changed);
     args.framework = Some(crate::tests::TestFramework::Vitest);
-    let plan = generate_plan(&args).unwrap();
+    let plan = detailed_plan(&args).unwrap();
     let selected = plan
         .selected_tests
         .iter()
@@ -65,6 +65,7 @@ fn literal_import_meta_resolve_selects_only_relative_consumers() {
     assert_eq!(
         selected.collect::<Vec<_>>(),
         [
+            "base.test.mts",
             "command.test.mts",
             "direct.test.mts",
             "indirect.test.mts",
@@ -72,4 +73,44 @@ fn literal_import_meta_resolve_selects_only_relative_consumers() {
         ]
     );
     assert!(!plan.fallback_triggered);
+}
+
+#[test]
+fn directory_relative_node_launches_select_only_script_consumers() {
+    use crate::tests::TestFramework;
+    let root = no_mistakes::codebase::ts_resolver::normalize_path(
+        &no_mistakes_invocation::RepoPath::resolve_os_path(
+            Path::new(env!("CARGO_MANIFEST_DIR")),
+            "../../fixtures/test-plan/node-directory",
+        ),
+    );
+    for framework in [
+        TestFramework::Vitest,
+        TestFramework::Jest,
+        TestFramework::Bun,
+        TestFramework::Playwright,
+    ] {
+        let in_root = |path| no_mistakes_invocation::RepoPath::resolve_os_path(&root, path);
+        let mut args = resource_plan_args(&root, in_root("cli.mts"));
+        args.framework = Some(framework);
+        let plan = generate_plan(&args).unwrap();
+        let selected = plan
+            .selected_tests
+            .iter()
+            .map(|test| test.test_file.as_str());
+        assert_eq!(
+            selected.collect::<Vec<_>>(),
+            ["amber.test.ts", "launch.test.ts"]
+        );
+        assert!(plan.unaccounted_changed_files.is_empty());
+        assert!(plan.warnings.is_empty());
+        assert!(!plan.fallback_triggered);
+
+        args.changed_file = vec![in_root("other.mts")];
+        let control = generate_plan(&args).unwrap();
+        assert!(control.selected_tests.is_empty());
+        assert_eq!(control.unaccounted_changed_files, ["other.mts"]);
+        assert!(control.warnings.is_empty());
+        assert!(!control.fallback_triggered);
+    }
 }

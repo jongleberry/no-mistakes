@@ -1,4 +1,4 @@
-<!-- cspell:ignore rustup rustc heaptrack unprofiled -->
+<!-- cspell:ignore rustup rustc heaptrack unprofiled jemalloc -->
 
 # Heap profiling
 
@@ -31,17 +31,35 @@ comparisons.
 
 ## Linux: heaptrack
 
+On x86-64 Linux with glibc, the default CLI uses jemalloc. Heaptrack can
+miss Rust allocations made through this allocator. For allocation stacks,
+use the system allocator in a separate target directory. This preserves
+the default build for production timing.
+
+```sh
+CARGO_TARGET_DIR=target/heaptrack CARGO_PROFILE_RELEASE_DEBUG=1 CARGO_PROFILE_RELEASE_STRIP=none \
+  cargo build --release --locked -p no-mistakes --bin no-mistakes \
+  --no-default-features --features mermaid-validation
+```
+
+Record the allocator change. On Linux targets that already use the system
+allocator, use the original executable path in the command below.
+
 Install [KDE heaptrack](https://github.com/KDE/heaptrack) using your system's
 package manager. From the analyzer checkout, replace `/path/to/project` with the
 repository being analyzed and retain its intended check profile and arguments:
 
 ```sh
-heaptrack target/release/no-mistakes check \
+heaptrack target/heaptrack/release/no-mistakes check \
   --root /path/to/project --jobs 1 --verbose-timings --format json \
-  > /tmp/no-mistakes-check.json 2> /tmp/no-mistakes-profile.stderr
+  > no-mistakes-profile.log 2> no-mistakes-profile.stderr
 ```
 
-Heaptrack prints the recording location and analysis command. Follow that
+Heaptrack writes progress messages and the recording location to stdout
+alongside the CLI report. If you need JSON for a parser, run the same
+command without the `heaptrack` prefix and save stdout separately.
+
+Find the analysis command in `no-mistakes-profile.log`. Follow that
 command, including any preprocessing requested by the installed version, then
 open the recording with `heaptrack_gui` or inspect it with `heaptrack_print`.
 Review allocation stacks, peak consumers and temporary allocations. Repeat with

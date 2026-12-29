@@ -45,7 +45,8 @@ pub(crate) use statements::project_bounds as project_sql_bounds;
 #[doc(hidden)]
 pub use types::{SqlPolicyClause, SqlPolicyClauseUse};
 mod executed_source;
-pub(crate) use catalog::normalize_catalog_path as normalize_schema_catalog_path;
+#[doc(hidden)]
+pub use catalog::normalize_catalog_path as normalize_schema_catalog_path;
 pub use catalog::{
     canonical_key, catalog_finding, expression_matches, order_prefix_matches,
     parse_postgres_expression, require_catalog_path, AllowEntry, AllowList, CanonicalIndex,
@@ -95,7 +96,8 @@ pub(crate) use embedded::{
 pub use executed_source::{
     extract_executed_postgres_sql, extract_executed_postgres_sql_report,
     extract_executed_postgres_sql_with_imports, ExecutedPostgresResolvedImport,
-    ExecutedPostgresSource, ExecutedPostgresSql, ExecutedPostgresSqlReport,
+    ExecutedPostgresSource, ExecutedPostgresSql, ExecutedPostgresSqlReport, SqlOutput,
+    SqlOutputKind,
 };
 pub use executed_source::{
     extract_executed_postgres_sql_with_imports_and_session,
@@ -121,9 +123,10 @@ pub use profiles::{
 };
 pub(crate) use profiles::{
     configured_embedded_sql_options, embedded_profile_for_rule, load_schema_catalogs,
-    prepare_embedded_sql_facts, prepare_rule_sql_facts, source_matcher,
-    validate_embedded_sql_rule_options,
+    prepare_embedded_sql_facts, source_matcher,
 };
+#[doc(hidden)]
+pub use profiles::{prepare_rule_sql_facts, validate_embedded_sql_rule_options};
 pub use rule_options::fail_unanalyzable_sql;
 pub use rule_options::{has_sql_advice, unanalyzable_sql_mode, UnanalyzableSqlMode};
 mod executor_warnings;
@@ -169,14 +172,11 @@ pub use verdict::{
 
 #[cfg(test)]
 pub(crate) mod tests;
-pub(crate) use collect::{
-    collect_prepared_schema_facts, compile_sql_include, matches_sql_include,
-    matches_sql_include_relative,
-};
+pub(crate) use collect::matches_sql_include_relative;
+#[doc(hidden)]
+pub use collect::{collect_prepared_schema_facts, compile_sql_include, matches_sql_include};
 pub use embedded::undeclared::summarize_unresolved_executor_receivers;
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod catalog_table_scope_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod collect_fixture_errors_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

@@ -1,5 +1,7 @@
 # `postgres-conflict-ordering`
 
+[Suppress a finding inside an executed SQL template](../docs/configuration/suppressions.md#executed-sql-templates).
+
 The rule checks SQL files selected by `sqlInclude` and embedded SQL in
 JavaScript and TypeScript. At maximum effort it also checks Rust calls
 through configured SQLx executors.
@@ -106,7 +108,7 @@ SQL-file/native-SQL analysis where supported.
 
 | Option            | Default                                                      | Behavior                                                                            |
 | ----------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
-| `importSpecifier` | Empty                                                        | Set explicitly to your database module to match its named imports.                  |
+| `importSpecifier` | Empty                                                        | Set to the module that originally exports the named executor.                       |
 | `executorNames`   | Empty without a module; `[query, read, write]` with a module | Without a module, only explicitly listed names match named imports from any module. |
 | `executorFactoryNames` | Empty | Named imports (from `importSpecifier`, a relative path that resolves into that package, or any module when it is empty) whose call result bound with `const`, `let`, `using`, or `await using` is an executor inside the declaring block. |
 | `executorTypeNames` | Empty | Imported type names (`import type` or inline `type` specifiers) from `importSpecifier`, a relative path that resolves into that package, or any module when it is empty, whose annotated parameters, including optional and inline-destructured ones, are executors inside the declaring function. |
@@ -124,7 +126,13 @@ With `importSpecifier` set, these two options also match imports from its subpat
 `@example/dbx`. A relative import (`../transaction`) matches only when the resolved
 file is inside the package `importSpecifier` resolves to; a same-named import outside
 that package does not. If the package root cannot be determined, relative imports do
-not match. `executorNames` still requires the exact module.
+not match. For TypeScript and JavaScript, set `executorNames` to the original
+export names in `importSpecifier`. Named imports follow re-exports by default,
+including renames, path aliases, chains and separate import/export statements.
+A local function, wrapper or unrelated export does not match. An explicit export
+takes precedence over `export *`. If a star can supply the configured executor
+but another source could supply the same name, the call is unanalyzable.
+Use an explicit named re-export to resolve the ambiguity.
 
 Omitting `importSpecifier`, `executorNames`, and `extraExecutorNames` is a configuration error.
 Set `executorNames: []` without `importSpecifier` to skip imported executor calls and
@@ -375,7 +383,7 @@ waives it. Nested
 calls need their own marker. A blank line or a function boundary ends the scope. A SQL marker applies only to alternatives containing it.
 The rule still ignores recovered dynamic SQL outside `INSERT` statements.
 
-Use `no-mistakes-disable-next-line postgres-conflict-ordering` or
+Outside query templates, use `no-mistakes-disable-next-line postgres-conflict-ordering` or
 `no-mistakes-disable-line` for a one-off. Prefer repairing the writer or a
 specific `safeDirective` explanation over a file-level suppression.
 

@@ -3,6 +3,7 @@ mod plan_query;
 pub use plan_query::{PlanStatementKey, SqlPlanQuery};
 mod debug;
 mod grouping;
+pub mod index_filter;
 mod insert;
 mod isolation;
 mod iteration;
@@ -133,6 +134,7 @@ pub struct SqlStatementFileFacts {
     #[doc(hidden)]
     pub range_sweeps: Vec<SqlRangeSweepFact>,
     #[doc(hidden)]
+    pub resolved_queries: Vec<crate::source::PostgresSqlQuery>,
     pub query_shapes: Vec<SqlQueryShapeFact>,
     pub parse_failed: bool,
     /// `opaque_sql_prefix` dropped a parse failure at or after the last proved terminator.

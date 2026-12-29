@@ -14,9 +14,7 @@ pub fn project_relative_scoped_facts(
     package_root: Option<&Path>,
     mut resolve: impl FnMut(&str) -> Option<PathBuf>,
 ) {
-    if facts.pending_relative.candidates.is_empty()
-        && facts.pending_relative.typed.requests.is_empty()
-    {
+    if !facts.pending_relative.needs_projection() {
         facts.pending_relative = Default::default();
         return;
     }
@@ -82,6 +80,22 @@ pub fn project_relative_scoped_facts(
         &pending.spans,
         &kept,
     );
+    if !pending.typed.named_calls.is_empty() {
+        for (seq, (span, call)) in std::mem::take(&mut pending.typed.named_calls) {
+            if pending.typed.proven.contains(&seq) {
+                if let Some(text) = pending.typed.named_text.remove(&seq) {
+                    text.apply(facts, span, &call);
+                }
+                pending.call_spans.insert(seq, span);
+                pending.calls.push(PendingRelativeCall {
+                    seq,
+                    owners: Vec::new(),
+                    call,
+                });
+            }
+        }
+        pending.calls.sort_by_key(|call| call.seq);
+    }
     let mut promoted = pending
         .calls
         .into_iter()
@@ -107,6 +121,7 @@ pub fn project_relative_scoped_facts(
     if promoted.is_empty() {
         return;
     }
+    transactions::promote_rollback(facts, &mut pending.typed, &promoted);
     transactions::mark_proven_helper_definitions(facts, &mut promoted);
     (facts.calls, facts.call_spans) = merge_calls(
         std::mem::take(&mut facts.calls)

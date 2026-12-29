@@ -5,7 +5,7 @@ use super::{
 use no_mistakes_ts_facts::ast::{for_each_bound_identifier, property_key_name};
 use oxc_span::GetSpan;
 
-impl Collector<'_> {
+impl Collector<'_, '_> {
     pub(super) fn assignment_source(
         &mut self,
         assignment: &super::AssignmentExpression<'_>,
@@ -31,14 +31,21 @@ impl Collector<'_> {
         let arguments = match value {
             Expression::CallExpression(call) => {
                 if let Some(read) = Read::base(&call.callee) {
-                    self.links
-                        .push((self.bindings.key(&read).1, target.1.clone()));
+                    let callee = self.bindings.key(&read).1;
+                    if self.bindings.imported.contains(&callee) {
+                        self.bindings.inputs.call(&target.1, &callee, &call.callee);
+                    } else if matches!(unwrap_ts_wrappers(&call.callee), Expression::StaticMemberExpression(m) if m.property.name == "find")
+                    {
+                        self.bindings.inputs.selections.insert(target.1.clone());
+                    }
+                    self.links.push((callee, target.1.clone()));
                 }
                 &call.arguments
             }
             Expression::NewExpression(new) => &new.arguments,
             Expression::AwaitExpression(awaited) => {
-                return self.possible_source(target, &awaited.argument)
+                self.bindings.inputs.awaited(&target.1);
+                return self.possible_source(target, &awaited.argument);
             }
             _ => return,
         };
@@ -59,16 +66,20 @@ impl Collector<'_> {
         if let AssignmentTarget::AssignmentTargetIdentifier(id) = target {
             self.assigned(id);
         } else if let Some(member) = target.as_member_expression() {
-            if let Some(read) = Read::of(member.object()) {
-                let name = member.static_property_name().and_then(|name| name.as_str());
-                self.writes.push((
-                    self.bindings.key(&read),
-                    name.map(str::to_owned),
-                    self.write_source.clone(),
-                ));
-            } else if let Some(read) = Read::base(member.object()) {
+            let read = Read::of(member.object());
+            let name = read
+                .as_ref()
+                .and_then(|_| member.static_property_name())
+                .and_then(|name| name.as_str());
+            if let Some(read) = read.or_else(|| Read::base(member.object())) {
+                let key = self.bindings.key(&read);
+                if name.is_none() && !self.bindings.plain_source(self.write_source.as_ref()) {
+                    self.bindings
+                        .calls
+                        .dynamic_write(key.clone(), target.span().end);
+                }
                 self.writes
-                    .push((self.bindings.key(&read), None, self.write_source.clone()));
+                    .push((key, name.map(str::to_owned), self.write_source.clone()));
             }
         }
     }
@@ -89,13 +100,25 @@ impl Collector<'_> {
     }
 
     pub(super) fn initialize(&mut self, pattern: &BindingPattern<'_>, init: &Expression<'_>) {
-        if let BindingPattern::BindingIdentifier(ident) = pattern {
+        // Keep the awaited call's identity until the scope walk establishes
+        // whether it is a configured executor. Its SQL inputs are not row data.
+        let awaited = match unwrap_ts_wrappers(init) {
+            Expression::AwaitExpression(wait) => Some(unwrap_ts_wrappers(&wait.argument)),
+            _ => None,
+        };
+        let start = pattern.span().start;
+        if let Some(Expression::CallExpression(call)) = awaited {
+            self.bindings.inputs.direct.insert(start, call.span.start);
+            self.bindings
+                .awaited
+                .insert((call.span.start, call.span.end), start);
+        } else if let BindingPattern::BindingIdentifier(ident) = pattern {
             self.binding(self.bindings.declaration(ident.span.start), init);
-        } else {
-            let source = Binding::Literal(pattern.span().start);
-            self.record((false, source.clone()), init);
-            self.project(pattern, source);
+            return;
         }
+        let source = Binding::Literal(start);
+        self.record((false, source.clone()), init);
+        self.project(pattern, source);
     }
 
     pub(super) fn assigned(&mut self, id: &oxc_ast::ast::IdentifierReference<'_>) {
@@ -114,6 +137,9 @@ impl Collector<'_> {
             .map(|param| &param.pattern)
             .chain(params.rest.iter().map(|rest| &rest.rest.argument));
         for pattern in patterns {
+            if !matches!(pattern, BindingPattern::BindingIdentifier(_)) {
+                self.project(pattern, Binding::Literal(pattern.span().start));
+            }
             for_each_bound_identifier(pattern, &mut |id| {
                 let binding = self.bindings.declaration(id.span.start);
                 self.bindings.parameters.insert(binding);

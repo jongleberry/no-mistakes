@@ -211,7 +211,7 @@ jobs:
         run: bash .github/scripts/rust-disk-usage.sh "Rust backstop lib failure" target/merge-queue/target
 
   rust-tests-integration:
-    name: Rust tests (integration, full workspace, ${{ matrix.shard }}/5)
+    name: Rust tests (integration, full workspace, ${{ matrix.shard }}/6)
     needs: rust-tests-build-integration
     # The bundle download reads the artifact through the Actions API.
     permissions:
@@ -222,7 +222,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5]
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - name: Checkout
         timeout-minutes: 5
@@ -257,7 +257,7 @@ jobs:
         env:
           CARGO_TARGET_DIR: ${{ github.workspace }}/target/merge-queue/target
           MERGE_QUEUE_GROUP: integration
-        run: node .github/scripts/rust-merge-queue-shards.mts shard target/merge-queue-bundle ${{ matrix.shard }} 5
+        run: node .github/scripts/rust-merge-queue-shards.mts shard target/merge-queue-bundle ${{ matrix.shard }} 6
       - name: Diagnose Rust disk usage after failure
         if: ${{ failure() }}
         timeout-minutes: 2
@@ -292,7 +292,7 @@ jobs:
         with:
           toolchain: stable
       - name: Install nextest
-        timeout-minutes: 3
+        timeout-minutes: 5
         uses: ./.github/actions/install-cargo-tools
         with:
           tool: cargo-nextest@0.9.151

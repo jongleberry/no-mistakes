@@ -122,14 +122,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/consumer.mts",
-          "line": 10,
-          "message": "cannot analyze production export importers: unresolved symbol `Queue` from `./alias.mts` prevents complete per-symbol analysis; use explicit named imports and statically analyzable exports",
-          "rule": "production-exports-only-used-by-tests",
-          "sourceLine": "import { Queue as Alias } from './alias.mts';",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/consumer.mts",
           "line": 14,
           "message": "cannot analyze production export importers: unresolved symbol `Queue` from `./malformed.mts` prevents complete per-symbol analysis; use explicit named imports and statically analyzable exports",
           "rule": "production-exports-only-used-by-tests",

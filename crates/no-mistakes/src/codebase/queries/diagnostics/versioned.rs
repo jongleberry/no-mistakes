@@ -68,7 +68,7 @@ impl QueryDiagnostics {
                 self.incomplete_files.push(QueryIncompleteFile {
                     file: reader,
                     reason: Reason::UnknownTypesVersion,
-                    message: "The installed TypeScript version is unknown. A typesVersions mapping may select this declaration.".into(),
+                    message: "The installed TypeScript version is unknown. A typesVersions mapping or types@ condition may select this declaration.".into(),
                 });
             }
         }

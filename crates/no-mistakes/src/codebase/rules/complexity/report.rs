@@ -1,4 +1,4 @@
-use super::evaluate::collect_inputs;
+use super::inputs::collect_inputs;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::ts_source::SourceStore;
 use anyhow::Result;

@@ -3,6 +3,10 @@
 Print queue dependency edges, including configured language
 `queue-enqueue` / `queue-worker` rows.
 
+For an imported worker, inspect the selected export's first parameter in
+the defining file, including through barrels. A function literal before
+`||` or `??` makes the right processor unreachable.
+
 ```sh
 no-mistakes queues edges src/jobs/enqueue.mts --format json
 ```
@@ -116,8 +120,8 @@ unrelated default export.
 For Celery, set `tests.python.packages` to the import roots and select the
 producer and worker files in the project queue globs. With `packages: [app]`,
 `app/shop/tasks.py` registers `send_email` as `shop.tasks.send_email`.
-The resolver follows explicit re-exports and aliases to the task definition.
-Class-qualified calls use the registered method name. A parameter hiding a task
-name gives no evidence that the function enqueues that task.
+The resolver follows aliases, explicit re-exports and star imports to the task definition.
+Class-qualified calls use the registered method name. Calls to `.delay()` on
+function parameters and locally assigned values are not checked.
 An imported task's `.delay()` or `.apply_async()` contributes one producer per
 call. Check the call and function definition lines in `queues check`.

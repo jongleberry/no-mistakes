@@ -52,6 +52,7 @@ impl<'a> Frame<'a> {
         effects: &mut Effects,
     ) -> Result<Runtime<'a>, &'static str> {
         Ok(match value {
+            Value::RestItem(id, index) => super::helpers::rest_item(self.bindings.get(id), *index)?,
             Value::Binding(id) => self.bindings.get(id).cloned().unwrap_or(Runtime::Other),
             Value::Import(import) => self.import_value(import, modules),
             Value::Boolean(value) => Runtime::Boolean(*value),

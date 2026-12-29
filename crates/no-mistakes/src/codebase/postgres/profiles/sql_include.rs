@@ -97,8 +97,13 @@ pub(super) fn record_native_ratchet_scopes(
     for id in ids {
         for rule in config.rule_applications(id) {
             if id == "postgres-redundant-index" {
-                let options: crate::codebase::rules::postgres_redundant_index::Options =
-                    rule.try_rule_options()?;
+                #[derive(Default, serde::Deserialize)]
+                #[serde(default, rename_all = "camelCase")]
+                struct RedundantIndexSqlOptions {
+                    use_schema_catalog: bool,
+                    advise_narrower_partial_twins: bool,
+                }
+                let options: RedundantIndexSqlOptions = rule.try_rule_options()?;
                 if options.use_schema_catalog && !options.advise_narrower_partial_twins {
                     continue;
                 }
@@ -153,6 +158,7 @@ pub(in crate::codebase::postgres) fn has_query_input(
             "postgres-bounded-statements" => (&options.include, &options.exclude),
             "postgres-grouping-not-aggregation"
             | "postgres-json-relation-ids"
+            | "postgres-indexed-predicates"
             | "postgres-no-transformed-uuid-predicates" => (&[], &options.exclude),
             _ => options.native_filters(id),
         };

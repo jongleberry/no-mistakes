@@ -8,6 +8,9 @@ use oxc_span::GetSpan;
 
 impl ResourceVisitor<'_> {
     pub(super) fn record_call(&mut self, call: &CallExpression<'_>) {
+        if self.record_bun_resource(call) {
+            return;
+        }
         let Some((binding_name, kind)) = self.resolve_callee(&call.callee) else {
             return;
         };

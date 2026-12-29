@@ -23,6 +23,7 @@ pub(in crate::codebase::rules) fn runner_projects(
     for rule in config.rule_applications(super::RULE_ID) {
         for (runner, _, _) in selected_runners(rule) {
             let slot = match runner {
+                TestRunner::Bun => &mut loaded.bun,
                 TestRunner::Vitest => &mut loaded.vitest,
                 _ => &mut loaded.playwright,
             };
@@ -133,19 +134,25 @@ pub(in crate::codebase::rules) fn unread_vitest_configs(
         .rule_applications(super::RULE_ID)
         .into_iter()
         .any(|rule| !rule.tests.vitest.iter().all(declared));
-    let projects = config.runner_projects.vitest.as_ref()?;
+    let projects = config
+        .runner_projects
+        .get::<RunnerProjects>()
+        .and_then(|projects| projects.vitest.as_ref())?;
     depends.then(|| projects.unresolved())
 }
 
 fn prepared(config: &NoMistakesConfig, runner: TestRunner) -> Option<&Arc<NamedProjects>> {
+    let projects = config.runner_projects.get::<RunnerProjects>()?;
     match runner {
-        TestRunner::Vitest => config.runner_projects.vitest.as_ref(),
-        _ => config.runner_projects.playwright.as_ref(),
+        TestRunner::Bun => projects.bun.as_ref(),
+        TestRunner::Vitest => projects.vitest.as_ref(),
+        _ => projects.playwright.as_ref(),
     }
 }
 
 fn selected_runners(rule: &RuleDef) -> impl Iterator<Item = (TestRunner, &'static str, &[String])> {
     [
+        (TestRunner::Bun, "bun", rule.tests.bun.as_slice()),
         (TestRunner::Vitest, "vitest", rule.tests.vitest.as_slice()),
         (
             TestRunner::Playwright,
@@ -159,6 +166,7 @@ fn selected_runners(rule: &RuleDef) -> impl Iterator<Item = (TestRunner, &'stati
 
 fn configured(config: &NoMistakesConfig, runner: TestRunner, name: &str) -> bool {
     match runner {
+        TestRunner::Bun => config.tests.bun.projects.contains_key(name),
         TestRunner::Vitest => config.tests.vitest.projects.contains_key(name),
         _ => config.tests.playwright.projects.contains_key(name),
     }

@@ -1,6 +1,6 @@
 use super::env::UrlBindings;
 use super::url::{self, dynamic};
-use super::words::Dialect;
+use super::words::{self, Dialect};
 use super::SkipAnnotationScope;
 use serde_yaml::Mapping;
 
@@ -13,6 +13,26 @@ mod operands;
 mod options;
 mod partial;
 use partial::Partial;
+
+const MAX_NESTED_DEPTH: usize = 4;
+
+/// Matrix expansion can split one source line inside any substitution.
+/// Keep ordinary per-shell skip handling separate from this source map.
+pub(super) fn source_skip_lines(script: &str, dialect: Dialect, strict: bool) -> Vec<usize> {
+    let root = words::parse_step(script, dialect, strict, true);
+    let mut pending = vec![(0, 0, root)];
+    let mut lines = Vec::new();
+    while let Some((depth, offset, parsed)) = pending.pop() {
+        lines.extend(parsed.skip_lines.into_iter().map(|line| offset + line));
+        if depth < MAX_NESTED_DEPTH {
+            for (line, _, body) in parsed.substitutions {
+                let nested = words::parse_step(&body, dialect, strict, true);
+                pending.push((depth + 1, offset + line - 1, nested));
+            }
+        }
+    }
+    lines
+}
 
 pub(super) struct Hit {
     pub(super) url: String,

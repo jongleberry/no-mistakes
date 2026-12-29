@@ -1,6 +1,8 @@
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SignatureImpactReport {
+    #[serde(flatten)]
+    pub(crate) selection: crate::codebase::queries::lang_refs::rust_selection::Selection,
     pub(crate) roots: Vec<String>,
     pub(crate) symbol: String,
     pub(crate) definition: SymbolLocation,
@@ -24,6 +26,8 @@ pub(crate) struct SymbolLocation {
 #[derive(Debug, Clone, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct CallerEntry {
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) possible: bool,
     pub(crate) file: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) symbol: Option<String>,

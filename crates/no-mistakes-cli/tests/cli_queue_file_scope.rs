@@ -164,8 +164,21 @@ fn queue_file_scope_does_not_narrow_test_plans() {
     assert!(!dependents.contains("backfill"), "{dependents}");
 
     for args in [
-        &["tests", "plan", "vitest", "--changed-file", worker][..],
-        &["tests", "plan", "--changed-file", worker],
+        &[
+            "tests",
+            "plan",
+            "vitest",
+            "--full-suite-threshold=off",
+            "--changed-file",
+            worker,
+        ][..],
+        &[
+            "tests",
+            "plan",
+            "--full-suite-threshold=off",
+            "--changed-file",
+            worker,
+        ],
         &["tests", "impact", worker],
     ] {
         let plan = run(&root, args);
@@ -267,7 +280,11 @@ fn queue_globs_without_a_file_narrow_nothing_and_warn() {
             let imports = run(root, &[command, file, "--relationship", "import"]);
             assert!(!imports.to_string().contains("empty-queue-glob"));
         }
-        let change = ["--changed-file", "jobs/src/processors.mts"];
+        let change = [
+            "--full-suite-threshold=off",
+            "--changed-file",
+            "jobs/src/processors.mts",
+        ];
         for plan in [
             run(root, &[&["tests", "plan", "vitest"][..], &change].concat()),
             run(root, &[&["tests", "plan"][..], &change].concat()),
@@ -373,4 +390,16 @@ fn queue_factory_caller_scope() {
         lines
     });
     insta::assert_snapshot!(notes.join("\n"));
+}
+
+#[test]
+fn celery_star_import_matches_the_explicit_import() {
+    let root = saved("celery-star");
+    assert_eq!(run(&root, &["queues", "check"]), json!([]));
+    let edges = run(&root, &["queues", "edges"]);
+    assert!(edges.as_array().unwrap().contains(&json!({
+        "from": "app/shop/star.py",
+        "to": "default#shop.tasks.send_email",
+        "kind": "queue-enqueue",
+    })));
 }

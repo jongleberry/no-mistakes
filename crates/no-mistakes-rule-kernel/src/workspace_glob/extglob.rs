@@ -34,7 +34,13 @@ pub struct ExtGlobPattern {
 impl ExtGlobPattern {
     pub fn compile(pattern: &str) -> Result<Self> {
         Ok(Self {
-            segments: parse_segments(pattern)?,
+            segments: parse_segments(pattern, false)?,
+        })
+    }
+
+    pub(super) fn vitest(pattern: &str) -> Result<Self> {
+        Ok(Self {
+            segments: parse_segments(pattern, true)?,
         })
     }
 
@@ -159,6 +165,14 @@ impl AtomMatcher<'_> {
         match kind {
             ExtKind::One => self.match_any_alt(ai, ci, alts),
             ExtKind::ZeroOrOne => self.matches_at(ai + 1, ci) || self.match_any_alt(ai, ci, alts),
+            // With a suffix, picomatch tests a negative lookahead at the
+            // start of the group, before consuming the wildcard.
+            ExtKind::NotPrefix => {
+                !(ci..=self.chars.len()).any(|end| {
+                    alts.iter()
+                        .any(|alt| match_atoms(alt, &self.chars[ci..end]))
+                }) && (ci..=self.chars.len()).any(|end| self.matches_at(ai + 1, end))
+            }
             ExtKind::Not => (ci..=self.chars.len()).any(|end| {
                 !self.chars[ci..end].contains(&'/')
                     && !alts

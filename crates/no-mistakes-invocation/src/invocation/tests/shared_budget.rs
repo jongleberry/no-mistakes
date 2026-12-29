@@ -79,9 +79,13 @@ fn invocation_watchdog_owns_blocked_acquisition_before_the_lock_path_is_resolved
         } else {
             assert!(!stdout.contains("\"error\""));
         }
-        assert!(String::from_utf8(output.stderr)
-            .unwrap()
-            .contains("150 milliseconds during invocation.lock"));
+        let stderr = String::from_utf8(output.stderr).unwrap();
+        assert_eq!(stderr.matches("error: ").count(), 1, "{stderr}");
+        assert!(
+            stderr.contains("150 milliseconds expired while waiting for another no-mistakes run")
+        );
+        assert!(stderr
+            .contains("No analysis started. Try again later or increase --invocation-timeout-ms."));
     }
 }
 
@@ -298,7 +302,7 @@ fn expired_invocation_budget_cannot_get_a_fresh_command_deadline_after_acquiring
         .expect("expired total budget must fail before work");
     assert_eq!(timeout_exit_code(&error), Some(124));
     assert!(
-        error.to_string().contains("invocation deadline elapsed"),
+        error.to_string().contains("No analysis started."),
         "{error}"
     );
     assert!(active_deadline().read().unwrap().is_none());

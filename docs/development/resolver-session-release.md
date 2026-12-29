@@ -109,20 +109,12 @@ cannot establish workload speed. All cells have lower median candidate peak RSS
 (roughly 2–3.5 MiB). The raw CSV retains CPU time and diagnostic RSS too. Configured
 ARM CI comparisons require the expected base and runner before interpretation.
 
-## Benchmark verification gap
+## Verify benchmark registration
 
-The first memory-query CI failure (run `39090131971`, job `117566867392`)
-at head `43cb40d9621e2a691726de90cad0a36032b58021` exposed an obsolete expected
-resolver count: the saved four-report request computes ten distinct keys, while
-the benchmark still expected twelve. Equivalent graph and legacy-symbol scopes
-now share the two formerly duplicated keys. The exact-count assertion remains.
+Run the Criterion preflight to check the saved request and its reuse assertions
+before timing. Compiling the harness alone does not execute those assertions.
 
-The earlier full `--lib --bins --tests` run and all-target `cargo clippy` did not
-execute Criterion registration assertions. The correction adds a regular
-library regression for the same saved request, exact counts, graph/index reuse,
-and known dependency results. That test passes. The actual query-shard Criterion
-preflight also passes using `cargo bench --profile dev -p no-mistakes --bench
-core_analysis --no-default-features --features test-instrumentation -- --test
-aggregate/reused_multi_report`. This is validation, not a timed release estimate.
-These benchmark/test/documentation changes leave production analyzer source and
-third-party dependency versions unchanged from the measured `43cb40d96`.
+```sh
+cargo bench --profile dev -p no-mistakes-napi --bench core_analysis \
+  --no-default-features --features test-instrumentation -- --test aggregate/reused_multi_report
+```

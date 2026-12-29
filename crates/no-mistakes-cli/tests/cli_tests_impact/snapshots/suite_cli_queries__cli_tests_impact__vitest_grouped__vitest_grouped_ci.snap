@@ -1,0 +1,36 @@
+---
+source: crates/no-mistakes-cli/tests/cli_tests_impact/vitest_grouped.rs
+expression: "serde_json::to_string_pretty(&report).unwrap()"
+---
+{
+  "advisories": [],
+  "codebase": [],
+  "integration": [],
+  "queues": [],
+  "react": [],
+  "rules": [
+    {
+      "file": ".github/workflows/ci.yml",
+      "line": 1,
+      "message": "src/__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.ts: Vitest project `local` test include glob witness path is not covered by CI path filters: .github/workflows/ci.yml:backend; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+      "rule": "vitest-ci-path-coverage",
+      "target": "src/__no_mistakes_witness__/nested/__no_mistakes_witness__.spec.ts"
+    },
+    {
+      "file": ".github/workflows/ci.yml",
+      "line": 1,
+      "message": "src/a/b.test.ts: Vitest project `local` test include path is not covered by CI path filters: .github/workflows/ci.yml:backend; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+      "rule": "vitest-ci-path-coverage",
+      "target": "src/a/b.test.ts"
+    }
+  ],
+  "skills": [
+    {
+      "name": "testing-rules",
+      "rules": [
+        "vitest-ci-path-coverage"
+      ]
+    }
+  ],
+  "warnings": []
+}

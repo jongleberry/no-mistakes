@@ -4,7 +4,45 @@ use crate::source_locations::ConfigPath;
 use crate::v2::schema::{RouteCoverageSource, TestPlanEnvironment, TestPlanLimit};
 use anyhow::Result;
 
+pub fn compile_runner_glob(label: &str, pattern: &str) -> Result<globset::Glob, String> {
+    use no_mistakes_rule_kernel::paths::without_dot_slash;
+
+    globset::Glob::new(without_dot_slash(pattern)).map_err(|error| {
+        format!(
+            "{label}: contains invalid glob `{pattern}`: {}. Fix the glob syntax or remove this entry.",
+            error.kind()
+        )
+    })
+}
+
+fn validate_runner_glob(field: ConfigPath, pattern: &str) -> Result<()> {
+    compile_runner_glob(&field.to_string(), pattern)
+        .map(|_| ())
+        .map_err(|message| field_error(field, message))
+}
+
 pub(super) fn validate(config: &NoMistakesConfig) -> Result<()> {
+    use crate::v2::schema::StringOrList;
+    for (runner, configs) in [
+        ("vitest", &config.tests.vitest.configs),
+        ("jest", &config.tests.jest.configs),
+        ("playwright", &config.tests.playwright.configs),
+        ("bun", &config.tests.bun.configs),
+    ] {
+        let field = ConfigPath::default()
+            .key("tests")
+            .key(runner)
+            .key("configs");
+        match configs {
+            Some(StringOrList::One(pattern)) => validate_runner_glob(field, pattern)?,
+            Some(StringOrList::Many(patterns)) => {
+                for (index, pattern) in patterns.iter().enumerate() {
+                    validate_runner_glob(field.clone().index(index), pattern)?;
+                }
+            }
+            None => {}
+        }
+    }
     let impact = &config.tests.impact;
     let path = ConfigPath::default().key("tests").key("impact");
     for (name, patterns) in [
@@ -18,6 +56,8 @@ pub(super) fn validate(config: &NoMistakesConfig) -> Result<()> {
     for (name, patterns) in [
         ("testInclude", &playwright.test_include),
         ("testExclude", &playwright.test_exclude),
+        ("selectorInclude", &playwright.selector_include),
+        ("selectorExclude", &playwright.selector_exclude),
     ] {
         validate_paths(patterns, &path.clone().key(name))?;
     }

@@ -67,6 +67,12 @@ pub(super) fn import_binding(module: &str, imported: &str) -> Option<Binding> {
         "worker_threads" | "node:worker_threads" => {
             (imported == "Worker").then_some(Binding::WorkerConstructor)
         }
+        _ => proto_import_binding(module, imported),
+    }
+}
+
+fn proto_import_binding(module: &str, imported: &str) -> Option<Binding> {
+    match module {
         "@grpc/proto-loader" => match imported {
             "default" | "*" => Some(Binding::ProtoLoaderNamespace),
             name => proto_load_method(name).map(Binding::ProtoLoaderMethod),

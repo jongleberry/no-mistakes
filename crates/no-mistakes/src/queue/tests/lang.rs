@@ -83,7 +83,19 @@ fn symfony_event_dispatch_is_not_a_messenger_producer() {
         .map(|producer| producer.raw_job.as_deref().unwrap())
         .collect();
     jobs.sort_unstable();
-    assert_eq!(jobs, ["AfterHeaders", "Commented", "Embedded", "Work"]);
+    assert_eq!(
+        jobs,
+        [
+            "AfterHeaders",
+            "Commented",
+            "DirectJob",
+            "Embedded",
+            "MixedJob",
+            "PreparedJob",
+            "Work",
+            "namespace.LocalJob"
+        ]
+    );
     assert_eq!(report.edges.len(), 2);
 }
 

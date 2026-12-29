@@ -25,11 +25,10 @@ impl<'a> Events<'a> {
                 let Some(ty) = node.child_by_field_name("type") else {
                     return;
                 };
-                let class = resolve_class(
-                    namespace,
-                    text(ty, source).trim_start_matches('?').trim_start(),
-                    imports,
-                );
+                let Some(ty) = dispatcher_type(ty, source) else {
+                    return;
+                };
+                let class = resolve_class(namespace, text(ty, source), imports);
                 if matches!(
                     class.as_str(),
                     "symfony.component.eventdispatcher.eventdispatcherinterface"
@@ -66,22 +65,52 @@ impl<'a> Events<'a> {
     }
 }
 
+// A union with a second concrete type could still be a message bus.
+fn dispatcher_type<'t>(ty: Node<'t>, source: &str) -> Option<Node<'t>> {
+    match ty.kind() {
+        "optional_type" => children(ty).next(),
+        "union_type" => {
+            let mut types = children(ty);
+            let first = types.next()?;
+            let second = types.next()?;
+            if types.next().is_some() {
+                return None;
+            }
+            if text(first, source).eq_ignore_ascii_case("null") {
+                Some(second)
+            } else {
+                text(second, source)
+                    .eq_ignore_ascii_case("null")
+                    .then_some(first)
+            }
+        }
+        _ => Some(ty),
+    }
+}
+
 // The PHP parser distinguishes executable interpolation from dispatch text
 // in documentation strings, and skips comments between the name and arguments.
 fn message<'a>(node: Node<'_>, source: &'a str) -> Option<&'a str> {
     let method = node
         .child_by_field_name("name")
         .or_else(|| node.child_by_field_name("function"))?;
-    if text(method, source) != "dispatch" {
+    if text(method, source).rsplit('\\').next() != Some("dispatch") {
         return None;
     }
     let argument = children(node.child_by_field_name("arguments")?).next()?;
-    let value = children(argument).next()?;
+    let mut value = children(argument).next()?;
+    // PHP 8.4 allows new Job()->prepare() without wrapping the constructor.
+    while matches!(
+        value.kind(),
+        "member_call_expression" | "nullsafe_member_call_expression"
+    ) {
+        value = value.child_by_field_name("object")?;
+    }
     if value.kind() != "object_creation_expression" {
         return None;
     }
     let class = children(value).next()?;
-    matches!(class.kind(), "name" | "qualified_name").then(|| text(class, source))
+    matches!(class.kind(), "name" | "qualified_name" | "relative_name").then(|| text(class, source))
 }
 
 fn property<'a>(node: Node<'_>, source: &'a str) -> Option<Receiver<'a>> {

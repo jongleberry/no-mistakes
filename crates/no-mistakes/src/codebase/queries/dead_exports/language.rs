@@ -20,6 +20,7 @@ pub(super) fn language_dead_report(rows: lang_refs::DeadExportRows) -> DeadExpor
         .into_iter()
         .map(|row| DeadResult {
             name: row.name,
+            reason: row.reason,
             referenced: row.referenced,
             importer_count: row.importer_count,
             uncertain: row.uncertain,

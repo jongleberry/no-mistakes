@@ -105,6 +105,7 @@
   "DataPwHit",
   "DataPwOptions",
   "DataPwReport",
+  "DeadExportReason",
   "DeadExportResult",
   "DeadExportsOptions",
   "DeadExportsResult",

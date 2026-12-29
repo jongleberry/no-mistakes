@@ -2,7 +2,7 @@ use super::call_sites::CallSiteFact;
 use super::TsFactPlan;
 use crate::codebase::ts_http_calls::HttpCall;
 use crate::codebase::ts_process_spawn::{extract_spawn_facts_from_program, LaunchGap, SpawnEdge};
-use crate::codebase::ts_routes::defs_backend::extract_backend_routes_from_program;
+use crate::codebase::ts_routes::defs_backend::extract_backend_routes_with_semantic;
 use crate::codebase::ts_routes::refs::{
     extract_route_ref_facts_from_program_with_env, RouteHelper, RouteHelperImport, RouteHelperRef,
     RouteRef,
@@ -76,9 +76,12 @@ pub(crate) fn collect_domain_facts(
             if !context.matches_glob(path, &extractor.glob) {
                 continue;
             }
-            for (route, line) in
-                extract_backend_routes_from_program(program, source, &extractor.register_object)
-            {
+            for (route, line) in extract_backend_routes_with_semantic(
+                program,
+                source,
+                &extractor.register_object,
+                semantic,
+            ) {
                 backend_routes.push(BackendRouteFact {
                     register_object: extractor.register_object.clone(),
                     route,

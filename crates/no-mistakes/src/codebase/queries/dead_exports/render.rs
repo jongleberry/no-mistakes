@@ -18,20 +18,28 @@ impl Report for DeadExportsReport {
         writeln!(w, "{}", self.file)?;
         self.diagnostics.write_human(w)?;
         for result in &self.results {
-            let line = if result.referenced {
-                let suffix = if result.generated { " [generated]" } else { "" };
+            let suffix = if result.generated { " [generated]" } else { "" };
+            let line = if let Some(reason) = result.reason {
+                let state = if result.uncertain {
+                    "uncertain"
+                } else {
+                    "retained"
+                };
+                format!(
+                    "  {}: {state} ({reason}, {} importers){suffix}",
+                    result.name, result.importer_count
+                )
+            } else if result.referenced {
                 format!(
                     "  {}: referenced ({}){suffix}",
                     result.name, result.importer_count
                 )
             } else if result.uncertain {
-                let suffix = if result.generated { " [generated]" } else { "" };
                 format!(
                     "  {}: no known use, but one cannot be ruled out{suffix}",
                     result.name
                 )
             } else if self.diagnostics.is_partial() {
-                let suffix = if result.generated { " [generated]" } else { "" };
                 format!(
                     "  {}: no known importers (partial analysis){suffix}",
                     result.name

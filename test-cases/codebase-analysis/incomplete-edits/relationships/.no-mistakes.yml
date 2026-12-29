@@ -1,0 +1,22 @@
+projects:
+  pigments:
+    type: server
+    root: .
+    trpc:
+      routers: [palette.tsx]
+rules:
+  - rule: queue-dashboard-reachability
+    scope: repository
+    options:
+      queuePattern: palette.tsx
+      factorySpecifier: pigment-jobs
+      factoryFunction: colorQueue
+  - rule: http-route-static-paths
+    scope: repository
+    options:
+      backendPattern: palette.tsx
+      registerObject: palette
+  - rule: http-call-static-paths
+    scope: repository
+    options:
+      backendPrefixes: ["/colors/"]

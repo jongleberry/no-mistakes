@@ -98,6 +98,10 @@ listed as for `dead-exports` below.
 
 ## `dead-exports <file> [NAME...]`
 
+Check `anyDead` before acting on zero importers. A [retention reason](docs/cli/dead-exports.md)
+identifies a framework or dispatch contract. With `uncertain: true` the use is
+plausible and still excluded from the dead set.
+
 Yes/no on whether anything still imports the given exports (all exports if no
 names). Exit 1 means at least one checked export is dead, exit 0 means none are
 dead (including `uncertain: true` rows), and exit 2 means an explicit name is

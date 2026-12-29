@@ -29,6 +29,7 @@ mod barrel_index;
 mod barrel_reverse_bfs;
 mod go_graph_facts;
 mod html_scripts;
+mod plan_resources;
 mod playwright_ownership;
 #[doc(hidden)]
 pub mod rust_test_facts;
@@ -190,7 +191,6 @@ impl DepGraph {
         &self.rust_test_facts
     }
 }
-
 #[cfg(any(test, feature = "test-support"))]
 include!("raw_maps.rs");
 #[cfg(test)]

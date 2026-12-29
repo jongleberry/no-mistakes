@@ -119,9 +119,9 @@ class RustTestBundleDownloadTests(unittest.TestCase):
         self.assertEqual(len(self.attempts), 2)
         self.assertEqual(self.ranges, [None, "bytes=7-"])
         log = self.output.getvalue()
-        self.assertRegex(log, rf"attempt 1/{bundle.ATTEMPTS}: 7 bytes in [0-9.]+s")
+        self.assertRegex(log, r"attempt 1: 7 bytes in [0-9.]+s")
         self.assertIn("Retrying Rust test artifact transfer after curl exit 28", log)
-        self.assertRegex(log, rf"attempt 2/{bundle.ATTEMPTS}: {len(ARCHIVE)} bytes in [0-9.]+s")
+        self.assertRegex(log, rf"attempt 2: {len(ARCHIVE)} bytes in [0-9.]+s")
 
     def test_cut_connection_resumes_with_fresh_signed_url_each_attempt(self):
         signed_hits = []
@@ -219,22 +219,13 @@ class RustTestBundleDownloadTests(unittest.TestCase):
         self.assertIn("Restarting Rust test artifact transfer from byte 0 after HTTP 416",
                       self.output.getvalue())
 
-    def test_persistent_stall_fails_after_attempt_limit(self):
-        with self.assertRaises(subprocess.CalledProcessError) as failure:
-            self.fetch(lambda handler, _attempt: self.respond(handler, stall=True))
-
-        self.assertEqual(failure.exception.returncode, 28)
-        self.assertEqual(len(self.attempts), bundle.ATTEMPTS)
-        self.assertRegex(self.output.getvalue(),
-                         rf"attempt {bundle.ATTEMPTS}/{bundle.ATTEMPTS}: [0-9]+ bytes in [0-9.]+s")
-
     def test_overall_deadline_is_fatal(self):
         with patch.object(bundle, "OVERALL_SECONDS", 2), patch.object(bundle, "STALL_SECONDS", 10):
             with self.assertRaises(subprocess.TimeoutExpired):
                 self.download(lambda handler, _attempt: self.respond(handler, stall=True))
 
         self.assertEqual(len(self.attempts), 1)
-        self.assertRegex(self.output.getvalue(), rf"attempt 1/{bundle.ATTEMPTS}: 7 bytes in [0-9.]+s")
+        self.assertRegex(self.output.getvalue(), r"attempt 1: 7 bytes in [0-9.]+s")
         self.assertFalse(self.temporary_archive.parent.exists())
         self.assertNotIn("Retrying", self.output.getvalue())
 
@@ -274,15 +265,12 @@ class RustTestBundleDownloadTests(unittest.TestCase):
         self.enterContext(patch.dict("os.environ", {"RUST_TEST_BUNDLE": "coverage"}))
         try:
             self.download(lambda handler, attempt: self.respond(
-                handler, stall=attempt <= case["stalls"]),
+                handler, cut_after=7 if attempt <= case["cuts"] else None),
                 DIGEST if case["validDigest"] else "0" * 64)
             outcome = "verified"
         except bundle.DownloadError as error:
             self.assertIn("SHA256 mismatch", str(error))
             outcome = "digest mismatch"
-        except subprocess.CalledProcessError as error:
-            self.assertEqual(error.returncode, 28)
-            outcome = "stall"
         files = sorted(str(path) for path in Path("target").rglob("suite.tar.zst"))
         return [outcome, len(self.attempts), files]
 
@@ -319,9 +307,77 @@ class RustTestBundleDownloadTests(unittest.TestCase):
             handler.end_headers()
             handler.wfile.write(ARCHIVE[:7])
 
-        with self.assertRaises(subprocess.CalledProcessError) as failure:
-            self.download(truncate)
-        self.assertEqual(failure.exception.returncode, 18)
-        self.assertRegex(self.output.getvalue(),
-                         rf"attempt {bundle.ATTEMPTS}/{bundle.ATTEMPTS}: 7 bytes in [0-9.]+s")
+        with patch.object(bundle, "OVERALL_SECONDS", 1), patch.object(bundle, "RETRY_DELAY_SECONDS", 1):
+            with self.assertRaises(TimeoutError):
+                self.download(truncate)
+        self.assertIn("Retrying Rust test artifact transfer after curl exit 18", self.output.getvalue())
         self.assertFalse(self.temporary_archive.parent.exists())
+
+
+class RateTests(unittest.TestCase):
+    def simulate(self, rate, recover_after=None, cut=False):
+        case = json.loads(FIXTURE.with_name("rust-bundle-rates.json").read_text())
+        total = case["bytes"]
+        self.rate = case[rate] if rate else 0
+        self.now = self.size = 0
+        self.starts = []
+
+        def advance(seconds):
+            self.now += seconds
+
+        def curl(args, *, timeout, **kwargs):
+            offset = self.size
+            self.assertEqual("--continue-at" in args, offset > 0)
+            self.starts.append((self.now, offset))
+            recovered = recover_after is not None and len(self.starts) > recover_after
+            speed = case["fast"] if recovered else self.rate
+            limit = int(args[args.index("--max-time") + 1]) if "--max-time" in args else 1000
+            if speed < int(args[args.index("--speed-limit") + 1]):
+                limit = int(args[args.index("--speed-time") + 1])
+            if cut and not recovered:
+                limit = 15
+            duration = min(limit, (total - offset) / speed if speed else limit)
+            advance(min(duration, timeout))
+            self.size += round(min(duration, timeout) * speed)
+            if duration > timeout:
+                raise subprocess.TimeoutExpired(args, timeout)
+            headers = (f"HTTP/2 206\r\nContent-Range: bytes {offset}-{total-1}/{total}\r\n\r\n206"
+                       if offset else "200")
+            if self.size < total:
+                raise subprocess.CalledProcessError(18 if cut else 28, args, output=headers)
+            return subprocess.CompletedProcess(args, 0, stdout=headers)
+
+        with (patch.object(bundle, "partial_bytes", lambda _: self.size),
+              patch.object(subprocess, "run", curl),
+              patch.object(time, "monotonic", lambda: self.now),
+              patch.object(time, "sleep", advance), redirect_stdout(StringIO())):
+            try:
+                bundle.download_archive("url", "", Path("bundle.zip"), bundle.Deadline(0))
+            except (subprocess.TimeoutExpired, TimeoutError):
+                return "deadline"
+            except subprocess.CalledProcessError as error:
+                return f"curl {error.returncode} at {self.now}s"
+            return "complete"
+
+    def test_recovery_after_six_interrupted_transfers(self):
+        self.assertEqual(self.simulate("slow", recover_after=6, cut=True), "complete")
+        self.assertEqual(self.starts[6], (96, 24300000))
+        self.assertLess(self.now, 285)
+
+    def test_always_slow(self):
+        for rate in ("slow", "moving"):
+            with self.subTest(rate=rate):
+                self.assertEqual(self.simulate(rate), "deadline")
+                self.assertEqual(self.now, 285)
+                self.assertEqual(len(self.starts), 3)
+                self.assertEqual(self.size, self.rate * 283)
+
+    def test_slow_then_fast(self):
+        self.assertEqual(self.simulate("moving", recover_after=1), "complete")
+        self.assertEqual(self.starts, [(0, 0), (121, 72000000)])
+
+    def test_stalled_until_deadline(self):
+        self.assertEqual(self.simulate(0), "deadline")
+        self.assertEqual(self.now, 285)
+        self.assertGreater(len(self.starts), 6)
+        self.assertLess(len(self.starts), 18)

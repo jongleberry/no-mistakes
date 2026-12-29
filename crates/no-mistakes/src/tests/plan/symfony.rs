@@ -108,7 +108,7 @@ pub(super) fn incomplete_services(
     incomplete
 }
 
-fn yaml(path: &std::path::Path) -> bool {
+pub(super) fn yaml(path: &std::path::Path) -> bool {
     matches!(
         path.extension().and_then(|s| s.to_str()),
         Some("yaml" | "yml")

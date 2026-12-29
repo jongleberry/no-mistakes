@@ -514,6 +514,18 @@ assertion_line: 156
       "warnings": []
     }
   },
+  "import_alias_covered": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "include_chains": {
     "exitCode": 1,
     "report": {

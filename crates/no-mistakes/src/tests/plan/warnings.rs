@@ -46,7 +46,11 @@ pub(super) fn warn_unaccounted_environment(
     if !source_suffixes.is_empty() {
         // Language inputs already have import and deletion diagnostics. In
         // Symfony only service containers and their YAML imports do.
-        let service_files = if symfony && prepared.graph_is_initialized() {
+        let unaccounted_yaml = plan
+            .unaccounted_changed_files
+            .iter()
+            .any(|path| super::symfony::yaml(std::path::Path::new(path)));
+        let service_files = if symfony && unaccounted_yaml {
             prepared
                 .graph()
                 .ok()

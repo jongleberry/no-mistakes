@@ -87,7 +87,8 @@ fn invalid_mappings(
         let Some(declared_name) = package_name(&entry.child) else {
             continue;
         };
-        if package.declared.contains(&declared_name) || is_node_builtin(&entry.child) {
+        let declared = package.declared.contains(&declared_name);
+        if entry.child.starts_with('#') || declared || is_node_builtin(&entry.child) {
             continue;
         }
         findings.push(RuleFinding {

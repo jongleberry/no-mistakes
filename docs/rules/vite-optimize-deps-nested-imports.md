@@ -28,7 +28,8 @@ or `bundledDependencies`. `bundleDependencies` is that same field. An array
 adds those package names. `true` means every dependency already declared in
 `dependencies`, `optionalDependencies`, and `peerDependencies`, and `false`
 adds none. Any other value cannot be read. `devDependencies` does not count.
-The finding points at that include string.
+A child that starts with `#` is a `package.json` `imports` alias and needs no
+dependency declaration. The finding points at that include string.
 
 For each package directory in `packages`, runtime package imports in the
 published-entry closure must each have a matching `name > specifier`

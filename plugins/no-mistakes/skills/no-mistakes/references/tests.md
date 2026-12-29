@@ -244,18 +244,18 @@ testPlan:
           targets: [database]
 ```
 
+Here `database` is a Vitest project name. A match selects only tests owned by
+that target, reports `configured-trigger`, and does not mark the plan as a
+fallback. Environment filters and limits run afterward. Legacy `true` and path
+list entries remain broad fallbacks. Trigger paths are ordered: later `!`
+patterns exclude earlier matches and later positive patterns can re-include.
+
 For an `unaccounted-change` warning about a Prisma schema, SQL migration or
 package test script, add the relevant paths to the owning project's trigger.
 For example, use `paths: ["db/**/*.prisma", "db/migrations/**/*.sql", "package.json"]`
 only if that project uses all three inputs. Supply `--base HEAD` for a working
 tree edit to compare `scripts.test`. The trigger matches the manifest path,
 so it can also select tests for other manifest edits.
-
-Here `database` is a Vitest project name. A match selects only tests owned by
-that target, reports `configured-trigger`, and does not mark the plan as a
-fallback. Environment filters and limits run afterward. Legacy `true` and path
-list entries remain broad fallbacks. Trigger paths are ordered: later `!`
-patterns exclude earlier matches and later positive patterns can re-include.
 
 If the matching changed file is a discovered test, a structured target trigger
 does not expand by default. The changed test and tests that depend on it still

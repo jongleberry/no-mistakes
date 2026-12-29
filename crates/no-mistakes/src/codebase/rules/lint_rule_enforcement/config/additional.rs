@@ -62,7 +62,7 @@ fn section(object: &Object, biome: bool, scoped: bool) -> Result<Layer> {
     let keys: &[&str] = match (biome, scoped) {
         (true, false) => &["$schema", "linter", "overrides"],
         (true, true) => &["includes", "linter"],
-        (false, false) => &["root", "rules", "overrides"],
+        (false, false) => &["root", "rules", "overrides", "env", "globals", "plugins"],
         (false, true) => &["files", "rules"],
     };
     allowed_keys(object, keys)?;

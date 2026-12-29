@@ -132,6 +132,7 @@ fn unsupported_oxlint_configs_leave_enforcement_unknown() {
         ("not-object.json", "config object"),
         ("malformed.json", ""),
         ("ignore.json", "unsupported lint config setting"),
+        ("environment-ignore.json", "unsupported lint config setting"),
         ("extends-type.json", "expected an array"),
         ("extends-item.json", "relative extends path"),
         ("extends-empty.json", "unsupported extends path"),
@@ -169,6 +170,7 @@ fn unsupported_flat_configs_leave_enforcement_unknown() {
         ("missing.mjs", ""),
         ("directory.json", ""),
         ("flat-directive.mjs", "unsupported config directives"),
+        ("flat-parser.mjs", "unsupported lint config setting"),
         ("flat-dynamic.mjs", "literal config array"),
         ("flat-spread.mjs", "expected config object"),
         ("flat-nonobject.mjs", "expected config object"),
@@ -280,5 +282,29 @@ fn oxlint_override_exclusions_preserve_the_previous_level() {
         assert!(reason
             .message(id, "exclusions.json")
             .contains("unsupported file glob"));
+    }
+}
+
+#[test]
+fn environment_settings_preserve_only_explicit_core_errors() {
+    let root = root();
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[])));
+    for (kind, name, expected) in [
+        (Linter::Oxlint, "environment.json", true),
+        (Linter::Oxlint, "core-settings.json", true),
+        (Linter::Legacy, "legacy-environment.json", true),
+        (Linter::Eslint, "flat-globals.mjs", true),
+        (Linter::Oxlint, "environment-extends.json", false),
+        (Linter::Oxlint, "environment-override.json", false),
+    ] {
+        let config = config::load(&root, &options(kind, name), &sources).unwrap();
+        let proven = |id| {
+            config
+                .level("configs/validation/clean.js", id)
+                .shortfall()
+                .is_none()
+        };
+        assert_eq!(proven("no-eval"), expected, "{name}");
+        assert!(!proven("no-var"), "{name}");
     }
 }

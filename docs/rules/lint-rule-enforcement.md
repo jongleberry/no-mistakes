@@ -21,11 +21,17 @@ Run the chosen linter as a blocking check over the same files with the selected
 `--config`. Keep its CLI severity flags and ignore settings consistent with
 this scope. The analyzer checks the configuration and source directives.
 
+Oxlint environment declarations, globals and built-in plugin lists preserve
+an explicit core rule error. Legacy ESLint also permits environment declarations
+and globals, and flat ESLint permits literal globals under `languageOptions`.
+An ignore pattern can remove the file from lint coverage, so the check leaves
+enforcement unproven when it encounters one.
+
 ## Valid example
 
 ```json
 // .oxlintrc.json
-{"rules": {"no-var": "error"}}
+{"env": {"node": true}, "rules": {"no-var": "error"}}
 ```
 
 ```js

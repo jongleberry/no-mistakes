@@ -38,7 +38,11 @@ The supported static subset is:
 
 - Oxlint JSON/JSONC with literal rule maps, ordered relative extends without
   inherited overrides, and ordered local `files` overrides relative to the
-  selected config directory. A match in `excludeFiles` skips only that
+  selected config directory. Top-level `env`, `globals`, `plugins`, `categories`,
+  `settings` and `options` do not establish an error on their own. Set the
+  required core rule explicitly. Keep `ignorePatterns` and executable
+  `jsPlugins` outside the selected config.
+  A match in `excludeFiles` skips only that
   override, so the previous severity still applies. A bare `*.ts` matches at
   any depth and `./*.ts` matches only at the config root. Unsupported globs
   leave only the rules set by that override unproven. Split brace patterns
@@ -50,7 +54,7 @@ The supported static subset is:
   outside that directory. Inheritance is unproven after 128 config visits,
   including repeated paths.
 - `eslint-legacy` accepts a literal `.eslintrc`, JSON or YAML rule map with
-  optional `root` and ordered `overrides`. Each override selects `files` by
+  optional `root`, `env`, `globals`, `plugins` and ordered `overrides`. Each override selects `files` by
   string or array relative to the config directory.
 - `biome` accepts biome.json or biome.jsonc with explicit `linter.rules`
   groups and `overrides[].includes`. Choose `suspicious/noVar`,
@@ -58,7 +62,7 @@ The supported static subset is:
   For example, `{"linter":{"rules":{"suspicious":{"noVar":"error"}}}}`
   establishes the first rule. Presets alone cannot establish a rule.
 - ESLint flat config with a literal default-exported array of objects containing
-  `rules`, optional `files` and optional `name`. The parser rejects imports,
+  `rules`, optional `files`, `name` and literal `languageOptions.globals`. The parser rejects imports,
   spreads, calls, `ignores`, and `extends`. Additional file extensions need
   an extension-selecting pattern such as `src/*.ts`.
 - Path-qualified literal file names and simple slash-separated `*` or `**`

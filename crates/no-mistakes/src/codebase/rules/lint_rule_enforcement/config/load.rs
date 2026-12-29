@@ -87,7 +87,23 @@ fn load_oxlint(
         .as_ref()
         .and_then(Value::as_object)
         .context("expected config object")?;
-    allowed_keys(object, &["$schema", "rules", "extends", "overrides"])?;
+    // Category defaults precede explicit core rules. Built-in plugins and
+    // environment settings neither select files nor override those rules.
+    allowed_keys(
+        object,
+        &[
+            "$schema",
+            "rules",
+            "extends",
+            "overrides",
+            "env",
+            "globals",
+            "plugins",
+            "categories",
+            "settings",
+            "options",
+        ],
+    )?;
     for entry in array(object, "extends")? {
         let name = entry.as_str().context("expected relative extends path")?;
         let extended = resolve_extend(root, &parent, name)?;

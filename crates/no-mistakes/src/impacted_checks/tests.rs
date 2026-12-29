@@ -450,3 +450,21 @@ fn mixed_plans_name_the_runner_for_environment_warnings() {
         .any(|warning| warning.r#type == "runner-environment-unaccounted"
             && warning.message.starts_with("Vitest:")));
 }
+
+#[test]
+fn mixed_plans_keep_rails_gem_warnings() {
+    let files = ["Gemfile.lock", "sample.gemspec"];
+    let mut input = args(&files);
+    input.root = fixture().with_file_name("mixed-rails");
+    let report = generate_impacted_checks(&input).unwrap();
+
+    assert_eq!(report.checks[0].files, ["version_test.go"]);
+    // Go covers both files, so Python's ordinary misses should disappear.
+    assert_eq!(report.warnings.len(), files.len());
+    for (warning, file) in report.warnings.iter().zip(files) {
+        assert_eq!(warning.file, file);
+        assert_eq!(warning.r#type, "unaccounted-change");
+        assert!(warning.message.starts_with("Rails:"));
+        assert!(warning.message.contains("changed gem"));
+    }
+}

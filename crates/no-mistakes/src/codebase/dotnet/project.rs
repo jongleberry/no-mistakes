@@ -67,7 +67,14 @@ pub(in crate::codebase::dotnet) fn parse_project(
     }
     let read_project_file =
         || parse_with_sources(&project_path, &source, all_files, inventory_set, sources);
-    let mut facts = evaluated.ok().unwrap_or_else(read_project_file);
+    let mut facts = evaluated
+        .map(|mut facts| {
+            // The SDK query lists compile items only. Retain literal output items
+            // from the project even when MSBuild succeeds.
+            facts.read_copied_files(&source);
+            facts
+        })
+        .unwrap_or_else(|_| read_project_file());
     test_project::apply_project_file(&mut facts, &source);
     // Without a framework MSBuild lists only the compile items the project
     // names, not the default ones, so add what the project file gives.

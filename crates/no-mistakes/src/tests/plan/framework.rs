@@ -136,6 +136,7 @@ pub(super) fn generate_framework_plan(
         .dotnet_facts()
         .filter(|_| framework == crate::tests::TestFramework::Dotnet)
     {
+        super::dotnet_warnings::copied_inputs(&mut plan.warnings, root, facts, &changed_files);
         super::dotnet_warnings::extend(&mut plan.warnings, root, facts);
         plan.warnings.extend(super::dotnet_warnings::evaluation(
             root,

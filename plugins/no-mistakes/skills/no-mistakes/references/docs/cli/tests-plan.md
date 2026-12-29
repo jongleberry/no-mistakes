@@ -142,6 +142,13 @@ By default the gap leaves selection unchanged. An environment can opt into
 gaps remain visible so callers can tell why selection expanded. Playwright
 matcher validation covers projects added by this fallback.
 
+In a .NET plan, `unaccounted-change` also names changed files copied to
+output by a project. A literal `Include` or `Update` on `None`, `Content`, or
+`EmbeddedResource` with `CopyToOutputDirectory` as an attribute or child
+element selects the project’s tests through dependencies. Run that suite
+because individual readers are unknown. Check glob and computed paths
+separately.
+
 Detailed plans highlight high-impact unaccounted changes when fallback for
 unaccounted changes is disabled and `--direct-test-owner` is not set.
 

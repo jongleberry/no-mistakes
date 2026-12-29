@@ -5,7 +5,7 @@
 /// migration when they share a version (`001_add.sql`, `001_remove.sql`). Files of two folders
 /// are one when they share a name and neither folder has a version (`deploy/users.sql`,
 /// `backout/users.sql`).
-pub(crate) fn same_migration(left: &str, right: &str) -> bool {
+pub fn same_migration(left: &str, right: &str) -> bool {
     if left == right {
         return true;
     }

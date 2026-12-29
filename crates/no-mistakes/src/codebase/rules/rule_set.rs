@@ -10,10 +10,12 @@ use std::collections::BTreeSet;
 use std::sync::OnceLock;
 mod actions;
 mod dynamodb;
+mod postgres;
 mod quality;
 mod testing;
 pub use actions::*;
 pub use dynamodb::*;
+pub use postgres::*;
 pub use quality::*;
 pub use testing::*;
 
@@ -26,6 +28,7 @@ pub struct GraphRule {
 pub struct RuleSet {
     pub actions: &'static ActionsRules,
     pub dynamodb: &'static DynamodbRules,
+    pub postgres: &'static PostgresRules,
     pub quality: &'static QualityRules,
     pub testing: &'static TestingRules,
     pub tsconfig_gate_coverage: &'static dyn TsconfigGateHooks,
@@ -51,6 +54,12 @@ pub(crate) fn actions() -> &'static ActionsRules {
 
 pub(crate) fn dynamodb() -> &'static DynamodbRules {
     installed().dynamodb
+}
+
+pub(crate) fn postgres() -> &'static PostgresRules {
+    RULES
+        .get()
+        .map_or(&super::postgres_hooks::CORE_RULES, |rules| rules.postgres)
 }
 
 pub(crate) fn quality() -> &'static QualityRules {

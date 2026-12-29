@@ -5,10 +5,11 @@ use oxc_ast::ast::{
 
 // Restrict lookup to module-level classes, where the imported local name
 // cannot be shadowed by a function parameter or a nested declaration.
-pub(super) fn resources_with_gap(program: &Program<'_>) -> (Vec<String>, Option<String>) {
-    let mut error = None;
-    let paths = resources(program, &mut error);
-    (paths, error)
+pub(super) fn apply_resources(
+    facts: &mut crate::codebase::ts_source::facts::TsFileFacts,
+    program: &Program<'_>,
+) {
+    facts.angular_resources = resources(program, &mut facts.component_resource_gap);
 }
 
 pub(super) fn resources(program: &Program<'_>, error: &mut Option<String>) -> Vec<String> {

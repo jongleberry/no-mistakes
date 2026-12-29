@@ -1,4 +1,0 @@
-routeCoverageSources:
-  - name: synthetic-routes
-    routesFile: routes.json
-    format: json

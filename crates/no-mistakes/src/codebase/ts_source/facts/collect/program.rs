@@ -97,7 +97,6 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         source,
         parse_error.as_deref(),
     );
-    let (angular_resources, component_resource_gap) = angular::resources_with_gap(program);
     let builtin_calls = builtin_receivers::collect_for_plan(plan, program);
     let mut facts = TsFileFacts {
         sql_relations,
@@ -118,8 +117,6 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         module_bindings,
         module_reads: modules::with_loader_reads(module_reads, &import_facts, plan),
         operational_error: None,
-        angular_resources,
-        component_resource_gap,
         parse_error,
         next_mappings,
         fatal_parse_error: false,
@@ -194,8 +191,9 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         trpc_calls: domain.trpc_calls,
         playwright_navigation,
         next_mount: mount::prepared(path, plan.next_mappings && parsed, program, source),
-        call_demand: Default::default(),
+        ..Default::default()
     };
+    angular::apply_resources(&mut facts, program);
     facts.apply_call_demand(plan, context.injected_require);
     facts
 }

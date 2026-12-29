@@ -11,7 +11,7 @@ pub(super) fn linked(
         },
         SuiteOptions::Imported(name) => match lookup(name) {
             Some(Value::Other | Value::Function(_)) => SuiteOptions::Inherit,
-            Some(Value::Object(options)) => options,
+            Some(Value::Object(object)) => object.options,
             Some(Value::Override) => SuiteOptions::Replace,
             _ => SuiteOptions::Unknown,
         },

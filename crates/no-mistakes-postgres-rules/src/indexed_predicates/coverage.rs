@@ -77,7 +77,7 @@ fn supports(
     kind: Kind,
     ty: Option<&str>,
 ) -> Option<bool> {
-    use Kind::{Array, Contains, Equality, JsonKey, Null, Range};
+    use Kind::{Equality, Null, Range};
     if kind == Null {
         return match method {
             "btree" => Some(true),
@@ -93,51 +93,14 @@ fn supports(
         .as_deref()
         .map(|c| c.strip_prefix("pg_catalog.").unwrap_or(c));
     let ty = ty.unwrap_or_default();
-    let array = ty.ends_with("[]");
     if class.is_some_and(|c| c.contains('.')) {
         return None;
     }
     match method {
         "btree" if kind == Range => key.lookup_ordering.then_some(true),
         "btree" | "hash" => Some(kind == Equality),
-        "brin"
-            if matches!(kind, Equality | Range)
-                && matches!(
-                    ty,
-                    "date"
-                        | "timestamp"
-                        | "timestamp without time zone"
-                        | "timestamp with time zone"
-                        | "timestamptz"
-                        | "smallint"
-                        | "integer"
-                        | "bigint"
-                        | "text"
-                        | "boolean"
-                        | "numeric"
-                )
-                && class.is_none_or(|c| {
-                    c.ends_with("_minmax_ops") || c.ends_with("_minmax_multi_ops")
-                })
-                && key.collation.is_none() =>
-        {
-            Some(true)
-        }
-        "gin"
-            if array
-                && matches!(class, None | Some("array_ops"))
-                && matches!(kind, Equality | Array | Contains) =>
-        {
-            Some(true)
-        }
-        "gin"
-            if ty == "jsonb"
-                && (matches!(class, None | Some("jsonb_ops"))
-                    && matches!(kind, Contains | JsonKey)
-                    || class == Some("jsonb_path_ops") && kind == Contains) =>
-        {
-            Some(true)
-        }
+        "brin" if key.collation.is_none() => brin_supports(ty, class, kind).then_some(true),
+        "gin" => gin_supports(ty, class, kind).then_some(true),
         "gist" if ty == "inet" && class == Some("inet_ops") && matches!(kind, Equality | Range) => {
             Some(true)
         }
@@ -148,4 +111,37 @@ fn supports(
 fn equivalent(a: &str, b: &str) -> bool {
     use no_mistakes_postgres_sql::expression_index::tokens;
     a == b || tokens(a).is_some_and(|left| tokens(b).as_ref() == Some(&left))
+}
+
+// A known built-in minmax class supports ordinary comparisons. Other
+// classes need operator-family evidence that the catalog does not carry.
+fn brin_supports(ty: &str, class: Option<&str>, kind: Kind) -> bool {
+    matches!(kind, Kind::Equality | Kind::Range)
+        && matches!(
+            ty,
+            "date"
+                | "timestamp"
+                | "timestamp without time zone"
+                | "timestamp with time zone"
+                | "timestamptz"
+                | "smallint"
+                | "integer"
+                | "bigint"
+                | "text"
+                | "boolean"
+                | "numeric"
+        )
+        && class.is_none_or(|c| c.ends_with("_minmax_ops") || c.ends_with("_minmax_multi_ops"))
+}
+
+fn gin_supports(ty: &str, class: Option<&str>, kind: Kind) -> bool {
+    use Kind::{Array, Contains, Equality, JsonKey};
+    match (ty, class) {
+        ("jsonb", None | Some("jsonb_ops")) => matches!(kind, Contains | JsonKey),
+        ("jsonb", Some("jsonb_path_ops")) => kind == Contains,
+        (_, None | Some("array_ops")) if ty.ends_with("[]") => {
+            matches!(kind, Equality | Array | Contains)
+        }
+        _ => false,
+    }
 }

@@ -1,5 +1,9 @@
 # `no-mistakes symbols`
 
+When a TypeScript or JavaScript file cannot be parsed, a list request still
+shows symbols from the other files. The command exits nonzero because the
+answer is incomplete. A request with no usable file still fails without a list.
+
 When Rust declarations share a name, signature impact reports the ambiguity
 and groups references by declaration. The summary covers all matching items.
 For example, a change to `Printer::emit` can break an implementation even

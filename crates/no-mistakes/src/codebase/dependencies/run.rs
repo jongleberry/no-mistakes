@@ -83,6 +83,7 @@ pub fn run(args: TraverseArgs, direction: Direction) -> Result<()> {
         }
         let suffix = match kind {
             crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnreadableLaunchFolder
+            | crate::codebase::ts_resolver::TsConfigDiagnosticKind::SourceParseError
             | crate::codebase::ts_resolver::TsConfigDiagnosticKind::ComputedImport
             | crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnconfiguredLanguage
             | crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnplacedRustName => "",

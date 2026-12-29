@@ -1,5 +1,11 @@
 # Node/N-API Guide
 
+For TypeScript and JavaScript, `symbols()` and the corresponding `analyzeProject()`
+report return usable files alongside optional `unanalyzed` entries with a
+`file` and `reason`. The request still fails when no file has an answer.
+Recovered imports remain edges. Look for `source-parse-error` in traversal
+diagnostics and test plan or impacted check warnings before trusting an empty result.
+
 [Selected TS/JS modules](node-api/typescript-modules.md) are available through
 `analyzeTypeScriptModules({ root, files, sources, sourceFacts })` in both Node
 entry points. This Node-only analysis can inspect unsaved edits and distinguish

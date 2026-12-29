@@ -21,6 +21,7 @@ pub enum TsConfigDiagnosticKind {
     InvalidExtends,
     InvalidReference,
     UnresolvedPlaywrightProjects,
+    SourceParseError,
     UnanalyzableGoSource,
     UnreadableSource,
     UnreadRustInclude,

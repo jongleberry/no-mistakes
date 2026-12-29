@@ -1,5 +1,9 @@
 # `no-mistakes dependencies`
 
+An unfinished TypeScript or JavaScript edit can hide imports. The graph keeps
+imports the parser recovered and names the affected file in a
+`source-parse-error` diagnostic when the answer may be incomplete.
+
 An unresolved Fastify prefix can hide the handler for a client request.
 The `omitted-server-route` diagnostic identifies the registration and the
 candidate files. The graph only shows links to known public paths.

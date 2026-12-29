@@ -53,3 +53,34 @@ fn native_gaps(
 fn is_rust(file: &Path) -> bool {
     file.extension().is_some_and(|extension| extension == "rs")
 }
+
+fn append_script_gaps(
+    diagnostics: &mut Vec<crate::codebase::ts_resolver::TsConfigDiagnostic>,
+    graph: &graph::DepGraph,
+    direction: Direction,
+    nodes: [&[NodeId]; 2],
+    entries: &[graph::NodeEntry],
+) {
+    use crate::codebase::ts_resolver::{TsConfigDiagnostic, TsConfigDiagnosticKind};
+    let errors = graph.script_parse_errors();
+    if !errors.is_empty() {
+        let answered = matches!(direction, Direction::Deps).then(|| {
+            answered_files(nodes, entries)
+                .into_iter()
+                .collect::<std::collections::HashSet<_>>()
+        });
+        for (path, error) in errors {
+            if answered.as_ref().is_some_and(|files| !files.contains(path)) {
+                continue;
+            }
+            diagnostics.push(TsConfigDiagnostic {
+                kind: TsConfigDiagnosticKind::SourceParseError,
+                file: Some(path.to_owned()),
+                detail: format!("{error}. Dependencies may be missing"),
+                config: None,
+                line: None,
+                candidates: Vec::new(),
+            });
+        }
+    }
+}

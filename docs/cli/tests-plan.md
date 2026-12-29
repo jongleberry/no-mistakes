@@ -1,5 +1,9 @@
 # `no-mistakes tests plan`
 
+An unfinished TypeScript or JavaScript edit can hide a path to a test.
+A `source-parse-error` warning names the file even when the selection is empty.
+Recovered imports still select tests. The warning alone never selects a full suite.
+
 When a Fastify prefix hides a changed handler, the plan follows possible
 links from configured clients so their tests remain eligible. The
 `omitted-server-route` warning explains why the plan includes these links.

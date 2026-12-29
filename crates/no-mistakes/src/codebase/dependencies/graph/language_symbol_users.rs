@@ -1,4 +1,12 @@
 impl DepGraph {
+    pub(crate) fn java_module_files(&self, name: &str) -> impl Iterator<Item = &Path> {
+        self.language_symbols.as_ref()
+            .and_then(|facts| facts.java.files_by_module.get(name))
+            .into_iter()
+            .flatten()
+            .map(PathBuf::as_path)
+    }
+
     fn add_language_users(
         &self,
         file: &Path,

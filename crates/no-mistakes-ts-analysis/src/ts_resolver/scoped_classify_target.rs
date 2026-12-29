@@ -36,7 +36,7 @@ impl ScopedImportResolver<'_> {
                             kind: typescript_workspace_load_kind(workspace, importing_file, kind, mode),
                             mode,
                             conditions,
-                            runtime: workspace_target.as_deref(),
+                            runtime: workspace_target.as_deref().filter(|_| kind != ImportKind::Type),
                         },
                     );
                 }

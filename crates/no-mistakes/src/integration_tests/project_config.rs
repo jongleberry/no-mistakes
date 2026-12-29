@@ -1,7 +1,7 @@
 use super::test_config;
 use super::types::{ConfigProject, Framework};
 use crate::codebase::testing_analysis::integration::PlaywrightSelection;
-use crate::codebase::ts_resolver::{ImportResolution, TsConfig};
+use crate::codebase::ts_resolver::ImportResolution;
 use crate::config::v2::schema::StringOrList;
 use anyhow::{Context, Result};
 use std::path::Path;
@@ -9,12 +9,13 @@ mod bun;
 mod discovery;
 mod globs;
 mod json;
+mod load;
 mod parse;
 mod policy_setups;
 mod unread;
-pub(crate) use discovery::discovered_config_paths;
 #[doc(hidden)]
 pub use discovery::{config_values_from_visible, resolve_config_path};
+pub(crate) use discovery::{discovered_config_paths, mapped_directory};
 #[doc(hidden)]
 pub use globs::build_globset;
 pub(in crate::integration_tests) use globs::expand_explicit_config_values;
@@ -23,47 +24,9 @@ pub(super) use json::{load_jest_json_projects, load_vitest_json_projects};
 pub(in crate::integration_tests) use parse::load_config_projects_from_program;
 pub(crate) use policy_setups::dependencies as policy_setup_dependencies;
 
-#[doc(hidden)]
-pub fn load_projects(
-    root: &Path,
-    framework: Framework,
-    configs: Option<&StringOrList>,
-) -> Result<Vec<ConfigProject>> {
-    let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::new(root);
-    let visible_paths = snapshot.paths_for(root);
-    let tsconfig =
-        crate::codebase::ts_resolver::resolve_tsconfig_from_visible(None, root, &visible_paths)?;
-    load_projects_from_visible(root, framework, configs, &visible_paths, &tsconfig)
-}
-
-pub(crate) fn load_projects_from_visible(
-    root: &Path,
-    framework: Framework,
-    configs: Option<&StringOrList>,
-    visible_paths: &[std::path::PathBuf],
-    tsconfig: &TsConfig,
-) -> Result<Vec<ConfigProject>> {
-    let catalog =
-        crate::codebase::ts_resolver::TsConfigCatalog::forced(root, tsconfig.clone(), None);
-    load_projects_from_visible_with_catalog(root, framework, configs, visible_paths, &catalog)
-}
-
-pub fn load_projects_from_visible_with_catalog(
-    root: &Path,
-    framework: Framework,
-    configs: Option<&StringOrList>,
-    visible_paths: &[std::path::PathBuf],
-    tsconfig_catalog: &crate::codebase::ts_resolver::TsConfigCatalog,
-) -> Result<Vec<ConfigProject>> {
-    load_with_directory_policy(
-        root,
-        framework,
-        configs,
-        visible_paths,
-        tsconfig_catalog,
-        DirectoryPolicy::Strict,
-    )
-}
+pub use load::{
+    load_projects, load_projects_from_visible_with_catalog, load_projects_with_directories,
+};
 
 #[derive(Clone, Copy)]
 pub(crate) enum DirectoryPolicy<'a> {
@@ -80,6 +43,7 @@ pub(crate) fn load_with_directory_policy(
     visible_paths: &[std::path::PathBuf],
     tsconfig_catalog: &crate::codebase::ts_resolver::TsConfigCatalog,
     policy: DirectoryPolicy<'_>,
+    vitest_directories: &std::collections::BTreeMap<String, String>,
 ) -> Result<Vec<ConfigProject>> {
     // Keep every path used for config-relative glob prefixing in the same
     // lexical form. Callers may pass roots containing `..`, while the frozen
@@ -128,7 +92,7 @@ pub(crate) fn load_with_directory_policy(
                     path.display()
                 )
             })?;
-        let config_dir = path.parent().unwrap_or(root);
+        let mapped = mapped_directory(root, framework, &path, vitest_directories);
         listed.load(
             ConfigProjectInput {
                 root,
@@ -136,11 +100,12 @@ pub(crate) fn load_with_directory_policy(
                 raw,
                 path: &path,
                 source: &source,
-                config_dir,
+                config_dir: mapped.as_deref().or_else(|| path.parent()).unwrap_or(root),
                 resolver: &resolver,
             },
             &visible_files,
             policy,
+            mapped.as_deref(),
         )?;
     }
     let mut projects = listed.finish();
@@ -166,6 +131,7 @@ pub(super) fn load_config_projects_inner(
     input: ConfigProjectInput<'_>,
     visible_files: Option<&crate::fx::PathSet>,
     policy: DirectoryPolicy<'_>,
+    mapped: Option<&Path>,
 ) -> Result<Vec<ConfigProject>> {
     let ConfigProjectInput {
         framework,
@@ -193,7 +159,7 @@ pub(super) fn load_config_projects_inner(
         return json::load_vitest_json_projects(input);
     }
     crate::integration_tests::runner_config::with_program(path, source, |program, _| {
-        load_config_projects_from_program(input, program, visible_files, policy)
+        load_config_projects_from_program(input, program, visible_files, policy, mapped)
     })?
 }
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

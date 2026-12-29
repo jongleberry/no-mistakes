@@ -1,0 +1,23 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "items": {
+      "columns": { "id": { "dataType": "integer" } },
+      "primaryKey": { "definition": "PRIMARY KEY (id)", "columns": ["id"] },
+      "indexes": {
+        "items_pkey": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "keys": [{ "column": "id", "expression": "id", "opclass": "int4_ops", "descending": false, "nullsFirst": false }],
+          "includedColumns": [],
+          "predicate": null
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,34 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "selector_only": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/actions.tsx",
+          "line": 5,
+          "message": "selector [data-testid=\"archive\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid=\"archive\">Archive</button>",
+          "target": "data-testid=archive"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-coverage"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

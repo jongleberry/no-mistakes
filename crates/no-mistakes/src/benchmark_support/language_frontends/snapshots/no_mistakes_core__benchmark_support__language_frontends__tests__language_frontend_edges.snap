@@ -283,9 +283,7 @@ phoenix-routes/lib/my_app_web/router.ex	phoenix-routes/lib/my_app_web/user_contr
 phoenix-routes/test/my_app/user_test.exs	phoenix-routes/lib/my_app/user.ex	ElixirImport
 phoenix-routes/test/my_app/user_test.exs	phoenix-routes/lib/my_app/user.ex	ElixirReference
 phoenix-routes/test/my_app/user_test.exs	phoenix-routes/lib/my_app_web/user_controller.ex	ElixirReference
-php-laravel/app/Http/Controllers/UserController.php	php-laravel/app/Http/Controllers/UserController.php#orders:App.Http.Controllers.SomeJob	QueueEnqueue
 php-laravel/app/Http/Controllers/UserController.php	php-laravel/app/Http/Controllers/UserController.php#orders:App.Jobs.SomeJob	QueueEnqueue
-php-laravel/app/Http/Controllers/UserController.php	php-laravel/app/Http/Controllers/UserController.php#orders:SomeJob	QueueEnqueue
 php-laravel/app/Http/Controllers/UserController.php	php-laravel/app/Jobs/SomeJob.php	PhpUse
 php-laravel/app/Http/Controllers/UserController.php#orders:App.Jobs.SomeJob	php-laravel/app/Jobs/SomeJob.php	QueueWorker
 php-laravel/composer.json	php-laravel/app/Contracts/Mailer.php	PhpPackage

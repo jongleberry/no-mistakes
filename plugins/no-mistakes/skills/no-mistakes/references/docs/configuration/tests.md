@@ -108,6 +108,32 @@ directly under `--root`. Outside a Git checkout, `.gitignore` and `.ignore`
 files are still applied. Explicit config paths remain authoritative and may
 refer to ignored files.
 
+For a package-local Vitest run, key `workingDirectories` by an explicit path
+in `configs`. A leading `./` is optional. Literal braces are valid in paths such
+as `"{app}/vite.config.ts"`. Replace a glob with individual config
+paths before mapping their directories. Omit entries that run at the repository root.
+
+```yaml
+tests:
+  vitest:
+    configs: [vitest.config.ts, pkg/vite.config.ts]
+    workingDirectories:
+      pkg/vite.config.ts: pkg
+```
+
+Choose an existing root-relative folder inside the repository. For a mapped
+config, write a relative `test.root` from that folder. Without a root, the
+folder itself is the project root. Keep absolute roots unchanged. Resolve
+include and exclude patterns, additional suites, `setupFiles` and `globalSetup`
+from the project root. Resolve string projects such as `"./sub"`, folder globs
+and their exclusions from that same root, including in JSON workspaces on
+Vitest versions that support `--workspace`. A config found through a string
+entry resolves its own settings from its folder.
+
+For a missing or escaping folder, correct the path or remove the mapping. Run each printed
+subshell from the root. In Node resolve `target.cwd ?? "."` or `check.cwd ?? "."` against the root
+and pass it as the spawn working directory. Use the returned arguments as-is.
+
 `tests.vitest.configs` explicitly accepts `vitest.workspace.*` and
 `vitest.projects.*` for the extensions `ts`, `mts`, `cts`, `js`, `mjs`, `cjs`,
 and `json`. When omitted, default discovery includes Git-visible root

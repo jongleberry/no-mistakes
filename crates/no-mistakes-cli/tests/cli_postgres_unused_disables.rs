@@ -129,3 +129,18 @@ fn postgres_template_suppression() {
         );
     }
 }
+
+#[test]
+fn check_json_snapshot_postgres_unknown_next_line() {
+    let root = root().parent().unwrap().join("unknown");
+    let cases = [("advise", ".no-mistakes.yml"), ("ignore", "ignore.yml")]
+        .map(|(label, config)| (label, root.clone(), root.join(config)));
+    let reports = assert_saved_fixture_report("postgres_unknown_next_line", &cases, &[], &[]);
+    for (label, _, _) in cases {
+        let report = &reports[label]["report"];
+        let rows = report["advisories"].as_array().unwrap();
+        assert_eq!(rows.len(), 1, "{report}");
+        assert_eq!(rows[0]["target"], "postgres-no-ofset");
+        assert_eq!(rows[0]["line"], 3);
+    }
+}

@@ -197,3 +197,11 @@ fn celery_iterator_reads_and_helper_limit_check_json_snapshot() {
     let config = root.join(".no-mistakes.yml");
     assert_saved_fixture("celery_iterators", &[("iterators", root, config)]);
 }
+
+#[test]
+fn python_cursor_check_json_snapshot() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety/fixture/python-cursor");
+    let config = root.join(".no-mistakes.yml");
+    assert_saved_fixture("python_cursor", &[("python-cursor", root, config)]);
+}

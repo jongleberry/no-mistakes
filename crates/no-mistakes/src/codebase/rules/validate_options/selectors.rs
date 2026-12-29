@@ -24,11 +24,7 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         (rules::rule_set::quality().swift.validate_max_lines_per_file)(rule, context.root)
     }),
     (rules::REQUIRE_STORYBOOK_STORIES, |rule, context| {
-        rules::require_storybook_stories::types::validate_options(&rule.strict_rule_options()?)?;
-        if context.config.rule_has_effective_target(rule) {
-            rules::require_storybook_stories::runner::validate_target(rule)?;
-        }
-        Ok(())
+        (rules::rule_set::web().storybook_validate_options)(rule, context.config)
     }),
     (rules::REQUIRED_COMPANION_IMPORTS, |rule, _| {
         rules::required_companion_imports::validate_options(&rule.strict_rule_options()?).map(drop)

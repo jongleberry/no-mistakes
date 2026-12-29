@@ -80,8 +80,7 @@ pub struct SchemaColumn {
 }
 
 impl SchemaRelation {
-    /// The columns that an ordering catalog cannot overrule. A column copied from a table
-    /// with an unproven column list counts as unknown there, as the list itself does.
+    /// Columns whose presence is established by replay, excluding columns copied from a table with an unproven column list.
     pub fn columns_known_to_replay(&self) -> impl Iterator<Item = (usize, &SchemaColumn)> {
         let columns = self.columns.iter().enumerate();
         columns.filter(|(_, column)| !column.copied_from_gap)

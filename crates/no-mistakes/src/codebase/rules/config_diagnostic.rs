@@ -74,7 +74,7 @@ impl ConfigAnchor {
         }
     }
 
-    pub(crate) fn fallback() -> Self {
+    pub fn fallback() -> Self {
         Self {
             file: FALLBACK_FILE.to_string(),
             locations: None,

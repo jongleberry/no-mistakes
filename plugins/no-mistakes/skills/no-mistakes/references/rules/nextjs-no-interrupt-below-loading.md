@@ -21,8 +21,6 @@ line 1 of the route. A failed helper parse can leave the result incomplete.
 
 ## Counterexample
 
-The example paths are relative to the configured Next.js project root (`web/`).
-
 With `app/account/loading.tsx`, this page can redirect too late.
 
 ```tsx
@@ -64,7 +62,7 @@ The default list is empty.
 projects:
   web:
     type: nextjs
-    root: web
+    root: .
 rules:
   - rule: nextjs-no-interrupt-below-loading
     projects: [web]

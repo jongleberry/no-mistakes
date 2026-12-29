@@ -5,6 +5,10 @@ files: test commands derived from the [`tests plan`](tests-plan.md) engine plus
 generic checks (lint, typecheck, …) from the [`checks`](../configuration/checks.md)
 config block.
 
+Run each `command` in `cwd` relative to the repository root, defaulting to the
+root when omitted. Keep `files` repository-relative. Identical argument lists
+in different directories are separate checks.
+
 When a test plan limit excludes eligible tests, each affected framework
 reports its own `test-plan-group-truncated` warning. The warning's `file`
 identifies the framework and zero-based group, such as `vitest.groups[0]`.
@@ -93,7 +97,7 @@ Changed files may also be passed as positional arguments.
   prepared once per invocation and reused across the
   configured frameworks (`dotnet`, `vitest`, `jest`, `playwright`, `swift`, `python`,
   `go`, `cargo`, `rails`, `php`, `java`, `kotlin`, `elixir`, and `dart`). Test
-  checks are grouped per execution target `(runner, config, project, arguments)`:
+  checks are grouped per execution target `(runner, config, project, cwd, arguments)`:
   file-accepting runners (such as Vitest and Playwright) append every matched
   test file or selector argument once to that target's command, while
   target-scoped runners (`dotnet`, `swift`, `cargo`, `mvn`, `gradle`) emit one
@@ -118,7 +122,8 @@ Changed files may also be passed as positional arguments.
   entry. A covered entry omits `supersedes`. An `always: true`
   command runs even when no files changed and must use `fileArgs: none` without
   `include`, `exclude`, or `entrypoints` globs.
-- Identical command arguments produce one check with the union of their files.
+- Identical command arguments in the same working directory produce one check
+  with the union of their files. An omitted `cwd` and `cwd: "."` both mean the repository root.
   The first configured entry that covers another selected check supplies the
   name. If a framework selected the same command, its kind remains `test`.
   Commands are sorted. If the test-plan engine triggers a fallback
@@ -255,13 +260,18 @@ extension to topic:
 
 Other frameworks, languages, and topics have no signal and name no skill.
 
-Execute a trusted JSON report as argument vectors, without invoking a shell:
+Run this example from the repository root with a trusted JSON report. It passes
+argument vectors directly to each process.
 
 ```js
 import { spawnSync } from "node:child_process";
+import path from "node:path";
+
+const root = process.cwd();
 
 for (const check of report.checks) {
   const result = spawnSync(check.command[0], check.command.slice(1), {
+    cwd: path.resolve(root, check.cwd ?? "."),
     stdio: "inherit",
   });
   if (result.status !== 0) process.exit(result.status ?? 1);

@@ -53,6 +53,7 @@ pub struct DotnetProjectFacts {
     pub unresolved_package_references: BTreeSet<String>,
     pub unresolved_project_references: BTreeSet<String>,
     pub skipped_imports: BTreeSet<String>,
+    pub copied_files: BTreeSet<PathBuf>,
     pub compile_files: BTreeSet<PathBuf>,
     pub project_references: BTreeSet<PathBuf>,
     pub package_references: BTreeSet<String>,

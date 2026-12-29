@@ -12,6 +12,11 @@ reference wins. The line can still be uncertain for another candidate.
 Named imports and exports reveal which declarations connect modules.
 Symbol-level results narrow the scope of a change within a file.
 
+A TypeScript caller can import a shared function through an alias defined
+only in its own nested project. Signature impact uses the same covering
+configuration as dependency traversal, so the report includes that caller
+even when the repository root has no matching alias.
+
 The signature impact of a Rust item warns about code that compiles a file whose
 path cannot be read, when that file could hold another caller.
 

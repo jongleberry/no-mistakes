@@ -1,0 +1,4 @@
+projects:
+  app:
+    type: nextjs
+    root: app

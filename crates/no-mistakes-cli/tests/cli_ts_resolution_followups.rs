@@ -160,9 +160,17 @@ fn cjs_incomplete_exports_mark_queries_partial_and_counter_stays_complete() {
         "json",
     ]);
     assert_eq!(sc, 0, "{spread_syms}");
-    let spread_only = &spread_syms["files"][0];
+    let file = |path: &str| {
+        spread_syms["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|row| row["path"] == path)
+            .unwrap_or_else(|| panic!("missing {path}: {spread_syms}"))
+    };
+    let spread_only = file("spread-only.cjs");
     assert!(spread_only.get("exports").is_none(), "{spread_syms}");
-    let spread_mixed = &spread_syms["files"][1];
+    let spread_mixed = file("spread-mixed.cjs");
     assert_eq!(spread_mixed["exports"].as_array().unwrap().len(), 1);
     assert_eq!(spread_mixed["exports"][0]["name"], "keep");
 

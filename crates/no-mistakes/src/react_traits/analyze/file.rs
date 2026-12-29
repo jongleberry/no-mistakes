@@ -1,5 +1,5 @@
 use crate::codebase::analysis_session::AnalysisSession;
-pub(crate) use crate::codebase::ts_source::facts::react_analysis::component::FileAnalysis;
+pub use crate::codebase::ts_source::facts::react_analysis::component::FileAnalysis;
 use crate::codebase::ts_source::{facts::TsFactContext, SourceStore};
 use crate::fetch::imports::runtime_import_specifiers;
 use crate::imports::{collect_identifier_references, relative_string};

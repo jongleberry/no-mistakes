@@ -13,7 +13,7 @@ mod static_objects;
 use imports::resolve_imported_pattern;
 use static_objects::{default_patterns, static_local_member};
 
-/// The patterns of one list, and whether it spreads a list that was not read.
+/// The patterns of one list, and whether a spread list or a computed entry was not read.
 #[derive(Default)]
 pub(super) struct Patterns {
     pub(super) values: Vec<String>,
@@ -69,6 +69,9 @@ fn resolve_pattern_expr(
                         if let Some(elem) = other.as_expression() {
                             if let Some(value) = resolve_element_string(elem, ctx) {
                                 patterns.values.push(value);
+                            } else if name == "includeSource" {
+                                // A computed entry does not hide its literal siblings.
+                                patterns.unread_spread = true;
                             } else if in_spread {
                                 return Ok(None);
                             } else {

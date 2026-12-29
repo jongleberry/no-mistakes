@@ -1,7 +1,7 @@
 import { readFileSync, rmSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 
-const TRANSIENT_STATUS = new Set(["500", "502", "503", "504"]);
+const TRANSIENT_STATUS = new Set(["429", "500", "502", "503", "504"]);
 const ERROR_ENTRY = /^\* \[([^\]]+)\][ \t]+<([^>\r\n]+)>([^\r\n]*)\r?\n/gm;
 const HTTP2_ERROR =
   /^(?: \(at \d+:\d+\))? \| HTTP\/2 protocol error\. Server may not support HTTP\/2 properly$/;
@@ -32,6 +32,10 @@ function httpUrl(value) {
 
 function githubServerError(entry) {
   return /^5\d{2}$/.test(entry[1]) && httpUrl(entry[2])?.hostname === "github.com";
+}
+
+function rateLimited(entry) {
+  return entry[1] === "429" && httpUrl(entry[2]);
 }
 
 function githubHttp2Error(entry) {
@@ -85,13 +89,13 @@ function githubHttp2Report(entries) {
   );
 }
 
-function warnInconclusive(entries, message) {
+function warnInconclusive(entries, message, key = "inconclusiveGitHubLinks") {
   process.stdout.write(
     `::warning::${message}; link validity is unknown. See the preserved lychee report.\n`,
   );
   process.stdout.write(
     `${JSON.stringify({
-      inconclusiveGitHubLinks: entries.map((entry) =>
+      [key]: entries.map((entry) =>
         entry[1] === "ERROR"
           ? { error: "http2-protocol-error", url: entry[2] }
           : { status: Number(entry[1]), url: entry[2] },
@@ -158,8 +162,17 @@ function main() {
     if (githubHttp2Report(entries)) return warnInconclusive(entries, http2Warning);
     if (!gatewayErrorsOnly(entries)) return 2;
   }
-  if (!entries.every(githubServerError)) return 1;
-  return warnInconclusive(entries, "GitHub HTTP 5xx responses remain after bounded retries");
+  if (entries.every(githubServerError)) {
+    return warnInconclusive(entries, "GitHub HTTP 5xx responses remain after bounded retries");
+  }
+  if (entries.every(rateLimited)) {
+    return warnInconclusive(
+      entries,
+      "HTTP 429 rate limits remain after bounded retries",
+      "inconclusiveLinks",
+    );
+  }
+  return 1;
 }
 
 export { classify, gatewayOnly, main };

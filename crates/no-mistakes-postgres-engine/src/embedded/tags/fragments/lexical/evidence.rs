@@ -94,12 +94,19 @@ impl FragmentBindings {
         None // Alias cycle.
     }
 
+    pub(in crate::embedded::tags::fragments) fn plain_source(
+        &self,
+        source: Option<&Binding>,
+    ) -> bool {
+        source
+            .and_then(|source| self.sources.get(source))
+            .is_some_and(|value| value.plain(self))
+    }
+
     pub(super) fn note_write(&mut self, key: Key, field: String, source: Option<&Binding>) {
         // A conditional write can leave the initial field intact. The export
         // lookup only accepts receivers with a concrete object id.
-        let plain = source
-            .and_then(|source| self.sources.get(source))
-            .is_some_and(|value| value.plain(self));
+        let plain = self.plain_source(source);
         let settled = matches!(key.1, Binding::Local(_) | Binding::Literal(_))
             && self.initially_plain(&key, &field)
             && (plain || source.is_some_and(|source| self.field_imports.contains_key(source)));

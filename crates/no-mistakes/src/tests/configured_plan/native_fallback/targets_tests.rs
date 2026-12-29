@@ -32,6 +32,7 @@ fn native_fallback_recognizes_slnx_and_versioned_swift_manifests() {
         targets_by_path: BTreeMap::from([(
             test_file.clone(),
             vec![no_mistakes::codebase::test_discovery::TestExecutionTarget {
+                cwd: None,
                 runner: "dotnet".to_string(),
                 config: Some("tests/App.Tests/App.Tests.csproj".to_string()),
                 workspace: false,
@@ -56,6 +57,7 @@ fn native_fallback_recognizes_slnx_and_versioned_swift_manifests() {
         targets_by_path: BTreeMap::from([(
             swift_test.clone(),
             vec![no_mistakes::codebase::test_discovery::TestExecutionTarget {
+                cwd: None,
                 runner: "swift".to_string(),
                 config: Some("pkg".to_string()),
                 workspace: false,

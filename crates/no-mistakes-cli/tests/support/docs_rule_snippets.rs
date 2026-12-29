@@ -470,7 +470,9 @@ fn write_path(root: &Path, relative: &str, body: &str) {
 #[path = "docs_rule_report.rs"]
 mod report;
 pub(crate) use super::docs_rule_pages::RulePages;
-pub use report::{check_report, execute_rule_snippets, run_rule};
+pub use report::{
+    check_report, counterexample_fences, execute_rule_snippets, named_paths, run_example, run_rule,
+};
 
 pub fn page_path(pages: &RulePages, rule_id: &str) -> PathBuf {
     pages.rule_page_path(rule_id)

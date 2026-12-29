@@ -1,6 +1,7 @@
 "use strict";
 
 const { rule } = require("../helpers");
+const { directTestFlow } = require("./playwright-direct-test-flow");
 const { ruleSuppression } = require("../rule-suppression");
 const { traverse, unwrapExpression } = require("./async-ast");
 const { resolveVariable } = require("./async-target-bindings");
@@ -133,6 +134,7 @@ module.exports = rule(
     },
   },
   (context) => {
+    const orderedBlocks = new WeakSet();
     const minRun = context.options[0]?.minRun ?? 3;
     const ignored = context.options[0]?.ignoreCallees ?? [];
     const suppressed = ruleSuppression(context, "no-sequential-independent-awaits");
@@ -171,6 +173,20 @@ module.exports = rule(
         check(node.body);
       },
       BlockStatement(node) {
+        if (orderedBlocks.has(node)) return;
+        // A navigation or action changes the page observed by the next step.
+        const registration = node.parent?.parent;
+        if (
+          registration?.type === "CallExpression" &&
+          registration.arguments.at(-1) === node.parent
+        ) {
+          const flow = directTestFlow(registration, context);
+          if (flow?.navigates || flow?.acts) {
+            // The outer block is visited before its retried callbacks.
+            for (const block of flow.blocks) orderedBlocks.add(block);
+            return;
+          }
+        }
         check(node.body);
       },
       SwitchCase(node) {

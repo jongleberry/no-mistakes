@@ -89,3 +89,17 @@ fn swift_max_lines_per_file_json_matches_snapshot() {
         }
     }
 }
+
+#[test]
+fn swift_multiline_literal_counts_block_comment_text() {
+    assert_saved_fixture_report(
+        "swift_multiline_literal",
+        &[c(
+            "literal",
+            "swift-max-lines-per-file/fixture/literal",
+            ".no-mistakes.yml",
+        )],
+        &[],
+        &[],
+    );
+}

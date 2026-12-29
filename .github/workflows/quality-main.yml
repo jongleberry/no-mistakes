@@ -51,8 +51,8 @@ concurrency:
   cancel-in-progress: false
 env:
   # Let checkout retry a stalled or crawling HTTP fetch before the step times out.
-  GIT_HTTP_LOW_SPEED_LIMIT: "300000"
-  GIT_HTTP_LOW_SPEED_TIME: "20"
+  GIT_HTTP_LOW_SPEED_LIMIT: "170000"
+  GIT_HTTP_LOW_SPEED_TIME: "60"
   CARGO_TERM_COLOR: always
   RUSTFLAGS: -D warnings
   CARGO_INCREMENTAL: "0"
@@ -226,28 +226,38 @@ jobs:
           if [[ -s "$RUNNER_TEMP/lychee-offline-inputs.txt" ]]; then
             echo "has-offline-inputs=true" >> "$GITHUB_OUTPUT"
           fi
+      - name: Install Lychee
+        id: install-lychee
+        if: ${{ (steps.link-inputs.outputs.has-inputs == 'true' || steps.link-inputs.outputs.has-offline-inputs == 'true') }}
+        timeout-minutes: 5
+        uses: ./.github/actions/install-lychee
       - name: Run Lychee (internal links)
         id: internal-links
-        if: ${{ steps.link-inputs.outputs.has-offline-inputs == 'true' }}
+        if: ${{ steps.install-lychee.outcome == 'success' && steps.link-inputs.outputs.has-offline-inputs == 'true' }}
         timeout-minutes: 2
-        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
-        with:
-          args: --offline --no-progress --remap '^https://github\.com/jongleberry/no-mistakes/blob/main/docs/ file://${{ github.workspace }}/docs/' --exclude-path ^fixtures/ --exclude-path 'docs/performance/2238/39488578982/(README|tables)\.md$' --files-from "$RUNNER_TEMP/lychee-offline-inputs.txt"
-          fail: true
-          failIfEmpty: true
-          output: lychee/internal-out.md
+        shell: bash
+        env:
+          LYCHEE_REPORT: lychee/internal-out.md
+          LYCHEE_FAIL_IF_EMPTY: "true"
+          LYCHEE_ARGS: >-
+            --offline
+            --no-progress
+            --remap '^https://github\.com/jongleberry/no-mistakes/blob/main/docs/ file://${{ github.workspace }}/docs/'
+            --exclude-path ^fixtures/
+            --exclude-path 'docs/performance/2238/39488578982/(README|tables)\.md$'
+            --files-from "$RUNNER_TEMP/lychee-offline-inputs.txt"
+        run: bash .github/scripts/run-lychee.sh
       - name: Run Lychee
         id: links
-        if: ${{ steps.link-inputs.outputs.has-inputs == 'true' }}
+        if: ${{ steps.install-lychee.outcome == 'success' && steps.link-inputs.outputs.has-inputs == 'true' }}
         continue-on-error: true
         timeout-minutes: 5
-        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
-        with:
-          args: ${{ env.LYCHEE_ARGS }}
-          fail: true
-          failIfEmpty: ${{ github.event_name != 'pull_request' }}
-          token: ${{ github.token }}
-          output: lychee/out.md
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          LYCHEE_ARGS: ${{ env.LYCHEE_ARGS }}
+          LYCHEE_FAIL_IF_EMPTY: ${{ github.event_name != 'pull_request' }}
+        run: bash .github/scripts/run-lychee.sh
       - name: Retry transient gateway errors
         if: ${{ steps.links.outcome == 'failure' }}
         timeout-minutes: 5
@@ -285,7 +295,7 @@ jobs:
           cache-workspace-crates: false
           save-if: "false"
       - name: Install nextest
-        timeout-minutes: 3
+        timeout-minutes: 5
         uses: ./.github/actions/install-cargo-tools
         with:
           tool: cargo-nextest@0.9.151

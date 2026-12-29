@@ -69,7 +69,7 @@ pub(super) fn parse_value(document: &str, path: &Path) -> Result<Value> {
 }
 
 fn jsonc_options() -> ParseOptions {
-    // Same strict subset as `no_mistakes::config::jsonc_parse_options`.
+    // Same strict subset as `no_mistakes_config::jsonc_parse_options`.
     ParseOptions {
         allow_comments: true,
         allow_loose_object_property_names: false,

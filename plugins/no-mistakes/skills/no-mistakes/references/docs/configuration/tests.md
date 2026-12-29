@@ -120,8 +120,14 @@ tests:
       pkg/vite.config.ts: pkg
 ```
 
-Choose an existing root-relative folder inside the repository. For a missing
-or escaping folder, correct the path or remove the mapping. Run each printed
+Choose an existing root-relative folder inside the repository. For a mapped
+config, write a relative `test.root` from that folder. Without a root, the
+folder itself is the project root. Keep absolute roots unchanged. Resolve
+include and exclude patterns, additional suites, `setupFiles` and `globalSetup`
+from the project root. JSON workspace entries follow the same rule on Vitest
+versions that support `--workspace`.
+
+For a missing or escaping folder, correct the path or remove the mapping. Run each printed
 subshell from the root. In Node resolve `target.cwd ?? "."` or `check.cwd ?? "."` against the root
 and pass it as the spawn working directory. Use the returned arguments as-is.
 

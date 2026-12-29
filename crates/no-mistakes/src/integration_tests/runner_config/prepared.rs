@@ -63,7 +63,6 @@ impl PreparedIntegrationRunnerConfigs {
         } else {
             Default::default()
         };
-        let config_dir = path.parent().unwrap_or(&self.root);
         let resolver = self.scoped_resolver();
         let ((results, mut analyses), unresolved_vitest) = with_unresolved_vitest_projects(|| {
             collect_analyses(|| {
@@ -77,7 +76,12 @@ impl PreparedIntegrationRunnerConfigs {
                                 raw: &spec.raw,
                                 path: &path,
                                 source,
-                                config_dir,
+                                config_dir: &project_config::project_base(
+                                    &self.root,
+                                    spec.framework,
+                                    &path,
+                                    &self.vitest_directories,
+                                ),
                                 resolver: &resolver,
                             },
                             program,

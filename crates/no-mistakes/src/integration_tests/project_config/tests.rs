@@ -1,4 +1,5 @@
 use super::*;
+use crate::codebase::ts_resolver::TsConfig;
 use std::path::PathBuf;
 
 mod discovery_precedence;

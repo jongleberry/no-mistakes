@@ -58,7 +58,12 @@ impl PreparedIntegrationRunnerConfigs {
                         raw: &spec.raw,
                         path: &path,
                         source,
-                        config_dir,
+                        config_dir: &project_config::project_base(
+                            &self.root,
+                            spec.framework,
+                            &path,
+                            &self.vitest_directories,
+                        ),
                         resolver: &resolver,
                     })
                     .map_err(CheckInputFailure::from_error)

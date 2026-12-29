@@ -357,3 +357,75 @@ fn vitest_working_directory_impacted_checks_match_plan() {
         assert_eq!(commands.join("\n"), expected, "{rendered}");
     }
 }
+
+#[test]
+fn vitest_mapped_discovery_agrees_across_commands() {
+    let root = crate::common::fixture("vitest-mapped-discovery");
+    let root = root.to_str().unwrap();
+    let file = "pkg/src/count.test.ts";
+    let expected = "(cd ./pkg && vitest --config ../vite.config.ts src/count.test.ts)";
+    for args in [
+        &[
+            "tests",
+            "plan",
+            "vitest",
+            "--full-suite-threshold=off",
+            "--changed-file",
+            file,
+            "--format",
+            "commands",
+        ][..],
+        &["tests", "targets", "vitest", file, "--format", "commands"],
+        &[
+            "impacted-checks",
+            "--changed-file",
+            file,
+            "--format",
+            "paths",
+        ],
+    ] {
+        let output = run(&[args, &["--root", root]].concat());
+        assert!(output.status.success(), "{output:?}");
+        assert_eq!(stdout(&output).trim(), expected, "{args:?}");
+    }
+}
+
+#[test]
+fn vitest_mapped_discovery_scopes_roots_and_exclusions() {
+    let root = crate::common::fixture("vitest-mapped-discovery");
+    for (config, expected) in [
+        (".no-mistakes.yml", "pkg/src/count.test.ts"),
+        ("relative.yml", "pkg/sub/src/count.test.ts"),
+        ("absolute.yml", "sub/src/count.test.ts"),
+        ("unmapped.yml", "sub/src/count.test.ts"),
+        (
+            "workspace.yml",
+            "pkg/src/count.test.ts\npkg/sub/src/count.test.ts",
+        ),
+    ] {
+        let output = run(&[
+            "tests",
+            "plan",
+            "vitest",
+            "--full-suite-threshold=off",
+            "--root",
+            root.to_str().unwrap(),
+            "--config",
+            root.join(config).to_str().unwrap(),
+            "--changed-file",
+            "src/count.test.ts",
+            "--changed-file",
+            "sub/src/count.test.ts",
+            "--changed-file",
+            "pkg/src/count.test.ts",
+            "--changed-file",
+            "pkg/src/skip.test.ts",
+            "--changed-file",
+            "pkg/sub/src/count.test.ts",
+            "--format",
+            "paths",
+        ]);
+        assert!(output.status.success(), "{output:?}");
+        assert_eq!(stdout(&output).trim(), expected, "{config}");
+    }
+}

@@ -56,3 +56,9 @@ namespace members or static `require` bindings. Direct named assertions from
 ## Page callbacks and locator helpers
 
 A fixture can open a second page for another user. A shortcut on that page needs the same portability check as one on the main page. The rule also follows typed locator variables and simple local helpers that return locators.
+
+A helper declared in the same file can give an inline callback a Playwright
+`Page` parameter. The rule follows that page through keyboard and locator
+presses. A synchronous helper can also identify a locator through its imported
+`Locator` return type or a direct locator chain on a known page. Imported
+callback helpers leave the parameter type unknown to this single-file rule.

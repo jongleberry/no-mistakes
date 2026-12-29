@@ -69,3 +69,29 @@ it("tracks conditional locator chains and distinguishes XPath frame indices", as
     "snapshots/conditional-locators.snap",
   );
 });
+
+it("proves local receiver types for shortcuts and discarded locators", async () => {
+  const files = ["local-receivers.spec.mts", "receiver-boundaries.spec.mts"];
+  const eslint = files.flatMap((file) =>
+    configuredFindings(
+      fixture(directory + "/" + file),
+      {
+        "no-mistakes/playwright-no-meta-chord": "error",
+        "no-mistakes/playwright-no-voided-locator": "error",
+      },
+      resolve(root, file),
+    ),
+  );
+  const result = await runOxlintAsync({
+    config: resolve(root, ".oxlintrc.json"),
+    files: files.map((file) => resolve(root, file)),
+    timeout: 10000,
+  });
+  expect(result.status, result.stderr).toBe(1);
+  const oxlint = oxlintFindings(result.diagnostics);
+  expect(oxlint.map((item) => item.line)).toEqual([9, 11, 12, 16, 17, 19, 25]);
+  expect(eslint.map((item) => item.line)).toEqual([9, 11, 12, 14, 16, 17, 19, 25]);
+  await expect(snapshotDocument({ eslint, oxlint })).toMatchFileSnapshot(
+    "snapshots/local-receivers.snap",
+  );
+});

@@ -54,6 +54,7 @@ pub(crate) struct PhpClass {
 pub(crate) struct SubjectSymbols {
     pub go_import_aliases: BTreeMap<String, BTreeSet<Option<String>>>, // None uses the package name.
     pub go_methods: BTreeSet<String>,
+    pub go_fields: BTreeSet<String>,
     pub go_possible_keys: BTreeSet<String>, // Possible fields stay out of test correspondence.
     pub go_selectors: BTreeMap<String, BTreeSet<String>>,
     pub php_imports: BTreeSet<String>,

@@ -70,6 +70,9 @@ pub(crate) fn go_names(tree: &Tree, source: &str) -> Option<SubjectSymbols> {
                     }
                 }
             }
+            "field_identifier" => {
+                symbols.go_fields.insert(text(node, source).to_owned());
+            }
             "method_declaration" => {
                 let from = node
                     .child_by_field_name("name")

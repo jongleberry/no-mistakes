@@ -120,7 +120,7 @@ fn registered_postgres_rules_dispatch_with_and_without_prepared_facts() {
             );
         }
     }
-    assert_eq!(ids.len(), 31);
+    assert_eq!(ids.len(), 41);
     let lock_reason = (RULES.run_diagnostics)(PostgresFilesystemRequest {
         rule_id: crate::postgres_lock_reason::RULE_ID,
         root: Path::new("."),
@@ -140,7 +140,7 @@ fn registered_postgres_rules_dispatch_with_and_without_prepared_facts() {
 }
 
 #[test]
-fn registered_validators_reject_invalid_options_for_all_32_rules() {
+fn registered_validators_reject_invalid_options_for_all_42_rules() {
     let config = NoMistakesConfig::default();
     let context = ValidationContext {
         root: Path::new("."),
@@ -180,10 +180,20 @@ fn every_registered_executor_rule_decodes_extensions_with_its_actual_option_type
         }};
     }
     check!(postgres_no_test_state_mutation);
+    check!(postgres_bounded_statements);
+    check!(postgres_explicit_columns);
+    check!(postgres_generated_column_predicates);
+    check!(postgres_no_generated_column_writes);
+    check!(postgres_required_predicates);
+    check!(postgres_sql_shape_policy);
     check!(postgres_no_offset);
     check!(postgres_no_duplicate_keyed_lookups);
+    check!(postgres_indexed_predicates);
+    check!(postgres_no_transformed_uuid_predicates);
     check!(postgres_conflict_ordering);
     check!(postgres_lock_ordering);
+    check!(postgres_idempotent_insert);
+    check!(postgres_require_query_annotation);
     check!(postgres_json_relation_ids);
     check!(postgres_grouping_not_aggregation);
 }

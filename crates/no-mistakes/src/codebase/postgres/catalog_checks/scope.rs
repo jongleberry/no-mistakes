@@ -76,12 +76,12 @@ impl RuleInput {
                             .is_some_and(|relations| !relations.is_empty()))
             }
             "postgres-sql-shape-policy" => {
-                use crate::codebase::rules::postgres_sql_shape_policy as policy;
+                let policy = &crate::codebase::rules::rule_set::postgres().sql_shape_policy;
                 !self.schema_catalog_path.trim().is_empty()
                     || if migrations || live {
-                        policy::uses_schema_evidence(&self.banned_shapes)
+                        (policy.uses_schema_evidence)(&self.banned_shapes)
                     } else {
-                        policy::catalog_shapes_configured(&self.banned_shapes)
+                        (policy.catalog_shapes_configured)(&self.banned_shapes)
                     }
             }
             "postgres-no-duplicate-keyed-lookups" => {

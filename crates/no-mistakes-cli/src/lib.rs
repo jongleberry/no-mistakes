@@ -100,6 +100,8 @@ pub mod codebase {
     }
 }
 
+pub use no_mistakes_register_postgres::postgres_idempotent_insert;
+
 pub mod dynamodb_api {
     pub use no_mistakes_register_ops::dynamodb::api::{
         budgets, DynamodbAnalyzeOptions, DynamodbAnalyzeReport, DynamodbBudgetsApiOptions,

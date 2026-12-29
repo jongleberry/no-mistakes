@@ -420,3 +420,36 @@ fn nested_pairs_check_every_step_of_a_chain() {
         ]
     );
 }
+
+#[test]
+fn import_aliases_classify_node_protocol_targets() {
+    let manifest = serde_json::json!({
+        "imports": {
+            "#fs": "node:fs",
+            "#fs-promises": "node:fs/promises",
+            "#node/*": "node:*",
+            "#empty-node": "node:"
+        }
+    });
+    let aliases = parse_import_aliases(&manifest);
+    assert_eq!(
+        aliases.resolve("#fs"),
+        Some(AliasTarget::NodeBuiltin("node:fs".to_string()))
+    );
+    assert_eq!(
+        aliases.resolve("#fs-promises"),
+        Some(AliasTarget::NodeBuiltin("node:fs/promises".to_string()))
+    );
+    assert_eq!(
+        aliases.resolve("#node/path"),
+        Some(AliasTarget::NodeBuiltin("node:path".to_string()))
+    );
+    assert!(matches!(
+        aliases.resolve("#node/"),
+        Some(AliasTarget::Unanalyzable(_))
+    ));
+    assert!(matches!(
+        aliases.resolve("#empty-node"),
+        Some(AliasTarget::Unanalyzable(_))
+    ));
+}

@@ -1,79 +1,18 @@
-use crate::config::v2::NoMistakesConfig;
-use anyhow::Result;
-use no_mistakes_rule_kernel::finding::RuleFinding;
-use std::path::{Path, PathBuf};
+pub const RULE_ID: &str = "postgres-bounded-statements";
 
-mod bodies;
-mod column_bound_advice;
-use no_mistakes_postgres_rules::bounded_statements::declared;
-mod redundant_allow;
-mod replay;
-mod scan;
-
-pub(crate) use replay::replay_probe;
-
-pub(in crate::codebase) use bodies::{body_advice_requested, body_bounds_requested};
-use no_mistakes_postgres_rules::bounded_statements::{
-    column_bounds, complete_sets, evaluate, view_bounds,
-};
-
-pub(crate) use no_mistakes_postgres_rules::bounded_statements::CompiledOptions;
-pub use no_mistakes_postgres_rules::bounded_statements::RULE_ID;
-pub(in crate::codebase::rules) use no_mistakes_postgres_rules::bounded_statements::{
-    compile_options, RuleOptions as Options,
-};
-
-pub(in crate::codebase) fn application_advice_requested(
-    options: &crate::config::v2::schema::RuleOptions,
-) -> bool {
-    body_advice_requested(options)
-        || options
-            .get("reportUnverifiedColumnBounds")
-            .and_then(|value| value.as_bool())
-            == Some(true)
+#[derive(Clone, Copy, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "kebab-case")]
+enum BodyPolicy {
+    Ignore,
+    #[serde(alias = "require-bound")]
+    Advise,
+    Report,
 }
 
-super::prepared_rule_entrypoints!(super::check_prepared_sql_rule);
-
-pub(crate) fn check_with_files_sources_and_facts(
-    root: &Path,
-    config: &NoMistakesConfig,
-    all_files: &[PathBuf],
-    sources: &crate::codebase::ts_source::SourceStore,
-    facts: &crate::codebase::check_facts::CheckFactMap,
-) -> Result<Vec<RuleFinding>> {
-    super::run_sql_rule_with_glob_filters(
-        super::PreparedRuleContext::new(root, config, all_files, sources, facts),
-        RULE_ID,
-        compile_options,
-        |opts: &Options| (&opts.include, &opts.exclude),
-        |root, compiled, files, sources, facts, rule| {
-            let anchor = crate::codebase::rules::config_diagnostic::ConfigAnchor::resolve(
-                root,
-                config,
-                Some(sources),
-                rule,
-            );
-            scan::scan(root, compiled, files, sources, Some(facts), &anchor)
-        },
-    )
-}
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod catalog_scalar_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod tests;
-
-/// Unstable adapter for the prepared evaluator's Criterion harness.
-#[cfg(feature = "test-instrumentation")]
-pub(crate) fn benchmark_offenders(
-    facts: &crate::codebase::postgres::SqlStatementFileFacts,
-    catalog: &crate::codebase::postgres::SchemaCatalog,
-) -> usize {
-    let views = view_bounds::ViewBounds::default();
-    facts
-        .bounds
-        .iter()
-        .map(|fact| evaluate::offenders_with_views(fact, catalog, &views).len())
-        .sum()
+#[doc(hidden)]
+pub fn body_bounds_requested(options: &crate::config::v2::schema::RuleOptions) -> bool {
+    options
+        .get("materializedBodies")
+        .and_then(|value| value.decode::<BodyPolicy>().ok())
+        .is_some_and(|policy| policy != BodyPolicy::Ignore)
 }

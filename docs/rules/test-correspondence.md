@@ -41,6 +41,11 @@ or file is gated by `cfg(test)`. Nested directories can help map identified
 tests to their sources. Repositories with a different layout can
 configure test-directory markers.
 
+A Rust integration test can put its assertions in a child module. When the
+entry declares `mod arithmetic;` and that test module calls the package's
+library, the target has a local subject. Declaring a helper that never
+references production code does not satisfy the check.
+
 ## Valid example
 
 `src/button.test.ts` sits next to `src/button.ts` and imports it.

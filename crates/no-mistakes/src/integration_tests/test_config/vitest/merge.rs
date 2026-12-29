@@ -4,7 +4,23 @@ use no_mistakes_testing_engine::vitest_project_merge::RuntimeAliases;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-pub(super) fn merge_options(root: &Options, project: Options) -> Options {
+pub(super) fn projects(root: &Options, entries: Vec<Options>, modern: bool) -> Vec<Options> {
+    entries
+        .into_iter()
+        .map(|project| {
+            if project.standalone_config {
+                project
+            } else {
+                merge_options(root, project, modern)
+            }
+        })
+        .collect()
+}
+
+pub(super) fn merge_options(root: &Options, mut project: Options, modern: bool) -> Options {
+    if modern && project.extends.is_none() {
+        project.extends = Some(Extends::True);
+    }
     let mut deadlines = project.deadlines.clone();
     if project.deadline_extends.is_none()
         || matches!(project.deadline_extends.as_ref(), Some(Extends::True))

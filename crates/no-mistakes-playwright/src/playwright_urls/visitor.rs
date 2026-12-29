@@ -34,7 +34,7 @@ pub(super) struct UrlVisitor<'a, 'h> {
     suite_path: Vec<u32>,
     pub describe_stack: Vec<String>,
     has_base_override: bool,
-    callbacks: Vec<(Option<u32>, Option<project_base::ProjectPage>)>,
+    callbacks: Vec<registration::Callback>,
     project_bindings: Receivers,
     fixture_writes: fixture_writes::Writes,
     test_bindings: Receivers,

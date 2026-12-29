@@ -11,8 +11,9 @@ struct Owner {
 pub struct RegistrationOwners(HashMap<u32, Owner>);
 
 impl RegistrationOwners {
-    /// Unknown registrations keep their identity unless they are nested in
-    /// a test or hook. A proven helper always inherits its enclosing scope.
+    /// Resolution wins. Without it, hook methods and fixture patterns identify
+    /// registrations even inside wrappers. A title alone only suffices at file
+    /// scope because helpers inside tests and hooks can also take a title.
     pub fn new(uses: &[SuiteUse], mut resolve: impl FnMut(&SuiteUse) -> Option<bool>) -> Self {
         let mut receivers = HashMap::new();
         let mut owners = HashMap::new();
@@ -25,7 +26,12 @@ impl RegistrationOwners {
                 .entry((&usage.receiver, &usage.hook))
                 .or_insert_with(|| resolve(usage));
             let parent = usage.parent_registration.and_then(|id| owners.get(&id));
-            if resolved.unwrap_or(usage.fallback_test && parent.is_none()) {
+            let owns = resolved.unwrap_or(
+                usage.hook.is_some()
+                    || usage.fixture_callback
+                    || (usage.at_file_scope && parent.is_none()),
+            );
+            if owns {
                 owners.insert(
                     id,
                     Owner {

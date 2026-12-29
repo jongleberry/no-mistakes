@@ -254,6 +254,26 @@ fn wrapped_playwright_registrations_keep_their_route_names_and_relative_url_diag
         "tests/e2e/wrapped-relative.spec.ts:4: cannot determine whether test.use changes the project page. Use a statically bound test and literal options."
     ]), "{report}");
     let visits = report["routes"][0]["testsDetail"].as_array().unwrap();
+    let nested: Vec<_> = visits
+        .iter()
+        .filter(|visit| visit["file"] == "tests/e2e/unresolved.spec.ts")
+        .map(|visit| visit["name"].as_str())
+        .collect();
+    assert_eq!(
+        nested,
+        [
+            None,
+            Some("captured page"),
+            Some("nested fixtures"),
+            Some("nested publish"),
+            Some("nested review"),
+            Some("publish from package"),
+            Some("publish with alias"),
+            Some("publish with custom fixture"),
+            Some("verified publish"),
+            Some("verified without fixtures"),
+        ]
+    );
     let helper_visits: Vec<_> = visits
         .iter()
         .filter(|visit| visit["file"] == "tests/e2e/titled-helper.spec.ts")

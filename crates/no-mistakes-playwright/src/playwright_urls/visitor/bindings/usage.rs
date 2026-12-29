@@ -4,7 +4,8 @@ use super::stable_symbol;
 #[derive(Clone, PartialEq, Eq)]
 pub struct SuiteUse {
     pub registration: bool,
-    pub fallback_test: bool,
+    pub at_file_scope: bool,
+    pub fixture_callback: bool,
     pub hook: Option<String>,
     pub parent_registration: Option<u32>,
     pub test_name: Option<String>,
@@ -99,7 +100,8 @@ impl UrlVisitor<'_, '_> {
             .is_some_and(|id| self.scope.symbol_flags(id).is_import());
         bindings.uses.push(SuiteUse {
             registration: false,
-            fallback_test: false,
+            at_file_scope: false,
+            fixture_callback: false,
             hook: None,
             parent_registration: None,
             test_name: None,

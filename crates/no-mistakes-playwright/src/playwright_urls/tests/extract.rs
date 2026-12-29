@@ -353,6 +353,19 @@ fn unresolved_fixture_preserves_standalone_test_and_hook_scope() {
                 TestOccurrenceScope::Test,
                 Some("publish with custom fixture")
             ),
+            (TestOccurrenceScope::Hook, None),
+            (TestOccurrenceScope::Test, Some("nested publish")),
+            (TestOccurrenceScope::Test, Some("nested review")),
+            (TestOccurrenceScope::Test, Some("nested fixtures")),
+            (TestOccurrenceScope::TeardownHook, None),
+            (TestOccurrenceScope::Hook, None),
+            (TestOccurrenceScope::Test, Some("verified publish")),
+            (TestOccurrenceScope::TeardownHook, None),
+            (TestOccurrenceScope::Test, Some("reviewers")),
+            (TestOccurrenceScope::Test, None),
+            (TestOccurrenceScope::Test, Some("role details")),
+            (TestOccurrenceScope::Test, Some("captured page")),
+            (TestOccurrenceScope::Test, Some("captured page")),
         ]
     );
 }

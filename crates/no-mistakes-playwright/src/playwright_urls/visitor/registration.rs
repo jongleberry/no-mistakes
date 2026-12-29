@@ -2,22 +2,35 @@ use super::{bindings::SuiteUse, computed::SuiteOptions, project_base, UrlVisitor
 use oxc_ast::ast::{Argument, BindingPattern, CallExpression};
 use project_base::{ProjectPage, Receiver};
 
+pub(super) struct Callback {
+    pending: Option<(u32, usize)>,
+    page: Option<ProjectPage>,
+}
+
 impl UrlVisitor<'_, '_> {
     pub(super) fn pending_owner(&self) -> Option<u32> {
-        self.callbacks.last().and_then(|(owner, _)| *owner)
+        self.callbacks
+            .last()
+            .and_then(|callback| callback.pending.map(|(owner, _)| owner))
     }
 
     // A helper may capture a page even when it takes its own arguments.
     // A native registration always starts a new fixture scope.
-    pub(super) fn page_owner(&self, call: &CallExpression<'_>) -> Option<Option<u32>> {
-        for (owner, page) in self.callbacks.iter().rev() {
-            if page
+    pub(super) fn page_owner(&mut self, call: &CallExpression<'_>) -> Option<Option<u32>> {
+        for callback in self.callbacks.iter().rev() {
+            if callback
+                .page
                 .as_ref()
                 .is_some_and(|page| page.opens(call, self.scope))
             {
-                return Some(*owner);
+                // A parameter alone could be a role or step argument. Opening
+                // its own fixtures.page identifies a fixture callback.
+                if let Some((_, index)) = callback.pending {
+                    self.test_bindings.uses[index].fixture_callback = true;
+                }
+                return Some(callback.pending.map(|(owner, _)| owner));
             }
-            if owner.is_none() {
+            if callback.pending.is_none() {
                 break;
             }
         }
@@ -48,13 +61,20 @@ impl UrlVisitor<'_, '_> {
         if index == 0 && hook.is_none() {
             return false;
         }
-        let page = bound_page(call, index, &self.fixture_writes);
+        let pattern = fixture_pattern(call, index);
+        let page = pattern.and_then(|pattern| bound_page(pattern, &self.fixture_writes));
         let Receiver::Pending(id) = receiver else {
-            self.callbacks.push((None, page));
+            self.callbacks.push(Callback {
+                pending: None,
+                page,
+            });
             return false;
         };
         let parent_registration = self.pending_owner();
-        self.callbacks.push((Some(call.span.start), page));
+        self.callbacks.push(Callback {
+            pending: Some((call.span.start, self.test_bindings.uses.len())),
+            page,
+        });
         let callback_scope = match hook {
             Some((_, HookKind::Setup)) => TestOccurrenceScope::Hook,
             Some((_, HookKind::Teardown)) => TestOccurrenceScope::TeardownHook,
@@ -63,7 +83,8 @@ impl UrlVisitor<'_, '_> {
         self.test_bindings.uses.push(SuiteUse {
             receiver: self.scope.symbol_name(id).to_owned(),
             registration: true,
-            fallback_test: self.current_scope == TestOccurrenceScope::File,
+            fixture_callback: matches!(pattern, Some(BindingPattern::ObjectPattern(_))),
+            at_file_scope: self.current_scope == TestOccurrenceScope::File,
             hook: hook
                 .and_then(|_| project_base::option_method(call))
                 .map(str::to_owned),
@@ -90,18 +111,24 @@ impl UrlVisitor<'_, '_> {
     }
 }
 
-fn bound_page(
-    call: &CallExpression<'_>,
+fn fixture_pattern<'a>(
+    call: &'a CallExpression<'_>,
     index: usize,
-    writes: &super::fixture_writes::Writes,
-) -> Option<ProjectPage> {
-    use no_mistakes_ts_facts::syntax_helpers::static_property_key_name;
+) -> Option<&'a BindingPattern<'a>> {
     let params = match call.arguments.get(index)? {
         Argument::ArrowFunctionExpression(arrow) => &arrow.params,
         Argument::FunctionExpression(function) => &function.params,
         _ => return None,
     };
-    match &params.items.first()?.pattern {
+    Some(&params.items.first()?.pattern)
+}
+
+fn bound_page(
+    pattern: &BindingPattern<'_>,
+    writes: &super::fixture_writes::Writes,
+) -> Option<ProjectPage> {
+    use no_mistakes_ts_facts::syntax_helpers::static_property_key_name;
+    match pattern {
         BindingPattern::BindingIdentifier(id) => id
             .symbol_id
             .get()

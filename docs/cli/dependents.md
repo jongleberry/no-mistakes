@@ -26,6 +26,8 @@ into another package, so that package's methods may still have callers.
 
 Reverse traversal reveals the files, tests and modules that can be affected by
 an edit. A transitive consumer may be affected even without a direct import.
+File entries carry `roles` (`compiler`, `runtime`, or both) alongside `via` to
+distinguish TypeScript compiler edges from runtime edges.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/dependents.md)
 

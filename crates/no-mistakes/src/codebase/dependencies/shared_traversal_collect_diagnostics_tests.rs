@@ -121,6 +121,7 @@ fn scoped_seed_diagnostics_keep_fileless_and_skip_duplicates() {
         node: super::graph::NodeId::file(file),
         depth: 0,
         via: Vec::new(),
+        roles: super::graph::ImportRoles::EMPTY,
     }];
     let mut runtime = vec![duplicate.clone()];
     super::extend_scoped_seed_diagnostics(
@@ -152,6 +153,7 @@ fn scoped_seed_diagnostics_match_symlink_spellings() {
         node: super::graph::NodeId::file(lexical),
         depth: 0,
         via: Vec::new(),
+        roles: super::graph::ImportRoles::EMPTY,
     }];
     let mut runtime = Vec::new();
     super::extend_scoped_seed_diagnostics(

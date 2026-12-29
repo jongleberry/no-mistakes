@@ -1,5 +1,5 @@
+use super::super::module_urls::unresolved_glob_alias_rows;
 use super::super::{compute, ResolveCheckArgs, ResolveCheckReport};
-use super::unresolved_glob_alias_rows;
 use std::path::PathBuf;
 
 fn report(file: &str) -> ResolveCheckReport {

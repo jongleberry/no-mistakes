@@ -1619,3 +1619,14 @@ resolver:
   produced conflicting `ImportTarget` outcomes within one graph build.
 
 When Rust [`test-correspondence`](rules/test-correspondence.md) runs, the shared check graph projects parsed module declarations and resolved uses into `rust-mod` and `rust-use` edges. The rule uses those edges to check module attachments and test subjects.
+
+### Compiler and runtime roles
+
+Import-family and workspace edges also carry a role set (`compiler`, `runtime`,
+or both) so callers can distinguish TypeScript compiler targets from runtime
+files even when both share identical `via` labels (for example
+`["import", "workspace"]`). Structured `dependencies`, `dependents`, and
+`related` output serializes these as optional `roles` on file entries in
+deterministic order (`["compiler"]`, `["runtime"]`, or
+`["compiler", "runtime"]`). `roles` is omitted when empty (assets, resources,
+routes, tests, queues, workflows, tRPC, and non-TS/JS edges).

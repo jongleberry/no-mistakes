@@ -6,6 +6,11 @@ that executes. For example, a package with both `main` and `module` can expose
 both paths. A type-only import follows only its type target. Without an owning
 configuration, workspace imports keep their runtime targets.
 
+File entries in JSON and YAML include `roles` (`["compiler"]`, `["runtime"]`,
+or `["compiler", "runtime"]`) when reached by import-family or workspace edges,
+leaving `via` unchanged. `roles` is omitted for non-import edges (such as
+assets, resources, routes, tests, queues, workflows, tRPC, and other languages).
+
 Node10 ignores `exports` and still uses `typesVersions` for package roots and
 subpaths. In bundler mode TypeScript selects `module-sync` only when listed in
 `customConditions`. The runtime can independently select that branch.

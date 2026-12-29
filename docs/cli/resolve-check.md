@@ -31,4 +31,10 @@ A generated file that Git ignores is not a missing import, so it does not fail t
 check. It is reported apart, with the ignore rule, because a broad rule can also
 hide a real mistake.
 
+A single `resolved` path cannot separate what the TypeScript compiler reads from
+what executes at runtime. Each import row keeps `resolved` and adds
+`compilerTarget` (the compiler's file, `null` when checked with no physical file
+such as a raw asset import, or omitted when compiler resolution does not apply)
+and `runtimeTarget` (the runtime file when known locally).
+
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/resolve-check.md)

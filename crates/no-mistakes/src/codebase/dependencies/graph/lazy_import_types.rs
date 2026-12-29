@@ -64,12 +64,13 @@ pub struct LazyImportWalk {
     pub entries: Vec<NodeEntry>,
     pub facts: Vec<(PathBuf, TsFileFacts)>,
     pub(crate) edges: Vec<CanonicalEdge<NodeId, EdgeKind>>,
+    pub(crate) edge_roles: EdgeRoles,
     pub nodes: Vec<NodeId>,
 }
 
 struct ExpandedImportNode {
     node: NodeId,
-    neighbors: Vec<(NodeId, EdgeKind)>,
+    neighbors: Vec<(NodeId, EdgeKind, ImportRoles)>,
     collected: Option<(PathBuf, TsFileFacts)>,
 }
 
@@ -77,4 +78,5 @@ struct LazyVisit {
     result_order: Option<usize>,
     depth: usize,
     via: Vec<EdgeKind>,
+    roles: ImportRoles,
 }

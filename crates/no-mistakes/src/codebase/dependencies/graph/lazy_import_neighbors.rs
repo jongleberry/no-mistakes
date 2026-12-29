@@ -6,7 +6,7 @@ fn import_neighbors(
     allowed: Option<&HashSet<EdgeKind>>,
     fact_source: LazyImportFacts<'_>,
     session: &crate::codebase::analysis_session::AnalysisSession,
-) -> (Vec<(NodeId, EdgeKind)>, Option<TsFileFacts>) {
+) -> (Vec<(NodeId, EdgeKind, ImportRoles)>, Option<TsFileFacts>) {
     if let Some(facts) = fact_source
         .prepared
         .and_then(|facts| facts.get_ts_facts(path))
@@ -107,9 +107,9 @@ fn import_neighbors_from_facts(
     visibility: ImportNeighborVisibility<'_>,
     allowed: Option<&HashSet<EdgeKind>>,
     interner: &PathInterner,
-) -> Vec<(NodeId, EdgeKind)> {
+) -> Vec<(NodeId, EdgeKind, ImportRoles)> {
     let reachable = reachable_function_scopes(file_facts);
-    let mut neighbors = Vec::new();
+    let mut neighbors: Vec<(NodeId, EdgeKind, ImportRoles)> = Vec::new();
     for extracted in module_references(file_facts) {
         for_each_import_operation(extracted, |imp| {
             let Some(kind) = graph_edge_kind_for_extracted_import(imp, file_facts, &reachable)
@@ -145,17 +145,33 @@ fn import_neighbors_from_facts(
                     .flatten()
                 })
             };
+            let push_neighbor = |neighbors: &mut Vec<(NodeId, EdgeKind, ImportRoles)>,
+                                 node: NodeId,
+                                 edge_kind: EdgeKind,
+                                 target: Option<&Path>| {
+                let role = target.map_or(ImportRoles::EMPTY, |target| {
+                    edge_roles_for_target(
+                        path,
+                        &imp.specifier,
+                        imp.kind,
+                        target,
+                        &classification,
+                        visibility.lookup(),
+                    )
+                });
+                neighbors.push((node, edge_kind, role));
+            };
             if classification.additional_runtime_path(imp.kind).is_some() {
                 for entry in entries.iter().flatten().filter(|entry| links_target(kind, entry)) {
-                    neighbors.push((NodeId::file_in(interner, entry), kind));
+                    push_neighbor(&mut neighbors, NodeId::file_in(interner, entry), kind, Some(entry));
                 }
             } else if let Some(target) = target {
                 if links_target(kind, &target) {
-                    neighbors.push((NodeId::file_in(interner, &target), kind));
+                    push_neighbor(&mut neighbors, NodeId::file_in(interner, &target), kind, Some(&target));
                 }
             } else if classification.is_unresolved_external() {
                 if let Some(module) = bare_module_node_in(interner, &imp.specifier) {
-                    neighbors.push((module, kind));
+                    push_neighbor(&mut neighbors, module, kind, None);
                 }
             }
             if imp.kind != ImportKind::RequireResolve && kind != EdgeKind::ConditionalRequire {
@@ -165,12 +181,12 @@ fn import_neighbors_from_facts(
                     } else {
                         EdgeKind::WorkspaceImport
                     };
-                    neighbors.push((NodeId::file_in(interner, &target), workspace_kind));
+                    push_neighbor(&mut neighbors, NodeId::file_in(interner, &target), workspace_kind, Some(&target));
                 }
             }
         });
     }
-    neighbors.retain(|(_, kind)| allowed.is_none_or(|a| a.contains(kind)));
-    neighbors.sort_by_cached_key(|(node, kind)| (cached_node_sort_key(node), kind.sort_key()));
+    neighbors.retain(|(_, kind, _)| allowed.is_none_or(|a| a.contains(kind)));
+    neighbors.sort_by_cached_key(|(node, kind, _)| (cached_node_sort_key(node), kind.sort_key()));
     neighbors
 }

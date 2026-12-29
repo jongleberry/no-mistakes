@@ -108,6 +108,7 @@ pub(super) fn findings<F: Fn(&Path) -> Rc<[NodeEntry]>>(
             node: NodeId::file(gap.target.clone()),
             depth: 1,
             via: vec![EdgeKind::RustUse],
+            roles: crate::codebase::dependencies::graph::ImportRoles::EMPTY,
         };
         let behind = (walk.deps)(&gap.target);
         for entry in std::iter::once(&target).chain(behind.iter()) {

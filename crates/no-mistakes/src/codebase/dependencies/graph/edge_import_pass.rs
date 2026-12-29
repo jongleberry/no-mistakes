@@ -38,6 +38,7 @@ fn import_file_pass(
 ) -> FileImportPass {
     let graph_files = template_index.graph_files;
     let mut edges = Vec::new();
+    let mut edge_roles = fx_map();
     let mut targets = Vec::new();
     let mut possible_edges = Vec::new();
     let mut template_prefixes = Vec::new();
@@ -124,7 +125,10 @@ fn import_file_pass(
                 let runtime = classification.additional_runtime_path(imp.kind)
                     .and_then(|entry| graph_files.visible_path(entry));
                 for target in std::iter::once(target_path).chain(runtime.map(Some)) {
-                    edges.extend(import_edge(interner, path, kind, imp, target, &classification));
+                    if let Some(edge) = import_edge(interner, path, kind, imp, target, &classification) {
+                        record_pass_edge_role(&mut edge_roles, &edge, path, &imp.specifier, imp.kind, target, &classification, graph_files);
+                        edges.push(edge);
+                    }
                 }
                 if let Some(target) = classification
                     .possible_path()
@@ -187,13 +191,7 @@ fn import_file_pass(
             },
         ));
     }
-    FileImportPass {
-        importer: path.to_path_buf(),
-        edges,
-        possible_edges,
-        targets,
-        template_prefixes,
-    }
+    FileImportPass { importer: path.to_path_buf(), edges, edge_roles, possible_edges, targets, template_prefixes }
 }
 
 type RecordedImportTarget = (String, ImportKind, bool, ImportTargetRecord);

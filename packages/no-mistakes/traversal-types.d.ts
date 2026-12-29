@@ -73,6 +73,8 @@ export type {
   TraverseProjection,
 } from "./import-closure-types";
 
+export type ImportRole = "compiler" | "runtime";
+
 export interface DependencyFile {
   path?: string;
   file?: string;
@@ -93,6 +95,8 @@ export interface DependencyFile {
   module?: string;
   depth: number;
   via?: string[];
+  /** Which projection(s) reached this file: the TypeScript compiler, runtime execution, or both. */
+  roles?: ImportRole[];
 }
 
 export interface SymbolEntrypoint {

@@ -163,6 +163,7 @@ impl DepGraph {
             Some(allowed),
             file_universe,
             excluded,
+            None,
         )
     }
 }

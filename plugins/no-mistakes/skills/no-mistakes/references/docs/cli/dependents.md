@@ -150,5 +150,9 @@ or `related`; they are import-only forward-closure inputs.
 
 Node API: `dependents(options)`.
 
+File entries in JSON and YAML include `roles` (`["compiler"]`, `["runtime"]`,
+or `["compiler", "runtime"]`) when reached by import-family or workspace edges,
+leaving `via` unchanged. `roles` is omitted for non-import edges.
+
 Changes to tracked JSON modules in a `fixtures` folder reach their importing
 files. Nested TypeScript callers use their own covering configuration.

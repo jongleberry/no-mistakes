@@ -1,5 +1,6 @@
 use super::alias_fallthrough::is_provided_without_alias;
 use super::ignored::import_candidates;
+use super::roles::{resolve_target_roles, RoleRequest};
 use super::{ImportRow, Status};
 use crate::codebase::dependencies::extract::{ExtractedImport, ImportKind};
 use crate::codebase::ts_resolver::{ImportResolver, VisiblePathLookup};
@@ -35,6 +36,8 @@ pub(super) fn classify(
             kind: kind_str(imp.kind),
             status: Status::Unresolved,
             resolved: None,
+            compiler_target: None,
+            runtime_target: None,
             computed: true,
             ignored_by: None,
             candidates: Vec::new(),
@@ -137,6 +140,16 @@ pub(super) fn classify(
     } else {
         Vec::new()
     };
+    let roles = resolve_target_roles(RoleRequest {
+        specifier,
+        kind: imp.kind,
+        status,
+        erased,
+        importer,
+        classification: &classification,
+        target_path,
+        visible,
+    });
     ImportRow {
         specifier: source.to_owned(),
         kind: kind_str(imp.kind),
@@ -144,6 +157,8 @@ pub(super) fn classify(
         resolved: target_path
             .filter(|_| !ambiguous_export)
             .map(|path| super::super::shared::rel_str(path, importer.root)),
+        compiler_target: roles.compiler,
+        runtime_target: roles.runtime,
         computed: false,
         ignored_by: None,
         candidates,
@@ -172,36 +187,6 @@ pub(super) fn import_rows(
         rows.push(row(imp, &imp.specifier, Some(index)));
     }
     rows
-}
-
-/// Rows for `import.meta.glob` alias patterns or bases that no tsconfig path
-/// names. A resolvable alias glob is an ordinary import and gets no row.
-pub(super) fn unresolved_glob_alias_rows(
-    globs: &[no_mistakes_ts_facts::extract::ImportMetaGlob],
-    resolver: &ImportResolver,
-) -> Vec<ImportRow> {
-    // The visitor reaches a call twice, so one call's inputs can repeat in
-    // order (`a, b, a, b`); deduplicate by `(line, input)` while keeping order.
-    let mut seen = crate::fx::fx_set();
-    globs
-        .iter()
-        .flat_map(|glob| {
-            glob.alias_inputs
-                .iter()
-                .map(move |input| (glob.line, input))
-        })
-        .filter(|(_, input)| !resolver.matches_alias(input.strip_prefix('!').unwrap_or(input)))
-        .filter(|(line, input)| seen.insert((*line, input.as_str())))
-        .map(|(_, input)| ImportRow {
-            specifier: input.clone(),
-            kind: kind_str(ImportKind::Dynamic),
-            status: Status::Unresolved,
-            resolved: None,
-            computed: true,
-            ignored_by: None,
-            candidates: Vec::new(),
-        })
-        .collect()
 }
 
 #[cfg(test)]

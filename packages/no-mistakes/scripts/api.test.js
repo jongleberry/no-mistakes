@@ -32,6 +32,7 @@ require("./api-tests/postgres-lock-inventory");
 require("./api-tests/declarations-grouping");
 require("./api-tests/declarations-duplicate-keyed-lookups");
 require("./api-tests/declarations-graph");
+require("./api-tests/declarations-import-roles");
 require("./api-tests/declarations-queue-factories");
 require("./api-tests/queue-single-flight");
 require("./api-tests/rust-workspace-aliases");

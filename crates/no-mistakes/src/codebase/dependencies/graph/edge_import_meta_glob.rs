@@ -54,6 +54,11 @@ fn append_glob_edges(
         unresolved_globs,
     } in per_file
     {
+        for edge in &edges {
+            if edge.1.as_file().is_some_and(is_indexable) {
+                merge_edge_role(&mut pass.edge_roles, &edge.0, &edge.1, edge.2, ImportRoles::RUNTIME);
+            }
+        }
         pass.edges.extend(edges);
         if !unresolved.is_empty() || !glob_targets.is_empty() || !unresolved_globs.is_empty() {
             let entry = pass.targets.entry(path).or_default();

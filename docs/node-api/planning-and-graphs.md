@@ -178,4 +178,10 @@ to `false`.
 Vitest literal setup paths use each effective project root, including paths
 without `./`. Package and tsconfig aliases take precedence over relative fallback.
 
+File entries in `DependencyResult` (`DependencyFile`) expose optional
+`roles?: ImportRole[]` (`export type ImportRole = "compiler" | "runtime"`),
+labeling whether the TypeScript compiler, runtime execution, or both reached
+the file without changing `via`. `ResolveCheckImport` keeps `resolved` and adds
+`compilerTarget?: string | null` and `runtimeTarget?: string`.
+
 [Node/N-API guide](../node-api.md)

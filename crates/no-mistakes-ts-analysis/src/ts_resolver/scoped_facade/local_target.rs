@@ -23,6 +23,30 @@ impl ImportClassification {
     }
 }
 
+fn local_declaration_candidates(target: &Path) -> Option<&'static [&'static str]> {
+    match target.extension().and_then(|ext| ext.to_str()) {
+        Some("js") => Some(&["d.ts"]),
+        Some("jsx") => Some(&["tsx", "ts", "d.ts"]),
+        Some("mjs") => Some(&["d.mts"]),
+        Some("cjs") => Some(&["d.cts"]),
+        _ => None,
+    }
+}
+
+/// Return the sibling declaration or source file TypeScript reads for a local
+/// JS/JSX module target when one is visible, otherwise `target`.
+pub fn compiler_local_target(target: &Path, visible: &dyn VisiblePathLookup) -> PathBuf {
+    if let Some(candidates) = local_declaration_candidates(target) {
+        for extension in candidates {
+            let candidate = target.with_extension(extension);
+            if let Some(found) = visible.visible_alias(&candidate) {
+                return found;
+            }
+        }
+    }
+    target.to_path_buf()
+}
+
 fn local_target(
     resolver: &(impl ImportResolverFacade + ?Sized),
     target: Option<PathBuf>,
@@ -30,12 +54,8 @@ fn local_target(
 ) -> Option<PathBuf> {
     let target = target?;
     if kind == ImportKind::Type {
-        let candidates: &[&str] = match target.extension().and_then(|ext| ext.to_str()) {
-            Some("js") => &["d.ts"],
-            Some("jsx") => &["tsx", "ts", "d.ts"],
-            Some("mjs") => &["d.mts"],
-            Some("cjs") => &["d.cts"],
-            _ => return Some(target),
+        let Some(candidates) = local_declaration_candidates(&target) else {
+            return Some(target);
         };
         for extension in candidates {
             let candidate = target.with_extension(extension);

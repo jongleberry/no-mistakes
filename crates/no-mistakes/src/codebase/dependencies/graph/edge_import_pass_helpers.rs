@@ -128,6 +128,7 @@ fn links_target(kind: EdgeKind, target: &Path) -> bool {
 struct FileImportPass {
     importer: PathBuf,
     edges: Vec<Edge>,
+    edge_roles: EdgeRoles,
     possible_edges: Vec<Edge>,
     targets: Vec<RecordedImportTarget>,
     template_prefixes: Vec<(String, TemplatePrefixTarget)>,
@@ -172,5 +173,6 @@ fn literal_require_export(
         })
 }
 
+include!("edge_import_roles.rs");
 include!("edge_workspace_target.rs");
 include!("edge_record_target.rs");

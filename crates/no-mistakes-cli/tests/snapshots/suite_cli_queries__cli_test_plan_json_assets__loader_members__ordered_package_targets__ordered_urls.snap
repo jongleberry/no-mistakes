@@ -11,6 +11,7 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "kind": "static",
       "status": "resolved",
       "resolved": "catalog/normalize.ts",
+      "runtimeTarget": "catalog/normalize.ts",
       "computed": false
     },
     {
@@ -24,6 +25,7 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "kind": "static",
       "status": "resolved",
       "resolved": "catalog/dist-probe/feature.ts",
+      "runtimeTarget": "catalog/dist-probe/feature.ts",
       "computed": false
     },
     {

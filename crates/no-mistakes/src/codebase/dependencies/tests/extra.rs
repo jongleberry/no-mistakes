@@ -103,6 +103,7 @@ fn merge_node_entries_keeps_min_depth_and_dedupes_edge_kinds() {
             node: node.clone(),
             depth: 3,
             via: vec![EdgeKind::Import],
+            roles: graph::ImportRoles::COMPILER,
         }],
     );
     merge_node_entries(
@@ -111,12 +112,14 @@ fn merge_node_entries_keeps_min_depth_and_dedupes_edge_kinds() {
             node: node.clone(),
             depth: 1,
             via: vec![EdgeKind::Import, EdgeKind::TestOf],
+            roles: graph::ImportRoles::RUNTIME,
         }],
     );
 
     let entry = merged.get(&node).unwrap();
     assert_eq!(entry.depth, 1);
     assert_eq!(entry.via, vec![EdgeKind::Import, EdgeKind::TestOf]);
+    assert_eq!(entry.roles, graph::ImportRoles::BOTH);
 }
 
 #[test]
@@ -147,16 +150,19 @@ fn target_module_filter_keeps_only_matching_module_nodes() {
             node: NodeId::module("@react/client"),
             depth: 1,
             via: vec![EdgeKind::Import],
+            roles: graph::ImportRoles::EMPTY,
         },
         graph::NodeEntry {
             node: NodeId::module("lodash"),
             depth: 1,
             via: vec![EdgeKind::Import],
+            roles: graph::ImportRoles::EMPTY,
         },
         graph::NodeEntry {
             node: NodeId::file(PathBuf::from("src/local.mts")),
             depth: 1,
             via: vec![EdgeKind::Import],
+            roles: graph::ImportRoles::EMPTY,
         },
     ];
 
@@ -173,16 +179,19 @@ fn target_module_filter_matches_nuget_case_insensitively_only() {
             node: NodeId::module("Legacy.Json"),
             depth: 1,
             via: vec![EdgeKind::DotnetProjectDependency],
+            roles: graph::ImportRoles::EMPTY,
         },
         graph::NodeEntry {
             node: NodeId::module("Legacy.Json"),
             depth: 1,
             via: vec![EdgeKind::Import],
+            roles: graph::ImportRoles::EMPTY,
         },
         graph::NodeEntry {
             node: NodeId::module("Legacy.Json"),
             depth: 1,
             via: vec![EdgeKind::Import, EdgeKind::DotnetProjectDependency],
+            roles: graph::ImportRoles::EMPTY,
         },
     ];
 
@@ -254,6 +263,7 @@ fn node_entry_from_json(value: serde_json::Value) -> graph::NodeEntry {
         node,
         depth: value["depth"].as_u64().unwrap() as usize,
         via,
+        roles: graph::ImportRoles::EMPTY,
     }
 }
 

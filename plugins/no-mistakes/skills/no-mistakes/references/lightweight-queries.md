@@ -216,6 +216,10 @@ One input returns the historical per-file result. Multiple inputs return sorted
 paths are checked once. The batch uses one visible-file inventory and one
 parallel union import-fact pass.
 
+Rows keep `resolved` and add `compilerTarget` (the file TypeScript reads, `null`
+when checked with no physical file, omitted when compiler resolution does not
+apply) and `runtimeTarget` (the file loaded at runtime when known locally).
+
 ## `import-usages [FILE]...`
 
 Direct string-literal import specifiers, including static imports, re-exports,

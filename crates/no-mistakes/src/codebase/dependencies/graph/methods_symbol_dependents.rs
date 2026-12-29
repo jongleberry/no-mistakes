@@ -35,21 +35,19 @@ impl DepGraph {
         direct.barrels.retain(|node, _| !direct.users.contains_key(node));
         let onward = self.barrel_dependents(&direct, allowed, symbol_index, excluded);
 
-        let mut entries: FxHashMap<NodeId, NodeEntry> = fx_map();
+        let (mut entries, role_view, root_node) = (fx_map(), EdgeRoleView::reverse(&self.edge_roles), NodeId::file(file));
         for (starts, depth) in [(&direct.users, 1), (&direct.barrels, 1), (&onward, 2)] {
-            if max_depth.is_some_and(|max| depth > max) {
-                continue;
-            }
+            if max_depth.is_some_and(|max| depth > max) { continue; }
             for (node, via) in starts {
-                let entry = NodeEntry { node: node.clone(), depth, via: via.clone() };
-                merge_symbol_dependent(&mut entries, entry);
+                let roles = if depth == 1 { role_view.for_edges(&root_node, node, via) } else { ImportRoles::EMPTY };
+                merge_symbol_dependent(&mut entries, NodeEntry { node: node.clone(), depth, via: via.clone(), roles });
             }
         }
         for (starts, depth) in [(&direct.users, 1), (&onward, 2)] {
             let mut starts: Vec<NodeId> = starts.keys().cloned().collect();
             starts.sort();
             let remaining = max_depth.map(|max| max.saturating_sub(depth));
-            for mut entry in bfs_excluding_files(&starts, reverse, remaining, allowed, excluded) {
+            for mut entry in bfs_excluding_files(&starts, reverse, remaining, allowed, excluded, Some(role_view)) {
                 entry.depth += depth;
                 merge_symbol_dependent(&mut entries, entry);
             }
@@ -189,6 +187,7 @@ fn merge_symbol_dependent(entries: &mut FxHashMap<NodeId, NodeEntry>, entry: Nod
                 for kind in entry.via {
                     add_via_kind_to(&mut known.via, kind);
                 }
+                known.roles = known.roles.union(entry.roles);
             }
         }
     }

@@ -8,8 +8,8 @@ pub struct DepGraph {
     dotnet_project_diagnostics: Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>,
     /// Edges whose only evidence is a parsed correspondence reference.
     supplemental_references: FxHashSet<Edge>,
-    /// Base canonical graph; Vitest setup edges stay compact until requested.
     edges: EdgeIndex<NodeId, EdgeKind>,
+    edge_roles: EdgeRoles,
     /// Per-file callable roots avoid rescanning the full catalog per root.
     callable_nodes_by_file: FxHashMap<PathBuf, Vec<NodeId>>,
     callable_export_resolutions: FxHashMap<(PathBuf, String), ExportedCallableResolution>,

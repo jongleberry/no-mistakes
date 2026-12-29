@@ -14,6 +14,7 @@ impl DepGraph {
             max_depth,
             allowed,
             excluded,
+            Some(EdgeRoleView::reverse(&self.edge_roles)),
         )
     }
 
@@ -32,6 +33,7 @@ impl DepGraph {
             max_depth,
             allowed,
             excluded,
+            Some(EdgeRoleView::reverse(&self.edge_roles)),
         )
     }
 
@@ -48,6 +50,7 @@ impl DepGraph {
             None,
             allowed,
             excluded,
+            Some(EdgeRoleView::forward(&self.edge_roles)),
         )
     }
 }

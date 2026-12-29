@@ -1,0 +1,8 @@
+rules:
+  - rule: test-correspondence
+    scope: repository
+    include: ['amber.test.mts', 'amber.mts']
+    options:
+      language: typescript
+      direction: test-to-source
+      checks: [subject]

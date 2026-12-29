@@ -59,7 +59,7 @@ pub use super::file_matching::matching_files;
 #[doc(hidden)]
 pub use super::selected_files::{
     coverage_scope, select_with_scope, selected_rule_files,
-    selected_rule_files_matching_with_sources, selected_rule_files_with_sources,
+    selected_rule_files_matching_with_sources, selected_rule_files_with_sources, RuleGlobFilter,
 };
 #[doc(hidden)]
 pub use super::source_access::read_language_source;
@@ -89,26 +89,27 @@ pub(crate) use super::entrypoints::{
     source_rule_entrypoints,
 };
 pub(crate) use super::masked_source::{scan_masked_file, scan_masked_files, MaskedFileContext};
-pub(crate) use super::postgres_findings::{LocatedRuleFinding, PostgresFindings};
+#[doc(hidden)]
+pub use super::postgres_findings::{LocatedRuleFinding, PostgresFindings};
+pub(crate) use super::prepared_facts::schema_options;
 #[doc(hidden)]
 pub use super::prepared_facts::{
     check_prepared_schema_rule, check_prepared_sql_rule, check_with_borrowed_source_store,
-    check_with_source_store, prepare_sql_rule_facts, run_prepared_file_rule, run_rule_applications,
-    selected_schema_catalog,
+    check_with_source_store, prepare_sql_rule_facts, run_included_postgres_rule,
+    run_prepared_file_rule, run_rule_applications, selected_schema_catalog,
 };
-pub(crate) use super::prepared_facts::{run_included_postgres_rule, schema_options};
+#[doc(hidden)]
+pub use super::prepared_postgres_scan::{
+    collect_prepared_sql_inputs, prepared_statements, ts_and_rust_sql_files,
+};
 #[doc(hidden)]
 pub use super::rule_context::PreparedRuleContext;
 pub(crate) use super::selected_files::*;
 #[doc(hidden)]
 pub use super::sort_findings::{sort_by_file, sort_findings};
+pub(crate) use super::sql_glob_rules::run_sql_rule_with_glob_filters;
 #[doc(hidden)]
 pub use super::target_roots::{file_allowed_by_roots_and_skip, skip_dir_set, target_roots};
 pub(crate) use super::target_roots::{target_project_root, target_roots_with_inferred};
-pub(crate) use super::variant_findings::{index_sql_variants, VariantFindingDedup};
-pub(crate) use super::{
-    prepared_postgres_scan::{
-        collect_prepared_sql_inputs, prepared_statements, ts_and_rust_sql_files,
-    },
-    sql_glob_rules::run_sql_rule_with_glob_filters,
-};
+#[doc(hidden)]
+pub use super::variant_findings::{index_sql_variants, VariantFindingDedup};

@@ -5,12 +5,12 @@ use super::{
 use crate::codebase::check_facts::CheckFactMap;
 
 impl VariantFindingDedup<'_> {
-    pub(crate) fn with_baseline_owners(mut self, enabled: bool) -> Self {
+    pub fn with_baseline_owners(mut self, enabled: bool) -> Self {
         self.track_baseline_owners = enabled;
         self
     }
 
-    pub(crate) fn record_baseline_owners(&self, output: &PostgresFindings, facts: &CheckFactMap) {
+    pub fn record_baseline_owners(&self, output: &PostgresFindings, facts: &CheckFactMap) {
         let Some(sink) = &facts.baseline_sql_gaps else {
             return;
         };
@@ -41,7 +41,7 @@ impl VariantFindingDedup<'_> {
 
     /// Preserve every semantic requirement while retaining one physical finding.
     /// This is used by consumers whose output buffer stays stable during scanning.
-    pub(crate) fn push_merged(
+    pub fn push_merged(
         &mut self,
         output: &mut PostgresFindings,
         facts: &SqlStatementFileFacts,

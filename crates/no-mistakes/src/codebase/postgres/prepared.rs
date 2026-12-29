@@ -16,22 +16,23 @@ use no_mistakes_postgres_engine::explain_write_rollback;
 mod profile_map;
 mod sql;
 pub(crate) use explain_write_rollback::ExplainWriteRollbackFile;
-pub(crate) use fragments::PreparedSqlFragment;
-pub(crate) use no_mistakes_postgres_engine::prepared::{
-    csharp_sql, fragments, python_sql, rust_sql, supports_non_ts_sql, swift_sql,
+pub use fragments::PreparedSqlFragment;
+pub use no_mistakes_postgres_engine::prepared::supports_non_ts_sql;
+pub use no_mistakes_postgres_engine::prepared::{
+    csharp_sql, fragments, python_sql, rust_sql, swift_sql,
 };
-pub(crate) use no_mistakes_postgres_engine::prepared::{Entry, PreparationError};
-use profile_map::ProfileMap;
+pub use no_mistakes_postgres_engine::prepared::{Entry, PreparationError};
+pub use profile_map::ProfileMap;
 #[derive(Clone, Default)]
-pub(crate) struct PreparedPostgresFacts {
+pub struct PreparedPostgresFacts {
     pub(crate) explain_write_rollback: BTreeMap<PathBuf, Entry<ExplainWriteRollbackFile>>,
     pub(crate) ratchet_native_files: BTreeMap<PathBuf, super::ratchet::native::RatchetNativeFile>,
     pub(crate) held: BTreeMap<PathBuf, Result<Vec<held::Site>, String>>,
     pub(crate) native_held: BTreeMap<PathBuf, Result<Vec<native_held::Site>, String>>,
     pub schema: BTreeMap<PathBuf, Entry<SqlSchemaFileFacts>>,
     pub statements: BTreeMap<PathBuf, Entry<Vec<SqlStatementFileFacts>>>,
-    pub(crate) embedded: ProfileMap<Entry<Vec<SqlStatementFileFacts>>>,
-    pub(crate) embedded_parse_failures: Vec<EmbeddedSqlParseFailure>,
+    pub embedded: ProfileMap<Entry<Vec<SqlStatementFileFacts>>>,
+    pub embedded_parse_failures: Vec<EmbeddedSqlParseFailure>,
     pub(crate) non_ts_embedded:
         BTreeMap<(PathBuf, EmbeddedSqlOptions), Arc<super::EmbeddedSqlFileFacts>>,
     pub(crate) ratchet_non_ts: BTreeSet<(PathBuf, EmbeddedSqlOptions)>,
@@ -41,10 +42,10 @@ pub(crate) struct PreparedPostgresFacts {
 }
 
 #[derive(Clone)]
-pub(crate) struct EmbeddedSqlParseFailure {
-    pub(crate) application: Arc<crate::config::v2::schema::RuleDef>,
-    pub(crate) path: PathBuf,
-    pub(crate) message: String,
+pub struct EmbeddedSqlParseFailure {
+    pub application: Arc<crate::config::v2::schema::RuleDef>,
+    pub path: PathBuf,
+    pub message: String,
 }
 
 pub(crate) fn prepare(
@@ -98,7 +99,7 @@ impl PreparedPostgresFacts {
     ) -> anyhow::Result<&ExplainWriteRollbackFile> {
         entry(self.explain_write_rollback.get(path), path).map(Arc::as_ref)
     }
-    pub(crate) fn sql_source_not_found(&self, path: &Path) -> bool {
+    pub fn sql_source_not_found(&self, path: &Path) -> bool {
         matches!(self.statements.get(path), Some(Err(error))
             if error.source_kind == Some(std::io::ErrorKind::NotFound))
     }

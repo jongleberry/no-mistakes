@@ -1,4 +1,5 @@
 import type { PostgresLegacyUnanalyzableSql } from "./postgres-bounded-statements-types";
+import type { Unanalyzable } from "./traversal-types";
 
 /** Catalog selector for a numeric shape ratchet. */
 export type PostgresCatalogCountSqlShape =
@@ -49,6 +50,7 @@ export interface PostgresCatalogCountsOptions {
   executorOptionProperties?: string[];
   executorOptions?: { name: string }[];
   trustedSqlTags?: { module: string; name: string }[];
+  unanalyzable?: Unanalyzable;
   unanalyzableSql?: PostgresLegacyUnanalyzableSql;
   schemaCatalogPath?: string;
   /** Repository-relative baseline JSON (`PostgresCatalogCountsBaseline`). SQL keys accept an optional `@<short-hash>` suffix. */

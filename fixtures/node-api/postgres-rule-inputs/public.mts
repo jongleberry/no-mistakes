@@ -21,3 +21,12 @@ const locks = {
 
 void counts;
 void locks;
+
+export const strictLocks = {
+  ...locks,
+  unanalyzableSql: "report",
+} satisfies PostgresLockReasonOptions;
+export const strictCounts = {
+  baselineFile: "counts.json",
+  unanalyzable: "report",
+} satisfies PostgresCatalogCountsOptions;

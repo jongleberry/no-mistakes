@@ -43,7 +43,7 @@ export interface PostgresLockReasonOptions {
   /** Policy for unresolved SQL, parse failures, stored routine bodies, or unresolved executors (default: "advise"). */
   unanalyzable?: Unanalyzable;
   /** Legacy SQL policy. Use unanalyzable for new applications. */
-  unanalyzableSql?: PostgresLegacyUnanalyzableSql;
+  unanalyzableSql?: PostgresLegacyUnanalyzableSql | "report";
   /** Report configured executorFactoryNames / executorTypeNames absent from scanned imports. */
   reportUnmatchedExecutorNames?: boolean;
 }

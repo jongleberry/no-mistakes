@@ -436,7 +436,7 @@ fn vitest_source_selection_keeps_marker_files_and_optional_module_extensions() {
         assert!(output.status.success(), "{output:?}");
         let paths = stdout(&output);
         let mut selected = paths.lines().collect::<Vec<_>>();
-        selected.sort();
+        selected.sort_unstable();
         assert_eq!(
             selected,
             [

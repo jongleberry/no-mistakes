@@ -302,3 +302,30 @@ fn express_saved_path_and_fastify_autoload_keep_their_own_prefixes() {
     paths.sort_unstable();
     assert_eq!(paths, ["/api/accounts/*", "/harbor/boats", "/hours"]);
 }
+
+#[test]
+fn awaited_router_factories_match_static_imports() {
+    let fixture = super::saved_fixture::materialize("server-routes", "express-awaited-factories");
+    for variant in ["static", "awaited"] {
+        let root = fixture.path().join(variant);
+        let report = analyze_project(&root, None, &[]).unwrap();
+        assert!(
+            report.diagnostics.is_empty(),
+            "{variant}: {:?}",
+            report.diagnostics
+        );
+        let mut paths: Vec<_> = report.routes.iter().map(|r| r.route.as_str()).collect();
+        paths.sort_unstable();
+        assert_eq!(
+            paths,
+            [
+                "/direct/status",
+                "/health",
+                "/inline/items",
+                "/saved/items",
+                "/v1/status"
+            ],
+            "{variant}"
+        );
+    }
+}

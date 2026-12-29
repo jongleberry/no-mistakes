@@ -9,11 +9,16 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use swc_next_markup_parser::Dialect;
 
+mod mdx;
 mod script;
 pub(crate) use script::script;
 
+pub(crate) fn is_mdx(path: &Path) -> bool {
+    path.extension().and_then(|ext| ext.to_str()) == Some("mdx")
+}
+
 pub(crate) fn is_component(path: &Path) -> bool {
-    dialect(path).is_some()
+    dialect(path).is_some() || is_mdx(path)
 }
 
 fn dialect(path: &Path) -> Option<Dialect> {
@@ -65,12 +70,17 @@ pub(crate) fn expand_missing_with_resolver(
             }
             if let Some(target) = resolver.resolve(spec, path) {
                 let target = normalize_path(&target);
-                if dialect(&target).is_some() {
+                if is_component(&target) {
                     pending.push(target);
                 }
             }
         }
     };
+    for path in sources.inventory().paths().iter() {
+        if is_mdx(path) {
+            pending.push(path.clone());
+        }
+    }
     for path in seed_paths {
         if seen.insert(path.clone()) {
             if let Some(file) = lookup.get_ts_facts(path) {
@@ -116,13 +126,18 @@ pub(super) fn expand(
     let enqueue = |path: &Path, file: &super::super::TsFileFacts, pending: &mut Vec<_>| {
         for import in &file.imports {
             let spec = Path::new(&import.specifier);
-            if dialect(spec).is_some() && (spec.starts_with(".") || spec.starts_with("..")) {
+            if is_component(spec) && (spec.starts_with(".") || spec.starts_with("..")) {
                 if let Some(parent) = path.parent() {
                     pending.push(normalize_path(&parent.join(spec)));
                 }
             }
         }
     };
+    for path in sources.inventory().paths().iter() {
+        if is_mdx(path) {
+            pending.push(path.clone());
+        }
+    }
     for (path, file) in facts.iter() {
         enqueue(path, file, &mut pending);
     }

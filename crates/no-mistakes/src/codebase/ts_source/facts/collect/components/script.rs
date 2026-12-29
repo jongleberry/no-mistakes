@@ -100,6 +100,9 @@ fn is_script_type(value: Option<&str>) -> bool {
 // Preserve byte offsets and line breaks for OXC and all downstream consumers.
 // Only JS/TS script bodies and Astro frontmatter survive, never markup or CSS.
 pub(crate) fn script(path: &Path, source: &str) -> Option<ScriptProjection> {
+    if super::is_mdx(path) {
+        return super::mdx::script(source);
+    }
     let dialect = dialect(path)?;
     let mut bytes: Vec<_> = source
         .bytes()

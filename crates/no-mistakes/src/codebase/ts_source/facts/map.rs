@@ -151,6 +151,9 @@ impl TsFactMap {
         if other.is_empty() {
             return;
         }
+        if self.facts.is_empty() {
+            self.plan = other.plan;
+        }
         self.facts.extend(other.facts);
         self.bump_playwright_scan_generation();
     }

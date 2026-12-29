@@ -28,7 +28,7 @@ pub(super) fn select_relations_projected(
     projection: &impl Projection,
 ) -> Vec<SqlRelationPredicateFact> {
     relations_for(
-        scan_filters(select),
+        scan_filters(select, positions),
         &select.from,
         select.selection.as_ref(),
         ctes,

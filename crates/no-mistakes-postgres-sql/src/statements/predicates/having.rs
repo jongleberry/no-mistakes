@@ -2,7 +2,11 @@
 use crate::erased_visit_fn::visit_expressions;
 use crate::idents::{catalog_object_name, ident_key, unwrap_expr};
 use crate::statement_facts::index_filter::IndexFilter;
-use crate::statements::{bounds, value::PlaceholderPositions, value_form};
+use crate::statements::{
+    bounds,
+    value::{is_placeholder_ident_at, PlaceholderPositions},
+    value_form,
+};
 use sqlparser::ast::{BinaryOperator, Expr, GroupByExpr, Ident, Select, TableWithJoins};
 use std::ops::ControlFlow;
 
@@ -32,18 +36,18 @@ impl<'a> Filters<'a> {
         )
     }
 
-    fn collect(&mut self, expr: &'a Expr, keys: &[Expr]) {
+    fn collect(&mut self, expr: &'a Expr, keys: &[Expr], positions: PlaceholderPositions<'_>) {
         if let Expr::BinaryOp {
             left,
             op: BinaryOperator::And,
             right,
         } = unwrap_expr(expr)
         {
-            self.collect(left, keys);
-            self.collect(right, keys);
+            self.collect(left, keys, positions);
+            self.collect(right, keys, positions);
             return;
         }
-        match classify(expr, keys) {
+        match classify(expr, keys, positions) {
             Placement::Scan => self.conditions.push(expr),
             Placement::Unknown => self.uncertain = true,
             Placement::Group => {}
@@ -57,7 +61,7 @@ enum Placement {
     Unknown,
 }
 
-fn classify(expr: &Expr, keys: &[Expr]) -> Placement {
+fn classify(expr: &Expr, keys: &[Expr], positions: PlaceholderPositions<'_>) -> Placement {
     let mut uncertain = false;
     let mut column = false;
     let result = visit_expressions(expr, |node| {
@@ -84,10 +88,13 @@ fn classify(expr: &Expr, keys: &[Expr]) -> Placement {
                 _ => uncertain = true,
             }
         }
+        if matches!(node, Expr::Identifier(id) if is_placeholder_ident_at(id, positions)) {
+            return ControlFlow::Continue(());
+        }
         if let Some(id) = column_name(node) {
             column = true;
             if !required(keys, id) {
-                if keys.iter().any(omits_keys) {
+                if named(keys, id) {
                     return ControlFlow::Break(Placement::Group);
                 }
                 // An ordinal or output alias may stand for this column.
@@ -104,18 +111,25 @@ fn classify(expr: &Expr, keys: &[Expr]) -> Placement {
     }
 }
 
-fn omits_keys(key: &Expr) -> bool {
-    matches!(
-        unwrap_expr(key),
-        Expr::GroupingSets(_) | Expr::Cube(_) | Expr::Rollup(_)
-    )
+// An unrelated grouping set says nothing about an unresolved ordinal or alias.
+fn named(keys: &[Expr], column: &Ident) -> bool {
+    keys.iter().any(|key| match unwrap_expr(key) {
+        Expr::GroupingSets(sets) | Expr::Cube(sets) | Expr::Rollup(sets) => {
+            sets.iter().any(|set| named(set, column))
+        }
+        Expr::Tuple(items) => named(items, column),
+        expr => column_name(expr).is_some_and(|id| ident_key(id) == ident_key(column)),
+    })
 }
 
-pub(in crate::statements) fn scan_filters(select: &Select) -> Filters<'_> {
+pub(in crate::statements) fn scan_filters<'a>(
+    select: &'a Select,
+    positions: PlaceholderPositions<'_>,
+) -> Filters<'a> {
     let mut filters = Filters::default();
     if let (Some(expr), GroupByExpr::Expressions(keys, _)) = (&select.having, &select.group_by) {
         if !keys.is_empty() {
-            filters.collect(expr, keys);
+            filters.collect(expr, keys, positions);
         }
     }
     filters

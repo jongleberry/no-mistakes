@@ -470,6 +470,8 @@ SELECT id FROM refunds WHERE id = $1 FOR UPDATE;
 
 ## Suppression
 
+[Suppress a finding inside an executed SQL template](../docs/configuration/suppressions.md#executed-sql-templates).
+
 Standard `no-mistakes-disable-file postgres-lock-reason`,
 `no-mistakes-disable-line postgres-lock-reason`, and
 `no-mistakes-disable-next-line postgres-lock-reason` directives suppress

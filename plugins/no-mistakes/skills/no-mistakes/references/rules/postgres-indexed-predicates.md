@@ -121,6 +121,8 @@ Two cases still need manual verification with `EXPLAIN`.
 
 ## Suppression
 
+[Suppress a finding inside an executed SQL template](../docs/configuration/suppressions.md#executed-sql-templates).
+
 Use `no-mistakes-disable-next-line postgres-indexed-predicates` before a
 reviewed exception, `no-mistakes-disable-line postgres-indexed-predicates`
 on the line or `no-mistakes-disable-file postgres-indexed-predicates` at

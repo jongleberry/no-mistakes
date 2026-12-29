@@ -696,6 +696,8 @@ WHERE (a.id, a.token) = (b.id, b.token);
 
 ## Suppression
 
+[Suppress a finding inside an executed SQL template](../docs/configuration/suppressions.md#executed-sql-templates).
+
 Use `no-mistakes-disable-line`, `no-mistakes-disable-next-line`, or
 `no-mistakes-disable-file` for `postgres-no-transformed-uuid-predicates`.
 Include a reason when an expression index or another deliberate query plan

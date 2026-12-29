@@ -1,0 +1,79 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  ".no-mistakes.yml": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "load.ts",
+          "line": 13,
+          "message": "load.ts:13: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "OFFSET 3 -- no-mistakes-disable-line postgres-explicit-columns",
+          "target": "offset#3"
+        },
+        {
+          "file": "load.ts",
+          "line": 4,
+          "message": "load.ts:4: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead. Inside a query template, trailing -- no-mistakes-disable-line is not read. Put -- no-mistakes-disable-next-line postgres-no-offset on its own line directly above this line.",
+          "rule": "postgres-no-offset",
+          "sourceLine": "OFFSET 1 -- no-mistakes-disable-line postgres-no-offset",
+          "target": "offset"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ignore.yml": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "load.ts",
+          "line": 13,
+          "message": "load.ts:13: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "OFFSET 3 -- no-mistakes-disable-line postgres-explicit-columns",
+          "target": "offset#3"
+        },
+        {
+          "file": "load.ts",
+          "line": 4,
+          "message": "load.ts:4: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead. Inside a query template, trailing -- no-mistakes-disable-line is not read. Put -- no-mistakes-disable-next-line postgres-no-offset on its own line directly above this line.",
+          "rule": "postgres-no-offset",
+          "sourceLine": "OFFSET 1 -- no-mistakes-disable-line postgres-no-offset",
+          "target": "offset"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

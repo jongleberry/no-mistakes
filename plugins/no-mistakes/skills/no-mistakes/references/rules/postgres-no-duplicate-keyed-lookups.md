@@ -340,6 +340,8 @@ unmatched target rows survive and how many copies the original query returns.
 
 ## Suppression
 
+[Suppress a finding inside an executed SQL template](../docs/configuration/suppressions.md#executed-sql-templates).
+
 Use the standard rule suppression directives in both `.sql` (`--`) and TS/JS
 (`//`) files:
 

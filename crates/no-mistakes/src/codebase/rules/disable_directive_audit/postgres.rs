@@ -48,9 +48,6 @@ impl PreparedDisableDirectives {
             }
         }
         let mut audit = self.audit_consumed(&consumed, &gaps);
-        if config.report_unused_disable_directives == DisableDirectivePolicy::Ignore {
-            return Ok(audit);
-        }
         let mut comments = Vec::new();
         for rule_id in crate::codebase::postgres::PREPARED_EMBEDDED_SQL_RULE_IDS {
             for (ordinal, rule) in config.rule_applications(rule_id).into_iter().enumerate() {
@@ -120,8 +117,23 @@ impl PreparedDisableDirectives {
                         comments
                     })
                     .collect();
-                comments.extend(extra);
+                for comment in extra {
+                    if comment.directive.kind
+                        == no_mistakes_rule_kernel::suppression::SuppressionDirectiveKind::Line
+                    {
+                        audit.template_hints.insert((
+                            comment.file,
+                            comment.rule,
+                            comment.directive.line,
+                        ));
+                    } else {
+                        comments.push(comment);
+                    }
+                }
             }
+        }
+        if config.report_unused_disable_directives == DisableDirectivePolicy::Ignore {
+            return Ok(audit);
         }
         let sql = Self {
             deferred_duplicate_bodies: Vec::new(),
@@ -144,6 +156,29 @@ impl PreparedDisableDirectives {
 
 fn has_directive(sql: &str) -> bool {
     sql.contains("no-mistakes-disable-")
+}
+
+impl DirectiveAudit {
+    pub fn explain_template_comments<'a>(
+        &self,
+        findings: impl Iterator<Item = &'a mut super::RuleFinding>,
+    ) {
+        if self.template_hints.is_empty() {
+            return;
+        }
+        for finding in findings {
+            if self.template_hints.contains(&(
+                finding.file.clone(),
+                finding.rule.clone(),
+                finding.line,
+            )) {
+                finding.message.push_str(&format!(
+                    ". Inside a query template, trailing -- no-mistakes-disable-line is not read. Put -- no-mistakes-disable-next-line {} on its own line directly above this line.",
+                    finding.rule
+                ));
+            }
+        }
+    }
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

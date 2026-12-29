@@ -590,9 +590,11 @@ are selected. Valid sibling statements still receive ordinary rule findings.
 
 ## Suppression
 
+[Suppress a finding inside an executed SQL template](../docs/configuration/suppressions.md#executed-sql-templates).
+
 Use `-- no-mistakes-disable-next-line postgres-explicit-columns` in SQL
 or `// no-mistakes-disable-next-line postgres-explicit-columns` in TypeScript.
-Use the same comment syntax for `no-mistakes-disable-line` on the finding
+Outside query templates, use the same syntax for `no-mistakes-disable-line` on the finding
 or `no-mistakes-disable-file` at the start of the file. Findings point to each star projection, and
 embedded SQL parse failures point to their host call or declaration, so line
 suppression applies at the affected query. For a recovered imported helper,

@@ -90,13 +90,26 @@ outside the checkout is skipped without reading and produces no
 (broken or missing guarded symlinks still emit the read-failure diagnostic
 during hygiene audits).
 
-PostgreSQL statement rules also audit next-line comments inside statically
-recovered executor SQL. For example, after an indexed LIMIT-bounded probe is
-accepted by `postgres-required-predicates`, remove its in-template
-`-- no-mistakes-disable-next-line postgres-required-predicates` comment.
-The audit reuses prepared executor projections and physical source mappings;
-unexecuted SQL strings are not added to the audit. Only directives that the
-existing statement suppression matcher can consume are included.
+### Executed SQL templates
+
+Inside an executed query template, only `-- no-mistakes-disable-next-line <rule>`
+on its own line directly above the reported line works. A trailing SQL
+`-- no-mistakes-disable-line <rule>` works in a standalone `.sql` file but
+does not suppress a finding inside the template.
+
+```ts
+query(`
+SELECT id FROM orders
+-- no-mistakes-disable-next-line postgres-no-offset
+OFFSET 1
+`);
+```
+
+The unused-directive audit checks next-line comments in recovered executor
+SQL at their physical source locations. It skips trailing SQL comments and
+unexecuted strings.
+
+### Naming rules
 
 Each directive names one rule ID. Put separate directives on separate lines
 when a file needs exceptions for multiple rules:

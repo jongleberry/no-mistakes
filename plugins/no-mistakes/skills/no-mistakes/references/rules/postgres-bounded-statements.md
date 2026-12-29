@@ -1233,9 +1233,11 @@ This does not replace `allow`, which exempts a relation everywhere. `no-mistakes
 
 ## Suppression
 
+[Suppress a finding inside an executed SQL template](../docs/configuration/suppressions.md#executed-sql-templates).
+
 Use `-- no-mistakes-disable-next-line postgres-bounded-statements` in SQL
 or `// no-mistakes-disable-next-line postgres-bounded-statements` in TypeScript.
-Use the same comment syntax for `no-mistakes-disable-line` on the finding
+Outside query templates, use the same syntax for `no-mistakes-disable-line` on the finding
 or `no-mistakes-disable-file` at the start of the file. To exempt a table
 everywhere, use `allow: [{object: 'table:<name>', reason}]`.
 

@@ -1,5 +1,7 @@
 # `postgres-json-relation-ids`
 
+[Suppress a finding inside an executed SQL template](../docs/configuration/suppressions.md#executed-sql-templates).
+
 <!-- cspell:ignore bytea -->
 
 For Rust at max effort, set `importSpecifier: sqlx`, list SQLx functions in `executorNames`, and select Rust paths with `include` and `exclude`.
@@ -314,8 +316,7 @@ VALUES ($1, $2, '{"accountId": "a1"}'::jsonb);
 
 Use `-- no-mistakes-disable-line postgres-json-relation-ids` for a finding on
 the same line, or `-- no-mistakes-disable-file postgres-json-relation-ids` at
-the top of a SQL file to opt out of the rule for that file. All three
-suppression forms also work for findings in executed embedded SQL.
+the top of a SQL file to opt out of the rule for that file.
 
 ## CLI and Node API
 

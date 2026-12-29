@@ -53,6 +53,7 @@ pub struct PreparedDisableDirectives {
 
 #[doc(hidden)]
 pub struct DirectiveAudit {
+    template_hints: BTreeSet<(String, String, usize)>,
     pub findings: Vec<RuleFinding>,
     pub incomplete_unused_paths: BTreeSet<PathBuf>,
 }
@@ -111,6 +112,7 @@ impl PreparedDisableDirectives {
         findings.extend(self.read_failures.iter().cloned());
         super::sort_findings(&mut findings);
         DirectiveAudit {
+            template_hints: BTreeSet::new(),
             findings,
             incomplete_unused_paths,
         }

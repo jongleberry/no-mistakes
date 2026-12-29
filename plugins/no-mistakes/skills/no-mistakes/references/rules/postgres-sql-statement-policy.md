@@ -252,7 +252,7 @@ INSERT INTO foo (id) VALUES ('00000000-0000-0000-0000-000000000001')
   ON CONFLICT (id) DO NOTHING;
 ```
 
-Use `no-mistakes-disable-next-line postgres-sql-statement-policy` or
+Outside query templates, use `no-mistakes-disable-next-line postgres-sql-statement-policy` or
 `no-mistakes-disable-line` for a one-off, or `no-mistakes-disable-file`
 when a whole file is an intentional exception.
 
@@ -725,6 +725,8 @@ separate dots. Recognized forms do not exempt actual table, constraint, or
 statement-policy violations.
 
 ## Suppression
+
+[Suppress a finding inside an executed SQL template](../docs/configuration/suppressions.md#executed-sql-templates).
 
 Use `no-mistakes-disable-next-line postgres-sql-statement-policy` or
 `no-mistakes-disable-line postgres-sql-statement-policy` for an approved

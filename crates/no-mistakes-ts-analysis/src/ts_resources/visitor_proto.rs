@@ -109,7 +109,7 @@ impl ResourceVisitor<'_> {
                 for element in &array.elements {
                     match element
                         .as_expression()
-                        .and_then(|expr| self.static_resource_path_expr(expr))
+                        .and_then(|expr| self.static_proto_path(expr))
                     {
                         Some(path) => self.push_proto_call(kind, path, call.span.start),
                         None => self
@@ -117,7 +117,10 @@ impl ResourceVisitor<'_> {
                     }
                 }
             }
-            Some(arg) => match self.static_resource_path(arg) {
+            Some(arg) => match arg
+                .as_expression()
+                .and_then(|expr| self.static_proto_path(expr))
+            {
                 Some(path) => {
                     self.read_argument = Some(arg.span());
                     self.push_proto_call(kind, path, call.span.start);

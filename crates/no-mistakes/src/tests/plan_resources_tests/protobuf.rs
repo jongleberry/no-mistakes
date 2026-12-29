@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: end-to-end Jest plans exercise protobuf reads from no-mistakes-ts-analysis/src/ts_resources/visitor_proto.rs
 #[test]
 fn jest_plan_selects_tests_reading_protobuf_contracts_at_runtime() {
     use crate::tests::TestFramework;

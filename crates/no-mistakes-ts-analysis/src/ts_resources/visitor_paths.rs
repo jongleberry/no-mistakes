@@ -1,52 +1,18 @@
 use super::bindings::Binding;
 use super::bindings_calls::inline_require_file_url_to_path;
-use super::paths::static_new_module_url;
+use super::paths::{static_new_module_url, static_string};
 use super::{ResourcePath, ResourcePathBase, ResourceVisitor};
 use oxc_ast::ast::{Argument, CallExpression, Expression};
 
 impl ResourceVisitor<'_> {
     pub(super) fn static_resource_path(&self, arg: &Argument<'_>) -> Option<ResourcePath> {
-        arg.as_expression()
-            .and_then(|expr| self.static_resource_path_expr(expr))
-    }
-
-    pub(super) fn static_resource_path_expr(&self, expr: &Expression<'_>) -> Option<ResourcePath> {
-        match expr {
-            Expression::ParenthesizedExpression(inner) => {
-                self.static_resource_path_expr(&inner.expression)
-            }
-            Expression::StringLiteral(value) => Some(ResourcePath {
-                value: no_mistakes_ts_facts::ast::js_literal(value).into_owned(),
+        static_string(arg)
+            .map(|value| ResourcePath {
+                value,
                 base: ResourcePathBase::AnalysisRoot,
-            }),
-            Expression::TemplateLiteral(template) if template.expressions.is_empty() => {
-                Some(ResourcePath {
-                    value: template
-                        .quasis
-                        .iter()
-                        .map(|quasi| no_mistakes_ts_facts::ast::template_quasi_text(quasi))
-                        .collect(),
-                    base: ResourcePathBase::AnalysisRoot,
-                })
-            }
-            Expression::NewExpression(new) => self.static_new_module_url(new),
-            Expression::CallExpression(call) => self.static_file_url_call(call).or_else(|| {
-                self.directory_path(expr).map(|value| ResourcePath {
-                    value,
-                    base: ResourcePathBase::SourceModule,
-                })
-            }),
-            Expression::Identifier(id) if !self.is_shadowed(id.name.as_str()) => {
-                match self.binding(id.name.as_str()) {
-                    Some(Binding::ScriptPath(index)) => Some(ResourcePath {
-                        value: self.script_paths[index].clone(),
-                        base: ResourcePathBase::SourceModule,
-                    }),
-                    _ => None,
-                }
-            }
-            _ => None,
-        }
+            })
+            .or_else(|| self.static_module_url(arg))
+            .or_else(|| self.static_file_url_to_path(arg))
     }
 
     fn static_module_url(&self, arg: &Argument<'_>) -> Option<ResourcePath> {
@@ -68,6 +34,13 @@ impl ResourceVisitor<'_> {
             && (name == "URL" || matches!(self.binding(name), Some(Binding::UrlConstructor))))
         .then_some(static_new_module_url(new))
         .flatten()
+    }
+
+    fn static_file_url_to_path(&self, arg: &Argument<'_>) -> Option<ResourcePath> {
+        let Argument::CallExpression(call) = arg else {
+            return None;
+        };
+        self.static_file_url_call(call)
     }
 
     pub(super) fn static_glob_cwd(
@@ -94,6 +67,31 @@ impl ResourceVisitor<'_> {
             }
         }
         cwd.transpose()
+    }
+
+    pub(super) fn static_proto_path(&self, expr: &Expression<'_>) -> Option<ResourcePath> {
+        let value = match expr {
+            Expression::ParenthesizedExpression(inner) => {
+                return self.static_proto_path(&inner.expression)
+            }
+            Expression::Identifier(id) if !self.is_shadowed(id.name.as_str()) => {
+                let Binding::ScriptPath(index) = self.binding(id.name.as_str())? else {
+                    return None;
+                };
+                self.script_paths[index].clone()
+            }
+            Expression::CallExpression(_) => match self.directory_path(expr) {
+                Some(value) => value,
+                None => return self.static_resource_expression(expr),
+            },
+            // import.meta.dirname alone is a glob cwd, not a contract file.
+            Expression::StaticMemberExpression(_) => return None,
+            _ => return self.static_resource_expression(expr),
+        };
+        Some(ResourcePath {
+            value,
+            base: ResourcePathBase::SourceModule,
+        })
     }
 
     fn static_resource_expression(&self, expression: &Expression<'_>) -> Option<ResourcePath> {

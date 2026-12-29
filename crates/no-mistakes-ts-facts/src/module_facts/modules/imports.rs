@@ -11,10 +11,13 @@ pub(super) fn collect(
     facts: &mut TypeScriptModuleFacts,
 ) {
     let type_only = value.import_kind.is_type();
-    let bindings: Vec<ModuleImportBinding> = value
+    // Keep the exact length through collect, including one-name imports.
+    let specifiers = value
         .specifiers
+        .as_ref()
+        .map_or(&[][..], |items| items.as_slice());
+    let bindings: Vec<ModuleImportBinding> = specifiers
         .iter()
-        .flatten()
         .map(|specifier| {
             let (local, imported, kind, individual_type) = match specifier {
                 ImportDeclarationSpecifier::ImportSpecifier(value) => (

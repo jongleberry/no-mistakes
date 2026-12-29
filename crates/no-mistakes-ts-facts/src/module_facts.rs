@@ -51,6 +51,7 @@ pub fn extract_selected(
     let scoping = semantic.scoping();
     let mut facts = TypeScriptModuleFacts {
         source_facts: source.then(Box::default),
+        bindings: Vec::with_capacity(scoping.symbols_len()),
         ..Default::default()
     };
     let mut legacy_references = legacy_references::collect(semantic);
@@ -149,6 +150,9 @@ pub fn argument_safe_diagnostic(diagnostic: &ModuleDiagnostic) -> bool {
                 | "Indirect require reference is unsupported"
         )
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod binding_capacity_tests;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod argument_tests;

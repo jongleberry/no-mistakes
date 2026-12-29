@@ -117,7 +117,7 @@ pub(super) fn load_lcovs(
     for entry in loaded {
         let (file, input) = entry?;
         for diagnostic in coverage.add_filtered(input.as_bytes(), |path, lines| {
-            reports.reconcile(file, path, lines)
+            reports.reconcile(file, path, lines);
         }) {
             incomplete = true;
             output.unanalyzable(

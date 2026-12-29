@@ -26,13 +26,13 @@ pub fn resolve<'a>(
             .literal_separator(true)
             .build()?
             .compile_matcher();
-        let mut matched = false;
+        let mut found_report = false;
         for name in reports.clone().filter(|name| matcher.is_match(name)) {
-            matched = true;
+            found_report = true;
             ensure!(result.insert(name, provider).is_none_or(|old| old == provider),
                 "{rule}: conflicting options.lcovProviders for {name}; narrow the patterns to one provider per report");
         }
-        ensure!(matched, "{rule}: options.lcovProviders pattern `{pattern}` matched no report; correct the pattern or add the report to options.lcovFiles");
+        ensure!(found_report, "{rule}: options.lcovProviders pattern `{pattern}` matched no report; correct the pattern or add the report to options.lcovFiles");
     }
     Ok(result)
 }

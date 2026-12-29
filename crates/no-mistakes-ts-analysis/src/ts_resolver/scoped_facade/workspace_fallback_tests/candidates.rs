@@ -143,3 +143,53 @@ fn static_import_in_declaration_reads_the_adjacent_declaration() {
         Some(target)
     );
 }
+
+#[test]
+fn commonjs_declaration_alias_keeps_local_types_and_workspace_require() {
+    use crate::ts_resolver::CatalogBuilder;
+    use no_mistakes_invocation::RepoPath;
+
+    let root = crate::ts_resolver::normalize_path(&RepoPath::resolve_os_path(
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../test-cases/codebase-analysis/declared-box/fixture",
+    ));
+    let file = |name| RepoPath::resolve_os_path(&root, name);
+    let importer = file("alias.d.ts");
+    let types = file("unit.d.ts");
+    let runtime = file("unit.js");
+    let paths = [
+        importer.clone(),
+        types.clone(),
+        runtime.clone(),
+        file("package.json"),
+        file("tsconfig.json"),
+    ];
+    let files = visible(&paths);
+    let mut core = package(serde_json::json!({
+        ".": { "import": "./unit.d.ts", "require": "./unit.js" }
+    }));
+    core.dir = root.clone();
+    core.entry = Some(types.clone());
+    let workspace = IndexedWorkspaceMap::from_packages(vec![core]);
+    for fixed in [true, false] {
+        let builder = CatalogBuilder::new(&root, &[], &paths, None, Some(&workspace));
+        let catalog = if fixed {
+            builder.build()
+        } else {
+            builder.with_visible_covering_ownership().build()
+        };
+        assert_eq!(catalog.fixed_config().is_some(), fixed);
+        let resolver = ScopedImportResolver::from_visible(&catalog, &files);
+        let classify = |name| {
+            resolver.classify_import(name, &importer, &workspace, &files, ImportKind::Static)
+        };
+        assert_eq!(
+            classify("@fixture/core").workspace_path(),
+            Some(runtime.as_path())
+        );
+        assert_eq!(
+            classify("@local/unit").resolver_path(),
+            Some(types.as_path())
+        );
+    }
+}

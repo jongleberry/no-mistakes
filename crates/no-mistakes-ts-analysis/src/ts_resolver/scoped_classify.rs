@@ -136,7 +136,10 @@ impl ScopedImportResolver<'_> {
         if !specifier.starts_with('.') {
             kind = workspace_import_kind(self, workspace, importing_file, kind);
             let conditions = self.conditions_for(importing_file);
-            if !conditions.is_empty() {
+            // Both inner resolvers take one kind. A CommonJS declaration needs
+            // type lookup for local aliases and require conditions for packages.
+            let split_load = local == ImportKind::Type && kind == ImportKind::Require;
+            if split_load || !conditions.is_empty() {
                 let resolver_target = self.resolve(specifier, importing_file);
                 let workspace_target = workspace.classify_workspace_load(
                     specifier,

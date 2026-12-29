@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: covers components.rs, angular.rs, graph_files.rs, and builder_edges_symbols.rs
 use super::super::{
     collect_file_facts_from_program_with_semantic, components, TsFactContext, TsFactPlan,
 };

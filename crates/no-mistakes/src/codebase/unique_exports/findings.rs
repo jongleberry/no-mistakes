@@ -87,7 +87,9 @@ fn pair_declarations(occurrences: &mut [ExportOccurrence]) {
     for occurrence in occurrences.iter() {
         for file in [&occurrence.file, &occurrence.origin.file] {
             if let Some(sibling) = runtime_sibling(file) {
-                runtime.insert(sibling, occurrence.origin.file.clone());
+                // Different declarations in one file can share a public alias.
+                let origin = &occurrence.origin;
+                runtime.insert(sibling, (origin.file.clone(), origin.name.clone()));
             }
         }
     }
@@ -96,14 +98,15 @@ fn pair_declarations(occurrences: &mut [ExportOccurrence]) {
     }
     let mut origins = BTreeMap::new();
     for occurrence in occurrences.iter() {
-        if let Some(declaration) = runtime.get(&occurrence.file) {
-            origins.insert(declaration, occurrence.origin.clone());
+        if let Some((file, name)) = runtime.get(&occurrence.file) {
+            origins.insert((file, name), occurrence.origin.clone());
         }
     }
     for occurrence in occurrences {
-        if let Some(origin) = origins.get(&occurrence.origin.file) {
-            occurrence.origin.file.clone_from(&origin.file);
-            occurrence.origin.name.clone_from(&origin.name);
+        let declaration = (&occurrence.origin.file, &occurrence.origin.name);
+        if let Some(origin) = origins.get(&declaration) {
+            (occurrence.origin.file, occurrence.origin.name) =
+                (origin.file.clone(), origin.name.clone());
         }
     }
 }

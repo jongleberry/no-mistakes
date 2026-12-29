@@ -1,5 +1,4 @@
-use super::check_json_case::case;
-use super::check_json_snapshot::assert_saved_fixture;
+use super::{check_json_case::case, check_json_snapshot::assert_saved_fixture};
 
 type Case = (&'static str, std::path::PathBuf, std::path::PathBuf);
 
@@ -360,6 +359,7 @@ fn unique_exports_same_file_json_matches_snapshot() {
         "unique_exports_same_file",
         &[
             unique_tree("declarations", "same-file", "declarations"),
+            unique_tree("aliases", "same-file", "two-aliases"),
             unique_tree("barrels", "same-file", "barrels"),
             unique_tree("clean", "same-file", "reexports"),
             unique_tree("duplicate", "same-file", "reexports-duplicate"),

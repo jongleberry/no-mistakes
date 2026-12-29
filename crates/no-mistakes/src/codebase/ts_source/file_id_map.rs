@@ -135,7 +135,7 @@ impl<T> FileIdMap<T> {
         self.slots.iter().filter(|slot| slot.is_some()).count() + self.overflow.len()
     }
 
-    pub(crate) fn keys(&self) -> impl Iterator<Item = &PathBuf> {
+    pub fn keys(&self) -> impl Iterator<Item = &PathBuf> {
         self.inventory
             .as_paths()
             .iter()
@@ -144,7 +144,7 @@ impl<T> FileIdMap<T> {
             .chain(self.overflow.keys())
     }
 
-    pub(crate) fn iter(&self) -> FileIdMapIter<'_, T> {
+    pub fn iter(&self) -> FileIdMapIter<'_, T> {
         self.into_iter()
     }
 
@@ -188,7 +188,7 @@ impl<T> FileIdMap<T> {
 
 #[path = "file_id_map_iter.rs"]
 mod iter;
-pub(crate) use iter::{FileIdMapIter, FileIdMapIterMut};
+pub use iter::{FileIdMapIter, FileIdMapIterMut};
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;

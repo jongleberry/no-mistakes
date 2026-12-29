@@ -41,6 +41,7 @@ pub(super) struct Classes<'a> {
     local: BTreeMap<String, Rc<Lineage<'a>>>,
     loaded: BTreeMap<PathBuf, BTreeMap<String, Rc<Lineage<'a>>>>,
     pub output: Vec<(PathBuf, Cases)>,
+    pub lexed: usize,
 }
 
 impl<'a> Classes<'a> {

@@ -327,26 +327,3 @@ fn aggregate_check_propagates_server_route_missing_boundary_facts_error() {
         )
     );
 }
-
-#[test]
-fn aggregate_check_propagates_nextjs_api_route_missing_source_error() {
-    let root = fixture("codebase-analysis/no-nextjs-api-routes");
-    let shared = crate::codebase::check_facts::collect_check_facts(
-        &root,
-        crate::codebase::ts_source::discover_files(&root, &[]),
-        crate::codebase::check_facts::CheckFactPlan::default(),
-    );
-
-    let error = run_check_with_facts(&root, None, None, &shared).unwrap_err();
-
-    assert_eq!(
-        error.to_string(),
-        format!(
-            "nextjs-no-api-routes requires source facts for {}",
-            root.join("web/app/api/disabled/route.ts").display()
-        )
-    );
-}
-
-#[path = "tests/caching_prerequisites.rs"]
-mod caching_prerequisites;

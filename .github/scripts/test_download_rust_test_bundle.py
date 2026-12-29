@@ -13,7 +13,7 @@ from tempfile import TemporaryDirectory
 from threading import Event, Thread
 import time
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 
 SPEC = importlib.util.spec_from_file_location(
@@ -325,3 +325,63 @@ class RustTestBundleDownloadTests(unittest.TestCase):
         self.assertRegex(self.output.getvalue(),
                          rf"attempt {bundle.ATTEMPTS}/{bundle.ATTEMPTS}: 7 bytes in [0-9.]+s")
         self.assertFalse(self.temporary_archive.parent.exists())
+
+
+class RateTests(unittest.TestCase):
+    def simulate(self, fast_after):
+        case = json.loads(FIXTURE.with_name("rust-bundle-rates.json").read_text())
+        total = case["bytes"]
+        self.now = self.size = 0
+        self.starts = []
+
+        def advance(seconds):
+            self.now += seconds
+
+        def launch(args, **kwargs):
+            offset = self.size
+            self.starts.append((self.now, offset, "--continue-at" in args))
+            speed = case["fast"] if len(self.starts) > fast_after else case["slow"]
+            limit = int(args[args.index("--max-time") + 1]) if "--max-time" in args else 1000
+            headers = (f"HTTP/2 206\r\nContent-Range: bytes {offset}-{total-1}/{total}"
+                       if offset else f"HTTP/2 200\r\nContent-Length: {total}")
+            data = (headers + "\r\n\r\n").encode()
+            process = MagicMock(args=args, returncode=None)
+            process.__enter__.return_value = process
+            started = self.now
+
+            def communicate(input=None, timeout=None):
+                if process.returncode is None:
+                    duration = min((total - offset) / speed, limit)
+                    elapsed = self.now - started
+                    advance(min(duration - elapsed, timeout))
+                    self.size = offset + round((self.now - started) * speed)
+                    if self.now - started < duration:
+                        raise subprocess.TimeoutExpired(args, timeout, output=data)
+                    process.returncode = 0 if self.size == total else 28
+                return data.decode() + ("206" if offset else "200"), None
+
+            process.communicate.side_effect = communicate
+            process.kill.side_effect = lambda: setattr(process, "returncode", -9)
+            process.poll.side_effect = lambda: process.returncode
+            return process
+
+        with (patch.object(bundle, "partial_bytes", lambda _: self.size),
+              patch.object(subprocess, "Popen", launch),
+              patch.object(time, "monotonic", lambda: self.now),
+              patch.object(time, "sleep", advance), redirect_stdout(StringIO())):
+            try:
+                bundle.download_archive("url", "", Path("bundle.zip"), bundle.Deadline(0))
+            except subprocess.TimeoutExpired:
+                return "deadline"
+            return "complete"
+
+    def test_slow_then_fast(self):
+        self.assertEqual(self.simulate(1), "complete")
+        self.assertEqual(self.starts[:2], [(0, 0, False), (16, 9000000, True)])
+        self.assertLess(self.now, 285)
+
+    def test_always_slow(self):
+        self.assertEqual(self.simulate(6), "deadline")
+        self.assertEqual(self.starts, [(0, 0, False), (16, 9000000, True), (32, 18000000, True)])
+        self.assertEqual(self.now, 285)
+        self.assertEqual(self.size, 169800000)

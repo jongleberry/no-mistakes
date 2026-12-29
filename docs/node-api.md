@@ -12,6 +12,11 @@ methods return arrays by default. If the resource address is unknown,
 `infraResourceRefs()` rejects with an error naming any skipped Terraform files
 that could contain its declaration.
 
+Async `check({ files })` gives the same partial result as `check --files`.
+A clean `CheckReport` with `partial: true` covers only named files and eligible
+one-file rules. `skippedRules` explains omissions. Baseline writes require the
+full scope.
+
 Async `check()` and the `check` report in `analyzeProject()` enforce
 `postgres-required-predicates` key matches on SQL files and recovered executor
 SQL. Configuration authors can use `PostgresRequiredPredicatesOptions` and

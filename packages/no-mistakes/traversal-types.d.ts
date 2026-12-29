@@ -212,6 +212,8 @@ export type CatalogConflicts = "warn" | "error";
 export type CatalogConflictTreatment = "skip" | "both" | "sql" | "database";
 
 export interface CheckOptions extends ProjectScopeOptions {
+  /** Nonempty paths for a partial check of one-file rules. Relative to root. */
+  files?: string[];
   /**
    * Merge-base ref for shrink-only allow lists. Same as `check --base`.
    * A missing base or an unreadable base config fails the check before findings.

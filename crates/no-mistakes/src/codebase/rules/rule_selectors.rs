@@ -11,6 +11,10 @@ use serde::{Deserialize, Serialize};
 mod catalog;
 #[path = "rule_selectors/config.rs"]
 mod config;
+mod files;
+mod local;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod shared;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum RuleSelector {
@@ -79,6 +83,8 @@ impl RuleSelector {
 pub enum SkippedRuleReason {
     MatchedSkip,
     ExcludedByOnly,
+    RequiresFullCheck,
+    OutsideFileSelection,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -93,6 +99,7 @@ pub struct SkippedRule {
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct RuleSelection {
+    files: Vec<std::path::PathBuf>,
     only: Vec<RuleSelector>,
     skip: Vec<RuleSelector>,
 }
@@ -100,13 +107,14 @@ pub struct RuleSelection {
 impl RuleSelection {
     pub fn parse(only: &[String], skip: &[String]) -> Result<Self> {
         Ok(Self {
+            files: Vec::new(),
             only: parse_unique(only)?,
             skip: parse_unique(skip)?,
         })
     }
 
     pub fn is_empty(&self) -> bool {
-        self.only.is_empty() && self.skip.is_empty()
+        self.files.is_empty() && self.only.is_empty() && self.skip.is_empty()
     }
 
     pub fn has_only(&self) -> bool {

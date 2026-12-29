@@ -543,13 +543,21 @@ directory. Python `open`, `read_text` and `read_bytes` reads link to literal
 paths based on `Path(__file__)` or `os.path.dirname(__file__)`. These
 `resource` edges let a test reach a file through an imported module.
 
-In TypeScript and JavaScript, literal runtime filesystem access produces `resource` edges. Plain relative
-paths resolve from the analysis root, while `new URL("./schema.sql",
-import.meta.url)` and directory-relative `path.join` / `path.resolve` calls
-with `__dirname` or `import.meta.dirname` (including local `const` bindings of
-those expressions) resolve from the calling module. `readFile`, `readdir`,
-supported `glob` package calls, `@grpc/proto-loader` (`load`, `loadSync`), and
-`protobufjs` (`load`, `loadSync`, `Root#load`, `Root#loadSync`) only connect
+In TypeScript and JavaScript, literal runtime filesystem access produces
+`resource` edges. Plain relative paths normally resolve from the analysis root,
+while `new URL("./schema.sql", import.meta.url)` resolves from the calling module.
+Ordinary filesystem reads such as `readFileSync(path.join(__dirname, "x.json"))`
+still produce a `dynamic-resource-path` warning.
+
+For `@grpc/proto-loader` (`load`, `loadSync`) and `protobufjs` (`load`, `loadSync`,
+`Root#load`, `Root#loadSync`), directory-relative `path.join` and `path.resolve`
+calls with `__dirname` or `import.meta.dirname` resolve from the calling module,
+including local `const` bindings of those expressions. For relative filenames,
+`@grpc/proto-loader` searches static `includeDirs` in order before falling back
+to the analysis root. Unreadable options or directories produce a
+`dynamic-resource-path` warning. This search applies to each filename in an array.
+
+These loaders, `readFile`, `readdir` and supported `glob` calls only connect
 files in the prepared visible inventory, which includes untracked files that Git
 does not ignore; the analyzer never executes application code or walks a
 directory for each call. Dynamic paths passed to a recognized loader emit a

@@ -25,6 +25,7 @@ pub(super) enum Binding {
     ProtoLoaderNamespace,
     ProtoLoaderMethod(ResourceCallKind),
     ProtobufNamespace,
+    ProtobufMethod(ResourceCallKind),
     ProtobufRootConstructor,
     ProtobufRootInstance,
 }
@@ -80,7 +81,7 @@ fn proto_import_binding(module: &str, imported: &str) -> Option<Binding> {
         "protobufjs" => match imported {
             "default" | "*" => Some(Binding::ProtobufNamespace),
             "Root" => Some(Binding::ProtobufRootConstructor),
-            name => proto_load_method(name).map(Binding::ProtoLoaderMethod),
+            name => proto_load_method(name).map(Binding::ProtobufMethod),
         },
         _ => None,
     }

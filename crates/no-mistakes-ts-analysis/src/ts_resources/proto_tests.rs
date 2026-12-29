@@ -13,7 +13,7 @@ fn extracts_static_protobuf_runtime_reads_and_reports_dynamic_paths() {
             (
                 call.kind,
                 call.path.value.as_str(),
-                call.path.base,
+                call.path.base.clone(),
                 call.function_scope.as_deref(),
             )
         })
@@ -134,5 +134,62 @@ fn extracts_static_protobuf_runtime_reads_and_reports_dynamic_paths() {
                 Some("negativeControls"),
             ),
         ]
+    );
+}
+
+#[test]
+fn only_grpc_relative_files_use_the_ordered_include_directories() {
+    let facts = facts(include_str!(
+        "../../../../fixtures/test-plan/resource-impact/extractor-proto-options.ts"
+    ));
+    let calls: Vec<_> = facts
+        .calls
+        .iter()
+        .map(|call| {
+            let paths = call
+                .path
+                .include_paths()
+                .map(|path| path.value)
+                .collect::<Vec<_>>();
+            (call.path.value.as_str(), paths)
+        })
+        .collect();
+    assert_eq!(
+        calls,
+        [
+            (
+                "a.proto",
+                vec!["first/a.proto".to_string(), "second/a.proto".to_string()]
+            ),
+            (
+                "b.proto",
+                vec!["first/b.proto".to_string(), "second/b.proto".to_string()]
+            ),
+            ("c.proto", vec!["./schemas/c.proto".to_string()]),
+            ("d.proto", vec!["schemas/d.proto".to_string()]),
+            ("./absolute.proto", vec![]),
+            ("empty.proto", vec![]),
+            ("ordinary.proto", vec![]),
+            ("pb.proto", vec![]),
+            ("namespace.proto", vec![]),
+            ("inline.proto", vec![]),
+            ("root.proto", vec![]),
+            (
+                "local.proto",
+                vec![
+                    "./local.proto".to_string(),
+                    "./local.proto".to_string(),
+                    "local.proto".to_string()
+                ]
+            ),
+        ]
+    );
+    assert_eq!(
+        facts
+            .diagnostics
+            .iter()
+            .map(|d| (d.kind, d.line))
+            .collect::<Vec<_>>(),
+        [11, 12, 13, 14, 15].map(|line| (ResourceDiagnosticKind::DynamicPath, line))
     );
 }

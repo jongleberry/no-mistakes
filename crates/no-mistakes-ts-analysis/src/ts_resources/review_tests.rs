@@ -76,7 +76,7 @@ fn supports_nested_require_aliases_and_named_url_constructor_bindings() {
     let paths = facts
         .calls
         .iter()
-        .map(|call| (call.path.value.as_str(), call.path.base))
+        .map(|call| (call.path.value.as_str(), call.path.base.clone()))
         .collect::<Vec<_>>();
     assert_eq!(
         paths,

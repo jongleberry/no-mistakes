@@ -1,9 +1,10 @@
 use super::bindings::{proto_load_method, Binding};
 use super::bindings_require::require_module;
 use super::{
-    ResourceCall, ResourceCallKind, ResourceDiagnosticKind, ResourcePath, ResourceVisitor,
+    ResourceCall, ResourceCallKind, ResourceDiagnosticKind, ResourcePath, ResourcePathBase,
+    ResourceVisitor,
 };
-use oxc_ast::ast::{Argument, CallExpression, Expression, VariableDeclarator};
+use oxc_ast::ast::{CallExpression, Expression, VariableDeclarator};
 use oxc_span::GetSpan;
 
 fn unwrap_parens<'a>(mut expr: &'a Expression<'a>) -> &'a Expression<'a> {
@@ -11,6 +12,12 @@ fn unwrap_parens<'a>(mut expr: &'a Expression<'a>) -> &'a Expression<'a> {
         expr = &inner.expression;
     }
     expr
+}
+
+#[derive(Clone, Copy)]
+enum Loader {
+    Grpc,
+    ProtobufJs,
 }
 
 impl ResourceVisitor<'_> {
@@ -52,36 +59,36 @@ impl ResourceVisitor<'_> {
         }
     }
 
-    fn resolve_proto_callee(&self, callee: &Expression<'_>) -> Option<ResourceCallKind> {
+    fn resolve_proto_callee(&self, callee: &Expression<'_>) -> Option<(Loader, ResourceCallKind)> {
         match unwrap_parens(callee) {
             Expression::Identifier(id) if !self.is_shadowed(id.name.as_str()) => {
                 match self.binding(id.name.as_str()) {
-                    Some(Binding::ProtoLoaderMethod(kind)) => Some(kind),
+                    Some(Binding::ProtoLoaderMethod(kind)) => Some((Loader::Grpc, kind)),
+                    Some(Binding::ProtobufMethod(kind)) => Some((Loader::ProtobufJs, kind)),
                     _ => None,
                 }
             }
             Expression::StaticMemberExpression(member) => {
                 let kind = proto_load_method(member.property.name.as_str())?;
-                match unwrap_parens(&member.object) {
+                let loader = match unwrap_parens(&member.object) {
                     Expression::Identifier(obj) if !self.is_shadowed(obj.name.as_str()) => {
-                        matches!(
-                            self.binding(obj.name.as_str()),
-                            Some(
-                                Binding::ProtoLoaderNamespace
-                                    | Binding::ProtobufNamespace
-                                    | Binding::ProtobufRootInstance
-                            )
-                        )
-                        .then_some(kind)
+                        match self.binding(obj.name.as_str())? {
+                            Binding::ProtoLoaderNamespace => Loader::Grpc,
+                            Binding::ProtobufNamespace | Binding::ProtobufRootInstance => {
+                                Loader::ProtobufJs
+                            }
+                            _ => return None,
+                        }
                     }
-                    obj if self.is_protobuf_root_new(obj) => Some(kind),
-                    obj if !self.is_shadowed("require") => matches!(
-                        require_module(obj).as_deref(),
-                        Some("@grpc/proto-loader" | "protobufjs")
-                    )
-                    .then_some(kind),
-                    _ => None,
-                }
+                    obj if self.is_protobuf_root_new(obj) => Loader::ProtobufJs,
+                    obj if !self.is_shadowed("require") => match require_module(obj)?.as_ref() {
+                        "@grpc/proto-loader" => Loader::Grpc,
+                        "protobufjs" => Loader::ProtobufJs,
+                        _ => return None,
+                    },
+                    _ => return None,
+                };
+                Some((loader, kind))
             }
             _ => None,
         }
@@ -99,34 +106,43 @@ impl ResourceVisitor<'_> {
     }
 
     pub(super) fn record_proto_resource(&mut self, call: &CallExpression<'_>) -> bool {
-        let Some(kind) = self.resolve_proto_callee(&call.callee) else {
+        let Some((loader, kind)) = self.resolve_proto_callee(&call.callee) else {
             return false;
         };
-        match call.arguments.first() {
-            None => self.emit_diagnostic(ResourceDiagnosticKind::DynamicPath, call.span.start),
-            Some(Argument::ArrayExpression(array)) => {
-                self.read_argument = Some(array.span);
-                for element in &array.elements {
-                    match element
-                        .as_expression()
-                        .and_then(|expr| self.static_proto_path(expr))
+        let base = match loader {
+            Loader::Grpc => self.proto_search_base(call.arguments.get(1)),
+            Loader::ProtobufJs => Some(ResourcePathBase::AnalysisRoot),
+        };
+        let record = |visitor: &mut Self, expr: Option<&Expression<'_>>| {
+            let path = expr
+                .and_then(|expr| visitor.static_proto_path(expr))
+                .and_then(|mut path| {
+                    if path.base == ResourcePathBase::AnalysisRoot
+                        && super::visitor_urls::names_relative_file(&path.value)
                     {
-                        Some(path) => self.push_proto_call(kind, path, call.span.start),
-                        None => self
-                            .emit_diagnostic(ResourceDiagnosticKind::DynamicPath, call.span.start),
+                        path.base = base.clone()?;
                     }
+                    Some(path)
+                });
+            match path {
+                Some(path) => visitor.push_proto_call(kind, path, call.span.start),
+                None => {
+                    visitor.emit_diagnostic(ResourceDiagnosticKind::DynamicPath, call.span.start)
                 }
             }
-            Some(arg) => match arg
-                .as_expression()
-                .and_then(|expr| self.static_proto_path(expr))
-            {
-                Some(path) => {
-                    self.read_argument = Some(arg.span());
-                    self.push_proto_call(kind, path, call.span.start);
+        };
+        let argument = call.arguments.first();
+        self.read_argument = argument.map(GetSpan::span);
+        match argument
+            .and_then(|arg| arg.as_expression())
+            .map(Expression::without_parentheses)
+        {
+            Some(Expression::ArrayExpression(array)) => {
+                for item in &array.elements {
+                    record(self, item.as_expression());
                 }
-                None => self.emit_diagnostic(ResourceDiagnosticKind::DynamicPath, call.span.start),
-            },
+            }
+            expr => record(self, expr),
         }
         true
     }

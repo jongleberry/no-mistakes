@@ -21,9 +21,6 @@ mod compiled_misc;
 mod locations;
 mod message;
 mod no_options;
-mod postgres;
-mod postgres_compiled;
-mod postgres_dispatch;
 mod rule_paths;
 mod selectors;
 mod standard;
@@ -31,10 +28,6 @@ mod targets;
 mod workflow;
 
 mod session;
-
-pub(in crate::codebase::rules) use postgres_dispatch::validate_postgres_rule;
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-use postgres_dispatch::POSTGRES_VALIDATORS;
 
 pub use session::validate_rule_options_for_session;
 #[doc(hidden)]

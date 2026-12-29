@@ -1,9 +1,8 @@
 use super::run_rule::RunRuleRequest;
 use super::{
     complexity, coverage_patch, crap, csp_allowed_origins, duplication, dynamodb_access_safety,
-    nested_controls, postgres_explain_write_rollback, vitest_default_excludes,
-    vitest_project_policy, Result, RuleFinding, COMPLEXITY, COVERAGE_PATCH, CRAP,
-    CSP_ALLOWED_ORIGINS, DUPLICATION, DYNAMODB_ACCESS_SAFETY, POSTGRES_EXPLAIN_WRITE_ROLLBACK,
+    nested_controls, vitest_default_excludes, vitest_project_policy, Result, RuleFinding,
+    COMPLEXITY, COVERAGE_PATCH, CRAP, CSP_ALLOWED_ORIGINS, DUPLICATION, DYNAMODB_ACCESS_SAFETY,
     REACT_NO_NESTED_BUTTONS_AND_LINKS, VITEST_DEFAULT_EXCLUDES, VITEST_PROJECT_POLICY,
 };
 use crate::codebase::rules::rule_set::PostgresFilesystemRequest;
@@ -12,10 +11,8 @@ use crate::codebase::rules::{
 };
 
 mod deferred;
-mod postgres_dispatch;
 mod sourced;
 mod sourced_actions;
-pub(in crate::codebase::rules) use postgres_dispatch::run_postgres;
 
 pub(super) fn run(request: RunRuleRequest<'_>) -> Result<Vec<RuleFinding>> {
     let RunRuleRequest {

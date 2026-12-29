@@ -3,7 +3,8 @@
 
 use super::rule_set::{
     PostgresCatalogIncompleteWarnings, PostgresFilesystemRequest, PostgresGraphRequest,
-    PostgresLockInventoryHooks, PostgresRules, PostgresSqlShapePolicyHooks,
+    PostgresHeldClientHooks, PostgresLockInventoryHooks, PostgresRules,
+    PostgresSqlShapePolicyHooks,
 };
 use super::validate_options::ValidationContext;
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
@@ -23,11 +24,13 @@ const MOVED_RULE_IDS: &[&str] = &[
     super::POSTGRES_CONFLICT_ORDERING,
     super::POSTGRES_CONSTRAINT_VALIDATE,
     super::POSTGRES_DUPLICATE_FUNCTION_BODY,
+    super::POSTGRES_EXPLAIN_WRITE_ROLLBACK,
     super::POSTGRES_EXPLICIT_COLUMNS,
     super::POSTGRES_FINITE_TEXT_COLUMNS,
     super::POSTGRES_FK_INDEX,
     super::POSTGRES_GENERATED_COLUMN_PREDICATES,
     super::POSTGRES_GROUPING_NOT_AGGREGATION,
+    super::postgres_held_client::RULE_ID,
     super::POSTGRES_IDEMPOTENT_INSERT,
     super::POSTGRES_IDENTIFIER_LENGTH,
     super::POSTGRES_INDEXED_PREDICATES,
@@ -55,6 +58,7 @@ const MOVED_RULE_IDS: &[&str] = &[
     super::POSTGRES_REQUIRE_QUERY_ANNOTATION,
     super::POSTGRES_REQUIRED_COMMENTS,
     super::POSTGRES_REQUIRED_PREDICATES,
+    super::POSTGRES_SQL_FRAGMENT_ESCAPE,
     super::POSTGRES_SQL_SHAPE_POLICY,
     super::POSTGRES_SQL_STATEMENT_POLICY,
     super::POSTGRES_STATUS_WITH_LIFECYCLE_TIMESTAMPS,
@@ -94,6 +98,15 @@ pub static CORE_RULES: PostgresRules = PostgresRules {
     empty_replay_finding: |_, _| Ok(None),
     test_state_mutation_matcher: |_, _| Ok(Box::new(|_, _| false)),
     benchmark_bounds: |_, _| 0,
+    unanalyzable_schema_diagnostics: |_, _, _, _| Ok(AnalysisDiagnostics::default()),
+    unanalyzable_schema_diagnostics_for_rule: |_, _, _, _, _| Ok(AnalysisDiagnostics::default()),
+    undeclared_executors_check: super::postgres_undeclared_executors::check,
+    explain_write_rollback_required_files:
+        super::postgres_explain_write_rollback::fallback_required_files,
+    held_client: PostgresHeldClientHooks {
+        checkout_methods: super::postgres_held_client::fallback_checkout_methods,
+        factory_end_groups: super::postgres_held_client::fallback_factory_end_groups,
+    },
 };
 
 pub(crate) fn registered_fallback(
@@ -106,48 +119,27 @@ pub(crate) fn registered_fallback(
 
 fn core_only_validate(
     rule: &RuleDef,
-    context: &ValidationContext<'_>,
+    _context: &ValidationContext<'_>,
 ) -> Option<Result<BTreeSet<String>>> {
-    validate(rule, context).or_else(|| {
-        MOVED_RULE_IDS
-            .contains(&rule.rule.as_str())
-            .then(|| Ok(BTreeSet::new()))
-    })
+    MOVED_RULE_IDS
+        .contains(&rule.rule.as_str())
+        .then(|| Ok(BTreeSet::new()))
 }
 
-pub fn validate(
-    rule: &RuleDef,
-    context: &ValidationContext<'_>,
-) -> Option<Result<BTreeSet<String>>> {
-    super::validate_options::validate_postgres_rule(rule, context)
-}
-
-pub fn run_filesystem(request: PostgresFilesystemRequest<'_>) -> Option<Result<Vec<RuleFinding>>> {
-    super::filesystem_dispatch::run_postgres(request)
+pub fn run_filesystem(_request: PostgresFilesystemRequest<'_>) -> Option<Result<Vec<RuleFinding>>> {
+    None
 }
 
 pub fn run_diagnostics(
-    request: PostgresFilesystemRequest<'_>,
+    _request: PostgresFilesystemRequest<'_>,
 ) -> Option<Result<AnalysisDiagnostics>> {
-    if request.rule_id == super::POSTGRES_EXPLAIN_WRITE_ROLLBACK {
-        return Some(
-            super::postgres_explain_write_rollback::diagnostics_with_files_sources_and_facts(
-                request.root,
-                request.config,
-                request.files,
-                request.sources,
-                request.facts,
-                request.defer_suppression,
-            ),
-        );
-    }
     None
 }
 
 pub fn run_graph(
-    request: PostgresGraphRequest<'_>,
-    findings: &mut Vec<RuleFinding>,
-    advisories: &mut Vec<RuleFinding>,
+    _request: PostgresGraphRequest<'_>,
+    _findings: &mut Vec<RuleFinding>,
+    _advisories: &mut Vec<RuleFinding>,
 ) -> Result<()> {
-    super::run::collect_postgres_graph_rules(request, findings, advisories)
+    Ok(())
 }

@@ -1,8 +1,8 @@
 use crate::{
-    empty_replay, postgres_lock_inventory, postgres_lock_reason, postgres_no_test_state_mutation,
+    empty_replay, postgres_explain_write_rollback, postgres_lock_inventory, postgres_lock_reason,
+    postgres_no_test_state_mutation,
 };
 use anyhow::Result;
-use no_mistakes_core::codebase::rules::postgres_hooks;
 use no_mistakes_core::codebase::rules::rule_set::{
     PostgresEmptyReplayRequest, PostgresFilesystemRequest, PostgresPathMatcher,
 };
@@ -13,6 +13,18 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 pub(crate) fn run_diagnostics(
     request: PostgresFilesystemRequest<'_>,
 ) -> Option<Result<AnalysisDiagnostics>> {
+    if request.rule_id == postgres_explain_write_rollback::RULE_ID {
+        return Some(
+            postgres_explain_write_rollback::diagnostics_with_files_sources_and_facts(
+                request.root,
+                request.config,
+                request.files,
+                request.sources,
+                request.facts,
+                request.defer_suppression,
+            ),
+        );
+    }
     if request.rule_id == postgres_lock_reason::RULE_ID {
         return Some(
             postgres_lock_reason::diagnostics_with_files_sources_and_facts(
@@ -25,7 +37,7 @@ pub(crate) fn run_diagnostics(
             ),
         );
     }
-    postgres_hooks::run_diagnostics(request)
+    None
 }
 
 pub(crate) fn require_standalone_lock_inventory(config: &NoMistakesConfig) -> Result<()> {

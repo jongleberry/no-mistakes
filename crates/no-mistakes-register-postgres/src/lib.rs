@@ -1,7 +1,7 @@
 //! PostgreSQL rule registration above `no-mistakes-core`.
 
 use no_mistakes_core::codebase::rules::rule_set::{
-    PostgresLockInventoryHooks, PostgresRules, PostgresSqlShapePolicyHooks,
+    PostgresHeldClientHooks, PostgresLockInventoryHooks, PostgresRules, PostgresSqlShapePolicyHooks,
 };
 
 mod catalog_incomplete;
@@ -64,9 +64,12 @@ pub mod postgres_required_predicates;
 pub mod postgres_sql_shape_policy;
 
 // Graph, cross-file, diagnostic, and executor rules
+pub mod postgres_explain_write_rollback;
+pub mod postgres_held_client;
 pub mod postgres_no_mutable_sql_registry;
 pub mod postgres_no_unbounded_sql_identifier;
 pub mod postgres_sql_cross_file;
+pub mod postgres_sql_fragment_escape;
 pub mod postgres_sql_statement_policy;
 
 pub(crate) use entrypoints::{prepared_rule_entrypoints, schema_rule_with_config_entries};
@@ -111,10 +114,24 @@ pub static RULES: PostgresRules = PostgresRules {
     empty_replay_finding: embedded_rules::empty_replay_finding,
     test_state_mutation_matcher: embedded_rules::test_state_mutation_matcher,
     benchmark_bounds: postgres_bounded_statements::benchmark_offenders,
+    unanalyzable_schema_diagnostics: |_, _, _, _| {
+        Ok(no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics::default())
+    },
+    unanalyzable_schema_diagnostics_for_rule: |_, _, _, _, _| {
+        Ok(no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics::default())
+    },
+    undeclared_executors_check:
+        no_mistakes_core::codebase::rules::postgres_undeclared_executors::check,
+    explain_write_rollback_required_files: postgres_explain_write_rollback::required_files,
+    held_client: PostgresHeldClientHooks {
+        checkout_methods: postgres_held_client::checkout_methods,
+        factory_end_groups: postgres_held_client::factory_end_groups,
+    },
 };
 
-#[doc(hidden)]
-pub use no_mistakes_core::codebase::rules::suppress_rule_findings_with_sources;
+pub(crate) use no_mistakes_core::codebase::rules::suppress_rule_findings_with_sources;
 
+#[cfg(test)]
+mod graph_rules_tests;
 #[cfg(test)]
 mod tests;

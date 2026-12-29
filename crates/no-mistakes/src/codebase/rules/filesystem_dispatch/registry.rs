@@ -110,7 +110,7 @@ macro_rules! filesystem_rules {
             POSTGRES_MATERIALIZED_VIEW_SHAPE => $crate::codebase::rules::postgres_hooks::registered_fallback => "",
             POSTGRES_DUPLICATE_FUNCTION_BODY => $crate::codebase::rules::postgres_hooks::registered_fallback => "",
             POSTGRES_BOUNDED_STATEMENTS => $crate::codebase::rules::postgres_hooks::registered_fallback => "",
-            POSTGRES_EXPLAIN_WRITE_ROLLBACK => postgres_explain_write_rollback::check_with_files => "      sqlInclude: [plans/*.sql]\n",
+            POSTGRES_EXPLAIN_WRITE_ROLLBACK => $crate::codebase::rules::postgres_hooks::registered_fallback => "      sqlInclude: [plans/*.sql]\n",
             POSTGRES_EXPLICIT_COLUMNS => $crate::codebase::rules::postgres_hooks::registered_fallback => "",
             POSTGRES_GENERATED_COLUMN_PREDICATES => $crate::codebase::rules::postgres_hooks::registered_fallback => "",
             POSTGRES_CONFLICT_ORDERING => $crate::codebase::rules::postgres_hooks::registered_fallback => "",

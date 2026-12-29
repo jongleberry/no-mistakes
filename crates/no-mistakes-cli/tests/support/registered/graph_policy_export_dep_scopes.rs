@@ -95,3 +95,68 @@ fn import_only_check_keeps_its_finding_without_collecting_react_details() {
         0
     );
 }
+
+#[test]
+fn check_parses_each_playwright_page_object_once() {
+    let source = normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/test-plan/playwright-page-objects"),
+    );
+    let fixture = materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+
+    no_mistakes_core::ast::begin_parse_count(&root);
+    let report = no_mistakes_core::check_runner::run_all_with_evidence(
+        root.clone(),
+        Some(root.join("boundary.no-mistakes.yml")),
+        None,
+        false,
+        false,
+    )
+    .unwrap();
+    let counts = no_mistakes_core::ast::finish_parse_count(&root);
+
+    let files: Vec<&str> = report.rules.iter().map(|rule| rule.file.as_str()).collect();
+    assert_eq!(files, ["e2e/settings.spec.ts"], "{:#?}", report.rules);
+    for rel in [
+        "e2e/settings.spec.ts",
+        "e2e/settings-page.ts",
+        "e2e/support/base-page.ts",
+        "e2e/support/navigation.ts",
+        "e2e/support/test.ts",
+        "e2e/support/routes.ts",
+        "e2e/support/invoices-page.ts",
+    ] {
+        assert_eq!(
+            counts.get(&root.join(rel)),
+            Some(&1),
+            "{rel} parse count mismatch: {counts:#?}"
+        );
+    }
+    assert!(counts.values().all(|count| *count == 1), "{counts:#?}");
+}
+
+#[test]
+fn non_sql_audit_demand_keeps_forbidden_dependencies_finding_without_embedded_sql_walks() {
+    let saved = materialize_saved_fixture(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/check-facts/sql-support-scope/fixture"),
+    );
+    let root = normalize_path(saved.path());
+    let observer = InvocationObserver::new(true);
+    let report = with_observer(Some(observer.clone()), || {
+        check_json(serde_json::json!({"root": root, "config": root.join("no-sql.yml")})).unwrap()
+    });
+    let report: serde_json::Value = serde_json::from_str(&report).unwrap();
+    assert_eq!(report["rules"].as_array().unwrap().len(), 1, "{report:#}");
+    assert_eq!(report["rules"][0]["rule"], "forbidden-dependencies");
+    assert_eq!(
+        observer
+            .snapshot()
+            .work
+            .get("postgres.embedded.collections")
+            .copied()
+            .unwrap_or(0),
+        0
+    );
+}

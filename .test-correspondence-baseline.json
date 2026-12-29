@@ -1831,7 +1831,6 @@
     {"file":"crates/no-mistakes-cli/tests/executed_postgres_returned_entrypoints_api.rs","check":"test-subject","target":null},
     {"file":"crates/no-mistakes-cli/tests/executed_postgres_source_api.rs","check":"test-subject","target":null},
     {"file":"crates/no-mistakes-cli/tests/postgres_catalog_real/main.rs","check":"test-subject","target":null},
-    {"file":"crates/no-mistakes-cli/tests/suite_cli_package_config.rs","check":"test-subject","target":null},
     {"file":"packages/eslint-plugin-no-mistakes/test/ast-crash-audit.test.mjs","check":"test-location","target":null},
     {"file":"packages/eslint-plugin-no-mistakes/test/ast-null-holes.test.mjs","check":"test-location","target":null},
     {"file":"packages/eslint-plugin-no-mistakes/test/async-aggregate-spreads.test.mjs","check":"test-location","target":null},

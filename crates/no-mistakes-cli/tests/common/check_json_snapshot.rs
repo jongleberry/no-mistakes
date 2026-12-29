@@ -24,11 +24,11 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 #[path = "../../../no-mistakes/tests/common/check_json_normalize.rs"]
-mod check_json_normalize;
+pub mod check_json_normalize;
+pub use check_json_normalize::normalize_report;
 #[cfg(test)]
 use check_json_normalize::repo_roots;
 use check_json_normalize::sort_value;
-pub use check_json_normalize::{normalize_report, root_variants};
 
 #[path = "check_json_snapshot_path.rs"]
 mod paths;

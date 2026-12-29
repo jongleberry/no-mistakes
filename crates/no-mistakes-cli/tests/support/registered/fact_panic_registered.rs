@@ -1,4 +1,5 @@
-use crate::check_json_snapshot::{normalize_report, root_variants, source_lines};
+use crate::check_json_snapshot::check_json_normalize::root_variants;
+use crate::check_json_snapshot::{normalize_report, source_lines};
 use no_mistakes_core::check_runner::{json_value, run_all_with_options, CheckResults};
 use no_mistakes_core::codebase::fact_panic::tests::with_injected_panic;
 use std::path::PathBuf;

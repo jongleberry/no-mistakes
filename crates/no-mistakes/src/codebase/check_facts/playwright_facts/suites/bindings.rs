@@ -22,7 +22,10 @@ pub(in super::super) enum Binding {
     Factory(String, Option<Vec<String>>),
     Extended(String, Vec<super::layers::LayerDefinition>),
     ExtendedMember(String, String, Vec<super::layers::LayerDefinition>),
-    Function(SuiteOptions),
+    Function {
+        options: SuiteOptions,
+        invokes_callback: bool,
+    },
 }
 
 pub(in super::super) fn bindings(

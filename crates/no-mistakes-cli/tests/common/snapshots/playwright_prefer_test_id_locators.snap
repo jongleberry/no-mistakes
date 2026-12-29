@@ -134,6 +134,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "tests/e2e/callback-helper.spec.ts",
+          "line": 7,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/callback-helper.spec.ts",
+          "line": 9,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
           "file": "tests/e2e/callback.spec.ts",
           "line": 6,
           "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
@@ -200,6 +216,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/e2e/factory.spec.ts",
           "line": 8,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/forwarding.spec.ts",
+          "line": 10,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/forwarding.spec.ts",
+          "line": 5,
           "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
           "rule": "playwright-prefer-test-id-locators",
           "sourceLine": "await page.getByText(\"Publish entry\").click();",

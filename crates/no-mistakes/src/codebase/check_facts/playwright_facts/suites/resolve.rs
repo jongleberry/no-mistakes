@@ -145,7 +145,7 @@ fn follow(
                     }
                     return factory::value(files, resolver, &path, imported, args, budget, outward);
                 }
-                binding => return option_value(binding, called),
+                binding => return option_value(binding, called, lookup),
             }
         };
         if matches!(module.as_str(), "@playwright/test" | "playwright/test") {
@@ -169,12 +169,16 @@ fn value_import<'a>(
 }
 
 // Only a proven test can establish a factory receiver.
-fn option_value(binding: &Binding, called: bool) -> Option<Value> {
+fn option_value(binding: &Binding, called: bool, lookup: Lookup) -> Option<Value> {
     if called {
         return None;
     }
     match binding {
-        Binding::Function(options) => Some(Value::Function(options.clone())),
+        Binding::Function {
+            invokes_callback: true,
+            ..
+        } if lookup == Lookup::Receiver => Some(Value::Other),
+        Binding::Function { options, .. } => Some(Value::Function(options.clone())),
         Binding::Override => Some(Value::Override),
         _ => None,
     }

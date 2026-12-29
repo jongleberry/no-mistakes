@@ -12,7 +12,8 @@ pub(super) fn registrations(
     RegistrationOwners::new(&test.suite_uses, |receiver| {
         match resolve(files, resolver, spec, receiver, Lookup::Receiver) {
             Some(Value::Test(_)) => Some(true),
-            None | Some(Value::UnknownTest) => None,
+            // A function can forward to Playwright without returning a test.
+            None | Some(Value::UnknownTest | Value::Function(_)) => None,
             Some(_) => Some(false),
         }
     })

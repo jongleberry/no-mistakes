@@ -265,6 +265,21 @@ fn wrapped_playwright_registrations_keep_their_route_names_and_relative_url_diag
             {"file": "tests/e2e/titled-helper.spec.ts", "name": "publish in steps"}
         ])
     );
+    let function_visits: Vec<_> = visits
+        .iter()
+        .filter(|visit| {
+            visit["file"] == "tests/e2e/forwarding.spec.ts"
+                || visit["file"] == "tests/e2e/callback-helper.spec.ts"
+        })
+        .collect();
+    assert_eq!(
+        serde_json::json!(function_visits),
+        serde_json::json!([
+            {"file": "tests/e2e/callback-helper.spec.ts", "name": "publish through helper"},
+            {"file": "tests/e2e/forwarding.spec.ts"},
+            {"file": "tests/e2e/forwarding.spec.ts", "name": "publish through wrapper"}
+        ])
+    );
     for (file, name) in [
         ("tests/e2e/wrapped-fixture.spec.ts", "publish as editor"),
         ("tests/e2e/unresolved.spec.ts", "publish from package"),

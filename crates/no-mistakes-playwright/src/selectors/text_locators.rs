@@ -105,7 +105,9 @@ impl<'ast> Visit<'ast> for PlaywrightTextLocatorVisitor<'_> {
 
         let bound = playwright_urls::project_test(call, &self.bindings, self.semantic.scoping());
         let named = playwright_tests::test_callback_traversal(call, self.annotation_status);
-        let pending = !bound && named.is_none() && self.pending.contains(&call.span.start);
+        // The URL pass records imported registrations even when the local
+        // name already looks like a test. Link both readers to the same owner.
+        let pending = self.pending.contains(&call.span.start);
         let registration = (bound || pending)
             .then(|| Registration::bound(call))
             .flatten();

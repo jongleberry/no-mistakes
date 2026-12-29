@@ -58,8 +58,7 @@ fn parse_php_file(
     }
     let text = strip_comments_keep_strings(source);
     let php_names = imports::parse(path, source);
-    let mut code = super::syntax_mask::php(source);
-    let declaration_lines = php_classes(&code);
+    let declaration_lines = php_classes(&super::syntax_mask::php(source));
     let (classes, declaration_lines): (Vec<_>, _) = declaration_lines.into_iter().unzip();
     let queue_workers = if laravel && queue::php_should_queue_re().is_match(&text) {
         queue::laravel_queue_identities(&classes)
@@ -92,7 +91,7 @@ fn parse_php_file(
         queue_enqueues: if laravel {
             queue::extract_laravel_dispatches(&text)
         } else if symfony {
-            queue::messenger_jobs(&mut code, php_names.as_deref())
+            queue::messenger_jobs(php_names.as_deref())
         } else {
             Vec::new()
         },

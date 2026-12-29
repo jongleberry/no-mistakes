@@ -57,7 +57,7 @@ pub(crate) struct SubjectSymbols {
     pub go_fields: BTreeSet<String>,
     pub go_possible_keys: BTreeSet<String>, // Possible fields stay out of test correspondence.
     pub go_selectors: BTreeMap<String, BTreeSet<String>>,
-    pub php_event_dispatches: Vec<usize>,
+    pub php_dispatches: BTreeSet<String>,
     pub php_imports: BTreeSet<String>,
     pub php_classes: Vec<PhpClass>,
     pub namespace: String,

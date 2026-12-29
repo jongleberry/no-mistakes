@@ -90,23 +90,12 @@ pub(super) fn php_should_queue_re() -> &'static Regex {
     RE.get_or_init(|| Regex::new(r"\bimplements\s+[^{;]*\bShouldQueue\b").expect("shouldqueue"))
 }
 
-pub(super) fn messenger_jobs(
-    code: &mut String,
-    names: Option<&super::super::facts::SubjectSymbols>,
-) -> Vec<String> {
-    // The syntax mask preserves byte offsets. Hide only the event method,
-    // keeping a nested or adjacent Messenger dispatch visible.
-    for &offset in names
+pub(super) fn messenger_jobs(names: Option<&super::super::facts::SubjectSymbols>) -> Vec<String> {
+    names
         .into_iter()
-        .flat_map(|names| &names.php_event_dispatches)
-    {
-        code.replace_range(offset..offset + "dispatch".len(), "        ");
-    }
-    extract_messenger_dispatches(code)
-}
-
-pub(super) fn extract_messenger_dispatches(source: &str) -> Vec<String> {
-    extract_named(source, messenger_dispatch_re())
+        .flat_map(|names| &names.php_dispatches)
+        .cloned()
+        .collect()
 }
 
 pub(super) fn extract_messenger_workers(source: &str) -> Vec<String> {
@@ -116,14 +105,6 @@ pub(super) fn extract_messenger_workers(source: &str) -> Vec<String> {
     names.sort();
     names.dedup();
     names
-}
-
-fn messenger_dispatch_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(r"\bdispatch\(\s*new\s+([A-Za-z_\\][A-Za-z0-9_\\]*)")
-            .expect("messenger dispatch")
-    })
 }
 
 fn messenger_as_handler_re() -> &'static Regex {

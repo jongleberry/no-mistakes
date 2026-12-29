@@ -77,8 +77,13 @@ fn symfony_event_dispatch_is_not_a_messenger_producer() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/server-queues-lang/symfony-event-dispatch");
     let report = analyze_project(&root, None, &[]).unwrap();
-    assert_eq!(report.producers.len(), 1);
-    assert_eq!(report.producers[0].raw_job.as_deref(), Some("Work"));
+    let mut jobs: Vec<_> = report
+        .producers
+        .iter()
+        .map(|producer| producer.raw_job.as_deref().unwrap())
+        .collect();
+    jobs.sort_unstable();
+    assert_eq!(jobs, ["AfterHeaders", "Commented", "Embedded", "Work"]);
     assert_eq!(report.edges.len(), 2);
 }
 

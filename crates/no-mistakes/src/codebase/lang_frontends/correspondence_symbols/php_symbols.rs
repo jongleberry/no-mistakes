@@ -122,7 +122,7 @@ fn collect_namespace(
             }
         });
     }
-    symbols.php_event_dispatches.extend(events.offsets());
+    symbols.php_dispatches.extend(events.jobs());
 }
 
 fn resolve_class(namespace: &str, value: &str, imported: &BTreeMap<String, String>) -> String {

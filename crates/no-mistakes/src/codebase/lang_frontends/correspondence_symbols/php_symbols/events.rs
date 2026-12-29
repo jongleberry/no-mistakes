@@ -1,13 +1,15 @@
-use super::{resolve_class, text};
+use super::{children, resolve_class, text};
 use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::Node;
 
 // An event dispatcher and a message bus both expose dispatch(). Only exclude
 // calls whose receiver can be tied to a typed property in the same class.
+type Receiver<'a> = (usize, &'a str);
+
 #[derive(Default)]
 pub(super) struct Events<'a> {
-    properties: BTreeSet<(usize, &'a str)>,
-    calls: Vec<(usize, &'a str, usize)>,
+    properties: BTreeSet<Receiver<'a>>,
+    calls: Vec<(Option<Receiver<'a>>, &'a str)>,
 }
 
 impl<'a> Events<'a> {
@@ -23,7 +25,11 @@ impl<'a> Events<'a> {
                 let Some(ty) = node.child_by_field_name("type") else {
                     return;
                 };
-                let class = resolve_class(namespace, text(ty, source), imports);
+                let class = resolve_class(
+                    namespace,
+                    text(ty, source).trim_start_matches('?').trim_start(),
+                    imports,
+                );
                 if matches!(
                     class.as_str(),
                     "symfony.component.eventdispatcher.eventdispatcherinterface"
@@ -38,35 +44,55 @@ impl<'a> Events<'a> {
                     }
                 }
             }
-            "member_call_expression" => {
-                if let Some(call) = dispatch(node, source) {
-                    self.calls.push(call);
+            "member_call_expression"
+            | "nullsafe_member_call_expression"
+            | "function_call_expression"
+            | "scoped_call_expression" => {
+                if let Some(message) = message(node, source) {
+                    self.calls.push((property(node, source), message));
                 }
             }
             _ => {}
         }
     }
 
-    pub(super) fn offsets(self) -> impl Iterator<Item = usize> + 'a {
-        self.calls
-            .into_iter()
-            .filter_map(move |(owner, name, offset)| {
-                self.properties.contains(&(owner, name)).then_some(offset)
-            })
+    pub(super) fn jobs(self) -> impl Iterator<Item = String> + 'a {
+        self.calls.into_iter().filter_map(move |(receiver, name)| {
+            if receiver.is_some_and(|key| self.properties.contains(&key)) {
+                return None;
+            }
+            Some(name.replace('\\', "."))
+        })
     }
 }
 
-fn dispatch<'a>(node: Node<'_>, source: &'a str) -> Option<(usize, &'a str, usize)> {
-    let method = node.child_by_field_name("name")?;
+// The PHP parser distinguishes executable interpolation from dispatch text
+// in documentation strings, and skips comments between the name and arguments.
+fn message<'a>(node: Node<'_>, source: &'a str) -> Option<&'a str> {
+    let method = node
+        .child_by_field_name("name")
+        .or_else(|| node.child_by_field_name("function"))?;
+    if text(method, source) != "dispatch" {
+        return None;
+    }
+    let argument = children(node.child_by_field_name("arguments")?).next()?;
+    let value = children(argument).next()?;
+    if value.kind() != "object_creation_expression" {
+        return None;
+    }
+    let class = children(value).next()?;
+    matches!(class.kind(), "name" | "qualified_name").then(|| text(class, source))
+}
+
+fn property<'a>(node: Node<'_>, source: &'a str) -> Option<Receiver<'a>> {
     let property = node.child_by_field_name("object")?;
-    if text(method, source) != "dispatch"
-        || property.kind() != "member_access_expression"
+    if property.kind() != "member_access_expression"
         || text(property.child_by_field_name("object")?, source) != "$this"
     {
         return None;
     }
     let name = property.child_by_field_name("name")?;
-    Some((owner(node)?, text(name, source), method.start_byte()))
+    Some((owner(node)?, text(name, source)))
 }
 
 fn owner(mut node: Node<'_>) -> Option<usize> {

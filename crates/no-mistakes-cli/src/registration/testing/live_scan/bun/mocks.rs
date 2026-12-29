@@ -1,3 +1,5 @@
+use super::coverage::Coverage;
+use super::preload::Order;
 use super::{DepGraph, Path, PathBuf};
 use no_mistakes_core::codebase::dependencies::graph::ResolvedCallTarget;
 use no_mistakes_rules_testing::test_no_unmocked_dynamic_imports::TestFacts;
@@ -21,8 +23,7 @@ pub(in super::super) struct Cuts {
     pub(super) replacements: super::helpers::Replacements,
 }
 
-// The module key retains timing for opaque factories and unknown exports.
-// A named key is active only once that export has actually been replaced.
+// None is the wildcard for a factory whose exports cannot be read.
 pub(super) type Target = (PathBuf, Option<String>);
 
 pub(super) fn key<V>(map: &super::BTreeMap<Target, V>, path: &Path, export: &str) -> Target {
@@ -31,27 +32,6 @@ pub(super) fn key<V>(map: &super::BTreeMap<Target, V>, path: &Path, export: &str
         key.1 = None;
     }
     key
-}
-
-pub(super) fn active(
-    test: &TestFacts,
-    pos: &[u32],
-    possible: bool,
-    resolve: &dyn Fn(&[String]) -> HashSet<PathBuf>,
-) -> Option<HashSet<Target>> {
-    test.bun.covered_factories(pos, possible, |factories| {
-        let mut targets = HashSet::new();
-        for factory in factories {
-            let Some(name) = &factory.name else { continue };
-            for path in resolve(std::slice::from_ref(name)) {
-                for export in factory.exports.iter().flatten() {
-                    targets.insert((path.clone(), Some(export.clone())));
-                }
-                targets.insert((path, None));
-            }
-        }
-        targets
-    })
 }
 
 pub(super) type Resolve<'a> = dyn Fn(&[String], &Path) -> HashSet<PathBuf> + 'a;
@@ -135,48 +115,30 @@ impl Cuts {
                 .filter(|path| paths.contains(*path))
                 .map(|path| self.preload_call(path, export_path))
                 .reduce(|a, b| if a == b { a } else { PreloadCall::Unknown });
-            if matches!(preload, Some(PreloadCall::Replaced | PreloadCall::Unknown)) {
-                if preload == Some(PreloadCall::Unknown) {
-                    self.uncertain_sites.insert(site.offset);
-                }
-                self.sites.push(site.offset);
-                continue;
-            }
             let keys: Vec<_> = paths
                 .iter()
-                .map(|path| key(&self.replacements, path, export_path))
+                .map(|path| (path.clone(), Some(export_path.clone())))
                 .collect();
-            let matches = |active: HashSet<Target>| keys.iter().any(|k| active.contains(k));
-            let mut uncertain = false;
+            let mut uncertain = preload == Some(PreloadCall::Unknown);
             let mut covered = true;
             for pos in super::preload::positions(test, specifier, &site.offset) {
-                let active = |maybe| active(test, pos, maybe, targets);
-                let certain = active(false);
-                let possible = active(true);
+                let active = Coverage::at(test, pos, targets);
                 if let Some(node) = &site.target_node {
-                    for (path, replacement) in &mut self.replacements {
-                        replacement.record(
-                            node,
-                            possible.as_ref().is_none_or(|p| p.contains(path)),
-                            certain.as_ref().is_some_and(|p| p.contains(path)),
-                        );
+                    for (target, replacement) in &mut self.replacements {
+                        replacement.record(node, active.order(target));
                     }
                 }
-                uncertain |= !certain.is_some_and(matches);
-                // An unread registration is a gap, not evidence that every
-                // external call (including a direct enumerator) was replaced.
-                covered &= possible.map_or(site.target_node.is_some(), matches);
-            }
-            // An initialized export survives two partial literal mocks.
-            if preload == Some(PreloadCall::Original)
-                && keys.iter().all(|k| {
-                    k.1.is_none() && self.replacements.get(k).is_some_and(|mock| !mock.opaque)
-                })
-            {
-                continue;
+                // A local opaque mock can also change a preloaded replacement.
+                if matches!(preload, Some(PreloadCall::Replaced | PreloadCall::Unknown)) {
+                    uncertain |= keys.iter().any(|k| active.opaque(k));
+                    continue;
+                }
+                uncertain |= !keys.iter().any(|k| active.order(k) == Order::After);
+                // An unread registration must not hide an external enumerator.
+                covered &= keys.iter().any(|k| active.order(k) != Order::Before)
+                    && (active.resolved() || site.target_node.is_some());
             }
             if covered {
-                uncertain |= !keys.iter().any(|k| k.1.is_some());
                 if uncertain {
                     self.uncertain_sites.insert(site.offset);
                 }

@@ -96,15 +96,16 @@ impl Cuts {
                             .entry((path.clone(), Some(export.clone())))
                             .or_default();
                     }
-                    self.replacements.entry((path, None)).or_default().opaque |=
-                        factory.exports.is_none();
+                    if factory.exports.is_none() {
+                        self.replacements.entry((path, None)).or_default();
+                    }
                 }
                 if unused || has_calls {
                     bodies.push((body.clone(), !unused));
                 }
             } else {
                 for path in paths {
-                    self.replacements.entry((path, None)).or_default().opaque = true;
+                    self.replacements.entry((path, None)).or_default();
                 }
             }
         }

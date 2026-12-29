@@ -117,7 +117,7 @@ impl Bun {
         &self,
         position: &[u32],
         possible: bool,
-        resolve: impl Fn(&[&super::factory::Factory]) -> HashSet<T>,
+        mut resolve: impl FnMut(&[&super::factory::Factory]) -> HashSet<T>,
     ) -> Option<HashSet<T>> {
         let placements = self.hooks.iter().filter(|h| h.body.contains(&position[0]));
         // Optional placements can be skipped on the optimistic path. If
@@ -126,8 +126,8 @@ impl Bun {
         let mut hooks = placements.filter(|h| !possible || !required || !h.uncertain);
         // None allows any possible target. A concrete earlier use still
         // constrains the intersection even when another hook is unreadable.
-        let targets = |hook| {
-            let at = |test| {
+        let mut targets = |hook| {
+            let mut at = |test| {
                 let factories = self.active(position, possible, hook, test);
                 if possible && factories.iter().any(|f| f.name.is_none()) {
                     None

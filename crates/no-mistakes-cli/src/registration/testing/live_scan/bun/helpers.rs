@@ -13,20 +13,17 @@ pub(super) type Replacements = BTreeMap<Target, Replacement>;
 
 #[derive(Clone, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) struct Replacement {
-    pub opaque: bool,
     before: Vec<NodeId>,
     after: Vec<NodeId>,
     uncertain: Vec<NodeId>,
 }
 
 impl Replacement {
-    pub(super) fn record(&mut self, node: &NodeId, possible: bool, certain: bool) {
-        let entries = if certain {
-            &mut self.after
-        } else if possible {
-            &mut self.uncertain
-        } else {
-            &mut self.before
+    pub(super) fn record(&mut self, node: &NodeId, order: Order) {
+        let entries = match order {
+            Order::Before => &mut self.before,
+            Order::Unknown => &mut self.uncertain,
+            Order::After => &mut self.after,
         };
         entries.push(node.clone());
     }
@@ -50,6 +47,7 @@ impl Cuts {
         let mut sites = BTreeMap::<_, Vec<_>>::new();
         let mut windows = BTreeMap::new();
         let mut timing = BTreeMap::new();
+        let mut overrides = BTreeMap::new();
         for file in files {
             if tests.iter().any(|test| test == file) {
                 continue;
@@ -76,9 +74,27 @@ impl Cuts {
                     if order == Order::Before {
                         continue;
                     }
-                    let replacement = self.preload_call(path, export_path);
+                    // In the registering file the window knows the active factories.
+                    // A later opaque mock must not taint a prior literal replacement.
+                    let replacement = if site.file == window.file && order == Order::After {
+                        PreloadCall::Replaced
+                    } else {
+                        self.preload_call(path, export_path)
+                    };
                     if replacement != PreloadCall::Original {
-                        if order == Order::Unknown || matches!(replacement, PreloadCall::Unknown) {
+                        let overridden =
+                            self.replacements
+                                .get(&(path.clone(), None))
+                                .is_some_and(|mock| {
+                                    overrides
+                                        .entry(path)
+                                        .or_insert_with(|| calls.sources(graph, &mock.uncertain))
+                                        .contains(&caller)
+                                });
+                        if order == Order::Unknown
+                            || replacement == PreloadCall::Unknown
+                            || overridden
+                        {
                             gap = true;
                             if self.probe {
                                 continue;
@@ -92,9 +108,6 @@ impl Cuts {
                 let Some(mock) = self.replacements.get(&local) else {
                     continue;
                 };
-                if self.windows.contains_key(&preload) && local.1.is_none() && !mock.opaque {
-                    continue;
-                }
                 let (before, after, uncertain) = timing.entry(local.clone()).or_insert_with(|| {
                     let mut before = mock.before.clone();
                     before.extend_from_slice(initializers);

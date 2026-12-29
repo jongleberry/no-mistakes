@@ -285,3 +285,37 @@ fn bun_registration_order() {
         assert_eq!(row["target"], "live repository scan");
     }
 }
+
+#[test]
+fn bun_opaque_registration() {
+    let cases = [
+        "bun-opaque-isolated",
+        "bun-opaque-override",
+        "bun-opaque-registration",
+        "bun-opaque-preload-first",
+        "bun-opaque-preload-last",
+        "bun-opaque-preload-scoped",
+    ]
+    .map(|name| {
+        let root = crate::check_json_snapshot::rules_path("test-no-live-repository-scan", name, "");
+        (name, root.clone(), root.join(".no-mistakes.yml"))
+    });
+    let report = crate::check_json_snapshot::assert_saved_fixture_report(
+        "bun_opaque_registration",
+        &cases,
+        &[],
+        &[],
+    );
+    for (name, _, _) in cases {
+        let rows = report[name]["report"]["rules"].as_array().unwrap();
+        let (count, target) = match name {
+            "bun-opaque-isolated" => (3, "live repository scan"),
+            "bun-opaque-preload-last" => (0, "unanalyzable"),
+            "bun-opaque-registration" => (6, "unanalyzable"),
+            "bun-opaque-override" => (2, "unanalyzable"),
+            _ => (1, "unanalyzable"),
+        };
+        assert_eq!(rows.len(), count, "{name}");
+        assert!(rows.iter().all(|row| row["target"] == target), "{name}");
+    }
+}

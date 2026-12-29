@@ -369,7 +369,7 @@ fn suite_choice_order_matrix() {
     for (form, supply, outcomes) in rows {
         for (source, cells) in ["local", "imported"]
             .into_iter()
-            .zip(outcomes.chunks_exact(3))
+            .zip(outcomes.as_chunks::<3>().0)
         {
             for (position, outcome) in ["before", "after", "alone"].into_iter().zip(cells) {
                 expected.push((format!("{source}-{form}-{supply}-{position}"), *outcome));

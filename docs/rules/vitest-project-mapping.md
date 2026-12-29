@@ -8,6 +8,12 @@ exclude matching. For example, `src/**/(*.)+(spec|test).+(ts|js)` selects
 `src/lantern.test.ts` and skips `src/lantern.helper.ts`. Two projects with
 that include both own the test. An unreadable group makes selection incomplete.
 
+The directory containing the config is literal, so a config under
+`packages/(web)` owns files there. Within an authored include or exclude,
+a single `*` stops at the next slash. For example, `src/*.test.ts` leaves
+`src/a/b.test.ts` unmapped as an include and keeps it eligible as an exclude.
+`src/**/*.test.ts` reaches both levels.
+
 Counterexample: a test file matches no Vitest project include glob, or it
 matches multiple project include globs after excludes are applied.
 

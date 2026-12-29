@@ -2,8 +2,17 @@ use super::{run, stdout, PathBuf};
 use serde_json::Value;
 
 fn report(config: &str, args: Vec<&str>) -> Value {
-    let root =
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/vitest-grouped");
+    fixture_report("vitest-grouped", config, args)
+}
+
+fn boundaries(config: &str, args: Vec<&str>) -> Value {
+    fixture_report("vitest-boundaries", config, args)
+}
+
+fn fixture_report(name: &str, config: &str, args: Vec<&str>) -> Value {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan")
+        .join(name);
     let config = format!("{config}.yml");
     let common = [
         "--root",
@@ -68,4 +77,54 @@ fn vitest_grouped_globs_report_unreadable_patterns() {
     assert!(plan("unknown")["warnings"]
         .to_string()
         .contains("incomplete"));
+}
+
+#[test]
+fn vitest_boundaries_map_plan_and_check_literal_directories() {
+    let file = "packages/(web)/src/local.case.ts";
+    let checked = boundaries("literal", vec!["check"]);
+    let rules = checked["rules"].as_array().unwrap();
+    assert!(
+        rules
+            .iter()
+            .all(|rule| rule["rule"] == "vitest-ci-path-coverage"),
+        "{checked}"
+    );
+    assert!(rules.iter().any(|rule| rule["target"] == file), "{checked}");
+    let plan = boundaries(
+        "literal",
+        vec![
+            "tests",
+            "plan",
+            "vitest",
+            "--changed-file",
+            file,
+            "--full-suite-threshold",
+            "100",
+        ],
+    );
+    assert_eq!(
+        plan["selected_tests"][0]["targets"][0]["project"], "web",
+        "{plan}"
+    );
+}
+
+#[test]
+fn vitest_boundaries_check_nested_files_and_recursive_witnesses() {
+    let flat = boundaries("flat", vec!["check"]);
+    assert_eq!(flat["rules"][0]["file"], "src/a/b.test.ts");
+    for (config, suffix, count) in [("group", "spec.ts", 2), ("at", "test.ts", 1)] {
+        let report = boundaries(config, vec!["check"]);
+        let rules = report["rules"].as_array().unwrap();
+        assert_eq!(rules.len(), count, "{report}");
+        let witness =
+            format!("src/__no_mistakes_witness__/nested/__no_mistakes_witness__.{suffix}");
+        assert!(
+            rules.iter().any(|rule| rule["target"] == witness),
+            "{report}"
+        );
+        if config == "group" {
+            assert!(rules.iter().any(|rule| rule["target"] == "src/a/b.test.ts"));
+        }
+    }
 }

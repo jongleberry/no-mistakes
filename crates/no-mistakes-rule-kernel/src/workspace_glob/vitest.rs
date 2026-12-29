@@ -22,7 +22,12 @@ impl VitestGlobSet {
                 // Picomatch also accepts an exact string before evaluating its groups.
                 plain.add(GlobBuilder::new(&globset::escape(&pattern)).build()?);
             } else {
-                plain.add(GlobBuilder::new(&pattern).literal_separator(true).build()?);
+                plain.add(
+                    GlobBuilder::new(&pattern)
+                        .backslash_escape(true)
+                        .literal_separator(true)
+                        .build()?,
+                );
             }
         }
         Ok(Self {
@@ -33,5 +38,44 @@ impl VitestGlobSet {
 
     pub fn is_match(&self, path: &str) -> bool {
         self.plain.is_match(path) || self.grouped.iter().any(|group| group.is_match(path))
+    }
+}
+
+/// Use one repetition and the first branch of each positive group. The
+/// caller checks the candidate against the project's includes and excludes.
+pub fn grouped_witness(pattern: &str) -> Result<String> {
+    use super::extglob_parse::{parse_segments, Segment};
+    let mut parts = Vec::new();
+    for segment in parse_segments(&expand_brace_ranges(pattern), true)? {
+        match segment {
+            Segment::DoubleStar => parts.push("__no_mistakes_witness__/nested".to_owned()),
+            Segment::Atoms(atoms) => {
+                let mut part = String::new();
+                append_example(&atoms, &mut part);
+                parts.push(part);
+            }
+        }
+    }
+    Ok(parts.join("/"))
+}
+
+fn append_example(atoms: &[super::extglob_parse::Atom], out: &mut String) {
+    use super::extglob_parse::{Atom, ExtKind};
+    for atom in atoms {
+        match atom {
+            Atom::Literal(ch) => out.push(*ch),
+            Atom::AnyChar => out.push('x'),
+            Atom::Star
+            | Atom::Ext {
+                kind: ExtKind::Not | ExtKind::NotPrefix,
+                ..
+            } => out.push_str("__no_mistakes_witness__"),
+            Atom::Brace(alts) | Atom::Ext { alts, .. } => append_example(&alts[0], out),
+            Atom::Class(class) => out.push(
+                ('!'..='~')
+                    .find(|&c| c != '/' && class.matches(c))
+                    .unwrap_or('x'),
+            ),
+        }
     }
 }

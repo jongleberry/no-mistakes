@@ -159,3 +159,16 @@ fn vitest_grouped_globs_leave_workspace_parentheses_literal() {
         assert!(super::VitestGlobSet::build(&[invalid.into()]).is_err());
     }
 }
+
+#[test]
+fn vitest_grouped_witness_uses_parsed_tokens() {
+    for pattern in [
+        "src/**/!(generated)/[a-c]?.@(spec|test).{ts,js}",
+        "src/**/+(a|@(b|c)).ts",
+        r"packages/\(web\)/**/(*.)+(spec|test).+(ts|js)",
+    ] {
+        let witness = super::grouped_witness(pattern).unwrap();
+        let filter = super::VitestGlobSet::build(&[pattern.to_owned()]).unwrap();
+        assert!(filter.is_match(&witness), "{pattern}: {witness}");
+    }
+}

@@ -6,7 +6,31 @@ use std::sync::LazyLock;
 mod tests;
 
 pub(super) fn prefix_globs(root: &Path, base: &Path, patterns: &[String]) -> Vec<String> {
-    crate::integration_tests::project_config::prefix_globs(root, base, &expand(patterns))
+    // Only the authored suffix may contain groups. A leading ! in the
+    // directory would also turn a CI include into an exclusion.
+    let directory = crate::codebase::ts_source::relative_slash_path(root, base);
+    let mut prefix = String::new();
+    if !directory.is_empty() && directory != "." {
+        for ch in directory.chars() {
+            if matches!(
+                ch,
+                '*' | '?' | '[' | ']' | '{' | '}' | '\\' | '(' | ')' | '!'
+            ) {
+                prefix.push('\\');
+            }
+            prefix.push(ch);
+        }
+        prefix.push('/');
+    }
+    expand(patterns)
+        .into_iter()
+        .map(|pattern| {
+            format!(
+                "{prefix}{}",
+                no_mistakes_rule_kernel::paths::without_dot_slash(&pattern)
+            )
+        })
+        .collect()
 }
 
 pub(super) fn expand<'a>(patterns: impl IntoIterator<Item = &'a String>) -> Vec<String> {

@@ -11,7 +11,7 @@ fn coverage_paths_include_real_files_and_recursive_witnesses_once() {
     };
     let files = vec![root.join("src/index.ts"), root.join("src/index.ts")];
 
-    let paths = coverage_paths::coverage_paths(&root, &unit, &files).unwrap();
+    let (paths, _) = coverage_paths::coverage_paths(&root, &unit, &files).unwrap();
 
     assert_eq!(
         paths
@@ -100,6 +100,7 @@ fn vitest_grouped_globs_select_ci_inputs_before_workflow_filtering() {
     let selected = |unit: &CoverageUnit| {
         coverage_paths::coverage_paths(&root, unit, &files)
             .unwrap()
+            .0
             .into_iter()
             .filter(|path| !path.synthetic)
             .map(|path| path.rel)
@@ -108,4 +109,31 @@ fn vitest_grouped_globs_select_ci_inputs_before_workflow_filtering() {
     assert_eq!(selected(&unit), ["src/lantern.test.ts"]);
     unit.patterns.push("!src/@(lantern|torch).test.ts".into());
     assert!(selected(&unit).is_empty());
+}
+
+#[test]
+fn vitest_grouped_globs_report_rejected_probe_as_uncertain() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/vitest-boundaries");
+    let unit = CoverageUnit {
+        project: "local".into(),
+        source: CoverageSource::TestInclude,
+        patterns: vec!["src/**/*.@(test|spec).ts".into(), "!**/*.test.ts".into()],
+    };
+    let result = evaluate_units(
+        &root,
+        &Options::default(),
+        &[root.join("src/a/b.test.ts")],
+        &[],
+        &[],
+        ("uncertain.config.ts", 1),
+        &[unit],
+    )
+    .unwrap();
+    assert!(result.findings.is_empty());
+    assert_eq!(result.unanalyzable.len(), 1);
+    assert_eq!(
+        result.unanalyzable[0].target.as_deref(),
+        Some("src/**/*.@(test|spec).ts")
+    );
 }

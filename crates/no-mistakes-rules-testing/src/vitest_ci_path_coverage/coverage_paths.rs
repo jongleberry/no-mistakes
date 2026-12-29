@@ -17,7 +17,7 @@ pub(super) fn coverage_paths(
     root: &Path,
     unit: &CoverageUnit,
     files: &[PathBuf],
-) -> Result<Vec<CoveragePath>> {
+) -> Result<(Vec<CoveragePath>, Vec<String>)> {
     let selected = input_filter(unit)
         .with_context(|| format!("invalid glob in {RULE_ID} {}", unit.project))?;
     let mut seen = BTreeSet::new();
@@ -32,7 +32,30 @@ pub(super) fn coverage_paths(
         }
     }
 
-    for rel in witness_paths(&unit.patterns) {
+    let mut unknown = Vec::new();
+    let mut witnesses = BTreeSet::new();
+    if unit.source == super::CoverageSource::TestInclude {
+        use no_mistakes_rule_kernel::workspace_glob::{grouped_witness, split_workspace_pattern};
+        for raw in &unit.patterns {
+            let (negative, pattern) = split_workspace_pattern(raw);
+            if negative || !needs_recursive_witness(&pattern) {
+                continue;
+            }
+            if pattern.contains('(') {
+                let rel = grouped_witness(&pattern)?;
+                if !selected(&rel) {
+                    unknown.push(pattern);
+                    continue;
+                }
+                witnesses.insert(rel);
+            } else {
+                witnesses.insert(witness_path(&pattern));
+            }
+        }
+    } else {
+        witnesses.extend(witness_paths(&unit.patterns));
+    }
+    for rel in witnesses {
         if selected(&rel) && seen.insert(rel.clone()) {
             paths.push(CoveragePath {
                 rel,
@@ -41,7 +64,7 @@ pub(super) fn coverage_paths(
         }
     }
 
-    Ok(paths)
+    Ok((paths, unknown))
 }
 
 type InputFilter = Box<dyn Fn(&str) -> bool>;

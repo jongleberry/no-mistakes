@@ -125,3 +125,86 @@ fn vitest_grouped_globs_match_runner_listing() {
     let listing = std::fs::read_to_string(root.join("listing.txt")).unwrap();
     assert_eq!(actual, listing.lines().collect::<Vec<_>>());
 }
+
+#[test]
+fn vitest_literal_project_directory_applies_to_every_suite() {
+    use no_mistakes_rule_kernel::workspace_glob::VitestGlobSet;
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/vitest-boundaries")
+        .canonicalize()
+        .unwrap();
+    let base = root.join("packages/(web)");
+    let path = base.join("vitest.config.ts");
+    let projects = crate::integration_tests::test_support::parse_vitest(
+        &std::fs::read_to_string(&path).unwrap(),
+        &path,
+        &base,
+        &root,
+        &TsConfig::default(),
+    )
+    .unwrap();
+    let project = &projects[0];
+    assert_eq!(project.additional_suites.len(), 2);
+    for (patterns, file) in [
+        (&project.include, "local.case.ts"),
+        (&project.additional_suites[0].include, "sample.test-d.ts"),
+        (&project.additional_suites[1].include, "sample.bench.ts"),
+    ] {
+        let filter = VitestGlobSet::build(patterns).unwrap();
+        assert!(
+            filter.is_match(&format!("packages/(web)/src/{file}")),
+            "{patterns:?}"
+        );
+        assert!(!filter.is_match(&format!("packages/web/src/{file}")));
+    }
+}
+
+#[test]
+fn vitest_directory_metacharacters_cannot_change_authored_groups() {
+    use no_mistakes_rule_kernel::workspace_glob::{split_workspace_pattern, VitestGlobSet};
+    let root = crate::test_support::fixture_root("vitest-pattern-groups");
+    for directory in [
+        "!app",
+        "a[bc]{x,y}",
+        "@(a|b)",
+        "+(lib)",
+        "!(test)",
+        "*(a)?(b)",
+    ] {
+        let patterns = prefix_globs(
+            &root,
+            &root.join(directory),
+            &["./**/*.@(spec|test).ts".into()],
+        );
+        assert!(!split_workspace_pattern(&patterns[0]).0);
+        let filter = VitestGlobSet::build(&patterns).unwrap();
+        assert!(
+            filter.is_match(&format!("{directory}/a.test.ts")),
+            "{patterns:?}"
+        );
+    }
+}
+
+#[test]
+fn vitest_literal_special_directory_keeps_the_authored_extglob() {
+    use no_mistakes_rule_kernel::workspace_glob::{split_workspace_pattern, VitestGlobSet};
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/vitest-boundaries")
+        .canonicalize()
+        .unwrap();
+    let base = root.join("!pkg/[lib]/{a,b}/@(web)");
+    let path = base.join("vitest.config.ts");
+    let projects = crate::integration_tests::test_support::parse_vitest(
+        &std::fs::read_to_string(&path).unwrap(),
+        &path,
+        &base,
+        &root,
+        &TsConfig::default(),
+    )
+    .unwrap();
+    let patterns = &projects[0].include;
+    assert!(!split_workspace_pattern(&patterns[0]).0);
+    let filter = VitestGlobSet::build(patterns).unwrap();
+    assert!(filter.is_match("!pkg/[lib]/{a,b}/@(web)/src/local.special.ts"));
+    assert!(!filter.is_match("!pkg/l/a/web/src/local.special.ts"));
+}

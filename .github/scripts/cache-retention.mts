@@ -55,7 +55,8 @@ function codeqlOverlayBase(key) {
     /^codeql-overlay-base-database-\d+-[a-f0-9]+-([a-z][a-z0-9_-]*)-\d+\.\d+\.\d+(?:-[A-Za-z0-9.]+)?-[a-f0-9]{40}-[1-9]\d*-[1-9]\d*$/,
   );
 }
-// Eviction order: CodeQL overlay base databases first, then ascending queue-path minutes saved per GiB held (docs/development/ci-builds.md#cache-capacity-and-cold-build-validation).
+// Evict CodeQL overlay bases first, then the caches that save the fewest
+// minutes on the merge queue's critical path per GiB stored.
 function evictionRank(key) {
   if (codeqlOverlayBase(key)) return 0;
   if (key.startsWith("linux-runtime-workspace-v2-")) return 1;

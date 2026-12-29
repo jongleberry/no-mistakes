@@ -177,6 +177,7 @@ fn exported_member_project_options<T: Profile>(
     let mut local_seen = BTreeSet::new();
     let mut object_seen = BTreeSet::new();
     let mut ctx = Ctx {
+        project_base: None,
         test_scope: Default::default(),
         source,
         bindings,

@@ -7,10 +7,9 @@ use std::path::{Path, PathBuf};
 /// several valid config files. Explicit file globs use the separate path.
 pub(super) fn folder_config_paths(
     specifier: &str,
-    declaration_path: &Path,
+    base: &Path,
     visible_paths: &[PathBuf],
 ) -> Vec<PathBuf> {
-    let base = declaration_path.parent().unwrap_or(Path::new("."));
     let pattern = crate::codebase::ts_resolver::normalize_path(
         &base.join(specifier.trim_start_matches("./")),
     );

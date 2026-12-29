@@ -1,0 +1,31 @@
+---
+source: crates/no-mistakes/src/tests/../impacted_checks/tests.rs
+expression: "serde_json::to_string_pretty(&direct).unwrap()"
+---
+{
+  "checks": [
+    {
+      "name": "playwright",
+      "kind": "test",
+      "command": [
+        "playwright",
+        "test",
+        "--config",
+        "web/playwright.config.ts",
+        "web/specs/fold-card\\.spec\\.ts",
+        "--project",
+        "folding"
+      ],
+      "files": [
+        "web/specs/fold-card.spec.ts"
+      ]
+    }
+  ],
+  "warnings": [
+    {
+      "type": "unaccounted-change",
+      "message": "No test accounts for `shelf.txt`. Dynamic file reads may be missing. Run the affected suite or enable fallback for unaccounted changes.",
+      "file": "shelf.txt"
+    }
+  ]
+}

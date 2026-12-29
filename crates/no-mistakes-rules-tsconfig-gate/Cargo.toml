@@ -27,7 +27,7 @@ crate-type = ["rlib"]
 
 [dependencies]
 globset = "0.4"
-jsonc-parser = { version = "0.34", features = ["serde", "serde_json"] }
+jsonc-parser = { version = "0.34", features = ["serde"] }
 no-mistakes-rule-kernel.workspace = true
 no-mistakes-actions-engine.workspace = true
 no-mistakes-workflow-topology.workspace = true
@@ -40,7 +40,6 @@ tree-sitter-bash = "=0.25.1"
 
 [dev-dependencies]
 ignore = "0.4"
-no-mistakes-invocation.workspace = true
 
 [[test]]
 name = "suite"

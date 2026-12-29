@@ -1,6 +1,6 @@
 "use strict";
 
-const { repoRelativeFilename, stringMatches } = require("./module-mock-helpers");
+const { shouldCheckFile } = require("./module-mock-helpers");
 
 // Modules whose `createRequire` export is Node's real createRequire()
 // regardless of how a config bans/allows their other exports; tracked
@@ -45,13 +45,6 @@ function hasAnyNonDefaultBannedName(config, module) {
     if (name !== "default") return true;
   }
   return false;
-}
-
-function shouldCheckFile(filename, options) {
-  const checked = options?.checkedPathPatterns ?? [];
-  if (checked.length === 0) return false;
-  const file = repoRelativeFilename(filename);
-  return stringMatches(file, checked) && !stringMatches(file, options.allowedPathPatterns ?? []);
 }
 
 module.exports = {

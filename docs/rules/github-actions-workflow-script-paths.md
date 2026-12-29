@@ -48,11 +48,12 @@ configured `scriptDirs`:
   With `cd scripts || exit 1`, later commands can run only from `scripts`,
   so the check uses that directory. Substitutions used
   as directory operands run in the directory in effect before the change.
+  A relative path after a call to a directory-changing function is unanalyzable.
 - Script interpreter and runner invocations (`bash`, `sh`, `zsh`, `dash`, `ash`,
   `ksh`, `source`, `.`, `node`, `tsx`, `ts-node`, `bun`, `deno`, `python`,
   `python3`, `ruby`, `perl`, `pwsh`, `npx`, `pnpx`, `pnpm exec`, `npm exec`,
   `yarn exec`, and `uv run`), plus nested `bash -c` / `sh -c` / `zsh -c` literal
-  scripts and `$(...)` / backtick command substitutions. The step's `shell`
+  scripts and `$(...)` / backtick command substitutions (and `<(...)` / `>(...)` process substitutions). The step's `shell`
   takes precedence over the job and workflow defaults.
 - The modules and loaders that `node`, `tsx` and `ts-node` preload from the
   repository: editing one changes what the step runs.
@@ -79,7 +80,7 @@ When a workflow cannot be proven statically—invalid YAML, unreadable bytes,
 YAML merge keys or unrecognized `on:` / `paths:` shapes, dynamic `paths`
 expressions, unsupported extended globs, GitHub `?` or `+` quantifiers, dynamic
 command names, `eval`, dynamic or clustered `bash -c`, dynamic script paths
-under `scriptDirs`, dynamic `working-directory`, `cd`, `ts-node --cwd`/`--dir`,
+under `scriptDirs`, dynamic `working-directory`, `cd`, a relative path after a call to a directory-changing function, `ts-node --cwd`/`--dir`,
 or package-runner directory changes this check cannot model (such as a script
 run through `pnpm --filter web exec`), unterminated shell syntax, nesting
 past four levels, unreadable local composite actions, a non-string `run` inside

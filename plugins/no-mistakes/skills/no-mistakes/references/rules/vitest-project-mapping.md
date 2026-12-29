@@ -15,6 +15,11 @@ rules:
       testExtensions: [.test.ts, .test.tsx]
 ```
 
+Vitest mapping, test plans and CI input selection share grouped include and
+exclude matching. For example, `src/**/(*.)+(spec|test).+(ts|js)` selects
+`src/lantern.test.ts` and skips `src/lantern.helper.ts`. Two projects with
+that include both own the test. An unreadable group makes selection incomplete.
+
 Counterexample: a test file matches no Vitest project include glob, or it
 matches multiple project include globs after excludes are applied.
 

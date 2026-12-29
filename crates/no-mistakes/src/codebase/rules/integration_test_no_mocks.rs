@@ -5,7 +5,6 @@ use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use rayon::prelude::*;
 use regex::Regex;
 use serde::Deserialize;
 use std::collections::HashSet;
@@ -97,30 +96,21 @@ pub fn diagnostics_prepared(
         owned = imports::standalone(root, &selected, sources, session);
         &owned
     };
-    let outputs: Result<Vec<AnalysisDiagnostics>> = config
-        .rule_applications(RULE_ID)
-        .into_par_iter()
-        .map(|rule| {
-            let opts: Options = rule.try_rule_options()?;
-            reject_removed_call_options(&opts)?;
-            let files = imports::application_files(root, config, all_files, rule, Some(snapshot))?;
-            let findings = scan_with_sources(root, &opts, &files, sources, session, facts)?;
-            super::file_diagnostics::application(
-                root,
-                sources,
-                config,
-                rule,
-                findings,
-                defer_suppression,
-                super::file_diagnostics::InputUncertainty::ReadOrParse,
-            )
-        })
-        .collect();
-    let mut diagnostics = AnalysisDiagnostics::default();
-    for output in outputs? {
-        diagnostics.append(output);
-    }
-    Ok(super::file_diagnostics::sorted(diagnostics))
+    super::source_access::collect_parallel_diagnostics(config, RULE_ID, |rule| {
+        let opts: Options = rule.try_rule_options()?;
+        reject_removed_call_options(&opts)?;
+        let files = imports::application_files(root, config, all_files, rule, Some(snapshot))?;
+        let findings = scan_with_sources(root, &opts, &files, sources, session, facts)?;
+        super::file_diagnostics::application(
+            root,
+            sources,
+            config,
+            rule,
+            findings,
+            defer_suppression,
+            super::file_diagnostics::InputUncertainty::ReadOrParse,
+        )
+    })
 }
 
 fn candidate_files(

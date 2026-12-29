@@ -1,17 +1,12 @@
 "use strict";
 
-const { rule } = require("../helpers");
+const { isTestFile, rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
 const { unwrapExpression } = require("./async-ast");
 const { literalString, memberPropertyName } = require("./module-mock-helpers");
 const { resolveVariable } = require("./test-no-shared-state-aliases");
 
-const TEST_FILE_PATTERN = /\.(?:mock\.)?(?:test|spec)\.[cm]?[jt]sx?$/;
 const TEST_IMPORT_PATTERN = /\.(?:mock\.)?(?:test|spec)(?:\.[cm]?[jt]sx?)?$/;
-
-function isTestFile(filename) {
-  return TEST_FILE_PATTERN.test(filename.replace(/\\/g, "/"));
-}
 
 function isTestImportSource(source) {
   return typeof source === "string" && TEST_IMPORT_PATTERN.test(source);

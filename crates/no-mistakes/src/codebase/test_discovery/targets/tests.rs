@@ -15,9 +15,9 @@ fn playwright_escapes_file_arg_as_regex_literal() {
         vec![
             "--config",
             "playwright.config.ts",
+            "e2e/\\[locale\\]\\.pw\\.ts",
             "--project",
             "chromium",
-            "e2e/\\[locale\\]\\.pw\\.ts"
         ]
     );
 }

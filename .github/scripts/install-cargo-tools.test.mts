@@ -23,13 +23,14 @@ test("workflows use the shared retried cargo tool install", () => {
   }
   assert.deepEqual(direct, [], "install-action must go through the shared retried install");
   assert.equal(shared.length, 17, "every current cargo tool install must use the shared action");
-  const installer = fs.readFileSync(
-    path.join(root, ".github/actions/install-cargo-tools/install.sh"),
+  const installer = fs.readFileSync(path.join(root, ".github/actions/install-cargo-tools/install.sh"), "utf8");
+  const helper = fs.readFileSync(
+    path.join(root, ".github/actions/download-tool.sh"),
     "utf8",
   );
-  const maxAttempts = Number(installer.match(/^max_attempts=(\d+)$/m)?.[1]);
-  const maxTime = Number(installer.match(/--max-time (\d+)/)?.[1]);
-  const retryDelays = installer
+  const maxAttempts = Number(helper.match(/^max_attempts=(\d+)$/m)?.[1]);
+  const maxTime = Number(helper.match(/--max-time (\d+)/)?.[1]);
+  const retryDelays = helper
     .match(/^retry_delays=\(([^)]+)\)$/m)?.[1]
     .split(/\s+/)
     .map(Number);

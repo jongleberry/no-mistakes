@@ -459,6 +459,7 @@ ESLint 45:3 no-mistakes/no-sequential-independent-awaits (sequential) Batch thes
 ESLint 52:3 no-mistakes/no-sequential-independent-awaits (sequential) Batch these 3 independent awaits with Promise.all, a helper, or a single query.
 ESLint 58:3 no-mistakes/no-sequential-independent-awaits (sequential) Batch these 3 independent awaits with Promise.all, a helper, or a single query.
 ESLint 63:3 no-mistakes/no-sequential-independent-awaits (sequential) Batch these 3 independent awaits with Promise.all, a helper, or a single query.
+ESLint 71:3 no-mistakes/no-sequential-independent-awaits (sequential) Batch these 3 independent awaits with Promise.all, a helper, or a single query.
 Oxlint 3:3 no-mistakes(no-sequential-independent-awaits) Batch these 4 independent awaits with Promise.all, a helper, or a single query.
 Oxlint 10:3 no-mistakes(no-sequential-independent-awaits) Batch these 3 independent awaits with Promise.all, a helper, or a single query.
 Oxlint 16:3 no-mistakes(no-sequential-independent-awaits) Batch these 3 independent awaits with Promise.all, a helper, or a single query.
@@ -470,6 +471,7 @@ Oxlint 45:3 no-mistakes(no-sequential-independent-awaits) Batch these 3 independ
 Oxlint 52:3 no-mistakes(no-sequential-independent-awaits) Batch these 3 independent awaits with Promise.all, a helper, or a single query.
 Oxlint 58:3 no-mistakes(no-sequential-independent-awaits) Batch these 3 independent awaits with Promise.all, a helper, or a single query.
 Oxlint 63:3 no-mistakes(no-sequential-independent-awaits) Batch these 3 independent awaits with Promise.all, a helper, or a single query.
+Oxlint 71:3 no-mistakes(no-sequential-independent-awaits) Batch these 3 independent awaits with Promise.all, a helper, or a single query.
 
 ## no-top-level-await
 eslint-snippets/fixture/no-top-level-await/await-using.ts

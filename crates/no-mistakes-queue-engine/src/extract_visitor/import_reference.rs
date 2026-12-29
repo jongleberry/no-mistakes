@@ -1,4 +1,4 @@
-//! A queue held as a default import or as a member of a namespace import.
+//! A queue held as, or called directly on, a default import or a member of a namespace import.
 use super::QueueVisitor;
 use crate::extract_helpers::{literal_expr, static_string};
 use crate::extract_model::{LocalQueue, ProducerBinding};

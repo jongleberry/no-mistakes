@@ -37,8 +37,8 @@ impl TsConfigCatalog {
 
     /// Record the ambiguities that belong in one report. `graph` holds those of
     /// every file in the graph: a rooted folder is reported whatever the query,
-    /// as in the legacy catalog. `read` holds those of the files the report
-    /// read, which is all it says about a folder that only the scan found.
+    /// as in the legacy catalog. `read` holds the ambiguities that can change
+    /// the answer of the report, including a folder that only the scan found.
     pub fn scope_ambiguities(&self, graph: &[TsConfigDiagnostic], read: &[TsConfigDiagnostic]) {
         if !self.covering_ownership {
             return;

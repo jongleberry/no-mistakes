@@ -32,8 +32,7 @@ export function Panel({ children }: { children: ReactNode }) {
 
 export function AliasedPanel(props: { children: ReactNode }) {
   const { [`children`]: slot } = props;
-  const p = props;
-  return [slot === undefined ? null : slot, p.children === undefined ? null : p.children];
+  return [slot === undefined ? null : slot, props.children === undefined ? null : props.children];
 }
 ```
 

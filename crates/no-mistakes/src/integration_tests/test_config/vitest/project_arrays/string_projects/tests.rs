@@ -134,6 +134,7 @@ fn direct_project_paths_resolve_without_a_visible_file_catalog() {
         string_project_paths_with_resolver(
             "./packages/unit/vitest.config.ts",
             Path::new("/repo/vitest.config.ts"),
+            Path::new("/repo"),
             &resolver,
         ),
         [target]
@@ -207,11 +208,7 @@ fn string_project_roots_reuse_one_visible_snapshot_for_config_checks() {
         },
     };
 
-    let roots = string_project_roots_with_resolver(
-        "./packages/*",
-        Path::new("/repo/vitest.config.ts"),
-        &resolver,
-    );
+    let roots = string_project_roots_with_resolver("./packages/*", Path::new("/repo"), &resolver);
 
     assert_eq!(
         roots,
@@ -238,6 +235,7 @@ fn string_project_paths_reuse_one_visible_snapshot_for_folder_configs() {
     let paths = string_project_paths_with_resolver(
         "./packages/*",
         Path::new("/repo/vitest.config.ts"),
+        Path::new("/repo"),
         &resolver,
     );
 
@@ -249,7 +247,7 @@ fn string_project_paths_reuse_one_visible_snapshot_for_folder_configs() {
 fn folder_config_paths_prefer_named_vite_config_when_no_vitest_config_exists() {
     let paths = super::folder_configs::folder_config_paths(
         "./packages/*",
-        Path::new("/repo/vitest.config.ts"),
+        Path::new("/repo"),
         &[
             PathBuf::from("/repo/packages/c/vite.unit.config.ts"),
             PathBuf::from("/repo/packages/c/src/c.test.ts"),
@@ -265,7 +263,7 @@ fn folder_config_paths_prefer_named_vite_config_when_no_vitest_config_exists() {
 fn folder_config_paths_ignore_invalid_project_globs() {
     let paths = super::folder_configs::folder_config_paths(
         "./packages/**[",
-        Path::new("/repo/vitest.config.ts"),
+        Path::new("/repo"),
         std::slice::from_ref(&PathBuf::from("/repo/packages/c/vitest.config.ts")),
     );
     assert!(paths.is_empty());

@@ -4,6 +4,13 @@ fn collect_dotnet_project_edges(
     interner: &PathInterner,
 ) {
     for project in facts.projects.values() {
+        push_dotnet_file_edges(
+            edges,
+            &project.project_path,
+            &project.copied_files,
+            EdgeKind::DotnetProjectDependency,
+            interner,
+        );
         // ProjectReference is a project-level relationship, not an inferred
         // source-symbol relationship. Keep it even when the project has no
         // parseable source files so reverse impact traversal reaches dependents.

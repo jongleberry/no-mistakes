@@ -39,7 +39,7 @@ pub(in crate::integration_tests::test_config) struct JestRawOptions {
 }
 
 impl JestRawOptions {
-    /// Adds the matchers, `rootDir` and setup files of `other`. Nothing that was read is lost.
+    /// Merges the matchers, setup files and unread options of `other`, and takes its `rootDir` if unset. Its other options are not merged.
     pub(super) fn add(&mut self, other: JestRawOptions) {
         for (all, new) in [
             (&mut self.test_match, other.test_match),

@@ -16,6 +16,9 @@ pub struct CheckCommand {
     pub name: String,
     /// What kind of check this is.
     pub kind: CheckKind,
+    /// Repository-relative execution directory. Omitted when no directory is mapped.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cwd: Option<String>,
     /// Full command argv.
     pub command: Vec<String>,
     /// Changed files that triggered this command.
@@ -111,6 +114,7 @@ pub struct TestTarget<'a> {
 /// One selected test file paired with one execution target.
 #[derive(Debug, Clone, Copy)]
 pub struct SelectedTestTarget<'a> {
+    pub cwd: Option<&'a str>,
     pub test_file: &'a str,
     pub target: TestTarget<'a>,
 }

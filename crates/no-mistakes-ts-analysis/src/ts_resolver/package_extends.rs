@@ -49,9 +49,9 @@ fn package_config_in(
     })
 }
 
-/// The file that the package's `exports` map gives for `raw`, with the
-/// conditions of `require` as TypeScript uses them here. Without such a file,
-/// the files of the package are searched.
+/// The file that the package's `exports` map gives for `subpath` (the package
+/// root when `None`), with the conditions of `require` as TypeScript uses them
+/// here. Without such a file, the files of the package are searched.
 fn exported_config(
     package: &Path,
     manifest: &serde_json::Value,

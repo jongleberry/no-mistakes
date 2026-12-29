@@ -10,6 +10,7 @@ import {
   root,
   runChecker,
   runInstall,
+  version,
 } from "./lychee-install.mts";
 
 test("CI installs one pinned Lychee before both direct link checks", () => {
@@ -18,7 +19,7 @@ test("CI installs one pinned Lychee before both direct link checks", () => {
   const install = job.steps.find((step) => step.uses === "./.github/actions/install-lychee");
   assert.ok(install, "quality-source installs Lychee itself");
   assert.equal(install.id, "install-lychee");
-  assert.equal(install.with.version, "v0.24.2");
+  assert.equal(install.with?.version, undefined);
   assert.equal(
     install.if,
     "${{ !cancelled() && !(github.event_name == 'push' && github.ref == 'refs/heads/main') && (steps.link-inputs.outputs.has-inputs == 'true' || steps.link-inputs.outputs.has-offline-inputs == 'true') }}",
@@ -58,16 +59,33 @@ test("CI installs one pinned Lychee before both direct link checks", () => {
   assert.equal(install["timeout-minutes"], 5, "the bounded download retries fit a short step deadline");
 });
 
+test("main shares the pinned install and only retries a failed link check", () => {
+  const workflow = parse(fs.readFileSync(path.join(root, ".github/workflows/quality-main.yml"), "utf8"));
+  const { steps } = workflow.jobs.links;
+  const installs = steps.filter((step) => step.uses === "./.github/actions/install-lychee");
+  assert.equal(installs.length, 1);
+  assert.equal(installs[0].with?.version, undefined);
+  for (const id of ["internal-links", "links"]) {
+    const check = steps.find((step) => step.id === id);
+    assert.ok(steps.indexOf(installs[0]) < steps.indexOf(check));
+    assert.match(check.if, /steps\.install-lychee\.outcome == 'success'/);
+    assert.equal(check.run, "bash .github/scripts/run-lychee.sh");
+  }
+  const retry = steps.find((step) => step.run?.includes("lychee-gateway.mts"));
+  assert.equal(retry.if, "${{ steps.links.outcome == 'failure' }}");
+});
+
 test("the pinned install table covers the workflow version with SHA-256 digests", () => {
   const installer = fs.readFileSync(path.join(root, ".github/actions/install-lychee/install.sh"), "utf8");
   for (const arch of ["x86_64", "aarch64"]) {
-    const entry = installer.match(new RegExp(`v0\\.24\\.2:${arch}\\)[^;]+sha256=([a-f0-9]{64})`, "s"));
+    const entry = installer.match(new RegExp(`${version.replaceAll(".", "\\.")}:${arch}\\)[^;]+sha256=([a-f0-9]{64})`, "s"));
     assert.ok(entry, `${arch} has a pinned digest`);
   }
-  assert.match(installer, /max_attempts=5/);
-  assert.match(installer, /retry_delays=\(5 15 30 60\)/);
-  assert.match(installer, /--max-time 35/);
-  assert.match(installer, /Download of \$tool_version failed after \$max_attempts attempts/);
+  const helper = fs.readFileSync(path.join(root, ".github/actions/download-tool.sh"), "utf8");
+  assert.match(helper, /max_attempts=5/);
+  assert.match(helper, /retry_delays=\(5 15 30 60\)/);
+  assert.match(helper, /--max-time 35/);
+  assert.match(helper, /Download of \$tool_version failed after \$max_attempts attempts/);
 });
 
 test("install retries a transient download failure with a short recorded wait", () => {
@@ -91,13 +109,21 @@ test("install retries a checksum mismatch before extracting", () => {
   assert.match(run.stderr, /SHA-256 mismatch/);
 });
 
-test("install stops after bounded attempts without extracting", () => {
-  const { run, calls } = runInstall({ curlFailures: 5 });
+test("persistent checksum mismatches never reach extraction", () => {
+  const { run, calls } = runInstall({ checksumFailures: 5 });
+  assert.notEqual(run.status, 0);
+  assert.equal(lines(calls, "curl ").length, 5);
+  assert.equal(lines(calls, "tar ").length, 0);
+  assert.equal(run.stderr.match(/SHA-256 mismatch/g)?.length, 5);
+});
+
+test("an unreachable host exhausts DNS retries without extracting", () => {
+  const { run, calls } = runInstall({ curlFailures: 5, curlFailureStatus: 6 });
   assert.notEqual(run.status, 0);
   assert.equal(lines(calls, "curl ").length, 5, calls);
   assert.equal(lines(calls, "tar ").length, 0, calls);
   assert.deepEqual(lines(calls, "sleep "), ["sleep 5", "sleep 15", "sleep 30", "sleep 60"]);
-  assert.match(run.stderr, /Download of lychee@v0\.24\.2 failed after 5 attempts/);
+  assert.ok(run.stderr.includes(`Download of lychee@${version} failed after 5 attempts`));
 });
 
 test("install does not retry a permanent release miss", () => {

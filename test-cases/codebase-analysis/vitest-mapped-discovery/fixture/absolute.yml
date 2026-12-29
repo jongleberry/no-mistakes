@@ -1,0 +1,5 @@
+tests:
+  vitest:
+    configs: [absolute.config.ts]
+    workingDirectories:
+      absolute.config.ts: pkg

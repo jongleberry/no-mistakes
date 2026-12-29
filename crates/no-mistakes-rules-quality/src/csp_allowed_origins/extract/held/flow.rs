@@ -2,11 +2,11 @@
 use super::places::Places;
 use super::taker::Taker;
 use super::uses::Uses;
+use no_mistakes_ts_facts::fx::FxHashMap;
 use oxc_ast::AstKind;
 use oxc_semantic::{NodeId, Semantic};
 use oxc_span::GetSpan;
 use oxc_syntax::symbol::SymbolId;
-use std::collections::HashMap;
 
 pub(super) struct Flow<'s, 'a> {
     semantic: &'s Semantic<'a>,
@@ -15,7 +15,7 @@ pub(super) struct Flow<'s, 'a> {
     active: Vec<SymbolId>,
     /// Whether a cycle was cut, which leaves the uses of an inner symbol partial.
     cut: bool,
-    known: HashMap<(SymbolId, Option<String>), Uses>,
+    known: FxHashMap<(SymbolId, Option<String>), Uses>,
 }
 
 impl<'s, 'a> Flow<'s, 'a> {
@@ -25,7 +25,7 @@ impl<'s, 'a> Flow<'s, 'a> {
             places,
             active: Vec::new(),
             cut: false,
-            known: HashMap::new(),
+            known: FxHashMap::default(),
         }
     }
 

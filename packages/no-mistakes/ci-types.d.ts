@@ -119,6 +119,8 @@ export type CheckKind = "test" | "generic";
 export interface CheckCommand {
   name: string;
   kind: CheckKind;
+  /** Run command from this repository-relative directory. Defaults to the root. */
+  cwd?: string;
   command: string[];
   files?: string[];
 }

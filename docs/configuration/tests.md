@@ -1,5 +1,18 @@
 # Tests And Selectors
 
+A Vitest config can run from a package directory even when the plan starts at
+the repository root. `tests.vitest.workingDirectories` maps listed config paths to
+existing folders inside the root. A leading `./` has no effect. Mappings require
+explicit paths because a glob can select configs in different packages.
+For mapped configs, discovery starts in the working directory. A relative
+`test.root` starts there too. An absolute root stays fixed. Test patterns,
+additional suites, setup files and string project entries follow the resulting
+project root. Each discovered project config keeps its own folder as the
+base for its settings. Literal braces in config paths are allowed. Config
+imports still resolve from the config file. Unmapped configs keep their
+existing discovery behavior and run from the repository root.
+Comparisons with earlier revisions do not require old folders to exist today.
+
 Runner and project boundaries give each test a context. Selectors connect tests
 to source changes even when imports alone cannot explain the relationship.
 

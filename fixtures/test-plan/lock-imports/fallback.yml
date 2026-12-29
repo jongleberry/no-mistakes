@@ -1,0 +1,10 @@
+tests:
+  python:
+    packages: ["."]
+testPlan:
+  python:
+    environments:
+      pre-push:
+        unaccountedChangedFilesFallback: true
+        groups:
+          - type: dependencies

@@ -87,6 +87,15 @@ fn generate_impacted_checks_with_timing_and_cache(
                 );
                 let plan = timing.finish_phase_result(phase, started, plan_result)?;
                 fallback_triggered |= plan.fallback_triggered;
+                if plan.fallback_triggered {
+                    for file in &plan.changed_files {
+                        if crate::tests::lockfile_changes::native_framework(file)
+                            == Some(*framework)
+                        {
+                            covered.insert(file.clone());
+                        }
+                    }
+                }
                 let selected_from = checks.len();
                 test_checks::append_test_checks(&mut checks, &plan);
                 if checks.len() > selected_from {
@@ -113,7 +122,13 @@ fn generate_impacted_checks_with_timing_and_cache(
                             ordinary_misses.push(warning);
                             continue;
                         }
-                        _ => {}
+                        _ => {
+                            if crate::tests::lockfile_changes::native_framework(&warning.file)
+                                == Some(*framework)
+                            {
+                                covered.insert(warning.file.clone());
+                            }
+                        }
                     }
                     warnings.push(warning);
                 }

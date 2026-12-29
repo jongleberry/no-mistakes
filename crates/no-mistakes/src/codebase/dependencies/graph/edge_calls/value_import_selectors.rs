@@ -3,16 +3,28 @@ fn project_value_import_selectors(
     facts: &dyn TsFactLookup,
     resolver: &dyn ImportResolution,
     indexes: &CallableResolutionIndexes,
+    imports: &mut ImportTargetMap,
     export_names: &FxHashMap<std::path::PathBuf, ExportNameEdges>,
 ) -> Vec<Edge> {
     use rayon::prelude::*;
     let indexes = indexes.for_value_imports();
-    let mut edges: Vec<_> = inputs
+    let files: Vec<_> = inputs
         .graph_files
         .indexable()
         .par_iter()
-        .flat_map_iter(|path| value_imports_in_file(inputs, facts, resolver, &indexes, path))
+        .map(|path| {
+            let mut used = Vec::new();
+            let edges = value_imports_in_file(inputs, facts, resolver, &indexes, path, &mut used);
+            (path, edges, used)
+        })
         .collect();
+    let mut edges = Vec::new();
+    for (path, file_edges, used) in files {
+        edges.extend(file_edges);
+        if !used.is_empty() {
+            imports.entry(path.clone()).or_default().used_exports = used;
+        }
+    }
     project_namespace_value_exports(inputs, facts, resolver, &indexes, export_names, &mut edges);
     edges
 }
@@ -23,6 +35,7 @@ fn value_imports_in_file(
     resolver: &dyn ImportResolution,
     indexes: &CallableResolutionIndexes,
     path: &std::path::Path,
+    used: &mut Vec<Option<PathBuf>>,
 ) -> Vec<Edge> {
     use crate::codebase::dependencies::extract::{ImportedBinding, ImportedBindingKind};
     let Some(file) = facts
@@ -92,7 +105,7 @@ fn value_imports_in_file(
         let mut members = read.path.iter();
         loop {
             let found = decisions.entry(selector.clone()).or_insert_with(|| {
-                projection.selector((&target, &export), (path, &selector), &mut edges)
+                projection.selector((&target, &export), (path, &selector), &mut edges, used)
             });
             match found {
                 ImportedSelector::Value => break,

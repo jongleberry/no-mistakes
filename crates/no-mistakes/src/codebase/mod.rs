@@ -12,6 +12,7 @@ pub(crate) mod dockerfile_document;
 pub mod dotnet;
 #[doc(hidden)]
 pub mod fact_panic;
+pub(crate) mod generated_sources;
 pub(crate) mod glob_normalize;
 pub mod import_lookup;
 pub mod import_usages;

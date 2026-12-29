@@ -123,7 +123,7 @@ pub(crate) fn collect_python_facts(
     );
     let gaps_http = reads::project(&mut facts, &modules, clients.into_iter().collect());
     sources.record_python_client_gaps(root, gaps_http);
-    reads::link_launches(&mut facts, &bindings, &packages, &mut gaps);
+    reads::link_launches(root, all_files, &mut facts, &bindings, &packages, &mut gaps);
     http::mount(&mut facts, urls.into_iter().collect(), &packages);
     sources.record_unknown_fixture_users(unknown_users);
     names::link(&mut facts, &bindings, &modules, &active, &mut gaps);

@@ -8,4 +8,4 @@ def test_other():
 def test_argument_after_code():
     import sys
 
-    subprocess.run([sys.executable, "-c", "pass", "-m", "price"], check=True)
+    subprocess.run([sys.executable, "-u", "-c", "pass", "-m", "price"], check=True)

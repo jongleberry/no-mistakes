@@ -294,6 +294,8 @@
   "KeyChanges",
   "KeyedDiffFormat",
   "KeyedDiffOptions",
+  "LcovProvider",
+  "LcovProviders",
   "LintRuleEnforcementLinter",
   "LintRuleEnforcementOptions",
   "LockHolder",

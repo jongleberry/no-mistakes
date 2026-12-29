@@ -155,7 +155,7 @@ fn violations<'s>(
     result
 }
 
-pub(crate) fn input(
+pub fn input(
     sources: &SourceStore,
     root: &Path,
     path: &Path,

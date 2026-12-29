@@ -3,12 +3,12 @@
 mod cache_key_policy;
 mod commands;
 mod container_image_policy;
-pub(crate) mod docker_build_secrets;
-pub(crate) mod gh_api_argument_safety;
+pub mod docker_build_secrets;
+pub mod gh_api_argument_safety;
 mod job_timeouts;
 mod policy;
 mod shell_compatibility;
-pub(crate) mod workflow_topology_policy;
+pub mod workflow_topology_policy;
 
 use no_mistakes_core::codebase::rules::rule_set::{
     ActionsRule, ActionsRules, ListedErrorsRule, OptionlessRule, RunnerPolicyRule,
@@ -26,7 +26,7 @@ fn only_findings(findings: Vec<RuleFinding>) -> AnalysisDiagnostics {
     }
 }
 
-pub(crate) static RULES: ActionsRules = ActionsRules {
+pub static RULES: ActionsRules = ActionsRules {
     action_timeout_pair: policy::ACTION_TIMEOUT_PAIR,
     cache_setup_policy: policy::CACHE_SETUP_POLICY,
     checkout_credentials: policy::CHECKOUT_CREDENTIALS,

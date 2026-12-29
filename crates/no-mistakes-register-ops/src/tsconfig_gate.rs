@@ -41,7 +41,7 @@ impl NoCheckSources for StoreNoCheckSources<'_> {
     }
 }
 
-pub(crate) struct Gate;
+pub struct Gate;
 
 impl TsconfigGateHooks for Gate {
     fn is_tsconfig_path(&self, path: &str) -> bool {
@@ -155,4 +155,4 @@ impl TsconfigGateHooks for Gate {
     }
 }
 
-pub(crate) static RULE: Gate = Gate;
+pub static RULE: Gate = Gate;

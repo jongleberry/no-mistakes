@@ -28,7 +28,10 @@ fn dynamodb_and_complexity_share_single_ts_parse_across_multiple_applications() 
     let config =
         load_v2_config_from_source_store(&root, Some(&cfg_path), &visible_root, &sources).unwrap();
 
-    let scans = super::required_scans(&root, &config, &files, &sources).unwrap();
+    let scans = no_mistakes_register_ops::dynamodb::safety::required_scans(
+        &root, &config, &files, &sources,
+    )
+    .unwrap();
     let complexity_paths =
         complexity::required_files(&root, &config, &files, Some(&session)).unwrap();
     let bad_reads = normalize_path(&root.join("src/bad-reads.ts"));
@@ -48,7 +51,7 @@ fn dynamodb_and_complexity_share_single_ts_parse_across_multiple_applications() 
         None,
         Arc::clone(&sources),
     );
-    let diag = super::diagnostics_prepared(
+    let diag = no_mistakes_register_ops::dynamodb::safety::diagnostics_prepared(
         &root,
         &config,
         &files,
@@ -91,9 +94,15 @@ fn rust_applications_share_one_parse_and_distinct_wrapper_projections() {
         &sources,
     )
     .unwrap();
-    let apps =
-        super::prepared::applications(&root, &config, &files, None, &sources, Some(&session))
-            .unwrap();
+    let apps = no_mistakes_register_ops::dynamodb::safety::prepared::applications(
+        &root,
+        &config,
+        &files,
+        None,
+        &sources,
+        Some(&session),
+    )
+    .unwrap();
     assert_eq!(observer.snapshot().work["dynamodb.rust.parses"], 1);
     assert_eq!(apps.len(), 18);
     for (index, app) in apps.iter().enumerate() {
@@ -131,7 +140,10 @@ fn unreadable_imported_provider_is_reported_without_aborting_other_files() {
             &sources,
         )
         .unwrap();
-        let scans = super::required_scans(dir, &config, &files, &sources).unwrap();
+        let scans = no_mistakes_register_ops::dynamodb::safety::required_scans(
+            dir, &config, &files, &sources,
+        )
+        .unwrap();
         let plan = CheckFactPlan {
             dynamodb_access_safety_scans: scans,
             ..Default::default()
@@ -144,7 +156,7 @@ fn unreadable_imported_provider_is_reported_without_aborting_other_files() {
             None,
             Arc::clone(&sources),
         );
-        super::diagnostics_prepared(
+        no_mistakes_register_ops::dynamodb::safety::diagnostics_prepared(
             dir,
             &config,
             &files,

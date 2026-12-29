@@ -1,7 +1,7 @@
 pub mod api;
 mod budgets;
 mod cli;
-mod safety;
+pub mod safety;
 
 use anyhow::Result;
 use no_mistakes_core::codebase::rules::rule_set::DynamodbRules;
@@ -13,7 +13,7 @@ use oxc_ast::ast::Program;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-pub(crate) static RULES: DynamodbRules = DynamodbRules {
+pub static RULES: DynamodbRules = DynamodbRules {
     validate_safety_options,
     validate_budgets_options,
     budgets_explicit_inputs,

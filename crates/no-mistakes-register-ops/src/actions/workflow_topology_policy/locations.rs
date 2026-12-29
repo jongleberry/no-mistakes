@@ -7,12 +7,12 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 #[derive(Default)]
-pub(crate) struct Locations {
+pub struct Locations {
     by_file: BTreeMap<String, Option<ConfigLocations>>,
 }
 
 impl Locations {
-    pub(crate) fn locate(
+    pub fn locate(
         &mut self,
         root: &Path,
         sources: &SourceStore,

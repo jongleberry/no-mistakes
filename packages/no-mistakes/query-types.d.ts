@@ -21,6 +21,7 @@ export interface ImportersTestImpact {
 export type QueryIncompleteReason =
   | "operational-error"
   | "parse-error"
+  | "component-resource-gap"
   | "missing-facts"
   | "missing-symbols"
   | "computed-created-require"

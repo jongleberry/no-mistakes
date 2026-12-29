@@ -42,8 +42,12 @@ pub struct DepGraph {
     /// SwiftPM target members, excluding Xcode-only and unassigned sources.
     pub(crate) swift_package_files: FxHashSet<PathBuf>,
     pub(crate) csharp_files: FxHashMap<PathBuf, Option<PathBuf>>,
-    native_syntax_gaps: FxHashMap<PathBuf, Vec<crate::codebase::lang_frontends::native_syntax_gaps::NativeSyntaxGap>>,
-    parse_errors: HashMap<PathBuf, String>, component_resource_gaps: HashMap<PathBuf, String>,
+    native_syntax_gaps: FxHashMap<
+        PathBuf,
+        Vec<crate::codebase::lang_frontends::native_syntax_gaps::NativeSyntaxGap>,
+    >,
+    parse_errors: HashMap<PathBuf, String>,
+    component_resource_gaps: HashMap<PathBuf, String>,
     resource_edge_details: ResourceEdgeDetails,
     selector_import_sites: SelectorImportSites,
     resource_diagnostics: Vec<ResourceGraphDiagnostic>,
@@ -152,8 +156,7 @@ impl DepGraph {
         )
     }
 
-    /// Standalone/lazy graph build. Check, analyzeProject, and prepared-rule
-    /// builders require complete supplied facts instead of filling sparse gaps.
+    /// Standalone/lazy graph build; check/analyzeProject require complete facts.
     pub(crate) fn build_with_plan_files_config_and_facts(
         root: &Path,
         tsconfig: &TsConfig,

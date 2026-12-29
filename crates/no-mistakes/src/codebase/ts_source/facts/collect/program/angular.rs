@@ -86,6 +86,7 @@ fn metadata(call: &CallExpression<'_>, paths: &mut Vec<String>, error: &mut Opti
         };
         let key = p.key.static_name();
         match key.as_ref().and_then(|k| k.as_str()) {
+            None => incomplete(error),
             Some("templateUrl" | "styleUrl") => literal(&p.value, paths, error),
             Some("styleUrls") => {
                 let Expression::ArrayExpression(array) = &p.value else {

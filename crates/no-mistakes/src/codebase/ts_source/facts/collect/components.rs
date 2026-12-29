@@ -7,9 +7,10 @@ use crate::codebase::{
 };
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
-use swc_next_markup_parser::{
-    parse, span_text, Dialect, EventKind, ParseOptions, SyntaxKind, TokenKind,
-};
+use swc_next_markup_parser::Dialect;
+
+mod script;
+pub(crate) use script::script;
 
 pub(crate) fn is_component(path: &Path) -> bool {
     dialect(path).is_some()
@@ -41,6 +42,14 @@ pub(crate) fn expand_missing_with_resolver(
         std::sync::Arc::clone(sources.inventory()),
     );
     if !plan.needs_import_facts() && !plan.symbols {
+        return extra;
+    }
+    if !sources
+        .inventory()
+        .paths()
+        .iter()
+        .any(|path| is_component(path))
+    {
         return extra;
     }
     let mut seen = HashSet::new();
@@ -133,56 +142,4 @@ pub(super) fn expand(
         }
     }
     facts
-}
-
-// Preserve byte offsets and line breaks for OXC and all downstream consumers.
-// Only script bodies and Astro frontmatter survive, never markup or CSS.
-pub(super) fn script(path: &Path, source: &str) -> Option<(String, Option<String>)> {
-    let dialect = dialect(path)?;
-    let mut bytes: Vec<_> = source
-        .bytes()
-        .map(|b| if matches!(b, b'\n' | b'\r') { b } else { b' ' })
-        .collect();
-    let mut depth = 0;
-    let mut script = false;
-    let mut front = false;
-    let mut error = None;
-    let mut lang = false;
-    parse(source, ParseOptions { dialect }, |event| {
-        let text = span_text(source, event.span);
-        match event.kind {
-            EventKind::Start(SyntaxKind::FrontMatter) => front = true,
-            EventKind::End(SyntaxKind::FrontMatter) => front = false,
-            EventKind::Start(SyntaxKind::Element(_)) => {
-                depth += 1;
-                script = false;
-            }
-            EventKind::End(SyntaxKind::Element(_)) => {
-                depth -= 1;
-                script = false;
-            }
-            EventKind::Token(TokenKind::TagName) => {
-                script = text == "script" && (depth == 1 || dialect == Dialect::Astro);
-            }
-            EventKind::Token(TokenKind::AttributeName) if script => {
-                lang = text == "lang";
-                if text == "src" {
-                    error = Some("external component script".into());
-                }
-            }
-            EventKind::Token(TokenKind::AttributeText) if script && lang => {
-                if !matches!(text, "js" | "ts" | "javascript" | "typescript") {
-                    error = Some(format!("unsupported component script language {text}"));
-                    script = false;
-                }
-            }
-            EventKind::Token(TokenKind::RawText) if front || script => {
-                bytes[event.span.start as usize..event.span.end as usize]
-                    .copy_from_slice(text.as_bytes());
-            }
-            EventKind::Error(kind) => error = Some(format!("component markup: {kind:?}")),
-            _ => {}
-        }
-    });
-    Some((String::from_utf8(bytes).ok()?, error))
 }

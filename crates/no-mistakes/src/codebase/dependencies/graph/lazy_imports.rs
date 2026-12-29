@@ -94,14 +94,16 @@ fn lazy_import_walk(
                             collected: None,
                         };
                     };
-                    if !is_indexable(path)
-                        || !(graph_files.contains_visible(path)
-                            || graph_files
-                                .initialized_tiers()
-                                .is_some_and(|tiers| tiers.contains_reachable(path))
-                            || resolution_visible
-                                .is_some_and(|visible| visible.contains_visible(path)))
-                    {
+                    let is_source = is_indexable(path)
+                        || crate::codebase::ts_source::facts::collect::components::is_component(
+                            path,
+                        );
+                    let visible = graph_files.contains_visible(path)
+                        || graph_files
+                            .initialized_tiers()
+                            .is_some_and(|t| t.contains_reachable(path))
+                        || resolution_visible.is_some_and(|v| v.contains_visible(path));
+                    if !is_source || !visible {
                         return ExpandedImportNode {
                             node: node.clone(),
                             neighbors: Vec::new(),

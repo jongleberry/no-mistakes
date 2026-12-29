@@ -92,22 +92,29 @@
         if plan.requires_complete_flow(fact_plan) {
             require_complete_value_flow(graph_files.indexable(), facts)?;
         }
-        let mut supplemental_references = fx_set();
-        let mut forward: EdgeMap = EdgeMap::default();
-        let (mut selector_import_sites, mut resource_edge_details, mut resource_diagnostics) = (SelectorImportSites::default(), fx_map(), Vec::new());
-        let (mut playwright_navigations, mut module_files, mut callable_export_resolutions) = (Default::default(), fx_map(), fx_map());
-        let (mut resolved_call_sites, mut assertion_call_sites) = (Vec::new(), AssertionCallSites::default());
-        let mut opaque_external_members = fx_map();
-        let (mut call_prerequisites, mut call_execution) = (CallPrerequisites::default(), fx_map());
-        let mut class_declarations = Vec::new();
+        let mut edge_state = builder_core_components::EdgeBuildState::default();
         let edge_sources = graph_edge_sources(&session, &edge_inputs);
-        let extra_components = facts.filter(|_| fact_plan.needs_import_facts() || fact_plan.symbols).map(|lookup| crate::codebase::ts_source::facts::collect::components::expand_missing_with_resolver(graph_files.indexable(), lookup, &resolver, &session, fact_plan, &fact_context(), &edge_sources)).filter(|extra| !extra.is_empty());
-        let component_lookup = facts.zip(extra_components.as_ref()).map(|(primary, extra)| FallbackTsFactLookup::new(primary, extra, false, graph_files.all(), graph_files));
-        let facts: Option<&dyn TsFactLookup> = component_lookup.as_ref().map(|l| l as &dyn TsFactLookup).or(facts);
+        let extra_components = builder_core_components::expand_missing_components(
+            graph_files,
+            facts,
+            &resolver,
+            &session,
+            fact_plan,
+            &fact_context(),
+            &edge_sources,
+        );
+        let component_lookup = facts.zip(extra_components.as_ref()).map(|(primary, extra)| {
+            FallbackTsFactLookup::new(primary, extra, false, graph_files.all(), graph_files)
+        });
+        let facts: Option<&dyn TsFactLookup> = component_lookup
+            .as_ref()
+            .map(|lookup| lookup as &dyn TsFactLookup)
+            .or(facts);
         let sources = graph_files.import_sources(facts);
         let files = sources.as_ref();
         for file in files {
-            forward
+            edge_state
+                .forward
                 .entry(NodeId::file_in(&edge_inputs.interner, file))
                 .or_default();
         }
@@ -130,6 +137,11 @@
             .or(owned_workspace.as_ref())
             .unwrap_or(&empty_workspace);
         let mut fact_diagnostics = graph_fact_diagnostics(fact_plan, files, facts);
+        builder_core_components::record_missing_angular_resources(
+            graph_files,
+            &parsed_imports,
+            &mut fact_diagnostics,
+        );
         record_language_symbols(&edge_inputs, &session, &mut fact_diagnostics);
         record_rust_name_gaps(&edge_inputs, &session, &mut fact_diagnostics);
         let owned_playwright_snapshot = (edge_inputs.visible_paths.is_none() && (plan.playwright_routes || plan.playwright_integration_routes || plan.playwright_selectors))
@@ -154,22 +166,7 @@
             },
             &parsed_imports,
             workspace,
-            EdgeMaps {
-                supplemental_references: &mut supplemental_references,
-                forward: &mut forward,
-                resource_edge_details: &mut resource_edge_details,
-                selector_import_sites: &mut selector_import_sites,
-                resource_diagnostics: &mut resource_diagnostics,
-                playwright_navigations: &mut playwright_navigations,
-                callable_export_resolutions: &mut callable_export_resolutions,
-                module_files: &mut module_files,
-                resolved_call_sites: &mut resolved_call_sites,
-                assertion_call_sites: &mut assertion_call_sites,
-                call_execution: &mut call_execution,
-                opaque_external_members: &mut opaque_external_members,
-                call_prerequisites: &mut call_prerequisites,
-                class_declarations: &mut class_declarations,
-            },
+            edge_state.as_maps(),
         )?;
         let class_ancestry = if plan.extends || plan.calls {
             class_ancestry_for_graph(
@@ -177,21 +174,24 @@
                 facts.expect("class/call facts prepared"),
                 &resolver,
                 &session,
-                &resolved_call_sites,
+                &edge_state.resolved_call_sites,
                 workspace,
             )
         } else {
             Default::default()
         };
         if plan.extends {
-            class_declarations.extend(class_ancestry.classes.iter().cloned());
+            edge_state
+                .class_declarations
+                .extend(class_ancestry.classes.iter().cloned());
             for ((path, id), target) in &class_ancestry.targets {
-                if let Some(class) = class_declarations
+                if let Some(class) = edge_state
+                    .class_declarations
                     .iter()
                     .find(|class| &class.file == path && class.callable_id == *id)
                 {
                     let extends = vec![(class.node(), target.clone(), EdgeKind::Extends)];
-                    merge_edges(&mut forward, extends);
+                    merge_edges(&mut edge_state.forward, extends);
                 }
             }
         }

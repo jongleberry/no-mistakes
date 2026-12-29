@@ -76,6 +76,8 @@ const NATIVE_MARKDOWN_PREFIXES = [
   "test-cases/component-angular-variants/",
   "test-cases/component-gaps/",
   "test-cases/component-imports/",
+  "test-cases/component-script-syntax-error/",
+  "test-cases/component-valid-check/",
   "test-cases/integration-tests/declared-deadlines/fixture/",
   "test-cases/rules/forbidden-dependencies/fixture/dotnet-nuget/",
   "test-cases/rules/github-actions-download-integrity/",

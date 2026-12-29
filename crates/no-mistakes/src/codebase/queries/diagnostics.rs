@@ -139,7 +139,7 @@ fn incomplete_reason(facts: Option<&TsFileFacts>) -> Option<(Reason, String)> {
         return Some((Reason::ParseError, "Fatal parser failure".into()));
     }
     if let Some(error) = &facts.component_resource_gap {
-        return Some((Reason::ParseError, without_file(error)));
+        return Some((Reason::ComponentResourceGap, without_file(error)));
     }
     if facts.symbols.is_none() {
         return Some((

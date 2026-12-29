@@ -53,3 +53,46 @@ fn native_gaps(
 fn is_rust(file: &Path) -> bool {
     file.extension().is_some_and(|extension| extension == "rs")
 }
+
+fn file_source_gap(
+    file: &Path,
+    facts: &crate::codebase::ts_source::facts::TsFileFacts,
+    scripts: bool,
+    shared: &SharedTraversalContext,
+) -> Option<String> {
+    if !scripts {
+        return None;
+    }
+    if let Some(detail) = facts
+        .parse_error
+        .as_deref()
+        .and_then(no_mistakes_ts_facts::syntax_error::unlocated)
+        .or(facts.component_resource_gap.as_deref())
+    {
+        return Some(detail.to_owned());
+    }
+    let parent = file.parent()?;
+    facts.angular_resources.iter().find_map(|rel| {
+        let target = crate::codebase::ts_resolver::normalize_path(&parent.join(rel));
+        shared
+            .graph_files
+            .visible_path(&target)
+            .is_none()
+            .then(|| format!("Angular resource target is missing or not visible: {rel}"))
+    })
+}
+
+fn source_parse_error_diagnostic(
+    file: &Path,
+    detail: &str,
+) -> crate::codebase::ts_resolver::TsConfigDiagnostic {
+    use crate::codebase::ts_resolver::{TsConfigDiagnostic, TsConfigDiagnosticKind};
+    TsConfigDiagnostic {
+        kind: TsConfigDiagnosticKind::SourceParseError,
+        file: Some(file.to_owned()),
+        detail: format!("{detail}. Dependencies may be missing"),
+        config: None,
+        line: None,
+        candidates: Vec::new(),
+    }
+}

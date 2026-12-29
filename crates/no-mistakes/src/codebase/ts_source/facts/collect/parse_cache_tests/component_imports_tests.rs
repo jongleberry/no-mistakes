@@ -74,29 +74,29 @@ fn component_imports_build_graph_and_angular_assets() {
 #[test]
 fn component_script_covers_markup_branches() {
     assert!(components::script(Path::new("plain.ts"), "export const x = 1").is_none());
-    let (coffee, err) = components::script(
+    let coffee = components::script(
         Path::new("Bad.vue"),
         r#"<script lang="coffee">import { a } from "./a"</script>"#,
     )
     .unwrap();
-    assert!(coffee.trim().is_empty());
-    assert!(err.as_deref().unwrap().contains("coffee"));
-    let (_, src_err) = components::script(
+    assert!(coffee.text.trim().is_empty());
+    assert!(coffee.gap.as_deref().unwrap().contains("coffee"));
+    let src = components::script(
         Path::new("Ext.vue"),
         r#"<script src="./external.ts"></script>"#,
     )
     .unwrap();
-    assert_eq!(src_err.as_deref(), Some("external component script"));
-    let (_, markup_err) =
-        components::script(Path::new("Broken.svelte"), "<script>const x = 1").unwrap();
-    assert!(markup_err.as_deref().unwrap().contains("component markup"));
-    let (astro, astro_err) = components::script(
+    assert_eq!(src.gap.as_deref(), Some("external component script"));
+    let markup = components::script(Path::new("Broken.svelte"), "<script>const x = 1").unwrap();
+    assert!(markup.gap.as_deref().unwrap().contains("component markup"));
+    let astro = components::script(
         Path::new("Page.astro"),
         "---\nimport A from './A.vue'\n---\n<A />",
     )
     .unwrap();
-    assert!(astro.contains("import A from './A.vue'"));
-    assert!(astro_err.is_none());
+    assert!(astro.text.contains("import A from './A.vue'"));
+    assert!(astro.gap.is_none());
+    assert!(astro.allow_return);
 }
 
 #[test]

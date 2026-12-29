@@ -101,14 +101,13 @@ fn collect_file_facts_unchecked(
                             facts
                         },
                     )
-                } else {
-                    let (projected, gap) = super::components::script(path, &source).map_or_else(
-                        || (Arc::clone(&source), None),
-                        |(text, gap)| (Arc::<str>::from(text), gap),
-                    );
-                    session.with_recovered_typescript_program(
+                } else if let Some(proj) = super::components::script(path, &source) {
+                    let projected = Arc::<str>::from(proj.text);
+                    session.with_recovered_component_program(
                         path,
                         &projected,
+                        proj.jsx,
+                        proj.allow_return,
                         |program, parsed, parse_error| {
                             let mut facts = collect_file_facts_from_program(
                                 path,
@@ -116,13 +115,29 @@ fn collect_file_facts_unchecked(
                                 context,
                                 parsed,
                                 program,
-                                parse_error,
+                                None,
                                 stored_source,
                             );
                             if facts.component_resource_gap.is_none() {
-                                facts.component_resource_gap = gap;
+                                facts.component_resource_gap = proj.gap.or(parse_error);
                             }
                             facts
+                        },
+                    )
+                } else {
+                    session.with_recovered_typescript_program(
+                        path,
+                        &source,
+                        |program, parsed, parse_error| {
+                            collect_file_facts_from_program(
+                                path,
+                                plan,
+                                context,
+                                parsed,
+                                program,
+                                parse_error,
+                                stored_source,
+                            )
                         },
                     )
                 };

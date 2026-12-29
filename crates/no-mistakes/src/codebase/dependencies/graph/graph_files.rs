@@ -115,11 +115,16 @@ impl GraphFiles {
             .share_universe(other.canonical_visible.universe());
     }
 
-    pub(crate) fn import_sources(&self, facts: Option<&dyn TsFactLookup>) -> std::borrow::Cow<'_, [PathBuf]> {
+    pub(crate) fn import_sources(
+        &self,
+        facts: Option<&dyn TsFactLookup>,
+    ) -> std::borrow::Cow<'_, [PathBuf]> {
         let mut paths = std::borrow::Cow::Borrowed(self.indexable());
         if let Some(facts) = facts {
             for path in self.all() {
-                if matches!(path.extension().and_then(|e| e.to_str()), Some("vue" | "astro" | "svelte")) && facts.get_ts_facts(path).is_some() {
+                if crate::codebase::ts_source::facts::collect::components::is_component(path)
+                    && facts.get_ts_facts(path).is_some()
+                {
                     paths.to_mut().push(path.clone());
                 }
             }

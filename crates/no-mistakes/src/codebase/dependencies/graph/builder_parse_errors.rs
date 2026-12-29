@@ -1,5 +1,5 @@
-use crate::codebase::ts_source::facts::domain::ProjectHttpCall;
 use crate::codebase::ts_process_spawn::LaunchGap;
+use crate::codebase::ts_source::facts::domain::ProjectHttpCall;
 use crate::fetch::types::SkippedHttpHelperCall;
 
 #[derive(Default)]
@@ -34,7 +34,9 @@ fn graph_fact_diagnostics(
             diagnostics.parse_errors.insert(path.clone(), error.clone());
         }
         if let Some(gap) = &file_facts.component_resource_gap {
-            diagnostics.component_resource_gaps.insert(path.clone(), gap.clone());
+            diagnostics
+                .component_resource_gaps
+                .insert(path.clone(), gap.clone());
         }
         let gaps = file_facts.process_spawn_gaps.iter().cloned();
         diagnostics.launch_gaps.extend(gaps);
@@ -85,11 +87,12 @@ fn record_language_symbols(
     session: &AnalysisSession,
     fact_diagnostics: &mut GraphFactDiagnostics,
 ) {
-    if let Some(options) = inputs
-        .config_options
-        .filter(|o| inputs.plan.language_frontends && (!o.go_modules.is_empty() || !o.python_packages.is_empty()
-            || (inputs.plan.tests && !o.java_packages.is_empty())))
-    {
+    if let Some(options) = inputs.config_options.filter(|o| {
+        inputs.plan.language_frontends
+            && (!o.go_modules.is_empty()
+                || !o.python_packages.is_empty()
+                || (inputs.plan.tests && !o.java_packages.is_empty()))
+    }) {
         let sources = graph_edge_sources(session, inputs);
         let native = session.lang_frontend_facts(
             inputs.root,
@@ -172,27 +175,5 @@ impl DepGraph {
             }
         }
         self.append_canonical_edges(edges);
-    }
-}
-
-impl DepGraph {
-    /// A recovered program can supply real imports without proving completeness.
-    pub fn script_parse_errors(&self) -> Vec<(&Path, &str)> {
-        let mut errors: Vec<_> = self.parse_errors()
-            .filter(|(path, _)| is_indexable(path) || crate::codebase::ts_source::facts::collect::components::is_component(path))
-            .filter_map(|(path, error)| {
-                // The graph also records operational failures, including missing files.
-                Some((path, no_mistakes_ts_facts::syntax_error::unlocated(error)?))
-            })
-            .collect();
-        errors.sort_unstable();
-        errors
-    }
-
-    /// Non-syntax gaps from component scripts or Angular resource metadata.
-    pub fn component_resource_gaps(&self) -> Vec<(&Path, &str)> {
-        let mut gaps: Vec<_> = self.component_resource_gaps.iter().map(|(p, g)| (p.as_path(), g.as_str())).collect();
-        gaps.sort_unstable();
-        gaps
     }
 }

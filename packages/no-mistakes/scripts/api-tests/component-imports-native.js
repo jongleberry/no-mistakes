@@ -60,7 +60,13 @@ test(
   "unsupported scripts and builder resources leave reverse results partial",
   { skip },
   async () => {
-    const { analyzeProject, deadExports, dependents, testsPlan } = require("../../index.js");
+    const {
+      analyzeProject,
+      deadExports,
+      dependencies,
+      dependents,
+      testsPlan,
+    } = require("../../index.js");
     const gapsRoot = join(root, "../component-gaps");
     const report = await deadExports({ root: gapsRoot, file: "sample.ts" });
     assert.equal(report.partial, true);
@@ -68,6 +74,10 @@ test(
       "Sketch.vue",
       "entry.ts",
     ]);
+    assert.ok(
+      report.incompleteFiles.every(({ reason }) => reason === "component-resource-gap"),
+      JSON.stringify(report.incompleteFiles),
+    );
     const gapsPlan = await testsPlan({
       root: gapsRoot,
       framework: "vitest",
@@ -75,6 +85,30 @@ test(
     });
     const warned = gapsPlan.warnings.map(({ file }) => file).sort();
     assert.ok(warned.includes("Sketch.vue") && warned.includes("entry.ts"), `${warned}`);
+
+    const gapsDeps = await dependents({ root: gapsRoot, files: ["sample.ts"] });
+    const gapsBatched = await analyzeProject({
+      root: gapsRoot,
+      reports: [{ type: "dependents", files: ["sample.ts"] }],
+    });
+    assert.deepEqual(gapsBatched.reports[0].result, gapsDeps);
+    assert.ok(
+      gapsDeps.diagnostics?.some((d) => d.file?.endsWith("Sketch.vue")) ||
+        gapsDeps.warnings?.some((w) => w.file?.endsWith("Sketch.vue")) ||
+        gapsDeps.partial === true,
+      `expected dependents on component-gaps to report Sketch.vue gap: ${JSON.stringify(gapsDeps)}`,
+    );
+
+    const swatchDeps = await dependencies({
+      root,
+      files: ["Swatch.vue"],
+      relationships: ["import"],
+    });
+    assert.ok(
+      swatchDeps.entries?.some((e) => e.file === "pigment.ts" || e.node === "pigment.ts") ||
+        swatchDeps.dependencies?.some((e) => e.file === "pigment.ts"),
+      `expected dependencies Swatch.vue --relationship import to include pigment.ts: ${JSON.stringify(swatchDeps)}`,
+    );
 
     const directDeps = await dependents({ root, files: ["pigment.ts"] });
     const batchedDeps = await analyzeProject({

@@ -110,12 +110,12 @@ test("does not call the writer for help and renders no success output", async ()
   assert.equal(boundedDiagnostic("failure"), "failure\n");
 });
 
-test("loads the public writer lazily when main receives no writer", async () => {
-  const indexPath = require.resolve("../index");
-  const previous = require.cache[indexPath];
+test("loads the planning writer lazily when main receives no writer", async () => {
+  const planningPath = require.resolve("../planning");
+  const previous = require.cache[planningPath];
   const calls = [];
-  require.cache[indexPath] = {
-    exports: { writePlanningImpactArtifacts: async (options) => calls.push(options) },
+  require.cache[planningPath] = {
+    exports: { createArtifactWriter: () => async (options) => calls.push(options) },
   };
   try {
     await main(["--changed-files", "changed.txt", "--output-dir", "output"], "/repo", {
@@ -130,8 +130,8 @@ test("loads the public writer lazily when main receives no writer", async () => 
       },
     ]);
   } finally {
-    if (previous) require.cache[indexPath] = previous;
-    else delete require.cache[indexPath];
+    if (previous) require.cache[planningPath] = previous;
+    else delete require.cache[planningPath];
   }
 });
 

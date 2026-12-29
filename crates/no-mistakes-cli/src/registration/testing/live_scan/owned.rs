@@ -78,7 +78,6 @@ pub(super) struct Owners<'g> {
     consumed: consumers::Consumed,
     environment_consumed: consumers::Consumed,
     graph: &'g DepGraph,
-    /// Test files, setupFiles, globalSetup, and their import closure.
     test_closure: FxHashSet<PathBuf>,
     /// Test files, `setupFiles`, and `globalSetup` before the closure expands.
     gate_roots: Vec<PathBuf>,

@@ -1,7 +1,8 @@
 pub mod analysis_policy;
 pub mod ast_grep_ignore_freshness;
 pub(crate) mod call_site_allow;
-pub(crate) mod changed_lines;
+#[doc(hidden)]
+pub mod changed_lines;
 pub mod complexity;
 pub mod coverage_patch;
 pub mod crap;

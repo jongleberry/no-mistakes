@@ -48,3 +48,50 @@ fn fastify_runtime_metadata_and_opaque_registrations() {
         );
     }
 }
+
+#[test]
+fn fastify_runtime_write_order_keeps_only_current_plugin_metadata() {
+    let root = server_fixture("fastify-runtime");
+    let result = run(&[
+        "server",
+        "--root",
+        root.to_str().unwrap(),
+        "--json",
+        "routes",
+    ]);
+    let warnings = String::from_utf8_lossy(&result.stderr);
+    assert!(result.status.success(), "{warnings}");
+    let json = stdout(&result);
+    for file in [
+        "routes/guarded-binding/index.js",
+        "routes/maybe-bound/index.js",
+        "routes/maybe-detached/index.js",
+        "routes/branch-key/index.js",
+        "routes/branch-prefix/index.js",
+        "routes/compound-enabled/index.js",
+        "routes/opaque-key/index.js",
+        "routes/second-export/index.js",
+        "routes/chain/index.js",
+        "conditional/item.js",
+        "bare/item.js",
+    ] {
+        assert!(warnings.contains(file), "{file}: {warnings}");
+        assert!(!json.contains(file), "{file}: {json}");
+    }
+    for route in [
+        "/plain/hello",
+        "/made/list",
+        "/known/stable",
+        "/attached-prefix/item",
+        "/declared/item",
+        "/certain/item",
+        "/again/item",
+        "/later/item",
+        "/detached/current",
+        "/detached-after/item",
+    ] {
+        assert!(json.contains(route), "{route}: {json}");
+    }
+    assert!(!json.contains("routes/rebound-disabled/"), "{json}");
+    assert!(!json.contains("/old/current"), "{json}");
+}

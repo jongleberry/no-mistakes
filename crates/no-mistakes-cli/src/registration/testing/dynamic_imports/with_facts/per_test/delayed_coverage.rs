@@ -29,7 +29,7 @@ pub(super) fn prepare(request: Request<'_>) -> reachable::Delayed {
         common: coverage(&[vec![u32::MAX]]),
         eager: coverage(&[]),
         gaps: request.gaps.clone(),
-        track_loaders: facts.bun.imported,
+        track_loaders: request.setup.bun,
         ..Default::default()
     };
     if !delayed.track_loaders && delayed.common.is_none() {

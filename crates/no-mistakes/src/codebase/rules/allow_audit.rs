@@ -10,7 +10,8 @@ use std::sync::Arc;
 mod baseline_scope;
 pub(crate) use baseline_scope::baseline_profiles;
 mod deleted_rows;
-pub(crate) use deleted_rows::DeletedRows;
+#[doc(hidden)]
+pub use deleted_rows::DeletedRows;
 mod exceptions;
 mod exclusions;
 pub use exclusions::findings as unused_exclusions;
@@ -22,14 +23,15 @@ pub use queues::QueueAuditResult;
 mod scope;
 pub use exceptions::ExceptionAudit;
 #[doc(hidden)]
-pub use missing::is_literal_file;
+pub use missing::{findings as missing_file_findings, is_literal_file};
 pub(crate) use missing::{
-    findings as missing_file_findings,
     findings_with_inferred as missing_file_findings_with_inferred, MissingFiles,
 };
-pub(crate) use scope::CheckedScope;
+#[doc(hidden)]
+pub use scope::CheckedScope;
 
-pub(crate) use no_mistakes_rule_kernel::rule_ids::UNUSED_ALLOW_ENTRY as RULE_ID;
+#[doc(hidden)]
+pub use no_mistakes_rule_kernel::rule_ids::UNUSED_ALLOW_ENTRY as RULE_ID;
 
 pub struct AllowAudit {
     pub usage: AllowUsage,
@@ -45,7 +47,7 @@ pub struct AllowAudit {
 }
 
 impl AllowAudit {
-    pub(crate) fn new(
+    pub fn new(
         root: &Path,
         config: &NoMistakesConfig,
         rule: &RuleDef,
@@ -79,7 +81,7 @@ impl AllowAudit {
         }
     }
 
-    pub(crate) fn new_files(
+    pub fn new_files(
         root: &Path,
         config: &NoMistakesConfig,
         rule: &RuleDef,
@@ -149,7 +151,8 @@ impl AllowAudit {
             .is_some_and(|scope| scope.is_deleted(file, git_index))
     }
 
-    pub(crate) fn finish_files(
+    #[doc(hidden)]
+    pub fn finish_files(
         &self,
         eligible: impl Fn(usize) -> bool,
         file: impl Fn(usize) -> String,
@@ -161,7 +164,7 @@ impl AllowAudit {
         )
     }
 
-    pub(crate) fn finish(
+    pub fn finish(
         &self,
         eligible: impl Fn(usize) -> bool,
         selector: impl Fn(usize) -> String,

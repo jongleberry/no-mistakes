@@ -26,16 +26,6 @@ pub(super) struct Diagnostics {
 }
 
 impl SourceStore {
-    pub(crate) fn python_dynamo(
-        &self,
-        path: &Path,
-        rel: &str,
-        source: &str,
-    ) -> no_mistakes_dynamodb_engine::facts::DynamoFileFacts {
-        let module = self.python_module(path, source).ok();
-        no_mistakes_dynamodb_engine::python::extract(rel, source, module.as_deref())
-    }
-
     pub(crate) fn record_python_error(&self, path: &Path, message: String) {
         let errors = self.python_diagnostics.errors.get_or_init(DashMap::new);
         errors.insert(path.to_owned(), message);

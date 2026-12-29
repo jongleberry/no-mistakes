@@ -423,24 +423,6 @@ fn rule_def_omitted_options_still_use_defaults() {
 }
 
 #[test]
-fn rule_application_options_return_all_effective_applications() {
-    let cfg = load_v2_config(&fixture("multiple-rule-application-options"), None).unwrap();
-
-    #[derive(serde::Deserialize, Default)]
-    #[serde(rename_all = "camelCase")]
-    struct Opts {
-        src_max: Option<usize>,
-    }
-
-    let opts = cfg.rule_application_options::<Opts>("rust-max-lines-per-file");
-
-    assert_eq!(
-        opts.iter().map(|opt| opt.src_max).collect::<Vec<_>>(),
-        vec![Some(100), Some(80)]
-    );
-}
-
-#[test]
 fn legacy_rule_option_apis_keep_default_fallbacks() {
     #[derive(serde::Deserialize, Default, PartialEq, Debug)]
     struct Opts {

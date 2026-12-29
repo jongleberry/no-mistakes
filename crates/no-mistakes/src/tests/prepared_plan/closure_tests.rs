@@ -484,3 +484,6 @@ fn skipped_import_jest_impact_respects_mapper_and_exclusions() {
 
 #[path = "json_manual_mock_tests.rs"]
 mod json_manual_mock_tests;
+
+#[path = "intercept_index_tests.rs"]
+mod intercept_index_tests;

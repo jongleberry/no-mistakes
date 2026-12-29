@@ -6,7 +6,7 @@ use oxc_semantic::{Scoping, SymbolId};
 pub(super) struct Receivers {
     pub(super) direct: Vec<SymbolId>,
     mergers: Vec<SymbolId>,
-    factory_results: Vec<SymbolId>,
+    pub(super) factory_results: Vec<SymbolId>,
     namespaces: Vec<SymbolId>,
     option_receivers: Vec<SymbolId>,
     pub(super) uses: Vec<SuiteUse>,
@@ -41,9 +41,11 @@ impl Receivers {
             } else if stable_symbol(&call.callee, scope)
                 .is_some_and(|id| scope.symbol_flags(id).is_import())
             {
-                // Only a registration with a bound page is evidence here.
-                // Imported middleware factories can also return a .use receiver.
-                self.factory_results.push(id);
+                // A factory result is only a candidate. Imported middleware factories
+                // can also return a .use receiver. The linker must prove it is a test.
+                if scope.get_root_binding(scope.symbol_name(id).into()) == Some(id) {
+                    self.factory_results.push(id);
+                }
             }
         }
         // Local extensions of named fixtures retain the imported suite receiver.

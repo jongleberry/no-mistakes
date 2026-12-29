@@ -12,6 +12,7 @@ mod named_projects;
 mod ownership;
 pub(crate) use super::testing_analysis::project_patterns;
 mod projects;
+pub use projects::runner_projects_from_visible_with_catalog;
 pub(crate) mod python_layout;
 mod python_support;
 mod reserved;

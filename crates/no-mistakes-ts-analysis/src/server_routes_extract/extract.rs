@@ -67,7 +67,6 @@ pub(super) struct ServerRouteVisitor<'a> {
     hono: hono::HonoState,
     bun: bun_state::BunServeState,
 }
-
 impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
     fn visit_statements(&mut self, statements: &oxc_allocator::ArenaVec<'a, Statement<'a>>) {
         self.const_strings.hoist_functions(statements);
@@ -151,6 +150,7 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
         self.record_commonjs_export(expr);
         self.const_strings.clear_assignment_target(&expr.left);
         walk::walk_assignment_expression(self, expr);
+        self.reassign(expr);
     }
 
     fn visit_function(&mut self, func: &Function<'a>, flags: oxc_semantic::ScopeFlags) {

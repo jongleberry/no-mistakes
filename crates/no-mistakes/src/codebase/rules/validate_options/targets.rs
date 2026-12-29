@@ -9,6 +9,7 @@ pub(in crate::codebase::rules) const ASSERT_NO_FETCH: &str = "assert-no-fetch";
 #[doc(hidden)]
 pub fn rule_target_errors(config: &NoMistakesConfig, rule: &RuleDef) -> Vec<(ConfigPath, String)> {
     let runners: Vec<_> = [
+        ("bun", &rule.tests.bun),
         ("vitest", &rule.tests.vitest),
         ("playwright", &rule.tests.playwright),
         ("dotnet", &rule.tests.dotnet),

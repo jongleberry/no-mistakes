@@ -11,10 +11,13 @@ mod members;
 mod property;
 mod returned;
 
-pub(crate) use no_mistakes_rules_quality::finite_set_consistency::{LiteralSet, Target};
+#[doc(hidden)]
+pub use no_mistakes_rule_kernel::finite_set::{LiteralSet, Target};
 
-pub(crate) type Targets = BTreeSet<Target>;
-pub(crate) type Sets = BTreeMap<Target, LiteralSet>;
+#[doc(hidden)]
+pub type Targets = BTreeSet<Target>;
+#[doc(hidden)]
+pub type Sets = BTreeMap<Target, LiteralSet>;
 
 struct Collector<'t, 's> {
     source: &'s str,
@@ -26,7 +29,8 @@ struct Collector<'t, 's> {
 
 /// A module-level declaration wins, exported or not. Only a kind that also
 /// reads namespaces and functions falls back to the first one found there.
-pub(crate) fn collect(program: &Program<'_>, targets: &Targets) -> Sets {
+#[doc(hidden)]
+pub fn collect(program: &Program<'_>, targets: &Targets) -> Sets {
     let mut collector = Collector {
         source: program.source_text,
         targets: targets.iter().collect(),

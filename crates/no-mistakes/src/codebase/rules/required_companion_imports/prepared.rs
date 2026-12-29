@@ -48,7 +48,8 @@ pub fn configure_fact_plan(
 }
 
 impl PreparedCompanionImportPlan {
-    pub(crate) fn matches(&self, root: &Path, config: &NoMistakesConfig) -> bool {
+    #[doc(hidden)]
+    pub fn matches(&self, root: &Path, config: &NoMistakesConfig) -> bool {
         self.matches_view(root, &companion_view(config))
     }
 }

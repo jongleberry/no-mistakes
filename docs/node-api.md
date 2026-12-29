@@ -12,6 +12,11 @@ methods return arrays by default. If the resource address is unknown,
 `infraResourceRefs()` rejects with an error naming any skipped Terraform files
 that could contain its declaration.
 
+Async `check({ files })` gives the same partial result as `check --files`.
+A clean `CheckReport` with `partial: true` covers only named files and eligible
+one-file rules. `skippedRules` explains omissions. Baseline writes require the
+full scope.
+
 Async `check()` and the `check` report in `analyzeProject()` enforce
 `postgres-required-predicates` key matches on SQL files and recovered executor
 SQL. Configuration authors can use `PostgresRequiredPredicatesOptions` and
@@ -84,6 +89,11 @@ the usage reference marks each.
 importers even when an automatically discovered `.no-mistakes.yml` has a
 syntax error. A batch still validates an explicit config or one needed by
 another report, such as dependency traversal, signature impact or test impact.
+
+The exported `MockRuleTestTargets` type describes named Bun, Vitest and
+Playwright project selectors for `integration-test-no-mocks` and
+`test-no-unmocked-dynamic-imports`. Async `check()` and the check report in
+`analyzeProject()` use the same runner ownership and diagnostics as the CLI.
 
 Async `check()` and `analyzeProject()` use the same `playwright-test-flow` registrationPackages configuration as CLI `check` for wrapped fixture registrars.
 

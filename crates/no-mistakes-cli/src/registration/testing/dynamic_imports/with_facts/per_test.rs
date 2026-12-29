@@ -20,6 +20,7 @@ mod loader_uses;
 mod registrations;
 
 pub(super) struct Request<'a> {
+    pub(super) bun: bool,
     pub(super) audit: &'a super::receivers::ReceiverAudit,
     pub(super) root: &'a Path,
     pub(super) config: &'a NoMistakesConfig,
@@ -47,13 +48,12 @@ pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResu
         runtime,
         graph_files,
         visible_files,
-        manual_mocks,
-        setup_files,
-        setup_mocks,
         shared,
         dependency_cache,
         defer_suppression,
         named_roots,
+        bun,
+        ..
     } = request;
     let Some(file_facts) = shared.ts.get(&file) else {
         anyhow::bail!("missing shared facts for {}", file.display());
@@ -77,8 +77,8 @@ pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResu
         anyhow::bail!("missing dynamic import facts for {}", file.display());
     };
     audit.record(shared, &file);
-    let mut mocks = manual_mocks.clone();
-    mocks.extend(setup_mocks.iter().cloned());
+    let mut mocks = request.manual_mocks.clone();
+    mocks.extend(request.setup_mocks.iter().cloned());
     mocks.extend(resolve_loads(
         &facts.mock_specifiers,
         &file,
@@ -97,7 +97,7 @@ pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResu
             shared,
             excluded: &mocks,
         },
-        facts.bun.imported || !facts.bun.registrations.is_empty() || !setup_files.is_empty(),
+        bun || !facts.bun.registrations.is_empty() || !request.setup_files.is_empty(),
         runtime,
     )?
     else {
@@ -133,7 +133,7 @@ pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResu
                 .map(Vec::as_slice)
                 .unwrap_or(&[vec![import.offset]]),
         );
-        if facts.bun.imported {
+        if bun {
             cuts.record(import, active.as_ref(), |names| resolve(names, &file));
         }
         if !defer_suppression && has_disable_comment(source, import.line as u32, RULE_ID) {

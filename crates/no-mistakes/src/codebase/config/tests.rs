@@ -172,12 +172,15 @@ fn v2_rule_applications_preserve_per_application_options() {
     let config = v2_config_fixture("multiple-rule-application-options");
 
     let config = conversion::config_from_v2(config);
+    #[derive(serde::Deserialize, Default)]
+    #[serde(default, rename_all = "camelCase")]
+    struct MaxLinesOptions {
+        src_max: Option<usize>,
+    }
     let options = config
         .rule_applications_for("rust-max-lines-per-file")
         .into_iter()
-        .map(|application| {
-            application.rule_options::<super::super::rules::rust_max_lines_per_file::Options>()
-        })
+        .map(|application| application.rule_options::<MaxLinesOptions>())
         .map(|options| options.src_max)
         .collect::<Vec<_>>();
 

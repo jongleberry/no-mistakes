@@ -15,10 +15,8 @@ pub(super) fn registration(
         Some(Value::Test(resolution)) => match resolution.effective {
             SuiteOptions::Inherit => {}
             SuiteOptions::Unreadable(possible) => {
-                for base in possible {
-                    uncertain(usage, false, http_base(&base), bases);
-                }
-                opaque(usage, bases, unknown);
+                unreadable(usage, possible, bases);
+                unknown.push(usage.clone());
             }
             SuiteOptions::UnknownBase if overridden => {}
             SuiteOptions::Base(ref base) if http_base(base).is_some() => {
@@ -55,6 +53,20 @@ pub(super) fn definite_override(
                 _ => false,
             }
     })
+}
+
+// Preserve planner candidates without claiming coverage for unreadable options.
+pub(super) fn unreadable(usage: &SuiteUse, possible: Vec<String>, bases: &mut Vec<Base>) {
+    let mut project = Base::new(usage, None, true);
+    project.uncertain = true;
+    bases.push(project);
+    for text in possible {
+        if let Ok(url) = url::Url::parse(&text) {
+            let mut base = Base::new(usage, Some(url), true);
+            base.uncertain = true;
+            bases.push(base);
+        }
+    }
 }
 
 pub(super) fn opaque(usage: &SuiteUse, bases: &mut Vec<Base>, unknown: &mut Vec<SuiteUse>) {

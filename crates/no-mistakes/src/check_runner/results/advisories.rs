@@ -2,7 +2,11 @@ use anyhow::Result;
 pub(crate) mod sql;
 pub(super) use sql::merge_sql;
 mod severity;
+#[cfg(not(feature = "test-support"))]
 pub(super) use severity::demote;
+#[cfg(feature = "test-support")]
+#[doc(hidden)]
+pub use severity::demote;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
 

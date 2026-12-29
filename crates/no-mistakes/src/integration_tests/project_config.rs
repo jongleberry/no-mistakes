@@ -16,8 +16,10 @@ mod unread;
 pub(crate) use discovery::discovered_config_paths;
 #[doc(hidden)]
 pub use discovery::{config_values_from_visible, resolve_config_path};
+#[doc(hidden)]
+pub use globs::build_globset;
 pub(in crate::integration_tests) use globs::expand_explicit_config_values;
-pub(crate) use globs::{build_globset, prefix_globs};
+pub(crate) use globs::prefix_globs;
 pub(super) use json::{load_jest_json_projects, load_vitest_json_projects};
 pub(in crate::integration_tests) use parse::load_config_projects_from_program;
 pub(crate) use policy_setups::dependencies as policy_setup_dependencies;
@@ -196,6 +198,5 @@ pub(super) fn load_config_projects_inner(
         load_config_projects_from_program(input, program, visible_files, policy)
     })?
 }
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;

@@ -45,7 +45,9 @@ pub(in super::super::super) fn imported_writes(
             else {
                 continue;
             };
-            let Some(Value::Object(target)) = follow(files, &scope, path, name, &mut 256) else {
+            let Some(Value::Object(target)) =
+                follow(files, &scope, path, name, &mut 256, super::Lookup::Options)
+            else {
                 continue;
             };
             if let Some(id) = target.id {

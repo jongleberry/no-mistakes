@@ -4,7 +4,8 @@ mod shell;
 use super::{rules, NoMistakesConfig, Path, PathBuf, Result};
 use no_mistakes::codebase::rules::analysis_policy::AnalysisDiagnostics;
 
-pub(super) fn run(
+#[doc(hidden)]
+pub fn run(
     root: &Path,
     config: &NoMistakesConfig,
     enabled: bool,

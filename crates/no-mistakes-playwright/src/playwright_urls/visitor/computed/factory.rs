@@ -80,12 +80,21 @@ pub(super) fn object_options(
     match result {
         // An unknown key could replace the page, but the literal base
         // remains a planning candidate when the key is unrelated.
-        Base(_) | SuiteOptions::Imported(_) | SuiteOptions::Combined { .. }
+        Base(_)
+        | SuiteOptions::Imported(_)
+        | SuiteOptions::Combined { .. }
+        | SuiteOptions::Fallback(..)
             if ambiguous && has_spread =>
         {
             super::combine(result, SuiteOptions::Ambiguous, false)
         }
         _ if ambiguous => SuiteOptions::Ambiguous,
+        // The spread may evaluate to false or undefined. The object
+        // containing it is always truthy when used as a fallback operand.
+        SuiteOptions::Combined {
+            conditional: true, ..
+        }
+        | SuiteOptions::Fallback(..) => super::combine(Inherit, result, false),
         _ => result,
     }
 }

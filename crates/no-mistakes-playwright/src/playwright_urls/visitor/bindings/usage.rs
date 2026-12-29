@@ -81,7 +81,7 @@ impl UrlVisitor<'_, '_> {
         if static_options
             && !matches!(
                 argument,
-                SuiteOptions::Base(_) | SuiteOptions::Combined { .. }
+                SuiteOptions::Base(_) | SuiteOptions::Combined { .. } | SuiteOptions::Fallback(..)
             )
             && !(bindings.plain_options(value, self.scope)
                 && matches!(argument, SuiteOptions::Unknown | SuiteOptions::UnknownBase))

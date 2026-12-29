@@ -110,6 +110,11 @@ impl Receivers {
                         }
                     }
                 }
+                Expression::LogicalExpression(choice) => {
+                    // A local fallback cannot make an imported left operand static.
+                    let and = choice.operator == oxc_ast::ast::LogicalOperator::And;
+                    pending.push(if and { &choice.right } else { &choice.left });
+                }
                 Expression::ConditionalExpression(choice) => {
                     pending.extend([&choice.consequent, &choice.alternate]);
                 }

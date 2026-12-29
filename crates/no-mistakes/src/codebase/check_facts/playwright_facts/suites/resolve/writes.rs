@@ -52,7 +52,7 @@ pub(in super::super::super) fn imported_writes(
                 let mut possible = bases.clone();
                 match target.options {
                     SuiteOptions::InitialBase(base) | SuiteOptions::Base(base) => {
-                        possible.push(base)
+                        possible.push(base);
                     }
                     SuiteOptions::Unreadable(other) => possible.extend(other),
                     _ => {}

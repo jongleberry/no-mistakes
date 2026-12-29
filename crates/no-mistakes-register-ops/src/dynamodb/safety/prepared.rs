@@ -18,7 +18,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-pub(super) struct Application<'a> {
+pub struct Application<'a> {
     pub rule: &'a RuleDef,
     pub options: Options,
     pub facts: Vec<Arc<DynamoFileFacts>>,
@@ -40,7 +40,7 @@ pub(crate) fn language(file: &Path) -> DynamoLanguage {
 
 type Requests = BTreeMap<PathBuf, BTreeMap<Vec<String>, Vec<usize>>>;
 
-pub(super) fn applications<'a>(
+pub fn applications<'a>(
     root: &Path,
     config: &'a NoMistakesConfig,
     files: &[PathBuf],

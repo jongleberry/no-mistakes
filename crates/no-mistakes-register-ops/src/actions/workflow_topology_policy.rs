@@ -2,7 +2,7 @@ use anyhow::Result;
 use no_mistakes_core::codebase::rules::rule_set::WorkflowTopologyRequest;
 mod execution;
 mod inventory;
-pub(crate) mod locations;
+pub mod locations;
 mod malformed;
 pub use execution::diagnostics_prepared;
 use no_mistakes_rules_actions::workflow_topology_policy::{Options, RULE_ID};

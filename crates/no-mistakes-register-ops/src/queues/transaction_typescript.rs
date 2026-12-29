@@ -53,7 +53,7 @@ impl TransactionRuleHost for NoMistakesTransactionHost<'_> {
     }
 }
 
-pub(crate) fn check(
+pub fn check(
     root: &Path,
     config: &NoMistakesConfig,
     graph: &DepGraph,

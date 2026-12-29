@@ -24,7 +24,7 @@ use std::path::{Path, PathBuf};
 
 use no_mistakes_rules_queues::queue_rate_limit_error_delay::RULE_ID;
 
-pub(crate) const RULE: GraphRule = GraphRule {
+pub const RULE: GraphRule = GraphRule {
     validate: collect_application_errors,
     check,
 };
@@ -82,7 +82,7 @@ impl RateLimitDelayHost for NoMistakesRateLimitHost<'_> {
     }
 }
 
-pub(crate) fn check_with_catalog(
+pub fn check_with_catalog(
     root: &Path,
     config: &NoMistakesConfig,
     graph: Option<&DepGraph>,

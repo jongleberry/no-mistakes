@@ -2,7 +2,6 @@ use super::super::api::{budgets, DynamodbBudgetsApiOptions};
 use super::{check_with_files, diagnostics_prepared, RULE_ID};
 use no_mistakes_core::codebase::analysis_session::AnalysisSession;
 use no_mistakes_core::config::v2::NoMistakesConfig;
-use no_mistakes_dynamodb_engine::budgets::model::DynamoScenarioBudget;
 use std::path::PathBuf;
 
 fn fixture_dir(name: &str) -> PathBuf {
@@ -117,36 +116,6 @@ rules:
         raw_diag.findings,
         raw_diag.advisories
     );
-}
-
-#[test]
-fn dynamodb_api_budgets_validates_inputs_and_applies_budget_overrides() {
-    let root = fixture_dir("cost-amplification");
-    let err = budgets(&DynamodbBudgetsApiOptions {
-        root: Some(root.clone()),
-        ..Default::default()
-    })
-    .expect_err("empty metrics should error");
-    assert!(err.to_string().contains("metricsPaths"));
-
-    let report = budgets(&DynamodbBudgetsApiOptions {
-        root: Some(root),
-        metrics_paths: vec![PathBuf::from("metrics/cost.json")],
-        budgets: vec![DynamoScenarioBudget {
-            scenario: Some("history-sortkey-range".to_owned()),
-            max_requests: Some(5),
-            ..Default::default()
-        }],
-        default_budget: Some(DynamoScenarioBudget {
-            max_requests: Some(5),
-            max_evaluated_items: Some(500),
-            ..Default::default()
-        }),
-        ..Default::default()
-    })
-    .expect("budget overrides succeed");
-    assert_eq!(report.scenarios.len(), 4);
-    assert!(!report.violations.is_empty());
 }
 
 #[test]

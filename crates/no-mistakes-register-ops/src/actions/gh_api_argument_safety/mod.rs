@@ -33,7 +33,7 @@ pub(crate) fn validate_rule(
     validate_options(&options)
 }
 
-pub(crate) fn validate_options(options: &Options) -> Result<()> {
+pub fn validate_options(options: &Options) -> Result<()> {
     if let Some(message) = options.method_message.as_deref() {
         nonblank(RULE_ID, option("methodMessage"), message)?;
     }
@@ -141,13 +141,13 @@ fn read_and_check(
     }
 }
 
-pub(crate) fn is_shell_extension(path: &Path) -> bool {
+pub fn is_shell_extension(path: &Path) -> bool {
     path.extension()
         .and_then(|e| e.to_str())
         .is_some_and(|e| matches!(e, "sh" | "bash" | "zsh" | "dash" | "ash" | "ksh"))
 }
 
-pub(crate) fn is_custom_action_manifest(rel: &str) -> bool {
+pub fn is_custom_action_manifest(rel: &str) -> bool {
     rel == "action.yml"
         || rel == "action.yaml"
         || rel.ends_with("/action.yml")

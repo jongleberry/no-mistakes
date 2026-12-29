@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 pub(crate) mod factories;
-mod prepared;
+pub mod prepared;
 pub(crate) use prepared::language;
 mod scans;
 pub(crate) use scans::normalized_wrappers;
@@ -161,6 +161,3 @@ pub(crate) fn is_dynamodb_source(path: &Path) -> bool {
         )
     })
 }
-
-#[cfg(test)]
-mod tests;

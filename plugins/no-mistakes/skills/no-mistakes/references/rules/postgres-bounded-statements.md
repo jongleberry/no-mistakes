@@ -69,22 +69,24 @@ whose row is only read via `!row`, `row.field`, or plain destructuring (or any
 inline one-parameter `.find` on a string list), call `every`, `findIndex`,
 `forEach`, `map` or `some` with one inline arrow whose single parameter is only
 read as `row.field`, and name its type with a TypeScript type query such as
-`(typeof NAME)[number]`. For string lists, an importer can also use
-`for (const name of NAME)`, call `includes` or `indexOf` directly, copy
-strings with `[...NAME]`, or use an inline arrow with `filter` or `flatMap`.
-Strings are values, so a loop cannot change a list element through its binding.
-A `for...of` over objects exposes the original rows and keeps the list open.
-So does `for await...of` over either kind of list.
+`(typeof NAME)[number]`. For string lists, an importer can also call
+`NAME.includes(value)` or `NAME.indexOf(value)` directly, or copy strings into
+an array literal such as `[...NAME]`.
+A runtime `typeof NAME` expression is not one of these
+reads. A field that is assigned, updated, deleted or called is not a read, even
+through a cast.
 
-A filtered object list still shares its rows. Keep the result in a local
-`const` and use only the same safe reads. Letting a found object escape,
-passing or returning a row, or destructuring the list keeps it open. So do
-runtime `typeof NAME`, casts of the list, indexed writes, and assigning,
-updating, deleting or calling a field, even through a cast.
-A named re-export forwards the check to its consumers, including when a
-named import is exported locally. Default and namespace imports, `import()`,
-`require` and parse failures in the checked tree can prevent expansion.
-One failing importer refuses every such list
+An importer can use `for (const name of NAME)` on a string list. A `for...of`
+over objects exposes the original rows and keeps the list open. So does
+`for await...of` over either kind of list. An inline `filter` can read strings.
+For objects, keep the filtered result in a local `const` and use only safe
+reads because the filtered list shares the original rows.
+
+Other uses that keep the list open include letting a found object escape,
+writing through an index, calling a method that mutates the list,
+destructuring the list, passing or returning a row, a cast, a default or
+namespace import, a re-export, `import()`, `require`, or any module in the
+checked tree that does not parse. One failing importer refuses every such list
 in the exporting file, and `check` is the only entry point that reads
 importers. To fix an abstention, import the type only, move the list into the
 querying file without `export`, or rewrite the importer to one of the reads

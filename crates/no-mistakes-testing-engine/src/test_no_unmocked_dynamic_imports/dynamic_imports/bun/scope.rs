@@ -52,8 +52,7 @@ impl Bun {
                 }
                 let member = super::wrappers::called_member(semantic, id);
                 let sites = sites(semantic, id, nodes.get_node(id).span().start);
-                // These vectors live through rule execution. A single caller
-                // is common, and module initializers need no caller storage.
+                // A module initializer needs no caller storage.
                 let count = sites.iter().filter(|site| site.function.is_some()).count();
                 let mut callers = Vec::with_capacity(count);
                 let mut positions = Vec::new();

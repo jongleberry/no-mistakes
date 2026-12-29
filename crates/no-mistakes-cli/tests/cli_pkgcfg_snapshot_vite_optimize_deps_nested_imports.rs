@@ -32,6 +32,10 @@ fn vite_optimize_deps_nested_imports_json_matches_snapshot() {
             "import_alias_conditional_order",
             "import-alias-conditional-order",
         ),
+        case(
+            "import_alias_conditional_types",
+            "import-alias-conditional-types",
+        ),
         case("import_alias_package_dev", "import-alias-package-dev"),
         case(
             "import_alias_package_uncovered",

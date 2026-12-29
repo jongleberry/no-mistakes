@@ -33,7 +33,10 @@ A child that starts with `#` is resolved through the parent package's
 target must satisfy that package's declaration and include requirements; the
 alias spelling in an include is resolved to that target for coverage. An alias
 missing from `imports` is an invalid include, and a target that cannot be
-resolved is unanalyzable. The finding points at that include string.
+resolved is unanalyzable. Type-only `types` and `types@…` conditions do not
+take part in runtime resolution; if the remaining written conditions can
+select different targets, the alias is unanalyzable. The finding points at
+that include string.
 
 For each package directory in `packages`, runtime package imports in the
 published-entry closure must each have a matching `name > specifier`

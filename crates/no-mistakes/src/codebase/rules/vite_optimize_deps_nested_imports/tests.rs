@@ -192,6 +192,8 @@ fn imports_map_resolves_exact_pattern_and_conditional_targets() {
             "#conditional-shared": { "import": "./src/shared.js", "require": "./src/shared.js" },
             "#conditional-single": { "browser": "./src/browser.js" },
             "#conditional-default-first": { "default": "./src/node.js", "import": "./src/esm.js" },
+            "#conditional-types": { "types": "./src/x.d.ts", "types@5.0": "./src/x-5.d.ts", "default": "./src/x.js" },
+            "#conditional-types-nested": { "import": { "types": "./src/nested.d.ts", "types@5.0": "./src/nested-5.d.ts", "default": "./src/nested.js" } },
             "#conditional-empty": {},
             "#blocked": null
         }
@@ -240,6 +242,14 @@ fn imports_map_resolves_exact_pattern_and_conditional_targets() {
     assert_eq!(
         aliases.resolve("#conditional-default-first"),
         Some(AliasTarget::Local("./src/node.js".to_string()))
+    );
+    assert_eq!(
+        aliases.resolve("#conditional-types"),
+        Some(AliasTarget::Local("./src/x.js".to_string()))
+    );
+    assert_eq!(
+        aliases.resolve("#conditional-types-nested"),
+        Some(AliasTarget::Local("./src/nested.js".to_string()))
     );
     assert!(matches!(
         aliases.resolve("#conditional-empty"),

@@ -78,7 +78,9 @@ fn target_value(value: &Value) -> AliasTarget {
 }
 
 fn conditional_target(conditions: &serde_json::Map<String, Value>) -> AliasTarget {
-    let mut entries = conditions.iter();
+    let mut entries = conditions
+        .iter()
+        .filter(|(key, _)| *key != "types" && !key.starts_with("types@"));
     let Some((first_key, first_value)) = entries.next() else {
         return AliasTarget::Unanalyzable("the target conditions are empty".to_string());
     };

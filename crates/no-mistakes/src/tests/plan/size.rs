@@ -1,8 +1,12 @@
 use super::TestPlan;
 use std::io::{self, Write};
 
+mod comment;
+
 #[derive(Clone, Copy, Debug)]
 pub struct ReportSizeLimit(pub usize);
+
+pub(in crate::tests) use comment::ReportSizePolicy;
 
 impl Default for ReportSizeLimit {
     fn default() -> Self {

@@ -20,9 +20,10 @@ half of the scoped test files, regardless of suite size. Selecting one of
 one or two of two files recommends the full suite. Selecting one of two
 keeps the detailed list. Selecting three of five produces a recommendation
 with the counts and threshold in `fallback_reason` and `fallback_triggered`
-set to true. The empty `selected_tests` array in that response means the
-runner should run the suite. Omitting paths and reasons keeps the report
-small even when many dependencies reach the same tests. The planner still
+set to true. `--full-suite-threshold off` disables only this file threshold;
+the report size limit still applies. The empty `selected_tests` array in that
+response means the runner should run the suite. Omitting paths and reasons keeps
+the report small even when many dependencies reach the same tests. The planner still
 collects edge and resource warnings for every selected path, including
 paths from later changed files. Markdown and explain output keep the warnings
 and the incomplete dependency coverage notice.
@@ -41,7 +42,9 @@ They omit `unaccounted_changed_files` and the
 `runner-environment-unaccounted`, `typescript-config-unaccounted` and
 `unaccounted-change` warnings. Determining which changes lack a matching
 test requires the reasons the planner stopped collecting. A missing list
-on a compact plan leaves that question open.
+on a compact plan leaves that question open. Use both
+`--full-suite-threshold off` and `--report-size-limit off` when checking
+unaccounted changes.
 
 In a Python plan, assigning a request URL to a variable preserves the
 HTTP reason for selecting a test. For example, `url = "/health"` followed

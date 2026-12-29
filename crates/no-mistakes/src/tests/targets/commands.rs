@@ -3,6 +3,17 @@ use crate::tests::TestPlan;
 use anyhow::{bail, Result};
 use no_mistakes_impacted_checks::{SelectedTestTarget, TestTarget};
 
+#[path = "commands/list.rs"]
+mod list;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+pub(crate) use list::command_list_size;
+pub(crate) use list::command_list_size_exceeds;
+pub use list::commands_for_plan;
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "commands/list_tests.rs"]
+mod list_tests;
+
 pub(super) fn render_targets(report: &TestsTargetsReport, format: TargetsFormat) -> Result<String> {
     Ok(match format {
         TargetsFormat::Json => format!("{}\n", serde_json::to_string(report)?),
@@ -41,33 +52,6 @@ pub(super) fn render_targets(report: &TestsTargetsReport, format: TargetsFormat)
     })
 }
 
-pub fn commands_for_plan(plan: &TestPlan) -> Vec<String> {
-    let mut commands = Vec::new();
-    // Cargo has already merged module filters. Native runners use the grouped
-    // rows below so a full suite subsumes its individual class filters.
-    for target in plan
-        .execution_targets
-        .iter()
-        .filter(|t| t.runner == "cargo")
-    {
-        let mut command = target.base_command.clone();
-        command.extend_from_slice(&target.runner_args);
-        commands.push(shell_join(&command));
-    }
-    let merged_cargo = !commands.is_empty();
-    for row in plan.execution_rows() {
-        if merged_cargo && row.target.runner == "cargo" {
-            continue;
-        }
-        let mut command = row.target.base_command.to_vec();
-        command.extend_from_slice(row.target.runner_args);
-        commands.push(shell_join(&command));
-    }
-    commands.sort();
-    commands.dedup();
-    commands
-}
-
 pub fn ensure_plan_commands_available(plan: &TestPlan, command: &str) -> Result<()> {
     if plan
         .selected_tests
@@ -88,8 +72,11 @@ pub(super) fn target_command(target: &TestExecutionTarget) -> Vec<String> {
 }
 
 pub fn shell_join(command: &[String]) -> String {
-    command
-        .iter()
+    shell_join_iter(command.iter())
+}
+
+pub(super) fn shell_join_iter<'a>(tokens: impl Iterator<Item = &'a String>) -> String {
+    tokens
         .map(|token| shell_quote(token))
         .collect::<Vec<_>>()
         .join(" ")
@@ -109,15 +96,26 @@ pub(in crate::tests) fn fits_cargo_command(
 }
 
 fn shell_quote(token: &str) -> String {
-    let safe = !token.is_empty()
-        && token.chars().all(|c| {
-            c.is_ascii_alphanumeric()
-                || matches!(c, '_' | '-' | '.' | '/' | ':' | '=' | '@' | ',' | '+')
-        });
-    if safe {
+    if shell_token_safe(token) {
         token.to_string()
     } else {
         format!("'{}'", token.replace('\'', "'\\''"))
+    }
+}
+
+fn shell_token_safe(token: &str) -> bool {
+    !token.is_empty()
+        && token.chars().all(|c| {
+            c.is_ascii_alphanumeric()
+                || matches!(c, '_' | '-' | '.' | '/' | ':' | '=' | '@' | ',' | '+')
+        })
+}
+
+fn shell_quote_units(token: &str) -> usize {
+    if shell_token_safe(token) {
+        token.encode_utf16().count()
+    } else {
+        token.encode_utf16().count() + 2 + 3 * token.matches('\'').count()
     }
 }
 

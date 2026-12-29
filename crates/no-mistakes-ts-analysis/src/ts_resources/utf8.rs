@@ -6,7 +6,7 @@ use oxc_ast::ast::{
 };
 
 fn reader_names<'a>(program: &'a Program<'_>) -> Vec<&'a str> {
-    let mut names = Vec::new();
+    let mut aliases = Vec::new();
     for statement in &program.body {
         let Statement::ImportDeclaration(import) = statement else {
             continue;
@@ -22,11 +22,11 @@ fn reader_names<'a>(program: &'a Program<'_>) -> Vec<&'a str> {
             };
             if named.import_kind.is_value() && module_export_name(&named.imported) == "readFileSync"
             {
-                names.push(named.local.name.as_str());
+                aliases.push(named.local.name.as_str());
             }
         }
     }
-    names
+    aliases
 }
 
 /// Report direct module-level UTF-8 reads by initializer span. The caller owns

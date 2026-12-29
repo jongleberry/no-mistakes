@@ -87,10 +87,14 @@ export interface DeadExportResult {
   importerCount: number;
   /** Set when no use is known, but unread code or an incomplete export index prevents ruling one out. Not counted in anyDead. */
   uncertain?: boolean;
+  /** Set when the file is a declared generated output or carries a recognized generator header marker. Does not change anyDead or exit status. */
+  generated?: boolean;
 }
 
 export interface DeadExportsResult extends QueryDiagnostics {
   file: string;
+  /** Set when the file is a declared generated output or carries a recognized generator header marker. Does not change anyDead or exit status. */
+  generated?: boolean;
   results: DeadExportResult[];
   anyDead: boolean;
 }

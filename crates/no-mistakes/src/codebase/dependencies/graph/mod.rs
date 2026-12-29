@@ -170,6 +170,7 @@ include!("edge_playwright_http_process.rs");
 include!("edge_react.rs");
 include!("edge_resource_types.rs");
 include!("edge_resources.rs");
+include!("edge_generated_sources.rs");
 include!("edge_resource_resolution.rs");
 include!("edge_dotnet_scope.rs");
 include!("edge_dotnet_diagnostics.rs");
@@ -194,6 +195,9 @@ impl DepGraph {
 
 #[cfg(any(test, feature = "test-support"))]
 include!("raw_maps.rs");
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "tests/generated_sources.rs"]
+mod generated_sources_tests;
 #[cfg(test)]
 pub(crate) mod test_support;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

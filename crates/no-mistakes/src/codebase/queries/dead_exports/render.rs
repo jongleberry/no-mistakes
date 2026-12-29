@@ -1,6 +1,17 @@
 use super::DeadExportsReport;
 use crate::codebase::queries::render::Report;
 use std::io::{self, Write};
+use std::process::ExitCode;
+
+impl DeadExportsReport {
+    pub(super) fn exit_code(&self) -> ExitCode {
+        if self.any_dead {
+            ExitCode::FAILURE
+        } else {
+            ExitCode::SUCCESS
+        }
+    }
+}
 
 impl Report for DeadExportsReport {
     fn write_human(&self, w: &mut dyn Write) -> io::Result<()> {
@@ -8,14 +19,28 @@ impl Report for DeadExportsReport {
         self.diagnostics.write_human(w)?;
         for result in &self.results {
             let line = if result.referenced {
-                format!("  {}: referenced ({})", result.name, result.importer_count)
-            } else if result.uncertain {
+                let suffix = if result.generated { " [generated]" } else { "" };
                 format!(
-                    "  {}: no known use, but one cannot be ruled out",
+                    "  {}: referenced ({}){suffix}",
+                    result.name, result.importer_count
+                )
+            } else if result.uncertain {
+                let suffix = if result.generated { " [generated]" } else { "" };
+                format!(
+                    "  {}: no known use, but one cannot be ruled out{suffix}",
                     result.name
                 )
             } else if self.diagnostics.is_partial() {
-                format!("  {}: no known importers (partial analysis)", result.name)
+                let suffix = if result.generated { " [generated]" } else { "" };
+                format!(
+                    "  {}: no known importers (partial analysis){suffix}",
+                    result.name
+                )
+            } else if result.generated {
+                format!(
+                    "  {}: DEAD (generated; edit generator inputs and regenerate instead of editing this file)",
+                    result.name
+                )
             } else {
                 format!("  {}: DEAD", result.name)
             };

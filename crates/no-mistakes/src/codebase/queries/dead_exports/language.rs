@@ -14,6 +14,7 @@ pub fn language_report_with_prepared(
 }
 
 pub(super) fn language_dead_report(rows: lang_refs::DeadExportRows) -> DeadExportsReport {
+    let generated = rows.generated;
     let results: Vec<DeadResult> = rows
         .rows
         .into_iter()
@@ -22,11 +23,13 @@ pub(super) fn language_dead_report(rows: lang_refs::DeadExportRows) -> DeadExpor
             referenced: row.referenced,
             importer_count: row.importer_count,
             uncertain: row.uncertain,
+            generated,
         })
         .collect();
     let any_dead = results.iter().any(DeadResult::dead);
     DeadExportsReport {
         file: rows.file,
+        generated,
         results,
         any_dead,
         diagnostics: rows.diagnostics,

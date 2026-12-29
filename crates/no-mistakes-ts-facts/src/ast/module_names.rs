@@ -12,8 +12,11 @@ pub(super) fn enforce<'a>(
     allocator: &'a Allocator,
 ) -> ParserReturn<'a> {
     let span = if parsed.fatal_error {
-        record_names::first_legacy_name(&parsed.module_record, parsed.program.source_text).or_else(
-            || {
+        parsed
+            .module_record
+            .as_ref()
+            .and_then(|record| record_names::first_legacy_name(record, parsed.program.source_text))
+            .or_else(|| {
                 if !parsed.program.source_type.is_typescript() {
                     return None;
                 }
@@ -24,8 +27,7 @@ pub(super) fn enforce<'a>(
                     .map(|label| label.offset() as usize)
                     .max()?;
                 prefix_names::first_legacy_name(parsed.program.source_text, limit)
-            },
-        )
+            })
     } else {
         parsed.program.body.iter().find_map(statement_name)
     };

@@ -138,6 +138,19 @@ be resolved. Passing it to an opaque method such as `adapter.lock(query)`
 also produces one gap. Missing or excluded helpers with unknown effects
 report at the nearest in-scope call.
 
+Before reading an executor from an options parameter, a helper can call a
+read-only guard such as `function check(options) { if (!options) throw new Error() }`.
+Use plain parameters without defaults or rest. In an `if` test, the guard
+can combine identifiers, strings, `null` and booleans with `!`, `&&`, `||`,
+`??`, `===` and `!==`. Inside the guard, property reads, `typeof` and `== null` leave the
+executor unresolved.
+
+Use blocks, `if`/`else`, bare returns or throws of strings or unshadowed
+built-in errors such as `new TypeError("missing")` with only string literal
+arguments. A returned value or concise arrow body must be a boolean literal,
+a negation or a strict comparison. Returning the options themselves could
+let the caller store them.
+
 A transaction keeps its `.query` after a call to a configured executor or to a
 helper that was read completely and does not write to or return the
 transaction, so later static `tx.query(...)` calls are still read and any
@@ -154,7 +167,7 @@ function, reading or passing another property, such as `tx.id`, is quiet.
 `tx.client.query(...)` in the opening function is a gap even when its SQL is
 static, because the rule does not read SQL run through `tx.client`. Run it with
 `tx.query(...)` so the rule can read it.
-Truth, null, `typeof` and `in` tests, sibling option fields, returning the
+In the opening function, truth, null, `typeof` and `in` tests, sibling option fields, returning the
 handle or options, and no-argument controls such as `commit()` are quiet. The inventory
 follows a transaction through options objects, object spreads and a fallback
 such as `options.query ?? write` or `tx.query || write`. A value written after a

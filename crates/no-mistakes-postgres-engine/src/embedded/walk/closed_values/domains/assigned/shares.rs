@@ -120,6 +120,7 @@ impl Assigned {
         let Some(init) = &declarator.init else { return };
         if let oxc_ast::ast::BindingPattern::BindingIdentifier(local) = &declarator.id {
             let mut shared = Vec::new();
+            self.note_call_result(local.name.as_str(), init);
             collect_shared(init, &mut shared);
             for source in shared {
                 self.note_share(local.name.as_str(), &source);

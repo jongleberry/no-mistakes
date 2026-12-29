@@ -26,7 +26,7 @@ anyhow = "1"
 globset = "0.4"
 hcl-rs = "0.20"
 html5ever = "0.40"
-merman-analysis = { version = "=0.12.5", optional = true, features = ["all-diagrams"] }
+merman-analysis = { version = "=0.13.1", optional = true, features = ["all-diagrams"] }
 no-mistakes-coverage.workspace = true
 no-mistakes-invocation.workspace = true
 no-mistakes-metrics.workspace = true
@@ -36,13 +36,13 @@ no-mistakes-actions-engine.workspace = true
 no-mistakes-ts-analysis.workspace = true
 no-mistakes-ts-facts.workspace = true
 no-mistakes-workflow-topology.workspace = true
-oxc_allocator = "0.163.0"
-oxc_ast = "0.163.0"
-oxc_ast_visit = "0.163.0"
-oxc_diagnostics = "0.163.0"
-oxc_semantic = "0.163.0"
-oxc_span = "0.163.0"
-oxc_syntax = { version = "0.163.0", features = ["to_js_string"] }
+oxc_allocator = "0.164.0"
+oxc_ast = "0.164.0"
+oxc_ast_visit = "0.164.0"
+oxc_diagnostics = "0.164.0"
+oxc_semantic = "0.164.0"
+oxc_span = "0.164.0"
+oxc_syntax = { version = "0.164.0", features = ["to_js_string"] }
 proc-macro2 = { version = "1", default-features = false, features = ["span-locations"] }
 pulldown-cmark = { version = "0.13", default-features = false }
 ra-ap-rustc_lexer = "=0.186.0"

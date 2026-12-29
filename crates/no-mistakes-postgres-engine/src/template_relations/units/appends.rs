@@ -44,18 +44,8 @@ impl<'a> Bindings<'_, 'a> {
                 unresolved.insert((start, Unresolved::UnreadAppend));
                 continue;
             };
-            let offset = span.start;
-            units.composed.insert(offset);
-            let raw = &source[offset as usize + 1..span.end as usize - 1];
-            let lines = decoded_lines(raw, &text, line(source, offset as usize));
-            units.texts.push(Unit {
-                line: lines[0],
-                end_line: lines[lines.len() - 1],
-                start: offset,
-                lines,
-                head: text.clone(),
-                rendered: render_template(&[text], &[]),
-            });
+            units.composed.insert(span.start);
+            units.texts.push(Unit::literal(source, text, span));
         }
     }
 
@@ -76,6 +66,22 @@ impl<'a> Bindings<'_, 'a> {
         if !read && self.imports_tag_module() {
             let start = line(source, argument.span().start as usize);
             unresolved.insert((start, Unresolved::UnreadAppend));
+        }
+    }
+}
+
+impl Unit {
+    pub(super) fn literal(source: &str, text: String, span: oxc_span::Span) -> Self {
+        let offset = span.start;
+        let raw = &source[offset as usize + 1..span.end as usize - 1];
+        let lines = decoded_lines(raw, &text, line(source, offset as usize));
+        Self {
+            line: lines[0],
+            end_line: lines[lines.len() - 1],
+            start: offset,
+            lines,
+            head: text.clone(),
+            rendered: render_template(&[text], &[]),
         }
     }
 }

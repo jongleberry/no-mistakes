@@ -110,3 +110,11 @@ impl Collector<'_, '_> {
         relation.lateral = true;
     }
 }
+
+fn positional(arg: &sqlparser::ast::FunctionArg) -> Option<&sqlparser::ast::Expr> {
+    use sqlparser::ast::FunctionArgExpr;
+    match arg {
+        sqlparser::ast::FunctionArg::Unnamed(FunctionArgExpr::Expr(expr)) => Some(expr),
+        _ => None,
+    }
+}

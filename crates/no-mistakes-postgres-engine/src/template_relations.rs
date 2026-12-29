@@ -3,7 +3,7 @@
 use crate::embedded::TrustedSqlTag;
 use no_mistakes_postgres_sql::SqlAccess;
 use oxc_ast::ast::Program;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 mod chains;
@@ -62,9 +62,11 @@ pub struct ParseFailure {
     pub offset: Option<usize>,
 }
 
-/// Which SQL tags and named executors one request trusts.
+/// Which SQL tags, exported constants and named executors one request trusts.
 #[derive(Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct TemplateRelationOptions {
+    /// Exact input paths and named exports, shared across the batch's file targets.
+    pub constants: std::sync::Arc<BTreeMap<std::path::PathBuf, BTreeSet<String>>>,
     pub tags: Vec<TrustedSqlTag>,
     pub executors: Option<crate::embedded::EmbeddedSqlOptions>,
 }
@@ -79,14 +81,15 @@ pub fn template_relations_from_program(
     failure: Option<ParseFailure>,
 ) -> TemplateRelationFacts {
     let options = TemplateRelationOptions {
+        constants: Default::default(),
         tags: tags.to_vec(),
         executors: None,
     };
     template_relations_with_options(path, program, source, &options, failure)
 }
 
-/// Read every template tagged by `options.tags` and, when `options.executors` is
-/// set, every SQL argument passed to those configured executors.
+/// Read selected constants and templates tagged by `options.tags`. When `options.executors` is
+/// set, read every SQL argument passed to those configured executors.
 pub fn template_relations_with_options(
     path: &Path,
     program: &Program<'_>,
@@ -102,6 +105,7 @@ pub fn template_relations_with_options(
             .map_or(1, |offset| units::line(source, offset));
         facts.unresolved.insert((line, Unresolved::ParseError));
     }
+    let constants = options.constants.get(path);
     if let Some(executors) = &options.executors {
         let mut embedded_opts = executors.clone().with_trusted_sql_tags(&options.tags);
         let track_builders = !options.tags.is_empty() && source.contains("append");
@@ -113,7 +117,7 @@ pub fn template_relations_with_options(
             source,
             &embedded_opts,
         );
-        let mut units = if options.tags.is_empty() {
+        let mut units = if options.tags.is_empty() && constants.is_none() {
             units::Units::default()
         } else {
             let executor_call_starts = embedded
@@ -125,6 +129,7 @@ pub fn template_relations_with_options(
                 program,
                 source,
                 &options.tags,
+                constants,
                 &executor_call_starts,
                 &mut facts.unresolved,
             )
@@ -138,18 +143,23 @@ pub fn template_relations_with_options(
         units::read(units, chains, &mut facts);
         executors::read(&embedded, &trusted_arg_calls, &mut facts);
     } else {
-        let units = if options.tags.is_empty() {
+        let units = if options.tags.is_empty() && constants.is_none() {
             units::Units::default()
         } else {
             units::collect(
                 program,
                 source,
                 &options.tags,
+                constants,
                 &std::collections::HashSet::new(),
                 &mut facts.unresolved,
             )
         };
-        let chains = chains::collect(path, program, source, &options.tags);
+        let chains = if options.tags.is_empty() {
+            Vec::new()
+        } else {
+            chains::collect(path, program, source, &options.tags)
+        };
         units::read(units, chains, &mut facts);
     }
     facts

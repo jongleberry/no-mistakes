@@ -1,0 +1,11 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    severity: error
+    options:
+      executorNames: []
+      sqlInclude: [page.sql]
+      statements: [select]

@@ -46,6 +46,7 @@ tree-sitter-bash = "=0.25.1"
 tree-sitter-powershell = "=0.26.6"
 
 [dev-dependencies]
+insta = "1.49.0"
 tempfile = "3"
 
 [lints]

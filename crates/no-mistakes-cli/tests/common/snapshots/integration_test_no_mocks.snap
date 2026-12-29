@@ -244,6 +244,71 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "replaced_require": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "integration-tests/member.mts",
+          "import": "nock",
+          "line": 10,
+          "message": "integration-tests/member.mts: cannot statically determine whether `require` loads mocking library `nock`; use a proven local helper, import a real dependency, or configure `options.unanalyzable`",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "passed.require('nock')",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "integration-tests/member.mts",
+          "import": "nock",
+          "line": 16,
+          "message": "integration-tests/member.mts: cannot statically determine whether `require` loads mocking library `nock`; use a proven local helper, import a real dependency, or configure `options.unanalyzable`",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "Box.require('nock')",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "integration-tests/member.mts",
+          "import": "nock",
+          "line": 19,
+          "message": "integration-tests/member.mts: integration tests must not use mocking libraries (`nock`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "loader('nock')"
+        },
+        {
+          "file": "integration-tests/member.mts",
+          "import": "nock",
+          "line": 22,
+          "message": "integration-tests/member.mts: cannot statically determine whether `require` loads mocking library `nock`; use a proven local helper, import a real dependency, or configure `options.unanalyzable`",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "direct.require('nock')",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "integration-tests/member.mts",
+          "import": "nock",
+          "line": 6,
+          "message": "integration-tests/member.mts: cannot statically determine whether `require` loads mocking library `nock`; use a proven local helper, import a real dependency, or configure `options.unanalyzable`",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "box.require('nock')",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "integration-test-no-mocks"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "undefined_ignore": {
     "exitCode": 1,
     "report": {

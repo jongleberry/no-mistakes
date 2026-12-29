@@ -71,24 +71,23 @@ pub(super) fn attach_zeitwerk_refs(facts: &mut LangFactMap, reads: Vec<(PathBuf,
                 .push(&file.path);
         }
     }
-    let mut inheritance: BTreeMap<_, Hierarchy> = BTreeMap::new();
-    // Collect all headers before resolving mixins in any file.
-    for headers in [true, false] {
-        for (path, info) in &reads {
-            let file = &facts.files[path];
-            if let Some(app) = index.get(&file.package) {
-                inheritance.entry(&file.package).or_default().record(
-                    app,
-                    file.module.as_deref(),
-                    info,
-                    headers,
-                );
-            }
+    let mut inputs = BTreeMap::<_, Vec<_>>::new();
+    for (path, info) in &reads {
+        let file = &facts.files[path];
+        if !info.parents.is_empty() {
+            inputs
+                .entry(&file.package)
+                .or_default()
+                .push((file.module.as_deref(), info));
         }
     }
-    for hierarchy in inheritance.values_mut() {
-        hierarchy.sort();
-    }
+    let inheritance: BTreeMap<_, _> = index
+        .iter()
+        .map(|(&package, app)| {
+            let files = inputs.remove(package).unwrap_or_default();
+            (package, hierarchy(app, &files))
+        })
+        .collect();
     for (path, info) in reads {
         let file = &facts.files[&path];
         let Some(app) = index.get(&file.package) else {
@@ -122,6 +121,28 @@ pub(super) fn attach_zeitwerk_refs(facts: &mut LangFactMap, reads: Vec<(PathBuf,
                 }
             }
         }
+    }
+}
+
+// Resolve against a complete round so the path order of a wrapper or
+// superclass cannot decide which names it supplies. Mixin candidates are
+// optional during lookup, so each round can only add alternatives from the
+// finite app index. Rebuild in source order to preserve include precedence.
+fn hierarchy(app: &App<'_>, files: &[(Option<&str>, &Reads)]) -> Hierarchy {
+    let mut providers = None;
+    loop {
+        let mut next = Hierarchy::default();
+        for &(module, info) in files {
+            next.record(app, module, info, providers.as_ref());
+        }
+        next.sort();
+        if providers
+            .as_ref()
+            .is_some_and(|prev| prev.edge_count() == next.edge_count())
+        {
+            return next;
+        }
+        providers = Some(next);
     }
 }
 

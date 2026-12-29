@@ -132,6 +132,20 @@ fn a_tag_that_splices_fragments_never_hides_an_unknown_one() {
 }
 
 #[test]
+fn imported_reads_preserve_the_holder_only_when_every_call_is_a_reader() {
+    let root = fixture("imported-reader-chain");
+    assert_marked(&root, ".no-mistakes.yml", &["src/read.mts"]);
+    assert_saved_fixture(
+        "imported_reader_chain",
+        &[(
+            "imported-reader-chain",
+            root.clone(),
+            root.join(".no-mistakes.yml"),
+        )],
+    );
+}
+
+#[test]
 fn a_fragment_held_in_a_variable_reaches_an_imported_helper() {
     let root = fixture("imported-fragments-variable-holders");
     assert_marked(
@@ -143,6 +157,7 @@ fn a_fragment_held_in_a_variable_reaches_an_imported_helper() {
             "src/same-file.mts",
             "src/spread-uses.mts",
             "src/silent-forms.mts",
+            "src/forms/spread-twins.mts",
             "src/reuse.mts",
             "src/forms/object-inline.mts",
             "src/forms/object-variable.mts",

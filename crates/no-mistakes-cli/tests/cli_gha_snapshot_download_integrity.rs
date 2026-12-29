@@ -410,6 +410,11 @@ fn curl_exec_send_scope_depends_on_stdout_but_downloads_do_not() {
     let report = assert_saved_fixture_report(
         "curl_exec_forms",
         &[
+            (
+                "backticks",
+                rules_path(RULE, "fixture", "exec-backticks"),
+                rules_path(RULE, "configs", "exec-report.yml"),
+            ),
             ("forms", root.clone(), root.join(".no-mistakes.yml")),
             (
                 "ignore",

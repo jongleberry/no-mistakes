@@ -153,6 +153,10 @@ fn arithmetic_base(node: Node<'_>, source: &str) -> bool {
     });
     enclosing.is_some_and(|node| {
         node.kind() == "arithmetic_expansion"
+            || (node.kind() == "variable_assignment"
+                && node
+                    .parent()
+                    .is_some_and(|p| p.kind() == "c_style_for_statement"))
             || (node.kind() == "compound_statement" && source[node.byte_range()].starts_with("(("))
     })
 }

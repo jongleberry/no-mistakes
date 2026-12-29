@@ -49,7 +49,8 @@ pub fn collect(
         .collect::<Result<Vec<_>, _>>()?;
     for file in embedded {
         facts.extend(
-            if policy.collect_grouping
+            if policy.collect_resolved_queries
+                || policy.collect_grouping
                 || policy.collect_json_writes
                 || policy.collect_duplicate_keyed_lookups
                 || policy.collect_lock_inventory

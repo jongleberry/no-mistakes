@@ -11,3 +11,4 @@ export const dynamic = {}
 dynamic.baseURL = process.env.BASE
 export const harmless = {}
 harmless.locale = 'en'
+export const getCart = () => ({ baseURL: 'https://example.org/cart/' })

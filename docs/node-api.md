@@ -1,11 +1,21 @@
 # Node/N-API Guide
 
+[Selected TS/JS modules](node-api/typescript-modules.md) are available through
+`analyzeTypeScriptModules({ root, files, sources, sourceFacts })` in both Node
+entry points. This Node-only analysis can inspect unsaved edits and distinguish
+calls from other references without resolving a project.
+
 `infraOutputs()` includes `skipped_files` when the source policy excludes
 configured Terraform inputs. For `infraResourceRefs()` and `infraTestFor()`,
 pass `includeSkipped: true` to receive `{ rows, skipped_files }`. These two
 methods return arrays by default. If the resource address is unknown,
 `infraResourceRefs()` rejects with an error naming any skipped Terraform files
 that could contain its declaration.
+
+Async `check()` and the `check` report in `analyzeProject()` enforce
+`postgres-required-predicates` key matches on SQL files and recovered executor
+SQL. Configuration authors can use `PostgresRequiredPredicatesOptions` and
+`PostgresRequiredMatch` from the package.
 
 Async `check()` and the check report in `analyzeProject()` both report inherited
 Bun retry defaults at the setting in `bunfig.toml` for
@@ -204,6 +214,12 @@ For example, `callSites()` returns `partial: true` and names omitted callers
 in `incompleteFiles`. Dependency reports retain edges to those paths.
 `effects()` and `rscCallers()` add `partial: true` and `incompleteFiles` when
 skipped sources could hide calls or callers, including in `analyzeProject()`.
+`sqlRelations()` and its `analyzeProject()` report can inventory named SQL
+constants with `sqlConstants`. A missing export rejects the request with the
+file and name. Existing exports without a qualifying literal are ignored.
+Rows point to the source of the SQL even when
+another file executes it. A declaration alone gives no evidence of execution.
+
 `sqlRelations()` keeps skipped files in `unresolved` with reason
 `unreadable-file` and a `message` naming the filesystem setting.
 `complexity()` names skipped files and their reasons in `unanalyzable`.
@@ -261,3 +277,7 @@ routes caused by an unresolved mount.
 `serverRoutes()`, `serverRouteList()` and `serverRouteEdges()` follow mounted
 Hono constructor chains. `serverContracts()` includes query keys read by named
 local Hono middleware alongside the final handler's keys.
+
+The `diagnostics` array on `ServerContractsReport` carries route warnings
+from the same analysis. Each `ServerRouteDiagnostic` identifies the file,
+line, severity and message. An empty array means no route warnings.

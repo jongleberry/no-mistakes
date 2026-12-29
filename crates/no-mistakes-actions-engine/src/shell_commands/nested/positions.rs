@@ -5,6 +5,7 @@ use crate::launchers::wrappers::{read_wrappers, WrapperOutcome, WrapperWord};
 use crate::launchers::{launcher, timeout, Step};
 
 mod compose;
+pub(super) use compose::compose_command;
 mod docker;
 mod docker_exec;
 mod executables;

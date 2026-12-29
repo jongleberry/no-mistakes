@@ -6,6 +6,13 @@ mod express;
 use oxc_ast::ast::Expression;
 use std::collections::HashMap;
 
+#[derive(Clone)]
+pub(super) enum ExpressPath {
+    Literal(String),
+    Imported(String),
+    Unknown,
+}
+
 enum LocalValue {
     Text(String),
     SearchParams,
@@ -14,7 +21,7 @@ enum LocalValue {
     Router,
     SavedCall(String),
     Factory(String),
-    Endpoint(String, Option<String>),
+    Endpoint(String, Vec<ExpressPath>),
     Required(String),
     Hono(usize),
     Function(Callable, Option<u32>),
@@ -23,7 +30,7 @@ enum LocalValue {
 }
 
 pub(super) struct ConstStringScopes {
-    constants: Constants,
+    pub(super) constants: Constants,
     scopes: Vec<HashMap<String, LocalValue>>,
 }
 

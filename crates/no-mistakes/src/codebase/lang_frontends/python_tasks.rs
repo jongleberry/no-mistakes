@@ -1,3 +1,10 @@
+struct Enqueue {
+    job: String,
+    line: usize,
+    imported: bool,
+    stars: Option<(String, Vec<String>)>,
+}
+
 // Resolve the imported declaration, preserving any class and method suffix.
 fn imported_task<'a>(
     facts: &LangFactMap,
@@ -36,13 +43,24 @@ fn link_tasks(
     let jobs = scope
         .enqueues
         .values()
-        .map(|(job, line, imported)| {
-            let worker = if *imported {
+        .map(|site| {
+            let job = &site.job;
+            if let Some((local, providers)) = &site.stars {
+                if let Some((path, original)) =
+                    declaration(facts, names, modules, source, providers, local, true)
+                {
+                    let task = names
+                        .get(&path)
+                        .and_then(|scope| scope.task_names.get(&original));
+                    return (task.unwrap_or(job).clone(), site.line);
+                }
+            }
+            let worker = if site.imported {
                 imported_task(facts, names, modules, source, job)
             } else {
                 scope.task_names.get(job)
             };
-            (worker.unwrap_or(job).clone(), *line)
+            (worker.unwrap_or(job).clone(), site.line)
         })
         .unzip();
     let file = facts.files.get_mut(source).expect("parsed Python file");

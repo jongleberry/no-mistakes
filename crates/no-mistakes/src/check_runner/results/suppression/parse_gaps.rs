@@ -6,7 +6,32 @@ use super::{
 };
 use crate::check_runner::parse_sites::{raw_prefix, sql_file};
 use no_mistakes::codebase::rules::postgres_unanalyzable_schema::{parse_gap, PARSE_DIRECTIVE};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
+
+// Keep the directive as the public rule for audit and baseline accounting.
+// The emitting rule owns the configured message, even for a shared directive.
+#[derive(Default)]
+pub(in crate::check_runner::results) struct Origins(
+    BTreeMap<(String, String, usize, String), String>,
+);
+
+impl Origins {
+    pub(in crate::check_runner::results) fn rule(
+        &self,
+        record: &SuppressedFinding,
+    ) -> Option<&str> {
+        if record.rule != PARSE_DIRECTIVE {
+            return None;
+        }
+        let key = (
+            record.domain.clone(),
+            record.file.clone(),
+            record.line?,
+            record.reason.clone(),
+        );
+        self.0.get(&key).map(String::as_str)
+    }
+}
 
 pub(super) fn suppress(
     root: &std::path::Path,
@@ -14,7 +39,8 @@ pub(super) fn suppress(
     filesystem: &mut Vec<RuleFinding>,
     advisories: &mut Vec<RuleFinding>,
     suppressed: &mut Vec<SuppressedFinding>,
-) {
+) -> Origins {
+    let mut origins = Origins::default();
     // A rule-specific directive can consume the only schema diagnostic
     // identifying a raw parser failure from another rule on this line.
     let lines: BTreeSet<_> = filesystem
@@ -26,7 +52,7 @@ pub(super) fn suppress(
     super::suppress_rules(root, sources, filesystem, "filesystem", suppressed);
     super::suppress_rules(root, sources, advisories, "advisories", suppressed);
     if lines.is_empty() {
-        return;
+        return origins;
     }
     let start = suppressed.len();
     for (findings, domain) in [(&*filesystem, "filesystem"), (&*advisories, "advisories")] {
@@ -56,9 +82,18 @@ pub(super) fn suppress(
         .map(|f| (f.file.as_str(), f.line, f.reason.as_str()))
         .collect();
     if !hidden.is_empty() {
-        for findings in [filesystem, advisories] {
-            findings
-                .retain(|f| !hidden.contains(&(f.file.as_str(), Some(f.line), f.message.as_str())));
+        for (findings, domain) in [(filesystem, "filesystem"), (advisories, "advisories")] {
+            findings.retain(|f| {
+                if !hidden.contains(&(f.file.as_str(), Some(f.line), f.message.as_str())) {
+                    return true;
+                }
+                origins.0.insert(
+                    (domain.to_owned(), f.file.clone(), f.line, f.message.clone()),
+                    f.rule.clone(),
+                );
+                false
+            });
         }
     }
+    origins
 }

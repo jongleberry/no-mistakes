@@ -94,14 +94,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "types.mts",
-          "line": 17,
-          "message": "`Conflict.state` is unanalyzable: declare the required property in exactly one intersection member and use only statically known object types. Provide a top-level object type or interface with a required string literal property.",
-          "rule": "finite-set-consistency",
-          "sourceLine": "export type Conflict = Combined & { state: 'done' }",
-          "target": "Conflict"
-        },
-        {
-          "file": "types.mts",
           "line": 18,
           "message": "`Duplicate.state` is unanalyzable: declare the required property in exactly one intersection member and use only statically known object types. Provide a top-level object type or interface with a required string literal property.",
           "rule": "finite-set-consistency",
@@ -211,6 +203,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "finite-set-consistency",
           "sourceLine": "export type Generic = Other<string> & { state: 'new' }",
           "target": "Generic"
+        },
+        {
+          "file": "types.mts",
+          "line": 4,
+          "message": "`Conflict.state` is unanalyzable: declare the required property in exactly one intersection member and use only statically known object types. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Combined = Metadata & { state: 'new' | 'ready' }",
+          "target": "Conflict"
         },
         {
           "file": "types.mts",

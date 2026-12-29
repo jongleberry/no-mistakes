@@ -94,69 +94,83 @@ impl<'a> Reads<'_, 'a> {
     }
 
     pub(super) fn loop_bindings(&mut self, stmt: &'a Stmt) {
-        let mut writes = Writes::default();
-        writes.visit_stmt(stmt);
-        // A read may see a previous iteration. After the loop even the
-        // final assignment may never have executed.
-        let invalidate = |this: &mut Self| {
-            for key in &writes.0 {
-                // Keep receiver and factory evidence for literal calls.
-                if let Some(value) = this.imports.get_mut(key).filter(|s| formats::is_value(s)) {
-                    *value = "<loop value>".into();
-                }
-            }
-        };
-        invalidate(self);
-        let (target, body, otherwise) = match stmt {
+        use super::super::names::{may_repeat, populated_iterable};
+
+        let (runs, repeats, target, body, otherwise) = match stmt {
             Stmt::For(branch) => {
                 self.visit_expr(&branch.iter);
-                (Some(&branch.target), &branch.body, &branch.orelse)
+                (
+                    populated_iterable(&branch.iter),
+                    may_repeat(&branch.iter),
+                    Some(&branch.target),
+                    &branch.body,
+                    &branch.orelse,
+                )
             }
             Stmt::While(branch) => {
-                self.visit_expr(&branch.test);
-                (None, &branch.body, &branch.orelse)
+                let runs = match branch.test.as_ref() {
+                    Expr::BooleanLiteral(flag) => Some(flag.value),
+                    _ => None,
+                };
+                (runs, true, None, &branch.body, &branch.orelse)
             }
             _ => unreachable!(),
         };
-        // The loop header runs even on the zero-iteration path. The target
-        // and body do not, and both paths can reach the else clause.
-        let incoming: Vec<_> = self
-            .imports
-            .iter()
-            .filter(|(_, value)| possible_receiver(value))
-            .map(|(key, value)| (key.clone(), value.clone()))
-            .collect();
+        // A later test or body read can see a write from any earlier
+        // iteration, including one ending in continue. Keep the first value
+        // alongside uncertainty so derived URLs carry both through exits.
+        let mut writes = Writes::default();
+        if repeats && runs != Some(false) {
+            writes.visit_body(body);
+        }
+        let mut carried = Vec::new();
+        self.uncertain_urls(&writes, |url| carried.push(url));
+        if let Stmt::While(branch) = stmt {
+            self.visit_expr(&branch.test);
+        }
+        if runs == Some(false) {
+            self.visit_body(otherwise);
+            return;
+        }
+        let outer = std::mem::take(&mut self.loops);
+        let mut skipped = runs.is_none().then(|| self.imports.clone());
         if let Some(target) = target {
             self.visit_expr(target);
         }
         self.visit_body(body);
-        for (key, value) in incoming {
-            self.clients.merge_receiver(&mut self.imports, key, value);
-        }
-        self.visit_body(otherwise);
-        invalidate(self);
-    }
-}
-
-#[derive(Default)]
-struct Writes(BTreeSet<String>);
-
-impl<'a> Visitor<'a> for Writes {
-    fn visit_stmt(&mut self, stmt: &'a Stmt) {
-        if !matches!(stmt, Stmt::FunctionDef(_) | Stmt::ClassDef(_)) {
-            walk_stmt(self, stmt);
-        }
-    }
-
-    fn visit_expr(&mut self, expr: &'a Expr) {
-        use ruff_python_ast::ExprContext::Load;
-        if matches!(expr, Expr::Name(n) if n.ctx != Load)
-            || matches!(expr, Expr::Attribute(a) if a.ctx != Load)
-        {
-            if let Some(key) = binding(expr) {
-                self.0.insert(key);
+        let mut paths = std::mem::replace(&mut self.loops, outer);
+        self.branch_exit(body, &mut paths.normal);
+        // The skipped path never sees body writes. If every continuing
+        // path also kept the exact entry binding, only a break could have
+        // changed it, so remove this loop's uncertainty before else.
+        for url in carried {
+            for state in skipped.iter_mut().chain(&mut paths.normal) {
+                if let Some(value) = state.get_mut(&url.key).filter(|v| **v == url.widened) {
+                    value.clone_from(&url.original);
+                }
             }
         }
-        ruff_python_ast::visitor::walk_expr(self, expr);
+        if let Some(entry) = skipped {
+            self.imports = entry;
+            self.collect_exit(&mut paths.normal);
+        }
+        // A break bypasses else but can still supply a client after the loop.
+        if let Some(normal) = paths.normal.filter(|_| target.is_some() || runs.is_none()) {
+            self.imports = normal;
+            self.visit_body(otherwise);
+            if let Some(ref mut breaks) = paths.breaks {
+                self.join_exit(breaks);
+            }
+        }
+        if let Some(exits) = paths.breaks {
+            self.imports = exits;
+        }
+        // Preserve the post-loop warning for an unknown iteration count.
+        // Apply it after else so it cannot contaminate the skipped path.
+        if runs.is_none() {
+            self.uncertain_urls(&writes, |_| {});
+        }
     }
 }
+
+include!("python_client_loop_writes.rs");

@@ -2,6 +2,10 @@
 
 Print queue files and virtual job nodes related to inputs.
 
+For an imported worker, inspect the selected export's first parameter in
+the defining file, including through barrels. A function literal before
+`||` or `??` makes the right processor unreachable.
+
 ```sh
 no-mistakes queues related src/jobs/enqueue.mts --direction both --format paths
 ```

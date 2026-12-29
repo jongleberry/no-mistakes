@@ -26,6 +26,9 @@ impl Collector<'_, '_> {
         }
         match expr {
             Expr::Value(_) | Expr::TypedString(_) => {}
+            _ if self.read_proofs && super::reads::opaque(expr) => {
+                self.nested_reads(expr, scope, clause, env);
+            }
             Expr::Nested(inner) => self.expr(inner, scope, clause, join, context, env),
             Expr::BinaryOp { left, op, right } => {
                 if *op == BinaryOperator::Eq {
@@ -125,6 +128,9 @@ impl Collector<'_, '_> {
                     env,
                     self.facts.scopes[scope].cte_definition_id,
                 );
+                if self.read_proofs && crate::statements::bounds::may_emit_empty_group(subquery) {
+                    self.facts.possible_empty_groups.insert(child);
+                }
                 let correlations: Vec<_> = self.facts.columns[start..]
                     .iter()
                     .filter(|c| c.relation_scope_id.is_some_and(|s| s < first_scope))

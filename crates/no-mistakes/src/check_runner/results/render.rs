@@ -33,6 +33,7 @@ pub fn json_value(results: &CheckResults) -> serde_json::Value {
         sql_verdicts,
         sql_skipped_statements,
         include_sql_verdicts,
+        origins: _,
         suppressed,
         include_suppressed,
         timings,

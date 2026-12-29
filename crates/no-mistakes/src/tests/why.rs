@@ -179,7 +179,12 @@ fn steps_from_plan(
                     fallback_reason,
                 });
             }
-            result.insert(reason.changed_file.clone(), steps);
+            // One path per change. A package fallback must not displace a trace.
+            if reason.via == ["cargo package fallback"] {
+                result.entry(reason.changed_file.clone()).or_insert(steps);
+            } else {
+                result.insert(reason.changed_file.clone(), steps);
+            }
         }
     }
 

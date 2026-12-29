@@ -339,3 +339,42 @@ fn cargo_script_mounted_lib_keeps_ordinary_tracing_and_adds_script_dependents() 
         assert!(args_for(&other, pkg).is_none(), "{pkg}: {other:#}");
     }
 }
+
+#[test]
+fn cargo_package_fallback_explains_the_only_change_without_claiming_coverage() {
+    let root = cargo_workspace_fixture().with_file_name("package-origin");
+    let plan = plan_cargo_in(&root, &["--changed-file", "src/lib.rs"]);
+    assert_eq!(
+        plan["unaccounted_changed_files"],
+        serde_json::json!(["src/lib.rs"])
+    );
+    assert_eq!(
+        plan["selected_tests"][0]["reasons"],
+        serde_json::json!([{
+            "changed_file": "src/lib.rs",
+            "path": ["src/lib.rs", "tests/check.rs"],
+            "via": ["cargo package fallback"]
+        }])
+    );
+}
+
+#[test]
+fn cargo_why_prefers_the_exact_reader_over_package_fallback() {
+    let root = cargo_workspace_fixture().with_file_name("format-conditional");
+    let output = super::run(&[
+        "tests",
+        "why",
+        "tests/exact.rs",
+        "--framework",
+        "cargo",
+        "--root",
+        root.to_str().unwrap(),
+        "--changed",
+        "fixtures/data.txt",
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let paths: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(paths["fixtures/data.txt"][0]["via"], "resource");
+}

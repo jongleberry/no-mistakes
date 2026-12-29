@@ -4,7 +4,11 @@ use crate::tests::{PlanArgs, TestFramework};
 use std::path::{Path, PathBuf};
 
 fn plan(root: &Path, changed: &str) -> crate::tests::TestPlan {
-    crate::tests::plan::generate_plan(&PlanArgs {
+    crate::tests::plan::generate_plan(&plan_args(root, changed)).unwrap()
+}
+
+fn plan_args(root: &Path, changed: &str) -> PlanArgs {
+    PlanArgs {
         framework: Some(TestFramework::Swift),
         root: root.to_path_buf(),
         config: None,
@@ -32,8 +36,7 @@ fn plan(root: &Path, changed: &str) -> crate::tests::TestPlan {
         json: false,
         include_comment: false,
         include_glob: Vec::new(),
-    })
-    .unwrap()
+    }
 }
 
 /// The saved package list puts `clients/core` first. Core-extra tests must
@@ -86,5 +89,43 @@ fn swift_resource_selects_only_the_declaring_test_target() {
         assert_eq!(plan.selected_tests.len(), 1, "{plan:#?}");
         assert_eq!(plan.selected_tests[0].test_file, expected);
         assert!(plan.unaccounted_changed_files.is_empty(), "{plan:#?}");
+    }
+}
+
+#[test]
+fn swift_resource_exclusions_follow_merged_targets_and_copy_boundaries() {
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/swift-resource-exclusions");
+    let fixture = materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    crate::test_support::git_init(&root);
+    crate::test_support::git_commit_all(&root, "Track resources before deletion");
+    for (path, selected) in [
+        ("Samples/unused.txt", false),
+        ("Samples/Drafts/deleted.txt", false),
+        ("Samples/shared.txt", true),
+        ("Samples/deleted.txt", true),
+        ("Raw/note.txt", true),
+        ("Raw/Old/deleted.txt", true),
+        ("Skip/deleted.txt", false),
+    ] {
+        let input = format!("Tests/InkTests/{path}");
+        let mut args = plan_args(&root, &input);
+        if path.ends_with("deleted.txt") {
+            std::fs::remove_file(root.join(&input)).unwrap();
+            crate::test_support::git_commit_all(&root, "Delete resource");
+            args.changed_file.clear();
+            args.base = Some("HEAD~1".into());
+            args.head = Some("HEAD".into());
+        }
+        let result = crate::tests::plan::generate_plan(&args).unwrap();
+        assert_eq!(result.changed_files, [input.as_str()]);
+        let files: Vec<_> = result
+            .selected_tests
+            .iter()
+            .map(|test| test.test_file.as_str())
+            .collect();
+        let expected = selected.then_some("Tests/InkTests/InkTests.swift");
+        assert_eq!(files, expected.as_slice(), "{input}");
     }
 }

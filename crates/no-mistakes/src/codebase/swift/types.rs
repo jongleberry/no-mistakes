@@ -43,6 +43,12 @@ impl SwiftPackageFacts {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct SwiftResource {
+    pub path: String,
+    pub copies_whole: bool,
+}
+
 #[derive(Debug, Clone, Default)]
 pub(crate) struct SwiftTargetFacts {
     pub name: String,
@@ -55,7 +61,7 @@ pub(crate) struct SwiftTargetFacts {
     pub import_packages: BTreeSet<String>,
     pub guessed_root: bool,
     pub roots: Vec<PathBuf>,
-    pub resources: Vec<String>,
+    pub resources: Vec<SwiftResource>,
     pub sources: Option<Vec<PathBuf>>,
     pub exclude: Vec<PathBuf>,
     pub root_excludes: BTreeMap<PathBuf, Vec<PathBuf>>,

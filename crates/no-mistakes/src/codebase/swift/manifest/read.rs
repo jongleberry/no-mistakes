@@ -1,3 +1,4 @@
+use super::super::types::SwiftResource;
 use super::super::SwiftTargetFacts;
 use super::arguments::{has_value, literal_argument, literal_name, source_paths};
 use super::dependencies::Dependencies;
@@ -93,20 +94,20 @@ fn target_argument<'t>(
     values.find_map(|(label, value)| (label == name).then_some(value))
 }
 
-fn target_resources(tree: &Tree, source: &str, body: &str) -> Vec<String> {
-    let mut paths = Vec::new();
+fn target_resources(tree: &Tree, source: &str, body: &str) -> Vec<SwiftResource> {
+    let mut resources = Vec::new();
     if let Some(list) = target_argument(tree, source, body, "resources") {
         read_items(list, &mut |item| {
-            if let Some(path) = resource_path(item, source) {
-                paths.push(path);
+            if let Some(resource) = resource_declaration(item, source) {
+                resources.push(resource);
             }
             true
         });
     }
-    paths
+    resources
 }
 
-fn resource_path(item: Node<'_>, source: &str) -> Option<String> {
+fn resource_declaration(item: Node<'_>, source: &str) -> Option<SwiftResource> {
     let callee = super::names::called(item)?;
     let (_, kind) = source[callee.byte_range()].rsplit_once('.')?;
     if !matches!(kind, "copy" | "process" | "embedInCode") {
@@ -119,8 +120,10 @@ fn resource_path(item: Node<'_>, source: &str) -> Option<String> {
     else {
         return None;
     };
-    super::written::is_literal(path, source)
-        .then(|| source[path.byte_range()].trim_matches('"').into())
+    super::written::is_literal(path, source).then(|| SwiftResource {
+        path: source[path.byte_range()].trim_matches('"').into(),
+        copies_whole: kind == "copy",
+    })
 }
 
 /// The arguments whose parenthesis opens at `open`.

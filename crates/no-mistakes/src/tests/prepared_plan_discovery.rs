@@ -40,6 +40,8 @@ impl PreparedTestPlanRequest {
             .deleted
             .iter()
             .filter(|path| match framework {
+                // A copied SwiftPM directory can contain files of any extension.
+                Some(TestFramework::Swift) => true,
                 Some(TestFramework::Python) => !path.extension().is_some_and(|ext| ext == "py"),
                 Some(TestFramework::Go) => {
                     !path.extension().is_some_and(|ext| ext == "go")

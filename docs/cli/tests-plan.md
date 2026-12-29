@@ -233,7 +233,9 @@ workspace and the project file stores nothing but the product name.
 SwiftPM bundles a declared resource for the entire target. Changing a file
 named by a literal `.copy`, `.process` or `.embedInCode` path, including a
 file inside a declared directory, selects tests through the owning target.
-An unrelated file beside the bundle input does not select those tests.
+A target's `exclude` entries remove files and subdirectories from a
+`.process` directory. SwiftPM copies a `.copy` directory whole, so exclusions
+inside it do not remove individual files. These rules also apply to deletions.
 
 A `Package.swift` is a program, and many packages build their targets with a
 small helper function. The plan reads such calls, so these modules select their

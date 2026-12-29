@@ -135,6 +135,88 @@ test("loads the planning writer lazily when main receives no writer", async () =
   }
 });
 
+test("translates invocation.lock wait guidance in the CLI analysis callback", async () => {
+  const planningPath = require.resolve("../planning");
+  const indexPath = require.resolve("../index");
+  const previousPlanning = require.cache[planningPath];
+  const previousIndex = require.cache[indexPath];
+  let analyze;
+  let handler;
+  const received = [];
+  require.cache[planningPath] = {
+    exports: {
+      createArtifactWriter: (analyzeFn) => {
+        analyze = analyzeFn;
+        return async () => {};
+      },
+    },
+  };
+  require.cache[indexPath] = {
+    exports: {
+      analyzeProject: async (request) => {
+        received.push(request);
+        return handler(request);
+      },
+    },
+  };
+  try {
+    await main(["--changed-files", "changed.txt", "--output-dir", "output"], "/repo", {
+      stdout: { write() {} },
+    });
+    const ok = { reports: [] };
+    handler = async () => ok;
+    assert.equal(await analyze({ root: "/repo" }), ok);
+    assert.deepEqual(received, [{ root: "/repo" }]);
+
+    const failure = (message, details) => {
+      const error = new Error(message);
+      if (details) error.details = details;
+      return error;
+    };
+
+    handler = async () => {
+      throw failure(
+        "timed out after 1 seconds waiting for another no-mistakes invocation. Set lockTimeout in seconds to control this wait (0 waits indefinitely). timeout in seconds limits the command itself.",
+        { phase: "invocation.lock", kind: "lock_timeout" },
+      );
+    };
+    await assert.rejects(analyze({ root: "/repo" }), {
+      message:
+        "timed out after 1 seconds waiting for another no-mistakes invocation; control this wait with --lock-timeout (0 waits indefinitely; --timeout limits the command itself)",
+    });
+
+    handler = async () => {
+      throw failure(
+        "invocation budget of 100 milliseconds expired while waiting for another no-mistakes run to release the lock. No analysis started. Try again later or increase invocationTimeoutMs (milliseconds).",
+        { phase: "invocation.lock", kind: "deadline" },
+      );
+    };
+    await assert.rejects(analyze({ root: "/repo" }), {
+      message:
+        "invocation budget of 100 milliseconds expired while waiting for another no-mistakes run to release the lock. No analysis started. Try again later or increase --invocation-timeout-ms.",
+    });
+
+    for (const [message, details] of [
+      [
+        "another no-mistakes invocation is already running",
+        { phase: "invocation.lock", kind: "lock_busy" },
+      ],
+      ["command timed out after 5 seconds during check", { phase: "check", kind: "deadline" }],
+      ["plain analysis failure", undefined],
+    ]) {
+      handler = async () => {
+        throw failure(message, details);
+      };
+      await assert.rejects(analyze({ root: "/repo" }), { message });
+    }
+  } finally {
+    if (previousPlanning) require.cache[planningPath] = previousPlanning;
+    else delete require.cache[planningPath];
+    if (previousIndex) require.cache[indexPath] = previousIndex;
+    else delete require.cache[indexPath];
+  }
+});
+
 test("runs the public writer with cwd as root", async () => {
   const calls = [];
   await runPlanningImpact(

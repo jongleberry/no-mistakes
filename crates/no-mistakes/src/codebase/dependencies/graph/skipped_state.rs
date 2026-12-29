@@ -9,8 +9,9 @@ enum SkippedCandidateSource {
     },
 }
 
-/// Source files in built-in skipped folders that a universe may admit when an
-/// analyzed file imports them.
+/// Source files in built-in skipped folders, and emitted outputs (including
+/// unbuilt/virtual ones outside skipped folders), that a universe may admit
+/// when an analyzed file imports them.
 #[derive(Default)]
 struct SkippedFiles {
     root: PathBuf,

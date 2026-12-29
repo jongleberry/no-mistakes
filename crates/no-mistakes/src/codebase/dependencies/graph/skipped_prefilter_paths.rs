@@ -5,6 +5,8 @@ use crate::codebase::ts_source::ADMITTABLE_SKIP_DIRS;
 #[derive(Clone, Debug, Default)]
 pub(crate) struct SkippedConfigRule {
     pub(crate) base_url_in_skipped: bool,
+    /// `baseUrl` when it contains emitted outputs (without being inside `dir_mask`).
+    pub(crate) emitted_base_url: Option<PathBuf>,
     /// `paths` patterns from this config whose target may reach `dir_mask` or
     /// an emitted output path.
     pub(crate) skipped_path_patterns: Vec<String>,
@@ -12,15 +14,36 @@ pub(crate) struct SkippedConfigRule {
 
 impl SkippedConfigRule {
     pub(crate) fn is_active(&self) -> bool {
-        self.base_url_in_skipped || !self.skipped_path_patterns.is_empty()
+        self.base_url_in_skipped
+            || self.emitted_base_url.is_some()
+            || !self.skipped_path_patterns.is_empty()
     }
 
-    pub(crate) fn matches_bare_specifier(&self, specifier: &str) -> bool {
-        self.base_url_in_skipped
-            || self
-                .skipped_path_patterns
-                .iter()
-                .any(|pattern| no_mistakes_ts_analysis::ts_resolver::matches_path_pattern(pattern, specifier))
+    pub(crate) fn matches_bare_specifier(
+        &self,
+        specifier: &str,
+        emitted: &EmittedPrefilterIndex,
+    ) -> bool {
+        if self.base_url_in_skipped {
+            return true;
+        }
+        if let Some(base_url) = self.emitted_base_url.as_deref() {
+            let clean = specifier
+                .split(['?', '#'])
+                .next()
+                .unwrap_or(specifier)
+                .trim_end_matches('/');
+            if !clean.is_empty()
+                && emitted.matches_joined_path(&crate::codebase::ts_resolver::normalize_path(
+                    &base_url.join(clean),
+                ))
+            {
+                return true;
+            }
+        }
+        self.skipped_path_patterns.iter().any(|pattern| {
+            no_mistakes_ts_analysis::ts_resolver::matches_path_pattern(pattern, specifier)
+        })
     }
 }
 
@@ -74,13 +97,27 @@ pub(crate) fn skipped_config_rule_with_emitted(
     if dir_mask == 0 && emitted.is_empty() {
         return SkippedConfigRule::default();
     }
-    let base_url_in_skipped = tsconfig.base_url.as_deref().is_some_and(|dir| {
-        (dir_mask != 0 && path_has_admittable_dir(root, dir, dir_mask))
-            || emitted.dir_contains_output(dir)
-    });
-    if base_url_in_skipped || tsconfig.paths.is_empty() {
+    let base_url_in_skipped = dir_mask != 0
+        && tsconfig
+            .base_url
+            .as_deref()
+            .is_some_and(|dir| path_has_admittable_dir(root, dir, dir_mask));
+    if base_url_in_skipped {
         return SkippedConfigRule {
-            base_url_in_skipped,
+            base_url_in_skipped: true,
+            emitted_base_url: None,
+            skipped_path_patterns: Vec::new(),
+        };
+    }
+    let emitted_base_url = tsconfig
+        .base_url
+        .as_deref()
+        .filter(|dir| emitted.dir_contains_output(dir))
+        .map(Path::to_path_buf);
+    if tsconfig.paths.is_empty() {
+        return SkippedConfigRule {
+            base_url_in_skipped: false,
+            emitted_base_url,
             skipped_path_patterns: Vec::new(),
         };
     }
@@ -113,6 +150,7 @@ pub(crate) fn skipped_config_rule_with_emitted(
         .collect();
     SkippedConfigRule {
         base_url_in_skipped: false,
+        emitted_base_url,
         skipped_path_patterns,
     }
 }

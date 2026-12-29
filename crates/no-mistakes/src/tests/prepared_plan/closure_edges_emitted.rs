@@ -6,7 +6,6 @@ use crate::tests::prepared_plan::PreparedTestPlanRequest;
 use std::path::PathBuf;
 
 pub(in crate::tests::prepared_plan) fn emitted_source_map(
-    _request: &PreparedTestPlanRequest,
     discovery_lookup: &GraphFiles,
 ) -> FxHashMap<PathBuf, Vec<PathBuf>> {
     let mut map: FxHashMap<PathBuf, Vec<PathBuf>> = fx_map();

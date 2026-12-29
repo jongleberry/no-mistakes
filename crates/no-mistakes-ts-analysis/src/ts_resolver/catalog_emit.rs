@@ -25,24 +25,6 @@ impl TsConfigCatalog {
         self.has_emit_layouts
     }
 
-    /// Return the first emitted JS output path for `source`, or `None` when
-    /// no owning emitting tsconfig maps it to a distinct output file.
-    #[doc(hidden)]
-    pub fn emitted_output_for(&self, source: &Path) -> Option<PathBuf> {
-        self.emitted_outputs_for(source).into_iter().next()
-    }
-
-    /// Return all emitted JS output paths for `source` across owning emitting
-    /// tsconfigs (including contested configs at the same directory depth).
-    #[doc(hidden)]
-    pub fn emitted_outputs_for(&self, source: &Path) -> Vec<PathBuf> {
-        if !self.has_emit_layouts {
-            return Vec::new();
-        }
-        let source = normalize_path(source);
-        self.emitted_outputs_for_normalized(&source)
-    }
-
     fn emitted_outputs_for_normalized(&self, source: &Path) -> Vec<PathBuf> {
         let mut outputs = Vec::new();
         for index in self.emit_owner_candidates(source) {
@@ -83,42 +65,26 @@ impl TsConfigCatalog {
         }
         let lookup = self.emit_lookup_path(source);
         let applicable = self.applicable_configs(&lookup);
-        let deepest = applicable
-            .iter()
-            .map(|(_, config)| config.matcher.ownership_depth())
-            .max();
-        if let Some(deepest) = deepest {
-            let candidates = applicable
-                .iter()
-                .filter(|(_, config)| config.matcher.ownership_depth() == deepest)
-                .map(|(index, _)| *index)
-                .collect::<Vec<_>>();
-            let candidates = self.prefer_rooted(candidates);
-            if candidates.len() == 1 {
-                let idx = candidates[0];
-                let depth = self.configs[idx].matcher.ownership_depth();
-                if !self.blocked_by_broken_boundary(&lookup, depth) {
-                    return candidates;
-                }
-                if !self.covering_ownership {
-                    return Vec::new();
-                }
-            } else if candidates.len() > 1 {
-                let emitting: Vec<usize> = candidates
-                    .into_iter()
-                    .filter(|index| {
-                        let config = &self.configs[*index];
-                        config.emit_layout.is_some()
-                            && !self.blocked_by_broken_boundary(
-                                &lookup,
-                                config.matcher.ownership_depth(),
-                            )
-                            && config.owns_source(source)
-                    })
-                    .collect();
-                if !emitting.is_empty() {
-                    return emitting;
-                }
+        let candidates = self.deepest_rooted_candidates(&applicable);
+        if candidates.len() == 1 {
+            if self.is_owner_unblocked(&lookup, candidates[0]) {
+                return candidates;
+            }
+            if !self.covering_ownership {
+                return Vec::new();
+            }
+        } else if candidates.len() > 1 {
+            let emitting: Vec<usize> = candidates
+                .into_iter()
+                .filter(|index| {
+                    let config = &self.configs[*index];
+                    config.emit_layout.is_some()
+                        && self.is_owner_unblocked(&lookup, *index)
+                        && config.owns_source(source)
+                })
+                .collect();
+            if !emitting.is_empty() {
+                return emitting;
             }
         }
         self.nearest_fallback(&lookup, &|_, _| {})

@@ -405,6 +405,52 @@ fn dual_emit_selects_tests_importing_both_emitted_outputs() {
 }
 
 #[test]
+fn unbuilt_workspace_relationship_emitted_output_only() {
+    let root = fixture("unbuilt-workspace");
+    let cases = [
+        (
+            "dependents",
+            "packages/lib/src/calc.ts",
+            "packages/lib/calc.js",
+        ),
+        (
+            "dependencies",
+            "packages/lib/calc.js",
+            "packages/lib/src/calc.ts",
+        ),
+    ];
+    for (cmd, entry, expected) in cases {
+        let out = run_cli(
+            &root,
+            &[
+                cmd,
+                "--root",
+                ".",
+                entry,
+                "--relationship",
+                "emitted-output",
+                "--format",
+                "json",
+            ],
+        );
+        assert!(
+            out.status.success(),
+            "{cmd}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let json: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+        let files = json["files"].as_array().unwrap();
+        assert_eq!(files.len(), 1, "{cmd}: {json}");
+        assert_eq!(files[0]["path"], expected, "{cmd}: {json}");
+        assert_eq!(
+            files[0]["via"],
+            serde_json::json!(["emitted-output"]),
+            "{cmd}: {json}"
+        );
+    }
+}
+
+#[test]
 fn self_import_workspace_selects_package_own_test_without_src_index() {
     let root = fixture("self-import-workspace");
     let plan = run_cli(

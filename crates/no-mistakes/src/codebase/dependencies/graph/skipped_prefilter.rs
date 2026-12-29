@@ -115,7 +115,7 @@ impl<'a> SkippedPreFilter<'a> {
             return known;
         }
         let rule = *importer_rule.get_or_insert_with(|| self.resolve_rule(importing_file));
-        rule.is_some_and(|rule| rule.matches_bare_specifier(specifier))
+        rule.is_some_and(|rule| rule.matches_bare_specifier(specifier, &self.emitted))
     }
 
     pub(crate) fn may_target_skipped(
@@ -133,7 +133,7 @@ impl<'a> SkippedPreFilter<'a> {
             Some(scope) => self.rule_for_scope(scope),
             None => self.resolve_rule(importing_file),
         };
-        rule.is_some_and(|rule| rule.matches_bare_specifier(specifier))
+        rule.is_some_and(|rule| rule.matches_bare_specifier(specifier, &self.emitted))
     }
 }
 

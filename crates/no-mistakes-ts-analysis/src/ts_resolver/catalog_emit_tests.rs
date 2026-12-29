@@ -8,6 +8,14 @@ fn fixture_root(rel: &str) -> PathBuf {
     )
 }
 
+fn first_emitted(catalog: &TsConfigCatalog, source: PathBuf) -> Option<PathBuf> {
+    catalog
+        .emitted_outputs(std::slice::from_ref(&source))
+        .into_iter()
+        .map(|(_, out)| out)
+        .next()
+}
+
 #[test]
 fn emitted_output_maps_root_dir_and_out_dir_including_extends_and_extensions() {
     let root = fixture_root("built-and-dist");
@@ -28,27 +36,27 @@ fn emitted_output_maps_root_dir_and_out_dir_including_extends_and_extensions() {
     let catalog = TsConfigCatalog::from_visible_covering(&root, &[root.join("packages/base-ext")], &visible);
     assert!(catalog.has_emit_layouts());
     assert_eq!(
-        catalog.emitted_output_for(&root.join("packages/base-ext/src/entry.ts")),
+        first_emitted(&catalog, root.join("packages/base-ext/src/entry.ts")),
         Some(root.join("packages/base-ext/dist/entry.js"))
     );
     assert_eq!(
-        catalog.emitted_output_for(&root.join("packages/base-ext/src/mod.mts")),
+        first_emitted(&catalog, root.join("packages/base-ext/src/mod.mts")),
         Some(root.join("packages/base-ext/dist/mod.mjs"))
     );
     assert_eq!(
-        catalog.emitted_output_for(&root.join("packages/base-ext/src/mod.cts")),
+        first_emitted(&catalog, root.join("packages/base-ext/src/mod.cts")),
         Some(root.join("packages/base-ext/dist/mod.cjs"))
     );
     assert_eq!(
-        catalog.emitted_output_for(&root.join("packages/base-ext/src/view.tsx")),
+        first_emitted(&catalog, root.join("packages/base-ext/src/view.tsx")),
         Some(root.join("packages/base-ext/dist/view.js"))
     );
     assert_eq!(
-        catalog.emitted_output_for(&root.join("packages/base-ext/src/types.d.ts")),
+        first_emitted(&catalog, root.join("packages/base-ext/src/types.d.ts")),
         None
     );
     assert_eq!(
-        catalog.emitted_output_for(&root.join("packages/base-ext/outside.ts")),
+        first_emitted(&catalog, root.join("packages/base-ext/outside.ts")),
         None
     );
 }
@@ -60,19 +68,16 @@ fn emitted_output_handles_outdir_dot_and_jsx_preserve_and_negative_controls() {
     let catalog = TsConfigCatalog::from_visible_covering(&outdir_dot, std::slice::from_ref(&outdir_dot), &visible);
     assert!(catalog.has_emit_layouts());
     assert_eq!(
-        catalog.emitted_output_for(&outdir_dot.join("src/tone.ts")),
+        first_emitted(&catalog, outdir_dot.join("src/tone.ts")),
         Some(outdir_dot.join("tone.js"))
     );
-    assert_eq!(
-        catalog.emitted_output_for(&outdir_dot.join("tone.js")),
-        None
-    );
+    assert_eq!(first_emitted(&catalog, outdir_dot.join("tone.js")), None);
 
     let jsx_preserve = fixture_root("catalog-layouts/jsx-preserve");
     let visible = [jsx_preserve.join("tsconfig.json"), jsx_preserve.join("src/view.tsx")];
     let catalog = TsConfigCatalog::from_visible_covering(&jsx_preserve, std::slice::from_ref(&jsx_preserve), &visible);
     assert_eq!(
-        catalog.emitted_output_for(&jsx_preserve.join("src/view.tsx")),
+        first_emitted(&catalog, jsx_preserve.join("src/view.tsx")),
         Some(jsx_preserve.join("dist/view.jsx"))
     );
 
@@ -86,7 +91,7 @@ fn emitted_output_handles_outdir_dot_and_jsx_preserve_and_negative_controls() {
         let visible = [dir.join("tsconfig.json"), dir.join(file)];
         let catalog = TsConfigCatalog::from_visible_covering(&dir, std::slice::from_ref(&dir), &visible);
         assert!(!catalog.has_emit_layouts(), "{case} should not have emit layout");
-        assert_eq!(catalog.emitted_output_for(&dir.join(file)), None, "{case}");
+        assert_eq!(first_emitted(&catalog, dir.join(file)), None, "{case}");
     }
 }
 
@@ -105,7 +110,7 @@ fn rootdir_null_clears_inherited_rootdir_without_diagnostics() {
         catalog.request_diagnostics()
     );
     assert!(!catalog.has_emit_layouts());
-    assert_eq!(catalog.emitted_output_for(&dir.join("src/a.ts")), None);
+    assert_eq!(first_emitted(&catalog, dir.join("src/a.ts")), None);
     let child_cfg = catalog.config_for(&dir.join("src/a.ts"));
     assert_eq!(child_cfg.paths.len(), 1, "child paths should be preserved");
 }
@@ -121,12 +126,14 @@ fn dual_emit_configs_link_both_outputs_for_same_source() {
     ];
     let catalog = TsConfigCatalog::from_visible_covering(&dir, std::slice::from_ref(&dir), &visible);
     assert!(catalog.has_emit_layouts());
-    let mut outputs = catalog.emitted_outputs_for(&dir.join("src/calc.ts"));
+    let mut outputs: Vec<PathBuf> = catalog
+        .emitted_outputs(&[dir.join("src/calc.ts")])
+        .into_iter()
+        .map(|(_, out)| out)
+        .collect();
     outputs.sort();
     assert_eq!(
         outputs,
         vec![dir.join("dist/cjs/calc.js"), dir.join("dist/esm/calc.js")]
     );
-    let pairs = catalog.emitted_outputs(&[dir.join("src/calc.ts")]);
-    assert_eq!(pairs.len(), 2);
 }

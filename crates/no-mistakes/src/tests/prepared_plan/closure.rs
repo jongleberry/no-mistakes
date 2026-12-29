@@ -79,7 +79,7 @@ fn build_scoped_graph(
     );
     let discovery_playwright = super::closure_edges::discovery_playwright_plan(request)?;
     let explicit_set = PathSet::from_iter(request.seed_inventory.explicit_inputs.iter().cloned());
-    let emitted_sources = super::closure_edges::emitted_source_map(request, &discovery_lookup);
+    let emitted_sources = super::closure_edges::emitted_source_map(&discovery_lookup);
     let scope = ClosureScope {
         session: &session,
         // Admit mapped candidates to the shared fact pass. Only the owning

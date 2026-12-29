@@ -33,8 +33,9 @@ impl GraphFiles {
     }
 
     /// Collect the indexable files that have at least one non-computed import
-    /// which may target a built-in skipped folder. Scans import texts once
-    /// without building a resolver or allocating a skipped candidate list.
+    /// which may target a built-in skipped folder or an emitted output. Scans
+    /// import texts once without building a resolver or allocating a skipped
+    /// candidate list.
     pub(crate) fn collect_skipped_import_candidate_files(
         &self,
         probe: &SkippedImportProbe<'_>,

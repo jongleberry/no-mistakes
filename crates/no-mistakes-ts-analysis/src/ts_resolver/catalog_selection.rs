@@ -42,7 +42,7 @@ impl TsConfigCatalog {
         });
         let contested = contested.into_inner();
         match selected {
-            Some(index) if !self.blocked_by_broken_boundary(&importing_file, self.configs[index].matcher.ownership_depth()) => {
+            Some(index) if self.is_owner_unblocked(&importing_file, index) => {
                 return Some(index);
             }
             // A broken folder below that owner cuts it off, but not a config
@@ -61,23 +61,21 @@ impl TsConfigCatalog {
         selected
     }
 
-    fn deepest_unique(
-        &self,
-        file: &Path,
-        matches: &[(usize, &CatalogConfig)],
-        ambiguous: ReportAmbiguity<'_>,
-    ) -> Option<usize> {
-        let deepest = matches.iter().map(|(_, config)| config.matcher.ownership_depth()).max()?;
-        let candidates = matches
-            .iter()
-            .filter(|(_, config)| config.matcher.ownership_depth() == deepest)
-            .map(|(index, _)| *index)
-            .collect::<Vec<_>>();
-        let candidates = self.prefer_rooted(candidates);
-        (candidates.len() == 1).then_some(candidates[0]).or_else(|| {
-            ambiguous(file, &candidates);
-            None
-        })
+    fn deepest_rooted_candidates(&self, matches: &[(usize, &CatalogConfig)]) -> Vec<usize> {
+        let Some(deepest) = matches.iter().map(|(_, c)| c.matcher.ownership_depth()).max() else {
+            return Vec::new();
+        };
+        self.prefer_rooted(matches.iter().filter(|(_, c)| c.matcher.ownership_depth() == deepest).map(|(i, _)| *i).collect())
+    }
+
+    fn is_owner_unblocked(&self, file: &Path, index: usize) -> bool {
+        !self.blocked_by_broken_boundary(file, self.configs[index].matcher.ownership_depth())
+    }
+
+    fn deepest_unique(&self, file: &Path, matches: &[(usize, &CatalogConfig)], ambiguous: ReportAmbiguity<'_>) -> Option<usize> {
+        let candidates = self.deepest_rooted_candidates(matches);
+        if candidates.is_empty() { return None; }
+        (candidates.len() == 1).then_some(candidates[0]).or_else(|| { ambiguous(file, &candidates); None })
     }
 
     /// A config that only the scan reaches must not compete with a rooted one

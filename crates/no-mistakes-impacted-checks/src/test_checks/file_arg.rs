@@ -13,7 +13,11 @@ pub fn split_runner_file_arg(
     }
     // Group encoded selectors without interpreting the runner's syntax.
     if matches!(runner, "node" | "jest" | "bun" | "vitest" | "playwright") {
-        let end = selector_boundary(runner, &args);
+        // Older Playwright targets put the filter after the project pairs.
+        let end = match args.as_slice() {
+            [.., flag, _] if flag == "--project" => selector_boundary(runner, &args),
+            _ => args.len(),
+        };
         let selector = end.checked_sub(1).map(|index| args.remove(index));
         return (args, selector);
     }

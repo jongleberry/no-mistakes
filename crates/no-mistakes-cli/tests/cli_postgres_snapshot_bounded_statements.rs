@@ -471,6 +471,6 @@ fn postgres_bounded_statements_derived_correlated_any_snapshot() {
     assert_saved_fixture("postgres_bounded_statements_derived_correlated_any", &cases);
 }
 
-#[path = "bounded_snapshot_inputs.rs"]
+#[path = "common/bounded_snapshot_inputs.rs"]
 mod inputs;
 pub(super) use inputs::assert_bounded_snapshot;

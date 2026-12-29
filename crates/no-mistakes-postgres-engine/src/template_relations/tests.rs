@@ -1,5 +1,6 @@
 //! The promise of this query, over every saved fixture of it: what it saw and
 //! did not read is reported.
+mod append_candidates;
 mod executors;
 use super::tags::{Bindings, Trust};
 use super::{template_relations_from_program, ParseFailure, TemplateRelationFacts};

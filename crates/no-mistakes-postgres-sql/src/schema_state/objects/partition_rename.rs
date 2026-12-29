@@ -20,7 +20,7 @@ impl SchemaRelation {
         }
         if category == SchemaCoverageCategory::Indexes {
             for index in self.indexes.values_mut() {
-                index.proven = false;
+                index.invalidate(provenance);
             }
         }
         self.coverage.mark_unknown(category, reason, provenance);
@@ -37,7 +37,7 @@ impl SchemaRelation {
         }
         if category == SchemaCoverageCategory::Indexes {
             for index in self.indexes.values_mut() {
-                index.proven = false;
+                index.invalidate(provenance);
             }
         }
         self.coverage

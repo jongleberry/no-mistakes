@@ -1214,7 +1214,7 @@ test("AST-derived owners match every entry from the retired EXTRA_PATH_OWNERS an
     [".github/scripts/rust-markdown-inputs.txt", ["no-mistakes"]],
     [
       "plugins/no-mistakes/skills/no-mistakes/references/docs/cli/diagnostics.md",
-      ["no-mistakes-core"],
+      ["no-mistakes", "no-mistakes-napi"],
     ],
     ["fixtures/postgres/erased-visit/walk.sql", ["no-mistakes-postgres-sql"]],
     ["fixtures/performance/postgres-annotations/src/entry-00.mts", ["no-mistakes-napi"]],

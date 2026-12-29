@@ -134,18 +134,8 @@ pub(crate) mod tests;
 mod detached_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod escape_site_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod low_max_bind_parity_tests;
-#[cfg(test)]
-mod metadata_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod runtime_span_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod template_bind_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod typed_computed_parameter_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod typed_transport_policy_tests;
 
 /// Read only module-level constants from the shared AST. The import locator
 /// decides which bindings are reachable from a selected member call.

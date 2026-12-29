@@ -3,48 +3,20 @@ use super::reverse::{
     build_reverse_analysis, direct_importer_paths, export_importer_paths, find_export,
 };
 use super::shared::{rel_str, resolve_target_with_config};
-use crate::cli::Format;
 use crate::codebase::ts_symbols::Export;
 use anyhow::{Context, Result};
 use is_terminal::IsTerminal;
 use serde::Serialize;
 use std::io;
-use std::path::PathBuf;
 use std::process::ExitCode;
 
+mod args;
+mod framework;
 mod language;
 mod next;
 mod render;
+pub use args::DeadExportsArgs;
 pub use language::language_report_with_prepared;
-
-/// `dead-exports`: check whether other files reference exports (imports and
-/// re-exports count conservatively, including TS namespace imports). Exits non-zero if dead.
-#[derive(clap::Parser, Debug)]
-pub struct DeadExportsArgs {
-    /// The source file that defines the exports (relative to --root or absolute).
-    #[arg(value_name = "FILE")]
-    pub file: PathBuf,
-
-    /// Specific export names to check. Defaults to every export of the file.
-    #[arg(value_name = "NAME")]
-    pub names: Vec<String>,
-
-    /// Project root (default: current working directory).
-    #[arg(long, value_name = "PATH")]
-    pub root: Option<PathBuf>,
-
-    /// Path to tsconfig.json for resolving import specifiers.
-    #[arg(long, value_name = "FILE")]
-    pub tsconfig: Option<PathBuf>,
-
-    /// Output format: json, yml, md, paths, human.
-    #[arg(long, value_name = "FORMAT")]
-    pub format: Option<Format>,
-
-    /// Shorthand for `--format json`.
-    #[arg(long, default_value_t = false)]
-    pub json: bool,
-}
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -122,7 +94,10 @@ fn compute_with_config(
             .map(|name| (name.clone(), find_export(&symbols, name)))
             .collect()
     };
-    let contract = next::contract(&target);
+    let vitest_active = entries
+        .iter()
+        .any(|(_, export)| export.is_some_and(|export| next::is_default_value(export)))
+        && framework::vitest_config(&target, &v2_config, &analysis.tsconfig_catalog);
     let mut results: Vec<DeadResult> = entries
         .iter()
         .map(|(name, export)| {
@@ -146,7 +121,10 @@ fn compute_with_config(
                 );
             }
             Ok(DeadResult {
-                reason: contract.filter(|_| export.is_some_and(next::is_default_value)),
+                reason: (*export).and_then(|export| {
+                    next::contract(&target, export)
+                        .or_else(|| framework::contract(&target, export, &v2_config, vitest_active))
+                }),
                 name: name.clone(),
                 referenced: !importers.is_empty(),
                 importer_count: importers.len(),

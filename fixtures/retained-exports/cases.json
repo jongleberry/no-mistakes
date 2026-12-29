@@ -19,5 +19,16 @@
   ["labels", "Letters.cs", "Stamp", null, 0, false],
   ["labels", "Letters.cs", "Letters", null, 0, false],
   ["labels", "Maybe.cs", "Measure", "csharp-extension", 0, true],
-  ["labels", "Maybe.cs", "Maybe", "csharp-extension", 0, true]
+  ["labels", "Maybe.cs", "Maybe", "csharp-extension", 0, true],
+  ["order", "opal_test.go", "TestOpal", "go-test", 0, false],
+  ["order", "opal_test.go", "SpareOpal", null, 0, false],
+  ["order", "opal_test.go", "TestMethod", null, 0, false],
+  ["vite", "vite.config.ts", "default", "vite-config", 0, false],
+  ["vite", "vite.config.ts", "spareLens", null, 0, false],
+  ["vitest", "vitest.config.ts", "default", "vitest-config", 0, false],
+  ["vitest", "vitest.config.ts", "spareLens", null, 0, false],
+  ["web", "app/api/shimmer/route.js", "GET", "next-route", 0, false],
+  ["web", "app/api/shimmer/route.js", "spareLens", null, 0, false],
+  ["vitest-workspace", "nested/vitest.config.ts", "default", "vitest-config", 0, false],
+  ["vitest-workspace", "nested/vitest.config.ts", "spareLens", null, 0, false]
 ]

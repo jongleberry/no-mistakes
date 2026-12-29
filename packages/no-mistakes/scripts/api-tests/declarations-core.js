@@ -187,5 +187,17 @@ test("test-no-retries exposes the cap used for Bun defaults", () => {
 test("dead export reasons are named and optional", () => {
   const source = packageFile("query-types.d.ts");
   assert.match(source, /export type DeadExportReason =/);
+  for (const reason of [
+    "next-page",
+    "next-config",
+    "next-route",
+    "vite-config",
+    "vitest-config",
+    "go-interface",
+    "go-test",
+    "csharp-extension",
+  ]) {
+    assert.match(source, new RegExp(`\\| "${reason}"`));
+  }
   assert.match(source, /reason\?: DeadExportReason;/);
 });

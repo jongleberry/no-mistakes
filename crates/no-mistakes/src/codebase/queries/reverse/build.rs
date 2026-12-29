@@ -64,7 +64,13 @@ pub(crate) fn build_reverse_analysis_with_plan(
         collect_prepared_reverse_facts(target, &mut prepared, additional_plan)?;
     let index = build_reverse_index_from_prepared(target, &prepared, &facts);
     let files = prepared.graph_files.indexable();
-    let mut analysis = ReverseAnalysis::from_prepared(index, facts, files, &target.root);
+    let mut analysis = ReverseAnalysis::from_prepared(
+        index,
+        facts,
+        std::sync::Arc::clone(&prepared.tsconfig_catalog),
+        files,
+        &target.root,
+    );
     analysis
         .diagnostics
         .record_versioned_readers(&prepared, target);

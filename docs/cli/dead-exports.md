@@ -15,8 +15,16 @@ even when the count is zero. With `uncertain: true`, that reason identifies a
 possible use. Neither case sets `anyDead` or contributes a name to paths output.
 
 - In a package that declares Next.js, an App Router page default
-  (`next-page`) or package-level Next config default (`next-config`) has a
+  (`next-page`), a package-level Next config default (`next-config`), or an
+  HTTP method export of an App Router route file (`next-route`) has a
   framework consumer. A named helper in the same file gets no exemption.
+- The default of the active Vite config of a configured `type: vitejs`
+  project has reason `vite-config`. The default of a Vitest config selected
+  by the configured test targets, directly or as a static project config, has
+  reason `vitest-config`. A named helper in the same file gets no exemption.
+- Go package-level test, benchmark, example and fuzz functions in a
+  `_test.go` file of a configured module have reason `go-test`. A similarly
+  named method or a name test discovery does not run gets no exemption.
 - Go methods in a complete local interface implementation or a method set
   passed to `sort.Sort` in the same package have reason `go-interface`.
   When a local interface signature cannot be checked, a method with the

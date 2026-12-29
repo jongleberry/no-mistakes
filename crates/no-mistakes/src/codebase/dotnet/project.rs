@@ -69,7 +69,7 @@ pub(in crate::codebase::dotnet) fn parse_project(
         || parse_with_sources(&project_path, &source, all_files, inventory_set, sources);
     let mut facts = evaluated
         .map(|mut facts| {
-            // The SDK query lists compile items only. Retain literal output items
+            // The SDK query omits output items. Read literal copy declarations
             // from the project even when MSBuild succeeds.
             facts.read_copied_files(&source);
             facts

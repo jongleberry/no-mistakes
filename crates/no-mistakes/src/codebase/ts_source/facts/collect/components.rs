@@ -74,7 +74,7 @@ pub(super) fn script(path: &Path, source: &str) -> Option<(String, Option<String
     let mut error = None;
     let mut lang = false;
     parse(source, ParseOptions { dialect }, |event| {
-        let text = span_text(source, event.span.clone());
+        let text = span_text(source, event.span);
         match event.kind {
             EventKind::Start(SyntaxKind::FrontMatter) => front = true,
             EventKind::End(SyntaxKind::FrontMatter) => front = false,
@@ -87,7 +87,7 @@ pub(super) fn script(path: &Path, source: &str) -> Option<(String, Option<String
                 script = false;
             }
             EventKind::Token(TokenKind::TagName) => {
-                script = text == "script" && (depth == 1 || dialect == Dialect::Astro)
+                script = text == "script" && (depth == 1 || dialect == Dialect::Astro);
             }
             EventKind::Token(TokenKind::AttributeName) if script => {
                 lang = text == "lang";

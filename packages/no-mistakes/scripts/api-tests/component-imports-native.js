@@ -2,11 +2,11 @@ const assert = require("node:assert/strict");
 const { join } = require("node:path");
 const test = globalThis.test || require("node:test").test;
 
-const root = join(__dirname, "../../../test-cases/component-imports");
+const root = join(__dirname, "../../../../test-cases/component-imports");
 const skip = !process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH?.endsWith(".node");
 
 test("component imports reach Vitest and count only connected importers", { skip }, async () => {
-  const { analyzeProject, deadExports, testsPlan } = require("../index.js");
+  const { analyzeProject, deadExports, testsPlan } = require("../../index.js");
   const report = await deadExports({ root, file: "pigment.ts" });
   assert.equal(report.partial, false);
   assert.deepEqual(
@@ -60,7 +60,7 @@ test(
   "unsupported scripts and builder resources leave reverse results partial",
   { skip },
   async () => {
-    const { deadExports } = require("../index.js");
+    const { deadExports } = require("../../index.js");
     const report = await deadExports({ root: join(root, "../component-gaps"), file: "sample.ts" });
     assert.equal(report.partial, true);
     assert.deepEqual(report.incompleteFiles.map(({ file }) => file).sort(), [

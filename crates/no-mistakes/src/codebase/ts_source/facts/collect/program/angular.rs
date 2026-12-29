@@ -1,4 +1,7 @@
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    Argument, CallExpression, Declaration, ExportDefaultDeclarationKind, Expression,
+    ImportDeclarationSpecifier, ObjectPropertyKind, Program, Statement,
+};
 
 // Restrict lookup to module-level classes, where the imported local name
 // cannot be shadowed by a function parameter or a nested declaration.

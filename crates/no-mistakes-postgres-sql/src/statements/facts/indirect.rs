@@ -3,6 +3,7 @@
 use super::SqlSelectFact;
 use crate::erased_visit::{Flow, VisitErased};
 use crate::idents::{ident_key, object_name_key};
+use crate::statements::value::PlaceholderPositions;
 use sqlparser::ast::{
     Query, Select, SetExpr, Statement, TableFactor, TableWithJoins, UpdateTableFromKind, Visitor,
 };
@@ -14,17 +15,25 @@ type Position = (usize, usize);
 type Scope = BTreeMap<String, (sqlparser::tokenizer::Location, Vec<Position>)>;
 
 #[derive(Default)]
-struct Inputs {
+struct Inputs<'a> {
+    positions: PlaceholderPositions<'a>,
     scopes: Vec<Scope>,
     sources: BTreeMap<Position, Vec<Position>>,
     filtered: Vec<Position>,
 }
 
-pub(super) fn mark(statement: &Statement, selects: &mut [SqlSelectFact]) {
+pub(super) fn mark(
+    statement: &Statement,
+    positions: PlaceholderPositions<'_>,
+    selects: &mut [SqlSelectFact],
+) {
     if selects.is_empty() {
         return;
     }
-    let mut inputs = Inputs::default();
+    let mut inputs = Inputs {
+        positions,
+        ..Default::default()
+    };
     let _ = statement.visit_erased(&mut inputs);
     let mut reached = BTreeSet::new();
     while let Some(pos) = inputs.filtered.pop() {
@@ -70,7 +79,7 @@ fn outputs(body: &SetExpr, out: &mut Vec<Position>) {
     }
 }
 
-impl Inputs {
+impl Inputs<'_> {
     fn factor(&self, factor: &TableFactor, out: &mut Vec<Position>) {
         match factor {
             TableFactor::Derived { subquery, .. } => outputs(&subquery.body, out),
@@ -111,7 +120,7 @@ impl Inputs {
     }
 }
 
-impl Visitor for Inputs {
+impl Visitor for Inputs<'_> {
     type Break = ();
     fn pre_visit_query(&mut self, query: &Query) -> Flow {
         let mut scope = Scope::new();
@@ -141,6 +150,7 @@ impl Visitor for Inputs {
         let inputs = self.inputs(&select.from);
         if !inputs.is_empty() {
             if select.selection.is_some()
+                || crate::statements::predicates::scan_filters(select, self.positions).any()
                 || select.from.len() > 1
                 || select.from.iter().any(|t| {
                     !t.joins.is_empty() || matches!(t.relation, TableFactor::NestedJoin { .. })

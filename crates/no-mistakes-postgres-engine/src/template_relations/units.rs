@@ -11,6 +11,7 @@ use std::collections::{BTreeSet, HashSet};
 mod appends;
 mod constants;
 mod copied;
+mod dynamic;
 mod edges;
 mod fragments;
 mod pieces;
@@ -29,6 +30,7 @@ pub(super) struct Unit {
     /// The first literal piece, to find the unit inside a composed chain.
     pub(super) head: String,
     pub(super) rendered: RenderedTemplate,
+    members: std::collections::BTreeMap<usize, (u32, String)>,
 }
 
 impl Unit {
@@ -42,6 +44,7 @@ impl Unit {
 /// Every text of a file, and which of them a builder is composed from.
 #[derive(Default)]
 pub(super) struct Units {
+    dynamic: dynamic::Candidates,
     pub(super) texts: Vec<Unit>,
     pub(super) composed: HashSet<u32>,
     /// Start offsets of calls whose first argument is a trusted SQL fragment.

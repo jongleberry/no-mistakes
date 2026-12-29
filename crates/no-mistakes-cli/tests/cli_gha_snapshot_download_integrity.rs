@@ -4,6 +4,42 @@ use super::git_tracked_rule::materialize_tracked;
 const RULE: &str = "github-actions-download-integrity";
 
 #[test]
+fn github_actions_download_integrity_matrix_skips() {
+    let report = assert_saved_fixture_report(
+        "github_actions_download_integrity_matrix_skips",
+        &[(
+            "matrix",
+            rules_path(RULE, "fixture", "matrix-skips"),
+            rules_path(RULE, "configs", "line-skips-line.yml"),
+        )],
+        &[],
+        &[],
+    );
+    assert_finding_locations(&report["matrix"], &[(".github/workflows/ci.yml", 57)]);
+}
+
+#[test]
+fn github_actions_download_integrity_matrix_commands() {
+    let report = assert_saved_fixture_report(
+        "github_actions_download_integrity_matrix_commands",
+        &[(
+            "matrix",
+            rules_path(RULE, "fixture", "matrix-commands"),
+            rules_path(RULE, "configs", "fail.yml"),
+        )],
+        &[],
+        &[],
+    );
+    assert_finding_locations(
+        &report["matrix"],
+        &[
+            (".github/workflows/ci.yml", 12),
+            (".github/workflows/ci.yml", 13),
+        ],
+    );
+}
+
+#[test]
 fn github_actions_download_integrity_shell_env_writes_match_snapshot() {
     let report = assert_saved_fixture_report(
         "github_actions_download_integrity_shell_env_writes",

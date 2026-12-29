@@ -34,6 +34,10 @@ at the top level, the rule still reports that call. If only its exported
 can register the replacement before the test imports the module. Calls made
 by the preload before registration still reach the original function, including
 calls made while the preload’s static imports initialize.
+A preload that imports the module and then replaces only `count` leaves
+`scan` callable. A literal `scan: () => Promise.resolve([])` replaces the
+scanner even though its body makes a call. A getter that returns the original
+scanner does not prove a replacement.
 The same timing applies when an imported helper calls `scan()`. If the test
 calls that helper both before and after registration, the first call still
 reaches the original body. If uncertain registration order or a replacement

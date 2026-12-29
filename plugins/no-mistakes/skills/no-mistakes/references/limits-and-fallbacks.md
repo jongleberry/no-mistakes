@@ -507,6 +507,9 @@ denied SPDX IDs/prefixes, `options.licenseAliases`, and reasoned
 `options.exceptions` with no network lookups. Missing or malformed JSON input
 follows `options.unanalyzable`.
 
+Use [`package-json-no-exact-versions`](rules/package-json-no-exact-versions.md)
+to audit package manifests without a lockfile or network lookup. A selected malformed or unreadable `package.json` follows `options.unanalyzable`; non-semver or non-registry specifiers are outside this rule rather than uncertain input.
+
 Use [`docker-build-secrets`](rules/docker-build-secrets.md)
 to report secrets reaching Docker image layers through `build-args:`,
 `--build-arg`, or Dockerfile `ARG`/`ENV`. Secret files copied into an image via

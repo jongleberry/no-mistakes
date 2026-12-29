@@ -1,5 +1,6 @@
 use crate::registration::quality::package_config::{
-    pnpm_overrides_ban, pnpm_release_age_policy, registry_only as package_json_registry_only,
+    exact_versions as package_json_no_exact_versions, pnpm_overrides_ban, pnpm_release_age_policy,
+    registry_only as package_json_registry_only,
 };
 use crate::{codebase, config};
 use anyhow::Result;
@@ -39,7 +40,11 @@ fn rule_config(rule: &str, options: &str) -> NoMistakesConfig {
 
 #[test]
 fn malformed_manifests_route_policy_and_keep_definite_findings() {
-    let cases: [(&str, Analyze); 3] = [
+    let cases: [(&str, Analyze); 4] = [
+        (
+            package_json_no_exact_versions::RULE_ID,
+            package_json_no_exact_versions::diagnostics_with_files_and_sources,
+        ),
         (
             package_json_registry_only::RULE_ID,
             package_json_registry_only::diagnostics_with_files_and_sources,

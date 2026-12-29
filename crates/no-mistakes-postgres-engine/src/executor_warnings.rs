@@ -29,6 +29,7 @@ pub fn append_warnings(
     import_specifier: &str,
     exclusions: &[String],
     examples: Vec<(String, (String, u32))>,
+    complete: bool,
 ) {
     let mut first = BTreeMap::new();
     for (name, site) in examples {
@@ -42,7 +43,9 @@ pub fn append_warnings(
             .or_insert(site);
     }
     for name in exclusions {
-        if !["query", "read", "write"].contains(&name.as_str()) || !first.contains_key(name) {
+        if !["query", "read", "write"].contains(&name.as_str())
+            || (complete && !first.contains_key(name))
+        {
             warnings.push(format!(
                     "{}: excludeExecutorNames entry `{name}` is unused: it is not a default executor [query, read, write], or is never imported and called from the configured module in scoped files. Remove the entry or correct its spelling and scope. Unused exclusions can hide configuration mistakes.",
                     label

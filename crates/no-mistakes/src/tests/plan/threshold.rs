@@ -118,25 +118,19 @@ impl PlanOutput {
             _ => unreachable!("only finite thresholds compact plans"),
         };
         let noun = if total == 1 { "test" } else { "tests" };
-        let mut reason = format!(
+        let reason = format!(
             "{INSTRUCTION}{selected} of {total} {noun}, exceeding the threshold of {threshold}."
         );
-        if let Some(prior) = plan.fallback_reason.take() {
-            reason.push(' ');
-            reason.push_str(&prior);
-        }
-        plan.fallback_triggered = true;
-        plan.fallback_reason = Some(reason);
-        plan.selected_tests.clear();
-        plan.groups.clear();
-        plan.unaccounted_changed_files.clear();
+        // finish() sees an empty selection after compaction.
+        plan.warn_unresolved_cargo_targets();
+        plan.compact(reason);
     }
 }
 
 impl TestPlan {
     pub(in crate::tests) fn require_test_details(&self) -> anyhow::Result<()> {
         if let Some(reason) = self.suite_instruction() {
-            anyhow::bail!("{reason} Regenerate the plan with --full-suite-threshold off (fullSuiteThreshold: \"off\" in Node) for individual test details.");
+            anyhow::bail!("{reason} Regenerate the plan with --full-suite-threshold off --report-size-limit off (fullSuiteThreshold: \"off\" and reportSizeLimit: \"off\" in Node) for individual test details.");
         }
         Ok(())
     }

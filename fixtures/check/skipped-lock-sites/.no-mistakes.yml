@@ -1,0 +1,7 @@
+rules:
+  - rule: postgres-lock-inventory
+    scope: repository
+    options:
+      baselineFile: locks.json
+      importSpecifier: quarry-db
+      executorNames: [query]

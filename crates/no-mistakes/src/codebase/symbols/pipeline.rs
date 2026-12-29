@@ -1,4 +1,4 @@
-pub fn collect_entries(args: &SymbolsArgs) -> Result<(Vec<FileEntry>, Vec<String>)> {
+pub fn collect_entries(args: &SymbolsArgs) -> Result<SymbolBatch> {
     collect_entries_with_timings(args, None)
 }
 
@@ -10,7 +10,7 @@ pub fn collect_entries_with_prepared_facts(
     facts: &crate::codebase::check_facts::CheckFactMap,
     supplemental: &crate::codebase::check_facts::CheckFactMap,
     session: &crate::codebase::analysis_session::AnalysisSession,
-) -> Result<(Vec<FileEntry>, Vec<String>)> {
+) -> Result<SymbolBatch> {
     let cwd = std::env::current_dir().context("reading current directory")?;
     let abs_files = resolve_input_files(&args.files, root, &cwd);
     let kind_filter = build_kind_filter(&args.kinds);
@@ -32,7 +32,10 @@ pub fn collect_entries_with_prepared_facts(
                 .ts
                 .get(path)
                 .filter(|facts| facts.symbols.is_some())
-                .or(supplemental.ts.get(path).filter(|facts| facts.symbols.is_some()))
+                .or(supplemental
+                    .ts
+                    .get(path)
+                    .filter(|facts| facts.symbols.is_some()))
                 .or(facts.ts.get(path))
                 .or(supplemental.ts.get(path))
                 .with_context(|| format!("reading {}", path.display()))?;
@@ -41,16 +44,18 @@ pub fn collect_entries_with_prepared_facts(
             } else {
                 None
             }
-            .with_context(|| match file
-                .legacy_symbol_parse_error
-                .as_ref()
-                .or(file.parse_error.as_ref())
-            {
-                Some(error) => no_mistakes_ts_facts::syntax_error::located(
-                    crate::codebase::ts_source::relative_slash_path(root, path),
-                    error,
-                ),
-                None => "shared analyzeProject facts are missing symbols".to_string(),
+            .with_context(|| {
+                match file
+                    .legacy_symbol_parse_error
+                    .as_ref()
+                    .or(file.parse_error.as_ref())
+                {
+                    Some(error) => no_mistakes_ts_facts::syntax_error::located(
+                        crate::codebase::ts_source::relative_slash_path(root, path),
+                        error,
+                    ),
+                    None => "shared analyzeProject facts are missing symbols".to_string(),
+                }
             })?;
             build_entry_from_symbols(
                 path,
@@ -62,19 +67,14 @@ pub fn collect_entries_with_prepared_facts(
                 kind_filter.as_ref(),
             )
         })
-        .collect::<Result<Vec<_>>>()?;
-    let root_strs = args
-        .files
-        .iter()
-        .map(|file| file.display().to_string())
         .collect();
-    Ok((entries, root_strs))
+    SymbolBatch::finish(args, entries)
 }
 
 fn collect_entries_with_timings(
     args: &SymbolsArgs,
     mut timings: Option<&mut crate::codebase::timing::PhaseTimings>,
-) -> Result<(Vec<FileEntry>, Vec<String>)> {
+) -> Result<SymbolBatch> {
     let cwd = std::env::current_dir().context("reading current directory")?;
     let root = resolve_root(args.root.as_deref(), &cwd);
     let session =
@@ -111,21 +111,21 @@ fn collect_entries_with_timings(
         .par_iter()
         .map(|path| {
             let normalized = crate::codebase::ts_resolver::normalize_path(path);
-            let source = session
+            let result = session
                 .read_named_source(&root, &normalized)
-                .with_context(|| format!("reading {}", normalized.display()))?;
-            let symbols = session
-                .with_legacy_symbols_program(
-                    &normalized,
-                    &source,
-                    |program, source, _diagnostic| {
-                        crate::codebase::ts_symbols::extract_symbols_from_program(program, source)
-                    },
-                )
-                .map_err(|error| syntax_error_from_root(&root, error))?;
-            Ok((normalized, symbols))
+                .with_context(|| format!("reading {}", normalized.display()))
+                .and_then(|source| {
+                    session
+                        .with_legacy_symbols_program(&normalized, &source, |program, source, _| {
+                            crate::codebase::ts_symbols::extract_symbols_from_program(
+                                program, source,
+                            )
+                        })
+                        .map_err(|error| syntax_error_from_root(&root, error))
+                });
+            (normalized, result)
         })
-        .collect::<Result<std::collections::HashMap<_, _>>>()?;
+        .collect::<std::collections::HashMap<_, _>>();
     let catalog = match args.tsconfig.as_deref() {
         None => crate::codebase::ts_resolver::TsConfigCatalog::from_visible(
             &root,
@@ -146,15 +146,16 @@ fn collect_entries_with_timings(
         &visible_files,
         &session,
     );
-    let remapper = crate::codebase::ts_source::FrozenPathRemapper::from_paths(
-        visible_paths.iter().cloned(),
-    );
-    let entries: Vec<FileEntry> = abs_files
+    let remapper =
+        crate::codebase::ts_source::FrozenPathRemapper::from_paths(visible_paths.iter().cloned());
+    let entries: Vec<Result<FileEntry>> = abs_files
         .par_iter()
         .map(|abs| {
             let symbols = symbols
                 .get(&crate::codebase::ts_resolver::normalize_path(abs))
-                .with_context(|| format!("reading {}", abs.display()))?;
+                .with_context(|| format!("reading {}", abs.display()))?
+                .as_ref()
+                .map_err(|error| anyhow::anyhow!("{error:#}"))?;
             build_entry_from_symbols(
                 abs,
                 &root,
@@ -165,11 +166,10 @@ fn collect_entries_with_timings(
                 kind_filter.as_ref(),
             )
         })
-        .collect::<Result<Vec<_>>>()?;
+        .collect();
     if let Some(timings) = &mut timings {
         timings.mark("parse+analysis");
     }
 
-    let root_strs: Vec<String> = args.files.iter().map(|f| f.display().to_string()).collect();
-    Ok((entries, root_strs))
+    SymbolBatch::finish(args, entries)
 }

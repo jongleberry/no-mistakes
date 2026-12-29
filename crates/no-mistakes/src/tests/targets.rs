@@ -1,8 +1,8 @@
 use super::prepared_plan::{javascript_dependency_framework, test_runner as runner_for};
 use crate::tests::{TargetsArgs, TargetsFormat, TestFramework};
 use anyhow::{bail, Context, Result};
-use no_mistakes::codebase::test_discovery::{discover_tests, TestExecutionTarget};
-use no_mistakes::config::v2::load_v2_config;
+use no_mistakes::codebase::analysis_session::AnalysisSession;
+use no_mistakes::codebase::test_discovery::{discover_tests_with_snapshot, TestExecutionTarget};
 use serde::Serialize;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 use std::path::PathBuf;
@@ -75,9 +75,13 @@ pub fn generate_targets(args: &TargetsArgs) -> Result<TestsTargetsReport> {
     let root = no_mistakes::cli::resolve_optional_root(Some(&args.root), &cwd);
     let root = no_mistakes::codebase::ts_resolver::normalize_path(&root);
     let root = root.canonicalize().unwrap_or(root);
-    let config = load_v2_config(&root, args.config.as_deref())?;
-    let discovered = discover_tests(&root, &config, runner_for(args.framework))?;
-
+    let session = AnalysisSession::new(crate::diagnostics::current());
+    // Keep runner metadata and support files readable regardless of filesystem limits.
+    let dataset = session.dataset(&root);
+    let config = dataset.source_config(args.config.as_deref())?;
+    let runner = runner_for(args.framework);
+    let snapshot = session.visible_paths(&root);
+    let discovered = discover_tests_with_snapshot(&root, &config, runner, &snapshot)?;
     let by_path = discovered.targets_by_path;
     let mut tests = Vec::new();
     let mut warnings: Vec<TargetWarning> = discovered
@@ -131,7 +135,7 @@ pub fn generate_targets(args: &TargetsArgs) -> Result<TestsTargetsReport> {
         } else if !discovered.failed_projects.is_empty() {
             unowned.push(rel);
         } else {
-            let framework = runner_for(args.framework).as_str();
+            let framework = runner.as_str();
             let message = if discovered.support.contains(&abs) {
                 format!("`{rel}` holds no tests. Run the tests that `tests plan {framework} --changed-file {rel}` selects")
             } else {
@@ -160,7 +164,7 @@ pub fn generate_targets(args: &TargetsArgs) -> Result<TestsTargetsReport> {
             .join("; ");
         bail!(
             "cannot resolve {} test targets for {files} because configured project(s) failed to load: {failed}",
-            runner_for(args.framework).as_str()
+            runner.as_str()
         );
     }
     let directories = &config.tests.vitest.working_directories;
@@ -171,7 +175,7 @@ pub fn generate_targets(args: &TargetsArgs) -> Result<TestsTargetsReport> {
     warnings
         .sort_by(|a, b| (&a.file, &a.r#type, &a.message).cmp(&(&b.file, &b.r#type, &b.message)));
     Ok(TestsTargetsReport {
-        framework: runner_for(args.framework).as_str().to_string(),
+        framework: runner.as_str().to_string(),
         tests,
         warnings,
     })

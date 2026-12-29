@@ -1,0 +1,4 @@
+tests:
+  rails: { apps: ["."] }
+  python: { packages: [tools] }
+  go: { modules: ["."] }

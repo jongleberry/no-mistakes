@@ -14,14 +14,13 @@ use deadline_inheritance::inherit_unresolved_deadlines;
 use helpers::normalize_inherited_root;
 
 pub(super) fn resolve_config_extends(options: &mut Options, ctx: &mut Ctx<'_, '_>) -> Result<()> {
-    let Some(extends) = options.extends.take() else {
+    let Some(Extends::Config(specifier)) = &options.extends else {
         return Ok(());
     };
-    let Extends::Config(specifier) = extends else {
-        options.extends = Some(extends);
-        return Ok(());
-    };
-    // Setup planning consumes the named base; deadline_extends retains SDK provenance.
+    let specifier = specifier.clone();
+    // Consuming a named setup base also opts out of the enclosing project's
+    // defaults. Keep deadline_extends separate for SDK provenance.
+    options.extends = Some(Extends::False);
     let candidates = ctx.resolver.resolution_candidates(&specifier, ctx.path);
     let Some(path) = ctx.resolver.resolve(&specifier, ctx.path) else {
         add_unresolved_config_extends(options, specifier, candidates, ctx);

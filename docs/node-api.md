@@ -1,5 +1,12 @@
 # Node/N-API Guide
 
+For TypeScript and JavaScript, `symbols()` and the corresponding `analyzeProject()`
+report return usable files alongside optional `unanalyzed` entries with a
+`file` and `reason`. The request still fails when no file has an answer.
+The ordinary import graph keeps recovered imports. Route-import traversal
+skips files with syntax errors. Look for `source-parse-error` in traversal
+diagnostics and test plan or impacted check warnings before trusting an empty result.
+
 The async `testsPlan()` and `testsTargets()` APIs expose the same optional
 Vitest `cwd` as `tests plan` and `tests targets`. See [test selection](node-api/test-selection.md).
 
@@ -44,6 +51,11 @@ Bun retry defaults at the setting in `bunfig.toml` for
 The async [`fetches()`](cli/fetches.md) report includes calls behind rendered
 React lazy components with fixed imports. For a proven string constant, the
 call keeps the argument in `rawPath` and the resolved URL in `path`.
+
+For TypeScript and JavaScript signature impact, `symbols()` and the matching
+`analyzeProject()` report return `affectedImports` when additional files
+import the selected binding. These sorted paths identify potential rename
+impact separately from caller and export records.
 
 For C# signature impact, async `symbols()` marks a `SignatureImpactCaller`
 with `possible: true` when only a possible extension call connects the file

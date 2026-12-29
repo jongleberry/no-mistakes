@@ -11,6 +11,7 @@ fn write_markdown(report: &SignatureImpactReport, out: &mut dyn Write) -> Result
     write_location_section("Exported via", &report.exports, out)?;
     write_caller_section("Production callers", &report.production_callers, out)?;
     write_caller_section("Test callers", &report.test_callers, out)?;
+    write_affected_imports(report, out)?;
     writeln!(out, "## Suggested tests")?;
     if report.suggested_tests.is_empty() {
         writeln!(out, "_No suggested tests found._")?;
@@ -30,6 +31,7 @@ fn write_human(report: &SignatureImpactReport, out: &mut dyn Write) -> Result<()
     write_location_section("Exported via", &report.exports, out)?;
     write_caller_section("Production callers", &report.production_callers, out)?;
     write_caller_section("Test callers", &report.test_callers, out)?;
+    write_affected_imports(report, out)?;
     writeln!(out, "Suggested tests:")?;
     if report.suggested_tests.is_empty() {
         writeln!(out, "  (none)")?;
@@ -39,6 +41,16 @@ fn write_human(report: &SignatureImpactReport, out: &mut dyn Write) -> Result<()
         }
     }
     write_unanalyzed_section(report, false, out)?;
+    Ok(())
+}
+
+fn write_affected_imports(report: &SignatureImpactReport, out: &mut dyn Write) -> Result<()> {
+    if !report.affected_imports.is_empty() {
+        writeln!(out, "## Affected imports")?;
+        for file in &report.affected_imports {
+            writeln!(out, "- `{file}`")?;
+        }
+    }
     Ok(())
 }
 

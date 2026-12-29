@@ -1,4 +1,10 @@
 [
+  ["order", "sink.go", "Decode", "go-interface", 0, true],
+  ["order", "sink.go", "Close", "go-interface", 0, true],
+  ["order", "sink.go", "Write", "go-interface", 0, true],
+  ["order", "dynamic/order.go", "Less", "go-interface", 0, true],
+  ["order", "dynamic/order.go", "Len", "go-interface", 0, true],
+  ["order", "dynamic/order.go", "Swap", "go-interface", 0, true],
   ["order", "deferred/indirect.go", "Less", "go-interface", 0, true],
   ["web", "page.jsx", "Example", null, 0, false],
   ["order", "reader.go", "ReadWeight", "go-interface", 0, false],

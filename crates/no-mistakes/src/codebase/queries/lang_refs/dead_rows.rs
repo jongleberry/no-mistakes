@@ -72,16 +72,19 @@ fn build_dead_rows(view: &view::View, names: &[String]) -> Result<DeadExportRows
         }
         _ => Default::default(),
     };
+    let mut extensions = match &view.facts {
+        view::Facts::Dotnet(facts) => crate::codebase::dotnet::csharp_invocations::extension_usage(
+            facts,
+            &view.abs_file,
+            &wanted,
+        ),
+        _ => Default::default(),
+    };
     let rows = wanted
         .into_iter()
         .map(|name| {
             let mut users = view.reference_files(&name);
-            let (reason, possible) = if let view::Facts::Dotnet(facts) = &view.facts {
-                let usage = crate::codebase::dotnet::csharp_invocations::extension_usage(
-                    facts,
-                    &view.abs_file,
-                    &name,
-                );
+            let (reason, possible) = if let Some(usage) = extensions.remove(&name) {
                 let proven = !usage.files.is_empty();
                 users.extend(usage.files);
                 (

@@ -27,8 +27,11 @@ possible use. Neither case sets `anyDead` or contributes a name to paths output.
   (`next-page`) or package-level Next config default (`next-config`) has a
   framework consumer. A named helper in the same file gets no exemption.
 - Go methods in a complete local interface implementation or a method set
-  passed to `sort.Sort` have reason `go-interface`. An unresolved sort argument
-  leaves a matching set uncertain. A method named `Less` alone is insufficient.
+  passed to `sort.Sort` in the same package have reason `go-interface`.
+  When a local interface signature cannot be checked, a method with the
+  required name stays uncertain. An unresolved or interface-typed sort
+  argument leaves matching method sets uncertain. A method named `Less` alone
+  is insufficient.
 - A bound C# extension call counts its file once for the method and the
   declaring static class (`csharp-extension`). A call on an integer cannot keep
   a string extension alive. Unresolved receivers, conversions and competing

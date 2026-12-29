@@ -18,6 +18,8 @@ pub(crate) struct Types {
     pub(crate) unsupported_interfaces: Vec<String>,
     interfaces: Vec<(String, Vec<Method>)>,
     methods: Vec<(String, Method)>,
+    opaque_requirements: Vec<String>,
+    opaque_methods: Vec<String>,
     bindings: Vec<(String, Option<String>)>,
 }
 
@@ -130,6 +132,8 @@ pub(crate) fn extract(tree: &Tree, source: &str) -> Option<Types> {
             "method_declaration" => {
                 if let (Some(owner), Some(sig)) = (receiver(node, source), method(node, source)) {
                     facts.methods.push((owner, sig));
+                } else if let Some(name) = node.child_by_field_name("name") {
+                    facts.opaque_methods.push(text(name, source).into());
                 }
             }
             "type_declaration" => {
@@ -161,7 +165,15 @@ pub(crate) fn extract(tree: &Tree, source: &str) -> Option<Types> {
                                     facts.interfaces.push((detail, set));
                                 }
                                 Some(_) => {}
-                                None => facts.unsupported_interfaces.push(detail),
+                                None => {
+                                    facts.unsupported_interfaces.push(detail);
+                                    facts.opaque_requirements.extend(
+                                        children(ty)
+                                            .into_iter()
+                                            .filter_map(|n| retention::field(n, "name", source))
+                                            .map(str::to_owned),
+                                    );
+                                }
                             }
                         }
                         "struct_type" | "type_identifier" | "slice_type" | "array_type"

@@ -49,7 +49,7 @@ pub(super) fn sort_calls(root: Node<'_>, source: &str) -> Vec<Option<String>> {
     calls
 }
 
-fn field<'a>(node: Node<'_>, key: &str, source: &'a str) -> Option<&'a str> {
+pub(super) fn field<'a>(node: Node<'_>, key: &str, source: &'a str) -> Option<&'a str> {
     node.child_by_field_name(key).map(|n| text(n, source))
 }
 
@@ -117,7 +117,7 @@ pub(crate) fn contracts<'a>(facts: &'a LangFactMap, path: &Path) -> Contracts<'a
     else {
         return result;
     };
-    if target.methods.is_empty() {
+    if target.methods.is_empty() && target.opaque_methods.is_empty() {
         return result;
     }
     let package: Vec<&Types> = facts
@@ -136,9 +136,39 @@ pub(crate) fn contracts<'a>(facts: &'a LangFactMap, path: &Path) -> Contracts<'a
     for (owner, sig) in package.iter().flat_map(|t| &t.methods) {
         sets.entry(owner).or_default().insert(sig);
     }
+    // Preserve possible uses without contributing unverified graph edges.
+    let opaque: BTreeSet<_> = package
+        .iter()
+        .flat_map(|t| &t.opaque_requirements)
+        .collect();
+    let required: BTreeSet<_> = package
+        .iter()
+        .flat_map(|t| &t.interfaces)
+        .flat_map(|(_, methods)| methods.iter().map(|m| &m.name))
+        .collect();
+    for name in &target.opaque_methods {
+        if opaque.contains(name) || required.contains(name) {
+            result.possible.insert(name);
+        }
+    }
+    // A static type (including a wrapper or type parameter) identifies
+    // an implementation only when it declares the complete sort method set.
+    let sortable: BTreeSet<_> = sets
+        .iter()
+        .filter(|(_, set)| set.iter().filter(|m| sort_member(m)).count() == 3)
+        .map(|(owner, _)| *owner)
+        .collect();
+    let calls: BTreeSet<_> = package
+        .iter()
+        .flat_map(|t| &t.sort_calls)
+        .map(|call| call.as_ref().filter(|ty| sortable.contains(*ty)))
+        .collect();
     for (owner, sig) in &target.methods {
         let Some(set) = sets.get(owner) else { continue };
         let name = sig.name.as_str();
+        if opaque.contains(&sig.name) {
+            result.possible.insert(name);
+        }
         if package
             .iter()
             .flat_map(|t| &t.interfaces)
@@ -146,17 +176,11 @@ pub(crate) fn contracts<'a>(facts: &'a LangFactMap, path: &Path) -> Contracts<'a
         {
             result.retained.insert(name);
         }
-        if sort_member(sig) && set.iter().filter(|m| sort_member(m)).count() == 3 {
-            for call in package.iter().flat_map(|t| &t.sort_calls) {
-                match call {
-                    Some(ty) if ty == owner => {
-                        result.retained.insert(name);
-                    }
-                    None => {
-                        result.possible.insert(name);
-                    }
-                    _ => {}
-                }
+        if sort_member(sig) && sortable.contains(owner) {
+            if calls.contains(&Some(owner)) {
+                result.retained.insert(name);
+            } else if calls.contains(&None) {
+                result.possible.insert(name);
             }
         }
     }

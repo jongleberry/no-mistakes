@@ -31,7 +31,7 @@ pub(crate) fn extension_callers(
     if extensions.is_empty() {
         return BTreeSet::new();
     }
-    let index = Index::new(facts, name);
+    let index = Index::new(facts, |method| method == name);
     let mut paths = BTreeSet::new();
     for file in facts.files.values().filter(|f| f.path != target) {
         let invs = &file.invocations;
@@ -80,7 +80,7 @@ struct Index<'a> {
 }
 
 impl<'a> Index<'a> {
-    fn new(facts: &'a DotnetFactMap, name: &str) -> Self {
+    fn new(facts: &'a DotnetFactMap, wanted: impl Fn(&str) -> bool) -> Self {
         let mut owners = owners::Owners::default();
         let mut globals = HashMap::<_, BTreeSet<(&str, bool)>>::new();
         let mut instances: FxHashMap<_, Vec<_>> = fx_map();
@@ -96,7 +96,7 @@ impl<'a> Index<'a> {
                 );
             }
             for decl in &file.invocations.decls {
-                if decl.name != name || !decl.shape.instance || decl.conditional {
+                if !wanted(&decl.name) || !decl.shape.instance || decl.conditional {
                     continue;
                 }
                 if let Some((owner, _)) = decl.base_scope.rsplit_once('.') {
@@ -158,7 +158,8 @@ impl Index<'_> {
             .and_then(|ty| self.receiver_owner(facts, file, call, ty, allowed));
         receiver.is_some_and(|ty| {
             self.candidates(ty).any(|(owner, d)| {
-                owner.project.as_ref().is_some_and(|p| allowed.contains(p))
+                matches!(&call.kind, CSharpCallKind::Member { member, .. } if *member == d.name)
+                    && owner.project.as_ref().is_some_and(|p| allowed.contains(p))
                     && d.shape.fits(call.arguments.len())
                     && bindings.arguments_match(call, d)
                     && accessible_from(owner.project == file.project, d, call) == Some(true)

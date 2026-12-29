@@ -44,6 +44,7 @@ pub(super) fn construction(node: Node<'_>, source: &str) -> (String, CSharpCallK
                         CSharpCallKind::Member {
                             receiver_chain: vec![],
                             receiver_created_type: None,
+                            literal_type: None,
                             is_this: true,
                             member,
                         },

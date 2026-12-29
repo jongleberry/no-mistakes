@@ -12,87 +12,98 @@ pub(crate) struct Usage {
     pub possible: bool,
 }
 
-pub(crate) fn extension_usage(facts: &DotnetFactMap, target: &Path, name: &str) -> Usage {
-    let mut usage = Usage::default();
+pub(crate) fn extension_usage(
+    facts: &DotnetFactMap,
+    target: &Path,
+    names: &[String],
+) -> std::collections::BTreeMap<String, Usage> {
+    let mut usage = std::collections::BTreeMap::<String, Usage>::new();
+    let wanted: BTreeSet<_> = names.iter().map(String::as_str).collect();
     let methods: BTreeSet<_> = facts.files[target]
         .invocations
         .decls
         .iter()
-        .filter(|d| d.shape.extension && matches_name(d, name))
+        .filter(|d| {
+            d.shape.extension
+                && (wanted.contains(d.name.as_str())
+                    || d.owner_type
+                        .as_deref()
+                        .is_some_and(|owner| wanted.contains(owner)))
+        })
         .map(|d| d.name.as_str())
         .collect();
-    for method in methods {
-        let index = Index::new(facts, method);
-        let candidates: Vec<_> = facts
-            .files
-            .values()
-            .flat_map(|owner| {
-                owner
-                    .invocations
-                    .decls
-                    .iter()
-                    .filter(|d| d.name == method && d.shape.extension)
-                    .map(move |d| (owner, d))
-            })
-            .collect();
-        for file in facts.files.values().filter(|f| f.path != target) {
-            let bindings = Bindings::new(&file.invocations);
-            let scope = std::cell::OnceCell::new();
-            for call in &file.invocations.invocations {
-                if !matches!(&call.kind, CSharpCallKind::Member {member,..} if member == method) {
+    if methods.is_empty() {
+        return usage;
+    }
+    let index = Index::new(facts, |name| methods.contains(name));
+    let mut by_name = std::collections::BTreeMap::<_, Vec<_>>::new();
+    for owner in facts.files.values() {
+        for d in &owner.invocations.decls {
+            if d.shape.extension && methods.contains(d.name.as_str()) {
+                by_name.entry(&d.name).or_default().push((owner, d));
+            }
+        }
+    }
+    for file in facts.files.values().filter(|f| f.path != target) {
+        let bindings = Bindings::new(&file.invocations);
+        let scope = std::cell::OnceCell::new();
+        for call in &file.invocations.invocations {
+            let CSharpCallKind::Member { member, .. } = &call.kind else {
+                continue;
+            };
+            let Some(candidates) = by_name.get(member) else {
+                continue;
+            };
+            let allowed = scope.get_or_init(|| dotnet_file_scope(facts, file));
+            let receiver = bindings.known_receiver(call);
+            if index.instance_wins(facts, file, call, &bindings, allowed) {
+                continue;
+            }
+            let mut count = 0;
+            let mut matches = Vec::new();
+            for &(owner, d) in candidates {
+                if !d.shape.fits(call.arguments.len())
+                    || (call.type_arity != 0 && call.type_arity != d.type_arity)
+                    || !index.visible(facts, file, d.namespace.as_deref(), call)
+                    || !allowed.iter().any(|p| {
+                        facts
+                            .projects
+                            .get(p)
+                            .is_some_and(|project| project.compile_files.contains(&owner.path))
+                    })
+                {
                     continue;
                 }
-                let allowed = scope.get_or_init(|| dotnet_file_scope(facts, file));
-                let receiver = bindings.known_receiver(call);
-                if index.instance_wins(facts, file, call, &bindings, allowed) {
+                let access = accessible_from(owner.project == file.project, d, call);
+                if access == Some(false) {
                     continue;
                 }
-                let mut count = 0;
-                let mut found = false;
-                let mut exact = false;
-                for &(owner, d) in &candidates {
-                    if !d.shape.fits(call.arguments.len())
-                        || (call.type_arity != 0 && call.type_arity != d.type_arity)
-                        || !index.visible(facts, file, d.namespace.as_deref(), call)
-                        || !allowed.iter().any(|p| {
-                            facts
-                                .projects
-                                .get(p)
-                                .is_some_and(|project| project.compile_files.contains(&owner.path))
-                        })
-                    {
-                        continue;
-                    }
-                    let access = accessible_from(owner.project == file.project, d, call);
-                    if access == Some(false) {
-                        continue;
-                    }
-                    let Some(identity) = compatible(receiver, call, d) else {
-                        continue;
-                    };
-                    count += 1;
-                    if owner.path == target && matches_name(d, name) {
-                        found = true;
-                        exact = identity
-                            && access == Some(true)
-                            && !d.conditional
-                            && !call.conditional
-                            && !call.in_error_node;
+                let Some(identity) = compatible(receiver, call, d) else {
+                    continue;
+                };
+                count += 1;
+                if owner.path == target {
+                    let exact = identity
+                        && access == Some(true)
+                        && !d.conditional
+                        && !call.conditional
+                        && !call.in_error_node;
+                    matches.push((d, exact));
+                }
+            }
+            for (d, exact) in matches {
+                for name in std::iter::once(&d.name).chain(&d.owner_type) {
+                    let row = usage.entry(name.clone()).or_default();
+                    if count == 1 && exact {
+                        row.files.insert(file.path.clone());
+                    } else {
+                        row.possible = true;
                     }
                 }
-                if found && count == 1 && exact {
-                    usage.files.insert(file.path.clone());
-                    break;
-                }
-                usage.possible |= found;
             }
         }
     }
     usage
-}
-
-fn matches_name(d: &CSharpCallableDecl, name: &str) -> bool {
-    d.name == name || d.owner_type.as_deref() == Some(name)
 }
 
 fn compatible(

@@ -23,6 +23,7 @@ fn check_with_facts(
 }
 
 pub(super) fn config() -> NoMistakesConfig {
+    crate::test_support::ensure_installed();
     let mut config = NoMistakesConfig::default();
     config.projects.insert(
         "web".to_string(),

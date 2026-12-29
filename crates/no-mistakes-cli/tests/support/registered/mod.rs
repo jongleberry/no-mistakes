@@ -84,5 +84,8 @@ mod vitest_ci_path_coverage;
 mod vitest_project_mapping;
 mod vitest_project_policy;
 mod web_rules;
+mod web_rules_family_scope;
+mod web_rules_raw_source_scope;
+mod web_rules_runner;
 mod whole_file_snapshots;
 mod workflow_topology_policy;

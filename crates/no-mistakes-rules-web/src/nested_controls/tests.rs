@@ -160,6 +160,7 @@ fn native_control_nesting_distinguishes_missing_file_and_missing_rule_facts() {
 
 #[test]
 fn native_control_nesting_handles_clean_bare_children_and_nested_spread() {
+    crate::test_support::ensure_installed();
     let fixture_dir = no_mistakes_core::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/rules/react-no-nested-buttons-and-links"),
@@ -226,6 +227,7 @@ fn native_control_nesting_handles_clean_bare_children_and_nested_spread() {
 
 #[test]
 fn native_control_nesting_propagates_parse_errors_invalid_options_and_custom_messages() {
+    crate::test_support::ensure_installed();
     let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/react-no-nested-buttons-and-links");
     let parse_root =
@@ -276,6 +278,7 @@ fn native_control_nesting_propagates_parse_errors_invalid_options_and_custom_mes
 
 #[test]
 fn without_a_graph_only_same_file_uses_are_followed() {
+    crate::test_support::ensure_installed();
     let fixture = no_mistakes_core::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/rules/react-no-nested-buttons-and-links"),

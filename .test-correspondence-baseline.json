@@ -711,7 +711,6 @@
     {"file":"crates/no-mistakes/src/check_runner/unique_test_ids_effort/tests/html_ownership.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/check_runner/upper_patch_tests.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/check_tasks/filesystem/configured_tests.rs","check":"test-location","target":null},
-    {"file":"crates/no-mistakes/src/check_tasks/redirect_tests.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/ci/tests/report_error_boundaries.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/check_facts/file/program_walk/tests/nextjs_scope.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/check_facts/head_calls_only_tests.rs","check":"test-subject","target":"crates/no-mistakes/src/codebase/check_facts.rs"},

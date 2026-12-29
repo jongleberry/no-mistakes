@@ -12,6 +12,7 @@ pub(super) fn fixture(name: &str) -> PathBuf {
 }
 
 pub(super) fn config(options: &str) -> NoMistakesConfig {
+    crate::test_support::ensure_installed();
     let mut config = NoMistakesConfig::default();
     config.projects.insert(
         "web".to_string(),

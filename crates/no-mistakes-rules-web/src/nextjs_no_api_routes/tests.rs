@@ -25,6 +25,7 @@ fn fixture() -> PathBuf {
 }
 
 fn config() -> NoMistakesConfig {
+    crate::test_support::ensure_installed();
     let mut config = NoMistakesConfig::default();
     config.projects.insert(
         "web".to_string(),

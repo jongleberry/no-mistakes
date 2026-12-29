@@ -38,7 +38,7 @@ pub(super) fn lock_rewrite_evidence_warning(rule: &RuleDef) -> Option<&'static s
             .iter()
             .any(|name| {
                 checks
-                    .get(*name)
+                    .get(name)
                     .and_then(|v| v.as_str())
                     .is_some_and(|mode| mode != "ignore")
             })

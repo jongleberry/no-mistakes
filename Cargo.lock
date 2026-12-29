@@ -1964,6 +1964,7 @@ dependencies = [
  "napi-derive",
  "no-mistakes",
  "no-mistakes-invocation",
+ "no-mistakes-workflow-topology",
  "num_cpus",
  "oxc_allocator",
  "oxc_parser",

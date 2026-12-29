@@ -44,6 +44,7 @@ serde_json = { version = "1", features = ["raw_value"] }
 [dev-dependencies]
 criterion = { package = "codspeed-criterion-compat", version = "=5.0.1", default-features = false, features = ["cargo_bench_support", "rayon"] }
 no-mistakes = { path = "../no-mistakes-cli", default-features = false, features = ["test-support"] }
+no-mistakes-workflow-topology.workspace = true
 num_cpus = "1.16"
 oxc_allocator = "0.164.0"
 oxc_parser = "0.164.0"

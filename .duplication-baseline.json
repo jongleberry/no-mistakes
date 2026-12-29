@@ -107,11 +107,6 @@
       "max": 22
     },
     {
-      "file": "crates/no-mistakes-ts-analysis/src/source_access.rs",
-      "symbol": "crates/no-mistakes/src/codebase/ts_source/source_store/yaml.rs#7b75f8ac29fb15bd:3cfaf1dec53df7ec",
-      "max": 22
-    },
-    {
       "file": "crates/no-mistakes-ts-analysis/src/test_support.rs",
       "symbol": "crates/no-mistakes-ts-facts/src/test_support.rs#47d8ebbb76dcfe5f:47d8ebbb76dcfe5f",
       "max": 33

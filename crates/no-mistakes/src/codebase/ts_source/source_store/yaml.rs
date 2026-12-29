@@ -1,47 +1,18 @@
 mod parse;
+use no_mistakes_ts_analysis::source_access::DocumentLoadError;
 use parse::cached_from_str;
-use std::io;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock};
 
 /// Cached failure while loading a YAML document.
-#[derive(Debug, Clone)]
 #[doc(hidden)]
-pub(crate) enum YamlLoadError {
-    Io(Arc<io::Error>),
-    Syntax(Arc<serde_yaml::Error>),
-}
+pub(crate) type YamlLoadError = DocumentLoadError<serde_yaml::Error>;
 
-impl YamlLoadError {
-    #[doc(hidden)]
-    pub fn is_io(&self) -> bool {
-        matches!(self, Self::Io(_))
-    }
-
-    pub(crate) fn line(&self) -> usize {
-        match self {
-            Self::Io(_) => 1,
-            Self::Syntax(error) => error.location().map_or(1, |location| location.line()),
-        }
-    }
-}
-
-impl std::fmt::Display for YamlLoadError {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Io(error) => write!(formatter, "{error}"),
-            Self::Syntax(error) => write!(formatter, "{error}"),
-        }
-    }
-}
-
-impl std::error::Error for YamlLoadError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        match self {
-            Self::Io(error) => Some(error.as_ref()),
-            Self::Syntax(error) => Some(error.as_ref()),
-        }
+pub(crate) fn yaml_error_line(error: &YamlLoadError) -> usize {
+    match error {
+        YamlLoadError::Io(_) => 1,
+        YamlLoadError::Syntax(error) => error.location().map_or(1, |location| location.line()),
     }
 }
 

@@ -3,6 +3,7 @@ use std::collections::BTreeMap;
 use tree_sitter::Node;
 
 mod events;
+mod laravel;
 mod phpunit;
 pub use phpunit::phpunit_classes;
 
@@ -55,7 +56,7 @@ fn collect_namespace(
     for &node in nodes {
         if node.kind() == "namespace_use_declaration" {
             imports(node, source, |alias, full| {
-                symbols.php_imports.insert(full.clone());
+                symbols.php_imports.insert(full.to_ascii_lowercase());
                 imported.insert(alias, full);
             });
             continue;
@@ -66,6 +67,11 @@ fn collect_namespace(
             }
         }
         walk(node, |node| {
+            if node.kind() == "scoped_call_expression" {
+                symbols
+                    .laravel_dispatches
+                    .extend(laravel::dispatch(node, source, namespace, &imported));
+            }
             events.record(node, source, namespace, &imported);
             if matches!(
                 node.kind(),
@@ -126,31 +132,39 @@ fn collect_namespace(
 }
 
 fn resolve_class(namespace: &str, value: &str, imported: &BTreeMap<String, String>) -> String {
+    class_spelling(namespace, value, imported).to_ascii_lowercase()
+}
+
+fn class_spelling(namespace: &str, value: &str, imported: &BTreeMap<String, String>) -> String {
     if let Some(full) = value.strip_prefix('\\') {
-        return qualified("", full);
+        return spelling("", full);
     }
     let Some((first, rest)) = value.split_once('\\') else {
         return imported
             .get(&value.to_ascii_lowercase())
             .cloned()
-            .unwrap_or_else(|| qualified(namespace, value));
+            .unwrap_or_else(|| spelling(namespace, value));
     };
     if first.eq_ignore_ascii_case("namespace") {
-        return qualified(namespace, rest);
+        return spelling(namespace, rest);
     }
     if let Some(prefix) = imported.get(&first.to_ascii_lowercase()) {
-        return qualified(prefix, rest);
+        return spelling(prefix, rest);
     }
-    qualified(namespace, value)
+    spelling(namespace, value)
 }
 
 fn qualified(namespace: &str, name: &str) -> String {
+    spelling(namespace, name).to_ascii_lowercase()
+}
+
+fn spelling(namespace: &str, name: &str) -> String {
     let namespace = namespace.replace('\\', ".");
     let name = name.replace('\\', ".");
     if namespace.is_empty() {
-        name.to_ascii_lowercase()
+        name
     } else {
-        format!("{namespace}.{name}").to_ascii_lowercase()
+        format!("{namespace}.{name}")
     }
 }
 
@@ -174,7 +188,7 @@ fn imports(node: Node<'_>, source: &str, mut visit: impl FnMut(String, String)) 
         let prefix = children(declaration)
             .find(|part| part.kind() == "namespace_name")
             .map_or("", |part| text(part, source).trim_start_matches('\\'));
-        let full = qualified(prefix, path);
+        let full = spelling(prefix, path);
         visit(alias.to_ascii_lowercase(), full);
     });
 }

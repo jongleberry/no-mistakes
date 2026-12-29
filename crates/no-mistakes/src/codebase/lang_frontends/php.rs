@@ -90,7 +90,7 @@ fn parse_php_file(
         http_calls: super::http_clients::extract_php(&text),
         http_call_facts: Vec::new(),
         queue_enqueues: if laravel {
-            queue::extract_laravel_dispatches(&text, &uses)
+            queue::laravel_jobs(php_names.as_deref())
         } else if symfony {
             queue::messenger_jobs(php_names.as_deref())
         } else {

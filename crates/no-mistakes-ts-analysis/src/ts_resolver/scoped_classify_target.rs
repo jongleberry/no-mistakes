@@ -17,7 +17,7 @@ impl ScopedImportResolver<'_> {
                     specifier,
                     importing_file,
                     visible_files,
-                    kind.into(),
+                    (kind.into(), self.typescript_resolution_mode_for(importing_file)),
                     conditions,
                     || resolver_target.is_some(),
                 );

@@ -171,8 +171,9 @@ fn reverse_queries_follow_typescript_targets_for_mixed_type_imports() {
         ..base
     })
     .unwrap();
-    assert!(runtime_report.direct_importers.is_empty());
-    assert_eq!(runtime_report.dependents_count, 0);
+    let runtime_expected = ["src/import-consumer.ts", "src/reexport-consumer.ts"];
+    assert_eq!(runtime_report.direct_importers, runtime_expected);
+    assert_eq!(runtime_report.dependents_count, runtime_expected.len());
 }
 
 #[test]

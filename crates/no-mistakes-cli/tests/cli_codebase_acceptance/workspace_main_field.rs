@@ -8,6 +8,11 @@ fn dependency_paths(mode: &str) -> Vec<String> {
 
 fn assert_common_typescript_entries(paths: &[String]) {
     for expected in [
+        "packages/both/other.js",
+        "packages/types/other.js",
+        "packages/main-fallback/other.js",
+        "packages/types-versions/other.js",
+        "packages/typings/other.js",
         "packages/main-only/index.js",
         "packages/both/index.js",
         "packages/types/types.d.ts",
@@ -22,16 +27,11 @@ fn assert_common_typescript_entries(paths: &[String]) {
         );
     }
     for rejected in [
-        "packages/both/other.js",
         "packages/module-only/other.js",
-        "packages/types/other.js",
-        "packages/main-fallback/other.js",
         "packages/exact-extensionless/exact",
         "packages/exact-extensionless/other.js",
         "packages/types-versions/types.d.ts",
-        "packages/types-versions/other.js",
         "packages/typings/types.d.ts",
-        "packages/typings/other.js",
     ] {
         assert!(
             !paths.iter().any(|path| path == rejected),
@@ -48,6 +48,11 @@ fn workspace_package_entries_follow_typescript_bundler_resolution() {
         for expected in [
             "packages/exports-both/exported.js",
             "packages/exports-conditional/types.d.ts",
+            if mode == "bundler" {
+                "packages/exports-conditional/esm.js"
+            } else {
+                "packages/exports-conditional/cjs.js"
+            },
         ] {
             assert!(
                 paths.iter().any(|path| path == expected),
@@ -71,8 +76,11 @@ fn workspace_package_entries_follow_typescript_bundler_resolution() {
         );
         for rejected in [
             "packages/exports-both/index.js",
-            "packages/exports-conditional/esm.js",
-            "packages/exports-conditional/cjs.js",
+            if mode == "bundler" {
+                "packages/exports-conditional/cjs.js"
+            } else {
+                "packages/exports-conditional/esm.js"
+            },
             "packages/exports-mode/esm.js",
             "packages/exports-mode/cjs.js",
             other_types,
@@ -91,6 +99,8 @@ fn workspace_package_entries_follow_typescript_node10_resolution() {
     assert_common_typescript_entries(&paths);
     for expected in [
         "packages/exports-both/index.js",
+        "packages/exports-both/exported.js",
+        "packages/exports-conditional/esm.js",
         "packages/exports-conditional/index.js",
         "packages/exports-mode/index.js",
     ] {
@@ -100,9 +110,7 @@ fn workspace_package_entries_follow_typescript_node10_resolution() {
         );
     }
     for rejected in [
-        "packages/exports-both/exported.js",
         "packages/exports-conditional/types.d.ts",
-        "packages/exports-conditional/esm.js",
         "packages/exports-mode/import-types.d.ts",
         "packages/exports-mode/require-types.d.ts",
     ] {
@@ -114,10 +122,15 @@ fn workspace_package_entries_follow_typescript_node10_resolution() {
 }
 
 #[test]
-fn bundler_uses_main_and_ignores_implicit_module_sync() {
+fn bundler_keeps_main_and_default_alongside_runtime_entries() {
     assert_eq!(
         dependency_paths("conditions"),
-        ["packages/cedar/index.js", "plain.ts"]
+        [
+            "packages/cedar/index.js",
+            "packages/cedar/other.js",
+            "plain.ts",
+            "sync.ts"
+        ]
     );
 }
 
@@ -143,7 +156,9 @@ fn legacy_indexes_precede_javascript_files() {
         file_paths(&report),
         [
             "packages/legacy/index.d.ts",
-            "packages/legacy/lib/index.d.ts"
+            "packages/legacy/lib.js",
+            "packages/legacy/lib/index.d.ts",
+            "packages/legacy/lib/main.js"
         ]
     );
 }
@@ -203,5 +218,75 @@ fn unbuilt_workspace_declarations_do_not_create_runner_alias_uncertainty() {
         let report = run_json(&root, &["check"]);
         assert_eq!(report["rules"], serde_json::json!([]), "{case}: {report}");
         assert!(report.get("incomplete").is_none(), "{case}: {report}");
+    }
+}
+
+#[test]
+fn value_imports_reach_runtime_dependencies_and_declarations() {
+    let root = fixture("workspace-main-field").join("value-runtime");
+    let report = run_json(&root, &["dependencies", "app/main.ts"]);
+    let files = file_paths(&report);
+    for package in ["plain", "conditional"] {
+        for entry in ["index.d.ts", "index.js", "private.js"] {
+            let path = format!("packages/{package}/{entry}");
+            assert!(files.contains(&path), "{path}: {report}");
+        }
+    }
+    assert!(files.contains(&"packages/erased/index.d.ts".to_owned()));
+    assert!(!files.contains(&"packages/erased/index.js".to_owned()));
+}
+
+#[test]
+fn workspace_entry_importers_include_value_reads_only_at_runtime() {
+    let root = fixture("workspace-main-field").join("value-runtime");
+    for package in ["plain", "conditional", "erased"] {
+        for entry in ["index.js", "index.d.ts"] {
+            let path = format!("packages/{package}/{entry}");
+            let report = run_json(&root, &["importers", &path]);
+            let expected = if package == "erased" && entry == "index.js" {
+                serde_json::json!([])
+            } else {
+                serde_json::json!(["app/main.ts"])
+            };
+            assert_eq!(report["directImporters"], expected, "{report}");
+        }
+    }
+}
+
+#[test]
+fn forbidden_dependencies_crosses_workspace_declarations() {
+    let root = fixture("workspace-main-field").join("value-runtime");
+    let output = super::common::run_in(&root, &["check", "--json"]);
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let targets: Vec<_> = report["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|item| &item["target"])
+        .collect();
+    assert_eq!(
+        targets,
+        [
+            "packages/conditional/private.js",
+            "packages/plain/private.js"
+        ],
+        "{report}"
+    );
+}
+
+#[test]
+fn node10_uses_versioned_root_and_subpath_despite_exports() {
+    let root = fixture("workspace-main-field").join("node10-versions");
+    for importer in ["app/types.ts", "app/main.ts"] {
+        let report = run_json(&root, &["dependencies", importer]);
+        for entry in ["index.d.ts", "sub.d.ts"] {
+            let path = format!("packages/petal/dist/{entry}");
+            assert!(file_paths(&report).contains(&path), "{report}");
+            let reverse = run_json(&root, &["importers", &path]);
+            assert_eq!(
+                reverse["directImporters"],
+                serde_json::json!(["app/main.ts", "app/types.ts"])
+            );
+        }
     }
 }

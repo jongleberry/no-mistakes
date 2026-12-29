@@ -1,26 +1,28 @@
-// Keep the runtime entry on the classification for initialization analysis.
-// Workspace graph edges use the independent TypeScript package projection once
-// it ran; a paths mapping still suppresses the duplicate package edge.
-fn workspace_edge_target<'a>(
+// A runner can retain a package even on a TypeScript miss. On a hit, all
+// plans follow both distinct value targets. Type-only loads stay erased.
+fn workspace_edge_targets<'a>(
     found: &'a crate::codebase::ts_resolver::ImportClassification,
     resolver: &dyn ImportResolution,
-    specifier: &str,
+    imp: &ExtractedImport,
     importer: &Path,
     retain_runtime: bool,
     visible: impl FnOnce(&Path) -> bool,
-) -> Option<&'a Path> {
+) -> [Option<&'a Path>; 2] {
     if found.typescript_workspace_checked() {
-        return if retain_runtime {
-            found.workspace_path()
-        } else {
-            found.resolver_path()
-        };
+        let primary = found.resolver_path().or_else(|| {
+            (retain_runtime && imp.kind != ImportKind::Type)
+                .then(|| found.workspace_path())
+                .flatten()
+        });
+        return [primary, found.additional_runtime_path(imp.kind)];
     }
-    let entry = found.workspace_path()?;
+    let Some(entry) = found.workspace_path() else {
+        return [None, None];
+    };
     if found.resolver_path().is_some_and(|local| {
-        local != entry && resolver.matches_paths_alias(specifier, importer) && visible(local)
+        local != entry && resolver.matches_paths_alias(&imp.specifier, importer) && visible(local)
     }) {
-        return None;
+        return [None, None];
     }
-    Some(entry)
+    [Some(entry), None]
 }

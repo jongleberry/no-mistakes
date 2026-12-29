@@ -291,6 +291,12 @@ fn mixed_type_imports_create_type_and_runtime_dependency_edges() {
             }),
             "missing TypeScript value edge for {consumer}: {edges:#?}"
         );
+        assert!(
+            edges.iter().any(|(target, kind)| {
+                target == &NodeId::file(runtime.clone()) && *kind == EdgeKind::WorkspaceImport
+            }),
+            "missing runtime edge for {consumer}: {edges:#?}"
+        );
     }
 
     let fact_plan = TsFactPlan {
@@ -333,9 +339,6 @@ fn mixed_type_imports_create_type_and_runtime_dependency_edges() {
         2,
         "{typescript_runtime_importers:#?}"
     );
-    let runtime_importers = index.importers_of(&runtime, "runtime");
-    assert!(
-        runtime_importers.is_none_or(|rows| rows.is_empty()),
-        "runtime implementation is outside the TypeScript projection: {runtime_importers:#?}"
-    );
+    let runtime_importers = index.importers_of(&runtime, "runtime").unwrap();
+    assert_eq!(runtime_importers.len(), 2, "{runtime_importers:#?}");
 }

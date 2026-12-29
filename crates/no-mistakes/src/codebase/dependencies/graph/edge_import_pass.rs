@@ -121,10 +121,10 @@ fn import_file_pass(
                 },
             ));
             if let Some(kind) = kind {
-                if let Some(edge) =
-                    import_edge(interner, path, kind, imp, target_path, &classification)
-                {
-                    edges.push(edge);
+                let runtime = classification.additional_runtime_path(imp.kind)
+                    .and_then(|entry| graph_files.visible_path(entry));
+                for target in std::iter::once(target_path).chain(runtime.map(Some)) {
+                    edges.extend(import_edge(interner, path, kind, imp, target, &classification));
                 }
                 if let Some(target) = classification
                     .possible_path()

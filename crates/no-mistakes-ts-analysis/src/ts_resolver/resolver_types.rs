@@ -29,6 +29,22 @@ impl ImportClassification {
         }
     }
 
+    /// A value load can have both a compiler target and a distinct package
+    /// entry. Neither a paths alias nor a rejected package is a second load.
+    pub fn additional_runtime_path(&self, kind: ImportKind) -> Option<&Path> {
+        if !self.typescript_workspace_checked || matches!(kind, ImportKind::Type | ImportKind::RequireResolve) {
+            return None;
+        }
+        let target = self.resolver_path()?;
+        self.workspace_path().filter(|entry| *entry != target)
+    }
+
+    #[doc(hidden)]
+    pub fn into_runtime_projection(mut self) -> Self {
+        self.resolver_target.clone_from(&self.workspace_target);
+        self
+    }
+
     /// Playwright loads a resolved source alias directly. A declaration or
     /// TypeScript package projection still needs the runtime package entry.
     pub fn runtime_preferred_path(&self) -> Option<&Path> {

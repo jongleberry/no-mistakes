@@ -13,7 +13,7 @@ impl IndexedWorkspaceMap {
         specifier: &str,
         importer: &Path,
         visible: &dyn VisiblePathLookup,
-        load: WorkspaceLoadKind,
+        (load, mode): (WorkspaceLoadKind, TypeScriptResolutionMode),
         conditions: &[String],
         shadowed: impl FnOnce() -> bool,
     ) -> Option<PathBuf> {
@@ -21,7 +21,7 @@ impl IndexedWorkspaceMap {
             if shadowed() {
                 return None;
             }
-            if let Some(paths) = self.versioned_type_load(specifier, importer, visible, load, conditions)
+            if let Some(paths) = self.versioned_type_load(specifier, importer, visible, load, mode, conditions)
             {
                 if !paths.possible.is_empty() {
                     self.record_version_gap(specifier, importer, visible, paths.possible);

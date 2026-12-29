@@ -950,6 +950,11 @@ Swift `URLRequest` construction alone creates no edge. A recognized URLSession
 send records the path and method in effect at that call. Go router constructors
 require a matching framework import, including explicit package aliases.
 
+When a workspace value import resolves to separate compiler and runtime
+entries, graph rules can follow both. For example, `forbidden-dependencies`
+can flag a forbidden TypeScript target and still find a dependency imported
+only by JavaScript. An erased import adds no runtime path.
+
 `resolve-check` uses the same visible workspace targets for recognized package
 imports. Missing or blocked workspace subpaths are unresolved, including static,
 type-only, and literal dynamic references. Third-party and unmatched packages

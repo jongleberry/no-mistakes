@@ -73,9 +73,10 @@ fn resolved_import_path<'a>(
     graph_files: &'a GraphFiles,
 ) -> Option<&'a Path> {
     if classification.typescript_workspace_checked() {
-        // Workspace package projections produce WorkspaceImport edges in the
-        // workspace pass. Dynamic and unproven loads have no such edge, so they
-        // keep the runner-shaped target here.
+        // Split entries are emitted together by the import pass.
+        if classification.additional_runtime_path(imp.kind).is_some() {
+            return classification.resolver_path().and_then(|file| graph_files.visible_path(file));
+        }
         if kind == EdgeKind::RequireResolve || keeps_workspace_target(kind, imp.kind) {
             return classification
                 .workspace_path()
@@ -122,30 +123,6 @@ fn links_target(kind: EdgeKind, target: &Path) -> bool {
                 | EdgeKind::ConditionalRequire
                 | EdgeKind::ConditionalDynamicImport
         )
-}
-
-fn import_edge(
-    interner: &PathInterner,
-    path: &Path,
-    kind: EdgeKind,
-    imp: &ExtractedImport,
-    resolved: Option<&Path>,
-    classification: &crate::codebase::ts_resolver::ImportClassification,
-) -> Option<Edge> {
-    if let Some(target) = resolved {
-        return links_target(kind, target).then(|| {
-            (
-                NodeId::file_in(interner, path),
-                NodeId::file_in(interner, target),
-                kind,
-            )
-        });
-    }
-    if classification.is_unresolved_external() {
-        return bare_module_node_in(interner, &imp.specifier)
-            .map(|module| (NodeId::file_in(interner, path), module, kind));
-    }
-    None
 }
 
 struct FileImportPass {

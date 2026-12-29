@@ -13,7 +13,7 @@ impl ImportResolver<'_> {
             specifier,
             importing_file,
             visible_files,
-            load,
+            (load, self.module_resolution),
             self.custom_conditions(),
             || resolver_target.is_some(),
         );

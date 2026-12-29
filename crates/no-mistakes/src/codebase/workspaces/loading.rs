@@ -119,9 +119,8 @@ fn load_from_files_with_sources(
                     types: package.typings.clone().or_else(|| package.types.clone()),
                 },
             );
-            if package.exports.is_none() {
-                versions.add_package(&dir, &value);
-            }
+            // Node10 consumers can use typesVersions even on a modern package.
+            versions.add_package(&dir, &value);
             let require_entry = package
                 .exports
                 .is_none()

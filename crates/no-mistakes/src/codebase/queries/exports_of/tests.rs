@@ -432,6 +432,6 @@ fn workspace_source_substitution_prefers_typescript_sources() {
         report.exports.into_iter().next().unwrap().importers
     };
     assert_eq!(importers("packages/spool/loom.ts"), ["app/use.ts"]);
-    assert!(importers("packages/spool/dye.js").is_empty());
+    assert_eq!(importers("packages/spool/dye.js"), ["app/tint.ts"]);
     assert_eq!(importers("packages/spool/dye.ts"), ["app/tint.ts"]);
 }

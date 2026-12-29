@@ -71,6 +71,7 @@ impl IndexedWorkspaceMap {
             package,
             importer,
             subpath.as_deref(),
+            mode.uses_exports(),
             |base| resolve_exact_workspace_path(base, Some(visible)),
         ) {
             // An unknown compiler cannot select a declaration. Keep the

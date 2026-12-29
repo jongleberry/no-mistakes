@@ -126,15 +126,16 @@ fn import_neighbors_from_facts(
             let resolver_target = classification
                 .resolver_path()
                 .and_then(|target| visibility.visible_path(target));
-            let workspace_target =
-                workspace_edge_target(&classification, resolver, &imp.specifier, path, false, |_| {
-                    resolver_target.is_some()
-                })
-                .and_then(|target| visibility.visible_path(target));
+            let entries = workspace_edge_targets(&classification, resolver, imp, path, false, |_| {
+                resolver_target.is_some()
+            }).map(|p| p.and_then(|target| visibility.visible_path(target)));
+            let workspace_target = &entries[0];
             let target = if classification.typescript_workspace_checked() {
-                (keeps_workspace_target(kind, imp.kind) || imp.kind == ImportKind::RequireResolve)
-                    .then(|| workspace_target.clone())
-                    .flatten()
+                if keeps_workspace_target(kind, imp.kind) || imp.kind == ImportKind::RequireResolve {
+                    classification.workspace_path().and_then(|p| visibility.visible_path(p))
+                } else {
+                    None
+                }
             } else {
                 resolver_target.or_else(|| {
                     (keeps_workspace_target(kind, imp.kind)
@@ -144,7 +145,11 @@ fn import_neighbors_from_facts(
                     .flatten()
                 })
             };
-            if let Some(target) = target {
+            if classification.additional_runtime_path(imp.kind).is_some() {
+                for entry in entries.iter().flatten().filter(|entry| links_target(kind, entry)) {
+                    neighbors.push((NodeId::file_in(interner, entry), kind));
+                }
+            } else if let Some(target) = target {
                 if links_target(kind, &target) {
                     neighbors.push((NodeId::file_in(interner, &target), kind));
                 }
@@ -154,7 +159,7 @@ fn import_neighbors_from_facts(
                 }
             }
             if imp.kind != ImportKind::RequireResolve && kind != EdgeKind::ConditionalRequire {
-                if let Some(target) = workspace_target {
+                for target in entries.into_iter().flatten() {
                     let workspace_kind = if imp.kind == ImportKind::Type {
                         EdgeKind::WorkspaceTypeImport
                     } else {

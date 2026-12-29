@@ -13,7 +13,7 @@ impl ImportResolver<'_> {
         let workspace_target = self.with_conditions(conditions, |combined| {
             workspace.classify_workspace_load(
                 specifier, file, visible,
-                crate::workspace_resolution::WorkspaceLoadKind::Require,
+                (crate::workspace_resolution::WorkspaceLoadKind::Require, self.module_resolution),
                 combined, || local.is_some(),
             )
         });

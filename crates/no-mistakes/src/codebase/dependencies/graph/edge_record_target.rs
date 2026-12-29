@@ -32,3 +32,27 @@ impl RuntimePreference {
         }
     }
 }
+
+fn import_edge(
+    interner: &PathInterner,
+    path: &Path,
+    kind: EdgeKind,
+    imp: &ExtractedImport,
+    resolved: Option<&Path>,
+    classification: &crate::codebase::ts_resolver::ImportClassification,
+) -> Option<Edge> {
+    if let Some(target) = resolved {
+        return links_target(kind, target).then(|| {
+            (
+                NodeId::file_in(interner, path),
+                NodeId::file_in(interner, target),
+                kind,
+            )
+        });
+    }
+    if classification.is_unresolved_external() {
+        return bare_module_node_in(interner, &imp.specifier)
+            .map(|module| (NodeId::file_in(interner, path), module, kind));
+    }
+    None
+}

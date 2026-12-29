@@ -36,13 +36,15 @@ fn collect_symbol_import_selectors(
             };
             let mut edges = Vec::new();
             let mut provenance = StarReexportProvenance::default();
-            collect_export_edges_with_provenance(
-                inputs,
-                &mut Vec::new(),
-                &mut HashMap::new(),
-                &mut edges,
-                Some(&mut provenance),
-            );
+            symbol_projections::for_symbol_projections(resolver, |resolver| {
+                collect_export_edges_with_provenance(
+                    ExportEdgeInputs { resolver, ..inputs },
+                    &mut Vec::new(),
+                    &mut HashMap::new(),
+                    &mut edges,
+                    Some(&mut provenance),
+                );
+            });
             external.extend_edges(path, &mut edges);
             Some((path.clone(), edges, provenance))
         })
@@ -71,16 +73,22 @@ fn collect_symbol_import_selectors(
                 graph_files: input.graph_files,
                 interner: &input.interner,
             };
-            let (mut edges, mut sites) = collect_symbol_import_selectors_file(
-                inputs,
-                file_facts,
-                export_edges
-                    .get(path)
-                    .map(Vec::as_slice)
-                    .unwrap_or_default(),
-                &exported,
-                input.plan.imports,
-            );
+            let mut edges = Vec::new();
+            let mut sites = SelectorImportSites::default();
+            symbol_projections::for_symbol_projections(resolver, |resolver| {
+                let (found, projected) = collect_symbol_import_selectors_file(
+                    ExportEdgeInputs { resolver, ..inputs },
+                    file_facts,
+                    export_edges
+                        .get(path)
+                        .map(Vec::as_slice)
+                        .unwrap_or_default(),
+                    &exported,
+                    input.plan.imports,
+                );
+                edges.extend(found);
+                sites.extend(projected);
+            });
             let loads = &mut sites.glob_loads;
             collect_glob_selectors(input, path, file_facts, &exported, &mut edges, loads);
             Some((edges, sites))
@@ -112,12 +120,7 @@ fn selector_target(
         inputs.graph_files,
         kind,
     );
-    // A tsconfig `paths` pattern that owns the specifier decides the outcome
-    // whenever the importer's own resolution missed: neither the TypeScript
-    // workspace target nor the runtime entry may claim it instead. Otherwise
-    // a visible resolver path wins. Once the TypeScript workspace projection
-    // ran, its negative result is authoritative too; the runtime workspace
-    // entry belongs only to runner-shaped projections.
+    // A paths mapping owns both projections, including a failed mapping.
     if classification.bare_resolver_missed() && paths_alias_owns(inputs, source) {
         return None;
     }

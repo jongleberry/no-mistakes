@@ -30,16 +30,17 @@ fn with_module_read_callers(
             {
                 return None;
             }
-            let (target, kind) = graph::resolve_module_read(
+            graph::resolve_module_reads(
                 (&read.specifier, read.kind),
                 file,
                 resolver,
                 context.workspace,
                 context.visible_files,
-            )?;
+            ).into_iter().flatten().find_map(|(target, kind)| {
             let symbols = target_symbols.get(&context.remapper.remap(&target)?)?;
             let used = symbols.iter().any(|symbol| may_read(read, symbol));
             used.then_some(kind)
+            })
         });
         if let Some(kind) = kind {
             callers.push(CallerEntry {

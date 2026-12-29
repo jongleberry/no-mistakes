@@ -180,7 +180,7 @@ impl IndexedWorkspaceMap {
         if let Some(importer) = importing_file.filter(|_| load.loads_types(conditions)) {
             if let Some(result) =
                 self.type_versions
-                    .targets(package, importer, subpath.as_deref(), &mut resolve_path)
+                    .targets(package, importer, subpath.as_deref(), true, &mut resolve_path)
             {
                 return result.certain;
             }

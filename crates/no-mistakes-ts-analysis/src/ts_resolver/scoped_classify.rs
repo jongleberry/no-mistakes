@@ -126,7 +126,7 @@ impl ScopedImportResolver<'_> {
                     specifier,
                     importing_file,
                     visible_files,
-                    load,
+                    (load, self.typescript_resolution_mode_for(importing_file)),
                     possible,
                     || false,
                 );

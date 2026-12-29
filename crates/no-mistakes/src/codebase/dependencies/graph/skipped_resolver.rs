@@ -26,8 +26,7 @@ impl<'a> GraphImportResolver<'a> {
         )
     }
 
-    /// Like [`Self::new`], but also enables lazy two-step resolution whenever
-    /// `graph_files` has skipped candidates, probed or not.
+    /// Enables two-step resolution even before skipped candidates are probed.
     pub(crate) fn new_lazy(
         tsconfig: &'a TsConfig,
         catalog: Option<&'a TsConfigCatalog>,
@@ -107,7 +106,9 @@ impl ImportResolution for GraphImportResolver<'_> {
             skipped.ordinary_visible,
             kind,
         );
-        if first.preferred_path().is_some() {
+        if first.typescript_preferred_path().is_some()
+            && !(first.typescript_workspace_checked() && kind != ImportKind::Type && first.workspace_path().is_none())
+        {
             return first;
         }
         let Some((resolver, reachable)) =
@@ -115,13 +116,8 @@ impl ImportResolution for GraphImportResolver<'_> {
         else {
             return first;
         };
-        let second =
-            resolver.classify_import(specifier, importing_file, workspace, reachable, kind);
-        if second.preferred_path().is_some() {
-            second
-        } else {
-            first
-        }
+        let second = resolver.classify_import(specifier, importing_file, workspace, reachable, kind);
+        if second.preferred_path().is_some() { second } else { first }
     }
 
     fn workspace_target(

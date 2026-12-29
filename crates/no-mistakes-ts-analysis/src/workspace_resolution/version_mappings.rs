@@ -138,6 +138,7 @@ impl IndexedWorkspaceMap {
         importer: &Path,
         visible: &dyn VisiblePathLookup,
         load: WorkspaceLoadKind,
+        mode: TypeScriptResolutionMode,
         conditions: &[String],
     ) -> Option<VersionTargets> {
         let redirect;
@@ -155,7 +156,7 @@ impl IndexedWorkspaceMap {
         let package = self.package_by_name(&name)?;
         let paths = self
             .type_versions
-            .targets(package, importer, subpath.as_deref(), |base| {
+            .targets(package, importer, subpath.as_deref(), mode != TypeScriptResolutionMode::Node10, |base| {
                 resolve_workspace_path(base, Some(visible))
             })?;
         Some(paths)

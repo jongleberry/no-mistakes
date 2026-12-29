@@ -4,6 +4,7 @@ use super::{Binding, CheckFileFacts, FileIdMap, Path, PlaywrightModuleResolution
 mod factory;
 mod stars;
 pub(super) mod writes;
+use std::ops::ControlFlow::{self, Break, Continue};
 use writes::Scope;
 
 #[derive(Clone, Copy, PartialEq)]
@@ -139,25 +140,20 @@ fn follow(
                 Binding::Factory(factory, args) => {
                     let imported =
                         import(factory).map(|i| (i.specifier.as_str(), i.imported.as_str()));
-                    if can_follow_factory(lookup, imported) {
+                    if factory::can_follow(lookup, imported) {
                         called = true;
                         name.clone_from(factory);
                         continue;
                     }
                     return factory::value(files, resolver, &path, imported, args, budget, outward);
                 }
-                Binding::Function { forwards, options } if !called => {
-                    let Lookup::Owner(hook) = lookup else {
-                        return Some(Value::Function(options.clone()));
-                    };
-                    let Some(target) = forwards.target(hook) else {
-                        return Some(Value::Other);
-                    };
-                    name.clone_from(target);
-                    continue;
-                }
-                Binding::Override if !called => return Some(Value::Override),
-                _ => return None,
+                binding => match resolve_leaf(binding, lookup, called) {
+                    Break(value) => return value,
+                    Continue(target) => {
+                        name.clone_from(target);
+                        continue;
+                    }
+                },
             }
         };
         if matches!(module.as_str(), "@playwright/test" | "playwright/test") {
@@ -170,6 +166,28 @@ fn follow(
     None
 }
 
+// Forwarded calls stay in the same walk so they share its cycle guard and budget.
+fn resolve_leaf<'a>(
+    binding: &'a Binding,
+    lookup: Lookup<'_>,
+    called: bool,
+) -> ControlFlow<Option<Value>, &'a String> {
+    if called {
+        return Break(None);
+    }
+    match binding {
+        Binding::Function { forwards, options } => match lookup {
+            Lookup::Owner(hook) => match forwards.target(hook) {
+                Some(target) => Continue(target),
+                None => Break(Some(Value::Other)),
+            },
+            _ => Break(Some(Value::Function(options.clone()))),
+        },
+        Binding::Override => Break(Some(Value::Override)),
+        _ => Break(None),
+    }
+}
+
 fn value_import<'a>(
     file: &'a CheckFileFacts,
     name: &str,
@@ -178,11 +196,4 @@ fn value_import<'a>(
         .imported_bindings
         .iter()
         .find(|i| !i.is_type_only && i.local == name)
-}
-
-fn can_follow_factory(lookup: Lookup<'_>, imported: Option<(&str, &str)>) -> bool {
-    lookup != Lookup::Options
-        && imported.is_some_and(|(module, _)| {
-            !matches!(module, "msw/node" | "@playwright/test" | "playwright/test")
-        })
 }

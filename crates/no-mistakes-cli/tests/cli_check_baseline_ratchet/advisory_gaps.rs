@@ -100,3 +100,25 @@ fn named_complexity_survives_formatting_after_refresh() {
         json!({"baselined": 0, "exempted": 0, "new": 1, "stale": 1})
     );
 }
+
+#[test]
+fn complexity_advisory_distinguishes_replaced_first_anonymous_functions() {
+    let workspace = super::saved_fixture::materialize_path(&fixture("complexity-anonymous"));
+    let root = workspace.path();
+    let (status, initial) = check(root, &["--write-baseline"]);
+    assert_eq!(status, 0, "{initial}");
+
+    for language in ["go", "py"] {
+        fs::copy(
+            root.join(format!("changed-{language}.txt")),
+            root.join(format!("filter.{language}")),
+        )
+        .unwrap();
+    }
+    let (status, replaced) = check(root, &[]);
+    assert_eq!(status, 1, "{replaced}");
+    assert_eq!(
+        replaced["baselineRatchet"]["counts"]["advisory:complexity"],
+        json!({"baselined": 0, "exempted": 0, "new": 2, "stale": 2})
+    );
+}

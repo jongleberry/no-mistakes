@@ -185,9 +185,12 @@ impl Assigned {
 
     fn visit_field_init(&mut self, is_static: bool, value: Option<&Expression<'_>>) {
         if let Some(value) = value {
-            self.deferred_inits += usize::from(!is_static);
+            let outer = self.deferred_inits;
+            if !is_static {
+                self.deferred_inits = self.scopes.len();
+            }
             self.visit_expression(value);
-            self.deferred_inits -= usize::from(!is_static);
+            self.deferred_inits = outer;
         }
     }
 }

@@ -1,0 +1,76 @@
+use super::super::PlaywrightTestFacts;
+use super::options::linked;
+use super::{http_base, Base, SuiteUse, Value};
+use no_mistakes_playwright::playwright_urls::computed::SuiteOptions;
+
+pub(super) fn registration(
+    usage: &SuiteUse,
+    receiver: Option<Value>,
+    overridden: bool,
+    bases: &mut Vec<Base>,
+    overrides: &mut Vec<Vec<u32>>,
+    unknown: &mut Vec<SuiteUse>,
+) {
+    match receiver {
+        Some(Value::Test(SuiteOptions::Inherit)) => {}
+        Some(Value::Test(SuiteOptions::UnknownBase)) if overridden => {}
+        Some(Value::Test(SuiteOptions::Base(ref base))) if http_base(base).is_some() => {
+            bases.push(Base::new(usage, http_base(base), false));
+        }
+        other => {
+            overrides.push(usage.suite_path.clone());
+            if matches!(other, None | Some(Value::Test(_) | Value::UnknownTest)) {
+                unknown.push(usage.clone());
+            }
+        }
+    }
+}
+
+pub(super) fn definite_override(
+    test: &PlaywrightTestFacts,
+    usage: &SuiteUse,
+    lookup: &impl Fn(&str) -> Option<Value>,
+) -> bool {
+    test.suite_uses.iter().any(|candidate| {
+        !candidate.registration
+            && !candidate.conditional
+            && candidate.receiver == usage.receiver
+            && usage.suite_path.starts_with(&candidate.suite_path)
+            && match linked(&candidate.argument, lookup) {
+                SuiteOptions::InitialBase(base) | SuiteOptions::Base(base) => {
+                    http_base(&base).is_some()
+                }
+                _ => false,
+            }
+    })
+}
+
+pub(super) fn opaque(usage: &SuiteUse, bases: &mut Vec<Base>, unknown: &mut Vec<SuiteUse>) {
+    uncertain(usage, true, None, bases);
+    unknown.push(usage.clone());
+}
+
+pub(super) fn conditional(
+    usage: &SuiteUse,
+    receiver: &Option<Value>,
+    base: &str,
+    bases: &mut Vec<Base>,
+    unknown: &mut Vec<SuiteUse>,
+) {
+    let inherited = match receiver {
+        Some(Value::Test(SuiteOptions::InitialBase(base) | SuiteOptions::Base(base))) => {
+            http_base(base)
+        }
+        _ => None,
+    };
+    uncertain(usage, inherited.is_none(), inherited, bases);
+    uncertain(usage, false, http_base(base), bases);
+    unknown.push(usage.clone());
+}
+
+fn uncertain(usage: &SuiteUse, retain_project: bool, url: Option<url::Url>, bases: &mut Vec<Base>) {
+    let mut base = Base::new(usage, url, false);
+    base.uncertain = true;
+    base.retain_project = retain_project;
+    bases.push(base);
+}

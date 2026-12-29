@@ -16,10 +16,27 @@ factory result, an anonymous default factory and a direct return of an
 existing router. An unresolved route path or a known router with an
 unresolved prefix produces a warning at the registration.
 
+A saved `router.route("/users")` belongs to the router returned by its
+factory. A default arrow or parenthesized function can also create a router.
+Same-named factories in separate blocks keep their own routes. For arrays
+such as `app.get(["/local", importedPath], handler)` or
+`app.use("/api", [router])`, static entries keep their paths even if
+another entry cannot be resolved. Filtering to a child file keeps the
+parent's mount evidence and warnings. A conditional return that leaves
+the owner uncertain contributes no speculative route.
+
+Saved and chained `router.route(["/users", path, "/accounts"])` registrations
+keep both literal paths. An unreadable entry produces a warning. When
+`app.use(require(process.env.PREFIX_MODULE), router)` might supply a prefix,
+the report omits routes through that mount and keeps other mounts of the
+same router. Middleware such as `require("cors")()` still allows a root mount.
+
 Express accepts middleware before a router in `app.use(middleware, router)`.
 Without evidence of a path, the inventory keeps that router at `/`. A
 computed value such as `config.apiPrefix` or `getPrefix()` can look identical
 to middleware. In that case the root path remains without a warning.
+A string operation such as `process.env.PREFIX.trim()` gives evidence
+of a path. The analyzer warns and omits the unresolved mount.
 
 A computed `Bun.serve` route key such as `["/api/" + segment]` produces a
 warning with the file and line when its path cannot be determined. Static

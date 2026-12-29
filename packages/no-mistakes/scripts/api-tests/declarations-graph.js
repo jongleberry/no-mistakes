@@ -105,6 +105,7 @@ test("resolveCheck declarations mirror its mutually exclusive runtime inputs", (
 test("resource call kinds declare module URL references", () => {
   const declarations = readFileSync(join(packageRoot, "test-impact-types.d.ts"), "utf8");
 
+  assert.match(declarations, /\| "html-module-script"/);
   assert.match(declarations, /\| "glob-sync"\n  \| "module-url"\n  \| "worker-url";/);
 });
 

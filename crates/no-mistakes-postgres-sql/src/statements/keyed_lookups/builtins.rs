@@ -93,14 +93,22 @@ pub(super) const TWO_ARGUMENT_AGGREGATES: &[&str] = &[
     "string_agg",
 ];
 
+// The ordinary-function inventory includes SRFs. A '+' marks names absent from
+// PostgreSQL 12's pg_proc.dat (proname with default prokind = 'f'). Only an
+// explicit pg_catalog qualifier proves their identity on older servers.
 pub(crate) fn catalog_scalar_name(name: &str) -> bool {
-    static NAMES: std::sync::LazyLock<crate::fx::FxHashSet<&str>> =
+    catalog_function_known(name, true)
+}
+
+pub(in crate::statements) fn catalog_function_known(name: &str, qualified: bool) -> bool {
+    static NAMES: std::sync::LazyLock<crate::fx::FxHashMap<&str, bool>> =
         std::sync::LazyLock::new(|| {
             include_str!("catalog-scalar-names.txt")
                 .split_ascii_whitespace()
+                .map(|entry| (entry.trim_start_matches('+'), entry.starts_with('+')))
                 .collect()
         });
-    NAMES.contains(name)
+    NAMES.get(name).is_some_and(|later| qualified || !later)
 }
 
 pub(super) fn catalog_set_returning_name(name: &str) -> bool {

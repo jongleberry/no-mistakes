@@ -1,0 +1,18 @@
+SELECT sha256(payload) FROM records ORDER BY id LIMIT 25;
+SELECT encode(payload,'hex') FROM records ORDER BY id LIMIT 25;
+SELECT payload FROM records;
+SELECT count(*) FROM records LIMIT 25;
+SELECT sha224(payload), pg_catalog.sha256(payload), SHA384(payload), sha512(payload), md5(payload) FROM records LIMIT 25;
+SELECT get_byte(payload, 0), set_byte(payload, 0, 1), get_bit(payload, 0), set_bit(payload, 0, 1), bit_length(payload) FROM records LIMIT 25;
+SELECT convert_from(payload, 'UTF8'), convert_to(id::text, 'UTF8'), decode(md5(id::text), 'hex') FROM records LIMIT 25;
+SELECT initcap(id::text), ascii(id::text), chr(65), regexp_split_to_array(id::text, ','), to_hex(id) FROM records LIMIT 25;
+SELECT digest(payload, 'sha256') FROM records LIMIT 25;
+SELECT hmac(payload, payload, 'sha256') FROM records LIMIT 25;
+SELECT unknown_hash(payload) FROM records LIMIT 25;
+SELECT app.sha256(payload) FROM records LIMIT 25;
+SELECT pg_catalog.regexp_matches(id::text, '[0-9]', 'g') FROM records LIMIT 25;
+SELECT sha256(unnest(ARRAY[payload])) FROM records LIMIT 25;
+SELECT sha256(max(payload::text)::bytea) FROM records;
+SELECT count(*) FROM records GROUP BY payload;
+SELECT uuidv7() FROM records LIMIT 25;
+SELECT pg_catalog.uuidv7() FROM records LIMIT 25;

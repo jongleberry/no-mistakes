@@ -14,6 +14,11 @@ pub(super) fn resolve_imported_job_names<R: ImportResolverFacade>(
         let locals: BTreeSet<String> = file
             .referenced_job_imports
             .iter()
+            .chain(
+                file.dispatch
+                    .values()
+                    .flat_map(|dispatch| &dispatch.imports),
+            )
             .cloned()
             .chain(
                 file.workers
@@ -57,6 +62,14 @@ pub(super) fn resolve_imported_job_names<R: ImportResolverFacade>(
 }
 
 fn resolve_file_jobs(file: &mut FileFacts, resolved: &HashMap<String, Option<String>>) {
+    for dispatch in file.dispatch.values_mut() {
+        for local in &dispatch.imports {
+            match resolved.get(local).and_then(Option::as_ref) {
+                Some(job) => dispatch.jobs.push(job.clone()),
+                None => dispatch.uncertain = true,
+            }
+        }
+    }
     for worker in &mut file.workers {
         if worker.job_imports.is_empty() {
             continue;

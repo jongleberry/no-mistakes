@@ -6,6 +6,8 @@ use oxc_semantic::{Scoping, SymbolId};
 #[derive(Clone, PartialEq, Eq)]
 pub enum SuiteOptions {
     Imported(String),
+    Promise(Box<SuiteOptions>),
+    Awaited(Box<SuiteOptions>),
     Combined {
         parts: Vec<SuiteOptions>,
         conditional: bool,
@@ -15,24 +17,28 @@ pub enum SuiteOptions {
     Nullish,
     False,
     Base(String),
+    UnknownBase,
+    InitialBase(String),
     Inherit,
     Replace,
     Unknown,
+    Unreadable(Vec<String>),
     Ambiguous,
 }
 
-use SuiteOptions::{Base, Factory, Inherit, Replace, Unknown};
+use SuiteOptions::{Base, Factory, Inherit, Replace, Unknown, UnknownBase};
 
+mod base;
 mod combine;
 use combine::combine;
 mod factory;
-mod keys;
-use factory::literal;
-pub use factory::{factory_options, function_options, KeyStatus};
+pub(super) mod keys;
+pub use factory::{factory_options, function_options, literal, KeyStatus};
 
 #[derive(Default)]
 pub(super) struct Computed {
     pub(super) devices: Vec<SymbolId>,
+    strings: FxHashMap<SymbolId, String>,
     functions: FxHashMap<SymbolId, SuiteOptions>,
     values: FxHashMap<SymbolId, SuiteOptions>,
     key_values: FxHashMap<SymbolId, bool>,
@@ -40,19 +46,7 @@ pub(super) struct Computed {
     written: FxHashSet<SymbolId>,
 }
 
-fn key_status<'s>(
-    values: &'s FxHashMap<SymbolId, bool>,
-    devices: &'s [SymbolId],
-    scope: &'s Scoping,
-) -> impl Fn(&Expression<'_>, bool) -> Option<bool> + 's {
-    move |value, preset| {
-        if preset {
-            stable_symbol(value, scope).map(|id| devices.contains(&id))
-        } else {
-            keys::status(values, value, scope)
-        }
-    }
-}
+use keys::key_status;
 
 impl Computed {
     // Function declarations are hoisted, including inside a describe callback.
@@ -88,6 +82,7 @@ impl Computed {
             }
             return;
         }
+        self.remember_base(id, value, scope);
         let status = key_status(&self.key_values, &self.devices, scope);
         if let Some(options) = factory_options(value, &status) {
             self.functions.insert(id, options);
@@ -110,6 +105,10 @@ impl Computed {
 
     pub(super) fn options(&self, value: &Expression<'_>, scope: &Scoping) -> Option<SuiteOptions> {
         match value.get_inner_expression() {
+            Expression::AwaitExpression(expr) => {
+                let result = self.branch(&expr.argument, scope);
+                Some(SuiteOptions::Awaited(Box::new(result)))
+            }
             Expression::CallExpression(call) => {
                 let Some(id) = stable_symbol(&call.callee, scope) else {
                     return Some(Unknown);
@@ -121,9 +120,12 @@ impl Computed {
             }
             Expression::ObjectExpression(obj) => {
                 let status = key_status(&self.key_values, &self.devices, scope);
-                Some(factory::object_options(obj, &status, |arg| {
-                    self.branch(arg, scope)
-                }))
+                Some(factory::object_options(
+                    obj,
+                    &status,
+                    |arg| self.base(arg, scope),
+                    |arg| self.branch(arg, scope),
+                ))
             }
             Expression::ConditionalExpression(c) => {
                 let left = self.branch(&c.consequent, scope);
@@ -152,6 +154,7 @@ impl Computed {
             {
                 Some(Inherit)
             }
+            Expression::ComputedMemberExpression(_) => Some(SuiteOptions::Unreadable(Vec::new())),
             Expression::StaticMemberExpression(_) => Some(Unknown),
             Expression::LogicalExpression(expr) => {
                 let left = if expr.operator == oxc_ast::ast::LogicalOperator::And {

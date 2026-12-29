@@ -25,7 +25,7 @@ pub struct Bun {
     suites: Vec<Range<u32>>,
     hooks: Vec<callbacks::Hook>,
     uncertain_suites: Vec<Range<u32>>,
-    tests: Vec<Range<u32>>,
+    tests: Vec<(Range<u32>, u32)>,
 }
 
 #[derive(Clone)]
@@ -41,6 +41,7 @@ pub struct Registration {
 
 #[derive(Clone)]
 pub struct LoaderCall {
+    pub positions: Vec<Vec<u32>>,
     pub name: String,
     pub member: Option<String>,
     pub callers: Vec<wrappers::Caller>,

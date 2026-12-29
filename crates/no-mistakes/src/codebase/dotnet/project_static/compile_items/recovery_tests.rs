@@ -75,3 +75,30 @@ fn parse_project_xml_validates_root_element_and_msbuild_namespace() {
         .as_deref()
         .is_some_and(|msg| msg.contains("unrecognized XML namespace")));
 }
+
+#[test]
+fn closes_qualified_msbuild_names_after_a_truncated_item() {
+    let xml = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/fixtures/dotnet-recovery/qualified.csproj"
+    ));
+    let mut recovered = String::new();
+    let (doc, error) = parse_project_xml(xml, &mut recovered);
+    assert!(error.is_some());
+    let doc = doc.unwrap();
+    let item = doc
+        .descendants()
+        .find(|node| node.has_tag_name("Compile"))
+        .unwrap();
+    assert_eq!(item.attribute("Include"), Some("Tests.cs"));
+    assert!(recovered.ends_with("</m:ItemGroup></m:Project>"));
+}
+
+#[test]
+fn closes_non_ascii_property_names_at_eof() {
+    let xml = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/fixtures/dotnet-recovery/unicode.csproj"
+    ));
+    assert!(recover(xml).ends_with("</Résumé></PropertyGroup></Project>"));
+}

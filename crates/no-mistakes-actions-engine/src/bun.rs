@@ -1,8 +1,15 @@
+mod options;
+use options::{boolean, takes_value};
+
 /// Offsets retain the shell word's line and expansion metadata in the rule.
 pub struct BunInput<'a> {
     pub index: usize,
+    pub additional: Vec<usize>,
+    /// An unknown build flag ends the provable prefix of entrypoints.
+    pub unsupported: Option<usize>,
     pub cwd: Option<(usize, &'a str)>,
     pub run: bool,
+    pub build: bool,
 }
 
 /// Parse arguments following bun. An error identifies the unsupported option.
@@ -11,6 +18,8 @@ pub fn bun_input<'a>(args: impl Iterator<Item = &'a str>) -> Result<Option<BunIn
     let mut command = "";
     let mut cwd = None;
     let mut filtered = false;
+    let mut unsupported = None;
+    let mut entries = Vec::new();
     while let Some((index, arg)) = args.next() {
         let (flag, attached) = arg
             .split_once('=')
@@ -27,8 +36,11 @@ pub fn bun_input<'a>(args: impl Iterator<Item = &'a str>) -> Result<Option<BunIn
                 cwd = Some(value);
                 continue;
             }
-            "--version" | "-v" | "--revision" | "--help" | "-h" | "-e" | "--eval" => {
-                return Ok(None)
+            "--version" | "-v" | "--revision" | "--help" | "-h" => return Ok(None),
+            "-e" | "--eval" if command != "build" => return Ok(None),
+            "--" if command == "build" => {
+                entries.extend(args.map(|(offset, _)| offset));
+                break;
             }
             "--" => args.next().map(|(offset, _)| offset),
             _ if takes_value(command, flag) => {
@@ -39,6 +51,19 @@ pub fn bun_input<'a>(args: impl Iterator<Item = &'a str>) -> Result<Option<BunIn
                 continue;
             }
             _ if boolean(command, flag) => continue,
+            _ if arg.starts_with('-') && !entries.is_empty() => {
+                // Its next word might be an option value, not another entry.
+                let mut rest = args.map(|(_, word)| word).peekable();
+                unsupported = rest.peek().map(|_| index);
+                // A later directory change could also rebase the earlier entries.
+                if rest
+                    .take_while(|word| *word != "--")
+                    .any(|word| word == "--cwd" || word.starts_with("--cwd="))
+                {
+                    return Err(index);
+                }
+                break;
+            }
             _ if arg.starts_with('-') => return Err(index),
             _ if command.is_empty()
                 && matches!(arg, "test" | "lint" | "fmt" | "build" | "run" | "x") =>
@@ -46,83 +71,29 @@ pub fn bun_input<'a>(args: impl Iterator<Item = &'a str>) -> Result<Option<BunIn
                 command = arg;
                 continue;
             }
+            _ if command == "build" => {
+                entries.push(index);
+                continue;
+            }
             _ => Some(index),
         };
         return Ok(input.map(|index| BunInput {
             index,
+            additional: Vec::new(),
+            build: false,
+            unsupported: None,
             cwd,
             // Filtered scripts belong to selected workspaces, not the nearest package.
             run: command == "run" && !filtered,
         }));
     }
-    Ok(None)
-}
-
-fn takes_value(command: &str, flag: &str) -> bool {
-    matches!(
-        flag,
-        "--config" | "-c" | "--env-file" | "--preload" | "-r" | "--define" | "--loader"
-    ) || match command {
-        "test" => matches!(
-            flag,
-            "--timeout"
-                | "--retry"
-                | "--test-name-pattern"
-                | "-t"
-                | "--reporter"
-                | "--coverage-dir"
-                | "--coverage-reporter"
-                | "--rerun-each"
-        ),
-        "build" => matches!(
-            flag,
-            "--target"
-                | "--packages"
-                | "--outdir"
-                | "--outfile"
-                | "--format"
-                | "--external"
-                | "--root"
-                | "--public-path"
-                | "--entry-naming"
-        ),
-        "" | "run" => matches!(flag, "--filter" | "--shell"),
-        _ => false,
-    }
-}
-
-fn boolean(command: &str, flag: &str) -> bool {
-    matches!(
-        flag,
-        "--smol" | "--watch" | "--hot" | "--silent" | "--bun" | "--no-env-file"
-    ) || match command {
-        "test" => matches!(
-            flag,
-            "--coverage"
-                | "--bail"
-                | "--only"
-                | "--todo"
-                | "--concurrent"
-                | "--randomize"
-                | "--update-snapshots"
-                | "-u"
-                | "--pass-with-no-tests"
-        ),
-        "build" => matches!(
-            flag,
-            "--compile"
-                | "--sourcemap"
-                | "--minify"
-                | "--minify-whitespace"
-                | "--minify-syntax"
-                | "--minify-identifiers"
-                | "--splitting"
-                | "--production"
-                | "--no-bundle"
-        ),
-        "lint" => matches!(flag, "--fix" | "--quiet" | "--deny-warnings"),
-        "fmt" => matches!(flag, "--check" | "--write"),
-        "run" => matches!(flag, "--if-present" | "--parallel" | "--sequential"),
-        _ => false,
-    }
+    let mut inputs = entries.into_iter();
+    Ok(inputs.next().map(|index| BunInput {
+        index,
+        additional: inputs.collect(),
+        build: true,
+        unsupported,
+        cwd,
+        run: false,
+    }))
 }

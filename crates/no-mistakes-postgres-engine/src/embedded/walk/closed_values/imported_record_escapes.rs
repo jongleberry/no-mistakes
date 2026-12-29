@@ -23,6 +23,7 @@ pub(in crate::embedded::walk) fn walk_runtime_export<'a>(
         .filter(|s| !s.export_kind.is_type())
     {
         if let ModuleExportName::IdentifierReference(id) = &specifier.local {
+            visitor.named_output(id);
             if is_import_binding(visitor, id.name.as_str()) {
                 visitor.literal_objects.read_spans.push(id.span.start);
             }

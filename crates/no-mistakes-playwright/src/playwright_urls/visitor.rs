@@ -10,13 +10,16 @@ mod bindings;
 mod calls;
 pub mod computed;
 mod context;
+mod pending_test;
+mod registration;
 mod variables;
 
 mod fixture_writes;
+pub use fixture_writes::option_writes;
 mod project_base;
 pub use bindings::SuiteUse;
 use bindings::{test_bindings, Receivers};
-use project_base::{may_override_base, project_test};
+use project_base::may_override_base;
 
 pub(super) struct UrlVisitor<'a, 'h> {
     pub source: &'a str,
@@ -62,9 +65,7 @@ impl<'a> Visit<'a> for UrlVisitor<'a, '_> {
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-        let registration = project_test(call, &self.test_bindings, self.scope)
-            .then(|| playwright_tests::registration::Registration::bound(call))
-            .flatten();
+        let registration = pending_test::registration(self, call);
         let suite = registration.as_ref().is_some_and(|reg| reg.suite())
             || project_base::imported_suite(call, &self.test_bindings, self.scope);
         if suite {
@@ -75,19 +76,7 @@ impl<'a> Visit<'a> for UrlVisitor<'a, '_> {
         // An imported fixture may register the callback under any local name.
         // Establish the receiver before the status visitor looks for "test".
         let outer = self.project_page.clone();
-        if let Some(index) = playwright_tests::callback_argument_index(call) {
-            // A step or helper may close over the outer page. The symbol
-            // check at goto rejects any shadowing parameter in that callback.
-            if let Some(page) = project_base::bound_page(
-                call,
-                &self.project_bindings,
-                self.scope,
-                index,
-                &self.fixture_writes,
-            ) {
-                self.project_page = Some(page);
-            }
-        }
+        let pending = self.enter_page(call);
         self.collect_call_urls(call);
         if !self.visit_test_callback_call(call, registration.as_ref())
             && !self.visit_hook_callback_call(call, registration.as_ref())
@@ -96,6 +85,9 @@ impl<'a> Visit<'a> for UrlVisitor<'a, '_> {
             walk::walk_call_expression(self, call);
         }
         self.project_page = outer;
+        if pending {
+            self.suite_path.pop();
+        }
         if suite {
             self.suite_path.pop();
             if self.has_base_override {
@@ -145,14 +137,23 @@ pub fn extract_playwright_url_occurrences_from_program(
         .with_build_nodes(true)
         .build(program);
     let templates = super::constants::static_templates_from_semantic(&built.semantic);
-    extract_with_static_templates(
+    let mut uses = Vec::new();
+    let mut urls = extract_with_static_templates(
         program,
         source,
         navigation_helpers,
         &templates,
         built.semantic.scoping(),
-        &mut Vec::new(),
-    )
+        &mut uses,
+    );
+    // Standalone callers have no module graph to verify fixture imports.
+    urls.retain(|url| {
+        !crate::url::relative_goto(&url.value)
+            || !uses
+                .iter()
+                .any(|u| u.withheld && url.suite_path.starts_with(&u.suite_path))
+    });
+    urls
 }
 
 pub fn extract_with_static_templates(
@@ -178,7 +179,7 @@ pub fn extract_with_static_templates(
         current_scope: playwright_tests::TestOccurrenceScope::File,
         describe_stack: Vec::new(),
         suite_path: Vec::new(),
-        has_base_override: project_bindings.is_empty(),
+        has_base_override: false,
         project_page: None,
         project_bindings,
         fixture_writes: fixture_writes::collect(program, scope),

@@ -47,7 +47,7 @@ fn shared_arguments_bound_work_through_helper_calls() {
             .find(|site| site.local == "build");
         let site = site.expect("pending build call");
         let arg = &site.args[0];
-        assert_eq!(arg.has_imported(), case == "import", "{case}");
+        assert_eq!(arg.holds_imported(), case == "import", "{case}");
         assert!(!arg.holds_hidden());
         let resolved = SiteArg::resolve_imports(&site.args, |_| SiteArg::Scalar);
         let rebuilt = SiteArg::resolve_imports(&resolved, |_| unreachable!());
@@ -108,7 +108,7 @@ fn cache_keys_compare_contents_independently_of_sharing() {
     assert!(!keys.contains(&SiteArg::Array(vec![object(), SiteArg::Null].into())));
     let settled = SiteArg::resolve_imports(&[independent], |_| SiteArg::Undefined);
     assert!(settled[0].holds_hidden());
-    assert!(!settled[0].has_imported());
+    assert!(!settled[0].holds_imported());
 }
 
 #[test]

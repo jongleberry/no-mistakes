@@ -34,7 +34,10 @@ fn keyed_lookup_ordinary_function_inventory_matches_postgres() {
     assert!(output.status.success(), "pg_proc query failed");
     let names = String::from_utf8(output.stdout).unwrap();
     let live: BTreeSet<_> = names.lines().collect();
-    let expected: BTreeSet<_> = bundled.split_ascii_whitespace().collect();
+    let expected: BTreeSet<_> = bundled
+        .split_ascii_whitespace()
+        .map(|entry| entry.trim_start_matches('+'))
+        .collect();
     let missing: Vec<_> = live.difference(&expected).collect();
     let obsolete: Vec<_> = expected.difference(&live).collect();
     assert!(

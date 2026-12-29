@@ -60,8 +60,9 @@ impl Machine<'_> {
     /// Each hole decides alone. A hole binds when the run reads a value proven
     /// not to be SQL, or when its own expression is proven without one: a
     /// proven scalar constant, or a calculation or template string over proven
-    /// scalars. A hole that fails to evaluate or stays unknown without that
-    /// proof fails the run, however the other holes read.
+    /// scalars. Without that proof, failed evaluation ends the run. An evaluated
+    /// unknown binds if `parameterizes_all` is set or the run is non-strict.
+    /// Otherwise an unproven unknown could splice SQL and ends the run.
     pub(super) fn eval_sql(
         &mut self,
         pieces: &[RecoveredSql],
@@ -132,8 +133,7 @@ impl Machine<'_> {
     /// Whether the expression is proven not to be SQL: a literal, an imported
     /// scalar constant, a name the run already holds as scalar data, or a
     /// calculation, comparison or template string over only such parts. A hole
-    /// proven this way binds even when the run cannot evaluate it; anything
-    /// else that fails or stays unknown fails a strict run instead.
+    /// proven this way binds even when the run cannot evaluate it.
     fn proven_not_sql(&mut self, expr: &Expr, path: &Path) -> bool {
         match expr {
             Expr::Lit(_) | Expr::Bool(_) | Expr::Null | Expr::Num | Expr::Number(_) => true,

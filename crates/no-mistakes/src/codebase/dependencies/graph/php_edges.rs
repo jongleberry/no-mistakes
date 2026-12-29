@@ -50,6 +50,14 @@ fn php_name_files(
             symbols.subject(path).is_some_and(|source| {
                 let file = &facts.php.files[path.as_path()];
                 names.iter().any(|full| {
+                    if let Some(targets) = facts
+                        .php
+                        .resolved_references
+                        .get(path.as_path())
+                        .and_then(|references| references.get(*full))
+                    {
+                        return targets.contains(declaration);
+                    }
                     // Both edge kinds prefer every local declaration of this exact
                     // name. Only names absent from the app can reach another app.
                     (source.php_imports.contains(*full) || source.references.contains(*full))

@@ -1,8 +1,7 @@
 use crate::idents::ident_key;
 use sqlparser::ast::ObjectName;
 
-/// Common PostgreSQL builtins with scalar return cardinality. Unknown names stay opaque;
-/// this is an explicit semantic inventory, not a naming convention or catalog fallback.
+/// Explicit scalar contracts shared with migration and value analysis.
 #[rustfmt::skip]
 pub const SCALAR: &[&str] = &[
     "abs",
@@ -135,4 +134,14 @@ pub(crate) fn is_inventoried_builtin(name: &ObjectName) -> bool {
             && !builtin(name, POSTGRES_18_SCALAR))
         || builtin(name, super::SET_RETURNING)
         || builtin(name, AGGREGATES)
+}
+
+/// Called after ruling out set-returning overloads. The ordinary-function
+/// catalog alone cannot distinguish scalar calls from set-returning calls.
+pub(super) fn catalog_projection(name: &ObjectName) -> bool {
+    use crate::statements::keyed_lookups::builtins::catalog_function_known;
+    let qualified = super::pg_catalog_qualified(name);
+    (qualified || name.0.len() == 1)
+        && crate::idents::object_name_ident(name)
+            .is_some_and(|ident| catalog_function_known(&ident_key(ident), qualified))
 }

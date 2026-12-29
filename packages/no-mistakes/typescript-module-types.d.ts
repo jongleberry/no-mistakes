@@ -3,6 +3,9 @@ export interface TypeScriptModulesOptions {
   /** Project root. Defaults to the current working directory. */
   root?: string;
   files: string[];
+  /** Named inputs override files at the same normalized path. */
+  sources?: TypeScriptNamedSource[];
+  sourceFacts?: boolean;
 }
 /** Half-open UTF-8 byte offsets into the original source, not JS UTF-16 indexes. */
 export interface TypeScriptModuleSpan {
@@ -74,6 +77,7 @@ export interface TypeScriptModuleDiagnostic {
 }
 export interface TypeScriptModuleFacts {
   fileName: string;
+  sourceFacts?: TypeScriptSourceFacts;
   /** False for source/read/parser errors and explicitly unsupported dynamic forms. */
   complete: boolean;
   imports: TypeScriptModuleImport[];
@@ -86,3 +90,55 @@ export interface TypeScriptModuleFacts {
 export interface TypeScriptModulesReport {
   modules: TypeScriptModuleFacts[];
 }
+
+export interface TypeScriptNamedSource {
+  fileName: string;
+  text: string;
+}
+export interface TypeScriptSourceFacts {
+  calls: TypeScriptSourceCall[];
+  objects: TypeScriptSourceObject[];
+  writes: TypeScriptSourceWrite[];
+}
+export interface TypeScriptSourceWrite {
+  span: TypeScriptModuleSpan;
+  bindingId: number;
+}
+export interface TypeScriptSourceCall {
+  span: TypeScriptModuleSpan;
+  callee: TypeScriptSourceExpression;
+  /** Syntactic argument order, including spread slots. */
+  arguments: TypeScriptSourceExpression[];
+  initializerBindingId: number | null;
+  optional: boolean;
+}
+export type TypeScriptSourceExpression = { span: TypeScriptModuleSpan } & (
+  | { kind: "identifier"; name: string; bindingId: number | null }
+  | {
+      kind: "member";
+      property: string | null;
+      objectSpan: TypeScriptModuleSpan;
+      objectBindingId: number | null;
+    }
+  | { kind: "object" }
+  | { kind: "spread" }
+  | { kind: "dynamic" }
+);
+export interface TypeScriptSourceObject {
+  span: TypeScriptModuleSpan;
+  properties: TypeScriptSourceProperty[];
+  /** An unlisted key may be present. */
+  unknownKeys: boolean;
+}
+export interface TypeScriptSourceProperty {
+  span: TypeScriptModuleSpan;
+  key: string | null;
+  value: TypeScriptPropertyValue;
+  /** This write is guaranteed to be last for its key. */
+  effective: boolean;
+}
+export type TypeScriptPropertyValue =
+  | { kind: "boolean"; value: boolean }
+  | { kind: "string"; value: string }
+  | { kind: "unknown" }
+  | { kind: "spread" };

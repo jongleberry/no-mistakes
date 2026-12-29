@@ -28,6 +28,7 @@ mod barrel_import_edge;
 mod barrel_index;
 mod barrel_reverse_bfs;
 mod go_graph_facts;
+mod html_scripts;
 mod playwright_ownership;
 #[doc(hidden)]
 pub mod rust_test_facts;
@@ -36,7 +37,6 @@ pub use crate::codebase::lang_frontends::native_syntax_gaps::NativeSyntaxGap;
 pub use barrel_import_edge::selects_barrel_exports;
 pub use barrel_index::BarrelReexportIndex;
 pub use barrel_reverse_bfs::ReverseDependencyPaths;
-
 include!("types.rs");
 include!("build_plan.rs");
 include!("build_plan_facts.rs");

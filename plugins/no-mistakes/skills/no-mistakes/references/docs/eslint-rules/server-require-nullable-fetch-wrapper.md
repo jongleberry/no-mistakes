@@ -157,8 +157,11 @@ Another file's re-export is not visible here. `import { get } from "./barrel.mjs
 ## Suppression
 
 ```ts
-// eslint-disable-next-line no-mistakes/server-require-nullable-fetch-wrapper -- handler deliberately maps absence to 404 itself
-return getUserById(id);
+// backend/users.ts
+export async function getUserRoute(id: string): Promise<User | null> {
+  // eslint-disable-next-line no-mistakes/server-require-nullable-fetch-wrapper -- caller maps a null result to 404
+  return getUserById(id);
+}
 ```
 
 `no-mistakes-disable-line`, `no-mistakes-disable-next-line`, and

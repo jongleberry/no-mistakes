@@ -191,3 +191,34 @@ fn custom_conditions_null_clears_inherited_conditions_and_keeps_paths() {
         ["cleared/main.ts"]
     );
 }
+
+#[test]
+fn bun_resources_include_native_file_reads_and_exclude_unrelated_tests() {
+    let root = fixture("bun-file-resource");
+    let report = plan(Some("bun"), &root, "data.txt");
+    assert_eq!(
+        selected_files(&report),
+        ["control.test.ts", "native.test.ts"]
+    );
+    for test in report["selected_tests"].as_array().unwrap() {
+        assert_eq!(test["reasons"][0]["via"], serde_json::json!(["resource"]));
+    }
+    assert_eq!(report["fallback_triggered"], false);
+}
+
+#[test]
+fn bun_resources_track_html_scripts_only_for_bundled_routes() {
+    let root = fixture("bun-html-resource");
+    assert!(selected_files(&plan(Some("bun"), &root, "ignored.ts")).is_empty());
+    let report = plan(Some("bun"), &root, "client.ts");
+    assert_eq!(selected_files(&report), ["site.test.ts"]);
+    assert_eq!(
+        report["selected_tests"][0]["reasons"][0]["via"][0],
+        "resource"
+    );
+    assert_eq!(report["fallback_triggered"], false);
+    assert_eq!(
+        selected_files(&plan(Some("bun"), &root, "index.html")),
+        ["raw.test.ts", "site.test.ts"]
+    );
+}

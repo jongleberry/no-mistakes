@@ -102,6 +102,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "packages/dynamic/x.test.ts",
           "line": 23,
+          "message": "Cannot determine Bun retry options. Use an unchanged local object with a numeric retry count at or below 2.",
+          "rule": "test-no-retries",
+          "sourceLine": "test(\"mutable const\", () => {}, mutable);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "packages/dynamic/x.test.ts",
+          "line": 23,
           "message": "Cannot determine whether Bun test options override an inherited retry count: the options may set `retry`, and a `bunfig.toml` that could apply when `bun test` starts in its directory is unreadable or above the cap of 2. Pass the callback and options separately. Use an object literal or an unchanged same-file `const` for options. For a timeout, use a numeric literal or `{ timeout: value }`.",
           "rule": "test-no-retries",
           "sourceLine": "test(\"mutable const\", () => {}, mutable);",
@@ -248,6 +256,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "Cannot determine whether Bun test options override an inherited retry count: the options may set `retry`, and a `bunfig.toml` that could apply when `bun test` starts in its directory is unreadable or above the cap of 2. Pass the callback and options separately. Use an object literal or an unchanged same-file `const` for options. For a timeout, use a numeric literal or `{ timeout: value }`.",
           "rule": "test-no-retries",
           "sourceLine": "test(\"opaque options and callback\", makeOptions(), callback);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "packages/dynamic/x.test.ts",
+          "line": 23,
+          "message": "Cannot determine Bun retry options. Use an unchanged local object with a numeric retry count at or below 2.",
+          "rule": "test-no-retries",
+          "sourceLine": "test(\"mutable const\", () => {}, mutable);",
           "target": "unanalyzable"
         },
         {

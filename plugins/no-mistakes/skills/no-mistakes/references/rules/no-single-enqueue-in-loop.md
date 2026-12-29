@@ -58,7 +58,8 @@ import, such as `./widgets`, `widget-queue`, or a tsconfig `paths` alias such as
 `@widgets`. A call matches when its specifier text is that module and export, or
 when the shared resolver produces the same file for the configured specifier and
 for the call. A relative import from another directory, a package name, and a
-paths alias can name one module. When one relative spelling resolves to more
+paths alias can name one module. Relative targets resolve from the check root
+and from directories containing analyzed files. When one spelling resolves to more
 than one file, each of those files matches. Blank module or export text is an
 error. The same module
 and export cannot appear twice in one list, or in both lists. `message`, when

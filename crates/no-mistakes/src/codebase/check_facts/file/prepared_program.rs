@@ -5,6 +5,7 @@ use crate::codebase::testing_analysis::reliability::{
 };
 use crate::codebase::testing_analysis::{self, vitest_excludes::CollectedExcludes};
 use crate::codebase::ts_source::facts::{self, TsFactPlan, TsFileFacts};
+use no_mistakes_dynamodb_engine::ts::PreparedDynamoFile;
 use oxc_ast::ast::{ModuleDeclaration, Program};
 use oxc_semantic::{SemanticBuilder, SemanticBuilderReturn};
 use std::{path::Path, sync::Arc};
@@ -26,10 +27,7 @@ pub(super) struct PreparedProgramFacts<'a> {
     pub fixture_initializers: Option<FixtureInitializers>,
     pub exported_project_lists: Option<ExportedProjectLists>,
     pub playwright_fetch: Option<crate::fetch::file_facts::ParsedFileFacts>,
-    pub dynamodb_access_safety: Vec<(
-        Vec<String>,
-        no_mistakes_dynamodb_engine::ts::PreparedDynamoFile,
-    )>,
+    pub dynamodb_access_safety: Vec<(Vec<String>, PreparedDynamoFile)>,
 }
 
 pub(super) fn collect<'a>(
@@ -60,12 +58,13 @@ pub(super) fn collect<'a>(
         || (!vitest.is_empty()
             && (testing_analysis::hooks().has_vitest_candidate_exports)(program));
     let dynamodb = plan.request.dynamodb_access_safety_scans.get(path);
-    let visit_targets = playwright
-        .filter(|_| has_export)
+    let support = playwright.filter(|_| has_export);
+    let visit_targets = support
         .map(|_| no_mistakes_playwright::playwright_urls::visits::targets(program))
         .unwrap_or_default();
     let semantic = (collect_vitest
         || !visit_targets.is_empty()
+        || support.is_some_and(|_| super::super::playwright_facts::has_options(program))
         || (plan.request.dynamic_imports && needs_import_semantics(source))
         || dynamodb.is_some()
         || reliability_demand.is_some()
@@ -89,7 +88,7 @@ pub(super) fn collect<'a>(
     }
     let mut ts_plan = plan.ts;
     // Barrel files can carry navigation bindings without a local target.
-    let barrel = playwright.is_some() && has_export;
+    let barrel = support.is_some();
     ts_plan.symbols |= barrel;
     ts_plan.imports |= barrel || fixture_support || project_list_exports || plan.flow_test;
     let ts = facts::collect_file_facts_from_program_with_semantic(

@@ -8,7 +8,7 @@ fn collect_timed_resource_edges(
     resource_candidates: &[PathBuf],
     interner: &PathInterner,
     trace_initialization: bool,
-    module_urls: &ModuleUrlCandidates<'_>,
+    resolvers: ResourceResolvers<'_>,
 ) -> ResourceEdgeBatch {
     // Parsing already happened when collecting TS facts.  Each consumer can be
     // filtered independently, so keep this collection parallel and sort below
@@ -75,9 +75,10 @@ fn collect_timed_resource_edges(
                                 .contains(&id)
                         }),
                     module_closure,
-                    key: resource_resolution_key(root, consumer, call, module_urls),
+                    key: resource_resolution_key(root, consumer, call, resolvers.module_urls),
                     site: ResourceCallSite {
                         call_kind: match call.kind {
+                            ResourceCallKind::HtmlBundle => "html-module-script",
                             ResourceCallKind::ReadFile => "read-file",
                             ResourceCallKind::ReadFileSync => "read-file-sync",
                             ResourceCallKind::ReadDirectory => "read-directory",
@@ -134,7 +135,11 @@ fn collect_timed_resource_edges(
     let expansion_cache: HashMap<ResourceResolutionKey, Option<Vec<PathBuf>>> = unique_keys
         .into_par_iter()
         .map(|key| {
-            let targets = expand_resource_key(&key, &candidates);
+            let mut targets = expand_resource_key(&key, &candidates);
+            if let (ResourceResolutionKey::HtmlBundle(_), Some(paths)) = (&key, &mut targets) {
+                // Only read HTML admitted by the same safe inventory as file reads.
+                *paths = paths.iter().flat_map(|path| html_scripts::targets(path, &candidates, resolvers.session)).collect();
+            }
             (key, targets)
         })
         .collect();

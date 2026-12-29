@@ -35,7 +35,7 @@ pub(super) fn build_diff<'repo>(
 
     let mut options = diff_options(ignore_whitespace_eol, head_tree.is_none());
     for path in &candidates.diff_paths {
-        options.pathspec(path);
+        options.pathspec(path)?;
     }
     let mut diff = match head_tree {
         Some(head_tree) => {

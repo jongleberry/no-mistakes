@@ -69,6 +69,7 @@ Another file's re-export is not visible here. `import { load } from "./barrel.mj
 ## Suppression
 
 ```ts
+// web/app/page.ts
 import { fetchUser } from "@app/data";
 // no-mistakes-disable-next-line no-banned-import-outside-allowed-paths -- migration adapter is the reviewed boundary
 fetchUser("123");

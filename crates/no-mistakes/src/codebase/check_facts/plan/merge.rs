@@ -164,6 +164,7 @@ impl CheckFactPlan {
         self.postgres_duplicate_keyed_lookups |= other.postgres_duplicate_keyed_lookups;
         self.postgres_view_uses |= other.postgres_view_uses;
         self.postgres_grouping |= other.postgres_grouping;
+        self.postgres_resolved_queries |= other.postgres_resolved_queries;
         self.postgres_index_probes |= other.postgres_index_probes;
         self.postgres_body_bounds |= other.postgres_body_bounds;
         self.postgres_fragments |= other.postgres_fragments;

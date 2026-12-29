@@ -1,0 +1,7 @@
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: bun build scripts/first.ts > scripts/output.ts
+      - run: bun build scripts/first.ts 2>>scripts/output.ts scripts/second.ts & echo scripts/background.ts

@@ -48,6 +48,9 @@ pub struct EmbeddedSqlOptions {
     pub transaction_executor_type_names: Vec<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub executor_option_properties: Vec<String>,
+    /// Some enables SQL outputs, even with no matching helper imports.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sql_output_helpers: Option<Vec<TrustedSqlTag>>,
     /// Named imports trusted as parameterized SQL tags. Empty trusts none.
     pub trusted_sql_tags: Vec<TrustedSqlTag>,
     #[serde(skip_serializing_if = "Vec::is_empty")]

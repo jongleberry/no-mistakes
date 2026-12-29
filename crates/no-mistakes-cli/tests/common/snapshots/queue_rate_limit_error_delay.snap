@@ -1406,6 +1406,36 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "relative-only": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/violations.ts",
+          "import": "ProviderRateLimitError",
+          "line": 2,
+          "message": "`ProviderRateLimitError` (./src/custom-error#ProviderRateLimitError) options property `retryAfterMs` must be a positive duration; throwing a rate-limit error with no delay drops the provider's Retry-After — pass the positive delay duration",
+          "rule": "queue-rate-limit-error-delay",
+          "sourceLine": "throw new ProviderRateLimitError(\"slow\", { retryAfterMs: 0 });",
+          "target": "./src/custom-error#ProviderRateLimitError"
+        }
+      ],
+      "skills": [
+        {
+          "name": "queue-rules",
+          "rules": [
+            "queue-rate-limit-error-delay"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "report": {
     "exitCode": 1,
     "report": {

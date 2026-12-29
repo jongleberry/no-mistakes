@@ -14,10 +14,10 @@ pub struct FunctionComplexity {
 }
 
 impl FunctionComplexity {
-    /// Python and Ruby permit identical definitions in alternate branches. Their
+    /// PHP, Python and Ruby permit identical definitions in alternate branches. Their
     /// baseline names agree, but each definition starts on its own line.
     pub fn body_key(&self) -> std::borrow::Cow<'_, str> {
-        if self.file.ends_with(".py") || self.file.ends_with(".rb") {
+        if self.file.ends_with(".py") || self.file.ends_with(".rb") || self.file.ends_with(".php") {
             format!("{}:{}", self.start_line, self.name).into()
         } else {
             self.name.as_str().into()

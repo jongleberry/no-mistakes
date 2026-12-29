@@ -49,9 +49,21 @@ impl TerminationStates {
                 position,
                 &mut returned,
             ));
-            returning::apply(commands, command, &mut returned);
+            let before = states.reachability[index];
+            if before == Reachability::Unreachable {
+                states.after[index] = before;
+                continue;
+            }
+            returning::apply(commands, command, &mut returned, before);
             if let Some(reachability) = exit_reachability(commands, command, functions, position) {
-                shell.write(command.subshell_scope, reachability);
+                shell.write(
+                    command.subshell_scope,
+                    if before == Reachability::Unknown {
+                        before
+                    } else {
+                        reachability
+                    },
+                );
             }
             states.after[index] = shell.current().max(returning::before(
                 commands,
@@ -93,13 +105,31 @@ impl TerminationStates {
         reachability
     }
 
-    /// The reachability immediately after this command, including termination
-    /// inherited from the shell invocations holding it.
-    pub(in crate::container_image_policy::workflow::run) fn reachability_after(
+    // A trailing assignment in eval may follow a completed subshell. Its exit
+    // only applies to assignments still inside that subshell.
+    pub(in crate::container_image_policy::workflow::run) fn trailing(
         &self,
         commands: &[Command],
-        command_index: usize,
+        indices: &[usize],
+        offset: usize,
     ) -> Reachability {
+        indices
+            .iter()
+            .rev()
+            .copied()
+            .find(|&i| {
+                commands[i]
+                    .subshell_scope
+                    .is_none_or(|(_, end)| offset < end)
+            })
+            .map_or(Reachability::Reachable, |i| {
+                self.reachability_after(commands, i)
+            })
+    }
+
+    /// The reachability immediately after this command, including termination
+    /// inherited from the shell invocations holding it.
+    fn reachability_after(&self, commands: &[Command], command_index: usize) -> Reachability {
         let mut reachability = self
             .after
             .get(command_index)
@@ -142,7 +172,7 @@ fn exit_reachability(
     if command.in_command_substitution
         || command.in_process_substitution
         || command.pipeline.is_some()
-        || command.backgrounded
+        || super::command_backgrounded(commands, command)
     {
         return None;
     }

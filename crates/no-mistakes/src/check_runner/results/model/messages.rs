@@ -29,22 +29,24 @@ fn apply_advisory(
 fn apply_suppressed(
     messages: &EntryMessages<'_>,
     unprefixed: &UnprefixedAdvisories,
+    origins: &super::super::suppression::Origins,
     suppressed: &mut [no_mistakes::codebase::rules::SuppressedFinding],
 ) {
     for finding in suppressed {
+        let rule = origins.rule(finding).unwrap_or(&finding.rule);
         if finding.domain == "integration" {
-            messages.apply_unprefixed(&finding.rule, &finding.file, &mut finding.reason);
+            messages.apply_unprefixed(rule, &finding.file, &mut finding.reason);
         } else if finding.domain == "advisories" {
             apply_advisory(
                 messages,
                 unprefixed,
-                &finding.rule,
+                rule,
                 &finding.file,
                 finding.line,
                 &mut finding.reason,
             );
         } else {
-            messages.apply(&finding.rule, &finding.file, &mut finding.reason);
+            messages.apply(rule, &finding.file, &mut finding.reason);
         }
     }
 }
@@ -95,7 +97,7 @@ impl CheckResults {
                 &mut finding.message,
             );
         }
-        apply_suppressed(&messages, unprefixed, &mut self.suppressed);
+        apply_suppressed(&messages, unprefixed, &self.origins, &mut self.suppressed);
         if let Some(report) = &mut self.baseline_ratchet {
             apply_baseline_ratchet(&messages, unprefixed, report);
         }

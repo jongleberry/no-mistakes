@@ -19,19 +19,21 @@ impl Hierarchy {
         app: &App<'_>,
         module: Option<&str>,
         info: &Reads,
-        headers: bool,
+        providers: Option<&Self>,
     ) {
         let test = module.filter(|path| path.starts_with("spec/") || path.starts_with("test/"));
         for parent in &info.parents {
-            if (parent.kind == Ancestor::Superclass) != headers {
+            let headers = parent.kind == Ancestor::Superclass;
+            if !headers && providers.is_none() {
                 continue;
             }
+            let hierarchy = providers.unwrap_or(self);
             let mut scope = resolve_nesting(app, &parent.scope);
             let owners = if let Some(target) = &parent.receiver {
                 if let Some(absolute) = target.strip_prefix("::") {
                     vec![(absolute.to_owned(), false)]
                 } else {
-                    self.lookup(app, &scope, target, module, false, true)
+                    hierarchy.lookup(app, &scope, target, module, false, true)
                 }
             } else if let Some(owner) = scope.last() {
                 vec![(owner.clone(), false)]
@@ -46,7 +48,7 @@ impl Hierarchy {
             let names = if headers || parent.base.starts_with("::") {
                 vec![(qualified(app, &scope, &parent.base), false)]
             } else {
-                self.lookup(app, &scope, &parent.base, module, false, true)
+                hierarchy.lookup(app, &scope, &parent.base, module, false, true)
             };
             // An alternative receiver may leave even the fallback class untouched.
             let multiple = owners.len() > 1;
@@ -65,6 +67,10 @@ impl Hierarchy {
         }
     }
 
+    pub(super) fn edge_count(&self) -> usize {
+        self.bases.values().map(Vec::len).sum()
+    }
+
     pub(super) fn sort(&mut self) {
         for bases in self.bases.values_mut() {
             bases.sort_by_key(|edge| edge.kind);
@@ -78,12 +84,12 @@ impl Hierarchy {
         name: &str,
         reader: Option<&str>,
         receiver: bool,
-        headers_only: bool,
+        resolving_mixin: bool,
     ) -> Vec<(String, bool)> {
         let first = name.split("::").next().unwrap_or(name);
         let mut found = Vec::new();
         let lexical = scope.iter().rev().map(|prefix| (prefix, false));
-        for (prefix, optional) in lexical.chain(self.inherited(scope, reader, headers_only)) {
+        for (prefix, optional) in lexical.chain(self.inherited(scope, reader, resolving_mixin)) {
             if namespace_exists(app, &zeitwerk_rel(&format!("{prefix}::{first}"))) {
                 found.push((format!("{prefix}::{name}"), optional));
                 if !optional {
@@ -103,7 +109,7 @@ impl Hierarchy {
         &'a self,
         scope: &'a [String],
         reader: Option<&str>,
-        headers_only: bool,
+        resolving_mixin: bool,
     ) -> impl Iterator<Item = (&'a String, bool)> {
         let mut seen = BTreeSet::new();
         let mut first = BTreeMap::new();
@@ -126,14 +132,19 @@ impl Hierarchy {
                 }
                 if let Some(bases) = self.bases.get(base) {
                     for group in bases.chunk_by(|a, b| a.kind == b.kind).rev() {
-                        if headers_only && group[0].kind != Ancestor::Superclass {
-                            continue;
-                        }
                         // A foreign spec can run on either side of this file.
                         // Visit both extremes, independently of filename order.
                         for pass in [Position::Late, Position::Certain, Position::Early] {
                             for edge in group.iter().rev() {
                                 if let Some(next) = edge.position(reader, position, pass) {
+                                    // A mixin can supply a later mixin's name. Reopened
+                                    // classes may load in either order, so retain the fallback.
+                                    let next =
+                                        if resolving_mixin && edge.kind != Ancestor::Superclass {
+                                            Position::Conditional
+                                        } else {
+                                            next
+                                        };
                                     stack.push((&edge.base, next, false));
                                 }
                             }

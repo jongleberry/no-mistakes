@@ -172,7 +172,7 @@ impl ScopeVisitor<'_> {
 }
 
 /// What a chain starts from, and its `.append` calls, the first one first.
-fn links_of<'a>(
+pub(in crate::embedded::walk) fn links_of<'a>(
     call: &'a CallExpression<'a>,
 ) -> Option<(&'a Expression<'a>, Vec<&'a CallExpression<'a>>)> {
     let mut links = Vec::new();

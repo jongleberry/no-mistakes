@@ -51,6 +51,20 @@ pub(super) fn collect(
     for (i, fact) in facts.query_shapes.iter().enumerate() {
         out.insert(Site::QueryShape(i), fact.line, fact.column);
     }
+    for (i, query) in facts.resolved_queries.iter().enumerate() {
+        if let Some(span) = query.scopes.first().and_then(|scope| scope.span.as_ref()) {
+            out.insert(Site::ResolvedQuery(i), span.start.line, span.start.column);
+        }
+        for relation in &query.relations {
+            if let Some(span) = &relation.span {
+                out.insert(
+                    Site::QueryRelation(i, relation.id),
+                    span.start.line,
+                    span.start.column,
+                );
+            }
+        }
+    }
     let mut writes = FxHashMap::default();
     for (i, fact) in facts.writes.iter().enumerate() {
         let occurrence = writes.entry(fact.line).or_insert(0usize);

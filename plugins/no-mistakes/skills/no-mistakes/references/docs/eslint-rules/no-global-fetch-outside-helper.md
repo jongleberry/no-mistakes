@@ -60,6 +60,7 @@ schedule(handler, 0);
 ## Suppression
 
 ```ts
+// web/app/worker.ts
 // eslint-disable-next-line no-mistakes/no-global-fetch-outside-helper -- service worker must call fetch directly
 await fetch(request);
 ```

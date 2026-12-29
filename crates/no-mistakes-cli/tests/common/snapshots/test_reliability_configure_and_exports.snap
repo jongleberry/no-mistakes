@@ -228,6 +228,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "Playwright fullyParallel: false"
         },
         {
+          "file": "playwright/serial-const-clean.config.ts",
+          "line": 13,
+          "message": "cannot determine Playwright workers: the count could limit tests to one worker. Use a numeric literal or a local constant.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "projects: [{ name: \"checkout\", workers: mutableWorkers }],",
+          "target": "unanalyzable"
+        },
+        {
           "file": "playwright/serial-const.config.ts",
           "line": 11,
           "message": "Playwright workers: 1 limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
@@ -879,6 +887,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
           "rule": "test-no-retries",
           "sourceLine": "export default defineConfig(config);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "playwright/serial-const-clean.config.ts",
+          "line": 13,
+          "message": "cannot determine Playwright workers: the count could limit tests to one worker. Use a numeric literal or a local constant.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "projects: [{ name: \"checkout\", workers: mutableWorkers }],",
           "target": "unanalyzable"
         },
         {

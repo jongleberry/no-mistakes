@@ -60,7 +60,7 @@ pub(crate) fn collect_python_facts(
             .as_mut()
             .map(|p| std::mem::take(&mut p.patch_params))
             .unwrap_or_default();
-        let (mut file, mut names, scope) = parse_python_file(
+        let (mut file, mut names, mut scope) = parse_python_file(
             root,
             path,
             &roots,
@@ -82,7 +82,7 @@ pub(crate) fn collect_python_facts(
         if let Some(tree) = tree.as_deref() {
             let calls;
             (file.runtime_files, file.runtime_links, calls) =
-                reads::extract(path, tree, scope.as_ref(), sources.inventory());
+                reads::extract(path, tree, scope.as_mut(), sources.inventory());
             clients.insert(path.to_owned(), calls.with_lines(source));
         }
         if let Some(scope) = scope {
@@ -123,6 +123,7 @@ pub(crate) fn collect_python_facts(
     );
     let gaps_http = reads::project(&mut facts, &modules, clients.into_iter().collect());
     sources.record_python_client_gaps(root, gaps_http);
+    reads::link_launches(&mut facts, &bindings, &packages, &mut gaps);
     http::mount(&mut facts, urls.into_iter().collect(), &packages);
     sources.record_unknown_fixture_users(unknown_users);
     names::link(&mut facts, &bindings, &modules, &active, &mut gaps);

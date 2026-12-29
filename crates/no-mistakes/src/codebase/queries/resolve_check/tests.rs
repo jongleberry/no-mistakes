@@ -29,6 +29,22 @@ fn args(file: &str) -> ResolveCheckArgs {
 }
 
 #[test]
+fn commonjs_declaration_imports_resolve_to_local_types() {
+    for file in ["alias.d.ts", "box.d.ts"] {
+        let report = compute(&ResolveCheckArgs {
+            root: Some(named_fixture("declared-box")),
+            ..args(file)
+        })
+        .unwrap();
+        assert_eq!(
+            report.imports[0].resolved.as_deref(),
+            Some("unit.d.ts"),
+            "{file}"
+        );
+    }
+}
+
+#[test]
 fn classifies_each_import() {
     let json = run_json(args("broken.ts")).unwrap();
     let value: serde_json::Value = serde_json::from_str(&json).unwrap();

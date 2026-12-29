@@ -354,6 +354,8 @@ are selected. Valid sibling statements still receive ordinary rule findings.
 
 ## Suppression
 
+[Suppress a finding inside an executed SQL template](../docs/configuration/suppressions.md#executed-sql-templates).
+
 Use `no-mistakes-disable-next-line postgres-sql-shape-policy` immediately
 before the finding, or `no-mistakes-disable-line` on that line; use the file
 directive only for an intentional exception.

@@ -1,5 +1,7 @@
 # `postgres-conflict-ordering`
 
+[Suppress a finding inside an executed SQL template](../docs/configuration/suppressions.md#executed-sql-templates).
+
 The rule checks SQL files selected by `sqlInclude` and embedded SQL in
 JavaScript and TypeScript. At maximum effort it also checks Rust calls
 through configured SQLx executors.
@@ -381,7 +383,7 @@ waives it. Nested
 calls need their own marker. A blank line or a function boundary ends the scope. A SQL marker applies only to alternatives containing it.
 The rule still ignores recovered dynamic SQL outside `INSERT` statements.
 
-Use `no-mistakes-disable-next-line postgres-conflict-ordering` or
+Outside query templates, use `no-mistakes-disable-next-line postgres-conflict-ordering` or
 `no-mistakes-disable-line` for a one-off. Prefer repairing the writer or a
 specific `safeDirective` explanation over a file-level suppression.
 

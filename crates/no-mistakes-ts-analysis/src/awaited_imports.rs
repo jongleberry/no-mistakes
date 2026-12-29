@@ -2,6 +2,7 @@
 use no_mistakes_ts_facts::{ast::property_key_name, extract::static_import_specifier};
 use oxc_ast::ast::{
     BindingIdentifier, BindingPattern, Expression, VariableDeclaration, VariableDeclarationKind,
+    VariableDeclarator,
 };
 
 pub fn for_each_binding(
@@ -12,17 +13,24 @@ pub fn for_each_binding(
         return;
     }
     for decl in &declaration.declarations {
-        let BindingPattern::ObjectPattern(object) = &decl.id else {
-            continue;
-        };
-        let Some(source) = decl.init.as_ref().and_then(awaited_module) else {
-            continue;
-        };
-        for property in &object.properties {
-            if let BindingPattern::BindingIdentifier(local) = &property.value {
-                if let Some(name) = property_key_name(&property.key) {
-                    visit(&source, &name, local);
-                }
+        visit_declarator(decl, &mut visit);
+    }
+}
+
+pub(crate) fn visit_declarator(
+    decl: &VariableDeclarator<'_>,
+    mut visit: impl FnMut(&str, &str, &BindingIdentifier<'_>),
+) {
+    let BindingPattern::ObjectPattern(object) = &decl.id else {
+        return;
+    };
+    let Some(source) = decl.init.as_ref().and_then(awaited_module) else {
+        return;
+    };
+    for property in &object.properties {
+        if let BindingPattern::BindingIdentifier(local) = &property.value {
+            if let Some(name) = property_key_name(&property.key) {
+                visit(&source, &name, local);
             }
         }
     }

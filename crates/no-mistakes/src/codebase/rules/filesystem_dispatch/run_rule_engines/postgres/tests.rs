@@ -1,29 +1,33 @@
 use super::rules::*;
 use super::*;
-use crate::codebase::rules::postgres_required_predicates::RULE_ID as REQUIRED_PREDICATES_RULE;
 use crate::codebase::ts_source::FileInventory;
 
 #[test]
-fn missing_facts_use_the_file_checkers() {
+fn missing_and_prepared_facts_dispatch_statement_policy() {
     let sources = Arc::new(SourceStore::new(Arc::new(FileInventory::from_paths(&[]))));
     let config = NoMistakesConfig::default();
     let files: &[PathBuf] = &[];
-    for rule_id in [
+    let facts = CheckFactMap::default();
+    assert!(run(
         POSTGRES_SQL_STATEMENT_POLICY,
-        REQUIRED_PREDICATES_RULE,
-        POSTGRES_IDEMPOTENT_INSERT,
-    ] {
-        assert!(run(
-            rule_id,
-            Path::new("."),
-            &config,
-            files,
-            &sources,
-            None,
-            None
-        )
-        .is_some());
-    }
+        Path::new("."),
+        &config,
+        files,
+        &sources,
+        None,
+        None,
+    )
+    .is_some());
+    assert!(run(
+        POSTGRES_SQL_STATEMENT_POLICY,
+        Path::new("."),
+        &config,
+        files,
+        &sources,
+        Some(&facts),
+        None,
+    )
+    .is_some());
     assert!(crate::codebase::rules::postgres_hooks::registered_fallback(
         Path::new("."),
         &config,
@@ -41,26 +45,3 @@ fn missing_facts_use_the_file_checkers() {
         &catalog, &rule
     ));
 }
-
-#[test]
-fn prepared_facts_use_the_fact_checkers() {
-    let sources = Arc::new(SourceStore::new(Arc::new(FileInventory::from_paths(&[]))));
-    let config = NoMistakesConfig::default();
-    let files: &[PathBuf] = &[];
-    let facts = CheckFactMap::default();
-    for rule_id in [POSTGRES_SQL_STATEMENT_POLICY, REQUIRED_PREDICATES_RULE] {
-        assert!(run(
-            rule_id,
-            Path::new("."),
-            &config,
-            files,
-            &sources,
-            Some(&facts),
-            None
-        )
-        .is_some());
-    }
-}
-
-#[path = "behavior_tests.rs"]
-mod behavior;

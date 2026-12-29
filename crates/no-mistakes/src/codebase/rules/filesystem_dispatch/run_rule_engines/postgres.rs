@@ -5,10 +5,8 @@ use std::{
     path::{Path, PathBuf},
     sync::Arc,
 };
-mod no_transformed_uuid_predicates;
 mod prepared_schema;
 mod statement_policy;
-use prepared_schema::required_predicates;
 
 pub(super) fn run(
     rule_id: &str,
@@ -19,13 +17,12 @@ pub(super) fn run(
     facts: Option<&CheckFactMap>,
     scope: statement_policy::Scope<'_>,
 ) -> Option<Result<Vec<RuleFinding>>> {
-    let result = run_embedded_rules(rule_id, root, config, files, sources, facts, scope)
-        .or_else(|| run_query_rules(rule_id, root, config, files, sources, facts))?;
+    if rule_id != rules::POSTGRES_SQL_STATEMENT_POLICY {
+        return None;
+    }
+    let result = statement_policy::run(root, config, files, sources, facts, scope);
     Some(result.and_then(|mut findings| {
-        // This advisory judges literal JSON writes only; opaque SQL is explicitly out of scope.
-        if rule_id != rules::POSTGRES_JSON_RELATION_IDS
-            && crate::codebase::postgres::PREPARED_EMBEDDED_SQL_RULE_IDS.contains(&rule_id)
-        {
+        if crate::codebase::postgres::PREPARED_EMBEDDED_SQL_RULE_IDS.contains(&rule_id) {
             if let Some(facts) = facts {
                 findings.extend(
                     crate::codebase::rules::postgres_undeclared_executors::check(
@@ -36,55 +33,10 @@ pub(super) fn run(
             findings.extend(crate::codebase::rules::postgres_unmatched_executors::check(
                 root, config, rule_id, files, sources, facts,
             )?);
-            // Deduplicated DTOs can still identify distinct physical variant columns.
             findings.sort();
         }
         Ok(findings)
     }))
-}
-
-fn run_embedded_rules(
-    rule_id: &str,
-    root: &Path,
-    config: &NoMistakesConfig,
-    files: &[PathBuf],
-    sources: &Arc<SourceStore>,
-    facts: Option<&CheckFactMap>,
-    scope: statement_policy::Scope<'_>,
-) -> Option<Result<Vec<RuleFinding>>> {
-    Some(match rule_id {
-        rules::POSTGRES_SQL_STATEMENT_POLICY => {
-            statement_policy::run(root, config, files, sources, facts, scope)
-        }
-        _ => return None,
-    })
-}
-
-fn run_query_rules(
-    rule_id: &str,
-    root: &Path,
-    config: &NoMistakesConfig,
-    files: &[PathBuf],
-    sources: &Arc<SourceStore>,
-    facts: Option<&CheckFactMap>,
-) -> Option<Result<Vec<RuleFinding>>> {
-    Some(match rule_id {
-        rules::POSTGRES_NO_TRANSFORMED_UUID_PREDICATES => {
-            no_transformed_uuid_predicates::run(root, config, files, sources, facts)
-        }
-        rules::POSTGRES_REQUIRED_PREDICATES => {
-            required_predicates(root, config, files, sources, facts)
-        }
-        rules::POSTGRES_IDEMPOTENT_INSERT => match facts {
-            Some(facts) => rules::postgres_idempotent_insert::check_with_files_sources_and_facts(
-                root, config, files, sources, facts,
-            ),
-            None => rules::postgres_idempotent_insert::check_with_files_and_sources(
-                root, config, files, sources,
-            ),
-        },
-        _ => return None,
-    })
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

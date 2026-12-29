@@ -1,5 +1,4 @@
 use super::{CatalogCheckInputs, Reports, Scope};
-use crate::codebase::rules::empty_replay::{application_finding, Application};
 use crate::codebase::rules::rule_set::{self, PostgresEmptyReplayRequest};
 use crate::config::v2::schema::RuleDef;
 use anyhow::Result;
@@ -52,7 +51,7 @@ pub(super) fn report(
             &empty
         }
     };
-    let found = match (rule_set::postgres().empty_replay_finding)(
+    let found = (rule_set::postgres().empty_replay_finding)(
         &PostgresEmptyReplayRequest {
             root: input.root,
             config: input.config,
@@ -63,21 +62,7 @@ pub(super) fn report(
             catalog,
         },
         &migrations,
-    )? {
-        Some(finding) => Some(finding),
-        None => application_finding(
-            &Application {
-                root: input.root,
-                config: input.config,
-                rule,
-                files: input.files,
-                sources: input.sources,
-                facts: input.facts,
-                catalog,
-            },
-            &migrations,
-        )?,
-    };
+    )?;
     if let Some(finding) = found {
         // With no catalog bound, the finding replaces every warning binding added: that the
         // rule was skipped, or which parts were skipped while it still ran.

@@ -11,8 +11,6 @@ pub mod config_diagnostic;
 pub mod configured_root;
 #[doc(hidden)]
 pub mod disable_directive_audit;
-#[doc(hidden)]
-pub mod empty_replay;
 mod entrypoints;
 #[doc(hidden)]
 pub mod file_diagnostics;
@@ -35,7 +33,6 @@ pub mod entry_messages;
 pub mod manifest_analysis;
 #[doc(hidden)]
 pub mod masked_source;
-mod native_sql_advice;
 pub mod path_filter;
 mod playwright_project_catalog;
 #[doc(hidden)]
@@ -73,7 +70,8 @@ pub mod target_roots;
 mod target_warnings;
 #[doc(hidden)]
 pub mod validate_options;
-mod variant_findings;
+#[doc(hidden)]
+pub mod variant_findings;
 #[doc(hidden)]
 pub mod vitest_project_catalog;
 

@@ -28,6 +28,7 @@ pub(crate) fn apply_append_to(
     name: &str,
     call: &CallExpression<'_>,
 ) {
+    visitor.output_link(name, call);
     if visitor.join_unread_append(name, call) {
         return;
     }

@@ -43,6 +43,7 @@ pub(crate) struct BindingState {
 }
 
 pub(crate) struct ScopeVisitor<'a> {
+    pub(super) outputs: Option<Box<super::outputs::State>>,
     pub(super) composed_builders: Vec<super::composed_builders::ComposedBuilder>,
     /// Branch and loop depth of each declaration, by its scope and name.
     pub(super) builder_depths: FxHashMap<(usize, String), (usize, usize)>,

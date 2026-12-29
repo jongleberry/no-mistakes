@@ -332,7 +332,7 @@ fn preflight_skips_scope_build_for_literal_only_fetches() {
 }
 
 #[test]
-fn env_reuses_caller_scoping_for_lazy_and_built_modes() {
+fn env_with_caller_scoping_resolves_for_lazy_and_built_modes() {
     let source = "const VERB = 'patch'; fetch('/api/x', { method: VERB });";
     let allocator = Allocator::default();
     let parsed = Parser::new(&allocator, source, SourceType::ts()).parse();

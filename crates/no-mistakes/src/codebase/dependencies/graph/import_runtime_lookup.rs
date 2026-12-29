@@ -1,6 +1,7 @@
 impl DepGraph {
     /// Value consumers need the implementation, even when the graph also
     /// records a declaration. Keep the distinction between non-file outcomes.
+    #[doc(hidden)]
     pub fn runtime_import_target(
         &self,
         importer: &Path,

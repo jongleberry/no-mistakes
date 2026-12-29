@@ -95,7 +95,6 @@ impl PreparedDisableDirectives {
             session,
             duplicate_body_paths,
         );
-        let selector_skipped = scopes::selector_skipped_paths(&scopes);
         let baseline_paths = if config.baseline_ratchet.is_some()
             && config.report_unused_disable_directives != DisableDirectivePolicy::Report
         {
@@ -122,7 +121,7 @@ impl PreparedDisableDirectives {
             deferred_javascript,
             read_failures,
             baseline_paths,
-            selector_skipped,
+            selector_skipped: scopes::selector_skipped_paths(scopes),
         })
     }
 

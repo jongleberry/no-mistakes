@@ -125,6 +125,16 @@ impl<'ast> Collector<'_, 'ast> {
                 ObjectPropertyKind::ObjectProperty(p) => property_key_name(&p.key).is_none(),
                 ObjectPropertyKind::MethodProperty(m) => property_key_name(&m.key).is_none(),
             });
+        // Only Vitest object options carry a count. Keep the scalar evaluator's
+        // condition tracking for numeric expressions and runtime guards.
+        if property
+            .value
+            .is_some_and(|value| literal_object(self.resolve_const(value)).is_some())
+        {
+            let found = self.vitest_value(shape, property.value, choices, !replaceable);
+            self.record(found, property.key_span, None);
+            return;
+        }
         let found = match property.value.map(|v| self.retry_count_under(v, choices)) {
             Some(configs::RetryEval::Known(count)) if replaceable => {
                 Shape::ReplaceableRetry(shape, Some(count))

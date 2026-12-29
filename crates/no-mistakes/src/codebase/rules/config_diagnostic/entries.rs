@@ -67,7 +67,8 @@ impl ConfigAnchor {
         }
     }
 
-    pub(crate) fn entries(&self) -> ConfigEntries {
+    #[doc(hidden)]
+    pub fn entries(&self) -> ConfigEntries {
         let anchor = self.clone();
         ConfigEntries::new(move |option, entry| {
             let line = match entry {

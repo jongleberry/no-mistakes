@@ -1,0 +1,4 @@
+tests: {vitest: {configs: [vitest.projects.json]}}
+rules:
+  - rule: vitest-project-mapping
+    scope: repository

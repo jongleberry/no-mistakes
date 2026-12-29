@@ -11,18 +11,17 @@ pub(in crate::integration_tests::test_config::vitest::project_arrays) fn string_
     specifier: &str,
     ctx: &Ctx<'_, '_>,
 ) -> Vec<PathBuf> {
-    string_project_roots_with_resolver(specifier, ctx.path, ctx.resolver)
+    string_project_roots_with_resolver(specifier, super::project_base(ctx), ctx.resolver)
 }
 
 pub(in crate::integration_tests::test_config::vitest) fn string_project_roots_with_resolver(
     specifier: &str,
-    declaration_path: &Path,
+    base: &Path,
     resolver: &dyn ImportResolution,
 ) -> Vec<PathBuf> {
     let Some(visible) = resolver.visible_files() else {
         return Vec::new();
     };
-    let base = declaration_path.parent().unwrap_or(Path::new("."));
     let pattern = crate::codebase::ts_resolver::normalize_path(
         &base.join(specifier.trim_start_matches("./")),
     );

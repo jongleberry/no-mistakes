@@ -65,7 +65,7 @@ impl SourceDisableComments {
         }
     }
 
-    /// Whether some directive could name `rule`. Saves a parse when none can.
+    /// Whether the first name of some directive could name `rule`. Saves a parse when none can.
     pub(crate) fn names_rule(&self, rule: &str) -> bool {
         self.source
             .match_indices(PREFIX)

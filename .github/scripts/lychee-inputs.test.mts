@@ -109,6 +109,7 @@ for (const [patch, expected] of [
   ["unrelated-workflow.patch", []],
   ["lychee-args.patch", fullPatterns],
   ["lychee-step-args.patch", fullPatterns],
+  ["lychee-direct-representation.patch", []],
 ]) {
   test(`PR link scope for ${patch}`, (context) => {
     const { directory, git } = gitFixture(context);

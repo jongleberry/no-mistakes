@@ -109,7 +109,8 @@ function main() {
     ),
   );
   const timed = process.platform === "darwin";
-  // Normalize Cargo signals before BSD time handles them; see docs/development/ci-builds.md.
+  // The shell converts a Cargo signal to an exit status so BSD time reports
+  // that status instead of its own signal-handling error.
   const commandArgs = timed
     ? [
         "-l",

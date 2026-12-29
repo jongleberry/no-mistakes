@@ -161,6 +161,19 @@ at runtime is not analyzed.
 INSERT INTO items (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
 ```
 
+When several writers insert a batch, replay safety and lock order both
+matter. With a primary key on `id`, this form also satisfies
+[`postgres-conflict-ordering`](postgres-conflict-ordering.md). Writers
+take conflicting keys in the same order even if their inputs arrive in
+different orders.
+
+```sql
+INSERT INTO items (id)
+SELECT batch.id FROM (VALUES (2), (1)) AS batch(id)
+ORDER BY batch.id
+ON CONFLICT (id) DO NOTHING;
+```
+
 A conjunctive `WHERE` on any one assigned `EXCLUDED` column is also enough
 for `AFTER UPDATE` row triggers, even when the trigger watches a different
 assigned column:

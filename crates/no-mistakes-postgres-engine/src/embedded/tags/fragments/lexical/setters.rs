@@ -1,5 +1,6 @@
 //! Project only observed property writes from a local function onto its
 //! actual arguments. Passing data to an opaque call supplies no write.
+mod methods;
 mod targets;
 use super::results::WritePaths;
 use super::{Binding, FragmentBindings, Key, Read, Source};
@@ -57,6 +58,14 @@ impl FragmentBindings {
             _ => return,
         };
         let Some(callee) = callee else { return };
+        self.setter_parameters(callee, params);
+    }
+
+    pub(in crate::embedded::tags::fragments) fn setter_parameters(
+        &mut self,
+        callee: Binding,
+        params: &oxc_ast::ast::FormalParameters<'_>,
+    ) {
         let parameters = params
             .items
             .iter()

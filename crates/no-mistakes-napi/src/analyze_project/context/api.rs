@@ -65,7 +65,7 @@ impl AnalyzeProjectContext {
             let effective = raw.normalize_automatic_paths(&visible_paths)?;
             scope_aliases.insert(raw_key, effective.key.clone());
             let mut sibling_key = effective.key.clone();
-            sibling_key.covering_ownership = false;
+            sibling_key.projection = GraphProjection::default();
             sibling_reports
                 .entry(sibling_key)
                 .or_default()

@@ -1,4 +1,4 @@
-import type { Relationship } from "./traversal-types";
+import type { Relationship, Unanalyzable } from "./traversal-types";
 
 /** File-target allowances applied only to matching selected origin files. */
 export interface ForbiddenDependencyException {
@@ -10,6 +10,7 @@ export interface ForbiddenDependencyException {
 
 /** Options for a `forbidden-dependencies` rule application in the config file. */
 export interface ForbiddenDependenciesOptions {
+  unanalyzable?: Unanalyzable;
   /** Exact files, directories, or repository-relative globs selecting origins. */
   roots: string[];
   /** Matching origins are removed without pruning dependency traversal. */

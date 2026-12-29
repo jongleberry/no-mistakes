@@ -1,5 +1,9 @@
+import type { Effort, Unanalyzable } from "./traversal-types";
+
 /** Options for the configured `declared-payload-compatibility` check rule. */
 export interface DeclaredPayloadCompatibilityOptions {
+  effort?: Effort;
+  unanalyzable?: Unanalyzable;
   contracts?: DeclaredPayloadContract[];
 }
 

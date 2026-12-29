@@ -1,0 +1,19 @@
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -11,10 +11,10 @@
+       - name: Prepare
+         run: echo 'Preparing documentation'
+       - name: Check internal links
+-        uses: lycheeverse/lychee-action@1111111111111111111111111111111111111111
+-        with:
+-          args: --offline
++        env:
++          LYCHEE_ARGS: --offline
++        run: bash .github/scripts/run-lychee.sh
+       - name: Check links
+-        uses: lycheeverse/lychee-action@1111111111111111111111111111111111111111
+-        with:
+-          args: ${{ env.LYCHEE_ARGS }}
++        env:
++          LYCHEE_ARGS: ${{ env.LYCHEE_ARGS }}
++        run: bash .github/scripts/run-lychee.sh

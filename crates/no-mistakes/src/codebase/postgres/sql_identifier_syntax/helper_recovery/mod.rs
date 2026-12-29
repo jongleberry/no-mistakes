@@ -1,7 +1,8 @@
 //! Bounded low-only helper facts, collected in the existing parsed-program walk.
 mod application;
 mod body_demand;
-pub(crate) use application::ApplicationKey;
+#[doc(hidden)]
+pub use application::ApplicationKey;
 mod catalog;
 mod construction;
 pub(super) use no_mistakes_postgres_engine::sql_identifier_syntax::helper_recovery::iterator;
@@ -15,7 +16,8 @@ pub(crate) use project::project;
 mod prerequisite_tests;
 mod recovered;
 mod values;
-pub(crate) use recovered::{ExecutionSite, Recovered};
+#[doc(hidden)]
+pub use recovered::{ExecutionSite, Recovered};
 pub(crate) mod lower;
 use super::{span, Span};
 use crate::codebase::dependencies::extract::CallableId;

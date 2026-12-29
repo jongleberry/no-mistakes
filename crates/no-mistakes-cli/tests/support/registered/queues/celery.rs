@@ -1,4 +1,4 @@
-use crate::registration::queues::transaction::celery::{collect, input};
+use no_mistakes_register_ops::queues::transaction::celery::{collect, input};
 
 fn input_fixture() -> tempfile::TempDir {
     let fixture = crate::test_support::rule_fixture_root("queue-no-enqueue-in-transaction")

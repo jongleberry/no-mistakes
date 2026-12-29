@@ -19,9 +19,11 @@ pub(in crate::integration_tests::test_config::vitest) fn root_config(
     program: &Program<'_>,
     source: &str,
     path: &Path,
+    mapped: Option<&Path>,
     resolver: &dyn ImportResolution,
 ) -> Result<Option<RootConfig>> {
     with_program_ctx(program, source, path, resolver, |ctx| {
+        ctx.project_base = mapped.map(Into::into);
         let config = config_module::exported_config(program, ctx)?;
         Ok(config.map(|mut config| {
             if config.partial && config.projects.explicit {

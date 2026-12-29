@@ -1,0 +1,10 @@
+rules:
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      languages: [python]
+      include: [page.py]
+      allowScans:
+        - file: page.py
+          table: Archive
+          reason: Archive export

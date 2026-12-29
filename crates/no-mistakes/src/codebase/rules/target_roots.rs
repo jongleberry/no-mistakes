@@ -11,6 +11,7 @@ pub fn target_roots(
     target_roots_with_inferred(root, config, rule, &mut inferred_roots)
 }
 
+#[doc(hidden)]
 pub fn target_roots_with_inferred(
     root: &Path,
     config: &crate::config::v2::NoMistakesConfig,

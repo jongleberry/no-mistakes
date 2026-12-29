@@ -394,3 +394,57 @@ fn printed_catalog_suppression_covers_the_finding() {
     catalog[0].1 = catalog[0].1.replace(directive, "//");
     assert_eq!(run_examples(rule, &catalog).len(), 1);
 }
+
+// Named configurations are part of self-contained examples. The snippet
+// materializer applies them only to the files in that example.
+fn page_config(page: &str, rule: &str) -> String {
+    use no_mistakes_rule_kernel::config::rules::RuleDef;
+
+    for (lang, code) in snippets::fences(page) {
+        if !matches!(lang.as_str(), "yaml" | "yml")
+            || snippets::starts_with_path_comment(&lang, &code)
+        {
+            continue;
+        }
+        let Some(config) = printed_config(&code).unwrap_or_else(|err| panic!("{rule}: {err}"))
+        else {
+            continue;
+        };
+        let yaml: serde_yaml::Value = serde_yaml::from_str(&config).unwrap();
+        if yaml["rules"].as_sequence().is_some_and(|rules| {
+            rules
+                .iter()
+                .any(|entry| RuleDef::raw_id(entry) == Some(rule))
+        }) {
+            return config;
+        }
+    }
+    panic!("{rule}: missing printed configuration")
+}
+
+#[test]
+fn printed_configs_flag_counterexamples() {
+    let root = repo_root();
+    let pages = snippets::RulePages::load(&root);
+    let failures: Vec<_> = crate::docs_coverage::rule_ids_from_source(&root)
+        .par_iter()
+        .flat_map_iter(|rule| {
+            let page = snippets::load_page(&pages, rule);
+            let files = snippets::counterexample_fences(&page.body);
+            assert!(!files.is_empty(), "{rule}: missing counterexample");
+            let config = page_config(&page.body, rule);
+            let mut failures = Vec::new();
+            for (index, fences) in snippets::snippet_runs(&files) {
+                let paths = snippets::named_paths(&fences);
+                let result = snippets::run_example(rule, &config, &fences);
+                if !result.as_ref().is_ok_and(|hits| hits.iter().any(|hit| {
+                    paths.is_empty() || paths.iter().any(|path| hit.starts_with(&format!("{path}:")))
+                })) {
+                    failures.push(format!("{rule}.md Counterexample[{index}] expected a finding in {paths:?}, got {result:?}"));
+                }
+            }
+            failures
+        })
+        .collect();
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}

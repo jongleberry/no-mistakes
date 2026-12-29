@@ -5,17 +5,17 @@ use crate::codebase::postgres::SqlStatementFileFacts;
 use std::{collections::BTreeMap, path::Path};
 
 pub(super) mod recovered;
-pub(crate) use recovered::{recovered_statements, RecoveredStatements};
+pub use recovered::{recovered_statements, RecoveredStatements};
 
 type Literal<T> = Result<Option<Vec<T>>, ()>;
 #[derive(Clone)]
-pub(crate) enum ProjectedLiteral<T> {
+pub enum ProjectedLiteral<T> {
     Direct(Literal<T>),
     Recovered {
         alternatives: Vec<(crate::codebase::postgres::RecoveredSql, Result<Vec<T>, ()>)>,
     },
 }
-pub(crate) struct LiteralProjection<T> {
+pub struct LiteralProjection<T> {
     pub project: fn(&SqlStatementFileFacts) -> Vec<T>,
     pub parse: fn(&str) -> Result<Vec<T>, ()>,
     pub rebase: fn(&mut T, usize),
@@ -23,7 +23,7 @@ pub(crate) struct LiteralProjection<T> {
     pub parse_metric: &'static str,
 }
 
-pub(crate) fn project_literals<T: Clone>(
+pub fn project_literals<T: Clone>(
     file: &CheckFileFacts,
     facts: &CheckFactMap,
     path: &Path,

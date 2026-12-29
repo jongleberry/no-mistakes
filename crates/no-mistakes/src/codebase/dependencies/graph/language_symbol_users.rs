@@ -31,7 +31,7 @@ impl DepGraph {
         if kind == EdgeKind::GoReference {
             add_possible_key_users(facts, file, symbol, &mut linked);
         }
-        for user in lang_name_files(facts, kind, file, symbol, &linked) {
+        for user in lang_name_files(facts, kind, file, symbol, &linked, None) {
             if !excluded.contains(&user) {
                 direct.users.insert(NodeId::file(&user), vec![kind]);
             }

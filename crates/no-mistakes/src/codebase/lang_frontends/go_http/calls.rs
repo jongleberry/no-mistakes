@@ -91,7 +91,11 @@ pub(super) fn handle_call(
             return;
         }
         if field == "Route" && depth < 4 {
-            if let (RouterState::Prefix(base), Some(prefix), Some(cb)) = (
+            if let (
+                parent @ (RouterState::Prefix(_) | RouterState::PartialGroup(_)),
+                Some(prefix),
+                Some(cb),
+            ) = (
                 eval_receiver(recv, source, env),
                 args.first().and_then(|a| string_literal(*a, source)),
                 args.get(1).filter(|a| a.kind() == "func_literal"),
@@ -99,7 +103,7 @@ pub(super) fn handle_call(
                 if prefix.starts_with('/') {
                     let mut sub_env = seed_params(*cb, source);
                     if let Some(first_param) = first_param_name(*cb, source) {
-                        sub_env.insert(first_param, RouterState::Prefix(join_if(&base, &prefix)));
+                        sub_env.insert(first_param, parent.nested(&prefix));
                     }
                     if let Some(body) = cb.child_by_field_name("body") {
                         let mut nested = Vec::new();

@@ -23,20 +23,36 @@ pub(super) fn extend_analysis_warnings(
     }
 }
 
-pub(super) fn warn_unaccounted_environment(framework: TestFramework, plan: &mut TestPlan) {
-    let source_suffix = match framework {
-        TestFramework::Go => Some(".go"),
-        TestFramework::Python => Some(".py"),
-        TestFramework::Java => Some(".java"),
-        TestFramework::Php => Some(".php"),
-        _ => None,
+pub(super) fn warn_unaccounted_environment(
+    framework: TestFramework,
+    prepared: &PreparedTestPlanRequest,
+    plan: &mut TestPlan,
+) {
+    let source_suffixes: &[&str] = match framework {
+        TestFramework::Go => &[".go"],
+        TestFramework::Python => &[".py"],
+        TestFramework::Java => &[".java"],
+        // Symfony loads YAML as PHP language input with its own service diagnostics.
+        TestFramework::Php
+            if prepared
+                .config
+                .tests
+                .php
+                .framework
+                .as_deref()
+                .is_some_and(|name| name.eq_ignore_ascii_case("symfony")) =>
+        {
+            &[".php", ".yaml", ".yml"]
+        }
+        TestFramework::Php => &[".php"],
+        _ => &[],
     };
-    if let Some(suffix) = source_suffix {
+    if !source_suffixes.is_empty() {
         // Language inputs already have import and deletion diagnostics.
         for file in plan
             .unaccounted_changed_files
             .iter()
-            .filter(|path| !path.ends_with(suffix))
+            .filter(|path| !source_suffixes.iter().any(|suffix| path.ends_with(suffix)))
         {
             plan.warnings.push(Warning {
                 r#type: "unaccounted-change".into(),

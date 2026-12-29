@@ -1,0 +1,29 @@
+---
+source: crates/no-mistakes-cli/tests/cli_tests_impact/vitest_grouped.rs
+expression: "serde_json::to_string_pretty(&mapping).unwrap()"
+---
+{
+  "advisories": [],
+  "codebase": [],
+  "integration": [],
+  "queues": [],
+  "react": [],
+  "rules": [
+    {
+      "file": "src/lantern.test.ts",
+      "line": 1,
+      "message": "src/lantern.test.ts: Vitest test file maps to multiple Vitest projects: red, blue",
+      "rule": "vitest-project-mapping",
+      "target": "red,blue"
+    }
+  ],
+  "skills": [
+    {
+      "name": "testing-rules",
+      "rules": [
+        "vitest-project-mapping"
+      ]
+    }
+  ],
+  "warnings": []
+}

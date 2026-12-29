@@ -2,7 +2,7 @@ use crate::codebase::glob_normalize;
 use crate::codebase::ts_source::relative_slash_path;
 use anyhow::Result;
 use globset::{Glob, GlobSet, GlobSetBuilder};
-use no_mistakes_rule_kernel::paths::without_dot_slash;
+use no_mistakes_rule_kernel::paths::{runner_glob, without_dot_slash};
 use std::collections::HashSet;
 use std::path::Path;
 
@@ -22,7 +22,7 @@ pub(crate) fn prefix_globs(root: &Path, base: &Path, patterns: &[String]) -> Vec
 pub fn build_globset(patterns: &[String]) -> Result<GlobSet> {
     let mut builder = GlobSetBuilder::new();
     for pattern in patterns {
-        builder.add(Glob::new(&glob_normalize::normalize(pattern))?);
+        builder.add(runner_glob(&glob_normalize::normalize(pattern))?);
     }
     Ok(builder.build()?)
 }

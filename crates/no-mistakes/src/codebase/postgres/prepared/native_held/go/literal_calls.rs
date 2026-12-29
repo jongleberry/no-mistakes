@@ -1,5 +1,5 @@
 //! Calls of a Go function literal: `func(s *Store) { ... }(store)`, also after `go` and `defer`.
-use super::super::model::{BindingKind, StmtIr, SCOPED};
+use super::super::model::{push_binding_fallback, StmtIr, SCOPED};
 use super::decls::{clear_fields, push_fields};
 use super::names::hide;
 use super::paths::{call_arg_names, named_children};
@@ -54,7 +54,14 @@ fn bind_params(literal: Node<'_>, call: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec
                 continue;
             }
             let binding = hide(name, literal, false, out);
-            out.push(param_value(binding.clone(), source.clone(), ty, ctx));
+            if let Some(source) = source.clone() {
+                out.push(StmtIr::Copy {
+                    binding: binding.clone(),
+                    source,
+                });
+            } else {
+                push_binding_fallback(Some(binding.clone()), ctx.classify_type(ty), out);
+            }
             // The declared type shows the fields. Known fields of the argument then replace them.
             clear_fields(&binding, ty, ctx, out);
             push_fields(&binding, ty, ctx, out);
@@ -78,16 +85,4 @@ fn argument_fields(parameter: &str, source: String, out: &mut Vec<StmtIr>) -> St
         source: Some(source),
     });
     binding
-}
-
-/// An argument that is no variable or field leaves only the declared type.
-fn param_value(binding: String, source: Option<String>, ty: &str, ctx: &GoCtx<'_>) -> StmtIr {
-    if let Some(source) = source {
-        return StmtIr::Copy { binding, source };
-    }
-    match ctx.classify_type(ty) {
-        BindingKind::Pool => StmtIr::OpaquePool { binding },
-        BindingKind::NonPool => StmtIr::NonPool { binding },
-        BindingKind::Unknown => StmtIr::Clobber { binding },
-    }
 }

@@ -1,5 +1,10 @@
 # `no-mistakes tests plan`
 
+Vitest commands run in a subshell when a config declares a working directory.
+The JSON target records that root-relative directory in `cwd`. Its config and
+test arguments are relative to that directory. Test identities stay relative
+to the repository so they still match changed files.
+
 When a Fastify prefix hides a changed handler, the plan follows possible
 links from configured clients so their tests remain eligible. The
 `omitted-server-route` warning explains why the plan includes these links.

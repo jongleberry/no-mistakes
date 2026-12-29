@@ -9,7 +9,7 @@ use super::{
 };
 use std::collections::BTreeSet;
 
-/// Only static `EXECUTE` expressions become SQL facts. Runtime concatenation is
+/// Only literal and `EXECUTE format(...)` expressions become SQL facts. Runtime `||` concatenation outside `format` arguments is
 /// intentionally opaque; assigned variables are invalidated on nonstatic write.
 /// Also returns the `DO` statements that run an `EXECUTE` with a text that may be another one.
 pub(in crate::migration) fn extract(sql: &str) -> (Vec<DynamicSql>, BTreeSet<usize>) {

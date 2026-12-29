@@ -93,6 +93,7 @@ pub(super) fn target_for_with_options(
     };
 
     TestExecutionTarget {
+        cwd: None,
         runner: runner.as_str().to_string(),
         config: config.map(str::to_string),
         workspace,
@@ -114,6 +115,7 @@ fn dotnet_target_for(
     runner_args.push("--no-restore".to_string());
 
     TestExecutionTarget {
+        cwd: None,
         runner: TestRunner::Dotnet.as_str().to_string(),
         config: project_path.map(str::to_string),
         workspace: false,
@@ -151,6 +153,7 @@ fn swift_target_for(
     );
 
     TestExecutionTarget {
+        cwd: None,
         runner: TestRunner::Swift.as_str().to_string(),
         config: package.map(str::to_string),
         workspace: false,
@@ -171,22 +174,10 @@ fn swift_filter_from_path(test_file: &str) -> &str {
 }
 
 fn test_file_arg(runner: TestRunner, test_file: &str) -> String {
-    match runner {
-        TestRunner::Dotnet => test_file.to_string(),
-        TestRunner::Playwright => regex_escape(test_file),
-        TestRunner::Vitest | TestRunner::Jest | TestRunner::Bun | TestRunner::Node => {
-            test_file.to_string()
-        }
-        TestRunner::Swift
-        | TestRunner::Python
-        | TestRunner::Go
-        | TestRunner::Cargo
-        | TestRunner::Rails
-        | TestRunner::Php
-        | TestRunner::Java
-        | TestRunner::Kotlin
-        | TestRunner::Elixir => test_file.to_string(),
-        TestRunner::Dart => test_file.to_string(),
+    if runner == TestRunner::Playwright {
+        regex_escape(test_file)
+    } else {
+        test_file.to_string()
     }
 }
 

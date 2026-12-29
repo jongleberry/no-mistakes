@@ -1,0 +1,5 @@
+tests:
+  vitest:
+    configs: ["pkg/local.config.ts"]
+    workingDirectories:
+      "pkg/local.config.ts": pkg

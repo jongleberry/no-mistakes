@@ -95,7 +95,7 @@ pub(crate) fn judges_unmatched_producer(
         || (!scope.queue_side_off(QueueSide::Workers) && producer_in_scope(root, producer, scope))
 }
 
-/// With the producer side off, no worker is called unmatched, nor "not judged".
+/// With the producer side off, no TypeScript worker is called unmatched, nor "not judged".
 pub(crate) fn judges_unmatched_worker(
     root: &Path,
     worker: &InternalWorker,

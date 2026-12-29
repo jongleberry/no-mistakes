@@ -11,6 +11,7 @@ pub(super) fn load(
     framework: Framework,
     configs: Option<&StringOrList>,
     policies: &BTreeMap<String, TestProjectPolicy>,
+    vitest_directories: &BTreeMap<String, String>,
     project_names: &[&String],
     prepared: Option<(&[PathBuf], &RunnerConfigFacts)>,
 ) -> Result<Vec<ConfigProject>> {
@@ -35,7 +36,12 @@ pub(super) fn load(
     if !unresolved.is_empty() {
         let recovered = match prepared {
             Some((visible, facts)) => from_facts(root, framework, configs, visible, facts)?,
-            None => project_config::load_projects(root, framework, configs)?,
+            None => project_config::load_projects_with_directories(
+                root,
+                framework,
+                configs,
+                vitest_directories,
+            )?,
         };
         projects.extend(recovered.into_iter().filter(|project| {
             unresolved.contains(project.policy_name.as_deref().unwrap_or("default"))

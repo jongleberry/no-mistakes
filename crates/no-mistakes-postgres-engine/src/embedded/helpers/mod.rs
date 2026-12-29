@@ -33,5 +33,19 @@ pub use summary::{
     BuilderHelper, HelperSummary, ImportedSite, LiteralArg, PendingImportedSql, SiteArg, SiteKind,
 };
 
+/// A lookup result can bind only after checking the caller's inputs and
+/// any function to which the lookup delegates its return.
+#[derive(Clone, PartialEq, Eq)]
+pub enum ReturnKind {
+    Scalar,
+    Lookup {
+        delegate: Option<String>,
+        inputs: Vec<String>,
+    },
+    Unknown,
+}
+
+pub type LookupCall = (String, Option<String>);
+
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;

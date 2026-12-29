@@ -33,9 +33,10 @@ impl Collector<'_, '_> {
                 if let Some(read) = Read::base(&call.callee) {
                     let callee = self.bindings.key(&read).1;
                     if self.bindings.imported.contains(&callee) {
-                        self.bindings
-                            .inputs
-                            .call(&target.1, &callee, read.root.name.as_str());
+                        self.bindings.inputs.call(&target.1, &callee, &call.callee);
+                    } else if matches!(unwrap_ts_wrappers(&call.callee), Expression::StaticMemberExpression(m) if m.property.name == "find")
+                    {
+                        self.bindings.inputs.selections.insert(target.1.clone());
                     }
                     self.links.push((callee, target.1.clone()));
                 }

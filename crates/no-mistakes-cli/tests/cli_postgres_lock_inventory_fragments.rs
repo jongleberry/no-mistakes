@@ -372,6 +372,7 @@ fn writer_reports_preserve_lock_categories_and_gap_reasons() {
         "writer-reads",
         "writer-rows",
         "writer-values",
+        "writer-lookups",
         "shared-writers",
     ] {
         let inventory = report(&fixture(name), ".no-mistakes.yml");
@@ -423,5 +424,14 @@ fn imported_data_binds_but_fragment_alternatives_stay_visible() {
         &fixture("writer-values"),
         ".no-mistakes.yml",
         &["src/use.mts", "src/fragments.mts"],
+    );
+}
+
+#[test]
+fn imported_lookups_bind_data_and_keep_returned_fragments_visible() {
+    assert_marked(
+        &fixture("writer-lookups"),
+        ".no-mistakes.yml",
+        &["src/use.mts", "src/risk.mts"],
     );
 }

@@ -36,7 +36,8 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Frame<'_, '_, '_, R> {
             let sql = with_origin_entry(sql.clone()).with_source_file(&origin);
             return SiteArg::Fragment(FragmentArg(Box::new(sql)));
         }
-        if embedded.function_return_fragments.get(&local) == Some(&false)
+        if embedded.function_return_fragments.get(&local)
+            == Some(&crate::codebase::postgres::embedded::helpers::ReturnKind::Scalar)
             && !Self::may_forward_fragment(args, resolved)
         {
             SiteArg::ProvenScalar
@@ -52,6 +53,36 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Frame<'_, '_, '_, R> {
                 || matches!(value, SiteArg::Builder)
                 || (arg.holds_imported() && !value.is_data())
         })
+    }
+
+    pub(super) fn lookup_data(
+        &mut self,
+        file: &Path,
+        name: &str,
+        member: Option<&str>,
+        depth: u8,
+    ) -> bool {
+        use crate::codebase::postgres::embedded::helpers::ReturnKind;
+        if depth >= crate::codebase::postgres::MAX_CALL_DEPTH {
+            return false;
+        }
+        let Some((origin, local)) = self.shared.find(file, name, member) else {
+            return matches!(self.external_call(file, name), SiteArg::ProvenScalar);
+        };
+        let Some(facts) = embedded(self.shared, self.options, &origin) else {
+            return false;
+        };
+        match facts.function_return_fragments.get(&local) {
+            Some(ReturnKind::Scalar) => true,
+            Some(ReturnKind::Lookup { delegate, inputs }) => {
+                inputs.iter().all(|input| {
+                    matches!(self.external_call(&origin, input), SiteArg::ProvenScalar)
+                }) && delegate
+                    .as_ref()
+                    .is_none_or(|next| self.lookup_data(&origin, next, None, depth + 1))
+            }
+            _ => false,
+        }
     }
 
     pub(super) fn external_call(&mut self, file: &Path, name: &str) -> SiteArg {

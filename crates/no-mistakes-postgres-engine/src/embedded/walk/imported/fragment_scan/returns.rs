@@ -2,6 +2,7 @@
 
 #[path = "scalar.rs"]
 mod scalar;
+use crate::embedded::helpers::ReturnKind;
 use crate::embedded::walk::resolve::functions::reassigned::ReassignedNames;
 use crate::embedded::walk::ScopeVisitor;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
@@ -11,17 +12,20 @@ use oxc_ast::ast::{
 };
 use oxc_ast_visit::Visit;
 use scalar::Scalar;
+#[path = "lookup.rs"]
+mod lookup;
 
-/// Records whether any visible return of a top-level callable can be a
-/// fragment. `false` is evidence too: it is what lets an importer bind an
-/// ordinary scalar helper's result without treating every imported function
-/// call as hidden SQL. A reassigned callable stays conservative.
-pub(super) fn note_fragment_returns(visitor: &mut ScopeVisitor<'_>, program: &Program<'_>) {
+/// Only a proven scalar is safe without following additional return dependencies.
+pub(super) fn note_fragment_returns(
+    visitor: &mut ScopeVisitor<'_>,
+    program: &Program<'_>,
+    records: &crate::fx::FxHashSet<&str>,
+) {
     let reassigned = ReassignedNames::collect(program);
     for statement in &program.body {
         match statement {
             Statement::FunctionDeclaration(function) => {
-                note_function(visitor, &reassigned, function);
+                note_function(visitor, &reassigned, function, records);
             }
             Statement::VariableDeclaration(declaration) => {
                 note_variables(visitor, &reassigned, declaration);
@@ -30,12 +34,12 @@ pub(super) fn note_fragment_returns(visitor: &mut ScopeVisitor<'_>, program: &Pr
                 if let ExportDefaultDeclarationKind::FunctionDeclaration(function) =
                     &export.declaration
                 {
-                    note_function(visitor, &reassigned, function);
+                    note_function(visitor, &reassigned, function, records);
                 }
             }
             Statement::ExportDeclaration(export) => match &export.declaration {
                 Declaration::FunctionDeclaration(function) => {
-                    note_function(visitor, &reassigned, function);
+                    note_function(visitor, &reassigned, function, records);
                 }
                 Declaration::VariableDeclaration(declaration) => {
                     note_variables(visitor, &reassigned, declaration);
@@ -51,6 +55,7 @@ fn note_function(
     visitor: &mut ScopeVisitor<'_>,
     reassigned: &ReassignedNames,
     function: &Function<'_>,
+    records: &crate::fx::FxHashSet<&str>,
 ) {
     let (Some(id), Some(body)) = (&function.id, &function.body) else {
         return;
@@ -58,14 +63,19 @@ fn note_function(
     if function.generator {
         return;
     }
-    let fragment = reassigned.contains(id.name.as_str())
-        || body_fragment(
-            Scalar::new(&visitor.stable_primitives, reassigned, &function.params),
-            body,
-        );
+    let kind = if reassigned.contains(id.name.as_str()) {
+        ReturnKind::Unknown
+    } else if body_fragment(
+        Scalar::new(&visitor.stable_primitives, reassigned, &function.params),
+        body,
+    ) {
+        lookup::classify(visitor, body, &function.params, records)
+    } else {
+        ReturnKind::Scalar
+    };
     visitor
         .function_return_fragments
-        .insert(id.name.to_string(), fragment);
+        .insert(id.name.to_string(), kind);
 }
 
 fn note_variables(
@@ -107,9 +117,14 @@ fn note_variables(
                     !Scalar::new(&visitor.stable_primitives, reassigned, params).data(expression)
                 }
             };
-        visitor
-            .function_return_fragments
-            .insert(ident.name.to_string(), fragment);
+        visitor.function_return_fragments.insert(
+            ident.name.to_string(),
+            if fragment {
+                ReturnKind::Unknown
+            } else {
+                ReturnKind::Scalar
+            },
+        );
     }
 }
 

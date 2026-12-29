@@ -162,7 +162,7 @@ pub(crate) struct ScopeVisitor<'a> {
     pub(super) declaring_var: bool,
     pub(super) clause_unions: FxHashSet<(usize, String)>,
     pub(crate) exported_constants: FxHashMap<String, super::super::helpers::ExportedConstant>,
-    pub(crate) function_return_fragments: FxHashMap<String, bool>,
+    pub(crate) function_return_fragments: FxHashMap<String, crate::embedded::helpers::ReturnKind>,
     pub(crate) exported_const_records:
         FxHashMap<String, super::super::helpers::ExportedConstRecord>,
     pub(super) imported_record_escapes: FxHashSet<super::super::helpers::ImportedRecordEscape>,

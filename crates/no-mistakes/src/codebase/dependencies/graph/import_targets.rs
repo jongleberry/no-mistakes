@@ -44,6 +44,7 @@ pub(crate) struct ImportTargetRecord {
     target: ImportTarget,
     // A paths alias can shadow a distinct runtime workspace entry.
     workspace_entry: Option<FileNode>,
+    prefer_workspace_runtime: bool,
     dependency_eligible: bool,
     literal_require_export: bool,
     graph_edges: u8,
@@ -140,6 +141,7 @@ impl FileImportTargets {
 }
 
 fn merge_record(current: &mut ImportTargetRecord, next: ImportTargetRecord) {
+    current.prefer_workspace_runtime &= next.prefer_workspace_runtime;
     current.literal_require_export &= next.literal_require_export;
     current.workspace_entry = current.workspace_entry.take().or(next.workspace_entry);
     current.graph_edges |= next.graph_edges;
@@ -150,33 +152,14 @@ fn merge_record(current: &mut ImportTargetRecord, next: ImportTargetRecord) {
     }
 }
 
-pub(crate) struct ImportPass {
-    pub(crate) edges: Vec<Edge>,
-    pub(crate) targets: ImportTargetMap,
-}
-
-impl Default for ImportPass {
-    fn default() -> Self {
-        Self {
-            edges: Vec::new(),
-            targets: fx_map(),
-        }
-    }
-}
-
-impl std::ops::Deref for ImportPass {
-    type Target = Vec<Edge>;
-
-    fn deref(&self) -> &Self::Target {
-        &self.edges
-    }
-}
+include!("import_pass.rs");
 
 impl From<ImportTarget> for ImportTargetRecord {
     fn from(target: ImportTarget) -> Self {
         Self {
             target,
             workspace_entry: None,
+            prefer_workspace_runtime: false,
             dependency_eligible: true,
             literal_require_export: false,
             graph_edges: 0,

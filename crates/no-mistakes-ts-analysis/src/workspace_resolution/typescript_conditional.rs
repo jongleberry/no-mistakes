@@ -1,14 +1,10 @@
-// TypeScript falls through to the next condition or array alternative when a
-// selected target does not exist on disk, so conditional resolution collects
-// every matching candidate in order and the caller picks the first that
-// resolves to a real file. A null or malformed target is not a missing file:
-// it blocks resolution outright, and neither a later condition nor the
-// unbuilt-package entry may rescue it.
-
-enum TypescriptTargets {
-    Candidates(Vec<String>),
-    Blocked,
-    Unmatched,
+// A missing file lets the next candidate win. In a condition object a block
+// ends collection without erasing earlier candidates. Our array collector
+// tries later alternatives even after a blocked element.
+#[derive(Default)]
+struct TypescriptTargets {
+    candidates: Vec<String>,
+    blocked: bool,
 }
 
 fn typescript_conditional_subpaths(
@@ -43,23 +39,15 @@ fn map_typescript_targets(
     targets: TypescriptTargets,
     convert: impl Fn(&str) -> Option<String>,
 ) -> TypescriptTargets {
-    match targets {
-        TypescriptTargets::Candidates(candidates) => {
-            let mut mapped = Vec::new();
-            for candidate in candidates {
-                let Some(path) = convert(&candidate) else {
-                    return TypescriptTargets::Blocked;
-                };
-                mapped.push(path);
-            }
-            if mapped.is_empty() {
-                TypescriptTargets::Unmatched
-            } else {
-                TypescriptTargets::Candidates(mapped)
-            }
-        }
-        blocked_or_unmatched => blocked_or_unmatched,
+    let mut result = TypescriptTargets { blocked: targets.blocked, candidates: Vec::new() };
+    for candidate in targets.candidates {
+        let Some(path) = convert(&candidate) else {
+            result.blocked = true;
+            break;
+        };
+        result.candidates.push(path);
     }
+    result
 }
 
 fn typescript_condition_matches(
@@ -85,52 +73,35 @@ fn typescript_conditional_candidates(
     mode: TypeScriptResolutionMode,
     conditions: &[String],
 ) -> TypescriptTargets {
-    use TypescriptTargets::{Blocked, Candidates, Unmatched};
+    let collect = |item| typescript_conditional_candidates(item, internal, load, mode, conditions);
+    let mut result = TypescriptTargets::default();
     match value {
         serde_json::Value::String(path) if valid_target(path, internal) => {
-            Candidates(vec![path.clone()])
+            result.candidates.push(path.clone());
         }
-        serde_json::Value::String(_) | serde_json::Value::Null => Blocked,
-        serde_json::Value::Array(items) if items.is_empty() => Blocked,
-        serde_json::Value::Array(items) => {
-            let mut candidates = Vec::new();
-            let mut weakly_blocked = false;
+        serde_json::Value::Array(items) if !items.is_empty() => {
             for item in items {
-                match typescript_conditional_candidates(item, internal, load, mode, conditions) {
-                    Candidates(mut found) => candidates.append(&mut found),
-                    Blocked => weakly_blocked = true,
-                    Unmatched => {}
-                }
+                let found = collect(item);
+                result.blocked |= found.blocked;
+                result.candidates.extend(found.candidates);
             }
-            if !candidates.is_empty() {
-                Candidates(candidates)
-            } else if weakly_blocked {
-                Blocked
-            } else {
-                Unmatched
-            }
+            result.blocked &= result.candidates.is_empty();
         }
         serde_json::Value::Object(map) => {
-            let mut candidates = Vec::new();
             for (key, item) in map {
                 if typescript_condition_matches(key, load, mode, conditions) {
-                    match typescript_conditional_candidates(
-                        item, internal, load, mode, conditions,
-                    ) {
-                        Candidates(mut found) => candidates.append(&mut found),
-                        Blocked => return Blocked,
-                        Unmatched => {}
+                    let found = collect(item);
+                    result.candidates.extend(found.candidates);
+                    if found.blocked {
+                        result.blocked = true;
+                        break;
                     }
                 }
             }
-            if candidates.is_empty() {
-                Unmatched
-            } else {
-                Candidates(candidates)
-            }
         }
-        _ => Blocked,
+        _ => result.blocked = true,
     }
+    result
 }
 
 fn resolve_typescript_candidates(

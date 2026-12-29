@@ -35,18 +35,16 @@ impl IndexedWorkspaceMap {
                 return None;
             }
             let package = self.nearest_package(importer)?;
-            let TypescriptTargets::Candidates(candidates) = typescript_conditional_subpaths(
+            let targets = typescript_conditional_subpaths(
                 package.imports.as_ref()?,
                 specifier,
                 true,
                 load,
                 mode,
                 conditions,
-            )? else {
-                return None;
-            };
+            )?;
             let mut bare = None;
-            for candidate in &candidates {
+            for candidate in &targets.candidates {
                 if candidate.starts_with("./") {
                     if let Some(target) =
                         resolve_typescript_export_target(&package.dir.join(candidate), visible)
@@ -84,17 +82,15 @@ impl IndexedWorkspaceMap {
         }
         if let Some(subpath) = subpath {
             if mode.uses_exports() && package.exports.is_some() {
-                let TypescriptTargets::Candidates(candidates) = typescript_conditional_subpaths(
+                let targets = typescript_conditional_subpaths(
                     package.exports.as_ref()?,
                     &subpath,
                     false,
                     load,
                     mode,
                     conditions,
-                )? else {
-                    return None;
-                };
-                return resolve_typescript_candidates(&package.dir, &candidates, visible);
+                )?;
+                return resolve_typescript_candidates(&package.dir, &targets.candidates, visible);
             }
             return resolve_typescript_workspace_path(
                 &package.dir.join(subpath.strip_prefix("./")?),
@@ -105,20 +101,12 @@ impl IndexedWorkspaceMap {
             let exports = package.exports.as_ref()?;
             let root = exports.get(".").unwrap_or(exports);
             let targets = typescript_conditional_root(root, false, load, mode, conditions);
-            return match targets {
-                TypescriptTargets::Blocked | TypescriptTargets::Unmatched => None,
-                TypescriptTargets::Candidates(candidates) => {
-                    resolve_typescript_candidates(&package.dir, &candidates, visible).or_else(|| {
-                        // Declarations and runtime targets are generated: while
-                        // none of them exists the package is simply not built,
-                        // and its source entry carries the module.
-                        resolve_typescript_workspace_path(
-                            package.unbuilt_target_entry(load)?,
-                            visible,
-                        )
-                    })
-                }
-            };
+            let resolved = resolve_typescript_candidates(&package.dir, &targets.candidates, visible);
+            if resolved.is_some() || targets.blocked || targets.candidates.is_empty() {
+                return resolved;
+            }
+            // Only missing generated files can fall back to the unbuilt source.
+            return resolve_typescript_workspace_path(package.unbuilt_target_entry(load)?, visible);
         }
         self.typescript_legacy_root(package, visible)
     }
@@ -129,20 +117,20 @@ impl IndexedWorkspaceMap {
         visible: &dyn VisiblePathLookup,
     ) -> Option<PathBuf> {
         let dir = normalize_path(&package.dir);
-        let Some(manifest) = self.typescript_entries.get(&dir) else {
-            return resolve_typescript_workspace_path(&dir.join("index.js"), visible);
-        };
-        if let Some(types) = manifest.types.as_deref() {
-            if let Some(target) = resolve_typescript_workspace_path(&dir.join(types), visible) {
-                return Some(target);
+        let manifest = self.typescript_entries.get(&dir);
+        let entries = [
+            manifest.and_then(|m| m.types.as_deref()),
+            manifest.and_then(|m| m.main.as_deref()),
+            Some("index.js"),
+        ];
+        for pass in [LegacyPass::Types, LegacyPass::JavaScript] {
+            for entry in entries.into_iter().flatten() {
+                if let Some(file) = legacy_file(&dir.join(entry), visible, pass) {
+                    return Some(file);
+                }
             }
         }
-        if let Some(main) = manifest.main.as_deref() {
-            if let Some(target) = resolve_typescript_workspace_path(&dir.join(main), visible) {
-                return Some(target);
-            }
-        }
-        resolve_typescript_workspace_path(&dir.join("index.js"), visible)
+        None
     }
 }
 

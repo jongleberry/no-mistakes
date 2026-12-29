@@ -94,6 +94,7 @@ fn import_file_pass(
                         && literal_require_export(workspace, &imp.specifier, &recorded),
                     target: recorded,
                     graph_edges: kind.map_or(0, import_edge_bit),
+                    prefer_workspace_runtime: classification.prefers_workspace_runtime(),
                     workspace_entry: classification
                         .workspace_path()
                         .and_then(|entry| graph_files.visible_path(entry))
@@ -174,6 +175,7 @@ fn import_file_pass(
             ImportTargetRecord {
                 target: recorded,
                 workspace_entry: None,
+                prefer_workspace_runtime: false,
                 literal_require_export: false,
                 graph_edges: 0,
                 dependency_eligible: import_scope_is_reachable(

@@ -28,7 +28,7 @@ fn assert_common_typescript_entries(paths: &[String]) {
         "packages/main-fallback/other.js",
         "packages/exact-extensionless/exact",
         "packages/exact-extensionless/other.js",
-        "packages/types-versions/types.ts",
+        "packages/types-versions/types.d.ts",
         "packages/types-versions/other.js",
         "packages/typings/types.d.ts",
         "packages/typings/other.js",
@@ -126,4 +126,60 @@ fn require_keeps_the_node_module_sync_condition() {
     let root = fixture("workspace-main-field").join("conditions");
     let report = run_json(&root, &["resolve-check", "runtime.cts"]);
     assert_eq!(report["imports"][0]["resolved"], "sync.ts");
+}
+
+#[test]
+fn later_null_preserves_an_existing_types_export() {
+    let root = fixture("workspace-main-field").join("review");
+    let report = run_json(&root, &["dependencies", "guarded.ts"]);
+    assert_eq!(file_paths(&report), ["packages/guarded/index.d.ts"]);
+}
+
+#[test]
+fn legacy_indexes_precede_javascript_files() {
+    let root = fixture("workspace-main-field").join("review");
+    let report = run_json(&root, &["dependencies", "legacy.ts"]);
+    assert_eq!(
+        file_paths(&report),
+        [
+            "packages/legacy/index.d.ts",
+            "packages/legacy/lib/index.d.ts"
+        ]
+    );
+}
+
+fn findings(config: &str, rule: &str) -> Vec<serde_json::Value> {
+    let root = fixture("workspace-main-field").join("review");
+    let output = super::common::run_in(&root, &["check", "--config", config, "--json"]);
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    report["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|item| item["rule"] == rule)
+        .cloned()
+        .collect()
+}
+
+#[test]
+fn flow_keeps_source_aliases_and_loads_runtime_registrars() {
+    let results = findings("flow.yml", "playwright-test-flow");
+    for file in [
+        "tests/alias.spec.ts",
+        "tests/dual.spec.ts",
+        "tests/declared.spec.ts",
+    ] {
+        assert!(
+            results.iter().any(|item| item["file"] == file),
+            "{file}: {results:?}"
+        );
+    }
+}
+
+#[test]
+fn flow_preserves_forbidden_workspace_dependencies() {
+    let expected = findings("base.yml", "forbidden-dependencies");
+    assert_eq!(expected.len(), 1, "{expected:?}");
+    assert_eq!(expected[0]["target"], "packages/dual/main.js");
+    assert_eq!(findings("flow.yml", "forbidden-dependencies"), expected);
 }

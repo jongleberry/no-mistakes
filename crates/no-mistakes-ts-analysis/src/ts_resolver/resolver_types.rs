@@ -20,12 +20,20 @@ impl ImportClassification {
             .or(self.workspace_target.as_deref())
     }
 
-    /// The runner projection: the runtime workspace entry first, then ordinary
-    /// resolution. Runner analysis loads modules the way a test runner would.
+    /// Playwright loads a resolved source alias directly. A declaration or
+    /// TypeScript package projection still needs the runtime package entry.
     pub fn runtime_preferred_path(&self) -> Option<&Path> {
-        self.workspace_target
-            .as_deref()
-            .or(self.resolver_target.as_deref())
+        if self.prefers_workspace_runtime() {
+            self.workspace_path()
+        } else {
+            self.resolver_path()
+        }
+    }
+
+    #[doc(hidden)]
+    pub fn prefers_workspace_runtime(&self) -> bool {
+        self.workspace_path().is_some()
+            && (self.typescript_workspace_checked || self.resolver_path().is_none_or(is_declaration_path))
     }
 
     pub fn resolver_path(&self) -> Option<&Path> {

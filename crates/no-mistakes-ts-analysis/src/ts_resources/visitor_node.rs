@@ -1,4 +1,5 @@
 use super::bindings::{import_binding, Binding};
+use super::bindings_require::require_member_binding;
 use super::paths::static_string;
 use super::visitor_urls::names_relative_file;
 use super::{ResourceCallKind, ResourcePath, ResourcePathBase, ResourceVisitor};
@@ -10,7 +11,9 @@ impl ResourceVisitor<'_> {
             Expression::Identifier(id) => self.binding(id.name.as_str()),
             Expression::StaticMemberExpression(member) => {
                 let Expression::Identifier(id) = &member.object else {
-                    return None;
+                    return (!self.is_shadowed("require"))
+                        .then(|| require_member_binding(callee))
+                        .flatten();
                 };
                 let module = match self.binding(id.name.as_str())? {
                     Binding::UrlNamespace => "node:url",
@@ -24,7 +27,7 @@ impl ResourceVisitor<'_> {
         }
     }
 
-    fn directory_path(&self, expression: &Expression<'_>) -> Option<String> {
+    pub(super) fn directory_path(&self, expression: &Expression<'_>) -> Option<String> {
         let Expression::CallExpression(call) = expression else {
             return None;
         };

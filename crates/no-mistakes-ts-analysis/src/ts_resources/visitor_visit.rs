@@ -18,6 +18,7 @@ impl<'a> Visit<'a> for ResourceVisitor<'a> {
     fn visit_variable_declaration(&mut self, declaration: &VariableDeclaration<'a>) {
         for declarator in &declaration.declarations {
             self.visit_variable_declarator(declarator);
+            self.bind_protobuf_root(declarator);
             if declaration.kind == VariableDeclarationKind::Const {
                 self.bind_module_directory(declarator);
                 self.bind_script_path(declarator);

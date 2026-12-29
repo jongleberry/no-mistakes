@@ -545,10 +545,15 @@ paths based on `Path(__file__)` or `os.path.dirname(__file__)`. These
 
 In TypeScript and JavaScript, literal runtime filesystem access produces `resource` edges. Plain relative
 paths resolve from the analysis root, while `new URL("./schema.sql",
-import.meta.url)` resolves from the calling module. `readFile`, `readdir`, and
-supported `glob` package calls only connect files in the prepared visible
-inventory, which includes untracked files that Git does not ignore; the
-analyzer never executes application code or walks a directory for each call.
+import.meta.url)` and directory-relative `path.join` / `path.resolve` calls
+with `__dirname` or `import.meta.dirname` (including local `const` bindings of
+those expressions) resolve from the calling module. `readFile`, `readdir`,
+supported `glob` package calls, `@grpc/proto-loader` (`load`, `loadSync`), and
+`protobufjs` (`load`, `loadSync`, `Root#load`, `Root#loadSync`) only connect
+files in the prepared visible inventory, which includes untracked files that Git
+does not ignore; the analyzer never executes application code or walks a
+directory for each call. Dynamic paths passed to a recognized loader emit a
+`dynamic-resource-path` warning instead of guessing.
 
 ```ts
 import { readFileSync } from "node:fs";

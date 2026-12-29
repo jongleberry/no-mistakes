@@ -6,6 +6,7 @@
 pub(crate) mod assignment_targets;
 pub(crate) mod bindings;
 mod bindings_calls;
+mod bindings_require;
 mod paths;
 mod utf8;
 pub use utf8::module_text_reads;
@@ -16,6 +17,7 @@ mod visitor_bun;
 mod visitor_calls;
 mod visitor_node;
 mod visitor_paths;
+mod visitor_proto;
 mod visitor_scopes;
 mod visitor_scripts;
 mod visitor_urls;
@@ -153,6 +155,8 @@ pub fn extract_with_mock_candidate(program: &Program<'_>, source: &str) -> (Reso
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod basic_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod proto_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod review_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

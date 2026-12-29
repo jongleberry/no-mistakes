@@ -65,6 +65,7 @@ pub(super) fn field<'a>(
     ty: &'a TSType<'a>,
     name: &str,
     bindings: &ModuleBindings<'a>,
+    allow_optional: bool,
     offset: &mut u32,
 ) -> Result<&'a TSType<'a>> {
     let mut pending = vec![ty];
@@ -73,7 +74,7 @@ pub(super) fn field<'a>(
     while let Some(item) = pending.pop() {
         match resolve(item, bindings)? {
             TSType::TSTypeLiteral(object) => {
-                members(&object.members, name, offset, &mut found)?;
+                members(&object.members, name, allow_optional, offset, &mut found)?;
             }
             TSType::TSIntersectionType(group) => {
                 // Re-expanding an intersection can duplicate a definition or cycle.
@@ -98,6 +99,7 @@ pub(super) fn field<'a>(
 pub(super) fn direct<'a>(
     fields: &'a [TSSignature<'a>],
     name: &str,
+    allow_optional: bool,
     offset: &mut u32,
 ) -> Result<&'a TSType<'a>> {
     let mut matches = fields.iter().filter_map(|member| {
@@ -108,7 +110,7 @@ pub(super) fn direct<'a>(
     });
     let field = matches.next().ok_or(REQUIRED)?;
     *offset = field.span.start;
-    if field.optional || matches.next().is_some() {
+    if (field.optional && !allow_optional) || matches.next().is_some() {
         return Err(REQUIRED);
     }
     Ok(&field
@@ -121,6 +123,7 @@ pub(super) fn direct<'a>(
 fn members<'a>(
     fields: &'a [TSSignature<'a>],
     name: &str,
+    allow_optional: bool,
     offset: &mut u32,
     found: &mut Option<(u32, &'a TSType<'a>)>,
 ) -> Result<()> {
@@ -145,7 +148,7 @@ fn members<'a>(
             *offset = *start;
             return Err(if previous_member { UNIQUE } else { REQUIRED });
         }
-        if field.optional {
+        if field.optional && !allow_optional {
             *offset = field.span.start;
             return Err(REQUIRED);
         }
@@ -153,4 +156,21 @@ fn members<'a>(
         *found = Some((field.span.start, &annotation.type_annotation));
     }
     Ok(())
+}
+
+// Traversal needs exactly one container. Never pick a branch from a
+// union of different objects or arrays just because one is supported.
+pub(super) fn present<'a>(ty: &'a TSType<'a>) -> Result<&'a TSType<'a>> {
+    let TSType::TSUnionType(union) = ty.without_parenthesized() else {
+        return Ok(ty);
+    };
+    let mut items = union
+        .types
+        .iter()
+        .filter(|item| !matches!(item.without_parenthesized(), TSType::TSUndefinedKeyword(_)));
+    let item = items.next().ok_or(REQUIRED)?;
+    if items.next().is_some() {
+        return Err(REQUIRED);
+    }
+    Ok(item)
 }

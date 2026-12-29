@@ -16,6 +16,7 @@ pub enum Target {
         name: String,
         property: String,
         ignore_null: bool,
+        ignore_undefined: bool,
         variant: Option<Variant>,
     },
     Object(String),
@@ -65,6 +66,10 @@ impl Target {
     /// The declaration to write when the configured one cannot be read.
     pub fn expected(&self) -> &'static str {
         match self {
+            Self::TypeProperty {
+                ignore_undefined: true,
+                ..
+            } => "top-level object type or interface with a declared string literal property",
             Self::TypeProperty { .. } => {
                 "top-level object type or interface with a required string literal property"
             }
@@ -92,6 +97,7 @@ impl SetSpec {
                 name,
                 property: property(),
                 ignore_null: self.ignore_null,
+                ignore_undefined: self.ignore_undefined,
                 variant: self.variant.clone(),
             },
             "ts-literal-union" => Target::Alias(name),

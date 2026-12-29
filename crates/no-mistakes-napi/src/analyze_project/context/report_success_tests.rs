@@ -63,3 +63,27 @@ include!("scope_report_semantic_tests.rs");
 include!("scope_domain_cache_tests.rs");
 include!("scope_wrapper_error_tests.rs");
 include!("scope_report_query_errors_tests.rs");
+
+#[test]
+fn prepared_signature_impact_uses_the_callers_nested_paths() {
+    let prepared: AnalyzeProjectOptions = serde_json::from_value(json!({
+        "root": fixture_root("signature-nested-paths"),
+        "reports": [{
+            "type": "symbols",
+            "mode": "signature-impact",
+            "files": ["shared/math.ts"],
+            "symbol": "double"
+        }]
+    }))
+    .unwrap();
+    let context = AnalyzeProjectContext::prepare(&prepared).unwrap();
+    let report = context
+        .symbols_report(&prepared.reports[0], &prepared)
+        .unwrap();
+    let report: Value = serde_json::from_str(report.get()).unwrap();
+    assert!(report["productionCallers"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|caller| caller["file"] == "app/src/total.ts" && caller["symbol"] == "total"));
+}

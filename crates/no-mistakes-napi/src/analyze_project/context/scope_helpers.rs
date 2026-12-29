@@ -5,7 +5,7 @@ struct EffectiveScopeKey {
     automatic_tsconfig: bool,
     config: Option<PathBuf>,
     automatic_config: bool,
-    covering_ownership: bool,
+    projection: GraphProjection,
     effort: Option<no_mistakes::config::v2::Effort>,
     only: Vec<String>,
     skip: Vec<String>,
@@ -44,11 +44,7 @@ impl EffectiveScope {
             automatic_tsconfig: self.automatic_tsconfig,
             config: self.config.clone(),
             automatic_config: self.automatic_config,
-            covering_ownership: self.key.covering_ownership,
-            effort: self.key.effort,
-            only: self.key.only.clone(),
-            skip: self.key.skip.clone(),
-            base: self.key.base.clone(),
+            ..self.key
         };
         Ok(self)
     }
@@ -97,7 +93,10 @@ fn effective_scope(
         automatic_tsconfig,
         config: config.clone(),
         automatic_config,
-        covering_ownership,
+        projection: GraphProjection {
+            covering_ownership,
+            dependency_scope: uses_dependency_scope(request),
+        },
         effort: if request.report_type == "check" {
             string_option(request, "effort")?
                 .map(|value| serde_json::from_value(serde_json::Value::String(value.into())))

@@ -32,23 +32,31 @@ fn escape_md_table_cell(s: &str) -> String {
 
 pub fn render_markdown_plan(plan: &TestPlan) -> String {
     let mut out = String::new();
-    out.push_str("# 🧪 Test Impact Analysis\n\n");
+    write_markdown_plan(plan, &mut out).expect("writing to a string");
+    out
+}
+
+pub(super) fn write_markdown_plan(
+    plan: &TestPlan,
+    out: &mut impl std::fmt::Write,
+) -> std::fmt::Result {
+    out.write_str("# 🧪 Test Impact Analysis\n\n")?;
 
     if let Some(warning) = plan.unaccounted_warning() {
-        out.push_str(&format!("⚠️ {warning}\n\n"));
+        writeln!(out, "⚠️ {warning}\n")?;
     }
     if plan.fallback_triggered {
-        out.push_str("⚠️ **Fallback Triggered**\n");
+        out.write_str("⚠️ **Fallback Triggered**\n")?;
         if let Some(ref reason) = plan.fallback_reason {
-            out.push_str(&format!("- **Reason**: {}\n", reason));
+            writeln!(out, "- **Reason**: {}", reason)?;
         }
-        out.push('\n');
+        out.write_char('\n')?;
     }
 
     if !plan.incomplete.is_empty() {
-        out.push_str(
+        out.write_str(
             "⚠️ **Incomplete dependency coverage**: `fallback_triggered` does not mean this plan is complete.\n",
-        );
+        )?;
         for gap in &plan.incomplete {
             let files = gap
                 .files
@@ -56,59 +64,65 @@ pub fn render_markdown_plan(plan: &TestPlan) -> String {
                 .map(|file| format!("`{file}`"))
                 .collect::<Vec<_>>()
                 .join(", ");
-            out.push_str(&format!("- **{}**: {files}\n", gap.kind));
+            writeln!(out, "- **{}**: {files}", gap.kind)?;
         }
-        out.push_str(
+        out.write_str(
             "Pass `--base <pre-change revision>` when changed files include dependency manifests or lockfiles.\n\n",
-        );
+        )?;
     }
 
     if plan.suite_instruction().is_none() {
-        render_selected_tests(plan, &mut out);
+        render_selected_tests(plan, out)?;
     }
 
     if !plan.warnings.is_empty() {
-        out.push_str(&format!("## Warnings (Total: {})\n\n", plan.warnings.len()));
+        writeln!(out, "## Warnings (Total: {})\n", plan.warnings.len())?;
         for w in &plan.warnings {
             let line = w.line.map(|line| format!(":{line}")).unwrap_or_default();
-            out.push_str(&format!(
-                "- ⚠️ **{}**: {} (`{}{line}`)\n",
+            writeln!(
+                out,
+                "- ⚠️ **{}**: {} (`{}{line}`)",
                 w.r#type, w.message, w.file
-            ));
+            )?;
         }
-        out.push('\n');
+        out.write_char('\n')?;
     }
 
-    out
+    Ok(())
 }
 
-fn render_selected_tests(plan: &TestPlan, out: &mut String) {
-    out.push_str(&format!(
+fn render_selected_tests(plan: &TestPlan, out: &mut impl std::fmt::Write) -> std::fmt::Result {
+    write!(
+        out,
         "## Selected Tests (Total: {})\n\n",
         plan.selected_tests.len()
-    ));
+    )?;
     if plan.selected_tests.is_empty() {
-        out.push_str("No tests selected.\n\n");
+        out.write_str("No tests selected.\n\n")?;
     } else {
-        out.push_str("| Test File | Confidence | Reason / Impact Chain |\n");
-        out.push_str("| --- | --- | --- |\n");
+        out.write_str("| Test File | Confidence | Reason / Impact Chain |\n")?;
+        out.write_str("| --- | --- | --- |\n")?;
         for test in &plan.selected_tests {
-            let mut reason_desc = String::new();
-            for (i, r) in test.reasons.iter().enumerate() {
-                if i > 0 {
-                    reason_desc.push_str("<br><br>");
-                }
-                reason_desc.push_str(&format!("Connected to `{}` via:<br>", r.changed_file));
-                let chain = r.path.join(" ➔ ");
-                reason_desc.push_str(&format!("`{}`", chain));
-            }
-            out.push_str(&format!(
-                "| `{}` | {} | {} |\n",
+            write!(
+                out,
+                "| `{}` | {} | ",
                 escape_md_table_cell(&test.test_file),
-                test.confidence.display_emoji(),
-                escape_md_table_cell(&reason_desc)
-            ));
+                test.confidence.display_emoji()
+            )?;
+            for (i, reason) in test.reasons.iter().enumerate() {
+                if i > 0 {
+                    out.write_str("<br><br>")?;
+                }
+                write!(
+                    out,
+                    "Connected to `{}` via:<br>`{}`",
+                    escape_md_table_cell(&reason.changed_file),
+                    escape_md_table_cell(&reason.path.join(" ➔ "))
+                )?;
+            }
+            out.write_str(" |\n")?;
         }
-        out.push('\n');
+        out.write_char('\n')?;
     }
+    Ok(())
 }

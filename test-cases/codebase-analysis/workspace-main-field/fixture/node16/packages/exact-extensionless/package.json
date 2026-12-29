@@ -1,0 +1,5 @@
+{
+  "name": "exact-extensionless",
+  "main": "exact",
+  "module": "other.js"
+}

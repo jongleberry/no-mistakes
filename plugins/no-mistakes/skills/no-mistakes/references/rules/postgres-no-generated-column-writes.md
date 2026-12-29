@@ -228,6 +228,8 @@ repository `unanalyzable` policies override these defaults.
 
 ## Suppression
 
+[Suppress a finding inside an executed SQL template](../docs/configuration/suppressions.md#executed-sql-templates).
+
 Use `no-mistakes-disable-next-line postgres-no-generated-column-writes` for a
 known external table exception or an `unanalyzable` executor call, or the file directive for a migration utility
 whose writes are validated elsewhere.

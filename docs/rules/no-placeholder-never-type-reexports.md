@@ -15,20 +15,20 @@ re-export and names the module that declares the alias.
 ## Counterexample
 
 ```ts
-// types.ts
+// src/types.ts
 export type Result = never;
 
-// index.ts
+// src/index.ts
 export type { Result } from "./types";
 ```
 
 ## Valid example
 
 ```ts
-// types.ts
+// src/types.ts
 export type Result = { id: string };
 
-// index.ts
+// src/index.ts
 export type { Result } from "./types";
 ```
 

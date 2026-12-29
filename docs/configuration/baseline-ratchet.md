@@ -8,6 +8,11 @@ An allowance covers one problem, not one place. Changing the SQL behind a call,
 or swapping one unregistered dependency for another, is a new finding even when
 the call or the reported line stays the same.
 
+For named functions, a complexity advisory follows the qualified function name
+within its file. Adding parentheses around an arrow parameter leaves the
+allowance in place. Replacing the function with a differently named one leaves
+a stale allowance and reports the new function.
+
 An unresolved member query can still account for an existing allowance.
 When an imported builder hides the SQL or a spread can overwrite the final
 query text, the report explains the uncertainty. Refresh keeps unmatched

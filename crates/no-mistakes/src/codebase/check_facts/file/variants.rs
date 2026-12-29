@@ -38,7 +38,7 @@ pub(crate) fn collect_file_fact_variants_from_source_with_session(
 ) -> Vec<Option<CheckFileFacts>> {
     let tokens = variants
         .iter()
-        .any(|variant| super::plan::requires_tokens(variant.plan, path));
+        .any(|variant| variant.plan.requires_tokens(path));
     crate::codebase::fact_panic::isolate(session, path, || {
         crate::ast::with_token_demand(path, tokens, || {
             collect_variants_unchecked(session, path, Arc::clone(&source), variants)
@@ -96,7 +96,7 @@ fn collect_variants_unchecked(
                 path,
                 variant.plan,
                 variant.playwright,
-                Arc::clone(&source),
+                (Arc::clone(&source), None),
                 false,
             );
         } else {
@@ -154,7 +154,7 @@ struct VariantRecovery {
 }
 
 fn collect_variant(
-    path: &Path,
+    (session, path): (&crate::codebase::analysis_session::AnalysisSession, &Path),
     variant: &CheckFactVariant<'_>,
     source: &Arc<str>,
     program: &oxc_ast::ast::Program<'_>,
@@ -175,6 +175,7 @@ fn collect_variant(
     }
     // Fatal parser results always carry a diagnostic and return above.
     let mut facts = super::collect_file_facts_from_program_with_discovery(
+        session.existing_sources_for(variant.root).as_deref(),
         variant,
         path,
         parsed_source,

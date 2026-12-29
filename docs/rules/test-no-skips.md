@@ -39,6 +39,16 @@ recognized tests still produce findings.
 | Swift    | `tree-sitter-swift`   | Swift Testing `@Test(.disabled(...))`, `@Suite(.enabled(if: ...))`, `@Test(.enabled(if: ...))`, and XCTest `XCTSkip` / `XCTSkipIf` / `XCTSkipUnless` inside test methods (rejecting unrelated member calls like `FakeSkipper.XCTSkip()`). The test class can inherit `XCTestCase` through another class or a type alias, and its methods can be in an `extension`. |
 | Go       | `tree-sitter-go`      | `Skip`, `Skipf`, and `SkipNow` on `*testing.T`, `*testing.B`, and `*testing.F` parameters, including aliased imports, `Run` subtests, and `Fuzz` callbacks. Skips inside `if` or `switch` blocks are conditional.                                                                                                                                                  |
 
+Python follows imports through selected modules from the analysis root.
+For example, `from django.test import TestCase as Case` makes `class Checks(Case)`
+a unittest suite. A local class named `TestCase` alone does not.
+Django’s `TestCase`, `SimpleTestCase`, `TransactionTestCase` and `LiveServerTestCase`
+and their `API` counterparts in `rest_framework.test` are built in.
+Other frameworks can declare external bases through `pythonTestBases`.
+A known test base keeps the suite under analysis even if another base is
+unresolved. An advisory identifies the class with missing ancestry.
+Inherited skip advisories point to the declaration so suppressions apply there.
+
 Python recognizes pytest and unittest skips on test functions, methods and
 classes, including `pytestmark`, `xfail`, `self.skipTest()`, `raise unittest.SkipTest`
 and calls to `pytest.skip()` or `pytest.xfail()`. A missing dependency check with

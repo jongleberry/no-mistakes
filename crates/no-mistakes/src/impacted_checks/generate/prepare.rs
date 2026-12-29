@@ -20,6 +20,24 @@ enum PreparedRequest {
 }
 
 impl PreparedImpactedChecks {
+    // Generic commands match resolved paths, while the report shares the
+    // planner's lexical change inventory even if we skipped graph preparation.
+    pub(super) fn reported_changes(self) -> Vec<String> {
+        let collected = match &self.request {
+            PreparedRequest::GenericOnly(inputs) => &inputs.collected,
+            PreparedRequest::Prepared(prepared) => &prepared.collected,
+        };
+        if collected.manual_aliases.is_empty() {
+            return self.changed_files;
+        }
+        sorted_unique(
+            collected
+                .inventory_files
+                .iter()
+                .map(|file| relative_slash(self.root(), file)),
+        )
+    }
+
     pub(super) fn config(&self) -> &NoMistakesConfig {
         match &self.request {
             PreparedRequest::GenericOnly(inputs) => &inputs.config,

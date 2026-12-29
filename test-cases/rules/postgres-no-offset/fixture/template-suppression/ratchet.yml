@@ -1,0 +1,10 @@
+version: 2
+baselineRatchet: baseline.json
+rules:
+  - rule: postgres-no-offset
+    scope: repository
+    severity: advisory
+    options:
+      include: ["*.ts"]
+      importSpecifier: db
+      sqlInclude: ["*.sql"]

@@ -8,23 +8,43 @@ links from configured clients so their tests remain eligible. The
 The plan identifies tests relevant to a change. It records selection reasons and
 fallback decisions so reviewers can judge the scope of the proposed run.
 
+A Jest or Vitest configuration change can break tests without changing any
+import, for example when the runner stops providing globals. The plan selects
+tests that run with the changed configuration, even if it declares no setup
+files. When a configuration lists project files, changes to the list and
+changes to a listed file both reach the tests they affect. Changing just one
+child leaves tests owned only by its siblings out of the selection.
+
 A wide plan recommends running the full suite when it selects more than
 half of the scoped test files, regardless of suite size. Selecting one of
 one or two of two files recommends the full suite. Selecting one of two
 keeps the detailed list. Selecting three of five produces a recommendation
 with the counts and threshold in `fallback_reason` and `fallback_triggered`
-set to true. The empty `selected_tests` array in that response means the
-runner should run the suite. Omitting paths and reasons keeps the report
-small even when many dependencies reach the same tests. The planner still
+set to true. `--full-suite-threshold off` disables only this file threshold;
+the report size limit still applies. The empty `selected_tests` array in that
+response means the runner should run the suite. Omitting paths and reasons keeps
+the report small even when many dependencies reach the same tests. The planner still
 collects edge and resource warnings for every selected path, including
 paths from later changed files. Markdown and explain output keep the warnings
 and the incomplete dependency coverage notice.
 
-Compact plans omit `unaccounted_changed_files` and the
+A few selected tests can still produce a large report when many changes
+reach each one. After the file threshold, the planner checks the requested
+format, including the final newline. The report size limit defaults to
+536,870,888 UTF-16 code units, the longest string Node can hold. A report
+exactly at the limit stays intact. At the first unit over, counting stops
+and the full-suite recommendation gives the minimum observed size and the
+limit. The recommendation itself can exceed a small limit. Paths and
+commands fail without printing a partial list.
+
+Compact plans keep warnings about unresolved Kotlin tasks and Cargo targets.
+They omit `unaccounted_changed_files` and the
 `runner-environment-unaccounted`, `typescript-config-unaccounted` and
 `unaccounted-change` warnings. Determining which changes lack a matching
 test requires the reasons the planner stopped collecting. A missing list
-on a compact plan leaves that question open.
+on a compact plan leaves that question open. Use both
+`--full-suite-threshold off` and `--report-size-limit off` when checking
+unaccounted changes.
 
 In a Python plan, assigning a request URL to a variable preserves the
 HTTP reason for selecting a test. For example, `url = "/health"` followed
@@ -129,8 +149,9 @@ a Bun test imports Vitest.
 A change in a Go package's `testdata/` directory selects its tests even
 when code computes the file name. This selection is a precaution. Only
 literal reads add dependencies. A changed non-source file that no test accounts for
-in a detailed Go or Python plan gets an `unaccounted-change` warning when
-fallback for unaccounted changes is off. Compact plans omit this warning.
+in a detailed Go, Python, Java or PHP plan gets an `unaccounted-change` warning when
+fallback for unaccounted changes is off. Symfony treats YAML as a source input
+with its own service diagnostics. Compact plans omit this warning.
 
 A Go command names the folder of its module, or the package's path from the root
 when a `go.work` there lists the module. It then runs from the root as printed,
@@ -218,6 +239,16 @@ even when several targets share a directory. An Xcode app is a consumer of each
 local package it links, so a change in the package also selects the tests of the
 app. This holds when the project and the package are only side by side in one
 workspace and the project file stores nothing but the product name.
+
+SwiftPM bundles a declared resource for the entire target. Changing a file
+named by a literal `.copy`, `.process` or `.embedInCode` path, including a
+file inside a declared directory, selects tests through the owning target.
+A target's `exclude` entries remove files and subdirectories from a
+`.process` directory. SwiftPM copies a `.copy` directory whole, so exclusions
+inside it do not remove individual files. These rules also apply to tracked
+deletions named individually or in a changed-file list. If one target alternative
+excludes a directory and another excludes a file inside it, both leave that file
+out of the bundle.
 
 A `Package.swift` is a program, and many packages build their targets with a
 small helper function. The plan reads such calls, so these modules select their

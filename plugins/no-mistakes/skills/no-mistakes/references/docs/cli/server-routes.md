@@ -7,6 +7,15 @@ forms, Symfony, Rust, ASP.NET, Spring Java/Kotlin, Phoenix verb literals and
 (`app/routes/users.$id.tsx` → `/users/:id`). Remix is not a Playwright
 frontend app: this index does not change Next.js coverage or fetches.
 
+A destructured router from a fixed awaited import keeps its Express mount
+prefix. For example, `const { default: child } = await import("./items")`
+can supply the router to `app.use("/api", child)`.
+The same prefix applies to an imported factory called
+inline with `app.use("/api", createRouter())` or saved before mounting.
+A later initializer in the same `const` declaration can use the imported
+binding. Route paths and mount prefixes can also come from string constants
+destructured from a fixed awaited import.
+
 ```sh
 no-mistakes server routes --format json
 no-mistakes server routes /api/users --format human
@@ -32,7 +41,9 @@ A plugin's `autoPrefix` replaces the folder part and `prefixOverride` replaces
 the autoload prefix. Enclosing Fastify scopes still apply. Set `appendAutoPrefix: true` to keep the directory before
 the plugin prefix. Autoload concatenates the base and plugin prefix literally.
 Include a leading slash in `autoPrefix` to separate them. An index file excludes
-sibling files. Default hook files never count as ordinary plugins. A plugin exporting
+sibling files. Default hook files never count as ordinary plugins. Autoload's
+default script pattern skips `.jsx` and `.tsx` plugins, and a custom
+`scriptPattern` produces a warning. A plugin exporting
 `autoload = false` contributes no routes. With `encapsulate: false`, routes
 inherit the parent scope directly. The `fastify-plugin` wrapper also uses the
 parent scope unless its options set `encapsulate: true`. A bare relative directory depends on the

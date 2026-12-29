@@ -1,0 +1,9 @@
+rules:
+  - rule: postgres-require-query-annotation
+    scope: repository
+    options:
+      include: [query.mts]
+      importSpecifier: "@example/db"
+      executorNames: [read]
+      effort: low
+      unanalyzable: report

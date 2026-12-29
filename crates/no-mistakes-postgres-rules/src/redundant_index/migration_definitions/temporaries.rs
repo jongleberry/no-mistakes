@@ -7,6 +7,7 @@ pub(super) struct Temporaries {
     names: BTreeMap<String, bool>,
     /// Opaque statements may have created temporary relations.
     unknown: bool,
+    pub(super) first_opaque: Option<super::Site>,
 }
 
 impl Temporaries {

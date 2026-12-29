@@ -1,5 +1,9 @@
 # `no-mistakes check`
 
+With `lcovProviders`, [patch coverage](../rules/coverage-patch.md) and
+[CRAP](../rules/crap.md) can combine Bun and Vitest V8 reports without
+counting declaration-only misses against exercised functions.
+
 A named-file check gives quick local feedback on findings that can be decided
 from one file. Human, Markdown, GitHub, JSON and YAML reports identify partial
 coverage and list skipped rules even when clean. The paths format lists finding
@@ -12,6 +16,11 @@ full check.
 For [`test-no-retries`](../rules/test-no-retries.md), a Bun default above the
 cap produces one finding in `bunfig.toml` even if several tests inherit it.
 An explicit override above the cap points to the test call.
+
+The opt-in [`package-json-no-exact-versions`](../rules/package-json-no-exact-versions.md)
+rule reports exact dependency versions in package manifests. `package.json`
+remains a repository configuration input, so the rule runs in a full check
+rather than a named-file check.
 
 Configured `playwright-test-flow` checks can recognize wrapped shared fixtures through `registrationPackages`. Unproven registrars still produce incomplete diagnostics.
 

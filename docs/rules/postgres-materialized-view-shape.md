@@ -130,6 +130,9 @@ base table. A read inside a referenced view includes its path, for example
 has no `via view` suffix. Separate direct and referenced reads remain separate
 findings, even when they read the same table. Findings use the view definition's
 migration file and line where available, so SQL suppression comments apply.
+If migration replay loses track of the view's indexes, the message also
+identifies the statement that made the index inventory uncertain when its
+location is known.
 
 ## SQL examples
 

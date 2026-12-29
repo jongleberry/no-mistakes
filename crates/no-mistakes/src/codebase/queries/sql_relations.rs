@@ -84,6 +84,15 @@ struct RelationRow {
 }
 
 #[derive(Serialize, PartialEq, Eq, PartialOrd, Ord)]
+struct DynamicRelationRow {
+    file: String,
+    line: u32,
+    #[serde(rename = "memberPath")]
+    member_path: String,
+    access: no_mistakes_postgres_sql::SqlAccess,
+}
+
+#[derive(Serialize, PartialEq, Eq, PartialOrd, Ord)]
 struct QualifierRow {
     file: String,
     line: u32,
@@ -102,6 +111,8 @@ struct UnresolvedRow {
 #[derive(Serialize, Default)]
 pub struct SqlRelationsReport {
     relations: Vec<RelationRow>,
+    #[serde(rename = "dynamicRelations", skip_serializing_if = "Vec::is_empty")]
+    dynamic_relations: Vec<DynamicRelationRow>,
     qualifiers: Vec<QualifierRow>,
     unresolved: Vec<UnresolvedRow>,
 }
@@ -134,16 +145,19 @@ impl Report for SqlRelationsReport {
     }
 }
 
-fn compute(args: &SqlRelationsArgs) -> Result<SqlRelationsReport> {
+fn compute(args: &SqlRelationsArgs, missing_source: &str) -> Result<SqlRelationsReport> {
     let cwd = std::env::current_dir()?;
-    let prepared = PreparedSqlRelations::new(args, &cwd)?;
+    let prepared = PreparedSqlRelations::with_source_error(args, &cwd, missing_source)?;
     let session = AnalysisSession::new(crate::diagnostics::current());
     session.prepare_source_config(&prepared.root, None)?;
     prepared.report(&session, None)
 }
 
 pub fn run(args: SqlRelationsArgs) -> Result<ExitCode> {
-    let report = compute(&args)?;
+    let report = compute(
+        &args,
+        "sql-relations: pass --sql-tag, --sql-constant or --import-specifier",
+    )?;
     for row in &report.unresolved {
         if let Some(message) = &row.message {
             if crate::codebase::ts_source::SourceStore::automatic_skip_reason(message) {
@@ -157,7 +171,7 @@ pub fn run(args: SqlRelationsArgs) -> Result<ExitCode> {
 }
 
 pub fn run_json(args: SqlRelationsArgs) -> Result<String> {
-    to_json(&compute(&args)?)
+    to_json(&compute(&args, prepared::MISSING_SOURCE)?)
 }
 
 /// The `analyzeProject` form, over the facts and sources the request already

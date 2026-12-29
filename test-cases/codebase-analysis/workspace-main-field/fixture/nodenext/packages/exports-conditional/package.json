@@ -1,0 +1,13 @@
+{
+  "name": "exports-conditional",
+  "main": "index.js",
+  "module": "other.js",
+  "exports": {
+    ".": {
+      "types": "./types.d.ts",
+      "import": "./esm.js",
+      "require": "./cjs.js",
+      "default": "./index.js"
+    }
+  }
+}

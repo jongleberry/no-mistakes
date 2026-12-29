@@ -24,6 +24,8 @@ pub(super) struct Transactions<'a> {
     open: Option<Open<'a>>,
     /// An incomplete file may have opened or closed a transaction.
     unknown: bool,
+    // DISCARD TEMP clears names but cannot restore a lost transaction snapshot.
+    lost_at: Option<super::Site>,
 }
 
 impl<'a> Session<'a> {
@@ -44,12 +46,25 @@ impl<'a> Session<'a> {
         self.temporaries = snapshot.temporaries;
         if search_path {
             self.search_path = snapshot.search_path;
+        } else {
+            // end() already restored the path and handled AND CHAIN.
+            self.search_path.lost_at = snapshot.search_path.lost_at;
         }
     }
 
     fn forget_state(&mut self) {
         self.clear_definitions();
-        self.doubt_origins();
+        let site = self
+            .transactions
+            .lost_at
+            .clone()
+            .or_else(|| self.temporaries.first_opaque.clone());
+        self.doubt_origins(site.clone());
+        // A rollback can lose the transaction snapshot after temporary names
+        // were already uncertain. Only fill the gap left by e.g. DISCARD TEMP.
+        if self.temporaries.first_opaque.is_none() {
+            self.temporaries.first_opaque = site;
+        }
         self.parents = TableParents::unknown();
         self.temporaries.forget();
     }
@@ -87,6 +102,7 @@ impl<'a> Session<'a> {
         } else if active {
             self.forget_state();
         }
+        self.transactions.lost_at = None;
         if chain && active {
             self.begin();
         }
@@ -144,13 +160,17 @@ impl<'a> Session<'a> {
     pub(super) fn discard_all(&mut self) {
         if self.transactions.open.is_none() {
             self.transactions.unknown = false;
+            self.transactions.lost_at = None;
         }
     }
 
-    pub(super) fn invalidate_transactions(&mut self) {
+    pub(super) fn invalidate_transactions(&mut self, site: Option<super::Site>) {
         if let Some(open) = &mut self.transactions.open {
             open.start = None;
             open.savepoints = None;
+        }
+        if self.transactions.lost_at.is_none() {
+            self.transactions.lost_at = site;
         }
         self.transactions.unknown = true;
     }

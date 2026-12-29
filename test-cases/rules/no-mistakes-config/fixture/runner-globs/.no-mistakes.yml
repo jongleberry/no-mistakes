@@ -1,0 +1,5 @@
+tests:
+  vitest:
+    configs: ["./packages/*/vitest.config.ts", "future/*/vitest.config.ts"]
+rules:
+  - repository: no-mistakes-config

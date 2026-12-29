@@ -1,0 +1,1 @@
+rules: [{ rule: test-correspondence, scope: repository, options: { language: rust, direction: test-to-source } }]

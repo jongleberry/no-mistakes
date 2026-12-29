@@ -1,6 +1,14 @@
 use super::CheckFactPlan;
 
 impl CheckFactPlan {
+    // Low-effort rules may run without any embedded SQL or annotation profile.
+    // Their providers still need value import and re-export facts.
+    pub(in crate::codebase::check_facts) fn needs_executor_exports(&self) -> bool {
+        self.sql_identifier_profiles.keys().any(|profile| {
+            !profile.import_specifier.is_empty() && profile.has_selected_executor_names()
+        })
+    }
+
     pub(in crate::codebase::check_facts) fn requires_graph_symbols(&self) -> bool {
         self.graph.symbols || self.graph.never_reexports || self.graph.component_spreads
     }
@@ -13,7 +21,8 @@ impl CheckFactPlan {
         &self,
     ) -> crate::codebase::ts_source::facts::TsFactPlan {
         let mut plan = self.graph;
-        plan.imports |= self.query_annotation
+        plan.imports |= self.needs_executor_exports()
+            || self.query_annotation
             || self.query_annotation_heads
             || self.embedded_sql
             || !self.embedded_sql_options.is_empty();

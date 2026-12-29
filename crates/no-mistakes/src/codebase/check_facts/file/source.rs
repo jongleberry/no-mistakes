@@ -4,7 +4,7 @@ fn collect_file_facts_from_source(
     path: &Path,
     plan: &CheckFactPlan,
     playwright: Option<&PlaywrightFactPlan>,
-    source: Arc<str>,
+    (source, sources): (Arc<str>, Option<&crate::codebase::ts_source::SourceStore>),
     retain_parse: bool,
 ) -> Option<CheckFileFacts> {
     if plan.storybook && is_mdx_file(path) {
@@ -126,6 +126,7 @@ fn collect_file_facts_from_source(
                     }
                     // Fatal parser results always carry a diagnostic and return above.
                     program::collect_file_facts_from_program_with_discovery(
+                        sources,
                         &CheckFactVariant {
                             root,
                             plan,
@@ -142,7 +143,7 @@ fn collect_file_facts_from_source(
                         .then(|| Arc::clone(&source)),
                     )
                 };
-                let tokens = plan::requires_tokens(plan, path);
+                let tokens = plan.requires_tokens(path);
                 let collected = crate::ast::with_token_demand(path, tokens, || {
                     if legacy_symbols {
                         session.with_legacy_symbols_program(

@@ -57,7 +57,7 @@ pub fn head<'a>(
     })
 }
 
-fn classify(text: &str) -> (HeadProof, HeadProof) {
+pub(super) fn classify(text: &str) -> (HeadProof, HeadProof) {
     // Share max's Unicode and multiple-leading-comment transaction semantics.
     use no_mistakes_postgres_sql::annotation::{transaction_command_prefix, TransactionPrefix};
     let transaction = transaction_command_prefix(text);

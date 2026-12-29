@@ -96,6 +96,9 @@ impl ServerRouteVisitor<'_> {
             return None;
         };
         let name = id.name.as_str();
+        if let Some(key) = self.const_strings.import_key(name) {
+            return Some(key.to_owned());
+        }
         (self.const_strings.is_unbound(name) && self.hono.value_imports.contains(name))
             .then(|| name.to_owned())
     }

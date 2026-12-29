@@ -252,11 +252,17 @@ INSERT INTO foo (id) VALUES ('00000000-0000-0000-0000-000000000001')
   ON CONFLICT (id) DO NOTHING;
 ```
 
-Use `no-mistakes-disable-next-line postgres-sql-statement-policy` or
+Outside query templates, use `no-mistakes-disable-next-line postgres-sql-statement-policy` or
 `no-mistakes-disable-line` for a one-off, or `no-mistakes-disable-file`
 when a whole file is an intentional exception.
 
 ## SQL built from imported constants
+
+When the module running the query imports a string list, another importer
+can use `for (const name of tables)`. When the exporting module queries its
+own list, that same loop in any importer keeps the list open.
+A `for...of` over objects exposes the original rows, and `for await...of`
+keeps either kind of list open. See the [accepted importer reads](postgres-bounded-statements.md).
 
 Executed SQL stays readable when its parts come from another module, by name,
 alias or one named re-export:
@@ -288,16 +294,27 @@ alias or one named re-export:
   or of `{ table: CAT.table }` rows, read through a guarded `.find`. Only paste
   or compare the found row's fields.
 
-The statement stays unanalyzable when the value is `let`, written by any module,
-spread or computed, has no `as const` (for string lists and catalogs), is
-missing, sits behind a cycle or `export *`, or is used in a form not listed here.
+For those runtime forms, the statement stays unanalyzable when the value is
+`let`, written by any module, spread or computed, has no `as const` (for
+string lists and catalogs), is missing, sits behind a cycle or `export *`, or
+is used in a form not listed here.
 One write to any export of a module keeps all of that module's lists and catalogs
 unproven, so move a list that code writes into its own module.
 
-`check` follows named re-exports of string lists, object lists and catalogs
-and checks how each importer uses them. This includes both
-`export { bins } from './bins'` and a named import followed by
-`export { bins }`. `export *` still counts as a write.
+`check` follows named re-exports of string lists, object lists and catalogs.
+This includes both `export { bins } from './bins'` and a named import followed
+by `export { bins }`. `export *` still counts as a write.
+
+Any runtime read of an imported list or catalog in the querying module
+triggers the importer-use scan. Examples include
+`.filter`, `.map().join()` over an imported tuple, `for...of` over an imported
+list, a guarded `.find`, guarded `NAME[position]` with a `number` position,
+and `catalog[key]`.
+
+A `(typeof NAME)[number]` annotation expands statically without that scan,
+even when
+another importer uses the same list through a runtime form the scan would
+reject, such as `for await...of` or `join`.
 
 ## SQL built from a closed set of values
 
@@ -725,6 +742,8 @@ separate dots. Recognized forms do not exempt actual table, constraint, or
 statement-policy violations.
 
 ## Suppression
+
+[Suppress a finding inside an executed SQL template](../docs/configuration/suppressions.md#executed-sql-templates).
 
 Use `no-mistakes-disable-next-line postgres-sql-statement-policy` or
 `no-mistakes-disable-line postgres-sql-statement-policy` for an approved

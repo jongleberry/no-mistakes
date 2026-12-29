@@ -1,5 +1,5 @@
 //! Two adjacent read-only consumers of the prepared call graph.
-use super::{collect_application, GraphRuleRequest, OnceLock, ProjectedGraph, Result};
+use super::{collect_application, GraphRuleRequest, PostgresGraphProjection, Result};
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_outcome::{check_application_key, Prerequisite};
 use crate::codebase::rules::query_reached_per_item::RULE_ID as QUERY;
@@ -39,7 +39,7 @@ pub(super) fn eligible(
 pub(super) fn collect(
     request: &GraphRuleRequest<'_>,
     session: &AnalysisSession,
-    projection: &OnceLock<ProjectedGraph>,
+    projection: &PostgresGraphProjection,
 ) -> Result<AnalysisDiagnostics> {
     if let Some(observer) = current().filter(|observer| observer.detailed()) {
         observer.increment("graph.parallel_consumer_pairs", 1);

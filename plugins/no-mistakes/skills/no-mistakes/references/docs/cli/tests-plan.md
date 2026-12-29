@@ -4,8 +4,18 @@ When a Fastify prefix hides a changed handler, the plan follows possible
 links from configured clients so their tests remain eligible. The
 `omitted-server-route` warning explains why the plan includes these links.
 
+Use `--report-size-limit 500000` to bound a detailed report by UTF-16
+units, including the final newline. The default is 536,870,888. See
+[test planning](../../tests.md) for file thresholds and process limits.
+
 Select tests to run from changed files, diffs, configured environments, and
 dependency graph analysis.
+
+For Jest and Vitest, use `--full-suite-threshold off --report-size-limit off`
+to inspect each `runner-config` reason. Its `changed_file` and first path entry
+give the normalized config path relative to the root. A project list and a listed
+config can each select the same test. The target's `config` keeps the
+spelling needed by the runner command.
 
 For Python route changes, inspect `selected_tests`, `warnings` and
 `fallback_triggered` with `--format json`. A full-package fallback can
@@ -109,8 +119,9 @@ copies.
 
 ## Unaccounted changes
 
-Use `--full-suite-threshold off` or `fullSuiteThreshold: "off"` to check for
-unaccounted changes. Compact plans omit `unaccounted_changed_files` and the
+Use `--full-suite-threshold off --report-size-limit off` or
+`fullSuiteThreshold: "off", reportSizeLimit: "off"` to check for unaccounted
+changes. Compact plans omit `unaccounted_changed_files` and the
 `runner-environment-unaccounted`, `typescript-config-unaccounted` and
 `unaccounted-change` warnings because they lack the complete set of reasons.
 An absent field on a compact plan cannot establish that all changes are covered.
@@ -505,7 +516,7 @@ use `no-mistakes tests impact <FILE>` for explicit entrypoint
 traversal. Detailed results contain one `direct-test-owner` group. Above the
 output threshold, `fallback_triggered` is true and `fallback_reason` recommends
 the full suite. The compact result omits the group and targets and leaves
-`selected_tests` empty. Use `--full-suite-threshold off` to list individual
+`selected_tests` empty. Use `--full-suite-threshold off --report-size-limit off` to list individual
 owners. Both forms report canonical graph warnings for dynamic resource calls
 and globs that cannot be parsed in changed files, because they can make reverse owner selection incomplete.
 

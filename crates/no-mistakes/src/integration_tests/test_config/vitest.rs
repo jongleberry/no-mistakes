@@ -1,11 +1,11 @@
 use super::shared;
 use crate::codebase::ts_resolver::ImportResolution;
-use crate::integration_tests::project_config::{prefix_globs, ConfigProjectInput};
+use crate::codebase::ts_source::relative_slash_path;
+use crate::integration_tests::project_config::ConfigProjectInput;
 use crate::integration_tests::types::ConfigProject;
 use anyhow::Result;
 use oxc_ast::ast::Program;
 use std::path::Path;
-
 #[cfg(test)]
 mod conditional_spread_tests;
 pub(crate) mod defaults;
@@ -13,12 +13,12 @@ mod json_projects;
 mod merge;
 mod modules;
 mod options;
+mod patterns;
 mod project_arrays;
 pub(crate) mod setup_resolution;
 mod suites;
 #[cfg(test)]
 pub(in crate::integration_tests) mod tests;
-
 use merge::{default_include, merge_options};
 pub(super) use options::{Extends, ListSource, Options};
 use setup_resolution::resolve_setup_dependencies;
@@ -164,20 +164,21 @@ fn to_project(
         .unwrap_or_else(|| defaults::exclude(config_dir));
     ConfigProject {
         config: None,
-        run_config: None,
+        run_config: options.standalone_config_path.map(|path| {
+            no_mistakes_testing_engine::vitest_project_merge::RunConfig::AlsoReads(
+                relative_slash_path(root, &path),
+            )
+        }),
         workspace: false,
         policy_name: options.name.clone(),
         runner_project_arg: options.name,
-        scope: Some(crate::codebase::ts_source::relative_slash_path(
-            root,
-            &project_root,
-        )),
-        include: prefix_globs(root, &project_root, &include),
-        exclude: prefix_globs(root, &project_root, &exclude),
+        scope: Some(relative_slash_path(root, &project_root)),
+        include: patterns::prefix_globs(root, &project_root, &include),
+        exclude: patterns::prefix_globs(root, &project_root, &exclude),
         jest: None,
         directory_fallback: None,
         declared_deadlines: options.deadlines,
-        unproven_include: prefix_globs(root, &project_root, &unproven_include),
+        unproven_include: patterns::prefix_globs(root, &project_root, &unproven_include),
         any_folder,
         matcher_warnings: Vec::new(),
         runtime_aliases: options::combined_aliases(options.test_aliases, options.aliases),

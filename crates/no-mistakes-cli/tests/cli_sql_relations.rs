@@ -147,10 +147,19 @@ fn paths_keep_a_file_whose_only_row_is_unresolved() {
 }
 
 #[test]
+fn missing_sql_source_names_the_cli_options() {
+    let output = run(&["src/clean.ts"]);
+    assert_eq!(output.status.code(), Some(2));
+    let error = String::from_utf8(output.stderr).unwrap();
+    for flag in ["--sql-tag", "--sql-constant", "--import-specifier"] {
+        assert!(error.contains(flag), "{error}");
+    }
+}
+
+#[test]
 fn a_request_without_a_usable_tag_or_relation_fails() {
     for args in [
-        &["src/matching.ts"][..],
-        &["src/matching.ts", "--sql-tag", "sql"],
+        &["src/matching.ts", "--sql-tag", "sql"][..],
         &[
             "src/matching.ts",
             "--sql-tag",
@@ -469,3 +478,6 @@ mod handed;
 
 #[path = "cli_sql_relations_constants.rs"]
 mod constants;
+
+#[path = "cli_sql_relations_runtime.rs"]
+mod runtime;

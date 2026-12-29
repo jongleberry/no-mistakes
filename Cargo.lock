@@ -1609,6 +1609,7 @@ dependencies = [
  "no-mistakes-metrics",
  "no-mistakes-postgres-rules",
  "no-mistakes-postgres-sql",
+ "no-mistakes-register-postgres",
  "no-mistakes-rule-kernel",
  "no-mistakes-rules-actions",
  "no-mistakes-rules-quality",
@@ -2049,6 +2050,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "no-mistakes-register-postgres"
+version = "0.119.1"
+dependencies = [
+ "anyhow",
+ "no-mistakes-core",
+ "no-mistakes-invocation",
+ "no-mistakes-postgres-engine",
+ "no-mistakes-postgres-rules",
+ "no-mistakes-postgres-sql",
+ "no-mistakes-rule-kernel",
+ "serde",
+ "serde_json",
+ "serde_yaml",
+ "tempfile",
+]
+
+[[package]]
 name = "no-mistakes-rule-kernel"
 version = "0.119.1"
 dependencies = [
@@ -2121,6 +2139,7 @@ dependencies = [
  "no-mistakes-ts-analysis",
  "no-mistakes-ts-facts",
  "no-mistakes-workflow-topology",
+ "nodejs-semver",
  "oxc_allocator",
  "oxc_ast",
  "oxc_ast_visit",

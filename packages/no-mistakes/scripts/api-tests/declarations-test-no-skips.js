@@ -6,7 +6,11 @@ test("test-no-skips options expose allow kinds and are re-exported", () => {
     types,
     /export type TestNoSkipsAllowKind = "ignore" \| "skip" \| "conditional" \| "disabled";/,
   );
-  assert.match(types, /export interface TestNoSkipsOptions/);
+  assert.match(types, /export interface TestNoSkipsOptions [^}]*pythonTestBases\?: string\[\];/);
+  assert.match(
+    types,
+    /export interface TestNoDuplicateBodiesOptions [^}]*pythonTestBases\?: string\[\];/,
+  );
   assert.match(types, /allow\?: TestNoSkipsAllowKind\[\];/);
   assert.match(types, /unanalyzable\?: Unanalyzable;/);
   assert.match(

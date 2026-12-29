@@ -120,6 +120,7 @@ fn discover_from_projects_from_files(
             request.tsconfig,
         )
     })?;
+    let mut additional_configs = BTreeMap::<PathBuf, Vec<_>>::new();
     let mut project_scoped_paths = BTreeSet::new();
     for path in files {
         let rel = crate::codebase::ts_source::relative_slash_path(request.root, path);
@@ -155,6 +156,14 @@ fn discover_from_projects_from_files(
                     .or_default()
                     .push(index);
             }
+            if let (Some(command), Some(input)) = (project.command_config(), project.additional_config()) {
+                use crate::codebase::testing_analysis::discovered_tests::AdditionalConfig;
+                additional_configs.entry(path.clone()).or_default().push(AdditionalConfig {
+                    command: command.to_owned(),
+                    project: project.runner_project_arg.clone(),
+                    path: input.to_owned(),
+                });
+            }
             swift_projects::xcode::insert_project_targets(
                 &request,
                 files,
@@ -180,6 +189,7 @@ fn discover_from_projects_from_files(
         },
         prepared_reserved_projects,
     );
+    discovered.additional_configs = additional_configs;
     discovered.matcher_fallback_projects_by_path = matcher_fallback_projects_by_path;
     Ok(discovered)
 }

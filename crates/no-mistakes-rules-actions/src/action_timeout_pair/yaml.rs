@@ -119,6 +119,8 @@ pub fn timeout_message(rel: &str, job_id: &str, label: &str, expected: u64, got:
     )
 }
 
+pub(super) const INPUT_ADVICE: &str = "Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.";
+
 pub fn nested_message(
     rel: &str,
     job_id: &str,
@@ -128,7 +130,7 @@ pub fn nested_message(
     got: &str,
 ) -> String {
     format!(
-        "{rel}: job \"{job_id}\" step \"{label}\" calls a third-party action directly and must pass {input}: {expected} (a bare number, not a quoted string) in its with: block; got {got}"
+        "{rel}: job \"{job_id}\" step \"{label}\" requires {input}: {expected} (a bare number) in the with: block under the configured policy. Found {got}. {INPUT_ADVICE}"
     )
 }
 

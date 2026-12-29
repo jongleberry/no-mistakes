@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, Default)]
 pub(super) struct MigrationLocations {
+    view_index_gaps: BTreeMap<String, (String, usize)>,
     columns: BTreeMap<String, BTreeMap<String, SchemaProvenance>>,
     indexes: BTreeMap<String, BTreeMap<String, SchemaProvenance>>,
 }
@@ -70,6 +71,14 @@ impl CatalogLocations {
 
 impl MigrationLocations {
     fn record(&mut self, name: &str, relation: &SchemaRelation) {
+        if relation.view.is_some() {
+            if let no_mistakes_postgres_sql::CategoryCoverage::Unknown { file, line, .. } =
+                &relation.coverage.indexes
+            {
+                self.view_index_gaps
+                    .insert(name.to_owned(), (file.clone(), *line));
+            }
+        }
         self.columns.insert(
             name.to_owned(),
             relation
@@ -90,6 +99,16 @@ impl MigrationLocations {
 }
 
 impl crate::catalog::SchemaCatalog {
+    pub fn migration_view_index_gap(&self, name: &str) -> Option<(&str, usize)> {
+        let (file, line) = self
+            .locations
+            .migration
+            .as_ref()?
+            .view_index_gaps
+            .get(name)?;
+        Some((file, *line))
+    }
+
     pub fn migration_view_definition_gap(&self, name: &str) -> Option<&str> {
         self.locations
             .view_definition_gaps

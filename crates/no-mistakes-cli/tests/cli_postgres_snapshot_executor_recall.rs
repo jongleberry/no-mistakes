@@ -1,5 +1,20 @@
 use super::check_json_snapshot::{assert_saved_fixture, assert_saved_fixture_report, rules_path};
 
+use std::path::PathBuf;
+
+#[test]
+fn postgres_executor_reexports_check_json_snapshot() {
+    let root = no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/postgres/executor-reexports"),
+    );
+    assert_saved_fixture(
+        "postgres_executor_reexports",
+        &["checks", "low", "max", "offset"]
+            .map(|name| (name, root.clone(), root.join(format!("{name}.yml")))),
+    );
+}
+
 #[test]
 fn postgres_executor_recall_check_json_snapshot() {
     let registry = "postgres-no-mutable-sql-registry";
@@ -292,4 +307,113 @@ fn direct_member_order_check_json_snapshot() {
             (23, "offset#2")
         ]
     );
+}
+
+#[test]
+fn postgres_reexport_query_text_check_json_snapshot() {
+    let root = no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/postgres/reexport-query-text"),
+    );
+    for effort in ["low", "max"] {
+        let reports = assert_saved_fixture_report(
+            &format!("postgres_reexport_query_text_{effort}"),
+            &[("queries", root.clone(), root.join("checks.yml"))],
+            &[],
+            &["--effort", effort],
+        );
+        let report = &reports["queries"]["report"];
+        let advisories = report["advisories"].as_array().unwrap();
+        assert_eq!(advisories.len(), 3);
+        assert_eq!(advisories[0]["line"], 11);
+        assert_eq!(advisories[0]["target"], "unanalyzable");
+        let stars: Vec<_> = report["rules"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|finding| finding["line"].as_u64().unwrap())
+            .collect();
+        match effort {
+            "low" => assert_eq!(stars, [7, 8]),
+            _ => assert_eq!(stars, [4, 5, 7, 8]),
+        }
+        for (finding, line) in advisories[1..].iter().zip([4, 5]) {
+            assert_eq!(finding["line"], line);
+            assert_eq!(finding["target"], "column:orders.details");
+        }
+    }
+}
+
+#[test]
+fn postgres_explain_reexported_objects_check_json_snapshot() {
+    let root = no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/postgres/reexport-query-text"),
+    );
+    let reports = assert_saved_fixture_report(
+        "postgres_explain_reexported_objects",
+        &[("explain", root.clone(), root.join("explain.yml"))],
+        &[],
+        &[],
+    );
+    let findings = reports["explain"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 2);
+    for (finding, line) in findings.iter().zip([3, 4]) {
+        assert_eq!(finding["line"], line);
+        assert_eq!(finding["target"], "UPDATE");
+    }
+}
+
+#[test]
+fn postgres_deferred_rollback_check_json_snapshot() {
+    let root = no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/postgres/deferred-rollback"),
+    );
+    let reports = assert_saved_fixture_report(
+        "postgres_deferred_rollback",
+        &[("rollback", root.clone(), root.join("checks.yml"))],
+        &[],
+        &[],
+    );
+    let report = &reports["rollback"]["report"];
+    assert!(report["advisories"].as_array().unwrap().is_empty());
+    let findings = report["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 3);
+    for (file, line, reason) in [
+        ("named.ts", 34, "transaction that commits"),
+        ("named.ts", 42, "autocommit enabled"),
+        ("store/src/relative.ts", 14, "autocommit enabled"),
+    ] {
+        assert!(findings.iter().any(|finding| finding["file"] == file
+            && finding["line"] == line
+            && finding["message"].as_str().unwrap().contains(reason)));
+    }
+}
+
+#[test]
+fn postgres_exported_array_rollback_check_json_snapshot() {
+    let root = no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/postgres/exported-array-rollback"),
+    );
+    let reports = assert_saved_fixture_report(
+        "postgres_exported_array_rollback",
+        &[("queries", root.clone(), root.join("checks.yml"))],
+        &[],
+        &[],
+    );
+    let report = &reports["queries"]["report"];
+    for (category, target, lines) in [
+        ("advisories", "unanalyzable", [7, 8]),
+        ("rules", "DELETE", [10, 11]),
+    ] {
+        let findings = report[category].as_array().unwrap();
+        assert_eq!(findings.len(), 2);
+        for (finding, line) in findings.iter().zip(lines) {
+            assert_eq!(finding["file"], "choice.ts");
+            assert_eq!(finding["line"], line);
+            assert_eq!(finding["target"], target);
+        }
+    }
 }

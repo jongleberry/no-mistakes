@@ -3,6 +3,7 @@
 
 use crate::check_runner::CheckResults;
 use no_mistakes::codebase::rules::test_no_duplicate_bodies::RULE_ID;
+use std::io::Write as _;
 use std::path::Path;
 
 fn rule_location<'a>(rule: &str, file: &'a str, line: Option<usize>) -> (&'a str, Option<usize>) {
@@ -43,10 +44,11 @@ fn annotation(level: &str, file: &str, line: Option<usize>, title: &str, message
     )
 }
 
-pub(in crate::check) fn print(results: &CheckResults) {
+pub(in crate::check) fn print(results: &CheckResults) -> std::io::Result<()> {
     for line in lines(results) {
-        println!("{line}");
+        writeln!(std::io::stdout(), "{line}")?;
     }
+    Ok(())
 }
 
 pub(in crate::check) fn lines(results: &CheckResults) -> Vec<String> {

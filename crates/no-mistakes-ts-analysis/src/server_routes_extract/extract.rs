@@ -84,7 +84,6 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
     fn visit_variable_declaration(&mut self, decl: &VariableDeclaration<'a>) {
         self.visit_bun_var_decl(decl);
     }
-
     fn visit_variable_declarator(&mut self, decl: &oxc_ast::ast::VariableDeclarator<'a>) {
         let init = decl.init.as_ref();
         let commonjs_source = init.and_then(|init| commonjs::server_module_from_require(init));

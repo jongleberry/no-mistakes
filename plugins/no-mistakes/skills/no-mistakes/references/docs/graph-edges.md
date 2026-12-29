@@ -955,6 +955,11 @@ Swift `URLRequest` construction alone creates no edge. A recognized URLSession
 send records the path and method in effect at that call. Go router constructors
 require a matching framework import, including explicit package aliases.
 
+When a workspace value import resolves to separate compiler and runtime
+entries, graph rules can follow both. For example, `forbidden-dependencies`
+can flag a forbidden TypeScript target and still find a dependency imported
+only by JavaScript. An erased import adds no runtime path.
+
 `resolve-check` uses the same visible workspace targets for recognized package
 imports. Missing or blocked workspace subpaths are unresolved, including static,
 type-only, and literal dynamic references. Third-party and unmatched packages
@@ -989,7 +994,14 @@ with `types` also applicable. A mixed inline type/value declaration keeps one
 static operation and adds a synthetic type operation for its inline type
 specifiers. Literal `require()` and `require.resolve()` match
 `require` and `default`. Applicable conditions are evaluated in package-manifest
-declaration order, matching Node and TypeScript. When neither the operation's
+declaration order within each pass. For package exports and `#` imports,
+TypeScript searches applicable conditions for sources and declarations before
+accepting JavaScript. A later `types` entry can therefore supply the compiler
+edge while an earlier `import` entry supplies the runtime edge. Legacy package
+paths can also contain dots in the basename. For example, `pkg/user.service`
+can reach `user.service.ts`. An exact exports target keeps its extension rules.
+
+When neither the operation's
 applicable condition nor `default` resolves, no-mistakes retains the
 compatibility fallback to the other runtime condition and then `types`.
 Import-only forward walks and canonical reverse queries

@@ -55,14 +55,16 @@ fn imported_target_local_names(
             if import.is_type_only != type_only {
                 return None;
             }
-            let (target, _) = crate::codebase::dependencies::graph::resolve_module_read(
+            let targets = crate::codebase::dependencies::graph::resolve_module_reads(
                 (&import.source, import.import_kind()),
                 file,
                 resolver,
                 workspace,
                 resolver.visible_files()?,
-            )?;
-            let exported_symbols = target_symbols.get(&remapper.remap(&target)?)?;
+            );
+            let exported_symbols = targets.into_iter().flatten()
+                .filter_map(|(target, _)| target_symbols.get(&remapper.remap(&target)?))
+                .flatten().collect::<BTreeSet<_>>();
             if exported_symbols.is_empty() {
                 return None;
             }

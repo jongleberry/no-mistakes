@@ -41,7 +41,7 @@ fn tracked_build_tests_retain_runner_ownership_and_exclusions() {
         )
     };
     let source = plan("src/build/a.ts");
-    assert_eq!(source["fallback_triggered"], false);
+    assert_eq!(source["fallback_triggered"], false, "{source}");
     assert_eq!(
         selected(&source),
         [

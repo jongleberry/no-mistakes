@@ -106,7 +106,7 @@ fn choose(gate: &Gate<'_>, file: &Path, specifier: &str, kind: ImportKind) -> Ch
     let class = gate
         .resolver
         .classify_import(specifier, file, gate.workspace, gate.visible, kind);
-    if let Some(target) = class.preferred_path() {
+    if let Some(target) = class.visible_load_path(kind, gate.visible) {
         return Choice::Follow(target.to_path_buf());
     }
     if class.is_unresolved_external() && bare_external(gate.resolver, specifier, file) {

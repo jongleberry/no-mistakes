@@ -2,11 +2,8 @@ use super::render::{render, resolve_format, to_json};
 use super::reverse::{build_reverse_analysis, export_importer_paths, export_kind_str};
 use super::shared::{read_symbols, rel_str, resolve_target_with_config};
 use crate::cli::Format;
-use crate::codebase::dependencies::extract::ImportKind;
 use crate::codebase::syntax_errors::from_root as syntax_error_from_root;
-use crate::codebase::ts_resolver::{
-    ImportResolver, ImportResolverFacade, WorkspaceFallbackResolver,
-};
+use crate::codebase::ts_resolver::ImportResolver;
 use crate::codebase::ts_symbols::ExportKind;
 use anyhow::Result;
 use is_terminal::IsTerminal;
@@ -98,50 +95,40 @@ fn compute_with_config(
     let base_resolver = has_reexport
         .then(|| {
             target.config_with_emit().map(|(config, emit, conditions)| {
-                let base = ImportResolver::new_with_mode(config, emit.resolution_mode())
+                ImportResolver::new_with_mode(config, emit.resolution_mode())
                     .with_custom_conditions(conditions)
                     .with_visible(target.visible_files())
                     .with_sources(std::sync::Arc::clone(&target.sources)
                         as std::sync::Arc<
                             dyn no_mistakes_ts_analysis::source_access::SourceAccess,
-                        >);
-                (base, emit.node_module_mode())
+                        >)
             })
         })
         .transpose()?;
     let workspace = has_reexport.then(|| target.workspace());
-    let resolver =
-        base_resolver
-            .as_ref()
-            .zip(workspace.as_deref())
-            .map(|((base, node_mode), workspace)| {
-                let resolver =
-                    WorkspaceFallbackResolver::new(base, workspace, target.visible_files());
-                let static_kind = if *node_mode {
-                    crate::codebase::ts_resolver::node_static_import_kind(
-                        workspace,
-                        &target.abs_file,
-                    )
-                } else {
-                    ImportKind::Static
-                };
-                (resolver, static_kind)
-            });
+    let resolver = base_resolver.as_ref().zip(workspace.as_deref());
 
     let exports = symbols
         .exports
         .iter()
         .map(|export| {
             let target_path = if let ExportKind::ReExport { source, .. } = &export.kind {
-                let (resolver, static_kind) =
-                    resolver.as_ref().expect("re-export resolver is prepared");
-                let load = match export.import_kind() {
-                    ImportKind::Static => *static_kind,
-                    kind => kind,
+                let (resolver, workspace) = resolver.expect("re-export resolver is prepared");
+                let found = resolver.classify_import(
+                    source,
+                    &target.abs_file,
+                    workspace,
+                    target.visible_files(),
+                    export.import_kind(),
+                );
+                // A configured package miss is final. Without an owning
+                // configuration, re-exports still use the workspace loader.
+                let path = if found.typescript_workspace_checked() {
+                    found.resolver_path()
+                } else {
+                    found.preferred_path()
                 };
-                resolver
-                    .resolve_for_load(source, &target.abs_file, load)
-                    .map(|abs| rel_str(&abs, &target.root))
+                path.map(|abs| rel_str(abs, &target.root))
             } else {
                 None
             };

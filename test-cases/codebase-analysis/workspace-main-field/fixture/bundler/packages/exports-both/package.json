@@ -1,0 +1,8 @@
+{
+  "name": "exports-both",
+  "main": "index.js",
+  "module": "other.js",
+  "exports": {
+    ".": "./exported.js"
+  }
+}

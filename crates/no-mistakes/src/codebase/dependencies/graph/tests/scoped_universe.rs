@@ -107,3 +107,38 @@ fn test_runtime_overlay_indexes_both_directions_and_respects_mocks() {
     assert!(!graph.test_runtime_deps(None, &[test], &allowed, None, Some(&excluded))
         .iter().any(|row| row.node == entry));
 }
+
+#[test]
+fn workspace_main_field_keeps_runner_entries_on_runtime_projection() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/workspace-main-field/fixture/bundler")
+        .canonicalize()
+        .unwrap();
+    let config = crate::codebase::ts_resolver::resolve_tsconfig(None, &root).unwrap();
+    let graph = DepGraph::build_with_plan(&root, &config, GraphBuildPlan::imports_and_workspace())
+        .unwrap();
+    let overlay = graph.test_runtime_overlay();
+
+    let typescript_entry = root.join("packages/both/index.js");
+    let runtime_entry = root.join("packages/both/other.js");
+    assert_eq!(
+        overlay
+            .entries_for(&typescript_entry, "both")
+            .collect::<Vec<_>>(),
+        vec![runtime_entry.as_path()]
+    );
+
+    let module_entry = root.join("packages/module-only/other.js");
+    let importer = NodeId::file(root.join("main.ts"));
+    let runtime = graph.test_runtime_edges(None);
+    assert!(
+        runtime
+            .forward_neighbors(&importer)
+            .unwrap()
+            .iter()
+            .any(|(target, kind)| *target == NodeId::file(&module_entry)
+                && *kind == EdgeKind::Import),
+        "module-only runtime entry missing from {:?}",
+        runtime.forward_neighbors(&importer)
+    );
+}

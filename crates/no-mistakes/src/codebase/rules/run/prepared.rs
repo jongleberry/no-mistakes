@@ -73,6 +73,8 @@ fn graph_plan_with_forbidden(
     let mut plan = GraphBuildPlan::default();
     let mut needed = false;
     if config.rule_configured(crate::playwright::rules::PLAYWRIGHT_TEST_FLOW) {
+        // Flow reads runtime entries from import records. Shared workspace
+        // edges must keep the TypeScript projection for all other rules.
         plan.include(GraphBuildPlan::imports_and_workspace());
         needed = true;
     }

@@ -159,3 +159,29 @@ fn catalog_matcher_expands_directory_after_wildcard_parent() {
     assert!(matcher.owns(&entry));
     assert!(!GlobRule::new(&root, "modules/*").unwrap().matches(&entry));
 }
+
+#[test]
+fn catalog_matcher_bounds_parent_include_to_its_subtree() {
+    let root = normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/tsconfig/parent-boundary"),
+    );
+    let config = root.join("lib/tests/tsconfig.json");
+    let index = root.join("lib/index.ts");
+    let local = root.join("lib/tests/local.ts");
+    let sibling = root.join("sibling/other.ts");
+    let tool = root.join("tool.ts");
+    let visible = [
+        config.clone(),
+        index.clone(),
+        local.clone(),
+        sibling.clone(),
+        tool.clone(),
+    ];
+    let mut builder = CatalogBuilder::new(&root, std::slice::from_ref(&root), &visible, None, None);
+    let matcher = builder.load_effective(&config).unwrap().matcher();
+
+    assert!(matcher.owns(&index));
+    assert!(!matcher.owns(&tool));
+    assert!(!matcher.owns(&sibling));
+    assert!(matcher.owns(&local));
+}

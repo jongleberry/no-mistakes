@@ -56,15 +56,26 @@ impl Bindings<'_> {
             .iter()
             .enumerate()
             .filter(|(_, (owner, _))| owner == id);
-        let Some((return_index, (_, ValueExpression::Derived(holes)))) = returns.next() else {
-            return out;
-        };
-        let Some(parts) = flow.identifiers.template_returns.get(&return_index) else {
+        let Some((return_index, (_, value))) = returns.next() else {
             return out;
         };
         if returns.next().is_some() {
             return out;
         }
+        let identifiers = &flow.identifiers;
+        // Unknown represents a scalar literal unless extraction recorded an
+        // opaque expression or a computed registry read for this return.
+        if matches!(value, ValueExpression::Unknown)
+            && !identifiers.opaque_identifier_returns.contains(id)
+            && !identifiers.record_returns.contains_key(&return_index)
+        {
+            return out;
+        }
+        let (ValueExpression::Derived(holes), Some(parts)) =
+            (value, identifiers.template_returns.get(&return_index))
+        else {
+            return BTreeSet::from([Provenance::UnresolvedHelper]);
+        };
         let Some(positions) = positions(parts).filter(|_| parts.len() == holes.len() + 1) else {
             return BTreeSet::from([Provenance::UnresolvedHelper]);
         };
@@ -77,12 +88,10 @@ impl Bindings<'_> {
                 .template_origins
                 .get(&return_index)
                 .and_then(|origin| part(Some(origin), index));
-            let input = flow.identifiers.parameter_holes.get(&(return_index, index));
-            if origin.is_some_and(|origin| origin.literal)
-                || input.is_some() && self.helper_proven(file, hole)
-            {
+            if origin.is_some_and(|origin| origin.literal) || self.helper_proven(file, hole) {
                 continue;
             }
+            let input = identifiers.parameter_holes.get(&(return_index, index));
             let Some((source, origin)) = source(flow, helper, hole, input, origin) else {
                 out.insert(Provenance::UnresolvedHelper);
                 continue;

@@ -135,3 +135,45 @@ export function fromRequest(request: { schema: string }) {
   query(stmtLegacy(request.schema));
   query(`SELECT * FROM ${forwardLegacy(request.schema)}.stock`);
 }
+
+function readSet() {
+  const schema = process.env.SCHEMA;
+  if (!ALLOWED.has(schema)) throw new Error("schema");
+  return `SELECT * FROM ${schema}.stock`;
+}
+query(readSet());
+
+function readArray() {
+  const schema = process.env.SCHEMA;
+  if (!SCHEMAS.includes(schema)) throw new Error("schema");
+  return `SELECT * FROM ${schema}.stock`;
+}
+query(readArray());
+
+function readLocal() {
+  const schema = process.env.SCHEMA;
+  assertIdentifier(schema);
+  return `SELECT * FROM ${schema}.stock`;
+}
+query(readLocal());
+
+function readRemote() {
+  const schema = process.env.SCHEMA;
+  assertRemoteIdentifier(schema);
+  return `SELECT * FROM ${schema}.stock`;
+}
+query(readRemote());
+
+function readSecond() {
+  const schema = process.env.SCHEMA;
+  assertSecond("schema", schema);
+  return `SELECT * FROM ${schema}.stock`;
+}
+query(readSecond());
+
+function readLegacy() {
+  const schema = process.env.SCHEMA;
+  assertLegacy(schema);
+  return `SELECT * FROM ${schema}.stock`;
+}
+query(readLegacy());

@@ -232,3 +232,24 @@ function partlyChecked(schema: string) {
   return schema;
 }
 query(`SELECT * FROM ${partlyChecked(process.env.INPUT)}.stock`);
+
+function concatenated() {
+  return "SELECT * FROM " + process.env.SCHEMA + ".stock";
+}
+query(concatenated());
+
+function storedTemplate() {
+  const sql = `SELECT * FROM ${process.env.SCHEMA}.stock`;
+  return sql;
+}
+query(storedTemplate());
+
+function literal() {
+  return "SELECT * FROM public.stock";
+}
+query(literal());
+
+function literalTemplate() {
+  return `SELECT * FROM public.stock`;
+}
+query(literalTemplate());

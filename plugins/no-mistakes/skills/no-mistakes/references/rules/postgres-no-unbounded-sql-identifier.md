@@ -9,7 +9,7 @@ checks enumerate possible SQL, but cannot validate external input. Avoid
 unchecked keyed record access, which can return inherited properties.
 
 At maximum effort, the rule follows a direct call to a local synchronous
-helper with one proven template return. For example, if `inventory()` returns
+helper with a single return. For example, if `inventory()` returns
 `` `SELECT sku FROM ${process.env.WAREHOUSE}.stock` ``, then
 `query(inventory())` reports `process.env.WAREHOUSE`. A substitution in
 `WHERE units > ${count}` alone does not name a relation. When the schema is
@@ -20,10 +20,16 @@ written inline or assigned to a local. The same policy applies to destructured
 and rest inputs, dynamic keys and SQL the rule cannot reconstruct and parse.
 
 A membership guard, configured identifier validator or finite-domain assertion
-that bounds the parameter before the return counts just as it does inline.
-This also applies to a helper that forwards the checked name into a template.
+that bounds a parameter or a local value before the return counts just as it
+does inline. If a helper forwards a name into a template, every return path
+must validate it. One unchecked path keeps the caller’s source in the report.
 Node’s imported, required and ambient `process` bindings remain environment
 sources. A choice between two literal names stays bounded.
+
+Literal SQL returns stay clean. Returning concatenated SQL or storing a
+template in a local and returning that local follows `unanalyzable` when
+the rule cannot reconstruct the statement. Return the template directly
+so the rule can check its identifier substitutions.
 
 If a clause such as `ORDER BY sku ${direction}` prevents parsing the rebuilt
 SQL, the entire call follows `unanalyzable`. The default `report` fails

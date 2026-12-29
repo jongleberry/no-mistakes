@@ -149,7 +149,7 @@ pub(super) fn literal_argument(value: &Expression<'_>) -> bool {
 }
 
 impl ImportCollector {
-    /// Only literal returns can prove a closed set of identifiers.
+    /// `Unknown` also stands for literals, so only a non-literal one marks the owner opaque.
     pub(super) fn note_opaque_identifier_return(
         &mut self,
         owner: super::CallableId,

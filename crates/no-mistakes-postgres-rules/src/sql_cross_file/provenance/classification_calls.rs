@@ -84,8 +84,7 @@ fn closed_map_lookup(facts: &dyn Facts, file: &Path, value_call: &ValueCall) -> 
         .is_some_and(|ts| unique_closed_collection(ts.value_flow, name, RegistryKind::Map))
 }
 
-// All return paths must validate the forwarded argument. A mixed proof
-// cannot show whether this invocation reaches an unchecked return.
+// Any unchecked return can forward the original argument into SQL.
 fn forwarder_guard(
     graph: &dyn Graph,
     facts: &dyn Facts,
@@ -100,6 +99,5 @@ fn forwarder_guard(
         .iter()
         .filter(|(owner, _)| owner == id)
         .map(|(_, value)| bindings.helper_proven(producer, value));
-    let first = proofs.next()?;
-    proofs.all(|proof| proof == first).then_some(first)
+    Some(proofs.next()? && proofs.all(|proven| proven))
 }

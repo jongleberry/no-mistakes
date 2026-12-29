@@ -424,6 +424,7 @@ test("check rule options compile from the package root", () => {
   assertFixturesCompile(
     [
       join(repositoryRoot, "fixtures/node-api/check-selectors/public.mts"),
+      join(repositoryRoot, "fixtures/node-api/check-contracts/public.ts"),
       join(repositoryRoot, "fixtures/node-api/complexity/public.mts"),
       join(repositoryRoot, "fixtures/node-api/dependabot-cooldown-policy/public.mts"),
       join(repositoryRoot, "fixtures/node-api/dynamodb-access-safety/public.mts"),
@@ -1482,7 +1483,7 @@ test("check baseline has named public report types and an asynchronous writer", 
   assert.match(baseline, /growth\?: CheckBaselineGrowth\[\];/);
   assert.match(
     traversal,
-    /export interface WriteCheckBaselineOptions extends CheckOptions \{[\s\S]*?allowGrowth\?: boolean;/,
+    /export interface WriteCheckBaselineOptions extends CheckOptions \{[\s\S]*?files\?: never;[\s\S]*?allowGrowth\?: boolean;/,
   );
   assert.match(
     index,
@@ -1505,6 +1506,7 @@ test("ImpactedChecksReport publicly exports the skills field and its type", () =
     /export interface ImpactedChecksSkill \{[\s\S]*?name: string;[\s\S]*?files\?: string\[\];/,
   );
   assert.match(declarations, /skills\?: ImpactedChecksSkill\[\];/);
+  assert.match(declarations, /warnings: TestPlanWarning\[\];/);
 });
 
 test("coverage-patch options expose aggregation, Git range and LCOV path controls", () => {

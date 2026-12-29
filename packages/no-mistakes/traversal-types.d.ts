@@ -249,6 +249,8 @@ export interface CheckOptions extends ProjectScopeOptions {
 }
 
 export interface WriteCheckBaselineOptions extends CheckOptions {
+  /** Updating a baseline requires a full project check. */
+  files?: never;
   /** Accept grown counts when rewriting an existing tracked baseline. */
   allowGrowth?: boolean;
 }

@@ -6,10 +6,6 @@ type Check = fn(&Path, &NoMistakesConfig, &[PathBuf]) -> Result<Vec<RuleFinding>
 
 const CHECKS: &[(&str, Check)] = &[
     (
-        "postgres-generated-column-predicates",
-        rules::postgres_generated_column_predicates::check_with_files,
-    ),
-    (
         "postgres-required-predicates",
         rules::postgres_required_predicates::check_with_files,
     ),
@@ -20,10 +16,6 @@ const CHECKS: &[(&str, Check)] = &[
     (
         "postgres-explicit-columns",
         rules::postgres_explicit_columns::check_with_files,
-    ),
-    (
-        "postgres-require-query-annotation",
-        rules::postgres_require_query_annotation::check_with_files,
     ),
 ];
 

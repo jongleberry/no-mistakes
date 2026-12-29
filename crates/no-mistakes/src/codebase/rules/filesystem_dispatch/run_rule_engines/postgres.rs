@@ -5,8 +5,6 @@ use std::{
     path::{Path, PathBuf},
     sync::Arc,
 };
-mod generated_predicates;
-mod indexed_predicates;
 mod no_transformed_uuid_predicates;
 mod prepared_schema;
 mod shapes;
@@ -76,35 +74,9 @@ fn run_query_rules(
             bounded_statements(root, config, files, sources, facts)
         }
         rules::POSTGRES_EXPLICIT_COLUMNS => explicit_columns(root, config, files, sources, facts),
-        rules::POSTGRES_GENERATED_COLUMN_PREDICATES => {
-            generated_predicates::run(root, config, files, sources, facts)
-        }
-        rules::POSTGRES_NO_GENERATED_COLUMN_WRITES => match facts {
-            Some(facts) => {
-                rules::postgres_no_generated_column_writes::check_with_files_sources_and_facts(
-                    root, config, files, sources, facts,
-                )
-            }
-            None => rules::postgres_no_generated_column_writes::check_with_files_and_sources(
-                root, config, files, sources,
-            ),
-        },
-        rules::POSTGRES_INDEXED_PREDICATES => {
-            indexed_predicates::run(root, config, files, sources, facts)
-        }
         rules::POSTGRES_NO_TRANSFORMED_UUID_PREDICATES => {
             no_transformed_uuid_predicates::run(root, config, files, sources, facts)
         }
-        rules::POSTGRES_REQUIRE_QUERY_ANNOTATION => match facts {
-            Some(facts) => {
-                rules::postgres_require_query_annotation::check_with_files_sources_and_facts(
-                    root, config, files, sources, facts,
-                )
-            }
-            None => rules::postgres_require_query_annotation::check_with_files_and_sources(
-                root, config, files, sources,
-            ),
-        },
         rules::POSTGRES_REQUIRED_PREDICATES => {
             required_predicates(root, config, files, sources, facts)
         }

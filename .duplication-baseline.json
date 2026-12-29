@@ -2,11 +2,6 @@
   "version": 1,
   "entries": [
     {
-      "file": "crates/no-mistakes-cli/src/registration/testing/live_scan/owned/env_query.rs",
-      "symbol": "crates/no-mistakes-cli/src/registration/testing/live_scan/owned/parameters.rs#e59ec0d7e2c1896c:8276ba8256ae4c67",
-      "max": 28
-    },
-    {
       "file": "crates/no-mistakes-playwright/src/analysis/app_text/elements.rs",
       "symbol": "crates/no-mistakes-playwright/src/selectors/extract_app_visitor.rs#cf930389fed2fe7f:cf930389fed2fe7f",
       "max": 20
@@ -90,6 +85,11 @@
       "file": "crates/no-mistakes-queue-engine/src/rate_limit_resolve.rs",
       "symbol": "crates/no-mistakes-queue-engine/src/worker_rate_limit_resolve.rs#c0b88d515ebc9d18:023c7973dd0af1cb",
       "max": 22
+    },
+    {
+      "file": "crates/no-mistakes-register-testing/src/live_scan/owned/env_query.rs",
+      "symbol": "crates/no-mistakes-register-testing/src/live_scan/owned/parameters.rs#e59ec0d7e2c1896c:8276ba8256ae4c67",
+      "max": 28
     },
     {
       "file": "crates/no-mistakes-rules-testing/src/test_support.rs",

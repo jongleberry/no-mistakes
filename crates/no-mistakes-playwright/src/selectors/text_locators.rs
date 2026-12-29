@@ -67,6 +67,12 @@ struct PlaywrightTextLocatorVisitor<'a> {
 }
 
 impl<'ast> Visit<'ast> for PlaywrightTextLocatorVisitor<'_> {
+    fn visit_variable_declarator(&mut self, declaration: &oxc_ast::ast::VariableDeclarator<'ast>) {
+        self.bindings
+            .remember_declaration(declaration, self.semantic.scoping(), None);
+        oxc_ast_visit::walk::walk_variable_declarator(self, declaration);
+    }
+
     fn visit_call_expression(&mut self, call: &CallExpression<'ast>) {
         if let Some(locator) = extract_text_locator_call(call, self.semantic) {
             self.locators.push(playwright_tests::TestOccurrence {

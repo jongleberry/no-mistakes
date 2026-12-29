@@ -47,6 +47,8 @@ test("test plan declarations require current results but accept saved legacy pla
     /environment\?: string;/,
     /export type UnresolvedTestConfig = "warn" \| "error";/,
     /unresolvedConfig\?: UnresolvedTestConfig;/,
+    /export type ReportSizeLimit = number \| "off";/,
+    /reportSizeLimit\?: ReportSizeLimit;/,
     /export type FullSuiteThreshold =/,
     /fullSuiteThreshold\?: FullSuiteThreshold;/,
     /export type TestsPlanOptions =/,

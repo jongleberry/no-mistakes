@@ -3,8 +3,15 @@
 For TypeScript and JavaScript, `symbols()` and the corresponding `analyzeProject()`
 report return usable files alongside optional `unanalyzed` entries with a
 `file` and `reason`. The request still fails when no file has an answer.
-Recovered imports remain edges. Look for `source-parse-error` in traversal
+The ordinary import graph keeps recovered imports. Route-import traversal
+skips files with syntax errors. Look for `source-parse-error` in traversal
 diagnostics and test plan or impacted check warnings before trusting an empty result.
+
+`testsPlan()` and each `testsPlan` report in `analyzeProject()` accept
+`reportSizeLimit` (a nonnegative integer or `"off"`). After the file
+threshold, the default allows 536,870,888 UTF-16 units of native JSON per
+plan, before key conversion and without a CLI newline. Larger reports
+recommend the full suite in `fallbackReason` with `fallbackTriggered` set.
 
 [Selected TS/JS modules](node-api/typescript-modules.md) are available through
 `analyzeTypeScriptModules({ root, files, sources, sourceFacts })` in both Node

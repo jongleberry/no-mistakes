@@ -60,8 +60,23 @@ impl ValueImportProjection<'_, '_> {
         export: (&std::path::Path, &str),
         import: (&std::path::Path, &str),
         edges: &mut Vec<Edge>,
+        used: &mut Vec<Option<PathBuf>>,
     ) -> ImportedSelector {
-        let result = match self.resolve(export.0, export.1) {
+        let resolution = self.resolve(export.0, export.1);
+        // Keep the defining module even for functions and mutable values that
+        // cannot serve as immutable value-flow selectors.
+        match &resolution {
+            ExportedCallableResolution::Callable(file, ..)
+            | ExportedCallableResolution::Value(file, _) => used.push(Some(file.clone())),
+            // Assets such as JSON cannot relay a TypeScript export.
+            ExportedCallableResolution::Unknown | ExportedCallableResolution::Absent
+                if is_indexable(export.0) =>
+            {
+                used.push(None);
+            }
+            _ => {}
+        }
+        let result = match resolution {
             ExportedCallableResolution::Value(producer, local) => {
                 if !self.live_value(&producer, &local) {
                     return ImportedSelector::Missing;

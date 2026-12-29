@@ -293,3 +293,27 @@ fn test_correspondence_php_accepts_phpunit_mock_targets() {
         .collect();
     assert_eq!(files, ["tests/FigTest.php"], "{result}");
 }
+
+#[test]
+fn test_correspondence_used_reexports() {
+    let root = "test-cases/rules/test-correspondence/reexports";
+    let report = assert_saved_fixture_report(
+        "test_correspondence_used_reexports",
+        &[
+            case("forward", root, ".no-mistakes.yml"),
+            case("reverse", root, "reverse.yml"),
+        ],
+        &[],
+        &[],
+    );
+    let forward = &report["forward"]["report"];
+    let reverse = &report["reverse"]["report"];
+    let findings = forward["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 3, "{forward}");
+    assert_eq!(findings[0]["file"], "hue.test.mts");
+    assert_eq!(findings[0]["target"], "unanalyzable");
+    assert_eq!(findings[1]["file"], "ochre.test.mts");
+    assert_eq!(findings[2]["file"], "violet.test.mts");
+    assert_eq!(reverse["advisories"][0], findings[0]);
+    assert_eq!(reverse["rules"].as_array().unwrap(), &findings[1..]);
+}

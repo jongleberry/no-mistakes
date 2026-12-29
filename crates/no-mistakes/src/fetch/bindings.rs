@@ -17,6 +17,7 @@ pub(super) fn collect(
     program: &Program<'_>,
     semantic: &Semantic<'_>,
     visitor: &FetchVisitor<'_>,
+    used_imports: &mut Vec<String>,
 ) -> PathFacts {
     let mut paths = PathFacts::exports(program, semantic);
     let dynamic: FxHashMap<_, _> = visitor
@@ -28,6 +29,21 @@ pub(super) fn collect(
         .collect();
     for node in semantic.nodes().iter() {
         match node.kind() {
+            AstKind::VariableDeclaration(decl) => {
+                no_mistakes_ts_analysis::awaited_imports::for_each_binding(
+                    decl,
+                    |source, _, id| {
+                        if id.symbol_id.get().is_some_and(|symbol| {
+                            semantic
+                                .scoping()
+                                .get_resolved_references(symbol)
+                                .any(|r| r.is_value())
+                        }) {
+                            used_imports.push(source.to_owned());
+                        }
+                    },
+                );
+            }
             AstKind::CallExpression(call) => {
                 if let Some(index) = dynamic.get(&call.span) {
                     if let Some(value) = argument(call, semantic) {

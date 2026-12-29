@@ -34,6 +34,7 @@ enum Kind {
     Any,
     Macro,
     Other,
+    Prefix,
 }
 
 struct Trace<'n, 'a> {

@@ -1,0 +1,9 @@
+filesystem:
+  skipFiles: [claim.ts]
+rules:
+  - rule: postgres-no-offset
+    scope: repository
+    options:
+      importSpecifier: quarry-db
+      executorNames: [read]
+      excludeExecutorNames: [query, misspelled]

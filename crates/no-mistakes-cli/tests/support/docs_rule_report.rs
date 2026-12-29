@@ -60,12 +60,8 @@ pub fn execute_rule_snippets(pages: &super::RulePages, rule_id: &str) -> Vec<Str
     if super::fences(&valid).is_empty() {
         valid = super::labeled_section(&page.body, &["Valid example", "Pass"]);
     }
-    let mut counter = super::counterexample_section(&page.body);
-    if super::fences(&counter).is_empty() {
-        counter = super::labeled_section(&page.body, &["Counterexample", "Fail"]);
-    }
+    let counter_fences = counterexample_fences(&page.body);
     let valid_fences = super::fences(&valid);
-    let counter_fences = super::fences(&counter);
     if valid_fences.is_empty() {
         return vec![format!(
             "{}: Valid example needs an executable fence",
@@ -85,11 +81,7 @@ pub fn execute_rule_snippets(pages: &super::RulePages, rule_id: &str) -> Vec<Str
         ("Counterexample", true, counter_fences.as_slice()),
     ] {
         for (index, fences) in super::snippet_runs(snippet) {
-            let fixture = super::materialize_snippet(&config, &fences);
-            if rule_id == no_mistakes::codebase::rules::coverage_patch::RULE_ID {
-                commit_empty_base(fixture.path());
-            }
-            match run_rule(fixture.path(), rule_id) {
+            match run_example(rule_id, &config, &fences) {
                 Ok(hits) if hits.is_empty() == expect_report => failures.push(format!(
                     "{}: {label}[{index}] expected {} but hits={hits:?}",
                     page.file,
@@ -107,6 +99,37 @@ pub fn execute_rule_snippets(pages: &super::RulePages, rule_id: &str) -> Vec<Str
         }
     }
     failures
+}
+
+pub fn counterexample_fences(body: &str) -> Vec<(String, String)> {
+    let files = super::fences(&super::counterexample_section(body));
+    if files.is_empty() {
+        return super::fences(&super::labeled_section(body, &["Counterexample", "Fail"]));
+    }
+    files
+}
+
+pub fn run_example(
+    rule_id: &str,
+    config: &str,
+    fences: &[(String, String)],
+) -> Result<Vec<String>, String> {
+    let fixture = super::materialize_snippet(config, fences);
+    if rule_id == no_mistakes::codebase::rules::coverage_patch::RULE_ID {
+        commit_empty_base(fixture.path());
+    }
+    run_rule(fixture.path(), rule_id)
+}
+
+pub fn named_paths(fences: &[(String, String)]) -> Vec<String> {
+    fences
+        .iter()
+        .flat_map(|(lang, code)| {
+            let prefix = super::path_comment_prefix(lang);
+            code.lines()
+                .filter_map(move |line| super::path_comment(line, prefix))
+        })
+        .collect()
 }
 
 // Leave the documented files untracked so a diff against HEAD sees every new line.

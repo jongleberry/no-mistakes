@@ -9,8 +9,12 @@ use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use std::collections::BTreeSet;
 use std::sync::OnceLock;
 mod actions;
+mod dynamodb;
+mod quality;
 mod testing;
 pub use actions::*;
+pub use dynamodb::*;
+pub use quality::*;
 pub use testing::*;
 
 /// A rule that reads the prepared dependency graph.
@@ -21,6 +25,8 @@ pub struct GraphRule {
 
 pub struct RuleSet {
     pub actions: &'static ActionsRules,
+    pub dynamodb: &'static DynamodbRules,
+    pub quality: &'static QualityRules,
     pub testing: &'static TestingRules,
     pub tsconfig_gate_coverage: &'static dyn TsconfigGateHooks,
     pub queue_no_enqueue_in_transaction: GraphRule,
@@ -41,6 +47,14 @@ pub(crate) fn installed() -> &'static RuleSet {
 
 pub(crate) fn actions() -> &'static ActionsRules {
     installed().actions
+}
+
+pub(crate) fn dynamodb() -> &'static DynamodbRules {
+    installed().dynamodb
+}
+
+pub(crate) fn quality() -> &'static QualityRules {
+    installed().quality
 }
 
 pub(crate) fn testing() -> &'static TestingRules {

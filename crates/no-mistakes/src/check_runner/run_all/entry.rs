@@ -6,6 +6,7 @@ use no_mistakes::config::v2::schema::{CatalogConflictTreatment, CatalogConflicts
 pub struct AnalysisOptions {
     pub effort: Option<Effort>,
     pub include_sql_verdicts: bool,
+    pub files: Option<Vec<String>>,
     pub only: Vec<String>,
     pub skip: Vec<String>,
     pub connection_env: Option<String>,
@@ -16,7 +17,10 @@ pub struct AnalysisOptions {
 }
 use crate::check_runner::CheckResults;
 use anyhow::Result;
-use std::path::PathBuf;
+use no_mistakes::codebase::rules::rule_selectors::RuleSelection;
+use std::path::{Path, PathBuf};
+
+mod selection;
 
 pub fn run_all_with_evidence(
     root: PathBuf,
@@ -128,6 +132,10 @@ fn write_baseline_mode(
     options: AnalysisOptions,
     mode: no_mistakes::check_ratchet::BaselineWriteMode,
 ) -> Result<CheckResults> {
+    anyhow::ensure!(
+        options.files.is_none(),
+        "writing a baseline requires a full check"
+    );
     let session = no_mistakes::codebase::analysis_session::AnalysisSession::new(
         no_mistakes::diagnostics::current(),
     );

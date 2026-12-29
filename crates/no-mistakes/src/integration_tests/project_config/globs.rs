@@ -19,7 +19,7 @@ pub(crate) fn prefix_globs(root: &Path, base: &Path, patterns: &[String]) -> Vec
         .collect()
 }
 
-pub(crate) fn build_globset(patterns: &[String]) -> Result<GlobSet> {
+pub fn build_globset(patterns: &[String]) -> Result<GlobSet> {
     let mut builder = GlobSetBuilder::new();
     for pattern in patterns {
         builder.add(Glob::new(&glob_normalize::normalize(pattern))?);

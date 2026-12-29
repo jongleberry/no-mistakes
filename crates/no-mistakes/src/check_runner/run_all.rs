@@ -2,7 +2,6 @@ use super::{fact_collection, finite_set_plan, prepared, results, CheckResults};
 use crate::check_discovery::{discover_for_check, select_graph_files};
 use anyhow::Result;
 use no_mistakes::codebase::rules::disable_directive_audit::PreparedDisableDirectives;
-use no_mistakes::codebase::rules::rule_selectors::RuleSelection;
 use no_mistakes::diagnostics::{measure_if_enabled, TimingKind};
 use no_mistakes::invocation::{check_timeout, set_timeout_phase};
 use std::{path::PathBuf, sync::Arc};
@@ -23,12 +22,12 @@ fn run(
     options: AnalysisOptions,
     (check_discovery_deadline, write_mode): (fn() -> Result<()>, baseline::BaselineWriteMode),
 ) -> Result<CheckResults> {
-    let selection = RuleSelection::parse(&options.only, &options.skip)?;
+    let root = root.canonicalize().unwrap_or(root);
+    let selection = options.selection(&root, config_path.as_deref(), tsconfig_path.as_deref())?;
     let session = session.scoped_checks();
     session.enable_partial_checks();
     set_timeout_phase("check.prepare");
     check_timeout()?;
-    let root = root.canonicalize().unwrap_or(root);
     let mut prepared = prepared::prepare_with_session(
         &session,
         &root,

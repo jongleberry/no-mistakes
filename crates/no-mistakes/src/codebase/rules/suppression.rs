@@ -17,7 +17,7 @@ pub use no_mistakes_rule_kernel::suppression::{
     SuppressedFinding, SuppressionDirective, SuppressionTarget,
 };
 
-pub(crate) fn suppress_rule_findings_for_path(
+pub fn suppress_rule_findings_for_path(
     sources: &SourceStore,
     path: &Path,
     findings: &mut Vec<RuleFinding>,
@@ -31,7 +31,7 @@ pub(crate) fn suppress_rule_findings_for_path(
     retain_unsuppressed_with_index(findings, &index);
 }
 
-pub(crate) fn suppress_rule_findings_with_source(findings: &mut Vec<RuleFinding>, source: &str) {
+pub fn suppress_rule_findings_with_source(findings: &mut Vec<RuleFinding>, source: &str) {
     note_standalone_fallback();
     let index = DisableCommentIndex::new(source);
     retain_unsuppressed_with_index(findings, &index);

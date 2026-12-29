@@ -8,10 +8,12 @@ use no_mistakes_rule_kernel::path_filter::{self as kernel, ProjectScope, RuleSco
 mod findings;
 mod markdown;
 pub(crate) use findings::filter_findings;
-pub(crate) use kernel::GlobMatcher;
-pub(crate) use markdown::filter_markdown_rule_files;
+#[doc(hidden)]
+pub use kernel::GlobMatcher;
+#[doc(hidden)]
+pub use markdown::filter_markdown_rule_files;
 
-pub(crate) fn retain_scoped(
+pub fn retain_scoped(
     root: &Path,
     label: &str,
     include: &[String],

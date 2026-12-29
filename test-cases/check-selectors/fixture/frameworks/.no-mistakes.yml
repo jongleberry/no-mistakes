@@ -1,0 +1,17 @@
+filesystem:
+  skipDirectories: [omitted]
+projects:
+  site: { type: nextjs }
+  store: { type: remix }
+  client: { type: vitejs }
+rules:
+  - rule: nextjs-no-api-routes
+    projects: [site]
+  - rule: test-fixture-size-cap
+    projects: [store, client]
+    options:
+      threshold: 1000
+      scopes:
+        tests: ["*.test.ts", "**/*.test.ts"]
+  - rule: unique-exports
+    scope: repository

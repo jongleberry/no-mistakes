@@ -11,7 +11,7 @@ mod collect;
 pub(super) use collect::frameworks;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Kind {
+pub enum Kind {
     File,
     Directory,
     LiteralRoot,
@@ -20,19 +20,19 @@ pub(crate) enum Kind {
     Selector,
 }
 
-pub(crate) struct Ref {
-    pub(crate) field: String,
-    pub(crate) origin: Option<crate::config::source_locations::ConfigPath>,
+pub struct Ref {
+    pub field: String,
+    pub origin: Option<crate::config::source_locations::ConfigPath>,
     pub(super) rule_index: Option<usize>,
-    pub(crate) kind: Kind,
+    pub kind: Kind,
     /// The path as the author wrote it, for messages.
-    pub(crate) value: String,
+    pub value: String,
     /// What to match instead of `value`, when a project root in it needs escaping.
-    pub(crate) glob: Option<String>,
+    pub glob: Option<String>,
 }
 
 /// Every path the config names. `origins` adds each one's path in the merged config.
-pub(crate) fn references(config: &NoMistakesConfig, origins: bool) -> Vec<Ref> {
+pub fn references(config: &NoMistakesConfig, origins: bool) -> Vec<Ref> {
     let mut refs = Vec::new();
     collect::collect(config, &mut refs, origins);
     refs

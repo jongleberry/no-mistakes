@@ -10,7 +10,7 @@ use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::Expression;
 
 /// The classified value of one conditional arm: an object literal as in
-/// [`const_holder`], a copied variable, or a nested conditional.
+/// [`const_holder`], a copied variable or import, or a nested conditional.
 pub(super) fn arm_value(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>) -> Option<SiteArg> {
     match unwrap_ts_wrappers(expr) {
         Expression::ObjectExpression(_) => match const_holder(visitor, expr)? {
@@ -20,14 +20,20 @@ pub(super) fn arm_value(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>) -> Op
         // A conditional selecting a holder inside a nested function reads it
         // across the boundary exactly as a copy does: the arm is unproven when
         // the capture is uncertain, whichever arm the condition picks.
-        Expression::Identifier(ident) => super::capture_guard::captured_read(
-            visitor,
-            ident.name.as_str(),
-            ident.span.start,
-            visitor
-                .literal_objects
-                .holder(&visitor.scopes, ident.name.as_str())?,
-        ),
+        Expression::Identifier(ident) => {
+            if super::holders::import_referenced(visitor, ident.name.as_str()) {
+                Some(SiteArg::Imported(ident.name.to_string()))
+            } else {
+                super::capture_guard::captured_read(
+                    visitor,
+                    ident.name.as_str(),
+                    ident.span.start,
+                    visitor
+                        .literal_objects
+                        .holder(&visitor.scopes, ident.name.as_str())?,
+                )
+            }
+        }
         Expression::ConditionalExpression(conditional) => {
             let then = arm_value(visitor, &conditional.consequent)?;
             let otherwise = arm_value(visitor, &conditional.alternate)?;

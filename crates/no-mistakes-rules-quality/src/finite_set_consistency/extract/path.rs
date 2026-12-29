@@ -1,6 +1,6 @@
 use super::{relative_slash_path, BTreeSet, ExtractedSet, Path, PathBuf, Regex, Result, SetSpec};
 
-pub const PATH_REGEX_CAPTURE: &str = "path-regex-capture";
+pub use no_mistakes_rule_kernel::finite_set::PATH_REGEX_CAPTURE;
 
 pub fn extract_path_regex_set(
     root: &Path,

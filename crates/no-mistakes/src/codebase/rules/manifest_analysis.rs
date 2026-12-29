@@ -8,9 +8,9 @@ use rayon::prelude::*;
 use std::path::Path;
 
 mod classification;
-pub(super) use classification::ClassifiedFinding;
+pub use classification::ClassifiedFinding;
 
-pub(super) fn collect(
+pub fn collect(
     root: &Path,
     config: &NoMistakesConfig,
     rule_id: &str,
@@ -68,7 +68,7 @@ pub(super) fn collect(
     Ok(diagnostics)
 }
 
-pub(super) fn unavailable(
+pub fn unavailable(
     root: &Path,
     path: &Path,
     rule: &str,
@@ -81,6 +81,3 @@ pub(super) fn unavailable(
         import: None, target: Some("unanalyzable".to_owned()), uncovered_lines: Vec::new()
     })
 }
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod tests;

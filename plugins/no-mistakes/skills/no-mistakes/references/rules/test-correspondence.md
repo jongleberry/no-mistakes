@@ -162,6 +162,11 @@ that read those kinds, such as `forbidden-dependencies`, can see them. Enable a
 frontend profile with the subject check only where that is acceptable, or
 restrict it with `checks: [location]`.
 
+A Rust integration test can put its assertions in a child module. When the
+entry declares `mod arithmetic;` and that test module calls the package's
+library, the target has a local subject. Declaring a helper that never
+references production code does not satisfy the check.
+
 ## Valid example
 
 `src/button.test.ts` sits next to `src/button.ts` and imports it.

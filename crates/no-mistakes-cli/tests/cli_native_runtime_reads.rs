@@ -138,6 +138,20 @@ fn readers_respect_deferred_imports_and_local_bindings() {
                 "tests/test_sibling.py",
             ],
         );
+        let union = query(&[
+            "tests",
+            "plan",
+            "--full-suite-threshold=off",
+            "--changed-file",
+            "shared/linked.txt",
+        ]);
+        let selected: Vec<_> = union["selected_tests"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|test| test["test_file"].as_str().unwrap())
+            .collect();
+        assert_eq!(selected, ["tests/test_link.py", "tests/test_resolved.py"]);
         plan("python", "shared/sibling.txt", &["tests/test_sibling.py"]);
         plan(
             "python",

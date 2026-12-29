@@ -1,0 +1,51 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "nested": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "brina.test.mts",
+          "line": 1,
+          "message": "brina.test.mts: could not determine a unique source for a used export",
+          "rule": "test-correspondence",
+          "sourceLine": "import { brina } from './index.mts'",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "kelvo.test.mts",
+          "line": 1,
+          "message": "kelvo.test.mts: could not determine a unique source for a used export",
+          "rule": "test-correspondence",
+          "sourceLine": "import { kelvo } from './index.mts'",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "torvi.test.mts",
+          "line": 1,
+          "message": "torvi.test.mts: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "import { kelvo } from './alone.mts'",
+          "target": "torvi.mts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-correspondence"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

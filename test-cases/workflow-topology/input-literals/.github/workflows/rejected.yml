@@ -1,0 +1,8 @@
+on: push
+jobs:
+  strings:
+    uses: ./.github/workflows/task.yml
+    with: {enabled: "true", count: "1"}
+  crossed:
+    uses: ./.github/workflows/task.yml
+    with: {enabled: 1, count: false}

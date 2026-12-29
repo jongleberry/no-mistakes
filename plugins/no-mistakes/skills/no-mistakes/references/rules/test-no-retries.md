@@ -149,7 +149,9 @@ as `retry: process.env.RETRY` still produces an unverified count. So does
 `Number({ count: 0, valueOf: () => 2 })`, because numeric conversion can
 ignore the object's `count`. A later spread or computed key can replace a
 count, so the rule does not claim that number is proven. This also applies
-to Vitest and Bun test options and Playwright config and configure calls.
+to Vitest test options and Playwright config and configure calls.
+Bun follows unchanged local options. An opaque options variable or an
+unreadable retry count in that variable follows the `unanalyzable` policy.
 A write to a different setting leaves the count intact when the rule can
 identify which property changed.
 

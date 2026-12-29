@@ -153,7 +153,6 @@ pub(crate) fn parse_v2_config_quiet(
 ) -> Result<NoMistakesConfig> {
     parse_sources_quiet(root, &[ConfigDocument::primary(path, source)])
 }
-
 fn finish_config<'a>(
     root: &Path,
     config: &mut NoMistakesConfig,
@@ -161,6 +160,7 @@ fn finish_config<'a>(
     documents: impl IntoIterator<Item = (&'a Path, &'a str)>,
 ) -> Result<()> {
     super::postgres_project_scope::materialize(config)?;
+    config.tests.vitest.validate_directories(root)?;
     rule_options::validate(root, config, path, documents)?;
     config.materialize_analysis_defaults()?;
     for policy in config.tests.vitest.projects.values_mut() {

@@ -1641,3 +1641,9 @@ test("effects and RSC expose optional source gaps", () => {
     assert.match(fields, /incompleteFiles\?: QueryIncompleteFile\[\];/);
   }
 });
+
+test("Vitest working directory is optional on both execution target declarations", () => {
+  const types = readFileSync(join(packageRoot, "test-plan-result-types.d.ts"), "utf8");
+  assert.match(types, /export interface TestExecutionTarget \{[^}]*cwd\?: string;/);
+  assert.match(types, /export interface GroupedExecutionTarget \{[^}]*cwd\?: string;/);
+});

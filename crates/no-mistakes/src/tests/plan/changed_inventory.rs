@@ -93,6 +93,12 @@ pub(crate) fn generate_plan_with_prepared(
         let unread = super::unread_sources::for_plan(args, prepared, &plan);
         plan.warnings.extend(unread);
         resolve_kotlin_tasks(prepared, &mut plan);
+        for test in &mut plan.selected_tests {
+            crate::tests::targets::directory::apply_directory(
+                &mut test.targets,
+                &prepared.config.tests.vitest.working_directories,
+            );
+        }
         plan.finish(args.include_comment, &prepared.config.tests.swift.packages);
         prepared.apply_native_filters(&mut plan);
         Ok(())

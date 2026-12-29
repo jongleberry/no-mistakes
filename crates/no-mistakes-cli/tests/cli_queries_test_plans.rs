@@ -165,3 +165,5 @@ mod cli_native_plan_tsconfig;
 mod cli_missing_base;
 #[path = "cli_missing_base_conditions.rs"]
 mod cli_missing_base_conditions;
+#[path = "cli_vitest_directory.rs"]
+mod cli_vitest_directory;

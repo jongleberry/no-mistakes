@@ -4,7 +4,6 @@ use anyhow::{bail, Context, Result};
 use no_mistakes::codebase::test_discovery::{discover_tests, TestExecutionTarget};
 use no_mistakes::config::v2::load_v2_config;
 use serde::Serialize;
-use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -74,8 +73,7 @@ pub fn generate_targets(args: &TargetsArgs) -> Result<TestsTargetsReport> {
     let config = load_v2_config(&root, args.config.as_deref())?;
     let discovered = discover_tests(&root, &config, runner_for(args.framework))?;
 
-    let by_path: BTreeMap<PathBuf, Vec<TestExecutionTarget>> =
-        discovered.targets_by_path.into_iter().collect();
+    let by_path = discovered.targets_by_path;
     let mut tests = Vec::new();
     let mut warnings: Vec<TargetWarning> = discovered
         .warnings
@@ -128,7 +126,7 @@ pub fn generate_targets(args: &TargetsArgs) -> Result<TestsTargetsReport> {
         } else if !discovered.failed_projects.is_empty() {
             unowned.push(rel);
         } else {
-            let framework = framework_name(args.framework);
+            let framework = runner_for(args.framework).as_str();
             let message = if discovered.support.contains(&abs) {
                 format!("`{rel}` holds no tests. Run the tests that `tests plan {framework} --changed-file {rel}` selects")
             } else {
@@ -157,20 +155,24 @@ pub fn generate_targets(args: &TargetsArgs) -> Result<TestsTargetsReport> {
             .join("; ");
         bail!(
             "cannot resolve {} test targets for {files} because configured project(s) failed to load: {failed}",
-            framework_name(args.framework)
+            runner_for(args.framework).as_str()
         );
+    }
+    for row in &mut tests {
+        directory::apply_directory(&mut row.targets, &config.tests.vitest.working_directories);
     }
     tests.sort_by(|a, b| a.test_file.cmp(&b.test_file));
     warnings
         .sort_by(|a, b| (&a.file, &a.r#type, &a.message).cmp(&(&b.file, &b.r#type, &b.message)));
     Ok(TestsTargetsReport {
-        framework: framework_name(args.framework).to_string(),
+        framework: runner_for(args.framework).as_str().to_string(),
         tests,
         warnings,
     })
 }
 
 mod commands;
+pub(super) mod directory;
 pub(super) use commands::fits_cargo_command;
 use commands::render_targets;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
@@ -184,10 +186,6 @@ fn resolve_input_file(root: &Path, raw: &Path) -> PathBuf {
 fn relative_slash(root: &Path, path: &Path) -> String {
     let rel = path.strip_prefix(root).unwrap_or(path);
     no_mistakes_invocation::RepoPath::slash_portable_display(rel)
-}
-
-fn framework_name(framework: TestFramework) -> &'static str {
-    runner_for(framework).as_str()
 }
 
 impl TargetWarning {

@@ -1,5 +1,9 @@
 # Tests And Selectors
 
+A Vitest config can run from a package directory even when the plan starts at
+the repository root. `tests.vitest.workingDirectories` maps listed config paths to
+existing folders inside the root. Unmapped configs keep running from the root.
+
 Runner and project boundaries give each test a context. Selectors connect tests
 to source changes even when imports alone cannot explain the relationship.
 

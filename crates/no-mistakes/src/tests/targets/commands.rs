@@ -10,7 +10,10 @@ pub(super) fn render_targets(report: &TestsTargetsReport, format: TargetsFormat)
             let mut commands = Vec::new();
             for row in &report.tests {
                 for target in &row.targets {
-                    commands.push(shell_join(&target_command(target)));
+                    commands.push(render_command(
+                        target.cwd.as_deref(),
+                        &target_command(target),
+                    ));
                 }
             }
             commands.sort();
@@ -30,7 +33,10 @@ pub(super) fn render_targets(report: &TestsTargetsReport, format: TargetsFormat)
             for row in &report.tests {
                 out.push_str(&format!("{}\n", row.test_file));
                 for target in &row.targets {
-                    out.push_str(&format!("  {}\n", shell_join(&target_command(target))));
+                    out.push_str(&format!(
+                        "  {}\n",
+                        render_command(target.cwd.as_deref(), &target_command(target))
+                    ));
                 }
             }
             for warning in &report.warnings {
@@ -39,6 +45,14 @@ pub(super) fn render_targets(report: &TestsTargetsReport, format: TargetsFormat)
             out
         }
     })
+}
+
+fn render_command(cwd: Option<&str>, argv: &[String]) -> String {
+    let command = shell_join(argv);
+    match cwd {
+        Some(dir) => format!("(cd {} && {command})", shell_quote(&format!("./{dir}"))),
+        None => command,
+    }
 }
 
 pub fn commands_for_plan(plan: &TestPlan) -> Vec<String> {
@@ -55,13 +69,13 @@ pub fn commands_for_plan(plan: &TestPlan) -> Vec<String> {
         commands.push(shell_join(&command));
     }
     let merged_cargo = !commands.is_empty();
-    for row in plan.execution_rows() {
+    for (row, cwd) in plan.rows_with_directory() {
         if merged_cargo && row.target.runner == "cargo" {
             continue;
         }
         let mut command = row.target.base_command.to_vec();
         command.extend_from_slice(row.target.runner_args);
-        commands.push(shell_join(&command));
+        commands.push(render_command(cwd, &command));
     }
     commands.sort();
     commands.dedup();
@@ -123,20 +137,29 @@ fn shell_quote(token: &str) -> String {
 
 impl TestPlan {
     pub(crate) fn execution_rows(&self) -> impl Iterator<Item = SelectedTestTarget<'_>> {
+        self.rows_with_directory().map(|(row, _)| row)
+    }
+
+    fn rows_with_directory(&self) -> impl Iterator<Item = (SelectedTestTarget<'_>, Option<&str>)> {
         let individual = self
             .selected_tests
             .iter()
             .filter(|test| test.native_scope.full_suite.is_none())
             .flat_map(|test| {
-                test.targets.iter().map(move |target| SelectedTestTarget {
-                    test_file: &test.test_file,
-                    target: TestTarget {
-                        runner: &target.runner,
-                        config: target.config.as_deref(),
-                        project: target.project.as_deref(),
-                        base_command: &target.base_command,
-                        runner_args: &target.runner_args,
-                    },
+                test.targets.iter().map(move |target| {
+                    (
+                        SelectedTestTarget {
+                            test_file: &test.test_file,
+                            target: TestTarget {
+                                runner: &target.runner,
+                                config: target.config.as_deref(),
+                                project: target.project.as_deref(),
+                                base_command: &target.base_command,
+                                runner_args: &target.runner_args,
+                            },
+                        },
+                        target.cwd.as_deref(),
+                    )
                 })
             });
         let native = self
@@ -144,15 +167,20 @@ impl TestPlan {
             .iter()
             .filter(|group| matches!(group.runner.as_str(), "swift" | "dotnet"))
             .flat_map(|group| {
-                group.test_files.iter().map(move |file| SelectedTestTarget {
-                    test_file: file,
-                    target: TestTarget {
-                        runner: &group.runner,
-                        config: group.config.as_deref(),
-                        project: group.project.as_deref(),
-                        base_command: &group.base_command,
-                        runner_args: &group.runner_args,
-                    },
+                group.test_files.iter().map(move |file| {
+                    (
+                        SelectedTestTarget {
+                            test_file: file,
+                            target: TestTarget {
+                                runner: &group.runner,
+                                config: group.config.as_deref(),
+                                project: group.project.as_deref(),
+                                base_command: &group.base_command,
+                                runner_args: &group.runner_args,
+                            },
+                        },
+                        None,
+                    )
                 })
             });
         individual.chain(native)

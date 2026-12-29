@@ -2,6 +2,11 @@
 
 # Test selection and analysis scope
 
+Vitest targets use a root-relative `cwd` when a config declares a working
+directory. Both `config` and paths in `runnerArgs` use that directory.
+Grouped `executionTargets` also use it for `testFiles`. The selected test's
+`testFile` remains repository-relative. Absent `cwd` means the repository root.
+
 Live Cargo explanations preserve the dependency and fallback paths recorded by Cargo planning.
 Cargo fallback steps carry the plan reason in `fallbackReason`, including files that could not be parsed.
 `testsWhy()` follows `tests why`, live and with `planJson`. A .NET project that

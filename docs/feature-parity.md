@@ -310,6 +310,8 @@ non-Error class ancestry is skipped; unresolved or opaque ancestry follows the
 shared unanalyzable policy. CLI `check`, async `check()` and `analyzeProject()`
 check reports share this behavior without widening ordinary import/call queries.
 
+Vitest plans and direct targets honor per-config working directories in both the CLI and Node API.
+
 Explicit Vitest and Playwright configurations expose optional declared
 case/hook/fixture deadline evidence through Rust, CLI
 `check --include-runner-config-deadlines`, async Node `check()` and
